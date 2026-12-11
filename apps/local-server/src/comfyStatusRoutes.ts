@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { ComfyModelDownloadError, type ComfyModelDownloads } from './comfyModelDownloads';
 import { readExternalOutputSourceRegistry } from './outputSources';
 import { readComfyConnection } from './providers/comfy/comfyConnection';
 import { checkComfyProvider, type ComfyServerFetch } from './providers/comfy/comfyModelCheck';
@@ -23,27 +24,59 @@ export function readComfyConnectionFor(
   return readComfyConnection({ storage, libraryDir, registeredPaths, probe });
 }
 
+async function jsonBody(c: Context): Promise<Record<string, unknown>> {
+  try {
+    const body = (await c.req.json()) as unknown;
+    return body && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : '');
+
+/** A coded answer for a known error; anything else stays a 500. */
+function answer(c: Context, error: unknown) {
+  if (error instanceof ComfyModelDownloadError)
+    return c.json({ error: error.message, code: error.code }, error.status);
+  const coded = error as { status?: number; code?: string; message?: string } | null;
+  if (coded?.status && coded.code)
+    return c.json({ error: coded.message, code: coded.code }, coded.status as 400 | 404);
+  throw error;
+}
+
 /**
  * `GET /api/comfy/status` (`studio_comfy`): detected installs, the running server, presets from
  * enabled extensions and, for each ComfyUI provider, its missing model files and nodes. It reads
  * only and spends nothing. API 1.4.0 has no launcher extension, so `launcher` is null.
+ *
+ * The model setup routes serve the setup dialog: the plan, the download the user confirms there,
+ * cancel and Open folder. Agents only ask with `POST /setup-requests` (`studio_request_comfy_setup`).
  */
 export function createComfyStatusRoutes({
   readConnection,
   presets,
+  downloads,
+  openFolder,
   fetch: fetchFn = fetch as ComfyServerFetch,
 }: {
   readConnection: () => ReturnType<typeof readComfyConnectionFor>;
   presets?: ProviderPresetSource;
+  downloads?: ComfyModelDownloads;
+  openFolder?: (folder: string) => Promise<void>;
   fetch?: ComfyServerFetch;
 }) {
   const routes = new Hono();
   routes.get('/status', async (c) => {
     c.header('Cache-Control', 'no-store');
-    const [{ comfyInstalls, comfy }, presetListings] = await Promise.all([
+    const [{ comfyInstalls, comfy }, presetListings, setupRequest] = await Promise.all([
       readConnection(),
       presets ? presets.listProviderPresets() : Promise.resolve([]),
+      downloads ? downloads.readRequest() : Promise.resolve(null),
     ]);
+    const download = downloads?.status() ?? null;
     const providers = await Promise.all(
       listCustomProviderRecords()
         .filter((record) => record.descriptor.kind === 'comfy-workflow')
@@ -109,7 +142,95 @@ export function createComfyStatusRoutes({
         issues: listing.issues,
       })),
       providers,
+      // Agents see progress and the pending request, never the folder path.
+      download: download
+        ? {
+            providerId: download.providerId,
+            state: download.state,
+            fileName: download.fileName,
+            bytesDone: download.bytesDone,
+            totalBytes: download.totalBytes,
+            error: download.error,
+          }
+        : null,
+      setupRequest,
     });
+  });
+
+  if (!downloads) return routes;
+
+  routes.get('/setup/:providerId', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    try {
+      return c.json(
+        await downloads.plan(c.req.param('providerId'), c.req.query('installId') || null),
+      );
+    } catch (error) {
+      return answer(c, error);
+    }
+  });
+  routes.post('/setup/:providerId/open-folder', async (c) => {
+    try {
+      const folder = await downloads.folderOf(
+        c.req.param('providerId'),
+        text((await jsonBody(c)).installId),
+      );
+      if (!openFolder) return c.json({ error: 'Opening folders is unavailable.' }, 501);
+      await openFolder(folder);
+      return c.json({ ok: true });
+    } catch (error) {
+      return answer(c, error);
+    }
+  });
+  routes.get('/downloads', (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ download: downloads.status() });
+  });
+  routes.post('/downloads', async (c) => {
+    const body = await jsonBody(c);
+    const providerId = text(body.providerId);
+    const installId = text(body.installId);
+    if (!providerId || !installId)
+      return c.json({ error: 'Send providerId and installId.', code: 'invalid_arguments' }, 400);
+    try {
+      return c.json({ download: await downloads.start(providerId, installId) }, 202);
+    } catch (error) {
+      return answer(c, error);
+    }
+  });
+  routes.post('/downloads/cancel', (c) => c.json({ download: downloads.cancel() }));
+  routes.get('/setup-requests', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ request: await downloads.readRequest() });
+  });
+  routes.post('/setup-requests', async (c) => {
+    const body = await jsonBody(c);
+    try {
+      const request = await downloads.request({
+        ...(text(body.providerId) ? { providerId: text(body.providerId) } : {}),
+        ...(text(body.extensionId) ? { extensionId: text(body.extensionId) } : {}),
+        ...(text(body.presetId) ? { presetId: text(body.presetId) } : {}),
+        ...(typeof body.note === 'string' ? { note: body.note } : {}),
+      });
+      return c.json(
+        {
+          request,
+          message:
+            'Studio shows the request in Settings > Providers > Custom providers. The user adds the preset if needed and confirms the download there; nothing downloads until then.',
+        },
+        201,
+      );
+    } catch (error) {
+      return answer(c, error);
+    }
+  });
+  routes.delete('/setup-requests/:id', async (c) => {
+    try {
+      await downloads.dismissRequest(c.req.param('id'));
+      return c.json({ request: null });
+    } catch (error) {
+      return answer(c, error);
+    }
   });
   return routes;
 }

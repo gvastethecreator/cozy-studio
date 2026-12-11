@@ -285,6 +285,101 @@ export function checkComfyModelRequirements(
   });
 }
 
+/**
+ * Why Studio cannot download a missing file: `on_disk` when the file is in the folder but the
+ * server does not list it yet, `unpinned` without a URL, size and SHA-256, `bad_url` when its
+ * link is not on an allowed host.
+ */
+export type ComfyModelSetupFileState = 'missing' | 'partial' | 'on_disk' | 'unpinned' | 'bad_url';
+
+/** One missing model file in the setup dialog. */
+export interface ComfyModelSetupFile {
+  ref: string;
+  name: string;
+  directory: string;
+  size: number | null;
+  url: string | null;
+  sha256: string | null;
+  license: string | null;
+  licenseUrl: string | null;
+  commercial: boolean | null;
+  state: ComfyModelSetupFileState;
+  /** Bytes a stopped download of this file left, which the next download resumes. */
+  partialBytes: number;
+}
+
+/** A ComfyUI models folder Studio found on this computer, named by its install. */
+export interface ComfyModelsFolder {
+  installId: string;
+  label: string;
+  path: string;
+  /** Free bytes on its drive, or null when Studio cannot read them. */
+  freeBytes: number | null;
+  /** True when this install serves the provider's address. */
+  servesProvider: boolean;
+}
+
+export type ComfyModelDownloadErrorCode =
+  | 'busy'
+  | 'nothing_to_download'
+  | 'folder_unknown'
+  | 'folder_not_writable'
+  | 'disk_full'
+  | 'file_exists'
+  | 'host_not_allowed'
+  | 'http_error'
+  | 'network'
+  | 'mismatch'
+  | 'cancelled';
+
+/** The one model download Studio runs at a time. */
+export interface ComfyModelDownloadStatus {
+  providerId: string;
+  /** The models folder the files go into. */
+  folder: string;
+  state: 'running' | 'done' | 'failed' | 'cancelled';
+  files: {
+    name: string;
+    directory: string;
+    size: number;
+    state: 'queued' | 'running' | 'done' | 'stopped';
+  }[];
+  /** The file in transfer, or the file that failed. */
+  fileName: string | null;
+  bytesDone: number;
+  totalBytes: number;
+  bytesPerSecond: number;
+  error: { code: ComfyModelDownloadErrorCode; message: string; fileName: string | null } | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/** What the setup dialog shows for one provider: the folder, each file, the size and the space. */
+export interface ComfyModelSetupPlan {
+  providerId: string;
+  label: string;
+  code: string;
+  message: string;
+  /** Folders Studio may write to, best first; empty when ComfyUI runs elsewhere. */
+  folders: ComfyModelsFolder[];
+  /** The folder the files and sizes below are for. */
+  installId: string | null;
+  files: ComfyModelSetupFile[];
+  /** Bytes still to download for `missing` and `partial` files. */
+  downloadBytes: number;
+  download: ComfyModelDownloadStatus | null;
+}
+
+/** An agent's request to set up a ComfyUI provider; the user answers it in Settings. */
+export interface ComfySetupRequest {
+  id: string;
+  /** A provider the user already added, or a preset to add first. */
+  target: { providerId: string } | { extensionId: string; presetId: string };
+  label: string;
+  note: string | null;
+  requestedAt: string;
+}
+
 /** "2 model files missing: a (checkpoints), b (vae)." for a job error or a test result. */
 export function describeMissingComfyModels(entries: readonly ComfyModelCheckEntry[]) {
   const missing = entries.filter((entry) => entry.state === 'missing');

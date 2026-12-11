@@ -34,6 +34,7 @@ import {
 } from './CustomProviderPage';
 import { SettingsInfo } from './SettingsLayout';
 import { ComfyModelStatus, ProviderPresetGallery } from './ProviderPresetGallery';
+import { ComfySetupRequestCard } from './ComfyModelSetupDialog';
 
 type Capability = GenerationProviderCapabilitiesResponse['providers'][number];
 
@@ -180,6 +181,9 @@ export function CustomProvidersSection({
         </div>
       </div>
 
+      <ComfySetupRequestCard
+        onAdded={(label) => afterChange(t('settings.providerPresets.added', { label }))}
+      />
       {presetsOpen ? (
         <ProviderPresetGallery
           onClose={() => setPresetsOpen(false)}

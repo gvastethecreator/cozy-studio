@@ -1,0 +1,618 @@
+import {
+  IconAlertTriangle,
+  IconCopy,
+  IconDownload,
+  IconFolder,
+  IconRefresh,
+  IconRobot,
+} from '@tabler/icons-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import type {
+  ComfyModelDownloadErrorCode,
+  ComfyModelDownloadStatus,
+  ComfyModelSetupFile,
+  ComfyModelSetupPlan,
+  ComfySetupRequest,
+} from '../../packages/shared/src/comfyModels';
+import { addProviderFromPreset } from '../../services/studio-api/providers';
+import {
+  cancelComfyModelDownload,
+  dismissComfySetupRequest,
+  getComfySetupRequest,
+  getComfyModelDownload,
+  getComfyModelSetup,
+  openComfyModelsFolder,
+  startComfyModelDownload,
+} from '../../services/studio-api/comfy';
+import { createStudioEventStream } from '../../services/studioEventSource';
+import { useT, type TranslationKey } from '../../lib/i18n';
+
+/** The server's event for model downloads and setup requests (`comfyModelDownloads.ts`). */
+export const COMFY_MODELS_EVENT = 'comfy.models';
+
+const ERROR_KEYS: Record<ComfyModelDownloadErrorCode, TranslationKey> = {
+  busy: 'comfySetup.error.busy',
+  nothing_to_download: 'comfySetup.error.nothing',
+  folder_unknown: 'comfySetup.error.folder',
+  folder_not_writable: 'comfySetup.error.notWritable',
+  disk_full: 'comfySetup.error.diskFull',
+  file_exists: 'comfySetup.error.exists',
+  host_not_allowed: 'comfySetup.error.host',
+  http_error: 'comfySetup.error.http',
+  network: 'comfySetup.error.network',
+  mismatch: 'comfySetup.error.mismatch',
+  cancelled: 'comfySetup.cancelled',
+};
+
+const STATE_KEYS: Record<ComfyModelSetupFile['state'], TranslationKey> = {
+  missing: 'comfySetup.state.missing',
+  partial: 'comfySetup.state.partial',
+  on_disk: 'comfySetup.state.onDisk',
+  unpinned: 'comfySetup.state.unpinned',
+  bad_url: 'comfySetup.state.badUrl',
+};
+
+/** Calls `onEvent` with each model download or setup request change the server announces. */
+export function useComfyModelsEvents(onEvent: (payload: { state?: string }) => void) {
+  useEffect(() => {
+    const stream = createStudioEventStream();
+    const off = stream.onEvent?.((event) => {
+      const typed = event as { type?: string; payload?: { state?: string } };
+      if (typed.type === COMFY_MODELS_EVENT) onEvent(typed.payload ?? {});
+    });
+    return () => {
+      off?.();
+      stream.close();
+    };
+  }, [onEvent]);
+}
+
+function ProgressBar({ value, label }: { value: number; label: string }) {
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value)}
+      className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-[color:var(--wb-line)]"
+    >
+      <div
+        className="h-full rounded-full bg-[color:var(--wb-accent)] transition-[width] duration-300 motion-reduce:transition-none"
+        style={{ width: `${Math.max(2, value)}%` }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Download missing files: names the exact ComfyUI models folder, each file with its size and
+ * license (non-commercial flagged), the total and the free disk space. Nothing starts without the
+ * Download click; Studio only adds new files there. Copy links and Open folder are the fallback.
+ */
+export function ComfyModelSetupDialog({
+  providerId,
+  onClose,
+}: {
+  providerId: string;
+  onClose: () => void;
+}) {
+  const { t, formatBytes } = useT();
+  const [plan, setPlan] = useState<ComfyModelSetupPlan | null>(null);
+  const [download, setDownload] = useState<ComfyModelDownloadStatus | null>(null);
+  const [installId, setInstallId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const describe = useCallback(
+    (reason: unknown) => {
+      const code = (reason as { code?: string } | null)?.code as
+        | ComfyModelDownloadErrorCode
+        | undefined;
+      if (code && code in ERROR_KEYS) return t(ERROR_KEYS[code]);
+      return reason instanceof Error ? reason.message : t('comfySetup.error.generic');
+    },
+    [t],
+  );
+
+  const load = useCallback(
+    (nextInstall?: string | null) => {
+      getComfyModelSetup(providerId, nextInstall)
+        .then((next) => {
+          setPlan(next);
+          setInstallId(next.installId);
+          setDownload(next.download?.providerId === providerId ? next.download : null);
+        })
+        .catch((reason: unknown) => setError(describe(reason)));
+    },
+    [describe, providerId],
+  );
+
+  useEffect(() => load(), [load]);
+
+  // Progress arrives as events: a running download reads only its status, a stopped one the plan.
+  useComfyModelsEvents(
+    useCallback(
+      (payload) => {
+        if (payload.state === 'running')
+          void getComfyModelDownload()
+            .then((next) =>
+              setDownload(next.download?.providerId === providerId ? next.download : null),
+            )
+            .catch(() => undefined);
+        else load(installId);
+      },
+      [installId, load, providerId],
+    ),
+  );
+
+  const running = download?.state === 'running' ? download : null;
+  const folder = plan?.folders.find((entry) => entry.installId === installId) ?? null;
+  const downloadable =
+    plan?.files.filter((file) => file.state === 'missing' || file.state === 'partial') ?? [];
+  const links = plan?.files.flatMap((file) => (file.url ? [file.url] : [])) ?? [];
+  const enoughSpace =
+    !folder || folder.freeBytes === null || folder.freeBytes >= (plan?.downloadBytes ?? 0);
+  const nonCommercial = downloadable.some((file) => file.commercial === false);
+  const percent =
+    running && running.totalBytes > 0 ? (running.bytesDone / running.totalBytes) * 100 : 0;
+
+  const start = async () => {
+    if (!installId) return;
+    setError(null);
+    setBusy(true);
+    try {
+      setDownload((await startComfyModelDownload(providerId, installId)).download);
+    } catch (reason) {
+      setError(describe(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        className="w-full max-w-[min(760px,calc(100%-2rem))] gap-0 overflow-hidden p-0 sm:max-w-[min(760px,calc(100%-2rem))]"
+        data-comfy-setup-dialog={providerId}
+      >
+        <div className="flex items-start gap-3 border-b border-[color:var(--wb-line)] p-6">
+          <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:color-mix(in_oklab,var(--wb-accent)_14%,transparent)] text-[color:var(--wb-accent-ink)]">
+            <IconDownload className="size-4.5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <DialogTitle className="text-sm font-semibold text-[color:var(--wb-ink)]">
+              {t('comfySetup.title', { label: plan?.label ?? '' })}
+            </DialogTitle>
+            <DialogDescription className="mt-1.5 text-xs leading-relaxed text-[color:var(--wb-muted)]">
+              {t('comfySetup.lead')}
+            </DialogDescription>
+          </div>
+        </div>
+
+        <div className="grid max-h-[min(60vh,560px)] min-w-0 gap-(--space-4) overflow-y-auto px-6 py-5">
+          {!plan ? (
+            <p className="text-xs text-[color:var(--wb-muted)]">
+              {error ?? t('comfySetup.loading')}
+            </p>
+          ) : (
+            <>
+              <section className="grid min-w-0 gap-(--space-2)" aria-label={t('comfySetup.folder')}>
+                <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
+                  {t('comfySetup.folder')}
+                </p>
+                {plan.folders.length === 0 ? (
+                  <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+                    {t('comfySetup.noFolder')}
+                  </p>
+                ) : plan.folders.length === 1 || running ? (
+                  <FolderLine
+                    path={folder?.path ?? ''}
+                    label={folder?.label ?? ''}
+                    free={folder?.freeBytes ?? null}
+                  />
+                ) : (
+                  <RadioGroup
+                    value={installId ?? ''}
+                    onValueChange={(value) => {
+                      setInstallId(String(value));
+                      load(String(value));
+                    }}
+                    className="grid gap-(--space-2)"
+                  >
+                    {plan.folders.map((entry) => (
+                      <label
+                        key={entry.installId}
+                        className="flex min-w-0 cursor-pointer items-start gap-2 rounded-[var(--wb-radius)] px-(--space-2) py-1.5 has-[[data-checked]]:bg-[color:color-mix(in_oklab,var(--wb-accent)_10%,transparent)]"
+                      >
+                        <RadioGroupItem value={entry.installId} className="mt-0.5" />
+                        <FolderLine path={entry.path} label={entry.label} free={entry.freeBytes} />
+                      </label>
+                    ))}
+                  </RadioGroup>
+                )}
+              </section>
+
+              {running ? (
+                <div className="grid gap-(--space-2)" data-comfy-download="running">
+                  <div className="flex min-w-0 items-center gap-(--space-3)">
+                    <ProgressBar value={percent} label={t('comfySetup.progress')} />
+                    <span className="shrink-0 text-xs tabular-nums text-[color:var(--wb-muted)]">
+                      {t('comfySetup.progressBytes', {
+                        done: formatBytes(running.bytesDone),
+                        total: formatBytes(running.totalBytes),
+                      })}
+                      {running.bytesPerSecond > 0
+                        ? ` · ${formatBytes(running.bytesPerSecond)}/s`
+                        : ''}
+                    </span>
+                  </div>
+                  {running.fileName ? (
+                    <p className="truncate text-xs text-[color:var(--wb-muted)]">
+                      {running.fileName}
+                    </p>
+                  ) : null}
+                </div>
+              ) : download?.state === 'done' ? (
+                <p
+                  role="status"
+                  className="text-xs font-medium text-[color:var(--wb-success)]"
+                  data-comfy-download="done"
+                >
+                  {t('comfySetup.done')}
+                </p>
+              ) : download?.state === 'cancelled' ? (
+                <p
+                  role="status"
+                  className="text-xs text-[color:var(--wb-muted)]"
+                  data-comfy-download="cancelled"
+                >
+                  {t('comfySetup.cancelled')}
+                </p>
+              ) : download?.error ? (
+                <p
+                  role="alert"
+                  className="text-xs text-[color:var(--wb-danger)]"
+                  data-comfy-download="failed"
+                >
+                  {t(ERROR_KEYS[download.error.code])}
+                  {download.error.fileName ? ` (${download.error.fileName})` : ''}
+                </p>
+              ) : null}
+              {error && plan ? (
+                <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+                  {error}
+                </p>
+              ) : null}
+
+              {plan.code === 'comfy_not_running' ? (
+                <p className="text-xs leading-relaxed text-[color:var(--wb-warning)]">
+                  {t('comfySetup.notRunning')}
+                </p>
+              ) : plan.files.length === 0 && !running ? (
+                <p className="text-xs text-[color:var(--wb-muted)]">{t('comfySetup.allThere')}</p>
+              ) : (
+                <section
+                  className="grid min-w-0 gap-(--space-2)"
+                  aria-label={t('comfySetup.files')}
+                >
+                  <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
+                    {t('comfySetup.files')}
+                  </p>
+                  <div className="min-w-0 overflow-x-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
+                    <table className="w-full min-w-[600px] border-collapse text-xs">
+                      <thead className="text-left text-[color:var(--wb-muted)]">
+                        <tr>
+                          <th className="w-[44%] px-3 py-2 font-medium">
+                            {t('comfySetup.col.file')}
+                          </th>
+                          <th className="px-3 py-2 text-right font-medium">
+                            {t('comfySetup.col.size')}
+                          </th>
+                          <th className="px-3 py-2 font-medium">{t('comfySetup.col.license')}</th>
+                          <th className="px-3 py-2 font-medium">{t('comfySetup.col.state')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {plan.files.map((file) => {
+                          // Only a live or finished transfer overrides what the folder holds now.
+                          const progress = download?.files.find(
+                            (entry) =>
+                              entry.name === file.name &&
+                              (entry.state === 'running' || entry.state === 'done'),
+                          );
+                          return (
+                            <tr
+                              key={file.ref}
+                              className="border-t border-[color:var(--wb-line)] align-top"
+                              data-file-state={progress?.state ?? file.state}
+                            >
+                              <td className="px-3 py-2">
+                                <code className="[overflow-wrap:anywhere] text-[color:var(--wb-ink)]">
+                                  {file.name}
+                                </code>
+                                <span className="block text-[color:var(--wb-muted)]">
+                                  {file.directory}
+                                </span>
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                                {file.size ? formatBytes(file.size) : '—'}
+                              </td>
+                              <td className="px-3 py-2">
+                                {file.commercial === false ? (
+                                  <span
+                                    className="inline-flex items-center gap-1 font-medium text-[color:var(--wb-warning)]"
+                                    data-tooltip={t('settings.providerPresets.nonCommercialNote')}
+                                  >
+                                    <IconAlertTriangle className="size-3" aria-hidden="true" />
+                                    {t('settings.providerPresets.nonCommercial', {
+                                      license: file.license ?? '',
+                                    })}
+                                  </span>
+                                ) : file.licenseUrl ? (
+                                  <a
+                                    href={file.licenseUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="underline-offset-2 hover:underline"
+                                  >
+                                    {file.license}
+                                  </a>
+                                ) : (
+                                  (file.license ?? '—')
+                                )}
+                              </td>
+                              <td className="px-3 py-2 text-[color:var(--wb-muted)]">
+                                {progress?.state === 'done'
+                                  ? t('comfySetup.state.done')
+                                  : progress?.state === 'running'
+                                    ? t('comfySetup.state.running')
+                                    : t(STATE_KEYS[file.state], {
+                                        size: formatBytes(file.partialBytes),
+                                      })}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {downloadable.length > 0 && !running ? (
+                <p
+                  className="text-xs font-medium text-[color:var(--wb-ink)]"
+                  data-comfy-setup-total=""
+                >
+                  {t('comfySetup.total', {
+                    count: downloadable.length,
+                    size: formatBytes(plan.downloadBytes),
+                  })}
+                  {folder?.freeBytes != null
+                    ? ` · ${t('comfySetup.free', { size: formatBytes(folder.freeBytes) })}`
+                    : ''}
+                </p>
+              ) : null}
+              {!enoughSpace ? (
+                <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+                  {t('comfySetup.error.diskFull')}
+                </p>
+              ) : null}
+              {nonCommercial && !running ? (
+                <p className="text-xs leading-relaxed text-[color:var(--wb-warning)]">
+                  {t('comfySetup.nonCommercial')}
+                </p>
+              ) : null}
+
+              <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+                {t('comfySetup.rule')}
+              </p>
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-(--space-2) border-t border-[color:var(--wb-line)] px-6 py-4">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={links.length === 0}
+            data-tooltip={t('settings.comfyModels.copyLinksNote')}
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(links.join('\n'))
+                .then(() => setCopied(true))
+                .catch(() => setCopied(false));
+            }}
+          >
+            <IconCopy aria-hidden="true" />
+            {copied ? t('settings.comfyModels.copied') : t('settings.comfyModels.copyLinks')}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!installId}
+            data-tooltip={t('comfySetup.openFolderNote')}
+            onClick={() => {
+              if (installId)
+                void openComfyModelsFolder(providerId, installId).catch((reason: unknown) =>
+                  setError(describe(reason)),
+                );
+            }}
+          >
+            <IconFolder aria-hidden="true" />
+            {t('comfySetup.openFolder')}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={Boolean(running)}
+            aria-label={t('settings.comfyModels.checkAgain')}
+            data-tooltip={t('settings.comfyModels.checkAgain')}
+            onClick={() => load(installId)}
+          >
+            <IconRefresh aria-hidden="true" />
+          </Button>
+          <span className="flex-1" />
+          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+            {t('comfySetup.close')}
+          </Button>
+          {running ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void cancelComfyModelDownload().catch((reason: unknown) =>
+                  setError(describe(reason)),
+                )
+              }
+            >
+              {t('comfySetup.cancel')}
+            </Button>
+          ) : downloadable.length > 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy || !installId || !enoughSpace || plan?.code === 'comfy_not_running'}
+              data-tooltip={t('comfySetup.downloadNote')}
+              onClick={() => void start()}
+            >
+              <IconDownload aria-hidden="true" />
+              {download?.state === 'failed' && download.error?.code === 'network'
+                ? t('comfySetup.resume', { size: formatBytes(plan?.downloadBytes ?? 0) })
+                : t('comfySetup.download', { size: formatBytes(plan?.downloadBytes ?? 0) })}
+            </Button>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function FolderLine({ path, label, free }: { path: string; label: string; free: number | null }) {
+  const { t, formatBytes } = useT();
+  return (
+    <span className="grid min-w-0 gap-0.5">
+      <code className="break-all text-xs text-[color:var(--wb-ink)]" data-comfy-models-folder="">
+        {path}
+      </code>
+      <span className="text-xs text-[color:var(--wb-muted)]">
+        {label}
+        {free !== null ? ` · ${t('comfySetup.free', { size: formatBytes(free) })}` : ''}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * An agent's pending `studio_request_comfy_setup`: Review opens the setup dialog (after adding the
+ * preset, for a preset request); the download still waits for the dialog's Download click.
+ */
+export function ComfySetupRequestCard({ onAdded }: { onAdded: (label: string) => Promise<void> }) {
+  const { t } = useT();
+  const [request, setRequest] = useState<ComfySetupRequest | null>(null);
+  const [providerId, setProviderId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => {
+    getComfySetupRequest()
+      .then((next) => setRequest(next.request))
+      .catch(() => undefined);
+  }, []);
+  useEffect(() => load(), [load]);
+  useComfyModelsEvents(
+    useCallback(
+      (payload) => {
+        if (payload.state !== 'running') load();
+      },
+      [load],
+    ),
+  );
+  const dialog = providerId ? (
+    <ComfyModelSetupDialog providerId={providerId} onClose={() => setProviderId(null)} />
+  ) : null;
+  if (!request) return dialog;
+  const preset = 'presetId' in request.target ? request.target : null;
+  const review = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      let target = 'providerId' in request.target ? request.target.providerId : null;
+      if (preset) {
+        const added = await addProviderFromPreset(preset);
+        target = added.provider.descriptor.id;
+        await onAdded(added.provider.descriptor.label);
+      }
+      await dismissComfySetupRequest(request.id);
+      setRequest(null);
+      setProviderId(target);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('comfySetup.error.generic'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section
+      className="grid min-w-0 gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_oklab,var(--wb-accent)_8%,transparent)] p-(--space-3)"
+      data-comfy-setup-request={request.id}
+      aria-label={t('settings.comfyRequest.title', { label: request.label })}
+    >
+      <div className="flex min-w-0 items-start gap-2">
+        <IconRobot
+          className="mt-0.5 size-4 shrink-0 text-[color:var(--wb-accent-ink)]"
+          aria-hidden="true"
+        />
+        <div className="grid min-w-0 gap-1">
+          <strong className="text-xs font-semibold text-[color:var(--wb-ink)]">
+            {t('settings.comfyRequest.title', { label: request.label })}
+          </strong>
+          <p className="text-xs leading-relaxed text-[color:var(--wb-ink)]">
+            {preset ? t('settings.comfyRequest.preset') : t('settings.comfyRequest.provider')}
+          </p>
+          {request.note ? (
+            <p className="break-words text-xs leading-relaxed text-[color:var(--wb-muted)]">
+              {t('settings.comfyRequest.note', { note: request.note })}
+            </p>
+          ) : null}
+          <p className="text-xs text-[color:var(--wb-muted)]">
+            {t('settings.comfyRequest.footnote')}
+          </p>
+        </div>
+      </div>
+      {error ? (
+        <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex justify-end gap-(--space-2)">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() =>
+            void dismissComfySetupRequest(request.id)
+              .then(() => setRequest(null))
+              .catch(() => load())
+          }
+        >
+          {t('settings.comfyRequest.dismiss')}
+        </Button>
+        <Button type="button" size="sm" disabled={busy} onClick={() => void review()}>
+          {preset ? t('settings.comfyRequest.openPreset') : t('settings.comfyRequest.open')}
+        </Button>
+      </div>
+      {dialog}
+    </section>
+  );
+}

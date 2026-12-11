@@ -144,6 +144,7 @@ import { resolveBootstrapProviderExecutionOptions } from './providers/providerEx
 import { createOutputSourceRoutes } from './outputSourceRoutes';
 import { createProviderRoutes } from './providerRoutes';
 import { createComfyStatusRoutes, readComfyConnectionFor } from './comfyStatusRoutes';
+import { createComfyModelDownloads } from './comfyModelDownloads';
 import { findWorkflowModuleForApiPath } from '../../../packages/shared/src/workflowModules';
 import { createSettingsRoutes } from './settingsRoutes';
 import { createAgentConnectRoutes } from './agentConnectRoutes';
@@ -693,9 +694,22 @@ export async function createStudioApp(
     }),
   );
 
+  // Model files for ComfyUI providers: downloaded only after the user's click in the setup dialog.
+  const comfyModelDownloads = createComfyModelDownloads({
+    readLibraryDir: () => ensureDefaultLibrary().path,
+    readInstalls: async () => (await readComfyConnectionNow()).comfyInstalls,
+    presets: extensionHost,
+    publishEvent,
+    log: (level, message) => appLogger(level, 'comfy', message),
+  });
   app.route(
     '/api/comfy',
-    createComfyStatusRoutes({ readConnection: readComfyConnectionNow, presets: extensionHost }),
+    createComfyStatusRoutes({
+      readConnection: readComfyConnectionNow,
+      presets: extensionHost,
+      downloads: comfyModelDownloads,
+      openFolder,
+    }),
   );
 
   app.route(

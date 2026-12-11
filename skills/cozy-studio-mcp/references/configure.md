@@ -56,7 +56,7 @@ Rules:
 
 ## Local ComfyUI
 
-`studio_comfy` reads ComfyUI with Read only access and spends nothing: the running server, detected installs, presets from enabled extensions, and each ComfyUI provider's missing model files and nodes.
+`studio_comfy` reads ComfyUI with Read only access and spends nothing: the running server, detected installs, presets from enabled extensions, each ComfyUI provider's missing model files and nodes, the model download the user started (`download`) and the pending `setupRequest`.
 
 1. Check before you generate.
    - Call `studio_comfy`. Use a provider whose `code` is `ready`.
@@ -64,9 +64,9 @@ Rules:
 
 2. Tell the user what is missing; do not fix it yourself.
    - `server.state` `not_found` or `comfy_not_running`: ask the user to open ComfyUI. No tool starts it.
-   - `comfy_models_missing`: name each file, its folder and its size from `missingModels`, and flag `commercial: false`. The user adds the files to ComfyUI's models folder. No tool downloads models.
+   - `comfy_models_missing`: name each file, its folder and its size from `missingModels`, and flag `commercial: false`. With Organize access, offer to ask for the download: `studio_request_comfy_setup` with `{ providerId, note? }`. Studio shows the request in Settings > Providers > Custom providers; the user reviews the folder, size, licenses and free space and clicks Download. No tool downloads models. Follow progress with `studio_comfy` (`download.state` `running`, then `done`, `failed` with `error.code`, or `cancelled`); a `mismatch` error means the file did not match its pin and Studio deleted its partial file.
    - `comfy_nodes_missing`: the user installs the node pack in ComfyUI.
-   - No ComfyUI provider yet: name a fitting preset from `presets` (a preset with `issues` cannot be added). The user adds it in Settings > Providers > Custom providers > Add from preset. When `presets` is empty, the user can install and turn on an extension that has presets in Settings > Extensions; no tool installs a code extension.
+   - No ComfyUI provider yet: name a fitting preset from `presets` (a preset with `issues` cannot be added). The user adds it in Settings > Providers > Custom providers > Add from preset, or you ask with `studio_request_comfy_setup` and `{ extensionId, presetId, note? }`: the user adds it and confirms its download from the request card. When `presets` is empty, the user can install and turn on an extension that has presets in Settings > Extensions; no tool installs a code extension.
    - Done when the user says the server, files or provider are in place, and `studio_comfy` shows `ready`.
 
 3. Generate with `studio_generate` and the provider's `custom.<slug>` id, as in [generate-and-compare.md](generate-and-compare.md). A local ComfyUI job costs nothing. The first image after a model change can take a minute while ComfyUI loads the model.

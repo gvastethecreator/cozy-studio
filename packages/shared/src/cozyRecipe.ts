@@ -56,6 +56,8 @@ export interface CozyRecipeWildcardPick {
   /** First 16 hex characters of the SHA-256 of the list's entries. */
   listHash: string;
   value: string;
+  /** 0 for a token of the prompt; 1 and more for tokens inside list entries. Missing reads as 0. */
+  depth: number;
 }
 
 /** v2: how the prompt template's wildcards resolved for this image. */
@@ -268,7 +270,15 @@ function parseWildcardPick(value: unknown): CozyRecipeWildcardPick | null {
   const listHash = typeof value.listHash === 'string' ? value.listHash.toLowerCase() : '';
   const pick = text(value.value, 4096);
   if (!token || !list || !/^[a-f\d]{16}$/.test(listHash) || pick === null) return null;
-  return { token, list, sourceVersion: nonEmpty(value.sourceVersion, 64), listHash, value: pick };
+  const depth = finiteNumber(value.depth);
+  return {
+    token,
+    list,
+    sourceVersion: nonEmpty(value.sourceVersion, 64),
+    listHash,
+    value: pick,
+    depth: depth !== null && Number.isInteger(depth) && depth >= 0 ? depth : 0,
+  };
 }
 
 function parseWildcards(value: unknown): CozyRecipeWildcards | null {
@@ -388,7 +398,7 @@ function a1111Value(value: string) {
 
 /** A1111-style `parameters` text, so other image tools show the prompt. */
 export function formatA1111Parameters(recipe: CozyRecipeV2): string {
-  const lines = [recipe.providerPrompt ?? recipe.prompt];
+  const lines = [recipe.providerPrompt ?? recipe.resolvedPrompt ?? recipe.prompt];
   if (recipe.negativePrompt) lines.push(`Negative prompt: ${recipe.negativePrompt}`);
   const fields: [string, string | number | null][] = [
     ['Seed', recipe.seed],
@@ -397,6 +407,8 @@ export function formatA1111Parameters(recipe: CozyRecipeV2): string {
     ['Model', recipe.model],
     ['Workflow', recipe.recipeId],
     ['Style', recipe.styles.map((style) => style.presetId).join(' + ') || null],
+    // The wildcard template, under the name Dynamic Prompts uses.
+    ['Template', recipe.wildcards ? recipe.prompt : null],
     ['Cozy Studio', recipe.studioVersion],
   ];
   const settings = fields

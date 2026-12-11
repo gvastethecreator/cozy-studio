@@ -9,6 +9,8 @@ import type {
   WildcardIssue,
   WildcardJobMetadata,
   WildcardLookup,
+  WildcardMode,
+  WildcardRankContext,
 } from '../../../../packages/shared/src/wildcards/types';
 
 /** Negative prompts draw from their own stream, so adding one does not change the prompt's picks. */
@@ -17,7 +19,62 @@ const FOREIGN_HINT = /__|<wildcard:|<wc:/;
 
 export interface WildcardIndexReader {
   lookup: WildcardLookup;
+  /** A lookup that prefers lists of the packs whose styles the request applies. */
+  lookupFor?: (context?: WildcardRankContext) => WildcardLookup;
   isKnownPath: (path: string) => boolean;
+  /** The batch mode Settings chose, for requests that do not name one. */
+  defaultMode?: () => WildcardMode;
+  /** Rereads pack and extension lists when an extension changed. */
+  refresh?: () => Promise<void>;
+  /** One use per list for each accepted job. */
+  recordUses?: (listIds: readonly string[]) => void;
+}
+
+function readText(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+/**
+ * The styles a request applies, from the Create draft or its compiled layers: `<packId>/<presetId>`
+ * ids, pack ids and categories. Pack lists linked to them win a short token and rank first.
+ */
+export function requestRankContext(spec: unknown): WildcardRankContext | undefined {
+  const params = isRecord(spec) && isRecord(spec.recipeParams) ? spec.recipeParams : null;
+  if (!params) return undefined;
+  const presetIds = new Set<string>();
+  const packIds = new Set<string>();
+  const categories = new Set<string>();
+  const add = (packId: string | null, presetId: string | null, category: string | null) => {
+    if (packId) packIds.add(packId);
+    if (packId && presetId) presetIds.add(`${packId}/${presetId}`);
+    if (category) categories.add(category.toLowerCase());
+  };
+  const draft = Array.isArray(params.selectedStyleDraft) ? params.selectedStyleDraft : [];
+  for (const slot of draft.filter(isRecord)) {
+    if (slot.enabled === false) continue;
+    const preset = isRecord(slot.preset) ? slot.preset : {};
+    add(readText(slot.packId), readText(preset.id), readText(preset.category));
+  }
+  if (!draft.length) {
+    const layers = Array.isArray(params.selectedStyles) ? params.selectedStyles : [];
+    for (const layer of layers.filter(isRecord)) {
+      if (layer.enabled === false) continue;
+      add(readText(layer.packId), readText(layer.presetId), readText(layer.category));
+    }
+  }
+  if (!packIds.size && !categories.size) return undefined;
+  return {
+    presetIds: [...presetIds],
+    packIds: [...packIds],
+    categories: [...categories],
+  };
+}
+
+/** The top-level lists a job's prompt drew from, for usage ranking. */
+export function wildcardListsUsed(wildcards: WildcardJobMetadata | null) {
+  return wildcards
+    ? [...new Set(wildcards.picks.filter((pick) => !pick.depth).map((pick) => pick.list))]
+    : [];
 }
 
 export type ApplyWildcardsResult =
@@ -63,7 +120,7 @@ function needsResolution(text: string) {
 
 /**
  * Resolves `prompt` and `negativePrompt` of one request. Item `index` of a batch uses
- * `seed + index`. A request that already carries `sourceSpec.metadata.wildcards` is left alone, so
+ * `seed + index` per image, or the batch's one roll (`index` 0) per batch. A request that already carries `sourceSpec.metadata.wildcards` is left alone, so
  * a resent batch or a retried job keeps its picks. A prompt without tokens is returned unchanged.
  */
 export function applyWildcards(
@@ -77,21 +134,24 @@ export function applyWildcards(
   if (!needsResolution(prompt) && !(negative && needsResolution(negative)))
     return { ok: true, request, wildcards: null };
 
+  const mode: WildcardMode = request.wildcards?.mode ?? reader.defaultMode?.() ?? 'perImage';
+  const roll = mode === 'perBatch' ? 0 : index;
+  const lookup = reader.lookupFor?.(requestRankContext(spec)) ?? reader.lookup;
   const convert = (text: string) => convertForeignTokens(text, reader.isKnownPath).text;
   const template = convert(prompt);
   const negativeTemplate = negative === null ? null : convert(negative);
   if (!template.includes('@{') && !negativeTemplate?.includes('@{'))
     return { ok: true, request, wildcards: null };
 
-  const resolved = resolvePrompt(template, { lookup: reader.lookup, seed, index });
+  const resolved = resolvePrompt(template, { lookup, seed, index: roll });
   if (resolved.issues.length) return issueError(resolved.issues);
   const resolvedNegative =
     negativeTemplate === null
       ? null
       : resolvePrompt(negativeTemplate, {
-          lookup: reader.lookup,
+          lookup,
           seed: (seed + NEGATIVE_SEED_OFFSET) >>> 0,
-          index,
+          index: roll,
         });
   if (resolvedNegative?.issues.length) return issueError(resolvedNegative.issues);
 
@@ -102,8 +162,8 @@ export function applyWildcards(
         ? negativeTemplate
         : null,
     seed,
-    mode: 'perImage',
-    index,
+    mode,
+    index: roll,
     picks: resolved.picks,
   };
   if (!spec) return { ok: true, request: { ...request, prompt: resolved.text }, wildcards };

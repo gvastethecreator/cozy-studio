@@ -19,6 +19,7 @@ import type {
   WildcardEntry,
   WildcardList,
   WildcardListKind,
+  WildcardSourceKind,
 } from '../../../../packages/shared/src/wildcards/types';
 import { isRecord } from '../../../../packages/shared/src/types';
 
@@ -32,8 +33,15 @@ export interface WildcardSkip {
 
 export interface WildcardSourceScan {
   id: string;
+  kind: WildcardSourceKind;
   title: string;
   description: string | null;
+  /** The extension version; null for a user collection. */
+  version: string | null;
+  /** The style pack id of a pack source, as preset manifests name it. */
+  packId: string | null;
+  /** Pack order: lower first. User collections order by `changedAt` instead. */
+  order: number;
   /** Newest change of any list in the collection; newer collections win a short token. */
   changedAt: number;
   lists: WildcardList[];
@@ -222,8 +230,12 @@ export function scanUserCollections(wildcardsDir: string): {
     }
     sources.push({
       id,
+      kind: 'user',
       title: options.title ?? folder.name,
       description: options.description,
+      version: null,
+      packId: null,
+      order: 0,
       changedAt,
       lists,
       skipped: sourceSkips,

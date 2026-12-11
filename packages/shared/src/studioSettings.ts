@@ -3,6 +3,7 @@ import type { GenerationProviderId } from './generationContracts';
 import { isPreferredWorkflow, type PreferredWorkflow } from './workflowCatalog';
 import { normalizeDisabledWorkflowModules, type WorkflowModuleId } from './workflowModules';
 import { isRecord } from './types';
+import type { WildcardMode } from './wildcards/types';
 import type { RepositoryUpdateChannel } from './repositoryUpdates';
 import { isCodexHttpImageModel, type CodexHttpImageModel } from './codexExecutionContract';
 import { isChatgptCreditSpendPolicy, type ChatgptCreditSpendPolicy } from './chatgptUsage';
@@ -74,6 +75,8 @@ export interface EditableStudioSettings {
   libraryDetailsPanel: boolean;
   /** Optional workflow modules the user turned off (ADR 0011). */
   disabledWorkflowModules: WorkflowModuleId[];
+  /** Wildcard lists (ADR 0021): the `@` menu, sources the user turned off, the batch mode. */
+  wildcards: WildcardSettings;
   /** Where the user is in the guided setup. */
   onboardingProgress: OnboardingProgress;
   showWorkspaceHistoryInCarousel: boolean;
@@ -112,12 +115,42 @@ export interface EditableStudioSettingsPatch {
   autoTagGenerated?: boolean;
   libraryDetailsPanel?: boolean;
   disabledWorkflowModules?: WorkflowModuleId[];
+  wildcards?: Partial<WildcardSettings>;
   onboardingProgress?: OnboardingProgress;
   showWorkspaceHistoryInCarousel?: boolean;
   preferredLibraryId?: string | null;
   preferredOutputPath?: string | null;
   outputOrganization?: Partial<StudioOutputOrganizationSettings> | null;
   providerDefaults?: EditableProviderDefaultsPatch;
+}
+
+export interface WildcardSettings {
+  /** Create suggests lists when the user types `@`. Tokens still resolve when it is off. */
+  enabled: boolean;
+  /** Source ids (`user.<slug>` or an extension id) whose lists Studio leaves out. */
+  disabledSources: string[];
+  /** How a batch picks when the request names no mode. */
+  batchMode: WildcardMode;
+}
+
+export const WILDCARD_SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,199}$/;
+
+/** Keeps the known fields of a wildcard settings patch. */
+export function sanitizeWildcardSettingsPatch(value: unknown): Partial<WildcardSettings> | null {
+  if (!isRecord(value)) return null;
+  const patch: Partial<WildcardSettings> = {};
+  if (typeof value.enabled === 'boolean') patch.enabled = value.enabled;
+  if (Array.isArray(value.disabledSources))
+    patch.disabledSources = [
+      ...new Set(
+        value.disabledSources.filter(
+          (id): id is string => typeof id === 'string' && WILDCARD_SOURCE_ID_PATTERN.test(id),
+        ),
+      ),
+    ].slice(0, 500);
+  if (value.batchMode === 'perImage' || value.batchMode === 'perBatch')
+    patch.batchMode = value.batchMode;
+  return patch;
 }
 
 function cleanString(value: unknown): string | null {
@@ -247,6 +280,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     autoTagGenerated: true,
     libraryDetailsPanel: true,
     disabledWorkflowModules: [],
+    wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
     onboardingProgress: createDefaultOnboardingProgress(),
     showWorkspaceHistoryInCarousel: true,
     preferredLibraryId: null,
@@ -367,6 +401,8 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
   if (typeof value.libraryDetailsPanel === 'boolean') {
     patch.libraryDetailsPanel = value.libraryDetailsPanel;
   }
+  const wildcards = sanitizeWildcardSettingsPatch(value.wildcards);
+  if (wildcards) patch.wildcards = wildcards;
   if (Array.isArray(value.disabledWorkflowModules)) {
     patch.disabledWorkflowModules = normalizeDisabledWorkflowModules(value.disabledWorkflowModules);
   }
@@ -489,6 +525,11 @@ export function mergeEditableStudioSettingsPatch(
     autoTagGenerated: patch.autoTagGenerated ?? current.autoTagGenerated ?? true,
     libraryDetailsPanel: patch.libraryDetailsPanel ?? current.libraryDetailsPanel ?? true,
     disabledWorkflowModules: patch.disabledWorkflowModules ?? current.disabledWorkflowModules ?? [],
+    wildcards: {
+      enabled: patch.wildcards?.enabled ?? current.wildcards?.enabled ?? true,
+      disabledSources: patch.wildcards?.disabledSources ?? current.wildcards?.disabledSources ?? [],
+      batchMode: patch.wildcards?.batchMode ?? current.wildcards?.batchMode ?? 'perImage',
+    },
     onboardingProgress:
       patch.onboardingProgress ?? current.onboardingProgress ?? createDefaultOnboardingProgress(),
     showWorkspaceHistoryInCarousel:

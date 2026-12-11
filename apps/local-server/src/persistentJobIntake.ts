@@ -35,7 +35,12 @@ import { isRecord } from '../../../packages/shared/src/types';
 import type { ProviderIntakeError, ProviderIntakeServices } from './providers/adapter';
 import { getProviderAdapter, listProviderAdapters } from './providers/registry';
 import { randomWildcardSeed } from '../../../packages/shared/src/wildcards/rng';
-import { applyWildcards, type WildcardIndexReader } from './wildcards/applyWildcards';
+import {
+  applyWildcards,
+  readJobWildcards,
+  wildcardListsUsed,
+  type WildcardIndexReader,
+} from './wildcards/applyWildcards';
 
 interface ProcessReferencesResult {
   augmentedPrompt: string;
@@ -301,12 +306,18 @@ export function createPersistentJobIntake({
     return applyWildcards(request, { reader: wildcards, seed, index });
   }
 
+  /** Rereads pack and extension lists before a batch resolves its items. */
+  async function refreshWildcards() {
+    await wildcards?.refresh?.();
+  }
+
   async function prepareJob(
     input: CreateJobRequest,
     options: { wildcardsResolved?: boolean } = {},
   ): Promise<PreparedResult> {
     let request = input;
     if (!options.wildcardsResolved) {
+      await refreshWildcards();
       const resolved = resolveWildcards(
         request,
         request.wildcards?.seed ?? randomWildcardSeed(),
@@ -603,6 +614,8 @@ export function createPersistentJobIntake({
       console.warn('Accepted jobs were queued, but their workflow runs could not record them.');
     }
     for (const job of jobs) enqueueJob(job);
+    for (const job of jobs)
+      wildcards?.recordUses?.(wildcardListsUsed(readJobWildcards(job.sourceSpec)));
     for (const job of jobs) {
       try {
         publishEvent('job.created', job);
@@ -625,6 +638,7 @@ export function createPersistentJobIntake({
   }
   return {
     prepareJob,
+    refreshWildcards,
     resolveWildcards,
     checkSpend,
     dispatchJobs,

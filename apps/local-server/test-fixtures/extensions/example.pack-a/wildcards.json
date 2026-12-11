@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "lists": [
+    {
+      "path": "subjects/harbor-scenes",
+      "title": "Harbor scenes",
+      "description": "Moments at a small harbor.",
+      "entries": [
+        "a fishing boat at dawn",
+        "lantern-lit pier",
+        "2::fog over the breakwater",
+        "gulls over the moorings"
+      ],
+      "links": {
+        "presets": ["FPA-001"],
+        "categories": []
+      }
+    },
+    {
+      "path": "palettes/ink-tones",
+      "title": "Ink tones",
+      "entries": ["warm sepia ink", "blue-black ink", "diluted grey wash"],
+      "links": {
+        "presets": [],
+        "categories": ["Ink"]
+      }
+    },
+    {
+      "path": "subjects/diner-moments",
+      "title": "Diner moments",
+      "entries": [
+        "a waitress refilling coffee",
+        "an empty booth at 3 a.m.",
+        "a cook flipping pancakes"
+      ],
+      "links": {
+        "presets": ["FPA-002"],
+        "categories": []
+      }
+    },
+    {
+      "path": "subjects/animals",
+      "title": "Animals",
+      "entries": ["a heron", "a fox", "a carp"],
+      "links": {
+        "presets": [],
+        "categories": []
+      }
+    }
+  ]
+}

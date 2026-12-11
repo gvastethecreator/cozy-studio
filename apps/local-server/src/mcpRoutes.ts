@@ -1305,11 +1305,17 @@ export function createMcpRoutes({
         return get('/api/styles/mixes');
       case 'studio_wildcards': {
         const input = studioMcpTools.studio_wildcards.schema.parse(args);
+        const context = {
+          ...(input.presetIds && { presetIds: input.presetIds }),
+          ...(input.packIds && { packIds: input.packIds }),
+          ...(input.categories && { categories: input.categories }),
+        };
         if (input.resolve)
           return post('/api/wildcards/resolve', {
             prompt: input.resolve,
             ...(input.seed !== undefined && { seed: input.seed }),
             ...(input.count !== undefined && { count: input.count }),
+            context,
           });
         if (input.list) {
           const page = new URLSearchParams({
@@ -1322,6 +1328,7 @@ export function createMcpRoutes({
           q: input.q ?? '',
           limit: String(Math.min(input.limit ?? 20, 50)),
         });
+        for (const [key, ids] of Object.entries(context)) search.set(key, ids.join(','));
         return get(`/api/wildcards?${search.toString()}`);
       }
       case 'studio_jobs': {
@@ -1594,6 +1601,7 @@ export function createMcpRoutes({
             wildcards?: {
               seed: number;
               index: number;
+              mode: 'perImage' | 'perBatch';
               template: string;
               resolvedPrompt: string;
               picks: { list: string; value: string; depth: number }[];
@@ -1675,7 +1683,7 @@ export function createMcpRoutes({
           ...(plan.wildcards && {
             wildcards: {
               seed: plan.wildcards.seed,
-              mode: 'perImage',
+              mode: body?.items?.[0]?.wildcards?.mode ?? 'perImage',
               template: plan.wildcards.template,
               jobs: (body?.items ?? []).map(({ wildcards }) => ({
                 index: wildcards?.index ?? 0,

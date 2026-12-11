@@ -157,7 +157,9 @@ import { createLibrariesRoutes, type LibrariesRoutesDependencies } from './libra
 
 import { createJobRoutes } from './jobRoutes';
 import { createWildcardRoutes } from './wildcards/routes';
+import { createExtensionWildcardReader } from './wildcards/extensionLists';
 import { createWildcardIndex } from './wildcards/index';
+import { createWildcardUsageStore } from './wildcards/usage';
 import { openFolder } from './openContainingFolder';
 import { jobBatchStore } from './db/jobBatches';
 import { readChatgptCreditCosts } from './db/chatgptCredits';
@@ -971,9 +973,16 @@ export async function createStudioApp(
     }),
   );
 
-  // User wildcard lists (ADR 0021): read from the Studio Data Folder, resolved at job intake.
+  // Wildcard lists (ADR 0021): the user's own in the Studio Data Folder, plus the lists installed
+  // style packs and enabled code extensions declare. Resolved at job intake.
   const wildcardIndex = createWildcardIndex({
     readDataFolder: () => ensureDefaultLibrary().path,
+    extensions: createExtensionWildcardReader({
+      store: extensionStore,
+      codeFiles: () => extensionHost.wildcardFiles(),
+    }),
+    readSettings: () => readEditableStudioSettings(settingsStorage).wildcards,
+    usage: createWildcardUsageStore(),
   });
   app.route('/api/wildcards', createWildcardRoutes({ index: wildcardIndex, openFolder }));
 

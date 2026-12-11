@@ -668,6 +668,19 @@ const DATABASE_MIGRATIONS = [
       );
     },
   },
+  {
+    version: 41,
+    name: 'wildcard-usage',
+    migrate(database: Database) {
+      // Ranking state for Wildcard Lists (ADR 0021). The lists themselves stay in their files.
+      database.run(`CREATE TABLE IF NOT EXISTS wildcard_usage (
+        list_id TEXT PRIMARY KEY,
+        uses INTEGER NOT NULL DEFAULT 0,
+        last_used_at TEXT,
+        favorite INTEGER NOT NULL DEFAULT 0
+      )`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

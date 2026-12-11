@@ -1,0 +1,84 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { CreateJobRequest } from '../../../../packages/shared/src';
+import type { WildcardSettings } from '../../../../packages/shared/src/studioSettings';
+import { createExtensionStore } from '../extensionStore';
+import { applyWildcards } from './applyWildcards';
+import { createExtensionWildcardReader } from './extensionLists';
+import { createWildcardIndex } from './index';
+
+const fixtures = fileURLToPath(new URL('../../test-fixtures/extensions', import.meta.url));
+const applied = {
+  packIds: ['fixture_pack_a'],
+  presetIds: ['fixture_pack_a/FPA-001'],
+  categories: ['ink'],
+};
+
+let dataFolder = '';
+afterEach(() => {
+  if (dataFolder) rmSync(dataFolder, { recursive: true, force: true });
+  dataFolder = '';
+});
+
+function setup() {
+  dataFolder = mkdtempSync(path.join(os.tmpdir(), 'wildcards-'));
+  const lists = path.join(dataFolder, 'Wildcards', 'My Lists', 'subjects');
+  mkdirSync(lists, { recursive: true });
+  writeFileSync(path.join(lists, 'animals.txt'), 'a cat\n');
+  const settings: WildcardSettings = { enabled: true, disabledSources: [], batchMode: 'perImage' };
+  const index = createWildcardIndex({
+    readDataFolder: () => dataFolder,
+    extensions: createExtensionWildcardReader({ store: createExtensionStore([fixtures]) }),
+    readSettings: () => settings,
+  });
+  return { index, settings };
+}
+
+describe('wildcard index with pack lists', () => {
+  it('ranks a pack’s lists first only while its styles apply, and lets the user’s list win', async () => {
+    const { index } = setup();
+    await index.refresh();
+    expect(index.sources().map(({ id, kind, packId }) => ({ id, kind, packId }))).toEqual([
+      { id: 'user.my-lists', kind: 'user', packId: null },
+      { id: 'example.pack-a', kind: 'pack', packId: 'fixture_pack_a' },
+    ]);
+
+    const styled = index.search('', 10, applied);
+    expect(styled.forStyles.map((list) => list.path).slice(0, 3)).toEqual([
+      'subjects/harbor-scenes',
+      'palettes/ink-tones',
+      'subjects/diner-moments',
+    ]);
+    const plain = index.search('', 10);
+    expect(plain.forStyles).toEqual([]);
+    expect(plain.lists.map((list) => list.id)).toContain('example.pack-a:subjects/harbor-scenes');
+
+    const animals = index.lookupFor(applied)({ source: null, path: 'subjects/animals' });
+    expect(animals?.source).toBe('user.my-lists');
+  });
+
+  it('leaves out a source turned off and keeps one pick for a whole batch', async () => {
+    const { index, settings } = setup();
+    await index.refresh();
+    const request = {
+      kind: 'dry_run',
+      prompt: 'a print of @{subjects/harbor-scenes}',
+      wildcards: { mode: 'perBatch' },
+    } as unknown as CreateJobRequest;
+    const picks = [0, 3].map((item) => {
+      const result = applyWildcards(request, { reader: index, seed: 7, index: item });
+      if (!result.ok) throw new Error('unexpected wildcard error');
+      return result.wildcards;
+    });
+    expect(picks[0]).toMatchObject({ mode: 'perBatch', index: 0 });
+    expect(picks[1]?.picks).toEqual(picks[0]?.picks);
+
+    settings.disabledSources = ['example.pack-a'];
+    expect(index.getList('example.pack-a:subjects/harbor-scenes')).toBeNull();
+    expect(index.sources().find((source) => source.id === 'example.pack-a')?.enabled).toBe(false);
+    expect(applyWildcards(request, { reader: index, seed: 7, index: 0 }).ok).toBe(false);
+  });
+});

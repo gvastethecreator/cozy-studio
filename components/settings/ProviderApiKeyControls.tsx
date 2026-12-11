@@ -6,6 +6,7 @@ import {
   type ProviderSecretStatus,
   type ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
+import { t, useT } from '../../lib/i18n';
 import { removeProviderSecret, saveProviderSecret } from '../../services/studio-api/providers';
 import { SettingsInfo } from './SettingsLayout';
 
@@ -14,9 +15,10 @@ const controlBase =
 const controlQuiet = `${controlBase} border border-[color:var(--wb-line)] bg-transparent text-[color:var(--wb-muted)] hover:border-rose-500/2 hover:bg-rose-500/10 hover:text-[color:var(--wb-danger)]`;
 
 function sourceText(status: ProviderSecretStatus) {
-  if (status.source === 'env') return status.envName ?? status.envNames[0] ?? 'Environment';
-  if (status.source === 'os_store') return 'Saved in Studio';
-  if (status.source === 'file') return 'Saved in a private file';
+  if (status.source === 'env')
+    return status.envName ?? status.envNames[0] ?? t('settings.apiKey.sourceEnv');
+  if (status.source === 'os_store') return t('settings.apiKey.sourceStudio');
+  if (status.source === 'file') return t('settings.apiKey.sourceFile');
   return null;
 }
 
@@ -31,6 +33,7 @@ export function ProviderApiKeyControls({
   status: ProviderSecretStatus;
   onChanged: (next: ProviderSecretStatusResponse) => void;
 }) {
+  const { t } = useT();
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -46,11 +49,11 @@ export function ProviderApiKeyControls({
   const saved = status.source === 'os_store' || status.source === 'file';
   const showForm = !fromEnv && (!status.configured || editing);
   const validationError = submitted ? validateProviderSecretInput(value) : null;
-  const envList = status.envNames.join(' or ');
+  const envList = status.envNames.join(` ${t('settings.apiKey.envOr')} `);
   // Custom providers have no environment variable; their key is only the saved one.
   const keyHint = envList
-    ? `Saved privately on this machine. ${envList} wins when it is set.`
-    : 'Saved privately on this machine.';
+    ? t('settings.apiKey.hintEnv', { env: envList })
+    : t('settings.apiKey.hint');
 
   const reset = () => {
     setEditing(false);
@@ -68,9 +71,9 @@ export function ProviderApiKeyControls({
     try {
       onChanged(await saveProviderSecret(status.providerId, status.slot, value.trim()));
       reset();
-      setStatusMessage(`${status.label} saved.`);
+      setStatusMessage(t('settings.apiKey.saved', { label: status.label }));
     } catch (error) {
-      setServerError(error instanceof Error ? error.message : 'Studio could not save the key.');
+      setServerError(error instanceof Error ? error.message : t('settings.apiKey.saveFailed'));
     } finally {
       setBusy(null);
     }
@@ -82,9 +85,9 @@ export function ProviderApiKeyControls({
     try {
       onChanged(await removeProviderSecret(status.providerId, status.slot));
       reset();
-      setStatusMessage(`${status.label} removed.`);
+      setStatusMessage(t('settings.apiKey.removed', { label: status.label }));
     } catch (error) {
-      setServerError(error instanceof Error ? error.message : 'Studio could not remove the key.');
+      setServerError(error instanceof Error ? error.message : t('settings.apiKey.removeFailed'));
     } finally {
       setBusy(null);
     }
@@ -98,15 +101,15 @@ export function ProviderApiKeyControls({
             {status.label}
             {fromEnv ? (
               <SettingsInfo
-                text={`Loaded from your environment. Update or unset ${status.envName ?? envList} to change it.`}
+                text={t('settings.apiKey.envInfo', { name: status.envName ?? envList })}
                 label={status.label}
               />
             ) : null}
           </span>
           <span className="settings-google-meta">
             {status.configured
-              ? `${sourceText(status)} · ${status.hint ?? 'configured'}`
-              : 'Not configured'}
+              ? `${sourceText(status)} · ${status.hint ?? t('settings.apiKey.configured')}`
+              : t('settings.apiKey.notConfigured')}
           </span>
         </div>
         {saved && !editing ? (
@@ -123,7 +126,7 @@ export function ProviderApiKeyControls({
               }}
               className={controlBase}
             >
-              Replace
+              {t('settings.apiKey.replace')}
             </Button>
             <Button
               variant="ghost"
@@ -132,7 +135,7 @@ export function ProviderApiKeyControls({
               onClick={() => void handleRemove()}
               className={controlQuiet}
             >
-              {busy === 'remove' ? 'Removing…' : 'Remove'}
+              {busy === 'remove' ? t('settings.apiKey.removing') : t('settings.apiKey.remove')}
             </Button>
           </div>
         ) : null}
@@ -171,11 +174,15 @@ export function ProviderApiKeyControls({
               variant="ghost"
               type="button"
               aria-pressed={show}
-              aria-label={show ? `Hide ${status.label}` : `Show ${status.label}`}
+              aria-label={
+                show
+                  ? t('settings.apiKey.hideLabel', { label: status.label })
+                  : t('settings.apiKey.showLabel', { label: status.label })
+              }
               onClick={() => setShow((visible) => !visible)}
               className={controlBase}
             >
-              {show ? 'Hide' : 'Show'}
+              {show ? t('settings.apiKey.hide') : t('settings.apiKey.show')}
             </Button>
           </div>
           <span id={hintId} className="sr-only">
@@ -193,11 +200,11 @@ export function ProviderApiKeyControls({
               disabled={busy !== null}
               className={controlBase}
             >
-              {busy === 'save' ? 'Saving…' : 'Save'}
+              {busy === 'save' ? t('settings.apiKey.saving') : t('settings.apiKey.save')}
             </Button>
             {editing ? (
               <Button variant="ghost" type="button" onClick={reset} className={controlBase}>
-                Cancel
+                {t('settings.apiKey.cancel')}
               </Button>
             ) : null}
           </div>

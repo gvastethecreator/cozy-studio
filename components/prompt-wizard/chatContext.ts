@@ -8,12 +8,15 @@ import type {
 /** A chat takes at most this many images along as chips. */
 export const MAX_CHAT_CONTEXT_IMAGES = 8;
 
-/** One Library image (viewer, image menu): the image and the prompt it was made with. */
+/**
+ * One Library image (viewer, image menu): the image and the prompt it was made with. An imported
+ * input keeps its file name as its prompt, so it brings no prompt.
+ */
 export function imageChatRequest(
-  image: { id: string; config: { prompt?: string } },
+  image: { id: string; origin?: string; config: { prompt?: string } },
   intent?: WizardChatIntent,
 ): WizardChatOpenRequest {
-  const prompt = image.config.prompt?.trim();
+  const prompt = image.origin === 'input' ? undefined : image.config.prompt?.trim();
   return { context: { imageIds: [image.id], ...(prompt ? { prompt } : {}) }, intent };
 }
 

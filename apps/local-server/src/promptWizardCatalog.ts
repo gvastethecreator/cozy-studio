@@ -153,7 +153,8 @@ export function createPromptWizardCatalog({
       if (!image || image.isDeleted) return null;
       return {
         catalogImageId: image.id,
-        prompt: image.prompt?.trim() || null,
+        // An imported input keeps its file name in `prompt`; it was not made with a prompt.
+        prompt: image.origin === 'input' ? null : image.prompt?.trim() || null,
         aspectRatio: image.aspectRatio,
         recipeId: image.recipeId,
         styleNames: appliedStyleNames(image),

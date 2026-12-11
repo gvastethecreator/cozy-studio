@@ -13,6 +13,7 @@ import type {
   StorageMaintenanceThumbnailBackfillResult,
   ToolingLogsPruneResult,
 } from '../packages/shared/src';
+import { ALREADY_IN_LIBRARY } from '../packages/shared/src';
 import {
   getEditableStudioSettings,
   updateEditableStudioSettings,
@@ -41,6 +42,9 @@ import {
   removeImportedOutputSourceFiles,
   summarizeImportOperationResult,
   describeImportSkipReason,
+  countImportDuplicates,
+  countNewImports,
+  describeImportDuplicates,
 } from '../lib/importOperation';
 import { setLanguage, t } from '../lib/i18n';
 import { publishWildcardSettings } from './useWildcardLists';
@@ -395,6 +399,7 @@ export function useStudioSettings({
               count: String(summary.skippedCount),
             })}`;
             const details = result.skipped
+              .filter(({ reason }) => reason !== ALREADY_IN_LIBRARY)
               .map(({ sourceFile, reason }) => `${sourceFile}: ${describeImportSkipReason(reason)}`)
               .join('; ');
             setError(`${message} ${details}`);
@@ -428,23 +433,27 @@ export function useStudioSettings({
 
       try {
         // Each request imports one capped batch; continue while new files remain and a batch
-        // still imports something, so a large folder is imported in full.
+        // still imports or links something, so a large folder is imported in full.
         let importedCount = 0;
         let result = await importExternalOutputSourceFiles(sourceId, {
           importAllNew: true,
           workspaceId,
         });
-        importedCount += result.imported.length;
+        importedCount += countNewImports(result);
+        const duplicates = countImportDuplicates(result);
         for (
           let batch = 1;
-          batch < 200 && (result.remainingCount ?? 0) > 0 && result.imported.length > 0;
+          batch < 200 &&
+          (result.remainingCount ?? 0) > 0 &&
+          result.imported.length + (result.alreadyInLibraryCount ?? 0) > 0;
           batch += 1
         ) {
           result = await importExternalOutputSourceFiles(sourceId, {
             importAllNew: true,
             workspaceId,
           });
-          importedCount += result.imported.length;
+          importedCount += countNewImports(result);
+          countImportDuplicates(result, duplicates);
         }
         const refreshed = await listExternalOutputSourceFiles(sourceId, 500).catch(() => null);
         if (isMountedRef.current) {
@@ -460,7 +469,11 @@ export function useStudioSettings({
             already > 0
               ? ` ${t('settings.importSources.alreadyImportedSuffix', { count: String(already) })}`
               : '';
-          addToast?.(`${base}${suffix}`, importedCount > 0 ? 'success' : 'info');
+          const duplicateNote = describeImportDuplicates(duplicates);
+          addToast?.(
+            `${base}${suffix}${duplicateNote}`,
+            importedCount > 0 && !duplicateNote ? 'success' : 'info',
+          );
         }
       } catch (importError) {
         const message =

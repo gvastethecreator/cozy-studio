@@ -4,7 +4,7 @@ import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, statSync }
 import os from 'node:os';
 import path from 'node:path';
 
-import type { CatalogImage } from '../../../packages/shared/src/types';
+import { ALREADY_IN_LIBRARY, type CatalogImage } from '../../../packages/shared/src/types';
 import { normalizeImageHashtag } from '../../../packages/shared/src/catalogTags';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import type { GenerationProviderId } from '../../../packages/shared/src/generationContracts';
@@ -15,9 +15,13 @@ import {
   type ExternalOutputSourceCandidate,
   type ExternalOutputSourceFile,
   type ExternalOutputSourceRegistry,
+  type ImportedExternalOutputAsset,
   type ImportExternalOutputSourceInput,
+  type ImportExternalOutputSourceResult,
   type RegisterExternalOutputSourceInput,
 } from '../../../packages/shared/src/outputSources';
+import { getCatalogImage, restoreCatalogImage } from './catalog';
+import { findContentDuplicate, hashFileContentSync } from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
 import { isPathInside } from './pathContainment';
 import { reserveOutputPath } from './outputDestination';
@@ -71,6 +75,7 @@ export interface ImportExternalOutputSourceFilesDependencies {
     tags?: string[];
     generationConfig?: Record<string, unknown> | null;
     origin: 'imported';
+    contentSha256?: string;
   }) => CatalogImage;
   copyFile?: typeof copyFileSync;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
@@ -480,9 +485,11 @@ export async function importExternalOutputSourceFiles({
   const destinationDir = resolveLibraryPathFromRoot(libraryDir, 'outputs', 'external', source.id);
   makeDir(destinationDir, { recursive: true });
 
-  const imported = [];
-  const skipped = [];
+  const imported: ImportedExternalOutputAsset[] = [];
+  const skipped: ImportExternalOutputSourceResult['skipped'] = [];
   let alreadyImportedCount = 0;
+  let alreadyInLibraryCount = 0;
+  const workspaceId = input.workspaceId || 'default';
 
   for (const relativePath of requestedFiles.slice(0, maxFiles)) {
     const normalizedRel = relativePath.replaceAll('\\', '/');
@@ -508,6 +515,53 @@ export async function importExternalOutputSourceFiles({
         alreadyImportedCount += 1;
         skipped.push({ sourceFile: relativePath, reason: 'already_imported' });
         continue;
+      }
+
+      // Content Identity: bytes the workspace already holds are not copied again. A live entry
+      // is linked; an archived one comes back from the Trash; one in another workspace is noted.
+      const contentSha256 = database ? hashFileContentSync(sourceFile) : '';
+      const duplicate = contentSha256
+        ? findContentDuplicate(database!, {
+            sha256: contentSha256,
+            fileSizeBytes: stat.size,
+            workspaceId,
+            outputsOnly: true,
+          })
+        : null;
+      if (duplicate && duplicate.kind !== 'other_workspace') {
+        const existing =
+          duplicate.kind === 'trash'
+            ? restoreCatalogImage(duplicate.id, database)
+            : getCatalogImage(duplicate.id, database);
+        if (existing) {
+          recordImportedIndex(database, {
+            sourceId: source.id,
+            relativePath: normalizedRel,
+            sizeBytes: stat.size,
+            modifiedAt: stat.mtime ? stat.mtime.toISOString() : null,
+            catalogId: existing.id,
+            importedAt: now,
+          });
+          importedIndex.set(normalizedRel, stat.size);
+          if (duplicate.kind === 'workspace') {
+            alreadyInLibraryCount += 1;
+            skipped.push({
+              sourceFile: relativePath,
+              reason: ALREADY_IN_LIBRARY,
+              duplicateOf: existing.id,
+            });
+          } else {
+            imported.push({
+              sourceFile: relativePath,
+              catalogId: existing.id,
+              filePath: existing.filePath,
+              publicUrl: existing.publicUrl,
+              duplicateOf: existing.id,
+              duplicateIn: duplicate.kind,
+            });
+          }
+          continue;
+        }
       }
 
       // First import copies cleanly into managed Library storage; re-imports of edited size keep distinct names.
@@ -547,6 +601,7 @@ export async function importExternalOutputSourceFiles({
         fileSizeBytes: stat.size,
         workspaceId: input.workspaceId ?? null,
         origin: 'imported',
+        ...(contentSha256 && { contentSha256 }),
         tags,
         generationConfig: {
           ...(importedMeta?.model ? { executionModel: importedMeta.model } : {}),
@@ -576,6 +631,11 @@ export async function importExternalOutputSourceFiles({
         catalogId: image.id,
         filePath: image.filePath,
         publicUrl: image.publicUrl,
+        ...(duplicate && {
+          duplicateOf: duplicate.id,
+          duplicateIn: duplicate.kind,
+          duplicateWorkspaceId: duplicate.workspaceId,
+        }),
       });
     } catch (error) {
       skipped.push({
@@ -592,6 +652,7 @@ export async function importExternalOutputSourceFiles({
       imported,
       skipped,
       ...(alreadyImportedCount > 0 ? { alreadyImportedCount } : {}),
+      ...(alreadyInLibraryCount > 0 ? { alreadyInLibraryCount } : {}),
       ...(remainingCount > 0 ? { remainingCount } : {}),
     },
   };

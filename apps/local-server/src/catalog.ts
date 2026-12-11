@@ -7,6 +7,12 @@ import { getDb } from './db/connection';
 import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { isSharedInputPath } from './inputStore';
+import {
+  findContentDuplicate,
+  hashFileContentSync,
+  readContentSha256,
+  type ContentDuplicate,
+} from './contentIdentity';
 import { resolveLibraryPathFromRoot, toPublicAssetUrl } from './library';
 import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
 import { recordCatalogTagUse } from './catalogTags';
@@ -36,6 +42,7 @@ import {
   type CatalogSortOption,
   type CatalogUnorganizedCount,
   type CatalogWorkspaceSummary,
+  type ContentDuplicateNote,
 } from '../../../packages/shared/src';
 
 export interface CatalogImage {
@@ -232,12 +239,15 @@ export function registerCatalogImage(
     generationConfig?: Record<string, unknown> | null;
     /** Defaults to the origin the job, tags and config imply (inferCatalogOrigin). */
     origin?: CatalogOrigin;
+    /** SHA-256 of the file's bytes (Content Identity); hashed from the file when absent. */
+    contentSha256?: string | null;
   },
   db?: Database,
 ) {
   const database = getDb(db);
   const library = input.libraryId ? getLibrary(input.libraryId, database) : ensureDefaultLibrary();
   if (!library) throw new Error('No studio library registered.');
+  const contentSha256 = input.contentSha256 || hashFileContentSync(input.filePath);
   const id = randomUUID();
   const createdAt = input.createdAt ?? now();
   const libraryContext = { libraryId: library.id, rootPath: library.path };
@@ -263,8 +273,8 @@ export function registerCatalogImage(
           id, library_id, file_path, thumbnail_path, public_url, thumbnail_url,
           prompt, negative_prompt, aspect_ratio, image_size, width, height, mime_type,
           file_size_bytes, job_id, workspace_id, batch_id, recipe_id, tags, generation_config, created_at, is_favorite,
-          origin
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          origin, content_sha256
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         id,
@@ -292,6 +302,7 @@ export function registerCatalogImage(
         createdAt,
         input.isFavorite ? 1 : 0,
         input.origin ?? inferCatalogOrigin(input),
+        contentSha256,
       );
     recordCatalogTagUse(workspaceId, input.tags ?? [], database);
     if (input.collectionName) {
@@ -309,8 +320,9 @@ export function registerCatalogImage(
 
 /**
  * Files a Create reference as an Input entry of a workspace. The file stays in the Input Store
- * (`.studio/inputs`, ADR 0022). One entry per workspace and file: an upload of the same image
- * returns the live entry, or brings an archived one back. Returns null for an unknown workspace.
+ * (`.studio/inputs`, ADR 0022). One entry per workspace and image: an upload of the same file, or
+ * of bytes the workspace already holds (Content Identity), returns that live entry or brings an
+ * archived one back, with `duplicateOf`. Returns null for an unknown workspace.
  */
 export function registerReferenceInput(
   input: {
@@ -322,18 +334,23 @@ export function registerReferenceInput(
     width: number | null;
     height: number | null;
     workspaceId: string;
+    /** SHA-256 of the stored file. */
+    contentSha256?: string | null;
+    /** SHA-256 and size of the bytes the user sent, before the store encoded them. */
+    sourceSha256?: string | null;
+    sourceByteLength?: number | null;
   },
   db?: Database,
-) {
+): (CatalogImage & ContentDuplicateNote) | null {
   const database = getDb(db);
-  // The duplicate check and the insert share one transaction (one entry per workspace and file).
+  // The duplicate check and the insert share one transaction (one entry per workspace and image).
   return database.transaction(() => registerReferenceInputUnsafe(input, database))();
 }
 
 function registerReferenceInputUnsafe(
   input: Parameters<typeof registerReferenceInput>[0],
   database: Database,
-) {
+): (CatalogImage & ContentDuplicateNote) | null {
   if (!database.query('SELECT 1 FROM workspaces WHERE id = ?').get(input.workspaceId)) return null;
   const existing = database
     .query(
@@ -342,12 +359,26 @@ function registerReferenceInputUnsafe(
        ORDER BY is_deleted ASC, created_at ASC LIMIT 1`,
     )
     .get(input.workspaceId, input.filePath) as { id: string; is_deleted: number } | null;
-  if (existing) {
-    return existing.is_deleted
-      ? restoreCatalogImage(existing.id, database)
-      : getCatalogImage(existing.id, database);
+  const contentSha256 = input.contentSha256 || hashFileContentSync(input.filePath);
+  const duplicate: ContentDuplicate | null = existing
+    ? {
+        kind: existing.is_deleted ? 'trash' : 'workspace',
+        id: existing.id,
+        workspaceId: input.workspaceId,
+      }
+    : findContentDuplicate(database, {
+        sha256: [contentSha256, input.sourceSha256 ?? ''],
+        fileSizeBytes: [input.fileSizeBytes, input.sourceByteLength ?? 0],
+        workspaceId: input.workspaceId,
+      });
+  if (duplicate && duplicate.kind !== 'other_workspace') {
+    const image =
+      duplicate.kind === 'trash'
+        ? restoreCatalogImage(duplicate.id, database)
+        : getCatalogImage(duplicate.id, database);
+    return image && { ...image, duplicateOf: duplicate.id, duplicateIn: duplicate.kind };
   }
-  return registerCatalogImage(
+  const image = registerCatalogImage(
     {
       libraryId: input.libraryId,
       filePath: input.filePath,
@@ -360,9 +391,18 @@ function registerReferenceInputUnsafe(
       origin: 'input',
       tags: [IMPORTED_REFERENCE_TAG],
       generationConfig: { source: 'create reference' },
+      contentSha256,
     },
     database,
   );
+  return duplicate
+    ? {
+        ...image,
+        duplicateOf: duplicate.id,
+        duplicateIn: duplicate.kind,
+        duplicateWorkspaceId: duplicate.workspaceId,
+      }
+    : image;
 }
 
 export function getCatalogImage(id: string, db?: Database) {
@@ -1044,10 +1084,15 @@ export function moveCatalogImageFile(
   return getCatalogImage(id, database);
 }
 
+/** The file's bytes changed (embedded metadata): its size updates and its Content Identity is rehashed. */
 export function updateCatalogImageFileSize(id: string, fileSizeBytes: number) {
-  getDb()
-    .query('UPDATE catalog_images SET file_size_bytes = ? WHERE id = ?')
-    .run(fileSizeBytes, id);
+  const database = getDb();
+  const row = database.query('SELECT file_path FROM catalog_images WHERE id = ?').get(id) as {
+    file_path: string;
+  } | null;
+  database
+    .query('UPDATE catalog_images SET file_size_bytes = ?, content_sha256 = ? WHERE id = ?')
+    .run(fileSizeBytes, row ? hashFileContentSync(row.file_path) : null, id);
   return getCatalogImage(id);
 }
 
@@ -1118,6 +1163,26 @@ function resolveRestoreWorkspaceId(image: CatalogImage, database: Database) {
   return database.query('SELECT 1 FROM workspaces WHERE id = ?').get(workspaceId)
     ? workspaceId
     : 'default';
+}
+
+/**
+ * The live entry of the workspace an archived image would return to that already holds its bytes
+ * (Content Identity), or null. Outputs compare with outputs; Input entries with every entry.
+ */
+export function findRestoreDuplicate(id: string, db?: Database) {
+  const database = getDb(db);
+  const image = getCatalogImage(id, database);
+  if (!image?.isDeleted) return null;
+  const sha256 = readContentSha256(database, id);
+  if (!sha256) return null;
+  const duplicate = findContentDuplicate(database, {
+    sha256,
+    fileSizeBytes: image.fileSizeBytes ?? 0,
+    workspaceId: resolveRestoreWorkspaceId(image, database),
+    outputsOnly: image.origin !== 'input',
+    excludeId: id,
+  });
+  return duplicate?.kind === 'workspace' ? duplicate.id : null;
 }
 
 export function restoreCatalogImage(id: string, db?: Database) {

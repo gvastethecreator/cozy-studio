@@ -226,4 +226,16 @@ export interface LibraryArchiveImportResult {
   missing: LibraryArchiveManifest['missing'];
   /** Linked style packs that are not installed here; the workspace keeps the others. */
   skippedStylePacks: string[];
+  /**
+   * Images whose bytes Studio already held (Content Identity). `workspace`: a repeat inside the
+   * archive, skipped and linked to the kept image (`skipped: true`); `other_workspace`: filed in
+   * the new workspace, and `duplicateOf` names the entry elsewhere.
+   */
+  duplicates?: {
+    file: string;
+    duplicateOf: string;
+    duplicateIn: 'workspace' | 'other_workspace';
+    duplicateWorkspaceId?: string;
+    skipped?: true;
+  }[];
 }

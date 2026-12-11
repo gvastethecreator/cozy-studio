@@ -13,7 +13,9 @@ import {
   type StudioReferenceImportInput,
   type StudioReferenceImportResult,
 } from '../../../packages/shared/src/studioMcp';
-import { getCatalogImage, registerCatalogImage } from './catalog';
+import { ALREADY_IN_LIBRARY } from '../../../packages/shared/src';
+import { getCatalogImage, registerCatalogImage, restoreCatalogImage } from './catalog';
+import { findContentDuplicate } from './contentIdentity';
 import { getDb } from './db/connection';
 import { placeManagedFile } from './managedFile';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
@@ -128,7 +130,13 @@ function readReceipt(database: Database, requestId: string) {
     .get(requestId) as ReceiptRow | null;
 }
 
-function toResult(row: ReceiptRow): StudioReferenceImportResult {
+type ReferenceDuplicateNote = Pick<
+  StudioReferenceImportResult,
+  'duplicateOf' | 'duplicateIn' | 'duplicateWorkspaceId' | 'skipped'
+>;
+
+/** `note` comes from the first call only; a replay of the same request returns the receipt. */
+function toResult(row: ReceiptRow, note: ReferenceDuplicateNote = {}): StudioReferenceImportResult {
   return referenceImportResult.parse({
     requestId: row.request_id,
     catalogImageId: row.catalog_image_id,
@@ -136,6 +144,7 @@ function toResult(row: ReceiptRow): StudioReferenceImportResult {
     storedSha256: row.stored_sha256,
     mimeType: row.mime_type,
     byteLength: row.byte_length,
+    ...note,
   });
 }
 
@@ -265,43 +274,42 @@ function restoreIfMissing(filePath: string, bytes: Buffer, libraryPath: string) 
 }
 
 /**
- * A live entry that already shows this Input Store file: an earlier import of the same image, or
- * the Input entry the target workspace got from Create. An entry reused from an earlier import
- * keeps its own workspace.
+ * The entry of the target workspace that already holds this image (Content Identity of the sent
+ * bytes or of the stored file): an earlier import, Create's Input entry, or any Library image with
+ * the same bytes. A live one is reused; an archived one comes back from the Trash. A live entry
+ * of another workspace only adds a note: the import files its own entry (ADR 0006).
  */
-function reusableCatalogId(
+function reusableCatalogEntry(
   database: Database,
-  sourceSha256: string,
-  storedPath: string,
+  validated: ValidatedReference,
+  stored: { sha256: string; byteLength: number },
   workspaceId: string,
-) {
-  const sameWorkspace = database
-    .query(
-      `SELECT id FROM catalog_images
-       WHERE file_path = ? AND origin = 'input' AND is_deleted = 0 AND job_id IS NULL
-         AND COALESCE(workspace_id, 'default') = ?
-       ORDER BY created_at ASC LIMIT 1`,
-    )
-    .get(storedPath, workspaceId) as { id: string } | null;
-  if (sameWorkspace) return sameWorkspace.id;
-  const rows = database
-    .query(
-      `SELECT catalog_image_id FROM reference_import_receipts
-       WHERE sha256 = ? ORDER BY created_at ASC, request_id ASC`,
-    )
-    .all(sourceSha256) as Array<{ catalog_image_id: string }>;
-  for (const row of rows) {
-    const image = getCatalogImage(row.catalog_image_id, database);
-    if (
-      image &&
-      !image.isDeleted &&
-      !image.jobId &&
-      image.generationConfig?.source === 'imported reference' &&
-      image.filePath === storedPath
-    )
-      return image.id;
+): { catalogImageId: string | null; note: ReferenceDuplicateNote } {
+  const duplicate = findContentDuplicate(database, {
+    sha256: [stored.sha256, validated.sha256],
+    fileSizeBytes: [stored.byteLength, validated.bytes.length],
+    workspaceId,
+  });
+  if (!duplicate) return { catalogImageId: null, note: {} };
+  if (duplicate.kind === 'other_workspace') {
+    return {
+      catalogImageId: null,
+      note: {
+        duplicateOf: duplicate.id,
+        duplicateIn: duplicate.kind,
+        duplicateWorkspaceId: duplicate.workspaceId,
+      },
+    };
   }
-  return null;
+  if (duplicate.kind === 'trash') restoreCatalogImage(duplicate.id, database);
+  return {
+    catalogImageId: duplicate.id,
+    note: {
+      duplicateOf: duplicate.id,
+      duplicateIn: duplicate.kind,
+      ...(duplicate.kind === 'workspace' && { skipped: ALREADY_IN_LIBRARY }),
+    },
+  };
 }
 
 function publicImportError(error: unknown) {
@@ -424,7 +432,8 @@ async function persistReference(
       if (raced.request_hash !== hash) throw new ReferenceImportConflictError();
       return toResult(raced);
     }
-    let catalogImageId = reusableCatalogId(database, validated.sha256, stored.path, workspaceId);
+    const reusable = reusableCatalogEntry(database, validated, stored, workspaceId);
+    let catalogImageId = reusable.catalogImageId;
     if (!catalogImageId) {
       catalogImageId = registerCatalogImage(
         {
@@ -443,6 +452,7 @@ async function persistReference(
             sha256: validated.sha256,
             storedSha256: stored.sha256,
           },
+          contentSha256: stored.sha256,
         },
         database,
       ).id;
@@ -466,6 +476,6 @@ async function persistReference(
       );
     const saved = readReceipt(database, requestId);
     if (!saved) throw new Error('Reference import could not be saved.');
-    return toResult(saved);
+    return toResult(saved, reusable.note);
   })();
 }

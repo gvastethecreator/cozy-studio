@@ -294,9 +294,13 @@ describe('studio_import_reference', () => {
         referenceArgs(ONE_BY_ONE_PNG, 'image/png', { requestId: 'reference-mcp-import-again' }),
       );
       expect(duplicate.status).toBe(200);
+      // The same bytes in the same workspace link to the existing entry and say so.
       expect(await duplicate.json()).toEqual({
         ...createdBody,
         requestId: 'reference-mcp-import-again',
+        duplicateOf: createdBody.catalogImageId,
+        duplicateIn: 'workspace',
+        skipped: 'already_in_library',
       });
       expect(countRows(database, 'catalog_images')).toBe(1);
       expect(countRows(database, 'reference_import_receipts')).toBe(2);
@@ -684,9 +688,15 @@ describe('Library archives', () => {
       })
         .png()
         .toBuffer();
+      // Different bytes: the same bytes twice in one archive are filed once (Content Identity).
+      const otherPng = await sharp({
+        create: { width: 2, height: 2, channels: 4, background: '#0033aa' },
+      })
+        .png()
+        .toBuffer();
       const source = ['a', 'b', 'missing'].map((name, index) => {
         const filePath = path.join(root, `${name}.png`);
-        if (name !== 'missing') writeFileSync(filePath, png);
+        if (name !== 'missing') writeFileSync(filePath, name === 'b' ? otherPng : png);
         return registerCatalogImage(
           {
             libraryId: LIBRARY_ID,
@@ -801,6 +811,18 @@ describe('Library archives', () => {
         skippedStylePacks: ['fixture_az'],
       });
       expect(result.workspace.id).not.toBe(workspace.id);
+      // The source workspace still holds the same bytes: each new entry names its original.
+      expect(result.duplicates).toEqual(
+        expect.arrayContaining(
+          [source[0], source[1]].map((image) =>
+            expect.objectContaining({
+              duplicateOf: image.id,
+              duplicateIn: 'other_workspace',
+              duplicateWorkspaceId: workspace.id,
+            }),
+          ),
+        ),
+      );
       const rows = (
         database
           .query('SELECT id FROM catalog_images WHERE workspace_id = ?')
@@ -818,7 +840,7 @@ describe('Library archives', () => {
         expect(
           row.filePath.startsWith(path.join(root, 'outputs', 'imports', result.workspace.id)),
         ).toBe(true);
-        expect(readFileSync(row.filePath)).toEqual(png);
+        expect([png, otherPng]).toContainEqual(readFileSync(row.filePath));
         expect(row.jobId).toBeNull();
         expect(JSON.stringify(row.generationConfig)).not.toContain('localPath');
       }

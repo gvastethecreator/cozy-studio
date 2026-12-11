@@ -34,6 +34,10 @@ export function describeCatalogOperationResult(value: unknown): CatalogOperation
   if (!isCatalogBatchCommandResult(value)) return null;
 
   const changed = t(CHANGED_MESSAGE_KEYS[value.action], { count: String(value.changedCount) });
+  // Restore: images whose bytes the workspace already holds stay in the Trash.
+  const alreadyInLibrary = value.skipped?.length
+    ? t('library.trash.alreadyInLibrary', { count: String(value.skipped.length) })
+    : '';
   if (value.failed.length > 0) {
     return {
       type: 'error',
@@ -45,9 +49,12 @@ export function describeCatalogOperationResult(value: unknown): CatalogOperation
     const rehomed = value.rehomedCount
       ? ` ${t('library.batch.rehomed', { count: String(value.rehomedCount) })}`
       : '';
-    return { type: 'success', message: `${changed}${rehomed}` };
+    return alreadyInLibrary
+      ? { type: 'info', message: `${changed}${rehomed} ${alreadyInLibrary}` }
+      : { type: 'success', message: `${changed}${rehomed}` };
   }
 
+  if (alreadyInLibrary) return { type: 'info', message: alreadyInLibrary };
   return { type: 'info', message: t('library.batch.noChange') };
 }
 

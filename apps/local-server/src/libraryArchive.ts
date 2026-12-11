@@ -20,6 +20,7 @@ import { STUDIO_REFERENCE_IMPORT_MAX_PIXELS } from '../../../packages/shared/src
 import { normalizeWorkspaceStyleScope } from '../../../packages/shared/src/workspaceContracts';
 import { getCatalogImage, listCatalogImageIds, registerCatalogImage } from './catalog';
 import { createCatalogCollection, listCatalogCollections } from './catalogCollections';
+import { findContentDuplicate, sha256Hex } from './contentIdentity';
 import { getDb } from './db/connection';
 import { createWorkspaceInDb, getWorkspaceFromDb, updateWorkspaceInDb } from './db/workspaces';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
@@ -346,8 +347,14 @@ export async function importLibraryArchive(
     width: number;
     height: number;
     size: number;
+    contentSha256: string;
   }[] = [];
   const skipped: LibraryArchiveImportResult['skipped'] = [];
+  const duplicates: NonNullable<LibraryArchiveImportResult['duplicates']> = [];
+  // Content Identity inside the archive: a repeat of the same bytes is not written again; its
+  // manifest id points at the kept image, so its collections still list that image.
+  const keptBySha = new Map<string, string>();
+  const repeatOf = new Map<string, { file: string; manifestId: string }>();
   let expanded = manifestBytes.length;
   try {
     for (const image of manifest.images) {
@@ -359,6 +366,12 @@ export async function importLibraryArchive(
       }
       const bytes = readEntry(entry, Math.min(MAX_IMAGE_BYTES, MAX_EXPANDED_BYTES - expanded));
       expanded += bytes.length;
+      const contentSha256 = sha256Hex(bytes);
+      const keptManifestId = keptBySha.get(contentSha256);
+      if (keptManifestId) {
+        repeatOf.set(image.id, { file: image.file, manifestId: keptManifestId });
+        continue;
+      }
       let width: number;
       let height: number;
       try {
@@ -399,7 +412,16 @@ export async function importLibraryArchive(
       } finally {
         if (!thumbnailExisted && existsSync(thumbnail)) written.push(thumbnail);
       }
-      imported.push({ image, filePath, thumbnailPath, width, height, size: bytes.length });
+      imported.push({
+        image,
+        filePath,
+        thumbnailPath,
+        width,
+        height,
+        size: bytes.length,
+        contentSha256,
+      });
+      keptBySha.set(contentSha256, image.id);
     }
     const workspace = database.transaction(() => {
       let importedName = name;
@@ -426,6 +448,12 @@ export async function importLibraryArchive(
         const { image } = item;
         if (image.batchId && !batchIds.has(image.batchId))
           batchIds.set(image.batchId, randomUUID());
+        // The workspace is new, so a match can only be a live entry of another workspace.
+        const elsewhere = findContentDuplicate(database, {
+          sha256: item.contentSha256,
+          fileSizeBytes: item.size,
+          workspaceId,
+        });
         const row = registerCatalogImage(
           {
             ...image,
@@ -441,10 +469,30 @@ export async function importLibraryArchive(
               ...image.generationConfig,
               providerId: image.providerId,
             }),
+            contentSha256: item.contentSha256,
           },
           database,
         );
         imageIds.set(image.id, row.id);
+        if (elsewhere?.kind === 'other_workspace') {
+          duplicates.push({
+            file: image.file,
+            duplicateOf: elsewhere.id,
+            duplicateIn: 'other_workspace',
+            duplicateWorkspaceId: elsewhere.workspaceId,
+          });
+        }
+      }
+      for (const [manifestId, repeat] of repeatOf) {
+        const keptId = imageIds.get(repeat.manifestId);
+        if (!keptId) continue;
+        imageIds.set(manifestId, keptId);
+        duplicates.push({
+          file: repeat.file,
+          duplicateOf: keptId,
+          duplicateIn: 'workspace',
+          skipped: true,
+        });
       }
       for (const tag of manifest.tags)
         database
@@ -456,9 +504,11 @@ export async function importLibraryArchive(
           {
             ...collection,
             workspaceId,
-            imageIds: collection.imageIds.flatMap((id) =>
-              imageIds.has(id) ? [imageIds.get(id)!] : [],
-            ),
+            imageIds: [
+              ...new Set(
+                collection.imageIds.flatMap((id) => (imageIds.has(id) ? [imageIds.get(id)!] : [])),
+              ),
+            ],
           },
           database,
         );
@@ -470,6 +520,7 @@ export async function importLibraryArchive(
       skipped,
       missing: manifest.missing,
       skippedStylePacks,
+      ...(duplicates.length > 0 && { duplicates }),
     };
   } catch (error) {
     for (const file of written) {

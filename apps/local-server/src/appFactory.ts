@@ -511,6 +511,7 @@ export async function createStudioApp(
     restoreCatalogImage: (...args) => catalogStore.restoreCatalogImage(...args),
     purgeCatalogImage: (...args) => catalogStore.purgeCatalogImage(...args),
     publishEvent,
+    findRestoreDuplicate: (id) => catalogStore.findRestoreDuplicate?.(id) ?? null,
   });
 
   app.use(

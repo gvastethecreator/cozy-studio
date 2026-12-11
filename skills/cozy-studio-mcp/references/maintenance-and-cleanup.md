@@ -11,7 +11,7 @@ If the user wants images out of the Library, they move them to the Trash in Stud
 ## Find duplicates
 
 1. Scan.
-   - Call `studio_find_duplicates` with `workspaceId`. Call it again while `pending` is above zero; Studio keeps the hashes between calls.
+   - Call `studio_find_duplicates` with `workspaceId`. Call it again while `pending` is above zero; Studio keeps the hashes between calls. Each call also fills the exact identity of older images; `contentPending` counts the rest, and imports and restores use it to skip the same bytes.
    - Done when `pending` is zero.
 
 2. Report.

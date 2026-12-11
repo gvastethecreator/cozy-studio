@@ -1,7 +1,11 @@
-import type {
-  AnalysisProviderId,
-  VisualAnalysisRequestOptions,
+import {
+  isChatScope,
+  type AnalysisProviderId,
+  type ChatPromptFormat,
+  type ChatScope,
+  type VisualAnalysisRequestOptions,
 } from '../../domain/analysis/contracts';
+import { ANALYSIS_IMAGE_MAX_EDGE } from '../../domain/analysis/limits';
 import { parseAnalysisProviderId } from '../../domain/analysis/providers';
 import { normalizeVisualAnalysisOutput } from '../../domain/analysis/validation';
 import { buildVisualAnalysisRequest } from '../../services/ai/analysisRequest';
@@ -13,6 +17,7 @@ import type { Session } from '../../types/session';
 import { readSessionImage, sha256Hex, type CozyCatalogAccess } from './cozyCatalog';
 import { LibraryError } from './errors';
 import type { LocalLibrary } from './library';
+import { catalogSources } from './operations';
 
 export const WIZARD_TOOL_NAMES = [
   'wizard_status',
@@ -22,6 +27,10 @@ export const WIZARD_TOOL_NAMES = [
   'wizard_attach_image',
   'wizard_compose_request',
   'wizard_save_report',
+  'wizard_variation_context',
+  'wizard_prompts',
+  'wizard_save_prompts',
+  'wizard_chats',
 ] as const;
 export type WizardToolName = (typeof WIZARD_TOOL_NAMES)[number];
 
@@ -204,6 +213,11 @@ export async function runWizardTool(
           detail: 'Name the analysis client. A provider is not inferred.',
         });
       }
+      if (input.scope !== undefined && input.scope !== 'report') {
+        if (!isChatScope(input.scope))
+          throw new LibraryError('invalid', 'payload', { detail: 'The scope is not valid.' });
+        return { request: await chatRequest(providerId, input.scope, input, catalog) };
+      }
       const workspaceId = text(input.workspaceId, 'The project');
       const session = library.readSession(workspaceId, text(input.sessionId, 'The session'));
       const image = await sessionImage(library, catalog, session);
@@ -319,5 +333,117 @@ export async function runWizardTool(
         analyzedAt: result.provenance.analyzedAt,
       };
     }
+    case 'wizard_variation_context':
+      return { sources: catalogSources(catalog, input.catalogImageIds) };
+    case 'wizard_prompts': {
+      const tag = typeof input.tag === 'string' ? input.tag.trim().toLowerCase() : '';
+      const limit =
+        typeof input.limit === 'number' && Number.isInteger(input.limit)
+          ? Math.min(Math.max(input.limit, 1), 200)
+          : 50;
+      const prompts = library.shelf
+        .listPrompts({
+          ...(input.workspaceId === undefined
+            ? {}
+            : {
+                workspaceId:
+                  input.workspaceId === null ? null : text(input.workspaceId, 'The project'),
+              }),
+          ...(typeof input.query === 'string' ? { query: input.query.slice(0, 200) } : {}),
+          ...(typeof input.sourceKind === 'string' ? { sourceKind: input.sourceKind } : {}),
+        })
+        .filter((prompt) => !tag || prompt.tags.includes(tag));
+      return { prompts: prompts.slice(0, limit), total: prompts.length };
+    }
+    case 'wizard_save_prompts': {
+      const workspaceId =
+        input.workspaceId === undefined || input.workspaceId === null
+          ? null
+          : text(input.workspaceId, 'The project');
+      if (workspaceId && !library.readWorkspace(workspaceId))
+        throw new LibraryError('not_found', 'projectNotFound');
+      const kind = input.sourceKind ?? 'manual';
+      if (!Array.isArray(input.prompts))
+        throw new LibraryError('invalid', 'payload', { detail: 'Send prompts as a list.' });
+      // New prompts only: an outside agent never replaces a stored one by id.
+      const saved = library.shelf.savePrompts(
+        input.prompts.map((value) => {
+          const {
+            id: _id,
+            source: _source,
+            workspaceId: _ws,
+            ...prompt
+          } = isRecord(value) ? value : {};
+          return { ...prompt, workspaceId, source: { kind } };
+        }),
+      );
+      return { saved: saved.map(({ id, title }) => ({ id, title })) };
+    }
+    case 'wizard_chats': {
+      if (input.action === 'read') return library.shelf.readChat(text(input.id, 'The chat'));
+      return {
+        chats: library.shelf.listChats(
+          input.workspaceId === undefined
+            ? {}
+            : {
+                workspaceId:
+                  input.workspaceId === null ? null : text(input.workspaceId, 'The project'),
+              },
+        ),
+      };
+    }
+  }
+}
+
+/**
+ * The request of one Wizard Chat turn, the same instruction and schema the in-app chat
+ * sends. A variation without `prompt` starts from what the Library knows of the image.
+ */
+async function chatRequest(
+  providerId: AnalysisProviderId,
+  scope: ChatScope,
+  input: Record_,
+  catalog: CozyCatalogAccess | undefined,
+) {
+  const catalogImageId =
+    input.catalogImageId === undefined ? undefined : text(input.catalogImageId, 'The image');
+  let image: { mimeType: string; base64: string } | undefined;
+  if (catalogImageId) {
+    if (!catalog) throw new LibraryError('invalid', 'cozyLibraryUnavailable');
+    const found = await catalog.readImage(catalogImageId);
+    if (!found)
+      throw new LibraryError('not_found', 'payload', {
+        detail: "The image is not in Cozy's library.",
+      });
+    const copy = await catalog.analysisCopy(found, ANALYSIS_IMAGE_MAX_EDGE).catch(() => found);
+    image = { mimeType: copy.mimeType, base64: Buffer.from(copy.bytes).toString('base64') };
+  }
+  const source =
+    scope === 'variations' && catalogImageId && input.prompt === undefined
+      ? (catalog?.readImageSource?.(catalogImageId) ?? null)
+      : null;
+  const sourcePrompt =
+    typeof input.prompt === 'string' ? input.prompt : (source?.prompt ?? undefined);
+  const styleNames = Array.isArray(input.styleNames)
+    ? (input.styleNames as string[])
+    : (source?.styleNames ?? []);
+  try {
+    return buildVisualAnalysisRequest({
+      providerId,
+      scope,
+      language: input.language === 'es' ? 'es' : 'en',
+      ...(image ? { image } : {}),
+      chat: {
+        message: text(input.message, 'The message'),
+        ...(typeof input.format === 'string' ? { format: input.format as ChatPromptFormat } : {}),
+        ...(typeof input.count === 'number' ? { count: input.count } : {}),
+        ...(styleNames.length ? { styleNames } : {}),
+        ...(sourcePrompt ? { sourcePrompt } : {}),
+      },
+    });
+  } catch (error) {
+    throw new LibraryError('invalid', 'payload', {
+      detail: error instanceof Error ? error.message : 'The request could not be composed.',
+    });
   }
 }

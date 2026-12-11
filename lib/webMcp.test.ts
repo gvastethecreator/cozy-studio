@@ -24,6 +24,7 @@ function fakePage(confirmed: boolean): StudioWebMcpPage {
     showLibrary: () => null,
     selectImages: vi.fn(),
     openImage: () => true,
+    openWizardChat: () => null,
     confirm: vi.fn(async () => confirmed),
   };
 }

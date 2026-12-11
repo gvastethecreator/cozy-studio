@@ -43,6 +43,8 @@ import { useStudioRuntime } from './useStudioRuntime';
 import { useStudioSettings } from './useStudioSettings';
 import { useStudioWebMcp } from './useStudioWebMcp';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
+import * as promptWizardModule from '../components/prompt-wizard/module';
+import { openWizardChatPanel } from '../components/prompt-wizard/chatPanelState';
 import {
   formatAntigravityModelLabel,
   type AntigravityModelOption,
@@ -1410,6 +1412,15 @@ export function useStudioShell(): StudioShellController {
       const image = imagesWithConfig.find(({ id }) => id === imageId);
       if (image) handleOpenModal(image);
       return image !== undefined;
+    },
+    openWizardChat: ({ imageIds, prompt, intent }) => {
+      if (!promptWizardModule.enabled())
+        return 'Prompt Wizard is off. The user turns it on in Settings > Extensions > Workflow modules.';
+      openWizardChatPanel({
+        context: { ...(imageIds?.length ? { imageIds } : {}), ...(prompt ? { prompt } : {}) },
+        ...(intent ? { intent } : {}),
+      });
+      return null;
     },
     confirm: (request) =>
       new Promise((resolve) =>

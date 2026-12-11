@@ -823,12 +823,18 @@ export const studioMcpTools = {
   wizard_compose_request: {
     access: 'read',
     description:
-      'Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Reads the session image by its id. Calls no provider and changes nothing. Pass language (en or es, the Studio UI language from studio_settings) so the report text a person reads comes out in it; prompts stay English, and without language the report is in English. Returns the request, sessionVersion and imageSha256. Run the request with that client, then save the JSON report with wizard_save_report.',
+      'Prompt Wizard: compose the visual analysis request for a session and a named client (providerId, never inferred). Reads the session image by its id. Calls no provider and changes nothing. Pass language (en or es, the Studio UI language from studio_settings) so the report text a person reads comes out in it; prompts stay English, and without language the report is in English. Returns the request, sessionVersion and imageSha256. Run the request with that client, then save the JSON report with wizard_save_report. Scope "report" (the default) needs workspaceId and sessionId. Scopes "question", "compose" and "variations" build one Wizard Chat turn, the same instruction and schema the in-app chat sends: pass message, and catalogImageId for question and variations (compose may run without an image); prompt is the prompt to build on (compose) or the one the image was made with (variations; read from the Library when omitted); styleNames (from studio_find_styles) are applied separately, so the prompts leave the look to them. These return only the request; save prompts you keep with wizard_save_prompts.',
     schema: wizardTool({
-      workspaceId: wizardId,
-      sessionId: wizardId,
+      scope: z.enum(['report', 'question', 'compose', 'variations']).optional(),
+      workspaceId: wizardId.optional(),
+      sessionId: wizardId.optional(),
       providerId: z.string().min(1).max(64),
       language: z.enum(['en', 'es']).optional(),
+      message: z.string().trim().min(1).max(4000).optional(),
+      catalogImageId: id.optional(),
+      prompt: z.string().max(8000).optional(),
+      styleNames: z.array(z.string().max(120)).max(4).optional(),
+      format: z.enum(['natural', 'midjourney', 'video']).optional(),
       count: z.number().int().min(1).max(12).optional(),
       formats: z.array(z.string().max(100)).max(12).optional(),
       styles: z.array(z.string().max(100)).max(12).optional(),
@@ -862,6 +868,55 @@ export const studioMcpTools = {
         video: z.record(z.string(), z.unknown()).optional(),
       }),
       report: z.record(z.string(), z.unknown()),
+    }),
+  },
+  wizard_variation_context: {
+    access: 'read',
+    description:
+      'Prompt Wizard: what Studio Library images were made with, by catalog image ID (1 to 8): stored prompt, aspect ratio, recipe ID and applied style names, or null for an image that is gone. No image bytes. Use it before writing variations of an image.',
+    schema: wizardTool({ catalogImageIds: z.array(id).min(1).max(8) }),
+  },
+  wizard_prompts: {
+    access: 'read',
+    description:
+      'Prompt Wizard: list and search the saved prompts shelf, newest first. Filter by project (workspaceId; null for prompts outside any project), text query, tag and source kind (chat, library, session, workflow, manual). Returns up to limit prompts (default 50) and the total.',
+    schema: wizardTool({
+      workspaceId: wizardId.nullable().optional(),
+      query: z.string().max(200).optional(),
+      tag: z.string().max(60).optional(),
+      sourceKind: z.enum(['chat', 'library', 'session', 'workflow', 'manual']).optional(),
+      limit: z.number().int().min(1).max(200).optional(),
+    }),
+  },
+  wizard_save_prompts: {
+    access: 'organize',
+    description:
+      'Prompt Wizard: save 1 to 20 new prompts to the saved prompts shelf, in a project (workspaceId) or outside any project. Each has text and optional title, format (natural, midjourney or video), tags and styleIds ("<packId>:<presetId>"). sourceKind says where they came from (default manual). Never replaces a stored prompt. Needs Organize or Full control access.',
+    schema: wizardTool({
+      workspaceId: wizardId.nullable().optional(),
+      sourceKind: z.enum(['chat', 'library', 'workflow', 'manual']).optional(),
+      prompts: z
+        .array(
+          z.strictObject({
+            text: z.string().trim().min(1).max(8000),
+            title: z.string().max(160).optional(),
+            format: z.string().max(40).optional(),
+            tags: z.array(z.string().max(60)).max(20).optional(),
+            styleIds: z.array(z.string().max(200)).max(16).optional(),
+          }),
+        )
+        .min(1)
+        .max(20),
+    }),
+  },
+  wizard_chats: {
+    access: 'read',
+    description:
+      'Prompt Wizard: action "list" returns the Wizard Chat conversations, newest first (workspaceId filters by project; null for chats outside any project); action "read" with id returns one chat and its turns, to continue where the user left off. Turns carry text, cards and image IDs, never image bytes.',
+    schema: wizardTool({
+      action: z.enum(['list', 'read']),
+      id: wizardId.optional(),
+      workspaceId: wizardId.nullable().optional(),
     }),
   },
 } as const satisfies Record<

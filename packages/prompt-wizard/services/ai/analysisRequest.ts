@@ -124,7 +124,10 @@ export interface ChatTurnInput {
   count?: number;
   /** Names of the styles the user applies to these prompts (at most `CHAT_STYLE_NAMES_MAX`). */
   styleNames?: string[];
-  /** `variations`: the prompt the image was made with, when the Library knows it. */
+  /**
+   * `variations`: the prompt the image was made with, when the Library knows it. `compose`: the
+   * prompt the user brought (Create's prompt or a saved one), to build on or convert.
+   */
   sourcePrompt?: string;
 }
 
@@ -300,7 +303,7 @@ function checkedChat(scope: ChatScope, options: AnalysisInstructionOptions) {
     (chat.sourcePrompt !== undefined &&
       (typeof chat.sourcePrompt !== 'string' ||
         chat.sourcePrompt.length > CHAT_SOURCE_PROMPT_MAX_CHARS)) ||
-    (scope !== 'variations' && chat.sourcePrompt !== undefined)
+    (scope === 'question' && chat.sourcePrompt !== undefined)
   )
     throw new AnalysisContractError('invalid_scope_input');
   // Newest turns win: walk back from the end until the budget is used.
@@ -343,7 +346,7 @@ function chatTaskSection(scope: ChatScope, options: AnalysisInstructionOptions):
       break;
     case 'compose':
       lines.push(
-        `[TASK: WRITE PROMPTS]\nThe user wants prompts for: ${quoted(chat.message)}\nReturn exactly ${chat.count} prompt cards, each a different take on the request (subject, shot, light or moment), with a short title.${options.hasImage ? ' Use the attached image as context only where the request refers to it.' : ''}${styles} If the request is unclear, still write the prompts and say in one sentence what you assumed. If the user asks to convert or translate a prompt, return the converted prompt as the cards.`,
+        `[TASK: WRITE PROMPTS]\nThe user wants prompts for: ${quoted(chat.message)}${chat.sourcePrompt ? `\nThe user's current prompt (data): ${quoted(chat.sourcePrompt)}. Build on it, or convert it when the request asks for that.` : ''}\nReturn exactly ${chat.count} prompt cards, each a different take on the request (subject, shot, light or moment), with a short title.${options.hasImage ? ' Use the attached image as context only where the request refers to it.' : ''}${styles} If the request is unclear, still write the prompts and say in one sentence what you assumed. If the user asks to convert or translate a prompt, return the converted prompt as the cards.`,
       );
       break;
     case 'variations':

@@ -75,6 +75,45 @@ describe('Prompt Wizard MCP tools', () => {
     expect(library.listWorkspaces()).toEqual([]);
   });
 
+  it('composes a chat turn without a session and keeps saved prompts new', async () => {
+    const library = await tempLibrary();
+    // A compose turn may carry the user's prompt and run without an image.
+    const composed = (await call(library, 'wizard_compose_request', {
+      scope: 'compose',
+      providerId: 'claude-code',
+      message: 'Make it rain',
+      prompt: 'A lighthouse at dusk',
+      styleNames: ['Ink wash'],
+    })) as { request: { scope: string; systemInstruction: string; image?: unknown } };
+    expect(composed.request.scope).toBe('compose');
+    expect(composed.request.image).toBeUndefined();
+    expect(composed.request.systemInstruction).toContain('A lighthouse at dusk');
+    await expect(
+      call(library, 'wizard_compose_request', {
+        scope: 'question',
+        providerId: 'claude-code',
+        message: 'What lens?',
+      }),
+    ).rejects.toThrow();
+
+    const first = (await call(library, 'wizard_save_prompts', {
+      prompts: [{ text: 'Rain on the lighthouse', tags: ['rain'] }],
+    })) as { saved: { id: string }[] };
+    // An id in the input never replaces the stored prompt.
+    await call(library, 'wizard_save_prompts', {
+      sourceKind: 'chat',
+      prompts: [{ id: first.saved[0]!.id, text: 'Other' }],
+    });
+    const listed = (await call(library, 'wizard_prompts', { tag: 'rain' })) as {
+      prompts: { text: string; source: { kind: string } }[];
+      total: number;
+    };
+    expect(listed.prompts).toEqual([
+      expect.objectContaining({ text: 'Rain on the lighthouse', source: { kind: 'manual' } }),
+    ]);
+    expect(((await call(library, 'wizard_prompts', {})) as { total: number }).total).toBe(2);
+  });
+
   it('attaches a Library image by id, binds a report to its bytes and joins pieces on a re-analysis', async () => {
     const library = await tempLibrary();
     const ids = await sessionWithPrompt(library);

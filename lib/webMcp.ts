@@ -57,6 +57,12 @@ export interface StudioWebMcpPage {
   selectImages: (mode: 'replace' | 'add' | 'clear', imageIds: string[]) => void;
   /** False when the image is not loaded in the visible Library. */
   openImage: (imageId: string) => boolean;
+  /** Opens the Wizard Chat with these chips. Returns an error message, or null. */
+  openWizardChat: (request: {
+    imageIds?: string[];
+    prompt?: string;
+    intent?: 'ask' | 'prompts' | 'variations' | 'video';
+  }) => string | null;
   confirm: (request: StudioPageConfirmation) => Promise<boolean>;
 }
 
@@ -145,6 +151,20 @@ export const PAGE_TOOLS = [
       page.openImage(input.imageId)
         ? undefined
         : { error: 'That image is not loaded in the visible Library. Show its workspace first.' },
+  },
+  {
+    name: 'page_open_wizard_chat',
+    description:
+      'Open the Prompt Wizard chat beside the page with up to 8 Library image ids, a prompt and a quick intent (ask, prompts, variations or video) as its context. The user writes and sends the message; nothing runs until they do. Needs the Prompt Wizard module on.',
+    schema: z.strictObject({
+      imageIds: z.array(imageId).max(8).optional(),
+      prompt: z.string().max(8000).optional(),
+      intent: z.enum(['ask', 'prompts', 'variations', 'video']).optional(),
+    }),
+    run: (page: StudioWebMcpPage, input: Parameters<StudioWebMcpPage['openWizardChat']>[0]) => {
+      const error = page.openWizardChat(input);
+      return error ? { error } : undefined;
+    },
   },
 ] as const;
 

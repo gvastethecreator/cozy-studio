@@ -72,7 +72,7 @@ function requiredVersion(value: unknown): number {
  * Wizard variations: what each Library image was made with (prompt, ratio, recipe, style names), at
  * most `MAX_VARIATION_SOURCES`. A gone image answers null in its place.
  */
-function catalogSources(
+export function catalogSources(
   catalog: CozyCatalogAccess | undefined,
   value: unknown,
 ): (CatalogImageSource | null)[] {

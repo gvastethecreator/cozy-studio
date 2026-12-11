@@ -495,6 +495,22 @@ const DATABASE_MIGRATIONS = [
       }
     },
   },
+  {
+    version: 35,
+    name: 'saved-style-mixes',
+    migrate(database: Database) {
+      database.run(`CREATE TABLE IF NOT EXISTS saved_style_mixes (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        slots_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`);
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_saved_style_mixes_updated ON saved_style_mixes(updated_at DESC)',
+      );
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

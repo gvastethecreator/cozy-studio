@@ -387,6 +387,12 @@ export function useStyleComposition({
       ),
     [setSelectedStyles],
   );
+  const replaceSelectedStyles = useCallback(
+    (slots: SelectedStyleSlot[]) => {
+      setSelectedStyles(slots.slice(0, maxSlots));
+    },
+    [maxSlots, setSelectedStyles],
+  );
   return {
     selectedStyles,
     selectedStyleIds,
@@ -397,6 +403,7 @@ export function useStyleComposition({
     clear,
     toggleAdvanced,
     replacePreset,
+    replaceSelectedStyles,
     updateSelectedStyleStrength,
     toggleSelectedStyleEnabled,
     toggleSelectedStyleField,

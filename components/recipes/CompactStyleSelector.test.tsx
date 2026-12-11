@@ -1,10 +1,41 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  SAVED_STYLE_MIX_SCHEMA_VERSION,
+  createDefaultSavedStyleMixFieldControls,
+  type SavedStyleMix,
+} from '../../packages/shared/src/savedStyleMixes';
 import { CompactStyleSelector } from './CompactStyleSelector';
 import type { SelectedStyleSlot } from './styleLayerComposer';
 import type { StyleRuntimePreset } from './styles/runtimeTypes';
+
+const {
+  listSavedStyleMixesMock,
+  createSavedStyleMixMock,
+  updateSavedStyleMixMock,
+  deleteSavedStyleMixMock,
+} = vi.hoisted(() => ({
+  listSavedStyleMixesMock: vi.fn(async () => ({ mixes: [] as SavedStyleMix[] })),
+  createSavedStyleMixMock: vi.fn(),
+  updateSavedStyleMixMock: vi.fn(),
+  deleteSavedStyleMixMock: vi.fn(),
+}));
+
+vi.mock('../../services/studio-api/savedStyleMixes', () => ({
+  listSavedStyleMixes: listSavedStyleMixesMock,
+  createSavedStyleMix: createSavedStyleMixMock,
+  updateSavedStyleMix: updateSavedStyleMixMock,
+  deleteSavedStyleMix: deleteSavedStyleMixMock,
+}));
+
+beforeEach(() => {
+  listSavedStyleMixesMock.mockReset().mockResolvedValue({ mixes: [] });
+  createSavedStyleMixMock.mockReset();
+  updateSavedStyleMixMock.mockReset();
+  deleteSavedStyleMixMock.mockReset();
+});
 
 afterEach(cleanup);
 
@@ -131,5 +162,116 @@ describe('CompactStyleSelector', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Silver Grain' }));
     expect(onRemove).toHaveBeenCalledWith('SPXA-001');
+  });
+
+  it('saves, applies (warning on missing styles), renames, and deletes saved mixes with confirmation', async () => {
+    const installedSlot = slot('fixture.style-1', 'Ink Study', 0.6);
+    const savedMix: SavedStyleMix = {
+      schemaVersion: SAVED_STYLE_MIX_SCHEMA_VERSION,
+      id: 'style-mix-1',
+      name: 'Editorial Ink',
+      slots: [
+        {
+          presetId: 'fixture.style-1',
+          presetName: 'Ink Study',
+          packId: 'example.pack-a',
+          packName: 'Example Pack A',
+          strength: 0.6,
+          enabled: true,
+          fieldControls: createDefaultSavedStyleMixFieldControls(),
+          avoidRulesMode: 'strict',
+        },
+        {
+          presetId: 'fixture.style-missing',
+          presetName: 'Retired Grain',
+          packId: 'example.pack-gone',
+          packName: 'Uninstalled Pack',
+          strength: 0.4,
+          enabled: true,
+          fieldControls: createDefaultSavedStyleMixFieldControls(),
+          avoidRulesMode: 'merge',
+        },
+      ],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    createSavedStyleMixMock.mockResolvedValue(savedMix);
+    updateSavedStyleMixMock.mockResolvedValue({
+      ...savedMix,
+      name: 'Soft Editorial Ink',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    });
+    deleteSavedStyleMixMock.mockResolvedValue({
+      ...savedMix,
+      name: 'Soft Editorial Ink',
+    });
+
+    const onApplyMix = vi.fn();
+    const resolveSavedMix = vi.fn(async () => ({
+      appliedSlots: [installedSlot],
+      missingStyles: [
+        {
+          presetId: 'fixture.style-missing',
+          presetName: 'Retired Grain',
+          packId: 'example.pack-gone',
+          packName: 'Uninstalled Pack',
+        },
+      ],
+    }));
+
+    render(
+      <CompactStyleSelector
+        selectedStyles={[installedSlot]}
+        maxSlots={5}
+        onRemove={vi.fn()}
+        onSetStrength={vi.fn()}
+        onToggleEnabled={vi.fn()}
+        onMove={vi.fn()}
+        onBrowseCatalog={vi.fn()}
+        onApplyMix={onApplyMix}
+        resolveSavedMix={resolveSavedMix}
+      />,
+    );
+
+    // Save current mix
+    fireEvent.click(screen.getByRole('button', { name: 'Save mix' }));
+    const nameInput = await screen.findByLabelText('Mix name');
+    fireEvent.change(nameInput, { target: { value: 'Editorial Ink' } });
+    fireEvent.submit(nameInput.closest('form')!);
+
+    await waitFor(() => expect(createSavedStyleMixMock).toHaveBeenCalledTimes(1));
+    const applyButton = await screen.findByRole('button', {
+      name: 'Apply saved mix Editorial Ink',
+    });
+
+    // Apply mix -> applies remaining installed style and warns about missing style
+    fireEvent.click(applyButton);
+    await waitFor(() => expect(onApplyMix).toHaveBeenCalledWith([installedSlot]));
+    const warning = await screen.findByRole('alert');
+    expect(warning.textContent).toContain('Retired Grain');
+
+    // Rename mix
+    fireEvent.click(screen.getByRole('button', { name: 'Rename saved mix Editorial Ink' }));
+    const renameInput = await screen.findByLabelText('Mix name');
+    fireEvent.change(renameInput, { target: { value: 'Soft Editorial Ink' } });
+    fireEvent.submit(renameInput.closest('form')!);
+    await waitFor(() =>
+      expect(updateSavedStyleMixMock).toHaveBeenCalledWith('style-mix-1', {
+        name: 'Soft Editorial Ink',
+      }),
+    );
+    await screen.findByRole('button', { name: 'Apply saved mix Soft Editorial Ink' });
+
+    // Delete mix asks for confirmation before deleting
+    fireEvent.click(screen.getByRole('button', { name: 'Delete saved mix Soft Editorial Ink' }));
+    expect(deleteSavedStyleMixMock).not.toHaveBeenCalled();
+    const deleteConfirm = await screen.findByRole('button', { name: 'Delete' });
+    fireEvent.click(deleteConfirm);
+    await waitFor(() => expect(deleteSavedStyleMixMock).toHaveBeenCalledWith('style-mix-1'));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Apply saved mix Soft Editorial Ink' }),
+      ).toBeNull(),
+    );
   });
 });

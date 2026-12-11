@@ -53,6 +53,8 @@ Preview every styled call with `studio_plan_generation`. Its `styles` field give
 
 `studio_user_styles` lists the user's saved styles. `styles` cannot use them yet; the user applies them in the Studio UI.
 
+`studio_style_mixes` lists the style mixes the user saved in the Studio style panel. To reuse one, pass its enabled slots as `styles` (`packId`, `presetId`, `strength`; at most 5). Field controls and avoid rules in a mix apply only in the Studio UI. A slot whose pack is no longer installed fails in `studio_plan_generation`: tell the user which style is missing.
+
 ## Read pack data
 
 - `studio_extensions` lists installed packs: their manifests, `installedLayers`, `origins` (per extension id: `{from: "download" | "local", folder}`) and `invalid` folders with their issues.

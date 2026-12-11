@@ -146,6 +146,7 @@ import { createEventStreamRoutes } from './eventStreamRoutes';
 import { createLibraryRoutes } from './libraryRoutes';
 import { createReferenceRoutes } from './referenceRoutes';
 import { createUserStyleRoutes } from './userStyleRoutes';
+import { createSavedStyleMixRoutes } from './savedStyleMixRoutes';
 import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubStore';
 import { createExtensionRoutes } from './extensionRoutes';
 import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
@@ -170,6 +171,7 @@ import {
 import { createWorkflowRunReconciler } from './workflowRunReconciler';
 import { createStudioReadinessLifecycle } from './studioReadinessLifecycle';
 import { createSqliteUserStyleStore } from './sqliteUserStyles';
+import { createSqliteSavedStyleMixStore } from './sqliteSavedStyleMixes';
 import { createLocalApiSecurityMiddleware } from './localApiSecurity';
 import { createUiStaticHandler, resolveUiDistDir, uiDistIsReady } from './uiStaticRoutes';
 import type {
@@ -309,6 +311,7 @@ export async function createStudioApp(
   const logStore = options.dependencies?.logStore ?? defaultLogStore;
   const catalogStore = options.dependencies?.catalogStore ?? (await createDefaultCatalogStore());
   const userStyleStore = createSqliteUserStyleStore();
+  const savedStyleMixStore = createSqliteSavedStyleMixStore();
   const extensionStore =
     options.dependencies?.extensionStore ?? createExtensionStore(resolveExtensionSources());
   const appLogger = options.dependencies?.logger ?? log;
@@ -655,6 +658,13 @@ export async function createStudioApp(
     '/api/styles',
     createUserStyleRoutes({
       store: userStyleStore,
+      publishEvent,
+    }),
+  );
+  app.route(
+    '/api/styles/mixes',
+    createSavedStyleMixRoutes({
+      store: savedStyleMixStore,
       publishEvent,
     }),
   );

@@ -132,20 +132,34 @@ function throwIfAborted(signal?: AbortSignal) {
   }
 }
 
+function wrapPromptLines(text: string, width: number) {
+  const lines: string[] = [];
+  let current = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (current && current.length + word.length + 1 > width) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = current ? `${current} ${word}` : word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 5);
+}
+
 function svgForPrompt(prompt: string) {
   const safePrompt = prompt
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .slice(0, 180);
+  const promptLines = wrapPromptLines(safePrompt, 52);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
   <rect width="1200" height="800" fill="#101113"/>
   <rect x="48" y="48" width="1104" height="704" rx="24" fill="#181b20" stroke="#3b3f46" stroke-width="2"/>
   <text x="88" y="130" fill="#f4f4f5" font-family="Arial, sans-serif" font-size="44" font-weight="700">Cozy Studio Dry Run</text>
   <text x="88" y="205" fill="#a1a1aa" font-family="Arial, sans-serif" font-size="24">Local pipeline verified: DB, assets, logs and SSE.</text>
-  <foreignObject x="88" y="280" width="980" height="220">
-    <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Arial, sans-serif; color: #e4e4e7; font-size: 30px; line-height: 1.35;">${safePrompt}</div>
-  </foreignObject>
+${promptLines.map((line, i) => `  <text x="88" y="${300 + i * 42}" fill="#e4e4e7" font-family="Arial, sans-serif" font-size="30">${line}</text>`).join('\n')}
   <circle cx="1000" cy="590" r="80" fill="#f59e0b"/>
   <rect x="800" y="550" width="340" height="120" rx="18" fill="#27272a"/>
   <text x="835" y="625" fill="#fafafa" font-family="Arial, sans-serif" font-size="28">asset placeholder</text>

@@ -42,7 +42,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
 }) => {
   if (selectedStyles.length === 0) {
     return (
-      <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-4 text-center text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] shadow-lg shadow-black/25">
+      <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-4 text-center text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] shadow-(--shadow-raised)">
         Select styles first
       </div>
     );
@@ -51,7 +51,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
   return (
     <div
       data-style-advanced-controls
-      className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2 shadow-lg shadow-black/35"
+      className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2 shadow-(--shadow-raised)"
     >
       <div className="space-y-2">
         {selectedStyles.map((slot, index) => {
@@ -83,8 +83,8 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                   aria-pressed={enabled}
                   className={`flex h-7 shrink-0 items-center gap-1 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
                     enabled
-                      ? 'border-emerald-400/30 bg-emerald-500/14 text-[color:var(--wb-success)] '
-                      : 'border-[color:var(--wb-line)] bg-white/7 text-[color:var(--wb-muted)]'
+                      ? 'border-transparent bg-accent-tint text-[color:var(--wb-ink)]'
+                      : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] text-[color:var(--wb-muted)]'
                   }`}
                 >
                   <Check width={11} height={11} />
@@ -103,8 +103,8 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                       onClick={() => onSetAvoidRulesMode(slot.preset.id, mode.id)}
                       className={`h-7 rounded-[var(--wb-radius)] border px-2 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
                         active
-                          ? 'border-[color:var(--border)] bg-accent-tint text-accent-100'
-                          : 'border-[color:var(--wb-line)] bg-white/[0.05] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'
+                          ? 'border-transparent bg-accent-tint text-[color:var(--wb-ink)]'
+                          : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'
                       }`}
                     >
                       {mode.label}
@@ -120,7 +120,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                   return (
                     <div
                       key={field.id}
-                      className="grid grid-cols-[4.9rem_minmax(0,1fr)] items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-black/22 p-1.5"
+                      className="grid grid-cols-[4.9rem_minmax(0,1fr)] items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-1.5"
                     >
                       <Button
                         variant="ghost"

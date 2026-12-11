@@ -4630,7 +4630,7 @@ html[data-theme='paper'] .cozy-mark {
   color: var(--wb-muted);
 }
 .user-style-navigation [aria-selected='true'] {
-  background: var(--wb-bg);
+  background: var(--accent-tint);
   color: var(--wb-ink);
 }
 .user-style-form,
@@ -4690,8 +4690,8 @@ html[data-theme='paper'] .cozy-mark {
   font-size: 12px;
 }
 .user-style-chip-list [aria-pressed='true'] {
-  border-color: var(--border);
-  color: var(--wb-accent);
+  border-color: transparent;
+  color: var(--wb-ink);
   background: var(--accent-tint);
   font-weight: 600;
 }

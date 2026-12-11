@@ -616,7 +616,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             <img
               src={previewImage}
               alt={t('promptWizard.report.styleEditor.imageAlt')}
-              className="size-12 shrink-0 rounded-[var(--wb-radius-sm)] object-cover"
+              className="size-12 shrink-0 rounded-thumb object-cover"
             />
           )}
           <div className="min-w-0 flex-1">

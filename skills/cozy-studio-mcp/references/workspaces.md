@@ -40,7 +40,7 @@ The user opens Settings > Library > **Backup & export**. Export downloads the ac
 ## Read a workspace
 
 - `studio_workspaces` with `workspaceId` returns `workspace`, `tags` (`name`, `color`, `imageCount`), `collections` (`id`, `name`, `emoji`, `imageCount`) and `unorganized`. It also returns the last five `recentChanges`, with `operationId`, `source`, `createdAt`, `undoneAt` and change counts.
-- `studio_catalog` with `workspace_id` lists its images. `workspace_id` is required, and a search never reads another workspace. Add `collection_id` to list one collection.
+- `studio_catalog` with `workspace_id` lists its images. `workspace_id` is required, and a search never reads another workspace. Add `collection_id` to list one collection, or `color` (such as `blue`) to find images by color; `sort: "color"` groups them by main color. Studio reads colors on this computer the first time a query uses them: while the result's `colorPending` is above 0, some images are not read yet, so repeat the call.
 - `studio_jobs` with `workspaceId` lists its jobs.
 
 ## Move images to another workspace

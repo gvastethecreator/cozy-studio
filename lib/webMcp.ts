@@ -9,6 +9,7 @@ import {
   studioMcpTools,
   type StudioMcpToolName,
 } from '../packages/shared/src/studioMcp';
+import { CATALOG_COLORS, type CatalogColorName } from '../packages/shared/src/catalogColors';
 import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
 import { callStudioMcpTool } from '../services/studio-api/mcp';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
@@ -51,6 +52,7 @@ export interface StudioWebMcpPage {
     origin?: 'outputs' | 'input' | 'all';
     favorites?: boolean;
     unorganized?: boolean;
+    color?: CatalogColorName | null;
   }) => string | null;
   selectImages: (mode: 'replace' | 'add' | 'clear', imageIds: string[]) => void;
   /** False when the image is not loaded in the visible Library. */
@@ -102,7 +104,7 @@ export const PAGE_TOOLS = [
   {
     name: 'page_show_library',
     description:
-      'Show a workspace in the Library with a search (text or #tag), a collection id, an origin (outputs, input or all), and the favorites and unorganized filters. Fields left out keep their value, except that another workspaceId resets the origin to outputs and the collection to none. Changes what the user sees, not data.',
+      'Show a workspace in the Library with a search (text or #tag), a collection id, an origin (outputs, input or all), the favorites and unorganized filters, and a named color (null clears it). Fields left out keep their value, except that another workspaceId resets the origin to outputs and the collection to none. Changes what the user sees, not data.',
     schema: z.strictObject({
       workspaceId: z.string().trim().min(1).max(200).optional(),
       q: z.string().max(2000).optional(),
@@ -110,6 +112,7 @@ export const PAGE_TOOLS = [
       origin: z.enum(['outputs', 'input', 'all']).optional(),
       favorites: z.boolean().optional(),
       unorganized: z.boolean().optional(),
+      color: z.enum(CATALOG_COLORS).nullable().optional(),
     }),
     run: (page: StudioWebMcpPage, input: Parameters<StudioWebMcpPage['showLibrary']>[0]) => {
       const error = page.showLibrary(input);

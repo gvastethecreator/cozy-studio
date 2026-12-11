@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import type { ImageGridSortOption } from '../lib/imageGridPresentation';
+import { CATALOG_COLORS, type CatalogColorName } from '../packages/shared/src/catalogColors';
 
 export const LIBRARY_ORIGIN_FILTERS = ['outputs', 'input', 'all'] as const;
 export type LibraryOriginFilter = (typeof LIBRARY_ORIGIN_FILTERS)[number];
@@ -14,6 +15,7 @@ export const libraryQueryParsers = {
   collection: parseAsString,
   favorites: parseAsBoolean.withDefault(false),
   unorganized: parseAsBoolean.withDefault(false),
+  color: parseAsStringLiteral(CATALOG_COLORS),
   sort: parseAsStringLiteral([
     'desc',
     'asc',
@@ -21,6 +23,7 @@ export const libraryQueryParsers = {
     'prompt',
     'prompt_desc',
     'ratio',
+    'color',
     'id',
   ] as const).withDefault('desc'),
 };
@@ -35,6 +38,8 @@ export interface LibraryFilters {
   unorganized?: boolean;
   sort: ImageGridSortOption;
   collection?: string | null;
+  /** Named color filter read from each image's palette. */
+  color?: CatalogColorName | null;
 }
 
 export function useLibraryUrlState() {

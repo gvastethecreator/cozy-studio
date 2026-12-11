@@ -1,0 +1,38 @@
+/* Library color filter: a swatch per named color, read from each image's palette. */
+.library-color-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--wb-ink) 22%, transparent);
+}
+.library-color-swatch[data-all='true'] {
+  background: conic-gradient(
+    #d93636,
+    #f08c2e,
+    #f2cf3a,
+    #3fa34d,
+    #22a6a0,
+    #3a6fd8,
+    #8a4fc9,
+    #ef7fb3,
+    #d93636
+  );
+}
+.library-color-menu .organization-scroll {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.library-color-menu .organization-scroll > :first-child {
+  grid-column: 1 / -1;
+}
+.library-color-menu.organization-toolbar-menu {
+  width: min(280px, calc(100vw - 24px));
+}
+.library-color-status {
+  padding: var(--space-2) 9px;
+  font-size: var(--wbp-label);
+  color: var(--wb-muted);
+}

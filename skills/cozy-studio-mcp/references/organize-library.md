@@ -31,7 +31,7 @@ When the user wants a living view, such as all favorites from the last 30 days, 
 }
 ```
 
-The tool creates the collection or updates the smart collection with the same name. A manual collection with that name is an error. Rules can filter search text and `#tags` (`q`), favorites, unorganized images, provider, workflow (`recipeId`), style (`stylePresetId`), a rolling number of days, or ISO date boundaries (`createdFrom` inclusive, `createdTo` exclusive). All fields narrow the results together. Imported images retain provider matching when their metadata has a provider.
+The tool creates the collection or updates the smart collection with the same name. A manual collection with that name is an error. Rules can filter search text and `#tags` (`q`), favorites, unorganized images, provider, workflow (`recipeId`), style (`stylePresetId`), a rolling number of days, ISO date boundaries (`createdFrom` inclusive, `createdTo` exclusive), or a named `color` such as `blue` (the same names as `studio_catalog` `color`). All fields narrow the results together. Imported images retain provider matching when their metadata has a provider.
 
 Read the result with `studio_catalog`, sending both `workspace_id` and `collection_id`. Search filters narrow the saved rule further. Counts update as images change; matching a Smart Collection does not organize an image. Never pass a smart name to `studio_organize_images` or to generation filing. In the UI, use Collections → New smart collection, then Edit rules to change it.
 

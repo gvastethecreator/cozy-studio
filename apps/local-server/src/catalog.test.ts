@@ -11,6 +11,7 @@ import {
   applyCatalogTagChanges,
   formatCatalogSearchTag,
 } from '../../../packages/shared/src/catalogTags';
+import { catalogColorBit } from '../../../packages/shared/src/catalogColors';
 
 const testDb = vi.hoisted(() => ({ current: undefined as Database | undefined }));
 vi.mock('./db/connection', () => ({ getDb: (db?: Database) => db ?? testDb.current }));
@@ -33,7 +34,8 @@ describe('buildCatalogWorkspaceClause', () => {
           file_size_bytes INTEGER, job_id TEXT, workspace_id TEXT, batch_id TEXT, recipe_id TEXT,
           is_favorite INTEGER, is_deleted INTEGER, deleted_at TEXT, deleted_from_path TEXT,
           deleted_workspace_name TEXT,
-          tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated'
+          tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated',
+          palette TEXT, color_mask INTEGER, color_sort INTEGER
         );
       `);
       const insert = sqlite.prepare(`INSERT INTO catalog_images
@@ -68,12 +70,28 @@ describe('buildCatalogWorkspaceClause', () => {
       expect(
         queryCatalog({ workspaceId: 'default', favorite: true, q: 'Alpha' }, database).total,
       ).toBe(2);
+      // Palettes as Studio stores them: 'tie' is not read yet, so it matches no color and sorts last.
+      const setColors = (id: string, mask: number, sortKey: number) =>
+        sqlite
+          .prepare(
+            'UPDATE catalog_images SET palette = ?, color_mask = ?, color_sort = ? WHERE id = ?',
+          )
+          .run('[]', mask, sortKey, id);
+      setColors('new', catalogColorBit('red') | catalogColorBit('white'), 400);
+      setColors('middle', catalogColorBit('blue'), 6300);
+      setColors('old', catalogColorBit('white'), 9050);
+      expect(
+        queryCatalog({ workspaceId: 'default', color: 'white' }, database).images.map(
+          (image) => image.id,
+        ),
+      ).toEqual(['new', 'old']);
       const expected = {
         desc: ['new', 'tie', 'middle', 'old'],
         asc: ['old', 'middle', 'tie', 'new'],
         prompt: ['middle', 'tie', 'new', 'old'],
         prompt_desc: ['old', 'new', 'tie', 'middle'],
         ratio: ['middle', 'tie', 'new', 'old'],
+        color: ['new', 'middle', 'old', 'tie'],
         id: ['middle', 'new', 'old', 'tie'],
       } as const;
       for (const sort of Object.keys(expected) as Array<keyof typeof expected>) {

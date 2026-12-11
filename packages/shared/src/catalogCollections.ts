@@ -4,6 +4,7 @@ import {
   parseCatalogSearch,
   validateCatalogTags,
 } from './catalogTags';
+import { isCatalogColorName, type CatalogColorName } from './catalogColors';
 import { isRecord } from './types';
 
 export const MAX_CATALOG_COLLECTION_NAME = 80;
@@ -41,6 +42,8 @@ export interface CatalogSmartRule {
   withinDays?: number;
   createdFrom?: string;
   createdTo?: string;
+  /** Images whose palette has this color (Studio reads palettes on this computer). */
+  color?: CatalogColorName;
 }
 
 export interface CatalogTrashWorkspaceFacet {
@@ -73,6 +76,7 @@ const SMART_RULE_KEYS = new Set([
   'withinDays',
   'createdFrom',
   'createdTo',
+  'color',
 ]);
 
 /** The complete saved-filter grammar, shared by HTTP, MCP and archive import. */
@@ -101,6 +105,10 @@ export function parseCatalogSmartRule(value: unknown): CatalogSmartRule {
     if (!(key in value)) continue;
     if (typeof value[key] !== 'boolean') throw new Error(`Invalid smart collection ${key}.`);
     rule[key] = value[key];
+  }
+  if ('color' in value) {
+    if (!isCatalogColorName(value.color)) throw new Error('Invalid smart collection color.');
+    rule.color = value.color;
   }
   if ('withinDays' in value) {
     if (

@@ -64,6 +64,7 @@ export interface StudioGridSurfaceProps {
   };
   catalog: {
     total: number;
+    colorPending?: number;
     hasMore: boolean;
     isLoading: boolean;
     error: string | null;
@@ -311,6 +312,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             trashSummary={trashSummary}
             onClearWorkspace={handleGridClearWorkspace}
             catalogTotal={catalog.total}
+            catalogColorPending={catalog.colorPending}
             hasMore={catalog.hasMore}
             isCatalogLoading={catalog.isLoading}
             catalogError={catalog.error}

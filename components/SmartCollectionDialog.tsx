@@ -14,7 +14,10 @@ import { createPortal } from 'react-dom';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useT } from '../lib/i18n';
 import {
+  CATALOG_COLORS,
+  isCatalogColorName,
   parseCatalogSmartRule,
+  type CatalogColorName,
   type CatalogCollection,
   type CatalogFacets,
   type CatalogSmartRule,
@@ -46,6 +49,7 @@ export function SmartCollectionDialog({
   query = '',
   favorites = false,
   unorganized = false,
+  color = null,
   onClose: onClosed,
   onSaved,
 }: {
@@ -54,6 +58,7 @@ export function SmartCollectionDialog({
   query?: string;
   favorites?: boolean;
   unorganized?: boolean;
+  color?: CatalogColorName | null;
   onClose: () => void;
   onSaved: (collection: CatalogCollection) => void;
 }) {
@@ -69,6 +74,7 @@ export function SmartCollectionDialog({
         ...(query ? { q: query } : {}),
         ...(favorites ? { favorite: true } : {}),
         ...(unorganized ? { unorganized: true } : {}),
+        ...(color ? { color } : {}),
       },
   );
   const [dateMode, setDateMode] = useState(() =>
@@ -232,6 +238,20 @@ export function SmartCollectionDialog({
               />
               {t('smartCollection.unorganizedOnly')}
             </label>
+            <SmartCollectionFacetSelect
+              label={t('smartCollection.color')}
+              anyLabel={t('smartCollection.any')}
+              value={rule.color ?? ''}
+              disabled={false}
+              selectClass={selectClass}
+              options={CATALOG_COLORS.map((name) => ({
+                value: name,
+                label: t(`library.color.name.${name}`),
+              }))}
+              onChange={(nextValue) =>
+                setFilter('color', isCatalogColorName(nextValue) ? nextValue : undefined)
+              }
+            />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <SmartCollectionFacetSelect
                 label={t('smartCollection.provider')}

@@ -210,6 +210,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       unorganized: query.unorganized,
       sort: query.sort,
       collection: query.collection,
+      color: query.color,
     }),
     [
       query.scope,
@@ -220,6 +221,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       query.unorganized,
       query.sort,
       query.collection,
+      query.color,
     ],
   );
   const setLibraryFilters = useCallback(
@@ -539,6 +541,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
         unorganized: false,
         sort: 'desc',
         collection: null,
+        color: null,
       },
       { history: 'replace' },
     );

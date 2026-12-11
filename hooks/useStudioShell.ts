@@ -296,6 +296,7 @@ export function useStudioShell(): StudioShellController {
           query: deferredCatalogQuery,
           favorites: libraryFilters.favorites,
           unorganized: libraryFilters.unorganized,
+          color: libraryFilters.color,
           collectionId: libraryFilters.collection || undefined,
           sort: libraryFilters.sort,
           scope: isTrashScopeActive
@@ -1015,6 +1016,7 @@ export function useStudioShell(): StudioShellController {
       },
       catalog: {
         total: activeCatalog.total,
+        colorPending: activeCatalog.colorPending,
         hasMore: activeCatalog.hasMore,
         isLoading: activeCatalog.isLoading,
         error: activeCatalog.error?.message ?? null,
@@ -1209,6 +1211,7 @@ export function useStudioShell(): StudioShellController {
       trashWorkspace: null,
       collection: null,
       unorganized: false,
+      color: null,
       sort: 'deleted_desc',
     });
     if (currentView !== 'studio') handleViewChange('studio');
@@ -1356,6 +1359,7 @@ export function useStudioShell(): StudioShellController {
         origin: libraryFilters.origin ?? 'outputs',
         favorites: libraryFilters.favorites,
         unorganized: libraryFilters.unorganized ?? false,
+        color: libraryFilters.color ?? null,
         loadedImageCount: imagesWithConfig.length,
       },
       selectedImageIds: selectedImageIds.slice(0, 100),

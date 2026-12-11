@@ -67,6 +67,7 @@ import {
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
+import { LibraryColorMenu } from './LibraryColorMenu';
 import {
   clearedLibraryFilters,
   LibraryFilterBar,
@@ -262,6 +263,11 @@ const IMAGE_GRID_SORT_OPTIONS = [
     descriptionKey: 'library.sort.ratioDescription',
   },
   {
+    value: 'color',
+    labelKey: 'library.sort.color',
+    descriptionKey: 'library.sort.colorDescription',
+  },
+  {
     value: 'id',
     labelKey: 'library.sort.id',
     descriptionKey: 'library.sort.idDescription',
@@ -342,6 +348,8 @@ export interface ImageGridProps {
   onCreate?: () => void;
   onOpenJobs?: () => void;
   catalogTotal?: number;
+  /** Images whose palette Studio is still reading for the active color filter or sort. */
+  catalogColorPending?: number;
   hasMore?: boolean;
   isCatalogLoading?: boolean;
   catalogError?: string | null;
@@ -1240,11 +1248,13 @@ function useImageGrid(props: ImageGridProps) {
       unorganized: showUnorganizedOnly = false,
       collection: collectionId = null,
       origin: originFilter = 'outputs',
+      color: colorFilter = null,
     },
     onLibraryFiltersChange,
     onCreate,
     onOpenJobs,
     catalogTotal,
+    catalogColorPending = 0,
     hasMore = false,
     isCatalogLoading = false,
     catalogError = null,
@@ -1366,6 +1376,7 @@ function useImageGrid(props: ImageGridProps) {
     showFavoritesOnly,
     showUnorganizedOnly,
     collectionId,
+    colorFilter,
     viewMode,
     thumbnailSize,
   ]);
@@ -1690,6 +1701,7 @@ function useImageGrid(props: ImageGridProps) {
               sort: sortOrder,
               favorite: showFavoritesOnly || undefined,
               unorganized: showUnorganizedOnly || undefined,
+              color: colorFilter || undefined,
               collectionId: isAllWorkspaces ? undefined : collectionId || undefined,
             },
       );
@@ -1711,6 +1723,7 @@ function useImageGrid(props: ImageGridProps) {
   }, [
     addToast,
     collectionId,
+    colorFilter,
     isAllWorkspaces,
     isTrash,
     onSelectIds,
@@ -2225,6 +2238,8 @@ function useImageGrid(props: ImageGridProps) {
     showFavoritesOnly,
     showUnorganizedOnly,
     collectionId,
+    colorFilter,
+    catalogColorPending,
     originFilter,
     workspaceId,
     isAllWorkspaces,
@@ -2680,10 +2695,16 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               query={searchQuery}
               favorites={model.showFavoritesOnly}
               unorganized={model.showUnorganizedOnly}
+              color={model.colorFilter}
               onOpenCollection={(collection) =>
                 model.onLibraryFiltersChange({ collection, unorganized: false })
               }
               onCatalogChanged={model.onRetryCatalog}
+            />
+            <LibraryColorMenu
+              color={model.colorFilter}
+              pending={model.colorFilter || sortOrder === 'color' ? model.catalogColorPending : 0}
+              onColorChange={(color) => onLibraryFiltersChange({ color })}
             />
           </>
         ) : (

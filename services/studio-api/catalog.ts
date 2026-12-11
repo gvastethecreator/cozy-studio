@@ -6,6 +6,7 @@ import {
   type CatalogCollection,
   type CatalogCollectionPatch,
   type CatalogCollectionSelection,
+  type CatalogColorName,
   type CatalogSmartRule,
   type CatalogFacets,
   type CatalogOrganizeInput,
@@ -44,6 +45,8 @@ export interface CatalogQueryParams {
   collectionId?: string;
   /** Only images with no tags and no collection in their workspace. */
   unorganized?: boolean;
+  /** Only images where this named color covers a real share of the picture. */
+  color?: CatalogColorName;
   deleted?: boolean;
   q?: string;
   sort?: CatalogSortOption;
@@ -60,6 +63,7 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
   if (params.origin) search.set('origin', params.origin);
   if (params.collectionId) search.set('collection_id', params.collectionId);
   if (params.unorganized) search.set('unorganized', 'true');
+  if (params.color) search.set('color', params.color);
   if (params.recipeId !== undefined) search.set('recipe_id', params.recipeId ?? 'default');
   if (params.libraryId) search.set('library_id', params.libraryId);
   if (params.jobId) search.set('job_id', params.jobId);

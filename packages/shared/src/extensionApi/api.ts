@@ -1,3 +1,5 @@
+import type { GenerationTaskKind } from '../generationContracts';
+import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type { CodeExtensionPermission } from './manifest';
 import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
 import type { ExtensionRuntimeConnection, ExtensionRuntimeSummary } from './runtime';
@@ -156,10 +158,54 @@ export interface ExtensionRoutes {
 
 export type ExtensionToolHandler = (args: Record<string, unknown>) => unknown;
 
+/** What Studio hands `buildSpec` (API 1.3.0). Studio already checked `params` against the schema. */
+export interface WorkflowBuildInput {
+  recipeId: string;
+  /** The task an agent asked for, or null for the workflow's choice. */
+  task: GenerationTaskKind | null;
+  prompt: string;
+  negativePrompt: string | null;
+  /** `recipeParams` with the schema defaults filled in. */
+  params: Record<string, unknown>;
+  /** Library images the job uses, in order: ids only, never paths or bytes. */
+  references: { id: string }[];
+}
+
+/**
+ * The workflow's part of a Generation Task Spec (API 1.3.0). Studio checks it, then builds the spec
+ * itself: provider, model, size, output and filing stay with Studio.
+ */
+export interface WorkflowSpecContribution {
+  /** One of the manifest's `tasks.supported`. */
+  task: GenerationTaskKind;
+  prompt: string;
+  negativePrompt?: string | null;
+  /** `recipe-provider-directives/v1` with this workflow's `recipeId`. */
+  directives: RecipeProviderDirectives;
+  quality?: {
+    style?: string | null;
+    color?: string | null;
+    materials?: string | null;
+    constraints?: string[];
+    negative?: string[];
+  };
+  /** One entry per input reference, in order: `input` marks the image being edited. */
+  references?: { role: 'input' | 'reference'; instruction: string }[];
+}
+
+export interface ExtensionWorkflowDefinition {
+  /** A pure function of its input: no I/O, no clock, no randomness. */
+  buildSpec(
+    input: WorkflowBuildInput,
+  ): WorkflowSpecContribution | Promise<WorkflowSpecContribution>;
+}
+
 export interface ExtensionServerParts {
   routes?: ExtensionRoutes;
   /** Handlers for the tools the manifest declares, by tool name. */
   tools?: Record<string, ExtensionToolHandler>;
+  /** API 1.3.0: the definitions of the manifest's `workflows`, by recipe id. */
+  workflows?: Record<string, ExtensionWorkflowDefinition>;
   start?(): void | Promise<void>;
   /** Called before the process exits; stop helper processes here. */
   stop?(): void | Promise<void>;

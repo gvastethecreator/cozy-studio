@@ -1,0 +1,214 @@
+import { z } from 'zod';
+import type { GenerationTaskSpec } from '../generationContracts';
+import {
+  createRecipeProviderDirectives,
+  isRecipeProviderDirectives,
+  type RecipeProviderDirectives,
+} from '../recipeProviderDirectives';
+import { isRecord } from '../types';
+import type { WorkflowBuildInput, WorkflowSpecContribution } from './api';
+import type { CodeExtensionWorkflow } from './manifest';
+
+// Studio's checks on workflow extensions (ADR 0019 → Specs). An extension proposes; Studio checks
+// every value against the manifest and builds the Generation Task Spec itself, so a workflow never
+// picks a provider, a model, a file path or a Library location.
+
+export const MAX_WORKFLOW_PROMPT_CHARS = 32_000;
+export const MAX_WORKFLOW_DIRECTIVES_CHARS = 16_000;
+const MAX_TEXT_CHARS = 2_000;
+const MAX_LIST_ITEMS = 24;
+
+export type WorkflowCheck<T> = { ok: true; value: T } | { ok: false; message: string };
+
+const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
+
+/** Compiles a workflow's `parameters` JSON Schema; null when it is not an object schema Studio reads. */
+export function compileWorkflowParamsSchema(schema: unknown): z.ZodType | null {
+  if (!isRecord(schema) || schema.type !== 'object') return null;
+  try {
+    return z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]);
+  } catch {
+    return null;
+  }
+}
+
+/** Checks `recipeParams` against the schema; the value has the schema defaults filled in. */
+export function checkWorkflowParams(
+  schema: z.ZodType,
+  params: unknown,
+): WorkflowCheck<Record<string, unknown>> {
+  const parsed = schema.safeParse(params ?? {});
+  if (parsed.success)
+    return isRecord(parsed.data)
+      ? { ok: true, value: parsed.data }
+      : fail('recipeParams must be an object');
+  const issue = parsed.error.issues[0];
+  return fail(
+    `recipeParams${issue?.path.length ? `.${issue.path.join('.')}` : ''}: ${issue?.message}`,
+  );
+}
+
+const hasOnlyKeys = (value: Record<string, unknown>, keys: readonly string[]) =>
+  Object.keys(value).every((key) => keys.includes(key));
+
+const isText = (value: unknown, max = MAX_TEXT_CHARS): value is string =>
+  typeof value === 'string' && value.length <= max;
+
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length <= MAX_LIST_ITEMS && value.every((item) => isText(item));
+
+/** Directives in `recipe-provider-directives/v1` for this recipe id, within the size cap. */
+export function checkWorkflowDirectives(
+  recipeId: string,
+  value: unknown,
+): WorkflowCheck<RecipeProviderDirectives> {
+  if (!isRecipeProviderDirectives(value))
+    return fail('directives must use recipe-provider-directives/v1');
+  if (value.recipeId !== recipeId) return fail(`directives.recipeId must be ${recipeId}`);
+  if (JSON.stringify(value).length > MAX_WORKFLOW_DIRECTIVES_CHARS)
+    return fail(`directives exceed ${MAX_WORKFLOW_DIRECTIVES_CHARS} characters`);
+  return { ok: true, value: createRecipeProviderDirectives(value) };
+}
+
+const CONTRIBUTION_KEYS = [
+  'task',
+  'prompt',
+  'negativePrompt',
+  'directives',
+  'quality',
+  'references',
+] as const;
+const QUALITY_KEYS = ['style', 'color', 'materials', 'constraints', 'negative'] as const;
+
+/**
+ * Checks what a workflow's `buildSpec` answered. Unknown fields are refused rather than dropped,
+ * so a workflow cannot reach provider options through a field Studio forgot to strip.
+ */
+export function checkWorkflowContribution(
+  workflow: CodeExtensionWorkflow,
+  input: WorkflowBuildInput,
+  value: unknown,
+): WorkflowCheck<WorkflowSpecContribution> {
+  if (!isRecord(value)) return fail('buildSpec must answer an object');
+  if (!hasOnlyKeys(value, CONTRIBUTION_KEYS))
+    return fail(`buildSpec may answer only ${CONTRIBUTION_KEYS.join(', ')}`);
+  const { task, prompt, negativePrompt, quality, references } = value;
+  if (typeof task !== 'string' || !(workflow.tasks.supported as string[]).includes(task))
+    return fail(`task must be one of ${workflow.tasks.supported.join(', ')}`);
+  if (!isText(prompt, MAX_WORKFLOW_PROMPT_CHARS) || prompt.trim() === '')
+    return fail(`prompt must be text of 1 to ${MAX_WORKFLOW_PROMPT_CHARS} characters`);
+  if (negativePrompt != null && !isText(negativePrompt, MAX_WORKFLOW_PROMPT_CHARS))
+    return fail('negativePrompt must be text');
+  const directives = checkWorkflowDirectives(workflow.recipeId, value.directives);
+  if (!directives.ok) return directives;
+  if (
+    quality !== undefined &&
+    !(
+      isRecord(quality) &&
+      hasOnlyKeys(quality, QUALITY_KEYS) &&
+      ['style', 'color', 'materials'].every(
+        (key) => quality[key] == null || isText(quality[key]),
+      ) &&
+      ['constraints', 'negative'].every(
+        (key) => quality[key] === undefined || isTextList(quality[key]),
+      )
+    )
+  )
+    return fail(`quality may hold only ${QUALITY_KEYS.join(', ')} as short texts`);
+  const roles = references ?? [];
+  if (
+    !Array.isArray(roles) ||
+    roles.length !== input.references.length ||
+    !roles.every(
+      (entry) =>
+        isRecord(entry) &&
+        hasOnlyKeys(entry, ['role', 'instruction']) &&
+        (entry.role === 'input' || entry.role === 'reference') &&
+        isText(entry.instruction) &&
+        entry.instruction.trim() !== '',
+    )
+  )
+    return fail(
+      `references must give a role (input or reference) and an instruction for each of the ${input.references.length} references`,
+    );
+  const qualityValue = quality as WorkflowSpecContribution['quality'];
+  return {
+    ok: true,
+    value: {
+      task: task as WorkflowSpecContribution['task'],
+      prompt: prompt.trim(),
+      negativePrompt: typeof negativePrompt === 'string' ? negativePrompt.trim() || null : null,
+      directives: directives.value,
+      ...(qualityValue && { quality: qualityValue }),
+      references: roles as NonNullable<WorkflowSpecContribution['references']>,
+    },
+  };
+}
+
+/**
+ * Applies a checked contribution to a spec Studio built for the same request without a workflow:
+ * the workflow's task, texts, directives and reference roles; Studio's provider, size and output.
+ */
+export function applyWorkflowContribution(
+  spec: GenerationTaskSpec,
+  workflow: CodeExtensionWorkflow,
+  params: Record<string, unknown>,
+  contribution: WorkflowSpecContribution,
+) {
+  spec.task = contribution.task;
+  spec.prompt = contribution.prompt;
+  spec.negativePrompt = contribution.negativePrompt ?? spec.negativePrompt;
+  spec.recipeId = workflow.recipeId;
+  spec.recipeParams = params;
+  spec.output.fidelity = workflow.output?.fidelity ?? 'standard';
+  contribution.references?.forEach((entry, index) => {
+    const asset = spec.assets[index];
+    if (asset) asset.role = entry.role;
+    const role = spec.quality?.referenceRoles[index];
+    if (role) {
+      role.role = entry.role;
+      role.instruction = entry.instruction;
+    }
+  });
+  const quality = contribution.quality;
+  if (spec.quality && quality) {
+    if (quality.style !== undefined) spec.quality.style = quality.style;
+    if (quality.color !== undefined) spec.quality.color = quality.color;
+    if (quality.materials !== undefined) spec.quality.materials = quality.materials;
+    spec.quality.constraints.push(...(quality.constraints ?? []));
+    spec.quality.negative.push(...(quality.negative ?? []));
+  }
+  spec.metadata = {
+    ...spec.metadata,
+    recipeProviderDirectives: contribution.directives,
+    recipeModule: null,
+  };
+  return spec;
+}
+
+/**
+ * Intake's check of a spec for an extension workflow, whoever built it: the task, the params, the
+ * reference count and the directives. Null when the spec passes.
+ */
+export function checkExtensionWorkflowSpec(
+  workflow: CodeExtensionWorkflow,
+  schema: z.ZodType,
+  spec: Pick<GenerationTaskSpec, 'task' | 'recipeParams' | 'assets' | 'metadata'>,
+): string | null {
+  if (!(workflow.tasks.supported as string[]).includes(spec.task))
+    return `${workflow.labels.en.title} does not support task ${spec.task}.`;
+  const params = checkWorkflowParams(schema, spec.recipeParams ?? {});
+  if (!params.ok) return params.message;
+  const max = workflow.references?.max ?? 0;
+  const references = spec.assets.filter(
+    (asset) => asset.role === 'input' || asset.role === 'reference',
+  ).length;
+  if (references > max)
+    return `${workflow.labels.en.title} takes at most ${max} reference image${max === 1 ? '' : 's'}.`;
+  const directives = spec.metadata.recipeProviderDirectives;
+  if (directives != null) {
+    const checked = checkWorkflowDirectives(workflow.recipeId, directives);
+    if (!checked.ok) return checked.message;
+  }
+  return null;
+}

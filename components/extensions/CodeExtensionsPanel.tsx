@@ -39,6 +39,7 @@ const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = {
   'jobs.read': 'extensions.permission.jobsRead',
   'jobs.submit': 'extensions.permission.jobsSubmit',
   runtime: 'extensions.permission.runtime',
+  'workflows.contribute': 'extensions.permission.workflowsContribute',
 };
 
 const STATE_KEYS: Record<CodeExtensionListItem['state'], TranslationKey> = {

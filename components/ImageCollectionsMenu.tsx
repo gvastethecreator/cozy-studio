@@ -16,6 +16,7 @@ import {
   type CatalogOrganizeHistoryEntry,
 } from '../packages/shared/src';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
+import { useWorkspaceState } from '../contexts/WorkspaceContext';
 import { useT } from '../lib/i18n';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
@@ -182,6 +183,7 @@ function OrganizationMenu({
   onCatalogChanged?: () => void | Promise<void>;
 }) {
   const { t } = useT();
+  const { workspaces } = useWorkspaceState();
   const [open, setOpen] = useState(false);
   const [smartDialog, setSmartDialog] = useState<CatalogCollection | null | undefined>();
   const [history, setHistory] = useState<CatalogOrganizeHistoryEntry[]>([]);
@@ -425,7 +427,12 @@ function OrganizationMenu({
         title={t('library.organize.deleteTitle', {
           name: active?.name ?? t('library.organize.collection'),
         })}
-        description={t('library.organize.deleteHint')}
+        description={t(
+          workspaces.find((workspace) => workspace.id === workspaceId)?.collectionFolders &&
+            active?.kind !== 'smart'
+            ? 'library.organize.deleteHintFolders'
+            : 'library.organize.deleteHint',
+        )}
         confirmLabel={t('library.organize.deleteCollection')}
         onClose={() => setConfirmDelete(false)}
         onConfirm={() =>

@@ -57,6 +57,7 @@ export function syncCollectionFolderFiles(
     moveFile,
     createOperation,
     discardOperation,
+    formerFolder,
     db,
   }: {
     layout: WorkspaceFolderLayout | null;
@@ -64,6 +65,8 @@ export function syncCollectionFolderFiles(
     moveFile: (id: string, targetPath: string, operationId: string) => CatalogImage | null;
     createOperation: (workspaceId: string) => string;
     discardOperation: (operationId: string) => void;
+    /** The folder of a collection deleted just before, so its files are found inside it. */
+    formerFolder?: CollectionFolderMembers;
     db?: Database;
   },
 ): CollectionFolderSyncResult {
@@ -93,6 +96,11 @@ export function syncCollectionFolderFiles(
     ]),
   );
   const current = { ...layout, collectionFolders: readCollectionFolderNames(database) };
+  if (formerFolder?.folder) {
+    const names = current.collectionFolders.get(formerFolder.workspaceId) ?? new Set<string>();
+    names.add(formerFolder.folder.toLowerCase());
+    current.collectionFolders.set(formerFolder.workspaceId, names);
+  }
   const operations = new Map<string, string>();
   for (const row of rows) {
     const image = getImage(row.id);
@@ -341,4 +349,168 @@ export async function applyCollectionFolderMoves(
   discardOperation(operationId);
   result.operationId = result.movedCount ? operationId : null;
   return result;
+}
+
+/** A manual collection's workspace, stored folder and members, read before it is deleted. */
+export interface CollectionFolderMembers {
+  workspaceId: string;
+  folder: string | null;
+  imageIds: string[];
+}
+
+export function readCollectionFolderMembers(
+  collectionId: string,
+  db?: Database,
+): CollectionFolderMembers | null {
+  const database = getDb(db);
+  const collection = database
+    .query(
+      'SELECT workspace_id, folder_name FROM catalog_collections WHERE id = ? AND rule_json IS NULL',
+    )
+    .get(collectionId) as { workspace_id: string; folder_name: string | null } | null;
+  if (!collection) return null;
+  const members = database
+    .query('SELECT image_id FROM catalog_collection_images WHERE collection_id = ?')
+    .all(collectionId) as { image_id: string }[];
+  return {
+    workspaceId: collection.workspace_id,
+    folder: collection.folder_name,
+    imageIds: members.map((member) => member.image_id),
+  };
+}
+
+export interface CollectionFolderRenameRefusal {
+  error: string;
+  failed: { id: string; message: string }[];
+}
+
+/**
+ * Renames a manual collection and moves its folder (ADR 0018). While its workspace has collection
+ * folders on, the files of its Folder Collection images move from the old folder to the new one as
+ * one `collection-rename` operation, before `rename` saves the name. If one file cannot move, the
+ * moved ones go back and the collection keeps its name. While the setting is off, the stored folder
+ * name is cleared, so the next file that needs it gets the new name. A case-only change keeps the
+ * folder, because Windows folders ignore case.
+ */
+export function renameCollectionWithFolder<Renamed>(
+  collectionId: string,
+  name: string,
+  {
+    layout,
+    rename,
+    moveFile,
+    createOperation,
+    discardOperation,
+    db,
+  }: {
+    layout: WorkspaceFolderLayout | null;
+    rename: () => Renamed | null;
+    moveFile: (id: string, targetPath: string, operationId: string) => unknown;
+    createOperation: (workspaceId: string) => string;
+    discardOperation: (operationId: string) => void;
+    db?: Database;
+  },
+): Renamed | null | CollectionFolderRenameRefusal {
+  const database = getDb(db);
+  const collection = database
+    .query(
+      `SELECT collection.workspace_id, collection.folder_name, workspaces.collection_folders
+       FROM catalog_collections AS collection
+       LEFT JOIN workspaces ON workspaces.id = collection.workspace_id
+       WHERE collection.id = ? AND collection.rule_json IS NULL`,
+    )
+    .get(collectionId) as {
+    workspace_id: string;
+    folder_name: string | null;
+    collection_folders: number | null;
+  } | null;
+  if (!collection?.folder_name) return rename();
+  const oldFolder = collection.folder_name;
+  const saveFolder = (folder: string | null) =>
+    database
+      .query('UPDATE catalog_collections SET folder_name = ? WHERE id = ?')
+      .run(folder, collectionId);
+  const slug = layout?.slugs.get(collection.workspace_id);
+  if (!layout || !slug || collection.collection_folders !== 1) {
+    const renamed = rename();
+    if (renamed) saveFolder(null);
+    return renamed;
+  }
+  const taken = (
+    database
+      .query(
+        `SELECT folder_name FROM catalog_collections
+         WHERE workspace_id = ? AND id <> ? AND folder_name IS NOT NULL`,
+      )
+      .all(collection.workspace_id, collectionId) as { folder_name: string }[]
+  ).map((row) => row.folder_name);
+  const newFolder = collectionFolderName(name, taken);
+  if (newFolder.toLowerCase() === oldFolder.toLowerCase()) return rename();
+  // A taken name fails before any file moves.
+  const clash = database
+    .query(
+      `SELECT 1 FROM catalog_collections
+       WHERE workspace_id = ? AND name = ? COLLATE NOCASE AND id <> ?`,
+    )
+    .get(collection.workspace_id, name, collectionId);
+  if (clash) throw new Error('A collection with that name already exists in this workspace.');
+
+  const oldDir = path.join(layout.rootPath, slug, oldFolder);
+  const newDir = path.join(layout.rootPath, slug, newFolder);
+  const images = database
+    .query(
+      `SELECT id, file_path FROM catalog_images
+       WHERE folder_collection_id = ? AND is_deleted = 0 AND library_id = ?`,
+    )
+    .all(collectionId, layout.libraryId) as { id: string; file_path: string }[];
+  const operationId = createOperation(collection.workspace_id);
+  const moved: { id: string; from: string; to: string }[] = [];
+  const putBack = () => {
+    const failed: CollectionFolderRenameRefusal['failed'] = [];
+    for (const move of [...moved].reverse()) {
+      try {
+        moveFile(move.id, move.from, operationId);
+      } catch (error) {
+        failed.push({
+          id: move.id,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+      removeEmptyCollectionFolders(move.to, layout);
+    }
+    return failed;
+  };
+  for (const image of images) {
+    if (!isInside(oldDir, image.file_path) || !existsSync(image.file_path)) continue;
+    const target = freePath(path.join(newDir, path.relative(oldDir, image.file_path)));
+    try {
+      moveFile(image.id, target, operationId);
+      moved.push({ id: image.id, from: image.file_path, to: target });
+    } catch (error) {
+      removeEmptyCollectionFolders(target, layout);
+      return {
+        error:
+          'A file could not move to the new collection folder, so the collection keeps its name. Close the program that uses it and try again.',
+        failed: [
+          { id: image.id, message: error instanceof Error ? error.message : String(error) },
+          ...putBack(),
+        ],
+      };
+    }
+  }
+  let renamed: Renamed | null;
+  try {
+    renamed = rename();
+  } catch (error) {
+    putBack();
+    throw error;
+  }
+  if (!renamed) {
+    putBack();
+    return null;
+  }
+  saveFolder(newFolder);
+  discardOperation(operationId);
+  for (const move of moved) removeEmptyCollectionFolders(move.from, layout);
+  return renamed;
 }

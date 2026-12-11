@@ -78,9 +78,12 @@ import { readCollectionFolderName, readCollectionFolderNames } from './catalogCo
 import {
   applyCollectionFolderMoves,
   planCollectionFolderMoves,
+  readCollectionFolderMembers,
   removeEmptyCollectionFolders,
+  renameCollectionWithFolder,
   setFolderCollection,
   syncCollectionFolderFiles,
+  type CollectionFolderMembers,
 } from './collectionFolders';
 import { getSettingValue, setSettingValue } from './db/settings';
 import {
@@ -458,11 +461,15 @@ export async function createStudioApp(
     discardOperation: discardEmptyFileMoveOperation,
   };
   // Organizing never fails because a file could not move; the file stays and the log says why.
-  const syncCollectionFolders = (imageIds: readonly string[]) => {
+  const syncCollectionFolders = (
+    imageIds: readonly string[],
+    formerFolder?: CollectionFolderMembers,
+  ) => {
     try {
       const result = syncCollectionFolderFiles(imageIds, {
         layout: readWorkspaceFolderLayout(),
         ...collectionFolderMoves,
+        formerFolder,
       });
       for (const failure of result.failed)
         log(
@@ -1071,6 +1078,16 @@ export async function createStudioApp(
       },
       syncCollectionFolders,
       chooseFolderCollection,
+      renameCollection: (collectionId, patch) =>
+        renameCollectionWithFolder(collectionId, patch.name, {
+          layout: readWorkspaceFolderLayout(),
+          rename: () => catalogStore.updateCollection(collectionId, patch),
+          moveFile: collectionFolderMoves.moveFile,
+          createOperation: (workspaceId) =>
+            createFileMoveOperation('collection-rename', workspaceId),
+          discardOperation: discardEmptyFileMoveOperation,
+        }),
+      readCollectionFolderMembers: (collectionId) => readCollectionFolderMembers(collectionId),
       undoFileMoves: (operationId) => {
         const layout = readWorkspaceFolderLayout();
         return undoFileMoveOperation(operationId, {

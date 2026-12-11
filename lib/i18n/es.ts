@@ -416,6 +416,8 @@ export const es: Dictionary = {
   'library.organize.deleteTitle': '¿Eliminar {name}?',
   'library.organize.collection': 'colección',
   'library.organize.deleteHint': 'Las imágenes permanecerán en tu Biblioteca.',
+  'library.organize.deleteHintFolders':
+    'Las imágenes permanecerán en tu Biblioteca. Sus archivos pasan a la carpeta de su siguiente colección o a la carpeta del espacio.',
   'library.organize.deleteCollection': 'Eliminar colección',
   'library.organize.newTag': 'Nueva etiqueta',
   'library.organize.newCollection': 'Nueva colección',

@@ -377,7 +377,8 @@ export function updateCatalogCollection(id: string, patch: CatalogCollectionPatc
 }
 
 export function deleteCatalogCollection(id: string, db?: Database) {
-  return getDb(db).query('DELETE FROM catalog_collections WHERE id = ?').run(id).changes === 1;
+  // bun:sqlite counts the member rows the cascade and the triggers change, too.
+  return getDb(db).query('DELETE FROM catalog_collections WHERE id = ?').run(id).changes > 0;
 }
 
 function parseTags(value: string | null): string[] {

@@ -30,7 +30,9 @@ import type { StudioCatalogStore } from './catalogStore';
 import type { WorkspaceFoldersResult } from './workspaceFolders';
 import type {
   CollectionFolderApplyResult,
+  CollectionFolderMembers,
   CollectionFolderPlan,
+  CollectionFolderRenameRefusal,
   CollectionFolderSyncResult,
 } from './collectionFolders';
 import type { undoFileMoveOperation } from './catalogFileMoves';
@@ -77,7 +79,17 @@ export interface CreateCatalogRoutesDependencies {
   /** Moves the files of one File Move Log operation back. */
   undoFileMoves?: (operationId: string) => ReturnType<typeof undoFileMoveOperation>;
   /** Moves files to the folder of their Folder Collection after their collections change. */
-  syncCollectionFolders?: (imageIds: readonly string[]) => void;
+  syncCollectionFolders?: (
+    imageIds: readonly string[],
+    formerFolder?: CollectionFolderMembers,
+  ) => void;
+  /** Renames a collection and moves its folder; a refusal keeps the old name (ADR 0018). */
+  renameCollection?: (
+    collectionId: string,
+    patch: CatalogCollectionPatch & { name: string },
+  ) => ReturnType<StudioCatalogStore['updateCollection']> | CollectionFolderRenameRefusal;
+  /** A manual collection's workspace, folder and members, read before it is deleted. */
+  readCollectionFolderMembers?: (collectionId: string) => CollectionFolderMembers | null;
   /** "Use as folder": null when the image is not in that manual collection. */
   chooseFolderCollection?: (
     imageId: string,
@@ -211,6 +223,8 @@ export function createCatalogRoutes({
   chooseFolderCollection,
   previewCollectionFolders,
   applyCollectionFolders,
+  renameCollection,
+  readCollectionFolderMembers,
 }: CreateCatalogRoutesDependencies) {
   const routes = new Hono();
   const syncMembers = (result: {
@@ -397,8 +411,13 @@ export function createCatalogRoutes({
       if (!Object.keys(patch).length) {
         throw new Error('Send a name, emoji, rule or image changes.');
       }
-      const updated = catalogStore.updateCollection(c.req.param('collectionId'), patch);
+      const id = c.req.param('collectionId');
+      const updated =
+        patch.name !== undefined && renameCollection
+          ? renameCollection(id, { ...patch, name: patch.name })
+          : catalogStore.updateCollection(id, patch);
       if (!updated) return c.json({ error: 'Collection not found' }, 404);
+      if ('error' in updated) return c.json(updated, 409);
       syncCollectionFolders?.([...(patch.addImageIds ?? []), ...(patch.removeImageIds ?? [])]);
       publishOrganized(updated.imageCount, updated.workspaceId);
       return c.json(updated);
@@ -408,11 +427,14 @@ export function createCatalogRoutes({
   });
 
   routes.delete('/collections/:collectionId', (c) => {
-    if (!catalogStore.deleteCollection(c.req.param('collectionId'))) {
+    const id = c.req.param('collectionId');
+    // Read first: the delete drops the members, and their files leave the collection folder.
+    const former = readCollectionFolderMembers?.(id) ?? null;
+    if (!catalogStore.deleteCollection(id)) {
       return c.json({ error: 'Collection not found' }, 404);
     }
-    // The store does not return the deleted collection's workspace.
-    publishOrganized(0);
+    if (former?.imageIds.length) syncCollectionFolders?.(former.imageIds, former);
+    publishOrganized(0, former?.workspaceId);
     return c.json({ ok: true });
   });
 

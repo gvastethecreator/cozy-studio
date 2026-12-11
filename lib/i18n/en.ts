@@ -405,6 +405,8 @@ export const en = {
   'library.organize.deleteTitle': 'Delete {name}?',
   'library.organize.collection': 'collection',
   'library.organize.deleteHint': 'The images will stay in your Library.',
+  'library.organize.deleteHintFolders':
+    'The images will stay in your Library. Their files move to their next collection folder, or to the workspace folder.',
   'library.organize.deleteCollection': 'Delete collection',
   'library.organize.newTag': 'New tag',
   'library.organize.newCollection': 'New collection',

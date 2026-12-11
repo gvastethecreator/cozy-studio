@@ -35,6 +35,8 @@ const module = createRecipeModule({
   defaultTask: 'image_generate',
   variation: 'none',
   composer: { ownsGenerate: true },
+  // Its runs coordinate many frames or local layers in the Studio UI.
+  mcp: 'ui-only',
   outputFidelity: 'source',
   supportedTasks: ['image_generate', 'image_edit'],
   parameters: [

@@ -16,6 +16,8 @@ const module = createRecipeModule({
   defaultTask: 'image_edit',
   variation: 'none',
   composer: { ownsGenerate: true },
+  // Its runs coordinate many frames or local layers in the Studio UI.
+  mcp: 'ui-only',
   // Every run sends the source as its input image; without one a request is a generation.
   supportedTasks: ['image_edit', 'image_generate'],
   supportedProviders: ['google', 'chatgpt', 'dry_run'],

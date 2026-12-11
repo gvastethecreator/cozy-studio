@@ -1709,7 +1709,7 @@ export const es: Dictionary = {
     'No se pudo escribir la copia de seguridad {path}{detail}. La biblioteca no se borró.',
   'promptWizard.moduleOff.title': 'Prompt Wizard está apagado',
   'promptWizard.moduleOff.body':
-    'Abre Studio, ve a Ajustes → Estilos y flujos de trabajo → Módulos de flujos de trabajo, enciende Prompt Wizard y recarga esta página.',
+    'Abre Studio, ve a Ajustes → Extensiones → Módulos de flujos, enciende Prompt Wizard y recarga esta página.',
   'promptWizard.moduleOff.open': 'Abrir Studio',
   'promptWizard.generate.imageMissing': 'Esta imagen ya no está en la Biblioteca.',
   'promptWizard.report.styleEditor.imageAlt': 'Imagen de la que sale el estilo',
@@ -3305,6 +3305,8 @@ export const es: Dictionary = {
   'imageRecipe.loadFailed': 'No se pudo leer la configuración de generación de esta imagen.',
   'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',
   'imageRecipe.missingWorkflow': 'flujo "{id}"',
+  'imageRecipe.disabledWorkflow':
+    'flujo "{id}", que está apagado en Ajustes → Extensiones → Módulos de flujos',
   'imageRecipe.missingStylePacks': 'paquete(s) de estilos {packs}',
   'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
   'imageRecipe.unmatchedReferences': {

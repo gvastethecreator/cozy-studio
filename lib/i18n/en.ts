@@ -1670,7 +1670,7 @@ export const en = {
     'The backup copy {path} could not be written{detail}. The library was not deleted.',
   'promptWizard.moduleOff.title': 'Prompt Wizard is turned off',
   'promptWizard.moduleOff.body':
-    'Open Studio, go to Settings → Styles & workflows → Workflow modules, turn on Prompt Wizard and reload this page.',
+    'Open Studio, go to Settings → Extensions → Workflow modules, turn on Prompt Wizard and reload this page.',
   'promptWizard.moduleOff.open': 'Open Studio',
   'promptWizard.generate.imageMissing': 'This image is no longer in the Library.',
   'promptWizard.report.styleEditor.imageAlt': 'Image the style comes from',
@@ -3232,6 +3232,8 @@ export const en = {
   'imageRecipe.loadFailed': 'Could not read generation setup from this image.',
   'imageRecipe.partialRestore': 'Setup restored. Missing: {details}.',
   'imageRecipe.missingWorkflow': 'workflow "{id}"',
+  'imageRecipe.disabledWorkflow':
+    'workflow "{id}", which is turned off in Settings → Extensions → Workflow modules',
   'imageRecipe.missingStylePacks': 'style pack(s) {packs}',
   'imageRecipe.missingStylePresets': 'style preset(s) {presets}',
   'imageRecipe.unmatchedReferences': {

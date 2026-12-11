@@ -22,6 +22,7 @@ export {
   getRecipeComposerLayout,
   getRecipeModule,
   getRecipeOutputFidelity,
+  isRecipeUiOnly,
   listRecipeModules,
 } from './registry';
 export { replaceWorkflowDefinition, type WorkflowReplacement } from './workflowReplacements';

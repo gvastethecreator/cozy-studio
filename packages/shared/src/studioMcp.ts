@@ -298,7 +298,7 @@ export const studioMcpTools = {
   studio_recipes: {
     access: 'read',
     description:
-      'List generation workflows as summaries; q filters them. With id, return one workflow with its parameter schemas and defaults. uiOnly workflows run only in the Studio UI. Use workflow IDs and parameters as recipeId and recipeParams with studio_generate.',
+      'List generation workflows as summaries; q filters them. With id, return one workflow with its parameter schemas and defaults. uiOnly workflows run only in the Studio UI; enabled: false marks a turned-off workflow module. Use workflow IDs and parameters as recipeId and recipeParams with studio_generate.',
     schema: z.strictObject({
       id: z.string().min(1).max(100).optional(),
       q: z.string().max(200).optional(),

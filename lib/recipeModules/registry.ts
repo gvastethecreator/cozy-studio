@@ -75,6 +75,11 @@ export function getRecipeOutputFidelity(recipeId: string | null | undefined) {
   return getRecipeBehavior(recipeId)?.module.outputFidelity ?? 'standard';
 }
 
+/** True when the workflow runs only in the Studio UI, so studio_generate refuses it. */
+export function isRecipeUiOnly(recipeId: string | null | undefined) {
+  return getRecipeBehavior(recipeId)?.module.mcp === 'ui-only';
+}
+
 const NO_COMPOSER_LAYOUT: RecipeComposerLayout = Object.freeze({});
 
 /** How the shared composer presents a workflow; every flag off without a workflow. */

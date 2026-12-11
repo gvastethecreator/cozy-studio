@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
-import { getRecipeOutputFidelity } from '../../../lib/recipeModules/registry';
+import { getRecipeOutputFidelity, isRecipeUiOnly } from '../../../lib/recipeModules/registry';
 import {
   buildFiledSourceSpec,
   filedBatchItems,
@@ -70,7 +70,10 @@ import type {
 } from '../../../packages/shared/src/outputSources';
 import { roundCredits } from '../../../packages/shared/src/chatgptUsage';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
-import { findWorkflowModuleForMcpTool } from '../../../packages/shared/src/workflowModules';
+import {
+  findWorkflowModuleForMcpTool,
+  findWorkflowModuleForRecipe,
+} from '../../../packages/shared/src/workflowModules';
 import type { ExtensionHost } from './extensions/host/extensionHost';
 import { ExtensionHostError } from './extensions/host/supervisor';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
@@ -100,8 +103,6 @@ import { ReferenceImportConflictError, readAllowedReference } from './referenceI
 
 type HttpCall = (path: string, payload?: unknown) => Promise<Response>;
 
-// Their runs coordinate many frames or local layers in the Studio UI (D6).
-const UI_ONLY_RECIPES = new Set(['sprite-atlas', 'animation-sequence', 'parallax']);
 /** Each studio_status read gets this long; together they stay well inside the MCP 30 s limit. */
 const STATUS_READ_TIMEOUT_MS = 8_000;
 
@@ -183,7 +184,7 @@ async function buildGenerationRequest(
     ? RECIPE_DISCOVERY_CATALOG.find((entry) => entry.id === input.recipeId)
     : null;
   if (input.recipeId && !recipe) return { error: 'Unknown workflow. Use studio_recipes.' };
-  if (recipe && UI_ONLY_RECIPES.has(recipe.targetRecipeId))
+  if (recipe && isRecipeUiOnly(recipe.targetRecipeId))
     return {
       error:
         'This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images.',
@@ -893,12 +894,19 @@ export function createMcpRoutes({
       }
       case 'studio_recipes': {
         const { id: recipeId, q } = studioMcpTools.studio_recipes.schema.parse(args);
-        const uiOnly = (targetRecipeId: string) =>
-          UI_ONLY_RECIPES.has(targetRecipeId) ? { uiOnly: true } : {};
+        const disabledModules = new Set(settings.disabledWorkflowModules);
+        // Flags appear only when set, so an ordinary workflow keeps its summary shape.
+        const flags = (targetRecipeId: string) => {
+          const workflowModule = findWorkflowModuleForRecipe(targetRecipeId);
+          return {
+            ...(isRecipeUiOnly(targetRecipeId) ? { uiOnly: true } : {}),
+            ...(workflowModule && disabledModules.has(workflowModule.id) ? { enabled: false } : {}),
+          };
+        };
         if (recipeId) {
           const entry = RECIPE_DISCOVERY_CATALOG.find((recipe) => recipe.id === recipeId);
           return entry
-            ? c.json({ ...entry, ...uiOnly(entry.targetRecipeId) })
+            ? c.json({ ...entry, ...flags(entry.targetRecipeId) })
             : c.json({ error: 'Unknown workflow. Call studio_recipes without id.' }, 400);
         }
         return c.json({
@@ -910,7 +918,7 @@ export function createMcpRoutes({
             supportedTasks: recipe.supportedTasks,
             supportedProviders: recipe.supportedProviders,
             requiredParameterIds: recipe.requiredParameterIds,
-            ...uiOnly(recipe.targetRecipeId),
+            ...flags(recipe.targetRecipeId),
           })),
         });
       }

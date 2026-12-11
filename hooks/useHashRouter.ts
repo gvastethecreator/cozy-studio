@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
-import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { isRecipeEnabled, isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { isRegisteredRecipeId, type RegisteredRecipeId } from '../lib/recipeIds';
 import { isExtensionView, type ExtensionViewId } from '../lib/codeExtensionState';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import type { RecipeId } from '../types';
@@ -32,26 +33,6 @@ const DEFAULT_ROUTE: HashRouterState = {
   overlay: 'none',
 };
 
-type RegisteredRecipeId = Exclude<RecipeId, null>;
-
-const REGISTERED_RECIPE_IDS: Record<RegisteredRecipeId, true> = {
-  'animation-sequence': true,
-  remaster: true,
-  'visual-perception': true,
-  parallax: true,
-  relight: true,
-  layers: true,
-  'new-view': true,
-  'sprite-atlas': true,
-  spritesheet: true,
-  cinematic: true,
-  'character-lab': true,
-  character: true,
-  styles: true,
-  camera: true,
-  timeline: true,
-};
-
 const RECIPE_ROUTE_SEGMENT_REDIRECTS: Record<string, RegisteredRecipeId> = {
   'camera-angles': 'camera',
 };
@@ -59,9 +40,7 @@ const RECIPE_ROUTE_SEGMENT_REDIRECTS: Record<string, RegisteredRecipeId> = {
 function resolveRegisteredRecipeId(segment: string): RegisteredRecipeId | null {
   const baseSegment = segment.split('/')[0]?.trim().toLowerCase() ?? '';
   if (!baseSegment) return null;
-  if (Object.prototype.hasOwnProperty.call(REGISTERED_RECIPE_IDS, baseSegment)) {
-    return baseSegment as RegisteredRecipeId;
-  }
+  if (isRegisteredRecipeId(baseSegment)) return baseSegment;
   if (Object.prototype.hasOwnProperty.call(RECIPE_ROUTE_SEGMENT_REDIRECTS, baseSegment)) {
     return RECIPE_ROUTE_SEGMENT_REDIRECTS[baseSegment]!;
   }
@@ -152,7 +131,8 @@ export function resolveHashRouterState(
     const alias = resolveRecipeAliasHashSegment(routeSegment);
     const recipeId = alias?.targetRecipeId ?? resolveRegisteredRecipeId(routeSegment);
 
-    if (!recipeId) {
+    // An unknown or turned-off workflow opens the picker, which lists what is on.
+    if (!recipeId || !isRecipeEnabled(recipeId)) {
       return {
         view: 'recipes',
         activeRecipeId: null,

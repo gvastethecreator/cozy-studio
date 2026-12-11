@@ -8,6 +8,7 @@ import {
   useHashRouter,
 } from './useHashRouter';
 import { setIsGlobalTransitioning } from '../utils/transitionUtils';
+import { registerDisabledWorkflowModules } from '../lib/workflowModuleState';
 
 const studioRoute = {
   view: 'studio' as const,
@@ -103,6 +104,12 @@ describe('resolveHashRouterState', () => {
       activeRecipeAliasId: null,
       overlay: 'none',
     });
+    registerDisabledWorkflowModules(['camera']);
+    try {
+      expect(resolveHashRouterState(studioRoute, '#recipe-camera').view).toBe('recipes');
+    } finally {
+      registerDisabledWorkflowModules([]);
+    }
   });
 
   it('keeps style pack subroutes on the styles recipe page', () => {

@@ -25,6 +25,8 @@ const module = createRecipeModule({
   defaultTask: 'sprite_sheet',
   variation: 'none',
   composer: { ownsGenerate: true },
+  // Its runs coordinate many frames or local layers in the Studio UI.
+  mcp: 'ui-only',
   outputFidelity: 'source',
   supportedTasks: ['sprite_sheet', 'texture_generate', 'image_generate'],
   parameters: [

@@ -5,6 +5,7 @@ import {
   type ScopedAnalysisResult,
 } from '../../domain/analysis/contracts';
 import {
+  claudeAnalysisModel,
   getProviderCapabilities,
   ollamaModelFor,
   providerReadyForAnalysis,
@@ -60,7 +61,9 @@ export async function runScopedAnalysis(run: ScopedAnalysisRun): Promise<ScopedA
           settings.ollamaModel,
           capabilities.find((item) => item.id === 'ollama'),
         )
-      : undefined;
+      : providerId === 'claude-code'
+        ? claudeAnalysisModel(settings)
+        : undefined;
   if (providerId === 'ollama' && !model)
     throw new Error(t('promptWizard.analysis.toast.modelMissing'));
   const execution: AnalysisExecutionOptions = {
@@ -68,9 +71,6 @@ export async function runScopedAnalysis(run: ScopedAnalysisRun): Promise<ScopedA
     execute: executeVisualAnalysis,
     sessionId: run.session.id,
     ...(model ? { model } : {}),
-    ...(providerId === 'claude-code' && settings.claudeModel
-      ? { model: settings.claudeModel }
-      : {}),
     ...(providerId === 'claude-code' && settings.claudeEffort
       ? { effort: settings.claudeEffort }
       : {}),

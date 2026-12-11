@@ -150,6 +150,12 @@ export const CLAUDE_CHAT_DEFAULT_EFFORT: ClaudeCodeEffort | null = null;
 /** The model the chat settings offer as the faster choice. */
 export const CLAUDE_CHAT_FAST_MODEL: ClaudeCodeModel = 'haiku';
 
+/**
+ * The image analysis model on Claude Code: Sonnet, the most faithful in the blind eval. It runs
+ * at the account's effort. A saved `null` means the account default.
+ */
+export const CLAUDE_ANALYSIS_DEFAULT_MODEL: ClaudeCodeModel = 'sonnet';
+
 export interface ClaudeTurnSettings {
   claudeModel?: ClaudeCodeModel | null;
   claudeEffort?: ClaudeCodeEffort | null;
@@ -157,17 +163,25 @@ export interface ClaudeTurnSettings {
   claudeChatEffort?: ClaudeCodeEffort | null;
 }
 
+/** The model of every Claude Code turn with an image: reports, bounded analyses and chat. */
+export const claudeAnalysisModel = (
+  settings: Pick<ClaudeTurnSettings, 'claudeModel'>,
+): ClaudeCodeModel | undefined =>
+  settings.claudeModel === undefined
+    ? CLAUDE_ANALYSIS_DEFAULT_MODEL
+    : (settings.claudeModel ?? undefined);
+
 /**
  * The chat model rule: a turn with an image uses the analysis model and effort; a turn
- * without one uses the chat model and effort: Sonnet at the account's effort until the user picks
- * others.
+ * without one uses the chat model and effort. Both are Sonnet at the account's effort until the
+ * user picks others.
  */
 export const claudeTurnOptions = (
   settings: ClaudeTurnSettings,
   hasImage: boolean,
 ): { model?: ClaudeCodeModel; effort?: ClaudeCodeEffort } => {
   const model = hasImage
-    ? settings.claudeModel
+    ? claudeAnalysisModel(settings)
     : settings.claudeChatModel === undefined
       ? CLAUDE_CHAT_DEFAULT_MODEL
       : settings.claudeChatModel;

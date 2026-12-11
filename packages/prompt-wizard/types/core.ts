@@ -53,7 +53,7 @@ export interface GlobalSettings {
   chatProviderId?: AnalysisProviderId;
   /** Installed Ollama vision model for local analysis. */
   ollamaModel?: string;
-  /** Claude Code `--model`. Absent or `null` (a patch can clear it): the account default. */
+  /** Claude Code `--model` for every turn with an image. Absent: Sonnet; `null`: the account default. */
   claudeModel?: ClaudeCodeModel | null;
   /** Claude Code `--effort`. Absent or `null`: the account default. */
   claudeEffort?: ClaudeCodeEffort | null;

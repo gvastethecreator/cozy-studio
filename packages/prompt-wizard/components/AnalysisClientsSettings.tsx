@@ -6,6 +6,7 @@ import type { AnalysisProviderId } from '../domain/analysis/contracts';
 import {
   ANALYSIS_PROVIDER_REGISTRY,
   analysisClientChoices,
+  CLAUDE_ANALYSIS_DEFAULT_MODEL,
   CLAUDE_CHAT_DEFAULT_EFFORT,
   CLAUDE_CHAT_DEFAULT_MODEL,
   CLAUDE_CHAT_FAST_MODEL,
@@ -194,8 +195,9 @@ function ClaudeModelEffortRow({
 }
 
 /**
- * Claude Code's `--model` and `--effort`. Empty means the account's own default. The chat
- * row covers turns without an image; absent, it is Sonnet at the account's effort.
+ * Claude Code's `--model` and `--effort`. Empty means the account's own default. Unset, the
+ * analysis row is Sonnet for every turn with an image, and the chat row, for turns without one, is
+ * Sonnet at the account's effort.
  */
 function ClaudeCodeOptions() {
   const model = useSettingsStore((state) => state.globalSettings.claudeModel);
@@ -208,7 +210,7 @@ function ClaudeCodeOptions() {
       <ClaudeModelEffortRow
         modelLabel={t('promptWizard.settings.claude.model')}
         effortLabel={t('promptWizard.settings.claude.effort')}
-        model={model ?? ''}
+        model={model === undefined ? CLAUDE_ANALYSIS_DEFAULT_MODEL : (model ?? '')}
         effort={effort ?? ''}
         onModel={(next) =>
           updateGlobalSettings({ claudeModel: isClaudeCodeModel(next) ? next : null })

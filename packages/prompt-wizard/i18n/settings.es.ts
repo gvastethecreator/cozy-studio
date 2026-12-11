@@ -164,7 +164,7 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.settings.claude.effort.xhigh': 'Muy alto',
   'promptWizard.settings.claude.effort.max': 'Máximo',
   'promptWizard.settings.claude.hint':
-    'Con menos esfuerzo responde antes. Un informe completo con Opus y esfuerzo alto puede tardar varios minutos.',
+    'Se usa en cada turno con imagen. Sonnet es el que describe las imágenes con más fidelidad. Con menos esfuerzo responde antes; un informe completo con Opus y esfuerzo alto puede tardar varios minutos.',
   'promptWizard.settings.claude.chatModel': 'Modelo del chat',
   'promptWizard.settings.claude.chatEffort': 'Esfuerzo del chat',
   'promptWizard.settings.claude.chatHint':

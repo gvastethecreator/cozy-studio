@@ -158,7 +158,7 @@ export const settingsEn = {
   'promptWizard.settings.claude.effort.xhigh': 'Very high',
   'promptWizard.settings.claude.effort.max': 'Maximum',
   'promptWizard.settings.claude.hint':
-    'Lower effort answers sooner. A full report with Opus and high effort can take several minutes.',
+    'Used for every turn with an image. Sonnet describes images most faithfully. Lower effort answers sooner; a full report with Opus and high effort can take several minutes.',
   'promptWizard.settings.claude.chatModel': 'Chat model',
   'promptWizard.settings.claude.chatEffort': 'Chat effort',
   'promptWizard.settings.claude.chatHint':

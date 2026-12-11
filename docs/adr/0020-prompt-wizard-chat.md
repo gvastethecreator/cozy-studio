@@ -24,7 +24,7 @@ The module already has one instruction owner (`buildAnalysisInstructions`), one 
 
 ### Chat model rule
 
-A turn without an image uses the agent's fast text model; a turn with an image uses the analysis model and effort. On Claude Code the chat default is Sonnet at the account's effort, changeable in Settings (`claudeChatModel`, `claudeChatEffort`). Settings offers Haiku as the faster option. In a blind eval Sonnet wrote the most faithful prompts and Haiku answered in about half the time. A local model is a free fallback, not the default.
+A turn without an image uses the agent's fast text model; a turn with an image uses the analysis model and effort. On Claude Code the chat default is Sonnet at the account's effort, changeable in Settings (`claudeChatModel`, `claudeChatEffort`). Settings offers Haiku as the faster option. In a blind eval Sonnet wrote the most faithful prompts and Haiku answered in about half the time. A local model is a free fallback, not the default. The analysis model, used by every turn with an image, defaults to Sonnet as well (`claudeModel`); a saved empty choice keeps the account default.
 
 ### ChatGPT as a chat agent
 

@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { StudioApiError } from '../../../services/studio-api/http';
 import { analysisDeadlines } from '../domain/analysis/limits';
 import {
+  claudeAnalysisModel,
   getProviderCapabilities,
   noteProviderAuthentication,
   ollamaModelFor,
@@ -187,12 +188,11 @@ export async function performAnalysis(
     const formats = (Array.isArray(params.formats) ? params.formats : []).filter((format: string) =>
       knownFormats.has(format),
     );
+    const claudeModel = claudeAnalysisModel(settings.globalSettings);
     const claudeSettings =
       providerId === 'claude-code'
         ? {
-            ...(settings.globalSettings.claudeModel
-              ? { model: settings.globalSettings.claudeModel }
-              : {}),
+            ...(claudeModel ? { model: claudeModel } : {}),
             ...(attempt?.effort
               ? { effort: attempt.effort }
               : settings.globalSettings.claudeEffort

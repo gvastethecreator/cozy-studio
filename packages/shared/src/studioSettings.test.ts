@@ -25,6 +25,7 @@ describe('studioSettings', () => {
       clearReviewJobsOnStartup: false,
       toolsPanelSide: 'left',
       jobsPanelSide: 'right',
+      createThumbnailPosition: 'right',
       defaultStyleIntensity: 0.75,
       defaultStyleReferenceMode: 'preserve',
       mcpAccess: 'read',

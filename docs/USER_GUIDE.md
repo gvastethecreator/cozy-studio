@@ -59,7 +59,7 @@ Open **More image actions** on a result or Library image. **Copy image** puts a 
 
 Right-click an image, or open **More image actions** in Library, the viewer or the workspace canvas. Choose **Tags** or **Collections**. **New tag** or **New collection** opens a creation popover. Recently used items come first; scroll to load more. For several images, select them and use **Tags and collections** in the Library toolbar. The viewer's details panel has the same controls.
 
-Right-click a carousel thumbnail to act on that image without changing the selected preview. Keyboard users can press Shift+F10 on a focused thumbnail.
+In Create, the result thumbnails sit in a column to the right of the main image. To put them in a row below it, use the button in the image toolbar or **Settings > Appearance > Layout**. Right-click a carousel thumbnail to act on that image without changing the selected preview. Keyboard users can press Shift+F10 on a focused thumbnail.
 
 **Tags.** Enter hashtags, such as `#character #boss`, and press Enter or **Add tags**. Remove a tag with ×. For a selection, the counts show how many selected images have each tag. + adds the tag to the rest, and × removes it from the selection.
 

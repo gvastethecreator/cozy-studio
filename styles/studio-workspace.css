@@ -2386,6 +2386,56 @@
   background: var(--accent-tint);
   box-shadow: inset 0 0 0 var(--border-size) var(--control-edge);
 }
+/* The inline preview keeps its own flow; the stage lays the image and thumbnails out here. */
+.recipe-result-body {
+  display: contents;
+}
+.recipe-result-stage .recipe-result-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.recipe-result-stage .recipe-result-body[data-strip-position='right'] {
+  flex-direction: row;
+}
+.recipe-result-stage .recipe-result-body[data-strip-position='right'] .recipe-result-strip {
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: var(--panel-inset) var(--stack-3);
+  border-top: 0;
+  border-inline-start: var(--wb-border-width) solid var(--wb-line);
+  cursor: default;
+  touch-action: pan-y;
+}
+@supports (animation-timeline: scroll()) {
+  .recipe-result-stage .recipe-result-body[data-strip-position='right'] .recipe-result-strip {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--edge-fade-start),
+      #000 calc(100% - var(--edge-fade-end)),
+      transparent 100%
+    );
+    animation-timeline: scroll(self block) !important;
+  }
+}
+/* A narrow stage keeps the column but gives the image more of the width. */
+@container result-stage (max-width: 580px) {
+  .recipe-result-stage .recipe-result-body[data-strip-position='right'] .recipe-result-strip {
+    padding-inline: var(--stack-2);
+  }
+  .recipe-result-stage
+    .recipe-result-body[data-strip-position='right']
+    .recipe-result-strip
+    button {
+    width: 64px;
+    height: 49px;
+  }
+}
 
 .recipe-advanced {
   border-radius: 10px;

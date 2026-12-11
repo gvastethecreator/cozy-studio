@@ -168,7 +168,8 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.settings.claude.chatModel': 'Modelo del chat',
   'promptWizard.settings.claude.chatEffort': 'Esfuerzo del chat',
   'promptWizard.settings.claude.chatHint':
-    'Se usa en los turnos del chat sin imagen. Un turno con imagen usa el modelo de arriba.',
+    'Se usa en los turnos del chat sin imagen. Sonnet escribe los prompts más fieles a lo que pides; Haiku responde en más o menos la mitad del tiempo. Un turno con imagen usa el modelo de arriba.',
+  'promptWizard.settings.claude.fasterModel': '{model} (más rápido)',
   'promptWizard.settings.data.invalid': 'El formato del respaldo no es válido.',
   'promptWizard.client.offline':
     'Cozy Studio no responde. Comprueba que esté abierto y vuelve a intentar.',

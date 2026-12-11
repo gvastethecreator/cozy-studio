@@ -141,9 +141,14 @@ export const isClaudeCodeModel = (value: unknown): value is ClaudeCodeModel =>
 export const isClaudeCodeEffort = (value: unknown): value is ClaudeCodeEffort =>
   (CLAUDE_CODE_EFFORTS as readonly unknown[]).includes(value);
 
-/** The chat's fast text model on Claude Code. A saved `null` means the account default. */
-export const CLAUDE_CHAT_DEFAULT_MODEL: ClaudeCodeModel = 'haiku';
-export const CLAUDE_CHAT_DEFAULT_EFFORT: ClaudeCodeEffort = 'low';
+/**
+ * The chat's text model on Claude Code: Sonnet at the account's effort, which wrote the best prompts
+ * in the blind eval. Haiku is the faster option. A saved `null` means the account default.
+ */
+export const CLAUDE_CHAT_DEFAULT_MODEL: ClaudeCodeModel = 'sonnet';
+export const CLAUDE_CHAT_DEFAULT_EFFORT: ClaudeCodeEffort | null = null;
+/** The model the chat settings offer as the faster choice. */
+export const CLAUDE_CHAT_FAST_MODEL: ClaudeCodeModel = 'haiku';
 
 export interface ClaudeTurnSettings {
   claudeModel?: ClaudeCodeModel | null;
@@ -154,7 +159,8 @@ export interface ClaudeTurnSettings {
 
 /**
  * The chat model rule: a turn with an image uses the analysis model and effort; a turn
- * without one uses the chat model and effort, Haiku and low until the user picks others.
+ * without one uses the chat model and effort: Sonnet at the account's effort until the user picks
+ * others.
  */
 export const claudeTurnOptions = (
   settings: ClaudeTurnSettings,

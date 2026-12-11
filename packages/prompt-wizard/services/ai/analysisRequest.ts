@@ -270,11 +270,13 @@ const formatInstruction = (
 
 const quoted = (text: string) => JSON.stringify(text);
 
+/** What a still prompt shows: one frame, never motion. Only video prompts describe motion. */
+export const STILL_IMAGE_RULE =
+  'one single still image: one moment seen from one fixed viewpoint, with no camera moves, cuts, sequences or time passing';
+
 const CHAT_FORMAT_RULE: Record<ChatPromptFormat, string> = {
-  natural:
-    'Prompt cards use format "natural": plain English prose for a text-to-image generator. Do NOT use command-line parameters. Do NOT use Markdown code blocks in the prompt string.',
-  midjourney:
-    'Prompt cards use format "midjourney": a Midjourney prompt that ends with --v 7 and --ar matching the requested or attached aspect ratio (1:1 when none is known). Do not invent reference URLs.',
+  natural: `Prompt cards use format "natural": plain English prose for a text-to-image generator. Do NOT use command-line parameters. Do NOT use Markdown code blocks in the prompt string. Each prompt card describes ${STILL_IMAGE_RULE}.`,
+  midjourney: `Prompt cards use format "midjourney": a Midjourney prompt that ends with --v 7 and --ar matching the requested or attached aspect ratio (1:1 when none is known). Do not invent reference URLs. Each prompt card describes ${STILL_IMAGE_RULE}.`,
   video:
     'Prompt cards use format "video": one English video prompt in prose for an image-to-video generator: the anchor (what the first frame shows), the action, the camera and the rhythm. No audio, no negative prompt and no seconds in the text.',
 };
@@ -477,7 +479,7 @@ export const buildAnalysisInstructions = (options: AnalysisInstructionOptions = 
     `[OBSERVATION AND UNCERTAINTY]\nSeparate visible evidence from estimates and creative proposals. Camera model, focal length, aperture, film stock, material IOR and exact light temperature usually cannot be established from pixels alone. Write "${UNVERIFIABLE[language]}" in a text field the image cannot establish; use 0 for an unavailable numeric temperature and explain that limitation in the report. Do not claim a measured value unless a tool or metadata actually supplied it. Do not fabricate subjects, palette samples or extracted characters. Empty arrays are valid when nothing is visible.`,
     `[EXTRACTION]\nInclude the color palette, lighting, camera, surfaces, style, environment and scene graph. Include textures, characters, anti-slop findings, composition and recreation guidance when supported. Separate reusable style from subject content. Style prompts must transfer technique without importing a new subject. Environment prompts exclude characters. Spatial boxes use [ymin, xmin, ymax, xmax], from 0 to 1000, with ordered bounds. Relationships reference IDs or labels of reported scene nodes.`,
     `[USER CONTEXT]\nPreset: ${preset}\nDetail: ${detailLevel}\nInput aspect ratio: ${aspectRatio}\nSelected visual styles: ${styles.length ? styles.join(', ') : 'preserve the reference style'}\nApply selected styles to generated prompt concepts while keeping observations of the original image accurate.${preset === AnalysisPreset.ARTWORK ? `\n${ARTWORK_NOTE(language)}` : ''}\nInstructions: ${options.customInstructions ?? ''}`,
-    `[PROMPT CONTENT]\nReturn exactly ${expectedPromptCount} entries in prompts, in this order:\n${assignments.join('\n') || 'No prompts requested; return an empty prompts array.'}\nEach entry includes title, content_t2i, content_i2i, content_video and tags. Text-to-image describes a complete scene; image-to-image names what to preserve and change; content_video animates the input image as the first frame and follows [VIDEO PROMPTS]. Preserve the requested number of general concepts and the independently selected variants.`,
+    `[PROMPT CONTENT]\nReturn exactly ${expectedPromptCount} entries in prompts, in this order:\n${assignments.join('\n') || 'No prompts requested; return an empty prompts array.'}\nEach entry includes title, content_t2i, content_i2i, content_video and tags. Text-to-image describes a complete scene; image-to-image names what to preserve and change; each of the two describes ${STILL_IMAGE_RULE}; content_video animates the input image as the first frame and follows [VIDEO PROMPTS]. Preserve the requested number of general concepts and the independently selected variants.`,
     `[FORMAT INSTRUCTIONS]\nThe following syntax rules apply only to the entries assigned to each format, not to unrelated entries or the outer report. Do not blend conflicting syntaxes in one prompt.\n${formats.map((format) => formatInstruction(format, aspectRatio, highFidelity)).join('\n\n')}`,
     `[VIDEO PROMPTS]\nThese rules apply to content_video of every entry.\n${videoStrategy.getFormatInstruction()}\n${videoStrategy.getStyleGuidelines(highFidelity)}`,
     TECHNICAL_SHEET_SECTION,

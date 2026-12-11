@@ -8,6 +8,7 @@ import {
   analysisClientChoices,
   CLAUDE_CHAT_DEFAULT_EFFORT,
   CLAUDE_CHAT_DEFAULT_MODEL,
+  CLAUDE_CHAT_FAST_MODEL,
   CLAUDE_CODE_EFFORTS,
   CLAUDE_CODE_MODELS,
   getProviderCapabilities,
@@ -137,6 +138,7 @@ function ClaudeModelEffortRow({
   effort,
   onModel,
   onEffort,
+  fastModel,
 }: {
   modelLabel: string;
   effortLabel: string;
@@ -144,6 +146,8 @@ function ClaudeModelEffortRow({
   effort: string;
   onModel: (next: string) => void;
   onEffort: (next: string) => void;
+  /** A model to mark as the faster choice in the list. */
+  fastModel?: string;
 }) {
   return (
     <div className="grid min-w-0 gap-(--space-3) sm:grid-cols-2">
@@ -156,10 +160,16 @@ function ClaudeModelEffortRow({
           onValueChange={onModel}
           options={[
             { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
-            ...CLAUDE_CODE_MODELS.map((name) => ({
-              label: name.charAt(0).toUpperCase() + name.slice(1),
-              value: name,
-            })),
+            ...CLAUDE_CODE_MODELS.map((name) => {
+              const label = name.charAt(0).toUpperCase() + name.slice(1);
+              return {
+                label:
+                  name === fastModel
+                    ? t('promptWizard.settings.claude.fasterModel', { model: label })
+                    : label,
+                value: name,
+              };
+            }),
           ]}
         />
       </div>
@@ -185,7 +195,7 @@ function ClaudeModelEffortRow({
 
 /**
  * Claude Code's `--model` and `--effort`. Empty means the account's own default. The chat
- * row covers turns without an image; absent, it is Haiku with low effort.
+ * row covers turns without an image; absent, it is Sonnet at the account's effort.
  */
 function ClaudeCodeOptions() {
   const model = useSettingsStore((state) => state.globalSettings.claudeModel);
@@ -212,7 +222,8 @@ function ClaudeCodeOptions() {
         modelLabel={t('promptWizard.settings.claude.chatModel')}
         effortLabel={t('promptWizard.settings.claude.chatEffort')}
         model={chatModel === undefined ? CLAUDE_CHAT_DEFAULT_MODEL : (chatModel ?? '')}
-        effort={chatEffort === undefined ? CLAUDE_CHAT_DEFAULT_EFFORT : (chatEffort ?? '')}
+        effort={(chatEffort === undefined ? CLAUDE_CHAT_DEFAULT_EFFORT : chatEffort) ?? ''}
+        fastModel={CLAUDE_CHAT_FAST_MODEL}
         onModel={(next) =>
           updateGlobalSettings({ claudeChatModel: isClaudeCodeModel(next) ? next : null })
         }

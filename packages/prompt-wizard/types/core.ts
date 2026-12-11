@@ -57,9 +57,9 @@ export interface GlobalSettings {
   claudeModel?: ClaudeCodeModel | null;
   /** Claude Code `--effort`. Absent or `null`: the account default. */
   claudeEffort?: ClaudeCodeEffort | null;
-  /** Claude Code model for chat turns without an image. Absent: Haiku; `null`: the account default. */
+  /** Claude Code model for chat turns without an image. Absent: Sonnet; `null`: the account default. */
   claudeChatModel?: ClaudeCodeModel | null;
-  /** Claude Code effort for chat turns without an image. Absent: low; `null`: the account default. */
+  /** Claude Code effort for chat turns without an image. Absent or `null`: the account default. */
   claudeChatEffort?: ClaudeCodeEffort | null;
   /** Image provider chosen for new Cozy requests. */
   cozyProviderId?: string;

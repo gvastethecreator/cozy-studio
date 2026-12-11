@@ -3,6 +3,7 @@ import { AnalysisPreset, PromptFormat, PromptStyle } from '../../types/ai';
 import {
   buildVisualAnalysisRequest,
   getExpectedPromptCount,
+  STILL_IMAGE_RULE,
 } from '../../services/ai/analysisRequest';
 import {
   normalizeAnalysisOutput,
@@ -48,6 +49,16 @@ describe('provider-neutral visual analysis contract', () => {
     expect(request.systemInstruction).toContain('trending on artstation');
     expect(request.systemInstruction).toContain('4k');
     expect(request.systemInstruction).not.toContain('[AVAILABLE IMAGE TOOLS]');
+    // A still prompt is one frame; only a video prompt may describe camera moves.
+    expect(request.systemInstruction).toContain(STILL_IMAGE_RULE);
+    const chatTurn = (format: 'natural' | 'video') =>
+      buildVisualAnalysisRequest({
+        providerId: 'claude-code',
+        scope: 'compose',
+        chat: { message: 'A lighthouse in a storm', format },
+      }).systemInstruction;
+    expect(chatTurn('natural')).toContain(STILL_IMAGE_RULE);
+    expect(chatTurn('video')).not.toContain(STILL_IMAGE_RULE);
     expect(JSON.stringify(request)).not.toContain('apiKey');
     // One owner of the instruction; the legacy composer's contract is gone.
     expect(request.systemInstruction).not.toMatch(/OUTPUT CONTRACT|visualAnalysis\.temporal/);

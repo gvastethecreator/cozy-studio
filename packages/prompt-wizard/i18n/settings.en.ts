@@ -162,7 +162,8 @@ export const settingsEn = {
   'promptWizard.settings.claude.chatModel': 'Chat model',
   'promptWizard.settings.claude.chatEffort': 'Chat effort',
   'promptWizard.settings.claude.chatHint':
-    'Used for chat turns without an image. A turn with an image uses the model above.',
+    'Used for chat turns without an image. Sonnet writes the most faithful prompts; Haiku answers in about half the time. A turn with an image uses the model above.',
+  'promptWizard.settings.claude.fasterModel': '{model} (faster)',
   'promptWizard.settings.data.invalid': 'The backup format is not valid.',
   'promptWizard.client.offline':
     'Cozy Studio is not responding. Check that it is open and try again.',

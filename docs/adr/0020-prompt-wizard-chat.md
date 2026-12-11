@@ -18,13 +18,13 @@ The module already has one instruction owner (`buildAnalysisInstructions`), one 
 
 - A **Wizard Chat** is a list of turns kept in the Wizard library, inside a project. Each turn is one bounded run on `/api/prompt-wizard/v1/visual/analyze`, with one of three new scopes: `question` (ask about an image), `compose` (prompts from words, styles or a Create prompt) and `variations` (variants of a Library image, each naming the axis it changes).
 - `compose` is the only scope that may run without an image.
-- The three scopes share one reply schema: `{ say, cards[] }`, at most 8 cards. A card is `prompt` (text and format: natural, Midjourney or video) or `answer` (a titled observation). Actions (Copy, Save, Use in Create, Generate, Make it a style, Full breakdown) are buttons the chat adds; the model never returns an action, so a reply cannot start one.
+- The three scopes share one reply schema: `{ say, cards[] }`, at most 8 cards. A card is `prompt` (text and format: natural, Midjourney or video) or `answer` (a titled observation). A natural or Midjourney prompt describes one single still image, with no camera moves or cuts; only a video prompt describes motion. Actions (Copy, Save, Use in Create, Generate, Make it a style, Full breakdown) are buttons the chat adds; the model never returns an action, so a reply cannot start one.
 - `buildAnalysisInstructions` builds every turn. The user's words, the history and source prompts enter as quoted data. Studio sends the last turns trimmed to a budget in `limits.ts`; no agent keeps a session, so every agent works the same way.
 - The chat shares the one analysis slot. A turn waits behind a running analysis and never cancels it.
 
 ### Chat model rule
 
-A turn without an image uses the agent's fast text model; a turn with an image uses the analysis model and effort. On Claude Code the chat default is Haiku with low effort, changeable in Settings (`claudeChatModel`, `claudeChatEffort`).
+A turn without an image uses the agent's fast text model; a turn with an image uses the analysis model and effort. On Claude Code the chat default is Sonnet at the account's effort, changeable in Settings (`claudeChatModel`, `claudeChatEffort`). Settings offers Haiku as the faster option. In a blind eval Sonnet wrote the most faithful prompts and Haiku answered in about half the time. A local model is a free fallback, not the default.
 
 ### ChatGPT as a chat agent
 

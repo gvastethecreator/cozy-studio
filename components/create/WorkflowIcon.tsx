@@ -21,30 +21,57 @@ import {
   IconLayersSubtract as LayersSplit,
   IconCameraRotate as CameraRotate,
 } from '@tabler/icons-react';
-const WORKFLOW_ICONS: Record<string, typeof Network> = {
-  default: MediaImage,
-  remaster: MagicWand,
-  'visual-perception': Sphere3d,
-  parallax: Layers,
-  relight: Bulb,
-  layers: LayersSplit,
-  'new-view': CameraRotate,
-  character: User,
-  'character-lab': Community,
-  'character-poses': Running,
-  'character-sprites': Play,
-  'character-scenes': City,
-  'character-variants': Shirt,
-  'character-transforms': Crop,
+import type { CodeExtensionWorkflowIcon } from '../../packages/shared/src/extensionApi/manifest';
+
+// The generic icon keys a workflow extension may name (API 1.3.2); built-in workflows use them too.
+const ICONS: Record<CodeExtensionWorkflowIcon, typeof Network> = {
+  image: MediaImage,
+  wand: MagicWand,
+  sphere: Sphere3d,
+  layers: Layers,
+  bulb: Bulb,
+  split: LayersSplit,
+  'camera-rotate': CameraRotate,
+  user: User,
+  users: Community,
+  run: Running,
+  play: Play,
+  buildings: City,
+  shirt: Shirt,
+  crop: Crop,
   camera: Camera,
-  cinematic: Movie,
-  timeline: Clock,
-  'animation-sequence': Play,
-  spritesheet: ViewGrid,
-  'sprite-atlas': Database,
+  movie: Movie,
+  clock: Clock,
+  grid: ViewGrid,
+  database: Database,
 };
 
-export default function WorkflowIcon({ id }: { id: string }) {
-  const Icon = WORKFLOW_ICONS[id] ?? Network;
+const WORKFLOW_ICONS: Record<string, CodeExtensionWorkflowIcon> = {
+  default: 'image',
+  remaster: 'wand',
+  'visual-perception': 'sphere',
+  parallax: 'layers',
+  relight: 'bulb',
+  layers: 'split',
+  'new-view': 'camera-rotate',
+  character: 'user',
+  'character-lab': 'users',
+  'character-poses': 'run',
+  'character-sprites': 'play',
+  'character-scenes': 'buildings',
+  'character-variants': 'shirt',
+  'character-transforms': 'crop',
+  camera: 'camera',
+  cinematic: 'movie',
+  timeline: 'clock',
+  'animation-sequence': 'play',
+  spritesheet: 'grid',
+  'sprite-atlas': 'database',
+};
+
+/** A built-in workflow's icon, or the icon key an extension workflow names. */
+export default function WorkflowIcon({ id, icon }: { id: string; icon?: string | null }) {
+  const key = icon ?? (Object.hasOwn(WORKFLOW_ICONS, id) ? WORKFLOW_ICONS[id] : null);
+  const Icon = key && Object.hasOwn(ICONS, key) ? ICONS[key as CodeExtensionWorkflowIcon] : Network;
   return <Icon width={16} height={16} aria-hidden="true" />;
 }

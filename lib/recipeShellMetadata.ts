@@ -1,6 +1,7 @@
 import type { RecipeId } from '../types';
 import { extractRecipeIdFromRecipeContext } from '../packages/shared/src/promptTransport';
 import { isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
+import { extensionWorkflowTitle } from './codeExtensionState';
 
 const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   'animation-sequence': 'Animation Sequence',
@@ -36,7 +37,9 @@ const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, string>> = 
 };
 
 export function getRecipeShellTitle(recipeId: string) {
-  return isRegisteredRecipeId(recipeId) ? RECIPE_SHELL_TITLES[recipeId] : recipeId;
+  return isRegisteredRecipeId(recipeId)
+    ? RECIPE_SHELL_TITLES[recipeId]
+    : (extensionWorkflowTitle(recipeId) ?? recipeId);
 }
 
 export function getRecipePromptPlaceholder(recipeId: string | null | undefined) {

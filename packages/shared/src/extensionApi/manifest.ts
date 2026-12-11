@@ -11,7 +11,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.3.1' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.3.2' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -44,6 +44,30 @@ export const CODE_EXTENSION_RAIL_ICONS = [
   'layout',
 ] as const;
 export type CodeExtensionRailIcon = (typeof CODE_EXTENSION_RAIL_ICONS)[number];
+
+/** Generic workflow icons Studio draws (API 1.3.2); an unknown key falls back to a neutral icon. */
+export const CODE_EXTENSION_WORKFLOW_ICONS = [
+  'image',
+  'wand',
+  'sphere',
+  'layers',
+  'bulb',
+  'split',
+  'camera-rotate',
+  'user',
+  'users',
+  'run',
+  'play',
+  'buildings',
+  'shirt',
+  'crop',
+  'camera',
+  'movie',
+  'clock',
+  'grid',
+  'database',
+] as const;
+export type CodeExtensionWorkflowIcon = (typeof CODE_EXTENSION_WORKFLOW_ICONS)[number];
 
 export interface CodeExtensionTool {
   name: string;
@@ -102,6 +126,15 @@ export interface CodeExtensionWorkflow {
   output?: { fidelity?: GenerationOutputFidelity };
   /** `generate`: studio_generate builds its spec through the server. `ui-only`: Create only. */
   mcp: 'generate' | 'ui-only';
+  /**
+   * API 1.3.2: the picker group, from Studio's closed list (`WORKFLOW_CATEGORIES`). An unknown
+   * or missing one shows under `create`.
+   */
+  category?: string;
+  /** API 1.3.2: one of `CODE_EXTENSION_WORKFLOW_ICONS`. */
+  icon?: string;
+  /** API 1.3.2: a 4:3 card image under `assets/` (.webp, .png or .jpg), served without a process. */
+  card?: string;
 }
 
 export interface CodeExtensionUi {
@@ -160,6 +193,8 @@ const WORKFLOW_FIDELITIES: readonly GenerationOutputFidelity[] = [
   'source',
   'registered',
 ];
+const PRESENTATION_KEY = /^[a-z][a-z0-9-]{0,39}$/;
+const CARD_IMAGE = /\.(webp|png|jpg)$/;
 const MAX_WORKFLOWS = 32;
 const MAX_WORKFLOW_REFERENCES = 16;
 
@@ -211,6 +246,7 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     }
     const { recipeId, labels, paramsVersion, tasks, parameters, references, output, mcp } =
       workflow;
+    const { category, icon, card } = workflow;
     if (typeof recipeId !== 'string' || !isWorkflowRecipeIdOf(extensionId, recipeId))
       issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
     else if (ids.has(recipeId)) issues.push(`${at}.recipeId is a duplicate`);
@@ -258,6 +294,18 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     // MCP builds a spec through the server; without one the workflow runs only in Create.
     else if (mcp === 'generate' && code.server === undefined)
       issues.push(`${at}.mcp must be ui-only for an extension without a server`);
+    if (
+      category !== undefined &&
+      !(typeof category === 'string' && PRESENTATION_KEY.test(category))
+    )
+      issues.push(`${at}.category must be a lowercase key`);
+    if (icon !== undefined && !(typeof icon === 'string' && PRESENTATION_KEY.test(icon)))
+      issues.push(`${at}.icon must be a lowercase key`);
+    if (
+      card !== undefined &&
+      !(isSafeExtensionPath(card) && card.startsWith('assets/') && CARD_IMAGE.test(card))
+    )
+      issues.push(`${at}.card must be a .webp, .png or .jpg path under assets/`);
   });
 }
 

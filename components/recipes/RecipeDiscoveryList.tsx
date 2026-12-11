@@ -1,7 +1,7 @@
 import React from 'react';
 import { IconArrowRight as ArrowRight } from '@tabler/icons-react';
 import type { RecipeAliasId } from '../../lib/recipeAliases';
-import type { RecipeCatalogDisplayEntry } from '../../lib/recipeCatalog';
+
 import { RECIPE_CARD_IMAGES } from '../../lib/recipeCardCatalog';
 import { isPreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
 import { WorkflowCardArt, WorkflowCardDescription } from '../create/WorkflowCardArt';
@@ -9,11 +9,14 @@ import { workflowCardDescription } from '../../lib/workflowCardMeta';
 import {
   createRecipesGridProjection,
   groupRecipeDiscoveryEntries,
+  isExtensionDiscoveryEntry,
+  type WorkflowDiscoveryEntry,
 } from '../../lib/recipeDiscoveryProjection';
 import type { RecipeId } from '../../types';
+import WorkflowIcon from '../create/WorkflowIcon';
 
 export interface RecipeDiscoveryListProps {
-  entries?: RecipeCatalogDisplayEntry[];
+  entries?: WorkflowDiscoveryEntry[];
   density?: 'page' | 'compact';
   selectedId?: string;
   searchQuery?: string;
@@ -31,7 +34,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
   onPreviewRecipe,
   onSelectDefault,
 }) => {
-  const recipeDiscovery = React.useMemo(
+  const recipeDiscovery = React.useMemo<{ entries: WorkflowDiscoveryEntry[] }>(
     () => (entries ? { entries } : createRecipesGridProjection()),
     [entries],
   );
@@ -60,9 +63,10 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
         .map((group) => ({
           ...group,
           entries: group.entries.filter((recipe) => {
-            const desc = isPreferredWorkflow(recipe.id)
-              ? workflowCardDescription(recipe.id)
-              : recipe.description;
+            const desc =
+              !isExtensionDiscoveryEntry(recipe) && isPreferredWorkflow(recipe.id)
+                ? workflowCardDescription(recipe.id)
+                : recipe.description;
             return (
               recipe.title.toLowerCase().includes(normalizedQuery) ||
               desc.toLowerCase().includes(normalizedQuery) ||
@@ -125,10 +129,18 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
             </button>
           )}
           {group.entries.map((recipe) => {
-            const image = RECIPE_CARD_IMAGES[recipe.cardImageKey];
-            const cardId = isPreferredWorkflow(recipe.id) ? recipe.id : null;
-            const title =
-              recipe.id === 'character'
+            const extension = isExtensionDiscoveryEntry(recipe) ? recipe : null;
+            const builtIn = isExtensionDiscoveryEntry(recipe) ? null : recipe;
+            const image = builtIn
+              ? RECIPE_CARD_IMAGES[builtIn.cardImageKey]
+              : extension?.cardUrl
+                ? { src: extension.cardUrl, srcSet: undefined }
+                : null;
+            const cardId = builtIn && isPreferredWorkflow(builtIn.id) ? builtIn.id : null;
+            // Extension titles come as written in their manifest.
+            const title = extension
+              ? extension.title
+              : recipe.id === 'character'
                 ? 'Character Sheet'
                 : recipe.id === 'character-lab'
                   ? 'Character Lab'
@@ -154,6 +166,22 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
               >
                 {isCompact && cardId ? (
                   <WorkflowCardArt id={cardId} />
+                ) : isCompact && extension ? (
+                  extension.cardUrl ? (
+                    <img
+                      className="create-workflow-card-art"
+                      src={extension.cardUrl}
+                      width={640}
+                      height={480}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span className="create-workflow-card-art is-icon" aria-hidden="true">
+                      <WorkflowIcon id={extension.id} icon={extension.icon} />
+                    </span>
+                  )
                 ) : (
                   image && (
                     <img

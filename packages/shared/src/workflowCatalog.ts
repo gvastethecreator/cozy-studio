@@ -32,6 +32,12 @@ export const WORKFLOW_CATEGORIES = [
 ] as const;
 
 export type PreferredWorkflow = (typeof WORKFLOW_CATEGORIES)[number]['workflows'][number];
+export type WorkflowCategoryId = (typeof WORKFLOW_CATEGORIES)[number]['id'];
+
+/** A picker group id; an extension workflow with an unknown or missing one shows under `create`. */
+export function workflowCategoryId(value: unknown): WorkflowCategoryId {
+  return WORKFLOW_CATEGORIES.find((category) => category.id === value)?.id ?? 'create';
+}
 
 export function isPreferredWorkflow(value: unknown): value is PreferredWorkflow {
   return (

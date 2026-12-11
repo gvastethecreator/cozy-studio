@@ -74,6 +74,10 @@ import type {
 import { roundCredits } from '../../../packages/shared/src/chatgptUsage';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import {
+  getWorkflowCategory,
+  workflowCategoryId,
+} from '../../../packages/shared/src/workflowCatalog';
+import {
   findWorkflowModuleForMcpTool,
   findWorkflowModuleForRecipe,
 } from '../../../packages/shared/src/workflowModules';
@@ -1040,6 +1044,7 @@ export function createMcpRoutes({
           title: listing.workflow.labels.en.title,
           description: listing.workflow.labels.en.description,
           targetRecipeId: listing.workflow.recipeId,
+          category: workflowCategoryId(listing.workflow.category),
           supportedTasks: listing.workflow.tasks.supported,
           extensionId: listing.extensionId,
           version: listing.version,
@@ -1084,6 +1089,8 @@ export function createMcpRoutes({
               title: recipe.title,
               description: recipe.description,
               targetRecipeId: recipe.targetRecipeId,
+              // Absent for workflows outside the picker groups, such as styles.
+              category: getWorkflowCategory(recipe.id)?.id,
               supportedTasks: recipe.supportedTasks,
               supportedProviders: recipe.supportedProviders,
               requiredParameterIds: recipe.requiredParameterIds,

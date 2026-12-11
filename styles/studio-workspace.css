@@ -977,6 +977,16 @@
   border-radius: 6px;
   overflow: hidden;
 }
+.create-workflow-card-art.is-icon {
+  display: grid;
+  place-items: center;
+  background: var(--wb-inset);
+  color: var(--wb-muted);
+}
+.create-workflow-card-art.is-icon svg {
+  width: 28px;
+  height: 28px;
+}
 .create-workflow-option-text {
   display: flex;
   min-width: 0;

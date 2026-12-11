@@ -3,18 +3,92 @@ import {
   type RecipeCatalogDisplayEntry,
   type RecipeCatalogSearchFilters,
 } from './recipeCatalog';
-import { WORKFLOW_CATEGORIES, getWorkflowCategory } from '../packages/shared/src/workflowCatalog';
+import {
+  WORKFLOW_CATEGORIES,
+  getWorkflowCategory,
+  workflowCategoryId,
+  type WorkflowCategoryId,
+} from '../packages/shared/src/workflowCatalog';
+import type { CodeExtensionListItem } from '../packages/shared/src/extensionApi/api';
+import { codeExtensionUrl } from '../services/studio-api/codeExtensions';
+import { extensionWorkflowLabel } from './codeExtensionState';
+import { isRegisteredRecipeId } from './recipeIds';
 import { isWorkflowEnabled } from './workflowModuleState';
 
 export interface RecipeDiscoveryProjection {
   entries: RecipeCatalogDisplayEntry[];
 }
 
-export function groupRecipeDiscoveryEntries(entries: RecipeCatalogDisplayEntry[]) {
+/** A workflow only an enabled extension provides, presented from its manifest (ADR 0019). */
+export interface ExtensionDiscoveryEntry {
+  kind: 'extension';
+  id: string;
+  targetRecipeId: string;
+  routeAliasId: null;
+  extensionId: string;
+  title: string;
+  description: string;
+  category: WorkflowCategoryId;
+  icon: string | null;
+  cardUrl: string | null;
+}
+
+export type WorkflowDiscoveryEntry = RecipeCatalogDisplayEntry | ExtensionDiscoveryEntry;
+
+export function isExtensionDiscoveryEntry(
+  entry: WorkflowDiscoveryEntry,
+): entry is ExtensionDiscoveryEntry {
+  return 'kind' in entry && entry.kind === 'extension';
+}
+
+/**
+ * Picker entries for the workflows of enabled extensions that no built-in workflow has. An
+ * extension that takes over a built-in id keeps that workflow's place and card.
+ */
+export function extensionDiscoveryEntries(
+  extensions: readonly CodeExtensionListItem[],
+  language: string,
+): ExtensionDiscoveryEntry[] {
+  const seen = new Set<string>();
+  return extensions.flatMap((extension) =>
+    extension.state !== 'enabled'
+      ? []
+      : extension.workflows.flatMap((workflow) => {
+          if (isRegisteredRecipeId(workflow.recipeId) || seen.has(workflow.recipeId)) return [];
+          seen.add(workflow.recipeId);
+          const label = extensionWorkflowLabel(workflow, language);
+          return [
+            {
+              kind: 'extension' as const,
+              id: workflow.recipeId,
+              targetRecipeId: workflow.recipeId,
+              routeAliasId: null,
+              extensionId: extension.id,
+              title: label.title,
+              description: label.description,
+              category: workflowCategoryId(workflow.category),
+              icon: workflow.icon ?? null,
+              cardUrl: workflow.card ? codeExtensionUrl(extension.id, workflow.card) : null,
+            },
+          ];
+        }),
+  );
+}
+
+export function groupRecipeDiscoveryEntries<Entry extends WorkflowDiscoveryEntry>(
+  entries: Entry[],
+) {
   return WORKFLOW_CATEGORIES.map((category) => ({
     id: category.id,
     label: category.label,
-    entries: category.workflows.flatMap((id) => entries.filter((entry) => entry.id === id)),
+    entries: [
+      ...category.workflows.flatMap((id) =>
+        entries.filter((entry) => !isExtensionDiscoveryEntry(entry) && entry.id === id),
+      ),
+      ...entries.filter(
+        (entry) => isExtensionDiscoveryEntry(entry) && entry.category === category.id,
+      ),
+    ],
   })).filter((group) => group.entries.length > 0);
 }
 

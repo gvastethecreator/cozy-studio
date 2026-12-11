@@ -6,7 +6,10 @@ import type {
   GenerationTaskKind,
 } from '../../packages/shared/src/generationContracts';
 import type { RecipeProviderDirectives } from '../../packages/shared/src/recipeProviderDirectives';
-import type { Attachment, ImageGenerationConfig } from '../../types';
+import type { Dispatch, SetStateAction } from 'react';
+import type { Job } from '../../packages/shared/src/types';
+import type { Attachment, GeneratedImageWithConfig, ImageGenerationConfig } from '../../types';
+import type { RecipeAliasId } from '../recipeAliases';
 import type { GenerationVariationScope } from '../generationVariation';
 import type { RegisteredRecipeId } from '../recipeIds';
 
@@ -102,6 +105,16 @@ export interface RecipeBackgroundBehavior {
   project?(config: ImageGenerationConfig, params: RecipeParams): RecipeParams;
 }
 
+/** Views a workflow keeps inside its one draft, such as one view per alias. */
+export interface RecipeDraftBehavior {
+  /** Shows the named view, or the last active one, in the composer fields. */
+  activate(config: ImageGenerationConfig, view?: string): ImageGenerationConfig;
+  /** Saves the composer fields back into the active view after an edit. */
+  commit(config: ImageGenerationConfig): ImageGenerationConfig;
+  /** Loads a saved draft over the stored one. */
+  restore(stored: ImageGenerationConfig, loaded: ImageGenerationConfig): ImageGenerationConfig;
+}
+
 /** Recipe-specific behavior. Every hook is optional except the reference instruction. */
 export interface RecipeBehavior {
   /** Attachment cap that replaces the provider input-image limit. */
@@ -125,6 +138,7 @@ export interface RecipeBehavior {
     referenceCount: number,
   ): GenerationQualityPresetId | undefined;
   background?: RecipeBackgroundBehavior;
+  draft?: RecipeDraftBehavior;
   directives(
     params: RecipeParams,
     context: RecipeDirectiveContext,
@@ -135,4 +149,32 @@ export interface RecipeBehavior {
 
 export interface RecipeDefinition extends RecipeBehavior {
   module: RecipeModule;
+}
+
+/** The props the Create page passes to every workflow view. A view reads the ones it needs. */
+export interface WorkflowViewProps {
+  /** The alias that opened the workflow, if any. */
+  recipeAliasId?: RecipeAliasId | null;
+  workspaceId?: string;
+  config: ImageGenerationConfig;
+  updateConfig: <K extends keyof ImageGenerationConfig>(
+    key: K,
+    value: ImageGenerationConfig[K],
+  ) => void;
+  setConfig: Dispatch<SetStateAction<ImageGenerationConfig>>;
+  updateAttachment: (id: string, newProps: Partial<Attachment>) => void;
+  onFileSelect: (files: File[], replaceId?: string, options?: Pick<Attachment, 'strength'>) => void;
+  onGenerate: (
+    promptOverride?: string,
+    configOverrides?: Partial<ImageGenerationConfig>,
+    options?: {
+      preventModal?: boolean;
+      useCurrentAttachments?: boolean;
+      onJobCreated?: (job: Job) => void;
+    },
+  ) => void;
+  isGenerating: boolean;
+  images: GeneratedImageWithConfig[];
+  onSelectImage: (image: GeneratedImageWithConfig) => void;
+  activeProviderId: GenerationProviderId;
 }

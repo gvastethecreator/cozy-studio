@@ -10,13 +10,8 @@ import {
 import { CharacterLabRecipe } from './CharacterLabRecipe';
 import { RecipeWorkbenchContext, createWorkflowPromptStore } from './recipeWorkbenchContextState';
 
-const draft = vi.hoisted(() => ({ setGenerationConfig: vi.fn() }));
-vi.mock('../../contexts/GenerationContext', () => ({
-  useGenerationDraft: () => ({ isDraftReady: true, ...draft }),
-}));
-vi.mock('../../contexts/WorkspaceContext', () => ({
-  useWorkspaceState: () => ({ activeWorkspaceId: 'character-test' }),
-}));
+const draft = { setGenerationConfig: vi.fn() };
+const session = { workspaceId: 'character-test', setConfig: draft.setGenerationConfig };
 
 afterEach(cleanup);
 
@@ -37,7 +32,13 @@ describe('CharacterLabRecipe', () => {
       setCompare: () => {},
       promptStore,
     };
-    const props = { config, updateConfig: vi.fn(), onGenerate: vi.fn(), isGenerating: false };
+    const props = {
+      ...session,
+      config,
+      updateConfig: vi.fn(),
+      onGenerate: vi.fn(),
+      isGenerating: false,
+    };
     const view = render(
       <RecipeWorkbenchContext value={context}>
         <CharacterLabRecipe {...props} recipeAliasId="character-poses" />
@@ -66,7 +67,7 @@ describe('CharacterLabRecipe', () => {
   });
   it('explains unavailable actions before interaction and restores generation for an image action', () => {
     const onGenerate = vi.fn();
-    const props = { updateConfig: vi.fn(), onGenerate, isGenerating: false };
+    const props = { ...session, updateConfig: vi.fn(), onGenerate, isGenerating: false };
     const { rerender } = render(
       <CharacterLabRecipe
         {...props}
@@ -142,7 +143,7 @@ describe('CharacterLabRecipe', () => {
       promptStore: createWorkflowPromptStore(),
       generateBlock: block,
     };
-    const props = { updateConfig: vi.fn(), onGenerate, isGenerating: false };
+    const props = { ...session, updateConfig: vi.fn(), onGenerate, isGenerating: false };
     const { rerender } = render(
       <RecipeWorkbenchContext value={context}>
         <CharacterLabRecipe
@@ -185,6 +186,7 @@ describe('CharacterLabRecipe', () => {
         }}
       >
         <CharacterLabRecipe
+          {...session}
           updateConfig={vi.fn()}
           onGenerate={onGenerate}
           isGenerating={false}

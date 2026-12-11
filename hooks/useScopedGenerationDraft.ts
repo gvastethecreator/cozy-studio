@@ -2,14 +2,8 @@ import { useCallback, useMemo } from 'react';
 import type { AspectRatio, ImageGenerationConfig } from '../types';
 import { DEFAULT_GENERATION_CONFIG, RATIO_MAP } from '../constants';
 import useIndexedDBStorage from './useIndexedDBStorage';
-import {
-  activateCharacterLabView,
-  restoreCharacterLabDraft,
-  updateCharacterLabView,
-} from '../lib/characterLabDraft';
-import type { CharacterLabModeId } from '../lib/characterLabCatalog.generated';
 import { projectStyleCompositionDraft } from '../components/recipes/styleCompositionDraft';
-import { getRecipeComposerLayout } from '../lib/recipeModules';
+import { getRecipeBehavior, getRecipeComposerLayout } from '../lib/recipeModules';
 
 const EMPTY_DRAFTS: Record<string, ImageGenerationConfig> = {};
 const recoverDrafts = (
@@ -43,9 +37,13 @@ function getWorkspaceScope(scope: string) {
   return scope.slice(0, scope.lastIndexOf(':'));
 }
 
+function getScopeRecipe(scope: string) {
+  return scope.slice(scope.lastIndexOf(':') + 1);
+}
+
 /** The recipe whose aspect rule applies: the scope's workflow when it sets the aspect, else the draft's. */
 function getAspectRecipe(scope: string, draftRecipe: ImageGenerationConfig['recipeId']) {
-  const scopeRecipe = scope.slice(scope.lastIndexOf(':') + 1);
+  const scopeRecipe = getScopeRecipe(scope);
   return getRecipeComposerLayout(scopeRecipe).aspectFromSource ? scopeRecipe : draftRecipe;
 }
 
@@ -83,7 +81,8 @@ function shareWorkspaceAttachments(
 export function useScopedGenerationDraft(
   scope: string,
   prepare: (config: ImageGenerationConfig) => ImageGenerationConfig,
-  characterLabMode?: CharacterLabModeId,
+  /** The workflow view to open, such as the one an alias names. */
+  draftView?: string,
 ) {
   const prepareDrafts = useCallback(
     (drafts: Record<string, ImageGenerationConfig>) =>
@@ -99,6 +98,7 @@ export function useScopedGenerationDraft(
     },
   );
   const workspace = useMemo(() => getWorkspaceScope(scope), [scope]);
+  const scopeDraft = getRecipeBehavior(getScopeRecipe(scope))?.draft;
   const config = useMemo(() => {
     const active = drafts[scope] ?? DEFAULT_GENERATION_CONFIG;
     const shared = withWorkspaceAttachments(
@@ -109,9 +109,9 @@ export function useScopedGenerationDraft(
       },
       getAspectRecipe(scope, active.recipeId),
     );
-    if (scope.endsWith(':character-lab')) return activateCharacterLabView(shared, characterLabMode);
+    if (scopeDraft) return scopeDraft.activate(shared, draftView);
     return scope.endsWith(':studio') ? projectStyleCompositionDraft(shared) : shared;
-  }, [drafts, scope, workspace, characterLabMode]);
+  }, [drafts, scope, workspace, scopeDraft, draftView]);
   const setConfig = useCallback(
     (
       update: ImageGenerationConfig | ((current: ImageGenerationConfig) => ImageGenerationConfig),
@@ -125,23 +125,15 @@ export function useScopedGenerationDraft(
           { ...active, attachments: sharedAttachments },
           getAspectRecipe(scope, active.recipeId),
         );
-        const currentView = scope.endsWith(':character-lab')
-          ? activateCharacterLabView(shared, characterLabMode)
-          : shared;
+        const currentView = scopeDraft ? scopeDraft.activate(shared, draftView) : shared;
         let updated = typeof update === 'function' ? update(currentView) : update;
         updated = withWorkspaceAttachments(
           currentView,
           updated,
           getAspectRecipe(scope, updated.recipeId),
         );
-        if (updated.recipeId === 'character-lab' && updated.characterLabDraft) {
-          updated = updateCharacterLabView(updated, updated.characterLabDraft.activeMode, {
-            prompt: updated.prompt ?? '',
-            labAspectRatio: updated.aspectRatio,
-            batchCount: updated.batchCount,
-            outputBackground: updated.outputBackground ?? 'workflow',
-          });
-        }
+        const updatedDraft = getRecipeBehavior(updated.recipeId)?.draft;
+        if (updatedDraft) updated = updatedDraft.commit(updated);
         if (scope.endsWith(':studio')) updated = projectStyleCompositionDraft(updated);
         return {
           ...shareWorkspaceAttachments(current, workspace, updated.attachments),
@@ -149,7 +141,7 @@ export function useScopedGenerationDraft(
         };
       });
     },
-    [scope, setDrafts, draftsReady, workspace, characterLabMode],
+    [scope, setDrafts, draftsReady, workspace, scopeDraft, draftView],
   );
   const setRecipeDraft = useCallback(
     (recipeId: ImageGenerationConfig['recipeId'], value: ImageGenerationConfig) => {
@@ -157,9 +149,10 @@ export function useScopedGenerationDraft(
       setDrafts((current) => {
         const key = `${workspace}:${recipeId === 'styles' ? 'studio' : (recipeId ?? 'studio')}`;
         const restored =
-          recipeId === 'character-lab'
-            ? restoreCharacterLabDraft(current[key] ?? DEFAULT_GENERATION_CONFIG, value)
-            : value;
+          getRecipeBehavior(recipeId)?.draft?.restore(
+            current[key] ?? DEFAULT_GENERATION_CONFIG,
+            value,
+          ) ?? value;
         return {
           ...shareWorkspaceAttachments(current, workspace, restored.attachments),
           [key]: restored,

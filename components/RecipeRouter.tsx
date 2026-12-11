@@ -12,23 +12,8 @@ import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
 import { findWorkflowModuleForRecipe } from '../packages/shared/src/workflowModules';
 import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadiness';
-import {
-  AnimationSequenceRecipe,
-  CameraAnglesRecipe,
-  CharacterLabRecipe,
-  CharacterSheetRecipe,
-  CinematicRecipe,
-  RemasterRecipe,
-  VisualPerceptionRecipe,
-  ParallaxRecipe,
-  RelightRecipe,
-  LayersRecipe,
-  NewViewRecipe,
-  SpriteAtlasRecipe,
-  SpritesheetRecipe,
-  StylesRecipe,
-  TimelineRecipe,
-} from '../lib/recipeRouteModules';
+import { getWorkflowView, StylesRecipe } from '../lib/recipeRouteModules';
+import type { WorkflowViewProps } from '../lib/recipeModules';
 
 interface RecipeRouterProps {
   activeRecipe: RecipeId | null;
@@ -43,6 +28,7 @@ interface RecipeRouterProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
+  setGenerationConfig: React.Dispatch<React.SetStateAction<ImageGenerationConfig>>;
   updateAttachment: (id: string, newProps: Partial<Attachment>) => void;
   handlePastedFiles: (
     files: File[],
@@ -61,7 +47,6 @@ interface RecipeRouterProps {
   isGenerating: boolean;
   imagesWithConfig: GeneratedImageWithConfig[];
   openModal: (image: GeneratedImageWithConfig) => void;
-  handleAddToContext: (image: GeneratedImageWithConfig) => void;
   activeProviderId?: GenerationProviderId;
   activeProviderReadiness?: ProviderReadiness;
   intentionalStylesV1?: boolean;
@@ -71,177 +56,10 @@ interface RecipeRouterProps {
 
 function ActiveRecipePanel({
   activeRecipe,
-  activeRecipeAliasId,
-  workspaceId,
-  generationConfig,
-  updateGenerationConfig,
-  updateAttachment,
-  handlePastedFiles,
-  handleGenerate,
-  isGenerating,
-  imagesWithConfig,
-  openModal,
-  handleAddToContext,
-  activeProviderId,
-}: Pick<
-  RecipeRouterProps,
-  | 'activeRecipe'
-  | 'activeRecipeAliasId'
-  | 'workspaceId'
-  | 'generationConfig'
-  | 'updateGenerationConfig'
-  | 'updateAttachment'
-  | 'handlePastedFiles'
-  | 'handleGenerate'
-  | 'isGenerating'
-  | 'imagesWithConfig'
-  | 'openModal'
-  | 'handleAddToContext'
-  | 'activeProviderId'
->) {
-  switch (activeRecipe) {
-    case 'animation-sequence':
-      return (
-        <AnimationSequenceRecipe
-          workspaceId={workspaceId}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-          images={imagesWithConfig}
-          onSelectImage={openModal}
-        />
-      );
-    case 'remaster':
-      return (
-        <RemasterRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          isGenerating={isGenerating}
-        />
-      );
-    case 'visual-perception':
-      return (
-        <VisualPerceptionRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          isGenerating={isGenerating}
-          activeProviderId={activeProviderId}
-        />
-      );
-    case 'parallax':
-      return (
-        <ParallaxRecipe
-          workspaceId={workspaceId}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          isGenerating={isGenerating}
-          activeProviderId={activeProviderId}
-        />
-      );
-    case 'layers':
-      return (
-        <LayersRecipe
-          workspaceId={workspaceId}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          isGenerating={isGenerating}
-          activeProviderId={activeProviderId}
-        />
-      );
-    case 'new-view':
-      return (
-        <NewViewRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-          activeProviderId={activeProviderId}
-        />
-      );
-    case 'relight':
-      return (
-        <RelightRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-          activeProviderId={activeProviderId}
-        />
-      );
-    case 'camera':
-      return (
-        <CameraAnglesRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          isGenerating={isGenerating}
-        />
-      );
-    case 'timeline':
-      return (
-        <TimelineRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          updateAttachment={updateAttachment}
-          onFileSelect={handlePastedFiles}
-          onGenerate={(prompt) => handleGenerate(prompt, undefined, { preventModal: true })}
-          isGenerating={isGenerating}
-          onSelectImage={(img) => handleAddToContext(img)}
-        />
-      );
-    case 'spritesheet':
-      return (
-        <SpritesheetRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-        />
-      );
-    case 'sprite-atlas':
-      return (
-        <SpriteAtlasRecipe
-          workspaceId={workspaceId}
-          images={imagesWithConfig}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          onGenerate={handleGenerate}
-          activeProviderId={activeProviderId}
-          isGenerating={isGenerating}
-        />
-      );
-    case 'cinematic':
-      return (
-        <CinematicRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          updateAttachment={updateAttachment}
-          onFileSelect={handlePastedFiles}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-        />
-      );
-    case 'character':
-      return (
-        <CharacterSheetRecipe
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          isGenerating={isGenerating}
-        />
-      );
-    case 'character-lab':
-      return (
-        <CharacterLabRecipe
-          recipeAliasId={activeRecipeAliasId}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-        />
-      );
-    default:
-      return null;
-  }
+  ...viewProps
+}: { activeRecipe: RecipeId | null } & WorkflowViewProps) {
+  const View = getWorkflowView(activeRecipe);
+  return View ? <View {...viewProps} /> : null;
 }
 
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
@@ -254,13 +72,13 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   workspaceId,
   generationConfig,
   updateGenerationConfig,
+  setGenerationConfig,
   updateAttachment,
   handlePastedFiles,
   handleGenerate,
   isGenerating,
   imagesWithConfig,
   openModal,
-  handleAddToContext,
   activeProviderId = 'codex',
   activeProviderReadiness = PROVIDER_NOT_READY,
   intentionalStylesV1 = false,
@@ -324,17 +142,17 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         />
         <ActiveRecipePanel
           activeRecipe={activeRecipe}
-          activeRecipeAliasId={activeRecipeAliasId}
+          recipeAliasId={activeRecipeAliasId}
           workspaceId={workspaceId}
-          generationConfig={generationConfig}
-          updateGenerationConfig={updateGenerationConfig}
+          config={generationConfig}
+          updateConfig={updateGenerationConfig}
+          setConfig={setGenerationConfig}
           updateAttachment={updateAttachment}
-          handlePastedFiles={handlePastedFiles}
-          handleGenerate={handleGenerate}
+          onFileSelect={handlePastedFiles}
+          onGenerate={handleGenerate}
           isGenerating={isGenerating}
-          imagesWithConfig={imagesWithConfig}
-          openModal={openModal}
-          handleAddToContext={handleAddToContext}
+          images={imagesWithConfig}
+          onSelectImage={openModal}
           activeProviderId={activeProviderId}
         />
       </React.Suspense>

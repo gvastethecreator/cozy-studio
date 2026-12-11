@@ -1,15 +1,18 @@
 // A workflow definition that replaces the built-in one with the same recipe id, such as one a
 // workflow extension contributes. The replacement owns everything the built-in owned: the module,
-// the behavior, the reference rules, the background and the requirement policy. Restoring brings
+// the behavior, the reference rules, the background, the requirement policy and the view. Restoring brings
 // the built-in back. This file stays light (the composer reads it on startup), so it must not
 // import workflow modules, their catalogs or their prompt builders.
 import { replaceRecipePolicy, type RecipePolicy } from '../../packages/shared/src/recipePolicies';
 import { findWorkflowModuleForRecipe } from '../../packages/shared/src/workflowModules';
-import type { RecipeDefinition } from './types';
+import type { ComponentType } from 'react';
+import type { RecipeDefinition, WorkflowViewProps } from './types';
 
 export interface WorkflowReplacement extends RecipeDefinition {
   /** Requirement and summary rules. Without one the workflow has none, even if the built-in had. */
   policy?: RecipePolicy;
+  /** The Create view. Without one the page shows nothing for the workflow. */
+  view?: ComponentType<WorkflowViewProps>;
 }
 
 const replacements = new Map<string, WorkflowReplacement>();

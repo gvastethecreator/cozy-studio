@@ -1,7 +1,13 @@
 import { buildGenerationBackgroundInstruction } from '../../packages/shared/src/generationContracts';
-import type { CharacterLabAction } from '../characterLabCatalog.generated';
+import type { CharacterLabAction, CharacterLabModeId } from '../characterLabCatalog.generated';
+import {
+  activateCharacterLabView,
+  restoreCharacterLabDraft,
+  updateCharacterLabView,
+} from '../characterLabDraft';
 import {
   CHARACTER_LAB_ACTION_PRIORITY,
+  CHARACTER_LAB_WORKFLOWS,
   resolveCharacterLabControls,
   resolveCharacterLabOutputBackground,
 } from '../characterLabWorkflows';
@@ -298,5 +304,25 @@ export const characterLabRecipe: RecipeDefinition = {
       : 'Style, detail, or accessory reference for the same character.';
   },
   background: characterLabBackground,
+  /** One view per Lab mode; an alias opens its mode. */
+  draft: {
+    activate: (config, view) =>
+      activateCharacterLabView(
+        config,
+        view && Object.hasOwn(CHARACTER_LAB_WORKFLOWS, view)
+          ? (view as CharacterLabModeId)
+          : undefined,
+      ),
+    commit: (config) =>
+      config.characterLabDraft
+        ? updateCharacterLabView(config, config.characterLabDraft.activeMode, {
+            prompt: config.prompt ?? '',
+            labAspectRatio: config.aspectRatio,
+            batchCount: config.batchCount,
+            outputBackground: config.outputBackground ?? 'workflow',
+          })
+        : config,
+    restore: restoreCharacterLabDraft,
+  },
   directives: (params) => buildCharacterLabDirectives(params),
 };

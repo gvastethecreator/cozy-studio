@@ -100,7 +100,6 @@ function TimelineWithCatalog({
         updateConfig={updateConfig}
         updateAttachment={() => {}}
         onFileSelect={() => {}}
-        onGenerate={() => {}}
         isGenerating={false}
       />
     </RecipeWorkbenchContext>
@@ -209,7 +208,6 @@ it('opens the first-keyframe upload without nesting a file input inside its butt
       updateConfig={vi.fn()}
       updateAttachment={vi.fn()}
       onFileSelect={onFileSelect}
-      onGenerate={vi.fn()}
       isGenerating={false}
     />,
   );

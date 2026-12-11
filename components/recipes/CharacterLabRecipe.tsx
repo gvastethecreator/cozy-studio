@@ -21,8 +21,6 @@ import {
   IconX as X,
 } from '@tabler/icons-react';
 import type { Attachment, ImageGenerationConfig } from '../../types';
-import { useGenerationDraft } from '../../contexts/GenerationContext';
-import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import {
   buildCharacterLabParams,
   activateCharacterLabView,
@@ -73,6 +71,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 
 interface CharacterLabRecipeProps {
   recipeAliasId?: RecipeAliasId | null;
+  workspaceId?: string;
+  setConfig: React.Dispatch<React.SetStateAction<ImageGenerationConfig>>;
   config: ImageGenerationConfig;
   updateConfig: <K extends keyof ImageGenerationConfig>(
     key: K,
@@ -878,7 +878,7 @@ function useCharacterLabRecipeSessionController({
   useT();
   const [actionBrowserOpen, setActionBrowserOpen] = useState(false);
   const actionToggleRef = useRef<HTMLButtonElement>(null);
-  const aliasMode = resolveRecipeAlias(recipeAliasId)?.characterLabMode;
+  const aliasMode = resolveRecipeAlias(recipeAliasId)?.view;
   const { draft, mode: selectedMode, view } = getCharacterLabView(config, aliasMode);
   const workflow = CHARACTER_LAB_WORKFLOWS[selectedMode];
   const selectedActionId = view.actionId;
@@ -1194,28 +1194,18 @@ function CharacterLabRecipeSessionView({ model }: { model: CharacterLabRecipeSes
   );
 }
 
-const CharacterLabRecipeSession: React.FC<
-  CharacterLabRecipeProps & {
-    setConfig: React.Dispatch<React.SetStateAction<ImageGenerationConfig>>;
-  }
-> = (props) => {
+const CharacterLabRecipeSession: React.FC<CharacterLabRecipeProps> = (props) => {
   const view = useCharacterLabRecipeSessionController(props);
   return <CharacterLabRecipeSessionView model={view} />;
 };
 
-export const CharacterLabRecipe: React.FC<CharacterLabRecipeProps> = (props) => {
-  useT();
-  const { isDraftReady, setGenerationConfig } = useGenerationDraft();
-  const { activeWorkspaceId } = useWorkspaceState();
-  if (!isDraftReady) return <div role="status">{t('recipe.characterLab.loadingDraft')}</div>;
-  return (
-    <CharacterLabRecipeSession
-      key={`${activeWorkspaceId}:${props.recipeAliasId ?? 'character-lab'}`}
-      {...props}
-      setConfig={setGenerationConfig}
-    />
-  );
-};
+/** The page mounts it once the draft is ready; each workspace and alias gets its own session. */
+export const CharacterLabRecipe: React.FC<CharacterLabRecipeProps> = (props) => (
+  <CharacterLabRecipeSession
+    key={`${props.workspaceId}:${props.recipeAliasId ?? 'character-lab'}`}
+    {...props}
+  />
+);
 
 function CharacterActionCatalog({
   model,

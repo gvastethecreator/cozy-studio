@@ -23,7 +23,8 @@ export interface RecipeAlias {
   cardImageKey: RecipeAliasId;
   defaultTask: GenerationTaskKind;
   supportedTasks: GenerationTaskKind[];
-  characterLabMode: CharacterLabModeId;
+  /** The workflow view the alias opens. */
+  view: CharacterLabModeId;
   hashSegments: string[];
 }
 
@@ -40,7 +41,7 @@ export const CHARACTER_LAB_RECIPE_ALIASES: RecipeAlias[] = [
     cardImageKey: 'character-poses',
     defaultTask: 'image_edit',
     supportedTasks: ['image_edit', 'image_generate'],
-    characterLabMode: 'poses',
+    view: 'poses',
     hashSegments: ['character-poses', 'character-lab/poses'],
   },
   {
@@ -55,7 +56,7 @@ export const CHARACTER_LAB_RECIPE_ALIASES: RecipeAlias[] = [
     cardImageKey: 'character-sprites',
     defaultTask: 'sprite_sheet',
     supportedTasks: ['sprite_sheet'],
-    characterLabMode: 'spritesheets',
+    view: 'spritesheets',
     hashSegments: ['character-sprites', 'character-lab/spritesheets'],
   },
   {
@@ -70,7 +71,7 @@ export const CHARACTER_LAB_RECIPE_ALIASES: RecipeAlias[] = [
     cardImageKey: 'character-scenes',
     defaultTask: 'image_generate',
     supportedTasks: ['image_generate', 'image_edit'],
-    characterLabMode: 'scenes',
+    view: 'scenes',
     hashSegments: ['character-scenes', 'character-lab/scenes'],
   },
   {
@@ -85,7 +86,7 @@ export const CHARACTER_LAB_RECIPE_ALIASES: RecipeAlias[] = [
     cardImageKey: 'character-variants',
     defaultTask: 'image_generate',
     supportedTasks: ['image_generate', 'image_edit'],
-    characterLabMode: 'special',
+    view: 'special',
     hashSegments: ['character-variants', 'character-lab/special'],
   },
   {
@@ -100,7 +101,7 @@ export const CHARACTER_LAB_RECIPE_ALIASES: RecipeAlias[] = [
     cardImageKey: 'character-transforms',
     defaultTask: 'image_edit',
     supportedTasks: ['image_edit', 'image_generate'],
-    characterLabMode: 'effects',
+    view: 'effects',
     hashSegments: ['character-transforms', 'character-lab/effects'],
   },
 ];

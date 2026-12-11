@@ -1,6 +1,8 @@
 import React from 'react';
 import type { RecipeId } from '../types';
 import { isRecipeEnabled } from './workflowModuleState';
+import type { WorkflowViewProps } from './recipeModules/types';
+import { getWorkflowReplacement } from './recipeModules/workflowReplacements';
 import type { CameraAnglesRecipe as CameraAnglesRecipeComponent } from '../components/recipes/CameraAnglesRecipe';
 import type { CharacterLabRecipe as CharacterLabRecipeComponent } from '../components/recipes/CharacterLabRecipe';
 import type { CharacterSheetRecipe as CharacterSheetRecipeComponent } from '../components/recipes/CharacterSheetRecipe';
@@ -120,25 +122,27 @@ const modules = {
   ),
 };
 
-export const RemasterRecipe = modules.remaster.Component;
-export const VisualPerceptionRecipe = modules['visual-perception'].Component;
-export const ParallaxRecipe = modules.parallax.Component;
-export const RelightRecipe = modules.relight.Component;
-export const LayersRecipe = modules.layers.Component;
-export const NewViewRecipe = modules['new-view'].Component;
-export const SpritesheetRecipe = modules.spritesheet.Component;
-export const SpriteAtlasRecipe = modules['sprite-atlas'].Component;
-export const CinematicRecipe = modules.cinematic.Component;
-export const CharacterSheetRecipe = modules.character.Component;
-export const CharacterLabRecipe = modules['character-lab'].Component;
 export const StylesRecipe = modules.styles.Component;
-export const CameraAnglesRecipe = modules.camera.Component;
-export const TimelineRecipe = modules.timeline.Component;
-export const AnimationSequenceRecipe = modules['animation-sequence'].Component;
 
-/** Loads a recipe's code ahead of time; a turned-off workflow module or unknown id loads nothing. */
+const { styles: _styles, ...builtInWorkflowViews } = modules;
+const WORKFLOW_VIEWS: Record<string, { Component: React.ComponentType<WorkflowViewProps> }> =
+  builtInWorkflowViews;
+
+/** The Create view of a workflow: its replacement's view when one is registered, else the built-in. */
+export function getWorkflowView(
+  recipeId: RecipeId | null,
+): React.ComponentType<WorkflowViewProps> | null {
+  if (!recipeId) return null;
+  const replacement = getWorkflowReplacement(recipeId);
+  if (replacement) return replacement.view ?? null;
+  return Object.hasOwn(WORKFLOW_VIEWS, recipeId) ? WORKFLOW_VIEWS[recipeId].Component : null;
+}
+
+/** Loads a recipe's code ahead of time; a turned-off, replaced or unknown workflow loads nothing. */
 export function preloadRecipeComponent(recipeId: RecipeId | null) {
-  if (!recipeId || !isRecipeEnabled(recipeId)) return Promise.resolve();
+  if (!recipeId || !isRecipeEnabled(recipeId) || getWorkflowReplacement(recipeId)) {
+    return Promise.resolve();
+  }
   const loader = Object.prototype.hasOwnProperty.call(modules, recipeId)
     ? modules[recipeId]
     : undefined;

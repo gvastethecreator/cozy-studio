@@ -175,7 +175,7 @@ export const useGenerationConfig = ({
     useScopedGenerationDraft(
       scopeKey,
       prepareGenerationConfigForPersist,
-      resolveRecipeAlias(recipeAliasId)?.characterLabMode,
+      resolveRecipeAlias(recipeAliasId)?.view,
     );
   const [codexModelCatalogState, setCodexModelCatalogState] = useState<CodexModelCatalogState>({
     catalog: null,

@@ -2674,7 +2674,6 @@ export const es: Dictionary = {
     'El movimiento necesita un proveedor de vídeo y aún no hay ninguno disponible.',
   'recipe.characterLab.profileUnavailable':
     'Las acciones de perfil y entrevista en vivo aún no están disponibles.',
-  'recipe.characterLab.loadingDraft': 'Cargando el borrador del personaje…',
   'recipe.characterLab.chooseAction': 'Elegir acción',
   'recipe.characterLab.searchActions': 'Buscar acciones de personaje',
   'recipe.characterLab.searchPlaceholder': 'Buscar entre {count} acciones',

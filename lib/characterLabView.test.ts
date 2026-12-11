@@ -24,12 +24,12 @@ import {
 describe('characterLabView', () => {
   it('opens each focused workflow with explicit matching catalog and generation defaults', () => {
     for (const alias of CHARACTER_LAB_RECIPE_ALIASES) {
-      const config = activateCharacterLabView(DEFAULT_GENERATION_CONFIG, alias.characterLabMode);
-      const expected = CHARACTER_LAB_WORKFLOWS[alias.characterLabMode];
+      const config = activateCharacterLabView(DEFAULT_GENERATION_CONFIG, alias.view);
+      const expected = CHARACTER_LAB_WORKFLOWS[alias.view];
       const catalog = RECIPE_DISCOVERY_CATALOG.find((entry) => entry.id === alias.id)!;
       expect(config.recipeParams).toMatchObject({
         actionId: expected.actionId,
-        mode: alias.characterLabMode,
+        mode: alias.view,
         labAspectRatio: expected.aspectRatio,
       });
       expect(config.aspectRatio).toBe(expected.aspectRatio);

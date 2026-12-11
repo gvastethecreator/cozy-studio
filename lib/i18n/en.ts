@@ -2617,7 +2617,6 @@ export const en = {
     'Motion needs a video provider, and none is available yet.',
   'recipe.characterLab.profileUnavailable':
     'Profile and live interview actions are not available yet.',
-  'recipe.characterLab.loadingDraft': 'Loading character draft…',
   'recipe.characterLab.chooseAction': 'Choose action',
   'recipe.characterLab.searchActions': 'Search character actions',
   'recipe.characterLab.searchPlaceholder': 'Search {count} actions',

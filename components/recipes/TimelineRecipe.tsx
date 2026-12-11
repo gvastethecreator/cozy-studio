@@ -48,9 +48,7 @@ interface TimelineRecipeProps {
   ) => void;
   updateAttachment: (id: string, newProps: Partial<Attachment>) => void;
   onFileSelect: (files: File[], replaceId?: string, options?: Pick<Attachment, 'strength'>) => void;
-  onGenerate: (prompt?: string) => void;
   isGenerating: boolean;
-  onSelectImage?: (image: GeneratedImageWithConfig) => void;
 }
 
 const { module: TIMELINE_MODULE, defaults: TIMELINE_DEFAULTS } = getRecipeModuleUiModel('timeline');

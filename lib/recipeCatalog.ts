@@ -270,12 +270,7 @@ function createRecipeAliasCatalog(catalog: RecipeCatalogEntry[] = RECIPE_CATALOG
         parameters: targetEntry.parameters,
         defaultParams: {
           ...targetEntry.defaultParams,
-          ...buildCharacterLabParams(
-            alias.characterLabMode,
-            createCharacterLabViewDraft(alias.characterLabMode),
-            '',
-            0,
-          ),
+          ...buildCharacterLabParams(alias.view, createCharacterLabViewDraft(alias.view), '', 0),
         },
         parameterGroups: targetEntry.parameterGroups,
         requiredParameterIds: targetEntry.requiredParameterIds,

@@ -18,6 +18,8 @@ export interface ExtensionTrustDecision {
   approvedAt: string;
   /** The exact provider declarations the user reviewed, including every destination. */
   providerPolicySha256?: string;
+  /** The user confirmed this execution-capable policy for this installation. */
+  providerApprovalId?: string;
   /** Set only after Studio verifies the corresponding run handover. */
   animationLibraryId?: string;
   spriteAtlasLibraryId?: string;
@@ -50,10 +52,25 @@ export interface ComfyLaunchGrantRecord {
   grantedAt: string;
 }
 
+/** No secret or hint here. Remains discoverable after disable, upgrade and uninstall. */
+export interface ExtensionSecretReceipt {
+  approvalId: string;
+  providerId: string;
+  slot: string;
+  source: 'os_store' | 'file';
+}
+export function sameSecret(
+  a: Omit<ExtensionSecretReceipt, 'source'>,
+  b: Omit<ExtensionSecretReceipt, 'source'>,
+) {
+  return a.approvalId === b.approvalId && a.providerId === b.providerId && a.slot === b.slot;
+}
+
 export interface ExtensionTrustFile {
   schemaVersion: 1;
   extensions: Record<string, ExtensionTrustDecision>;
   installs: Record<string, ExtensionInstallRecord>;
+  providerSecrets: ExtensionSecretReceipt[];
   /** Per extension id, per opaque install id: where `ctx.comfy.start` may run. */
   comfyGrants: Record<string, Record<string, ComfyLaunchGrantRecord>>;
   /** Reserved for remote release signing: Ed25519 publisher keys the user accepted. */
@@ -68,6 +85,8 @@ export interface ExtensionTrustStore {
   disable(id: string): void;
   install(id: string): ExtensionInstallRecord | null;
   forgetInstall(id: string): void;
+  recordSecret(receipt: ExtensionSecretReceipt): void;
+  forgetSecret(receipt: ExtensionSecretReceipt): void;
   recordInstall(
     id: string,
     record: ExtensionInstallRecord,
@@ -83,6 +102,7 @@ const EMPTY: ExtensionTrustFile = {
   schemaVersion: 1,
   extensions: {},
   installs: {},
+  providerSecrets: [],
   comfyGrants: {},
   trustedPublisherKeys: [],
 };
@@ -103,6 +123,20 @@ export function createExtensionTrustStore(
       return {
         schemaVersion: 1,
         extensions: value.extensions,
+        providerSecrets: Array.isArray(value.providerSecrets)
+          ? value.providerSecrets.filter(
+              (r) =>
+                r &&
+                typeof r === 'object' &&
+                typeof r.approvalId === 'string' &&
+                /^[a-f0-9]{64}$/.test(r.approvalId) &&
+                typeof r.providerId === 'string' &&
+                /^[a-z0-9.-]+\/[a-z0-9-]+$/.test(r.providerId) &&
+                typeof r.slot === 'string' &&
+                /^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/.test(r.slot) &&
+                (r.source === 'file' || r.source === 'os_store'),
+            )
+          : [],
         installs:
           typeof value.installs === 'object' && value.installs && !Array.isArray(value.installs)
             ? value.installs
@@ -141,6 +175,18 @@ export function createExtensionTrustStore(
       write(file);
     },
     install: (id) => read().installs[id] ?? null,
+    recordSecret(receipt) {
+      const file = read();
+      if (!file.providerSecrets.some((r) => sameSecret(r, receipt))) {
+        file.providerSecrets.push(receipt);
+        write(file);
+      }
+    },
+    forgetSecret(receipt) {
+      const file = read();
+      file.providerSecrets = file.providerSecrets.filter((r) => !sameSecret(r, receipt));
+      write(file);
+    },
     forgetInstall(id) {
       const file = read();
       delete file.installs[id];
@@ -165,7 +211,8 @@ export function createExtensionTrustStore(
           previous.filesHash !== decision.filesHash ||
           previous.providerPolicySha256 !== decision.providerPolicySha256 ||
           record.providerPolicySha256 !== decision.providerPolicySha256 ||
-          (permissions.includes('providers.contribute') && !record.providerPolicySha256)
+          (permissions.includes('providers.contribute') &&
+            (!record.providerPolicySha256 || !decision.providerApprovalId))
         ) {
           file.extensions[id] = { ...decision, enabled: false };
           delete file.comfyGrants[id];

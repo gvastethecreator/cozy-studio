@@ -43,6 +43,7 @@ import type { ExtensionStore, InstalledCodeExtension } from '../../extensionStor
 import type { ExtensionCatalogBackend } from './catalogBackend';
 import { createExtensionImageProcessor } from './imageProcessor';
 import { readProviderPolicy } from './providerPolicy';
+import type { ExtensionProviderReview } from '../../../../../packages/shared/src/extensionApi/providers';
 import {
   COMFY_START_TIMEOUT_SECONDS,
   type ComfyLauncherSummary,
@@ -205,6 +206,7 @@ interface Evaluated {
   newPermissions: CodeExtensionPermission[];
   granted: CodeExtensionPermission[];
 }
+type ApprovedProviders = Extract<ExtensionProviderReview, { status: 'review' }>;
 
 function canLaunchComfy(item: Evaluated) {
   return (
@@ -226,9 +228,16 @@ export interface ExtensionHost {
   builtinRunGuard(recipeId: MigratedWorkflowId): Promise<() => boolean>;
   reviewOutput(id: string, input: unknown): Promise<unknown>;
   list(): Promise<CodeExtensionsResponse>;
+  /** Verified, enabled first-party providers. No extension process starts here. */
+  listApprovedProviders(): Promise<ApprovedProviders[]>;
   enable(
     id: string,
-    approval: { version: string; permissions: string[]; workflowSha256?: string },
+    approval: {
+      version: string;
+      permissions: string[];
+      workflowSha256?: string;
+      providerApprovalId?: string;
+    },
   ): Promise<CodeExtensionListItem>;
   disable(id: string): Promise<void>;
   reload(id: string): Promise<void>;
@@ -437,12 +446,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   // The installer checks compatibility too. A compatible provider may be installed for
   // review, but neither an existing approval nor a direct enable may start its server.
   function activationBlock(manifest: CodeExtensionManifest) {
-    return (
-      compatibility(manifest) ??
-      (manifest.code.contributes?.providers
-        ? 'requires extension provider execution support'
-        : null)
-    );
+    const issue = compatibility(manifest);
+    if (issue || !manifest.code.contributes?.providers) return issue;
+    const min = semver.minVersion(manifest.code.studioApi);
+    if (!min || semver.gt('1.18.0', min.version))
+      return 'requires a provider built for API 1.18.0 or newer';
+    return 'requires extension provider execution support';
   }
 
   function officialProviderSource(id: string, record: { source: string; archiveSha256: string }) {
@@ -452,6 +461,46 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       extensionPublisher(id) === options.official.publisher &&
       /^[a-f0-9]{64}$/.test(record.archiveSha256)
     );
+  }
+
+  async function reviewProviders(
+    installed: InstalledCodeExtension,
+  ): Promise<ExtensionProviderReview> {
+    const { manifest, root } = installed;
+    const record = options.trust.install(manifest.id);
+    if (
+      originOf(root) !== 'installed' ||
+      !record?.runOwnerKey ||
+      record.version !== manifest.version ||
+      !officialProviderSource(manifest.id, record)
+    )
+      return { status: 'unverified' };
+    const policy = await readProviderPolicy(installed);
+    if (!policy) return { status: 'invalid' };
+    if (
+      policy.sha256 !== record.providerPolicySha256 ||
+      record.filesHash !== (await hashExtensionFiles(root).catch(() => null))
+    )
+      return { status: 'unverified' };
+    const live = options.trust.install(manifest.id);
+    if (
+      live?.runOwnerKey !== record.runOwnerKey ||
+      live.source !== record.source ||
+      live.filesHash !== record.filesHash ||
+      live.providerPolicySha256 !== policy.sha256
+    )
+      return { status: 'unverified' };
+    const approvalId = createHash('sha256')
+      .update(
+        JSON.stringify([
+          record.source,
+          extensionPublisher(manifest.id),
+          record.runOwnerKey,
+          policy.sha256,
+        ]),
+      )
+      .digest('hex');
+    return { status: 'review', approvalId, providers: policy.providers };
   }
 
   /**
@@ -1017,25 +1066,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const entry = supervisors.get(manifest.id)?.supervisor;
     const rail = manifest.code.contributes?.rail;
     const record = evaluated.origin === 'installed' ? options.trust.install(manifest.id) : null;
-    let providerReview: CodeExtensionListItem['providerReview'];
-    if (manifest.code.contributes?.providers) {
-      providerReview = { status: 'unverified' };
-      if (
-        record &&
-        record.version === manifest.version &&
-        officialProviderSource(manifest.id, record)
-      ) {
-        const policy = await readProviderPolicy(evaluated.installed);
-        if (!policy) providerReview = { status: 'invalid' };
-        else if (
-          policy.sha256 === record.providerPolicySha256 &&
-          record.filesHash ===
-            (await hashExtensionFiles(evaluated.installed.root).catch(() => null))
-        ) {
-          providerReview = { status: 'review', providers: policy.providers };
-        }
-      }
-    }
+    const providerReview = manifest.code.contributes?.providers
+      ? await reviewProviders(evaluated.installed)
+      : undefined;
     return {
       id: manifest.id,
       title: manifest.title,
@@ -1385,6 +1418,32 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         })),
       };
     },
+    async listApprovedProviders() {
+      if (closed) return [];
+      const { codeExtensions } = await options.store.list();
+      const approvals: ApprovedProviders[] = [];
+      for (const installed of codeExtensions) {
+        if (!installed.manifest.code.contributes?.providers) continue;
+        const item = await evaluate(installed);
+        if (item.state !== 'enabled') continue;
+        const review = await reviewProviders(installed);
+        if (review.status === 'review') approvals.push(review);
+      }
+      const trust = options.trust.read();
+      return closed
+        ? []
+        : approvals.filter((review) => {
+            const id = review.providers[0].descriptor.id.split('/')[0];
+            const decision = trust.extensions[id],
+              install = trust.installs[id];
+            return (
+              decision?.enabled &&
+              decision.providerApprovalId === review.approvalId &&
+              decision.filesHash === install?.filesHash &&
+              decision.providerPolicySha256 === install.providerPolicySha256
+            );
+          });
+    },
     async enable(id, approval) {
       const transfer = transferFor(id);
       const revision = transfer?.revision;
@@ -1541,7 +1600,28 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           transfer.transferring = false;
         }
       }
+      let providerApproval;
+      if (manifest.code.contributes?.providers) {
+        const reviewed = await reviewProviders(installed);
+        const pin = options.trust.install(id);
+        if (
+          reviewed.status !== 'review' ||
+          reviewed.approvalId !== approval.providerApprovalId ||
+          !pin?.providerPolicySha256 ||
+          files !== pin.filesHash
+        )
+          throw new ExtensionHostError(
+            'extension_blocked',
+            'Review the current provider destinations before enabling.',
+            409,
+          );
+        providerApproval = {
+          providerApprovalId: reviewed.approvalId,
+          providerPolicySha256: pin.providerPolicySha256,
+        };
+      }
       options.trust.set(id, {
+        ...providerApproval,
         enabled: true,
         version: manifest.version,
         permissions: [...manifest.code.permissions],

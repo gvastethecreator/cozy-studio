@@ -22,6 +22,7 @@ import type { OnboardingHostActionResult } from '../../../packages/shared/src/on
 import { applyOnboardingHostAction, OnboardingHostActionError } from './hostTerminal';
 import { validateProviderSecretInput } from '../../../packages/shared/src/providerSecrets';
 import { getProviderSecretStore, type ProviderSecretStore } from './providers/secretStore';
+import type { ExtensionProviderSecrets } from './extensions/host/providerSecrets';
 import { findProviderApiKeySlot, listProviderSecretStatus } from './providers/providerSecretStatus';
 import { createCustomProviderRoutes, type ProviderPresetSource } from './customProviderRoutes';
 
@@ -38,6 +39,7 @@ export function createProviderRoutes({
   launchAntigravityLogin = () =>
     applyOnboardingHostAction({ action: 'antigravity_login', consent: true }),
   secretStore = getProviderSecretStore(),
+  extensionSecrets,
   env = process.env,
   providerPresets,
   readComfyServerUrl,
@@ -50,6 +52,7 @@ export function createProviderRoutes({
   refreshAntigravityRuntime?: () => Promise<unknown>;
   launchAntigravityLogin?: () => OnboardingHostActionResult;
   secretStore?: ProviderSecretStore;
+  extensionSecrets?: ExtensionProviderSecrets;
   env?: Record<string, string | undefined>;
   providerPresets?: ProviderPresetSource;
   readComfyServerUrl?: () => Promise<string | null>;
@@ -105,16 +108,25 @@ export function createProviderRoutes({
   });
 
   // Provider Secrets: status with source and masked hint. Only the Settings UI writes them.
-  routes.get('/secrets', (c) => {
+  const listSecrets = async () => [
+    ...listProviderSecretStatus(env, secretStore),
+    ...((await extensionSecrets?.list()) ?? []),
+  ];
+  const changed = {
+    error: 'Review the provider permissions again.',
+    code: 'provider_approval_changed',
+  };
+  routes.get('/secrets', async (c) => {
     c.header('Cache-Control', 'no-store');
-    return c.json({ secrets: listProviderSecretStatus(env, secretStore) });
+    return c.json({ secrets: await listSecrets() });
   });
 
   routes.put('/:id/secrets/:slot', async (c) => {
     c.header('Cache-Control', 'no-store');
     const providerId = c.req.param('id');
     const slot = c.req.param('slot');
-    if (!findProviderApiKeySlot(providerId, slot))
+    const extension = providerId.includes('/') ? extensionSecrets : null;
+    if (!extension && !findProviderApiKeySlot(providerId, slot))
       return c.json({ error: 'This provider has no key to save.', code: 'unknown_secret' }, 404);
     const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
     if (!contentType.includes('application/json'))
@@ -133,34 +145,49 @@ export function createProviderRoutes({
     }
     const value = (body as { value?: unknown } | null)?.value;
     const issue = typeof value === 'string' ? validateProviderSecretInput(value) : 'Enter a key.';
-    if (issue || typeof value !== 'string')
+    if (issue || typeof value !== 'string' || (extension && /[^\x21-\x7e]/.test(value.trim())))
       return c.json({ error: issue ?? 'Enter a key.', code: 'invalid_secret' }, 400);
     try {
-      await secretStore.save(providerId, slot, value.trim());
+      if (extension) {
+        if (!(await extension.change(providerId, slot, c.req.header('If-Match'), value.trim())))
+          return c.json(changed, 412);
+      } else await secretStore.save(providerId, slot, value.trim());
     } catch {
       return c.json(
         { error: 'Studio could not save the key.', code: 'secret_store_unavailable' },
         503,
       );
     }
-    return c.json({ secrets: listProviderSecretStatus(env, secretStore) });
+    return c.json({ secrets: await listSecrets() });
   });
 
   routes.delete('/:id/secrets/:slot', async (c) => {
     c.header('Cache-Control', 'no-store');
     const providerId = c.req.param('id');
     const slot = c.req.param('slot');
-    if (!findProviderApiKeySlot(providerId, slot))
+    const extension = providerId.includes('/') ? extensionSecrets : null;
+    if (!extension && !findProviderApiKeySlot(providerId, slot))
       return c.json({ error: 'This provider has no key to remove.', code: 'unknown_secret' }, 404);
     try {
-      await secretStore.remove(providerId, slot);
+      if (extension) {
+        if (
+          !(await extension.change(
+            providerId,
+            slot,
+            c.req.header('If-Match'),
+            null,
+            c.req.query('retired') === 'true',
+          ))
+        )
+          return c.json(changed, 412);
+      } else await secretStore.remove(providerId, slot);
     } catch {
       return c.json(
         { error: 'Studio could not remove the key.', code: 'secret_store_unavailable' },
         503,
       );
     }
-    return c.json({ secrets: listProviderSecretStatus(env, secretStore) });
+    return c.json({ secrets: await listSecrets() });
   });
 
   routes.post('/antigravity/refresh', async (c) => {

@@ -90,13 +90,20 @@ export interface StoredProviderSecret {
 }
 
 export interface ProviderSecretStore {
+  /** A receipt pins a provider extension to one backend for its whole lifetime. */
+  readonly preferredSource: StoredSecretSource;
   /** Reads the named secrets into memory. Studio calls it once at startup. */
   load(names: readonly string[]): Promise<void>;
   /** The saved secret from memory, so readiness checks stay synchronous. */
   read(providerId: string, slot: string): StoredProviderSecret | null;
   /** Saves in the OS store, or in the private file when the OS store fails. */
-  save(providerId: string, slot: string, value: string): Promise<StoredSecretSource>;
-  remove(providerId: string, slot: string): Promise<void>;
+  save(
+    providerId: string,
+    slot: string,
+    value: string,
+    source?: StoredSecretSource,
+  ): Promise<StoredSecretSource>;
+  remove(providerId: string, slot: string, source?: StoredSecretSource): Promise<void>;
 }
 
 export function createProviderSecretStore({
@@ -124,6 +131,7 @@ export function createProviderSecretStore({
     }
   };
   return {
+    preferredSource: os ? 'os_store' : 'file',
     async load(names) {
       for (const name of names) {
         const stored = await readFromBackends(name);
@@ -134,36 +142,51 @@ export function createProviderSecretStore({
     read(providerId, slot) {
       return cache.get(providerSecretName(providerId, slot)) ?? null;
     },
-    async save(providerId, slot, value) {
+    async save(providerId, slot, value, pinned) {
       const name = providerSecretName(providerId, slot);
+      // A pinned write must not leave a stale key usable while the outcome is uncertain.
+      if (pinned) cache.delete(name);
       let source: StoredSecretSource = 'file';
-      if (os) {
+      if (pinned === 'os_store' && !os) throw new Error('Credential store unavailable.');
+      if (os && pinned !== 'file') {
         try {
           await os.set(name, value);
           source = 'os_store';
         } catch {
+          if (pinned) throw new Error('Credential store unavailable.');
           // Fall back to the private file below.
         }
       }
       if (source === 'os_store') {
         // A copy saved while the OS store was unavailable must not outlive the new key.
-        await file.delete(name).catch(() => undefined);
+        if (!pinned) await file.delete(name).catch(() => undefined);
       } else {
         await file.set(name, value);
       }
+      if (pinned && (await (source === 'file' ? file : os!).get(name)) !== value)
+        throw new Error('Credential save could not be verified.');
       cache.set(name, { value, source });
       return source;
     },
-    async remove(providerId, slot) {
+    async remove(providerId, slot, pinned) {
       const name = providerSecretName(providerId, slot);
-      if (os) {
+      if (pinned) cache.delete(name);
+      if (pinned === 'os_store' && !os) throw new Error('Credential store unavailable.');
+      if (os && pinned !== 'file') {
         try {
           await os.delete(name);
         } catch {
+          if (pinned) throw new Error('Credential removal failed.');
           // Nothing to remove from an unavailable OS store.
         }
+        if (pinned && (await os.get(name)) !== null)
+          throw new Error('Credential removal could not be verified.');
       }
-      await file.delete(name);
+      if (pinned !== 'os_store') {
+        await file.delete(name);
+        if (pinned && (await file.get(name)) !== null)
+          throw new Error('Credential removal could not be verified.');
+      }
       cache.delete(name);
     },
   };

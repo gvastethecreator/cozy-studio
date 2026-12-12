@@ -304,13 +304,13 @@ describe('extension host', () => {
       },
     };
     const metadata = JSON.parse(readFileSync(path.join(FIXTURE, 'extension.json'), 'utf8'));
-    const policy = (hosts: string[]) =>
+    const policy = (hosts: string[], studioApi = '^1.18.0') =>
       writeFileSync(
         path.join(folder, 'extension.json'),
         JSON.stringify({
           ...metadata,
           code: {
-            studioApi: '^1.18.0',
+            studioApi,
             server: 'server/index.js',
             permissions,
             contributes: {
@@ -335,7 +335,7 @@ describe('extension host', () => {
         }),
       );
     const domains = ['api.fixture.example', 'images.fixture.example'];
-    policy(domains);
+    policy(domains, '^1.17.0');
     writeFileSync(path.join(folder, manifest), JSON.stringify(descriptor));
     const providers = makeHost('policy');
     expect(
@@ -344,6 +344,12 @@ describe('extension host', () => {
       ),
     ).toBeNull();
     const listed = async () => (await providers.list()).extensions[0];
+    await providers.repinAfterInstall(ID, official);
+    expect(await listed()).toMatchObject({
+      state: 'blocked',
+      reason: 'requires a provider built for API 1.18.0 or newer',
+    });
+    policy(domains);
     await providers.repinAfterInstall(ID, { source: 'local', archiveSha256: sha });
     expect(await listed()).toMatchObject({
       official: false,
@@ -374,13 +380,18 @@ describe('extension host', () => {
       approvedAt: 'now',
       providerPolicySha256: pin.providerPolicySha256,
     });
+    // A review-only approval lacked the explicit destination confirmation.
+    await providers.repinAfterInstall(ID, official);
+    expect(trust.get(ID)?.enabled).toBe(false);
+    expect(await providers.listApprovedProviders()).toEqual([]);
+    const review = (await listed()).providerReview;
+    if (review?.status !== 'review') throw new Error('Missing verified policy.');
+    trust.set(ID, { ...trust.get(ID)!, enabled: true, providerApprovalId: review.approvalId });
     policy([...domains].reverse());
     await providers.repinAfterInstall(ID, official);
     expect(trust.get(ID)?.enabled).toBe(true);
     expect(await errorCode(call(providers, 'hello'))).toBe('extension_blocked');
     // Exercise the worker channel in isolation. The installed provider stays blocked.
-    const review = (await listed()).providerReview;
-    if (review?.status !== 'review') throw new Error('Missing verified policy.');
     const reviewed = review.providers[0];
     const logs: string[] = [];
     const supervisor = createExtensionSupervisor({

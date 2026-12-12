@@ -198,6 +198,8 @@ import { createComfyLauncher } from './extensions/host/comfyLauncher';
 import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
 import { createExtensionRuntimeManager } from './extensions/host/runtime/manager';
 import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
+import { createExtensionProviderSecrets } from './extensions/host/providerSecrets';
+import { getProviderSecretStore } from './providers/secretStore';
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
 import {
   createGitHubExtensionSourceClient,
@@ -460,6 +462,12 @@ export async function createStudioApp(
     // Defined below with the wildcard and helper indexes; called only after startup.
     prompts: () => extensionPrompts,
   });
+  const extensionSecrets = createExtensionProviderSecrets(
+    extensionTrust,
+    extensionHost,
+    getProviderSecretStore(),
+  );
+  await extensionSecrets.load();
   const settingsStorage = options.dependencies?.settingsStorage ?? {
     getSetting: getSettingValue,
     setSetting: setSettingValue,
@@ -751,6 +759,7 @@ export async function createStudioApp(
   app.route(
     '/api/providers',
     createProviderRoutes({
+      extensionSecrets,
       providerPresets: extensionHost,
       // A new preset provider points at the running ComfyUI, else the URL saved in Settings.
       readComfyServerUrl: async () => (await readComfyConnectionNow()).comfy.server.url,

@@ -157,6 +157,7 @@ export type ExtensionProviderReview =
   | { status: 'unverified' | 'invalid' }
   | {
       status: 'review';
+      approvalId: string;
       providers: {
         descriptor: ExtensionProviderDescriptor;
         credentials: CodeExtensionProvider['credentials'];

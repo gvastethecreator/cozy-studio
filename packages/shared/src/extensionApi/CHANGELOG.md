@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.18.0
+
+- Dedicated first-party servers may declare `providers[providerId].execute(input, signal)`. Studio sends one projected request and only the references that job authorized. Return one static PNG, JPEG or WebP as a `Uint8Array` within 120 seconds. Studio checks its size, dimensions and decoding.
+- `ctx.credentials.status(slot)` and `ctx.credentials.fetch(slot, request)` are bound to the active worker call. Fetch any result through the same approved broker. See [ADR 0017](../../../../docs/adr/0017-modular-providers.md#level-3-provider-extensions-and-the-credential-broker) for limits. Installed provider activation stays blocked during integration.
+
 ## 1.17.0
 
 - Settings can review `code.contributes.providers` for verified first-party packages. This release only displays destinations. It blocks activation, provider selection and credential access, including for a previously trusted extension.

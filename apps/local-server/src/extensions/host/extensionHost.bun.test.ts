@@ -58,7 +58,10 @@ import {
   type ExtensionPromptBackends,
 } from './extensionHost';
 import { createExtensionPromptBackends } from './promptBackends';
-import { ExtensionHostError } from './supervisor';
+import { createExtensionSupervisor, ExtensionHostError } from './supervisor';
+import { createCredentialBroker } from './credentialBroker';
+import type { ProviderInvocation } from './providerExecution';
+import { authoringSharp } from '../../sharpAuthoringAdapter';
 import { createExtensionTrustStore } from './trustStore';
 import { checkExtensionWorkflowIntake } from './workflowIntake';
 
@@ -271,6 +274,14 @@ describe('extension host', () => {
     const trust = createExtensionTrustStore(path.join(root, 'policy', 'trust.json'));
     cpSync(FIXTURE, folder, { recursive: true });
     mkdirSync(path.join(folder, 'providers'));
+    const serverEntry = path.join(folder, 'server', 'index.js');
+    cpSync(
+      path.resolve(
+        import.meta.dir,
+        '../../../test-fixtures/extensions/example.fixture-provider/server/index.js',
+      ),
+      serverEntry,
+    );
     const permissions: ('providers.contribute' | 'credentials.broker')[] = [
       'providers.contribute',
       'credentials.broker',
@@ -299,7 +310,7 @@ describe('extension host', () => {
         JSON.stringify({
           ...metadata,
           code: {
-            studioApi: '^1.17.0',
+            studioApi: '^1.18.0',
             server: 'server/index.js',
             permissions,
             contributes: {
@@ -367,6 +378,85 @@ describe('extension host', () => {
     await providers.repinAfterInstall(ID, official);
     expect(trust.get(ID)?.enabled).toBe(true);
     expect(await errorCode(call(providers, 'hello'))).toBe('extension_blocked');
+    // Exercise the worker channel in isolation. The installed provider stays blocked.
+    const review = (await listed()).providerReview;
+    if (review?.status !== 'review') throw new Error('Missing verified policy.');
+    const reviewed = review.providers[0];
+    const logs: string[] = [];
+    const supervisor = createExtensionSupervisor({
+      id: ID,
+      version: '1.0.0',
+      root: folder,
+      serverEntry,
+      dataDir: null,
+      permissions,
+      isEnabled: () => true,
+      handleCtx: async () => {
+        throw new Error('Unexpected API access.');
+      },
+      subscribe: () => () => undefined,
+      log: (_, message) => logs.push(message),
+    });
+    const png = await authoringSharp({
+      create: { width: 2, height: 2, channels: 4, background: '#eee' },
+    })
+      .png()
+      .toBuffer();
+    let respond = async (_signal: AbortSignal) => new Response(new Uint8Array(png));
+    const controller = new AbortController();
+    const invocation: ProviderInvocation = {
+      descriptor: reviewed.descriptor,
+      scope: {
+        extensionId: ID,
+        permissions,
+        job: { id: 'synthetic', providerId: id, attempt: 1 },
+        isCurrent: () => true,
+        signal: controller.signal,
+        provider: { id, manifest, credentials: reviewed.credentials },
+      },
+      input: { task: 'image_generate', prompt: 'Neutral shape', references: [] },
+      broker: createCredentialBroker({
+        store: { read: () => ({ value: 'fixture-credential-only', source: 'file' }) },
+        audit: () => {},
+        resolve: async () => ['93.184.216.34'],
+        send: async (_, init) => respond(init.signal!),
+      }),
+    };
+    try {
+      const run = () => supervisor.executeProvider(invocation);
+      const refused = 'Error: Provider execution refused.';
+      expect(
+        await errorCode(
+          supervisor.executeProvider({
+            ...invocation,
+            input: { ...invocation.input, references: [{ mimeType: 'image/png', bytes: png }] },
+          }),
+        ),
+      ).toBe(refused);
+      expect(supervisor.pid()).toBeNull();
+      expect(await run()).toEqual(png);
+      expect(logs).toEqual([]);
+      respond = async () => new Response('not an image');
+      expect(await errorCode(run())).toBe(refused);
+      const started = Promise.withResolvers<void>();
+      let aborted = false;
+      respond = (signal) =>
+        new Promise((_, reject) => {
+          signal.addEventListener('abort', () => {
+            aborted = true;
+            reject(new Error('Cancelled'));
+          });
+          started.resolve();
+        });
+      const pending = run();
+      await started.promise;
+      controller.abort();
+      expect(await errorCode(pending)).toBe(refused);
+      expect(aborted).toBe(true);
+    } finally {
+      await supervisor.stop();
+    }
+    expect(providers.processPid(ID)).toBeNull();
     policy(['changed.fixture.example']);
     await providers.repinAfterInstall(ID, official);
     expect(trust.get(ID)?.enabled).toBe(false);

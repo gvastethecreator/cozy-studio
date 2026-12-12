@@ -15,6 +15,7 @@ import type {
 import type { CodeExtensionPermission } from '../../../../../packages/shared/src/extensionApi/manifest';
 import {
   EXTENSION_CHILD_ENV,
+  EXTENSION_PROVIDER_IMAGE_BYTES,
   type ChildToHostMessage,
   type ExtensionCtxMethod,
   type ExtensionError,
@@ -65,11 +66,23 @@ const log = (level: 'info' | 'warn' | 'error') => (message: string) =>
   send({ type: 'log', level, message: String(message).slice(0, 2000) });
 
 const toolAction = new AsyncLocalStorage<string>();
+const providerAction = new AsyncLocalStorage<string>();
+const executions = new Map<string, AbortController>();
+function credentialCall(method: 'credentials.status' | 'credentials.fetch', ...args: unknown[]) {
+  const callId = providerAction.getStore();
+  if (!callId || !executions.has(callId))
+    return Promise.reject(new Error('No active provider execution.'));
+  return callHost(method, callId, ...args);
+}
 const ctx: ExtensionServerContext = {
   id,
   version: env('version'),
   apiVersion: env('apiVersion'),
   permissions,
+  credentials: {
+    status: (slot) => credentialCall('credentials.status', slot) as never,
+    fetch: (slot, request) => credentialCall('credentials.fetch', slot, request) as never,
+  },
   storage: {
     get dir() {
       if (!dataDir) throw new Error('This extension does not have the storage permission.');
@@ -162,6 +175,8 @@ let stopping = false;
 async function shutdown(code: number) {
   if (stopping) return;
   stopping = true;
+  for (const controller of executions.values()) controller.abort();
+  executions.clear();
   const deadline = setTimeout(() => process.exit(code), 3000);
   try {
     await parts.stop?.();
@@ -191,6 +206,31 @@ const errorOf = (error: unknown): ExtensionError => {
 process.on('message', (raw: unknown) => {
   const message = raw as HostToChildMessage;
   switch (message.type) {
+    case 'provider.cancel': {
+      const execution = executions.get(message.callId);
+      executions.delete(message.callId);
+      execution?.abort();
+      return;
+    }
+    case 'provider.execute': {
+      const { callId, providerId, input } = message;
+      if (stopping || executions.has(callId)) return;
+      const controller = new AbortController();
+      executions.set(callId, controller);
+      void providerAction.run(callId, async () => {
+        let bytes: Uint8Array | null = null;
+        try {
+          const output = await parts.providers?.[providerId]?.execute(input, controller.signal);
+          if (output instanceof Uint8Array && output.length <= EXTENSION_PROVIDER_IMAGE_BYTES)
+            bytes = new Uint8Array(output);
+        } catch {
+          // Vendor errors may contain credentials, prompts or URLs. Never forward them.
+        } finally {
+          if (executions.delete(callId)) send({ type: 'provider.result', callId, bytes });
+        }
+      });
+      return;
+    }
     case 'ctx-result': {
       const pending = pendingCtx.get(message.callId);
       if (!pending) return;
@@ -301,7 +341,7 @@ try {
     throw new Error('The server entry must export default defineServer(...).');
   parts = (await (loaded.default as ExtensionServerDefinition)(ctx)) ?? {};
   await parts.start?.();
-  const routes = parts.routes;
+  const routes = permissions.includes('providers.contribute') ? undefined : parts.routes;
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,

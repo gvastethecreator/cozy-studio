@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { GenerationTaskKind } from '../generationContracts';
 import { PROVIDER_FEATURES, type ProviderManifest } from '../providers/manifest';
 
 const unique = <T>(items: T[]) => new Set(items).size === items.length;
@@ -55,6 +56,45 @@ const contribution = z.strictObject({
 });
 
 export type CodeExtensionProvider = z.infer<typeof contribution>;
+
+/** One worker-authorized image. The host projects only the fields needed by this provider. */
+export interface ExtensionProviderInput {
+  task: GenerationTaskKind;
+  prompt: string;
+  negativePrompt?: string;
+  model?: string;
+  aspectRatio?: string;
+  imageSize?: string;
+  background?: string;
+  references: { mimeType: 'image/png' | 'image/jpeg' | 'image/webp'; bytes: Uint8Array }[];
+}
+
+/** The AbortSignal operations available to a handler. The shared package has no DOM dependency. */
+export interface ExtensionProviderSignal {
+  readonly aborted: boolean;
+  throwIfAborted(): void;
+  addEventListener(type: 'abort', listener: () => void, options?: { once?: boolean }): void;
+  removeEventListener(type: 'abort', listener: () => void): void;
+}
+
+export interface ExtensionProviderDefinition {
+  /** Return exactly one static PNG, JPEG or WebP. Use the broker for any download. */
+  execute(input: ExtensionProviderInput, signal: ExtensionProviderSignal): Promise<Uint8Array>;
+}
+
+export interface ExtensionCredentialsApi {
+  /** Both methods are scoped to the active provider invocation. */
+  status(slot: string): Promise<{ configured: boolean; hint: string | null }>;
+  fetch(
+    slot: string,
+    request: {
+      method: 'GET' | 'POST';
+      url: string;
+      headers?: Record<string, string>;
+      body?: string | Uint8Array;
+    },
+  ): Promise<{ status: number; headers: { 'content-type'?: string }; body: Uint8Array }>;
+}
 
 export function parseProviderContributions(extensionId: string, value: unknown) {
   const result = z.array(contribution).min(1).max(4).safeParse(value);

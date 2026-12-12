@@ -1,3 +1,4 @@
+import { t, useT } from '../../lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuContent, MenuItem } from '@/components/ui/menu';
 import {
@@ -101,10 +102,10 @@ function StylePresetResultButton({
       type="button"
       aria-label={
         onPreview
-          ? `Preview style ${name}`
+          ? t('styleCatalog.previewStyle', { name })
           : workflowPromptOnly
-            ? `Add ${name} to workflow prompt`
-            : `${active ? 'Remove' : 'Select'} style ${name}`
+            ? t('styleCatalog.addToPrompt', { name })
+            : t(active ? 'styleCatalog.remove' : 'styleCatalog.select', { name })
       }
       aria-pressed={onPreview || workflowPromptOnly ? undefined : active}
       disabled={!onPreview && selectionDisabled}
@@ -129,8 +130,8 @@ function StylePresetResultButton({
             typeof preset.ui === 'object' &&
             'previewStatus' in preset.ui &&
             preset.ui.previewStatus === 'pending'
-              ? 'Preview pending'
-              : 'No preview'}
+              ? t('styleCatalog.pending')
+              : t('styleCatalog.emptyPreview')}
           </span>
         </span>
       )}
@@ -178,6 +179,7 @@ export const StylePresetCard = React.memo(function StylePresetCard({
     ],
   );
   const activeCardImage = cardImages[0] ?? null;
+  useT();
   const presetDisplayName = getStyleRuntimePresetDisplayName(preset);
   const imageDiagnostics = resolveStyleCardImageDiagnostics({
     activeCardImage,
@@ -212,8 +214,10 @@ export const StylePresetCard = React.memo(function StylePresetCard({
           variant="ghost"
           size="icon"
           type="button"
-          aria-label={`${favorite ? 'Unfavorite' : 'Favorite'} ${presetDisplayName}`}
-          data-tooltip={favorite ? 'Remove favorite' : 'Favorite'}
+          aria-label={t(favorite ? 'styleCatalog.unfavorite' : 'styleCatalog.favorite', {
+            name: presetDisplayName,
+          })}
+          data-tooltip={favorite ? t('imageMenu.removeFavorite') : t('viewer.favorite')}
           aria-pressed={favorite}
           onClick={(event) => {
             event.stopPropagation();
@@ -238,8 +242,10 @@ export const StylePresetCard = React.memo(function StylePresetCard({
           aria-pressed={workflowPromptOnly ? undefined : active}
           aria-label={
             workflowPromptOnly
-              ? `Add ${presetDisplayName} to workflow prompt`
-              : `${active ? 'Remove' : 'Select'} style ${presetDisplayName}`
+              ? t('styleCatalog.addToPrompt', { name: presetDisplayName })
+              : t(active ? 'styleCatalog.remove' : 'styleCatalog.select', {
+                  name: presetDisplayName,
+                })
           }
           data-tooltip={presetDisplayName}
           className="style-tile-caption"
@@ -290,6 +296,7 @@ function StylePresetCardContextMenu({
   | 'onCopy'
   | 'onUsePrompt'
 >) {
+  useT();
   const presetDisplayName = getStyleRuntimePresetDisplayName(preset);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -301,10 +308,10 @@ function StylePresetCardContextMenu({
         variant="ghost"
         size="icon"
         type="button"
-        aria-label={`Actions for ${presetDisplayName}`}
+        aria-label={t('styleCatalog.actionsName', { name: presetDisplayName })}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
-        data-tooltip="Actions"
+        data-tooltip={t('library.panel.actions')}
         onClick={(event) => {
           event.stopPropagation();
           setMenuOpen((current) => !current);
@@ -332,7 +339,11 @@ function StylePresetCardContextMenu({
             >
               {active ? <Check width={14} height={14} /> : <Plus width={14} height={14} />}
               <span>
-                {workflowPromptOnly ? 'Add to prompt' : active ? 'Remove from mix' : 'Add to mix'}
+                {workflowPromptOnly
+                  ? t('styleCatalog.addToPromptShort')
+                  : active
+                    ? t('styleCatalog.removeFromMix')
+                    : t('styleCatalog.addToMix')}
               </span>
             </MenuItem>
             <MenuItem
@@ -343,7 +354,7 @@ function StylePresetCardContextMenu({
               }}
             >
               <Eye width={14} height={14} />
-              <span>Details &amp; preview</span>
+              <span>{t('styleCatalog.detailsPreview')}</span>
             </MenuItem>
             <MenuItem
               onClick={(event) => {
@@ -352,7 +363,9 @@ function StylePresetCardContextMenu({
               }}
             >
               {copied ? <Check width={14} height={14} /> : <Copy width={14} height={14} />}
-              <span>{copied ? 'Copied' : 'Copy prompt'}</span>
+              <span>
+                {copied ? t('settings.maintenance.promptsCopied') : t('imageMenu.copyPrompt')}
+              </span>
             </MenuItem>
             {onUsePrompt ? (
               <MenuItem
@@ -363,7 +376,7 @@ function StylePresetCardContextMenu({
                 }}
               >
                 <TextPlus width={14} height={14} />
-                <span>Use as prompt</span>
+                <span>{t('styleCatalog.useAsPrompt')}</span>
               </MenuItem>
             ) : null}
             <MenuItem
@@ -378,7 +391,7 @@ function StylePresetCardContextMenu({
               ) : (
                 <Heart width={14} height={14} />
               )}
-              <span>{favorite ? 'Remove favorite' : 'Favorite'}</span>
+              <span>{favorite ? t('imageMenu.removeFavorite') : t('viewer.favorite')}</span>
             </MenuItem>
           </MenuContent>
         </Menu>

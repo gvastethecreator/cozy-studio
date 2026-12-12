@@ -3,15 +3,15 @@ import type { PreferredWorkflow } from '../../packages/shared/src/workflowCatalo
 import { workflowCardDescription } from '../../lib/workflowCardMeta';
 import defaultArt from '../../assets/workflow-cards/default.webp';
 
-const WORKFLOW_CARDS: Record<PreferredWorkflow, { description: string; image: string }> = {
-  default: { description: 'Turn a prompt and references into an image.', image: defaultArt },
+const WORKFLOW_CARDS: Record<PreferredWorkflow, string> = {
+  default: defaultArt,
 };
 
 export function WorkflowCardArt({ id }: { id: PreferredWorkflow }) {
   return (
     <img
       className="create-workflow-card-art"
-      src={WORKFLOW_CARDS[id].image}
+      src={WORKFLOW_CARDS[id]}
       width={640}
       height={480}
       alt=""

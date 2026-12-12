@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { GeneratedImageWithConfig } from '../types';
 import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 import { isRegisteredRecipeId } from './recipeIds';
@@ -45,7 +46,7 @@ export function libraryCardTitle(
   image: Pick<GeneratedImageWithConfig, 'localPath' | 'config' | 'styleName' | 'title'>,
 ) {
   if (image.title) return image.title;
-  const prompt = image.config.prompt?.trim() || 'Untitled image';
+  const prompt = image.config.prompt?.trim() || t('library.untitledImage');
   const fileTitle = readableFileTitle(image.localPath);
   if (fileTitle) return fileTitle;
   const recipeId = image.config.recipeId;

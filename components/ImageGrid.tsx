@@ -439,6 +439,7 @@ function formatTrashByteSize(bytes: number): string {
 }
 
 function useImageItem(props: ImageItemProps) {
+  useT();
   const {
     image,
     isSelected,
@@ -487,7 +488,7 @@ function useImageItem(props: ImageItemProps) {
   const frameAspectRatio = isGridView || isListView ? '1 / 1' : imageAspectRatio;
   const listThumbnailSize = resolveImageGridListThumbnailSize(thumbnailSize);
   const thumbnailSizes = `${Math.round(isListView ? listThumbnailSize : (itemWidth ?? thumbnailSize))}px`;
-  const promptText = image.config.prompt?.trim() || 'Untitled image';
+  const promptText = image.config.prompt?.trim() || t('library.untitledImage');
   const titleText = libraryCardTitle(image);
   const facts = readLibraryImageFacts(image);
   const relativeDeleted = props.isTrash ? formatRelativeDeletedLabel(image.deletedAt) : null;
@@ -592,7 +593,7 @@ function useImageItem(props: ImageItemProps) {
       ? catalogImageOriginalUrl(image.id, { stripMetadata: true })
       : (image.sourceUrl ?? image.src);
     void downloadImage(source, smartName).catch(() =>
-      addToast('Could not download image.', 'error'),
+      addToast(t('library.card.downloadFailed'), 'error'),
     );
   };
 
@@ -606,7 +607,7 @@ function useImageItem(props: ImageItemProps) {
       const detail = await getCatalogImageDetail(image.id);
       await action(buildGenerationConfigFromCatalogImage(detail));
     } catch {
-      addToast('Could not complete image action. Please try again.', 'error');
+      addToast(t('library.card.actionFailed'), 'error');
     }
   };
 
@@ -734,7 +735,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       <div
         className={`${frameClassName} flex items-center justify-center text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]`}
         style={frameStyle}
-        aria-label="Image unavailable"
+        aria-label={t('library.card.unavailable')}
       >
         <ImageOff width={20} height={20} aria-hidden="true" />
       </div>
@@ -988,7 +989,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           })}
         </Button>
         {isSelected ? (
-          <span className="catalog-selected-mark" aria-label="Selected">
+          <span className="catalog-selected-mark" aria-label={t('library.card.selected')}>
             <Check width={14} height={14} />
           </span>
         ) : null}
@@ -1126,7 +1127,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
       <CompactActionButton
         onClick={() => onAddToContext(image)}
         icon={<PlusCircle width={14} height={14} />}
-        label="Use as reference"
+        label={t('imageMenu.useAsReference')}
         variant="primary"
       />
       {compact ? null : (
@@ -1134,12 +1135,12 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           <CompactActionButton
             onClick={handleCopyPrompt}
             icon={copiedPrompt ? <Check width={14} height={14} /> : <Copy width={14} height={14} />}
-            label={copiedPrompt ? 'Prompt copied' : 'Copy prompt'}
+            label={copiedPrompt ? t('viewer.promptCopied') : t('imageMenu.copyPrompt')}
           />
           <CompactActionButton
             onClick={handleDownload}
             icon={<Download width={14} height={14} />}
-            label="Download"
+            label={t('imageMenu.download')}
           />
         </>
       )}
@@ -1153,7 +1154,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
               <Heart width={14} height={14} />
             )
           }
-          label={image.isFavorite ? 'Remove favorite' : 'Add favorite'}
+          label={image.isFavorite ? t('imageMenu.removeFavorite') : t('imageMenu.addFavorite')}
           isActive={image.isFavorite}
         />
       }
@@ -1161,7 +1162,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
         <CompactActionButton
           onClick={handleSelectClick}
           icon={<Check width={14} height={14} />}
-          label={isSelected ? 'Deselect' : 'Select'}
+          label={isSelected ? t('library.trash.deselect') : t('library.trash.select')}
           isActive={isSelected}
         />
       }
@@ -1170,10 +1171,10 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           variant="ghost"
           ref={actionMenuTriggerRef}
           type="button"
-          aria-label="More image actions"
+          aria-label={t('viewer.moreActions')}
           aria-haspopup="menu"
           aria-expanded={isActionMenuOpen}
-          data-tooltip="More image actions"
+          data-tooltip={t('viewer.moreActions')}
           onClick={(event) => {
             event.stopPropagation();
             setActionMenuPoint(null);
@@ -1199,7 +1200,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
               () => model.addToast(t('image.copiedToClipboard'), 'success'),
               (error: unknown) =>
                 model.addToast(
-                  error instanceof Error ? error.message : 'Could not copy image.',
+                  error instanceof Error ? error.message : t('library.card.copyFailed'),
                   'error',
                 ),
             );
@@ -1284,7 +1285,7 @@ function useImageGrid(props: ImageGridProps) {
     () => new Map(workspaces.map((workspace) => [workspace.id, workspace] as const)),
     [workspaces],
   );
-  const { t } = useT();
+  const { t, language } = useT();
   const { addToast } = useToastUi();
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
   const [organizationSelection, setOrganizationSelection] = useState<{
@@ -1977,7 +1978,10 @@ function useImageGrid(props: ImageGridProps) {
         void copyImageToClipboard(target.sourceUrl ?? target.src).then(
           () => addToast(t('image.copiedToClipboard'), 'success'),
           (error: unknown) =>
-            addToast(error instanceof Error ? error.message : 'Could not copy image.', 'error'),
+            addToast(
+              error instanceof Error ? error.message : t('library.card.copyFailed'),
+              'error',
+            ),
         );
       } else if (action === 'compare') {
         onCompareSelected?.();
@@ -2230,6 +2234,7 @@ function useImageGrid(props: ImageGridProps) {
     return actions;
   }, [
     actionExtensions,
+    language,
     isExporting,
     isTrash,
     openRename,

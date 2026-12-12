@@ -9,6 +9,8 @@ import {
 } from '@tabler/icons-react';
 import type { Attachment } from '../types';
 
+import { useT } from '../lib/i18n';
+
 export function ReferenceTray({
   attachments,
   onEdit,
@@ -26,18 +28,20 @@ export function ReferenceTray({
   persistenceErrors?: Record<string, string>;
   onRetryPersistence?: (id: string) => Promise<void>;
 }) {
+  const { t } = useT();
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const isCompact = density === 'compact';
   const isThumbs = density === 'thumbs';
   return (
     <div className="min-w-0 max-w-full">
-      <div className="reference-tray" aria-label="Image references">
+      <div className="reference-tray" aria-label={t('composer.ui.refTray')}>
         {attachments.map((attachment, index) => {
-          const roleLabel = index === 0 ? 'Source image' : `Detail reference ${index}`;
+          const roleLabel =
+            index === 0 ? t('composer.ui.source') : t('composer.ui.detail', { index });
           const statusLabel = attachment.isProcessing
-            ? 'Uploading…'
+            ? t('composer.ui.uploading')
             : failed.has(attachment.id)
-              ? 'Preview unavailable · replace this image'
+              ? t('composer.ui.noPreview')
               : roleLabel;
           return (
             <div
@@ -50,7 +54,7 @@ export function ReferenceTray({
                 type="button"
                 onClick={() => onEdit(attachment)}
                 disabled={attachment.isProcessing}
-                aria-label={`Edit ${attachment.name}`}
+                aria-label={t('composer.ui.editName', { name: attachment.name })}
                 className="reference-item-preview"
               >
                 <img
@@ -71,8 +75,8 @@ export function ReferenceTray({
                     type="button"
                     onClick={() => onEdit(attachment)}
                     disabled={attachment.isProcessing}
-                    aria-label={`Edit ${attachment.name}`}
-                    data-tooltip="Edit"
+                    aria-label={t('composer.ui.editName', { name: attachment.name })}
+                    data-tooltip={t('composer.ui.edit')}
                     className="p-0"
                   >
                     <Pencil width={13} height={13} />
@@ -81,7 +85,7 @@ export function ReferenceTray({
                     <Refresh width={13} height={13} aria-hidden="true" />
                     <FileUploadInput
                       accept="image/*"
-                      aria-label={`Replace ${attachment.name}`}
+                      aria-label={t('composer.ui.replaceName', { name: attachment.name })}
                       className="absolute inset-0 size-full cursor-pointer opacity-0"
                       onChange={(event) => {
                         const file = event.target.files?.[0];
@@ -95,8 +99,8 @@ export function ReferenceTray({
                     variant="ghost"
                     type="button"
                     onClick={() => onRemove(attachment.id)}
-                    aria-label={`Remove ${attachment.name}`}
-                    data-tooltip="Remove"
+                    aria-label={t('composer.ui.removeName', { name: attachment.name })}
+                    data-tooltip={t('composer.ui.remove')}
                     className="reference-item-remove p-0"
                   >
                     <X width={13} height={13} />
@@ -119,12 +123,12 @@ export function ReferenceTray({
                       type="button"
                       onClick={() => onEdit(attachment)}
                       disabled={attachment.isProcessing}
-                      aria-label={`Edit ${attachment.name}`}
-                      data-tooltip="Edit"
+                      aria-label={t('composer.ui.editName', { name: attachment.name })}
+                      data-tooltip={t('composer.ui.edit')}
                       className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                     >
                       <Pencil width={14} height={14} />
-                      {isCompact ? null : <span className="sr-only">Edit</span>}
+                      {isCompact ? null : <span className="sr-only">{t('composer.ui.edit')}</span>}
                     </Button>
                       <Button
                         variant="ghost"
@@ -135,6 +139,8 @@ export function ReferenceTray({
                           )
                         }
                         disabled={attachment.isProcessing}
+                        aria-label={t('composer.ui.analyze', { name: attachment.name })}
+                        data-tooltip={t('imageMenu.analyze')}
                         className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                       >
                         <Wand width={14} height={14} />
@@ -144,7 +150,7 @@ export function ReferenceTray({
                       <Refresh width={14} height={14} aria-hidden="true" />
                       <FileUploadInput
                         accept="image/*"
-                        aria-label={`Replace ${attachment.name}`}
+                        aria-label={t('composer.ui.replaceName', { name: attachment.name })}
                         className="absolute inset-0 size-full opacity-0 cursor-pointer"
                         onChange={(event) => {
                           const file = event.target.files?.[0];
@@ -158,8 +164,8 @@ export function ReferenceTray({
                       variant="ghost"
                       type="button"
                       onClick={() => onRemove(attachment.id)}
-                      aria-label={`Remove ${attachment.name}`}
-                      data-tooltip="Remove"
+                      aria-label={t('composer.ui.removeName', { name: attachment.name })}
+                      data-tooltip={t('composer.ui.remove')}
                       className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                     >
                       <X width={14} height={14} />
@@ -189,10 +195,10 @@ export function ReferenceTray({
                 disabled={attachment.isProcessing || !onRetryPersistence}
                 onClick={() => void onRetryPersistence?.(attachment.id)}
               >
-                {attachment.isProcessing ? 'Saving…' : 'Retry saving'}
+                {attachment.isProcessing ? t('library.picker.saving') : t('composer.ui.retrySave')}
               </Button>
               <a href={attachment.dataUrl} download={attachment.name}>
-                Save a copy
+                {t('composer.ui.saveCopy')}
               </a>
             </div>
           </div>

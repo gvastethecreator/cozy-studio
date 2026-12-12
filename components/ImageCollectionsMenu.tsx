@@ -287,7 +287,7 @@ function OrganizationMenu({
         }}
       >
         <Tooltip
-          content={isAllScope && !isTag ? 'Collections belong to a single workspace' : title}
+          content={isAllScope && !isTag ? t('library.collections.scope') : title}
           position="bottom"
         >
           <PopoverTrigger

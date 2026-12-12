@@ -143,7 +143,9 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
 
         <div className="studio-toolbar-actions ml-auto flex shrink-0 items-center justify-end gap-1">
           <Tooltip
-            content={appearance === 'light' ? 'Dark appearance' : 'Light appearance'}
+            content={
+              appearance === 'light' ? t('nav.appearance.showDark') : t('nav.appearance.showLight')
+            }
             position="bottom"
           >
             <Button
@@ -152,7 +154,9 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
               type="button"
               onClick={toggleAppearance}
               aria-label={
-                appearance === 'light' ? 'Switch to dark appearance' : 'Switch to light appearance'
+                appearance === 'light'
+                  ? t('nav.appearance.switchDark')
+                  : t('nav.appearance.switchLight')
               }
               className="studio-command-surface  studio-hit-target flex size-8 items-center justify-center rounded"
             >

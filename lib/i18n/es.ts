@@ -870,6 +870,20 @@ export const es: Dictionary = {
     'Añadir una imagen procesada a la Biblioteca cuando lo confirmes o lo pida un agente autorizado',
   'extensions.permission.workflowsContribute':
     'Añadir flujos a Crear. Studio revisa cada solicitud antes de iniciar un trabajo',
+  'extensions.permission.providersContribute': 'Añadir un proveedor de imágenes a Studio',
+  'extensions.permission.credentialsBroker':
+    'Solicitar a Studio que envíe peticiones autenticadas durante una generación',
+  'extensions.provider.review': 'Revisar el acceso de {name}',
+  'extensions.provider.destinations': 'Adónde enviaría Studio tu clave',
+  'extensions.provider.slot': 'Clave',
+  'extensions.provider.header': 'Cabecera de autenticación',
+  'extensions.provider.paths': 'Prefijos de ruta permitidos',
+  'extensions.provider.unavailable':
+    'Solo revisión. Esta versión de Studio no puede ejecutar proveedores de extensiones. No hace falta ninguna clave.',
+  'extensions.provider.unverified':
+    'Para añadir proveedores se necesita una instalación verificada de una fuente oficial.',
+  'extensions.provider.invalid': 'Falta la descripción del proveedor o no es válida.',
+  'extensions.provider.close': 'Cerrar revisión',
   'extensions.permission.providersPresets':
     'Añadir presets de proveedores de ComfyUI. Studio los lee como archivos y no inicia nada',
   'extensions.permission.wildcardsRead':

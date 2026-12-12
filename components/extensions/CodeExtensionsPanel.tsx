@@ -53,6 +53,66 @@ function errorText(reason: unknown) {
   return reason instanceof Error ? reason.message : String(reason);
 }
 
+function ProviderDestinations({
+  review,
+}: {
+  review: Extract<NonNullable<CodeExtensionListItem['providerReview']>, { status: 'review' }>;
+}) {
+  const { t } = useT();
+  return (
+    <section className="grid min-w-0 gap-(--space-2) text-xs text-[color:var(--wb-ink)]">
+      <h3 className="font-semibold">{t('extensions.provider.destinations')}</h3>
+      {review.providers.map(({ descriptor, credentials }) => (
+        <div
+          key={descriptor.id}
+          className="grid min-w-0 gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-(--space-3) [overflow-wrap:anywhere]"
+        >
+          <p>
+            <strong>{descriptor.label}</strong>{' '}
+            <code className="text-[color:var(--wb-muted)]">{descriptor.id}</code>
+          </p>
+          {credentials.map(({ slot, hosts, pathPrefixes, methods, inject }) => (
+            <div
+              key={slot}
+              className="grid gap-1.5 border-t border-[color:var(--wb-line)] pt-(--space-2)"
+            >
+              <p>
+                {t('extensions.provider.slot')} <code className="font-semibold">{slot}</code>
+              </p>
+              <ul className="grid gap-1">
+                {hosts.map((host) => (
+                  <li key={host}>
+                    <code>
+                      {methods.join(' · ')} https://{host}
+                    </code>
+                  </li>
+                ))}
+              </ul>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-(--space-3) gap-y-1">
+                <dt className="text-[color:var(--wb-muted)]">{t('extensions.provider.paths')}</dt>
+                <dd>
+                  {pathPrefixes.map((path) => (
+                    <code className="block" key={path}>
+                      {path}
+                    </code>
+                  ))}
+                </dd>
+                <dt className="text-[color:var(--wb-muted)]">{t('extensions.provider.header')}</dt>
+                <dd>
+                  <code>
+                    {inject.header}
+                    {inject.header === 'Authorization' ? ' · Bearer' : ''}
+                  </code>
+                </dd>
+              </dl>
+            </div>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function TrustDialog({
   extension,
   onClose,
@@ -65,6 +125,10 @@ function TrustDialog({
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const review = extension.providerReview;
+  const title = t(review ? 'extensions.provider.review' : 'extensions.trust.title', {
+    name: extension.title,
+  });
   const confirm = async () => {
     setBusy(true);
     setError(null);
@@ -88,27 +152,30 @@ function TrustDialog({
           ? t('extensions.origin.official')
           : t('extensions.origin.installed'),
     ],
-    [
-      'extensions.trust.runtime',
-      extension.hasServer
-        ? t('extensions.trust.runtimeYes')
-        : extension.ui
-          ? t('extensions.trust.runtimeNo')
-          : t('extensions.trust.runtimeFiles'),
-    ],
-    [
-      'extensions.trust.tools',
-      extension.tools.length
-        ? extension.tools.map((tool) => `${tool.name} (${tool.access})`).join(', ')
-        : t('extensions.trust.noTools'),
-    ],
   ];
+  if (!review)
+    rows.push(
+      [
+        'extensions.trust.runtime',
+        extension.hasServer
+          ? t('extensions.trust.runtimeYes')
+          : extension.ui
+            ? t('extensions.trust.runtimeNo')
+            : t('extensions.trust.runtimeFiles'),
+      ],
+      [
+        'extensions.trust.tools',
+        extension.tools.length
+          ? extension.tools.map((tool) => `${tool.name} (${tool.access})`).join(', ')
+          : t('extensions.trust.noTools'),
+      ],
+    );
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         showCloseButton={false}
-        aria-label={t('extensions.trust.title', { name: extension.title })}
-        className="w-full max-w-lg gap-0 overflow-hidden p-0"
+        aria-label={title}
+        className={`max-h-[90svh] w-full ${review ? 'max-w-2xl sm:max-w-2xl' : 'max-w-lg'} grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0`}
         data-extension-trust-dialog={extension.id}
       >
         <div className="flex items-start gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-6">
@@ -117,14 +184,15 @@ function TrustDialog({
           </span>
           <div className="min-w-0">
             <DialogTitle className="text-sm font-semibold text-[color:var(--wb-ink)]">
-              {t('extensions.trust.title', { name: extension.title })}
+              {title}
             </DialogTitle>
             <DialogDescription className="mt-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-              {t('extensions.trust.lead')}
+              {t(review ? 'extensions.provider.unavailable' : 'extensions.trust.lead')}
             </DialogDescription>
           </div>
         </div>
-        <div className="grid gap-(--space-4) px-6 py-5">
+        <div className="grid min-h-0 gap-(--space-4) overflow-y-auto px-6 py-5">
+          {review?.status === 'review' && <ProviderDestinations review={review} />}
           <dl className="grid grid-cols-[auto_1fr] gap-x-(--space-4) gap-y-(--space-2) text-xs">
             {rows.map(([label, value]) => (
               <div key={label} className="contents">
@@ -135,7 +203,7 @@ function TrustDialog({
           </dl>
           <div className="grid gap-(--space-2)">
             <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
-              {t('extensions.trust.permissions')}
+              {t(review ? 'extensions.row.permissions' : 'extensions.trust.permissions')}
             </p>
             {extension.permissions.length ? (
               <ul className="grid gap-1.5">
@@ -155,15 +223,17 @@ function TrustDialog({
               </p>
             )}
           </div>
-          <p className="flex gap-2 rounded-[var(--wb-radius)] bg-warning-text/10 p-(--space-3) text-xs leading-relaxed text-[color:var(--wb-ink)]">
-            <Alert
-              width={16}
-              height={16}
-              className="mt-0.5 shrink-0 text-[color:var(--wb-warning)]"
-              aria-hidden="true"
-            />
-            {t('extensions.trust.warning')}
-          </p>
+          {!review && (
+            <p className="flex gap-2 rounded-[var(--wb-radius)] bg-warning-text/10 p-(--space-3) text-xs leading-relaxed text-[color:var(--wb-ink)]">
+              <Alert
+                width={16}
+                height={16}
+                className="mt-0.5 shrink-0 text-[color:var(--wb-warning)]"
+                aria-hidden="true"
+              />
+              {t('extensions.trust.warning')}
+            </p>
+          )}
           {error ? (
             <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
               {error}
@@ -172,11 +242,13 @@ function TrustDialog({
         </div>
         <div className="flex justify-end gap-(--space-2) border-t border-[color:var(--wb-line)] px-6 py-4">
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            {t('extensions.trust.cancel')}
+            {t(review ? 'extensions.provider.close' : 'extensions.trust.cancel')}
           </Button>
-          <Button type="button" size="sm" disabled={busy} onClick={() => void confirm()}>
-            {t('extensions.trust.enable')}
-          </Button>
+          {!review && (
+            <Button type="button" size="sm" disabled={busy} onClick={() => void confirm()}>
+              {t('extensions.trust.enable')}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -204,10 +276,22 @@ function ExtensionRow({
     }
   };
   const enabled = extension.state === 'enabled';
+  const review = extension.providerReview;
+  const reason = review
+    ? t(
+        review.status === 'review'
+          ? 'extensions.provider.unavailable'
+          : review.status === 'invalid'
+            ? 'extensions.provider.invalid'
+            : 'extensions.provider.unverified',
+      )
+    : extension.reason;
   // Official extensions turn on with a switch and a short note; new permissions still need the
   // dialog. Any other source always goes through the trust dialog (ADR 0016 → Trust and signing).
   const inlineSwitch =
-    extension.official && (extension.state === 'enabled' || extension.state === 'disabled');
+    !review &&
+    extension.official &&
+    (extension.state === 'enabled' || extension.state === 'disabled');
   const canDo = extension.permissions.length
     ? extension.permissions.map((permission) => t(PERMISSION_KEYS[permission])).join(' · ')
     : t('extensions.trust.noPermissions');
@@ -278,9 +362,7 @@ function ExtensionRow({
           {extension.description}
         </p>
       ) : null}
-      {extension.reason ? (
-        <p className="text-xs text-[color:var(--wb-warning)]">{extension.reason}</p>
-      ) : null}
+      {reason ? <p className="text-xs text-[color:var(--wb-warning)]">{reason}</p> : null}
       <dl className="grid grid-cols-[auto_1fr] gap-x-(--space-3) gap-y-1 text-[11px]">
         <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.permissions')}</dt>
         <dd className="text-[color:var(--wb-ink)]">
@@ -345,7 +427,7 @@ function ExtensionRow({
         <ExtensionSettingsPanel extension={extension} />
       ) : null}
       <div className="flex flex-wrap gap-(--space-2)">
-        {inlineSwitch ? null : enabled ? (
+        {inlineSwitch || (review && review.status !== 'review') ? null : enabled ? (
           <Button
             type="button"
             variant="secondary"
@@ -358,10 +440,10 @@ function ExtensionRow({
           <Button
             type="button"
             size="xs"
-            disabled={extension.state === 'blocked'}
+            disabled={extension.state === 'blocked' && !review}
             onClick={onTrust}
           >
-            {extension.state === 'needs_approval'
+            {review || extension.state === 'needs_approval'
               ? t('extensions.action.review')
               : t('extensions.action.enable')}
           </Button>

@@ -7,3 +7,4 @@ export * from './runtime';
 export * from './providerPresets';
 export * from './comfyLauncher';
 export type * from './images';
+export type * from './providers';

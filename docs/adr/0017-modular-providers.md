@@ -228,12 +228,14 @@ On save, and again on load:
 
 ### Level 3: provider extensions and the credential broker
 
-A code extension (ADR 0016) can contribute a provider. It calls its vendor through the host. It never receives the secret.
+API 1.17.0 implements **review only**. A verified first-party package can describe a provider in Settings. Studio blocks activation even with an old approval. The picker, agent tools, key entry and the execution flow below remain unavailable for extension providers.
 
 #### Manifest
 
 ```json
 "code": {
+  "studioApi": "^1.17.0",
+  "server": "server/index.js",
   "permissions": ["providers.contribute", "credentials.broker"],
   "contributes": {
     "providers": [
@@ -257,10 +259,11 @@ A code extension (ADR 0016) can contribute a provider. It calls its vendor throu
 ```
 
 - Provider ids from extensions are `<extensionId>/<name>`, so they never collide with built-ins or `custom.*`.
-- `providers/image.json` is a `ProviderManifest` (`origin: "extension"`), listed statically like MCP tools, so the picker and `studio_providers` never start a process.
-- The trust dialog shows each provider, each credential slot and its hosts. An update that adds a host or a slot asks again.
+- Use a dedicated server with just those two permissions, no UI, runtime, tools or other contributions. A package declares one to four providers. Each has a distinct descriptor in `providers/<name>.json` (32 KiB maximum) with the same `id`, `origin: "extension"`, `label`, `shortLabel`, `compactLabel` and `facts` from the static part of `ProviderManifest`. Controls are limited to `ratio`, `count`, `size`, `background` and `negative`. Studio owns authentication, readiness and execution.
+- The review shows every slot (one to four per provider), method, host, path prefix and header. Each slot allows one to eight exact lowercase DNS names over HTTPS on port 443 and one to eight literal directory prefixes. Only `GET` and `POST` are accepted. The alternative to bearer injection is `{"header":"x-api-key","format":"{secret}"}`.
+- Studio checks the source, publisher, archive record, version and installed files. A local archive or development folder does not qualify. A change to the descriptor or credential policy invalidates previous approval even when the permission names stay the same.
 
-#### Host flow
+#### Planned host flow
 
 1. The user enters the key in Studio's own Settings form for that slot. The extension's UI never renders or receives the key field.
 2. The worker runs a job for `<extensionId>/<name>`: it compiles the spec with the provider-independent compiler, then calls the extension's `provider.execute(compiledInput)` over IPC with a deadline and an `AbortSignal`.

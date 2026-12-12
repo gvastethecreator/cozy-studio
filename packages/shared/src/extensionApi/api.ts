@@ -9,6 +9,7 @@ import type {
 } from '../helpers/types';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
+import type { ExtensionProviderReview } from './providers';
 import type {
   ExtensionEventSubscription,
   StudioEventForExtension,
@@ -582,6 +583,8 @@ export type CodeExtensionState =
 export type CodeExtensionProcessState = 'none' | 'stopped' | 'starting' | 'running' | 'failed';
 
 export interface CodeExtensionListItem {
+  /** API 1.17.0. Only verified provider declarations may be reviewed. */
+  providerReview?: ExtensionProviderReview;
   id: string;
   title: string;
   description: string | null;

@@ -265,6 +265,120 @@ describe('extension host', () => {
       official: false,
     });
     expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
+
+    // A provider can change what it asks for without adding a permission or changing version.
+    const folder = path.join(root, 'policy', 'installed', ID);
+    const trust = createExtensionTrustStore(path.join(root, 'policy', 'trust.json'));
+    cpSync(FIXTURE, folder, { recursive: true });
+    mkdirSync(path.join(folder, 'providers'));
+    const permissions: ('providers.contribute' | 'credentials.broker')[] = [
+      'providers.contribute',
+      'credentials.broker',
+    ];
+    const id = ID + '/image';
+    const manifest = 'providers/image.json';
+    const descriptor = {
+      id,
+      origin: 'extension',
+      label: 'Fixture',
+      shortLabel: 'Fixture',
+      compactLabel: 'Fx',
+      facts: {
+        maxInputImages: 0,
+        maxOutputCount: 1,
+        supportsTransparentBackground: false,
+        imageSizes: ['1K'],
+        controls: ['ratio'],
+        features: [],
+      },
+    };
+    const metadata = JSON.parse(readFileSync(path.join(FIXTURE, 'extension.json'), 'utf8'));
+    const policy = (hosts: string[]) =>
+      writeFileSync(
+        path.join(folder, 'extension.json'),
+        JSON.stringify({
+          ...metadata,
+          code: {
+            studioApi: '^1.17.0',
+            server: 'server/index.js',
+            permissions,
+            contributes: {
+              providers: [
+                {
+                  id,
+                  manifest,
+                  credentials: [
+                    {
+                      slot: 'key',
+                      labelKey: 'ext.fixture.key',
+                      hosts,
+                      methods: ['POST'],
+                      pathPrefixes: ['/v1/images/'],
+                      inject: { header: 'x-api-key', format: '{secret}' },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+      );
+    const domains = ['api.fixture.example', 'images.fixture.example'];
+    policy(domains);
+    writeFileSync(path.join(folder, manifest), JSON.stringify(descriptor));
+    const providers = makeHost('policy');
+    const listed = async () => (await providers.list()).extensions[0];
+    await providers.repinAfterInstall(ID, { source: 'local', archiveSha256: sha });
+    expect(await listed()).toMatchObject({
+      official: false,
+      providerReview: { status: 'unverified' },
+    });
+    await providers.repinAfterInstall(ID, official);
+    expect(await listed()).toMatchObject({
+      official: true,
+      state: 'blocked',
+      process: 'stopped',
+      providerReview: {
+        status: 'review',
+        providers: [{ descriptor, credentials: [{ hosts: domains }] }],
+      },
+    });
+    expect(await errorCode(providers.enable(ID, { version: '1.0.0', permissions }))).toBe(
+      'extension_blocked',
+    );
+    // Simulate an approval recorded by an execution-capable host. The review-only gate still applies.
+    const pin = trust.install(ID)!;
+    expect(pin.providerPolicySha256).toMatch(/^[0-9a-f]{64}$/);
+    trust.set(ID, {
+      version: pin.version,
+      permissions,
+      enabled: true,
+      filesHash: pin.filesHash,
+      origin: 'installed',
+      approvedAt: 'now',
+      providerPolicySha256: pin.providerPolicySha256,
+    });
+    policy([...domains].reverse());
+    await providers.repinAfterInstall(ID, official);
+    expect(trust.get(ID)?.enabled).toBe(true);
+    expect(await errorCode(call(providers, 'hello'))).toBe('extension_blocked');
+    policy(['changed.fixture.example']);
+    await providers.repinAfterInstall(ID, official);
+    expect(trust.get(ID)?.enabled).toBe(false);
+    expect(trust.install(ID)?.providerPolicySha256).not.toBe(pin.providerPolicySha256);
+    appendFileSync(path.join(folder, 'server', 'index.js'), '\n// tampered');
+    expect(await listed()).toMatchObject({
+      official: false,
+      providerReview: { status: 'unverified' },
+    });
+    writeFileSync(
+      path.join(folder, manifest),
+      JSON.stringify({ ...descriptor, auth: { apiKey: true } }),
+    );
+    expect(await listed()).toMatchObject({
+      official: false,
+      providerReview: { status: 'invalid' },
+    });
   }, 30_000);
 
   test('a crashing extension restarts on the next request until its budget runs out', async () => {

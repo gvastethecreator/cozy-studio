@@ -847,6 +847,20 @@ export const en = {
     'Add a processed image to the Library when you confirm or an authorized agent requests it',
   'extensions.permission.workflowsContribute':
     'Add Create workflows. Studio checks what they ask for before any job starts',
+  'extensions.permission.providersContribute': 'Add an image provider to Studio',
+  'extensions.permission.credentialsBroker':
+    'Ask Studio to send authenticated requests during a generation job',
+  'extensions.provider.review': 'Review access for {name}',
+  'extensions.provider.destinations': 'Where Studio would send your key',
+  'extensions.provider.slot': 'Key slot',
+  'extensions.provider.header': 'Authentication header',
+  'extensions.provider.paths': 'Allowed path prefixes',
+  'extensions.provider.unavailable':
+    'Review only. This version of Studio cannot run extension providers. No key is needed.',
+  'extensions.provider.unverified':
+    'Provider extensions require a verified installation from an official source.',
+  'extensions.provider.invalid': 'The provider description is missing or invalid.',
+  'extensions.provider.close': 'Close review',
   'extensions.permission.providersPresets':
     'Add ComfyUI provider presets. Studio reads them as files and starts nothing',
   'extensions.permission.wildcardsRead': 'Read your wildcard lists and preview their picks',

@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.17.0
+
+- Settings can review `code.contributes.providers` for verified first-party packages. This release only displays destinations. It blocks activation, provider selection and credential access, including for a previously trusted extension.
+- A dedicated server declares exactly `providers.contribute` and `credentials.broker`. Each provider has a scoped ID, a static `providers/<name>.json` descriptor and credential slots. See [ADR 0017](../../../../docs/adr/0017-modular-providers.md#level-3-provider-extensions-and-the-credential-broker) for the policy and the planned execution boundary.
+
 ## 1.16.0
 
 - Workflows opening existing Studio views may declare their registered navigation IDs in `aliases`. The picker and both hash forms open those views even when the built-in module is off. Studio supplies `aliasView` when an alias was used. The main entry opens the last selected mode. All views share a subject and references within one workspace, with separate actions, controls and prompts per mode. Use `setParams({mode})` from the main entry to switch views, or pass the complete projected parameters to edit.

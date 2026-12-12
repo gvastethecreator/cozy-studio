@@ -10,6 +10,7 @@ import {
   wildcardStyleBoost,
 } from '../../../../packages/shared/src/wildcards/rank';
 import {
+  hasWildcardPath,
   hasWildcardSyntax,
   normalizeListId,
   parseWildcardListId,
@@ -320,9 +321,7 @@ export function createWildcardIndex({
       if (!usage) throw new Error('Favorites are not available.');
       usage.setFavorite(listId, favorite);
     },
-    /** True when a short path names a list (for `__path__` conversion). */
-    isKnownPath: (listPath: string) =>
-      (current().byPath.get(normalizeListId(listPath))?.length ?? 0) > 0,
+    isKnownPath: (path: string, folder: boolean) => hasWildcardPath(current().byPath, path, folder),
     getList(id: string): WildcardList | null {
       const ref = parseWildcardListId(id);
       return ref ? lookup(ref) : null;

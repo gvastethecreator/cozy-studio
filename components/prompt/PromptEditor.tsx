@@ -6,6 +6,7 @@ import { t } from '../../lib/i18n';
 import {
   parsePrompt,
   convertForeignTokens,
+  hasWildcardPath,
   isPlainToken,
   serializeToken,
   tokenLabel,
@@ -501,8 +502,10 @@ export function PromptEditor({
     event.preventDefault();
     const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
     if (!text) return;
-    const known = (path: string) => Boolean(listsRef.current?.byPath.has(path));
-    const converted = convertForeignTokens(text, known);
+    const lists = listsRef.current;
+    const converted = convertForeignTokens(text, (path, folder) =>
+      Boolean(lists && hasWildcardPath(lists.byPath, path, folder)),
+    );
     insertText(converted.text);
     if (converted.converted) onTokensConverted?.(converted.converted);
   };

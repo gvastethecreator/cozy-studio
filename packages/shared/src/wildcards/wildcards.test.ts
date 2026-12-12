@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   convertForeignTokens,
+  hasWildcardPath,
   countCombinations,
   normalizeListId,
   parseExtensionWildcardFile,
@@ -93,15 +94,21 @@ describe('wildcard syntax', () => {
     expect(promptTokens('{@{a/b}|x}').map((token) => token.path)).toEqual(['a/b']);
   });
 
-  it('converts foreign tokens only for lists that exist', () => {
-    const known = new Set(['head/haircuts', 'my_list']);
+  it('converts foreign tokens only for indexed lists and folders', () => {
+    const known = new Map([
+      ['head/haircuts', true],
+      ['my_list', true],
+    ]);
     const result = convertForeignTokens(
-      'a __head/haircuts__, __my_list__, __missing__ and <wildcard:head/haircuts>',
-      (path) => known.has(path),
+      'a __head/haircuts__, __my_list__, __missing__ and <wildcard:head/haircuts> ' +
+        '__Head/*__ __head__ __hea/*__ __head/haircuts/*__',
+      (path, folder) => hasWildcardPath(known, path, folder),
     );
     expect(result).toEqual({
-      text: 'a @{head/haircuts}, @{my_list}, __missing__ and @{head/haircuts}',
-      converted: 3,
+      text:
+        'a @{head/haircuts}, @{my_list}, __missing__ and @{head/haircuts} ' +
+        '@{head/*} __head__ __hea/*__ __head/haircuts/*__',
+      converted: 4,
     });
   });
 

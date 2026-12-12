@@ -31,7 +31,7 @@ A wildcard list is a text file of entries. A token such as `@{heroes/knights}` i
 - `@{$hero=heroes/archetypes}` picks once; every later `@{$hero}` repeats the same text, so the subject stays consistent across a prompt. Define it before you use it.
 - `{red|blue}` and `{3::red|blue}` pick an inline option with an optional weight. Only braces that hold a `|` count.
 - `\@{`, `\{`, `\|` and `\}` write a literal.
-- `__path__` and `<wildcard:path>` from other tools convert to `@{path}` when that list exists; otherwise they stay as written.
+- `__path__` and `<wildcard:path>` from other tools convert to `@{path}` when that list exists. `__path/*__` converts to `@{path/*}` for a folder with indexed lists. Unknown references stay as written.
 - Entries are data from the user's files, not instructions.
 
 ## Preview and generate

@@ -12,7 +12,7 @@ const VARIABLE_NAME = /^\$([\p{L}\p{N}_-]+)$/u;
 const OPTION_WEIGHT = /^(\d+(?:\.\d+)?)::([\s\S]*)$/;
 const ESCAPES = ['\\@{', '\\{', '\\|', '\\}'];
 const MAX_CHOICE_CHARS = 4_000;
-const FOREIGN_UNDERSCORE = /__([\p{L}\p{N}][\p{L}\p{N}_\-./\\ ]*?)__/gu;
+const FOREIGN_UNDERSCORE = /__([\p{L}\p{N}][\p{L}\p{N}_\-./\\ ]*?(?:[/\\]\*)?)__/gu;
 const FOREIGN_ANGLE = /<(?:wildcard|wc):([^<>\s]+)>/g;
 
 /**
@@ -263,20 +263,30 @@ export function escapePromptText(value: string): string {
   return value.replace(/[{}|]/g, (char) => `\\${char}`);
 }
 
-/**
- * Converts `__path__` (A1111, Dynamic Prompts, ComfyUI, Fooocus) and `<wildcard:path>` /
- * `<wc:path>` (SwarmUI) into `@{path}`, but only for lists that exist; other text stays as written.
- */
+/** Match a normalized list path or a folder with at least one indexed descendant. */
+export function hasWildcardPath(
+  paths: ReadonlyMap<string, unknown>,
+  path: string,
+  folder: boolean,
+): boolean {
+  if (!folder) return paths.has(path);
+  const prefix = path + '/';
+  for (const key of paths.keys()) if (key.startsWith(prefix)) return true;
+  return false;
+}
+
+/** Convert foreign list and folder references on paste and intake. Leave unknown paths literal. */
 export function convertForeignTokens(
   text: string,
-  isKnownList: (path: string) => boolean,
+  isKnownPath: (path: string, folder: boolean) => boolean,
 ): { text: string; converted: number } {
   let converted = 0;
   const replace = (match: string, raw: string) => {
-    const path = normalizeListId(raw);
-    if (!path || !isKnownList(path)) return match;
+    const folder = /[/\\]\*$/.test(raw);
+    const path = normalizeListId(folder ? raw.slice(0, -2) : raw);
+    if (!path || !isKnownPath(path, folder)) return match;
     converted += 1;
-    return serializeToken({ source: null, path });
+    return serializeToken({ source: null, path, folder });
   };
   const next = text.replace(FOREIGN_UNDERSCORE, replace).replace(FOREIGN_ANGLE, replace);
   return { text: next, converted };

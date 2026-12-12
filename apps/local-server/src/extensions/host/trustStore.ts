@@ -57,7 +57,11 @@ export interface ExtensionTrustStore {
   /** Turns an extension off and keeps its approval history. */
   disable(id: string): void;
   install(id: string): ExtensionInstallRecord | null;
-  recordInstall(id: string, record: ExtensionInstallRecord): void;
+  recordInstall(
+    id: string,
+    record: ExtensionInstallRecord,
+    permissions: readonly CodeExtensionPermission[],
+  ): void;
   comfyGrants(id: string): Record<string, ComfyLaunchGrantRecord>;
   grantComfy(id: string, installId: string, record: ComfyLaunchGrantRecord): void;
   /** Without `installId`: every grant of the extension, as on disable. */
@@ -114,6 +118,7 @@ export function createExtensionTrustStore(
     get: (id) => read().extensions[id] ?? null,
     set(id, decision) {
       const file = read();
+      if (file.extensions[id]?.origin !== decision.origin) delete file.comfyGrants[id];
       file.extensions[id] = decision;
       write(file);
     },
@@ -125,8 +130,33 @@ export function createExtensionTrustStore(
       write(file);
     },
     install: (id) => read().installs[id] ?? null,
-    recordInstall(id, record) {
+    recordInstall(id, record, permissions) {
+      // Read after the async install and update both records in one write. A disable while
+      // Studio was checking the new files must win over the previous approval.
       const file = read();
+      const previous = file.installs[id];
+      const decision = file.extensions[id];
+      if (decision?.enabled) {
+        const sameSource =
+          decision.origin === 'installed' &&
+          !!previous &&
+          previous.version === decision.version &&
+          previous.filesHash === decision.filesHash &&
+          !!previous.source &&
+          previous.source === record.source &&
+          // A local archive has no repository identity.
+          (record.source !== 'local' || previous.archiveSha256 === record.archiveSha256);
+        if (!sameSource) {
+          file.extensions[id] = { ...decision, enabled: false };
+          delete file.comfyGrants[id];
+        } else if (permissions.every((permission) => decision.permissions.includes(permission))) {
+          file.extensions[id] = {
+            ...decision,
+            version: record.version,
+            filesHash: record.filesHash,
+          };
+        }
+      }
       file.installs[id] = record;
       write(file);
     },

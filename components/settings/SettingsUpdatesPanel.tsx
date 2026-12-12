@@ -137,11 +137,13 @@ function UpdateStatusSummary({
 }
 
 export function SettingsUpdatesPanel({
+  onOpenNews,
   hasUnsavedChanges,
   channel,
   onChannelChange,
   disabled,
 }: {
+  onOpenNews?: () => void;
   hasUnsavedChanges: boolean;
   channel: RepositoryUpdateChannel;
   onChannelChange: (channel: RepositoryUpdateChannel) => void;
@@ -199,6 +201,16 @@ export function SettingsUpdatesPanel({
       </p>
       {/* Details sit below the buttons, so lines that appear after a check never move them. */}
       <div className="flex flex-wrap gap-(--space-2)">
+        {onOpenNews && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={controlsDisabled || disabled}
+            onClick={onOpenNews}
+          >
+            {t('news.reopen')}
+          </Button>
+        )}
         <Button
           variant="secondary"
           type="button"

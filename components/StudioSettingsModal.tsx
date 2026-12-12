@@ -141,6 +141,7 @@ interface StudioSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenSetup?: () => void;
+  onOpenNews?: () => void;
   onOpenChangeComplete?: (open: boolean) => void;
   settings: EditableStudioSettings | null;
   libraryDir: string | null;
@@ -475,6 +476,7 @@ function SettingsDomainContent({
             </fieldset>
             <SettingsRow id="studioUpdates" layout="stack">
               <SettingsUpdatesPanel
+                onOpenNews={modal.onOpenNews}
                 hasUnsavedChanges={hasChanges}
                 channel={formState.updateChannel}
                 onChannelChange={(updateChannel) =>
@@ -691,6 +693,8 @@ function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | 
   const control = row?.querySelector<HTMLElement>(
     ':is(button, input, select, textarea, [role="switch"], [role="combobox"], [role="radio"][tabindex="0"], [role="slider"]):not(.settings-info):not(:disabled)',
   );
+  // A list without items (for example, no installed extensions) has no control to focus.
+  if (row && !control) row.tabIndex = -1;
   (control ?? row ?? panel).focus({ preventScroll: true });
   row?.scrollIntoView({ block: 'center' });
   if (row) {
@@ -706,7 +710,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     createInitialStudioSettingsFormState,
   );
   const [activeDomain, setActiveDomain] = useState<StudioSettingsDomainId>('general');
-  const pendingRow = useRef<SettingsRowId | null>(null);
+  const pendingRow = useRef<{ row: SettingsRowId; opening: boolean } | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
   const dirtyRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -739,7 +743,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     const row = takeRequestedStudioSettingsRow();
     if (requested) setActiveDomain(requested);
     if (row) {
-      pendingRow.current = row;
+      pendingRow.current = { row, opening: true };
       setFocusRequest((count) => count + 1);
     }
   }, [isOpen]);
@@ -752,7 +756,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
       confirmLeave(() => {
         if (requested) setActiveDomain(requested);
         if (row) {
-          pendingRow.current = row;
+          pendingRow.current = { row, opening: false };
           setFocusRequest((count) => count + 1);
         }
       });
@@ -776,17 +780,18 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
 
   const showRow = (section: StudioSettingsDomainId, row: SettingsRowId) =>
     confirmLeave(() => {
-      pendingRow.current = row;
+      pendingRow.current = { row, opening: false };
       setActiveDomain(section);
       setSearch('');
       setFocusRequest((count) => count + 1);
     });
-  // Runs after the section renders, so the row exists. Lazy panels may need a frame more.
+  // An open dialog can focus a rendered row immediately. On entry, let the dialog
+  // apply its initial focus first so it cannot take focus back from the requested row.
   useLayoutEffect(() => {
-    const row = pendingRow.current;
-    if (!row) return;
+    if (!pendingRow.current) return;
+    const { row, opening } = pendingRow.current;
     const dialog = dialogRef.current;
-    if (findSettingsRowElement(dialog, row)) {
+    if (!opening && findSettingsRowElement(dialog, row)) {
       focusSettingsRow(dialog, row);
       pendingRow.current = null;
       return;

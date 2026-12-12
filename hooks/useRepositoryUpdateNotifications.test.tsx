@@ -3,6 +3,11 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useRepositoryUpdateNotifications } from './useRepositoryUpdateNotifications';
 import { useRepositoryUpdateStatus } from './useRepositoryUpdateStatus';
+import {
+  claimStudioUpdateGuide,
+  rememberAppliedCommit,
+  studioUpdateGuide,
+} from '../lib/studioUpdateGuide';
 
 const api = vi.hoisted(() => ({
   check: vi.fn(),
@@ -107,6 +112,8 @@ it('populates release version status without toast and reports pending restart e
     ...checked(1, 'digest'),
     source: 'release',
     channel: 'releases',
+    instanceId: 'new-process',
+    currentVersion: studioUpdateGuide.version,
     latestVersion: '0.1.2',
   });
   const addToast = vi.fn();
@@ -123,6 +130,30 @@ it('populates release version status without toast and reports pending restart e
     latestVersion: '0.1.2',
   });
   expect(addToast).not.toHaveBeenCalled();
+  const installed = result.current.status!;
+  const portable = { ...installed, phase: 'error' as const, installedOnStartup: true };
+  const git = { ...installed, source: 'git' as const, currentCommit: 'new-head' };
+  try {
+    expect(claimStudioUpdateGuide(installed)).toBe(false);
+    localStorage.removeItem('cozy-studio-installed-release');
+    expect(claimStudioUpdateGuide({ ...portable, phase: 'restarting' })).toBe(false);
+    expect(claimStudioUpdateGuide(portable)).toBe(true);
+    expect(claimStudioUpdateGuide(portable)).toBe(false);
+    localStorage.setItem('cozy-studio-installed-release', JSON.stringify({ version: '99.0.0' }));
+    expect(claimStudioUpdateGuide(portable)).toBe(false);
+
+    // Another tab observes this process first. Only the reconnecting tab has a receipt.
+    expect(claimStudioUpdateGuide(git)).toBe(false);
+    rememberAppliedCommit(git.instanceId, 'unexpected');
+    expect(claimStudioUpdateGuide(git)).toBe(false);
+    rememberAppliedCommit(git.instanceId, 'new-head');
+    expect(claimStudioUpdateGuide(git)).toBe(true);
+    expect(claimStudioUpdateGuide(git)).toBe(false);
+  } finally {
+    localStorage.removeItem('cozy-studio-installed-release');
+    localStorage.removeItem('cozy-studio-installed-git');
+    sessionStorage.removeItem('cozy-studio-applied-commit');
+  }
   unmount();
 
   api.pending.mockReturnValue({ instanceId: 'inst-1', startedAt: Date.now() });

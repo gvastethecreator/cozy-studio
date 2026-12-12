@@ -6,6 +6,9 @@ import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
 import type { StudioSystemOverlaysProps } from './types';
 import { getMountedSystemSurfaceKeys } from './studioSystemOverlaysUtils';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
+import { useStudioUpdateGuide } from '../../hooks/useStudioUpdateGuide';
+
+const StudioUpdateGuide = React.lazy(() => import('../StudioUpdateGuide'));
 
 const OnboardingWizard = React.lazy(() =>
   import('../onboarding/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
@@ -14,7 +17,10 @@ const StudioSettingsModal = React.lazy(() =>
   import('../StudioSettingsModal').then((m) => ({ default: m.StudioSettingsModal })),
 );
 
-export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
+export const StudioSystemOverlays: React.FC<
+  StudioSystemOverlaysProps & { updateGuideBlocked: boolean }
+> = ({
+  updateGuideBlocked,
   flags: { isOnboardingOpen, isSettingsModalOpen },
   handleExportLegacyWorkspaceSnapshot,
   onboarding,
@@ -65,12 +71,41 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
   if (mountedSurfaces.some((key) => !presentSurfaceSet.has(key))) {
     setPresentSurfaces([...new Set([...presentSurfaces, ...mountedSurfaces])]);
   }
+  const guide = useStudioUpdateGuide(
+    onboarding.isReady &&
+      !onboarding.isOffline &&
+      !updateGuideBlocked &&
+      !isOnboardingOpen &&
+      !isSettingsModalOpen &&
+      !presentSurfaces.length,
+  );
+  const requestedGuide = React.useRef(false);
   const completed = (key: (typeof mountedSurfaces)[number], open: boolean) => {
     if (!open) setPresentSurfaces((current) => current.filter((value) => value !== key));
+    if (!open && key === 'settings' && requestedGuide.current) {
+      requestedGuide.current = false;
+      guide.open();
+    }
   };
 
   return (
     <AnimatePresence>
+      {guide.isOpen ? (
+        <ErrorBoundary fallbackMessage="Could not load Studio highlights." onDismiss={guide.close}>
+          <Suspense fallback={null}>
+            <StudioUpdateGuide
+              onClose={guide.close}
+              onConfigure={(target) => {
+                guide.close();
+                if (target === 'workflows')
+                  requestStudioSettingsDomain('extensions', 'codeExtensions');
+                else requestStudioSettingsDomain('maintenance', 'duplicates');
+                settingsModule.open();
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      ) : null}
       {presentSurfaces.includes('onboarding') ? (
         <ErrorBoundary fallbackMessage="Could not load setup." onDismiss={onboarding.close}>
           <Suspense
@@ -109,6 +144,10 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               isOpen={isSettingsModalOpen}
               onOpenChangeComplete={(open) => completed('settings', open)}
               onClose={closeSettings}
+              onOpenNews={() => {
+                requestedGuide.current = true;
+                closeSettings();
+              }}
               onOpenSetup={() => {
                 closeSettings();
                 onboarding.open({ step: 'welcome' });

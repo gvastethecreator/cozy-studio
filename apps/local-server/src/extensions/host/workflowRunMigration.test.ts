@@ -38,8 +38,8 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
   );
   const config = {
     ...options(root, 'animation-sequence'),
-    hasCatalogReference: (ref: { id: string } | { publicUrl: string }) =>
-      'id' in ref && ref.id === 'fixture-image',
+    hasCatalogReference: (ref: { id: string } | { publicUrl: string }, workspaceId: string) =>
+      workspaceId === 'fixture-space' && 'id' in ref && ref.id === 'fixture-image',
   };
   const original = await readFile(animation.paths.statusPath);
   const result = await migrateWorkflowRuns(config);
@@ -62,6 +62,8 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
   expect(await migrateWorkflowRuns(config)).toBeNull();
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
   expect(await readdir(config.backupDir)).toEqual([folder]);
+  expect(await migrateWorkflowRuns(config)).toEqual({ status: 'conflict' });
+  expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
 
   const sprite = options(root, 'sprite-atlas');
   expect(await migrateWorkflowRuns(sprite)).toMatchObject({ status: 'copied', runs: 1 });

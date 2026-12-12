@@ -32,6 +32,16 @@ export function validRunId(id: unknown): id is string {
   return typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id);
 }
 
+/** Same bounded projection for live callbacks and a later recovery page. */
+export function runHandoff(params?: Record<string, unknown> | null) {
+  const { runItemId, dispatchId, correctionMode } = params ?? {};
+  return {
+    ...(validRunId(runItemId) && { runItemId }),
+    ...(validRunId(dispatchId) && { dispatchId }),
+    ...(typeof correctionMode === 'boolean' && { correctionMode }),
+  };
+}
+
 /** A run id alone can also name a built-in run. Never use it to infer the owner. */
 export function ownerOf(job: Job): RunOwner | null {
   const spec = job.sourceSpec;
@@ -69,6 +79,7 @@ function project(job: Job, { workspaceId, recipeId, runId }: RunOwner): Extensio
     status: job.status,
     providerId: job.providerId,
     catalogId: job.finalization?.catalogId ?? null,
+    ...runHandoff(job.sourceSpec?.recipeParams),
   };
 }
 

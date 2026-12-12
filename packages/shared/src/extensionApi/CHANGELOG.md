@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.14.0
+
+- To correlate frames and variants across recovery, include `runItemId` (one frame), `dispatchId` (one handoff shared by its variants) and `correctionMode` (boolean) in the parameter schema and validated params. Studio returns these optional fields in `onJobsAccepted`, `onJobSettled` and `ctx.jobs.list`. Both ids follow the same character and length rules as `runId`.
+- A run view with an `outputs.capture` write tool can call `captureOutput({runId, jobId, file})` for its selected run and workspace. Studio shows a preview of that exact registered output and asks the user to save it. A cancellation returns `null`. Approval calls the same server tool with a one-use grant and returns `{catalogId}`. A stale file, changed owner or expired review requires a new review. This action cannot submit jobs.
+- Only the verified official Animation Sequence installation can take over the built-in workflow. Studio checks the run copy before enabling it. Existing jobs keep their original owner.
+
 ## 1.13.0
 
 - A run workflow can declare a server tool with `access: "write"`, `runAction: "outputs.capture"` or `runAction: "jobs.submit"` and the matching permission. Keep the tool's `input` schema in sync with [Studio's fixed arguments](../../../../docs/agents/mcp.md#workflow-run-actions). Studio serves and enforces that schema. The host authorizes one call within the MCP handler for a completed job of that installation. Ordinary tools, routes and lifecycle callbacks have no grant.

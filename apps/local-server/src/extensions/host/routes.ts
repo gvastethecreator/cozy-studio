@@ -201,6 +201,16 @@ export function createExtensionHostRoutes(
   if (runtime) runtimeRoutes(app, host, runtime);
   if (comfy) comfyGrantRoutes(app, host, comfy);
   app.get('/extensions', async (c) => c.json<CodeExtensionsResponse>(await host.list()));
+  app.post('/extensions/:id/output-review', async (c) => {
+    const id = c.req.param('id');
+    if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);
+    c.header('Cache-Control', 'no-store');
+    try {
+      return c.json(await host.reviewOutput(id, await c.req.json().catch(() => null)));
+    } catch (error) {
+      return answerError(c, error);
+    }
+  });
   app.post('/extensions/:id/enable', async (c) => {
     const id = c.req.param('id');
     if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);

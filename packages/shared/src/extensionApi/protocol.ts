@@ -1,5 +1,27 @@
 import type { CodeExtensionPermission } from './manifest';
-import type { ExtensionRunDispatch, ExtensionRunJob } from './api';
+import type { GenerationTaskKind } from '../generationContracts';
+
+export interface ExtensionRunScope {
+  recipeId: string;
+  workspaceId: string;
+  runId: string;
+}
+export interface ExtensionRunJob extends ExtensionRunScope {
+  id: string;
+  attempt: number;
+  status: import('../types').JobStatus;
+  providerId: string | null;
+  catalogId: string | null;
+  /** API 1.14.0. Optional item and handoff ids from the validated run parameters. */
+  runItemId?: string;
+  dispatchId?: string;
+  correctionMode?: boolean;
+}
+export interface ExtensionRunDispatch extends ExtensionRunScope {
+  task: GenerationTaskKind;
+  params: Record<string, unknown>;
+  providerId: string | null;
+}
 
 // The control channel between Studio and an extension's child process (ADR 0016 → Isolation).
 // HTTP routes travel over the child's loopback server; lifecycle, tools, events and `ctx` calls

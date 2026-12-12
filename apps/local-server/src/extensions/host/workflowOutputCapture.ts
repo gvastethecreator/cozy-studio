@@ -14,6 +14,7 @@ import { getLibrary } from '../../libraries';
 import { captureWorkflowOutput } from '../../outputDestination';
 import { isPathInside } from '../../pathContainment';
 import { prepareGeneratedOutput } from '../../workerAssetFinalizer';
+import { authoringSharp } from '../../sharpAuthoringAdapter';
 import { sha256Hex } from './files';
 import { MAX_IMAGE_BYTES, readImageFile } from './imageFiles';
 import { ExtensionHostError } from './supervisor';
@@ -318,6 +319,31 @@ export function createWorkflowOutputCapture({
   return {
     record,
     outputScope,
+    /** The first frame of the exact registered output, never an extension-supplied URL. */
+    async preview(grant: Grant, file: string) {
+      const db = getDb();
+      const output = registered(grant.dataDir, file);
+      if (!output || !inWorkspace(output, grant.owner.workspaceId)) return deny();
+      verifiedJob(db, grant);
+      const bytes = await readImageFile(grant.dataDir, file, MAX_IMAGE_BYTES);
+      if (sha256Hex(bytes) !== output.digest) return deny();
+      const thumbnail = await authoringSharp(bytes, { limitInputPixels: 16 * 1024 * 1024 })
+        .resize({ width: 360, height: 240, fit: 'inside', withoutEnlargement: true })
+        .png()
+        .toBuffer();
+      if (db !== getDb() || registered(grant.dataDir, file) !== output) return deny();
+      verifiedJob(db, grant);
+      const { width, height, mimeType } = output.image;
+      const workspace = getWorkspace(grant.owner.workspaceId, db);
+      if (!workspace) return deny();
+      return {
+        width,
+        height,
+        mimeType,
+        workspaceName: workspace.name,
+        thumbnail: 'data:image/png;base64,' + thumbnail.toString('base64'),
+      };
+    },
     isRegistered(dataDir: string, file: unknown, workspaceId: string) {
       const output = registered(dataDir, file);
       return !!output && inWorkspace(output, workspaceId);

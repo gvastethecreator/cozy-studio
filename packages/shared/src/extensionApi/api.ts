@@ -9,7 +9,14 @@ import type {
 } from '../helpers/types';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
-import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
+import type {
+  ExtensionEventSubscription,
+  StudioEventForExtension,
+  ExtensionRunScope,
+  ExtensionRunJob,
+  ExtensionRunDispatch,
+} from './protocol';
+export type { ExtensionRunScope, ExtensionRunJob, ExtensionRunDispatch } from './protocol';
 import type { ExtensionRuntimeConnection, ExtensionRuntimeSummary } from './runtime';
 import type { ExtensionComfyApi, ExtensionComfyStartResult } from './comfyLauncher';
 import type { ExtensionImagesApi } from './images';
@@ -296,23 +303,6 @@ export interface WorkflowSpecContribution {
   references?: { role: 'input' | 'reference'; instruction: string }[];
 }
 
-export interface ExtensionRunScope {
-  recipeId: string;
-  workspaceId: string;
-  runId: string;
-}
-export interface ExtensionRunJob extends ExtensionRunScope {
-  id: string;
-  attempt: number;
-  status: import('../types').JobStatus;
-  providerId: string | null;
-  catalogId: string | null;
-}
-export interface ExtensionRunDispatch extends ExtensionRunScope {
-  task: GenerationTaskKind;
-  params: Record<string, unknown>;
-  providerId: string | null;
-}
 export interface ExtensionRunParticipant {
   /** Read only. Return null to accept, or a short explanation for the user. */
   validateDispatch(input: ExtensionRunDispatch): string | null | Promise<string | null>;
@@ -427,6 +417,13 @@ export interface ExtensionFrameSequence {
  * the view reads it and asks for changes.
  */
 export interface ExtensionWorkflowViewProps {
+  /** API 1.14.0. Studio previews the registered file and asks before saving it.
+   * A dismissal returns null. The workflow must declare an outputs.capture tool. */
+  captureOutput?(input: {
+    runId: string;
+    jobId: string;
+    file: string;
+  }): Promise<{ catalogId: string } | null>;
   /** `recipeParams` with the schema defaults filled in. */
   params: Record<string, unknown>;
   setParams: (next: Record<string, unknown>) => void;
@@ -590,7 +587,7 @@ export interface CodeExtensionListItem {
   libraryActions: string[];
   /** The tool that proposes image names for Library renames (API 1.2.0); null without one. */
   imageNames: string | null;
-  tools: { name: string; access: string }[];
+  tools: { name: string; access: string; runAction?: 'outputs.capture' | 'jobs.submit' }[];
   /** API 1.3.1: the manifest's workflows, each with its parameter schema (null when unreadable). */
   workflows: CodeExtensionListWorkflow[];
   dataBytes: number;

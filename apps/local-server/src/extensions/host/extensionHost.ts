@@ -1,6 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createExtensionRuns, validRunId, type RunJobList } from './workflowRuns';
+import { migrateWorkflowRuns } from './workflowRunMigration';
 import {
   createRunActions,
   runActionSchema,
@@ -128,6 +129,16 @@ export interface ExtensionHostOptions {
   catalog: ExtensionCatalogBackend;
   listRunJobs?: RunJobList;
   runActions?: () => RunActionServices;
+  animation?: {
+    library: () => { id: string; path: string };
+    busy: () => boolean;
+    drain: () => Promise<void>;
+    workspaceForRun: (runId: string, workspaceId?: string) => string | null;
+    hasCatalogReference: (
+      reference: { id: string } | { publicUrl: string },
+      workspaceId: string,
+    ) => boolean;
+  };
   studioVersion: string;
   publishEvent(type: string, payload: unknown): void;
   subscribeEvents(listener: (event: StudioEventForExtension) => void): () => void;
@@ -207,6 +218,8 @@ function isComfyStart(item: Evaluated, name: string, access: CodeExtensionToolAc
 }
 
 export interface ExtensionHost {
+  builtinAnimationGuard(): Promise<() => boolean>;
+  reviewOutput(id: string, input: unknown): Promise<unknown>;
   list(): Promise<CodeExtensionsResponse>;
   enable(
     id: string,
@@ -333,6 +346,19 @@ export function rewriteExtensionUiImports(source: string) {
 export function createExtensionHost(options: ExtensionHostOptions): ExtensionHost {
   const processImage = createExtensionImageProcessor(options.catalog);
   const runActions = createRunActions();
+  const animationId = options.official.publisher + '.animation-sequence';
+  let transferring = false;
+  let animationRevision = 0;
+  async function builtinAnimationGuard() {
+    const revision = animationRevision;
+    if (transferring) return () => false;
+    const installed = options.trust.get(animationId)?.enabled && (await findInstalled(animationId));
+    const active =
+      installed &&
+      existsSync(path.join(installed.root, 'extension.json')) &&
+      (await evaluate(installed)).state === 'enabled';
+    return () => !active && !transferring && revision === animationRevision;
+  }
   let closed = false;
   const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
   const hashCache = new Map<string, string>();
@@ -354,12 +380,21 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   };
 
   function compatibility(manifest: CodeExtensionManifest): string | null {
-    if (
-      manifest.code.contributes?.workflows?.some(
-        ({ recipeId }) => recipeId === 'animation-sequence' || recipeId === 'sprite-atlas',
-      )
-    )
+    const workflows = manifest.code.contributes?.workflows ?? [];
+    if (workflows.some(({ recipeId }) => recipeId === 'sprite-atlas'))
       return 'claims a run workflow still managed by Studio';
+    const animation = workflows.find(({ recipeId }) => recipeId === 'animation-sequence');
+    if (animation || manifest.id === animationId) {
+      if (
+        manifest.id !== animationId ||
+        !animation?.runs ||
+        !options.animation ||
+        !manifest.code.permissions.includes('catalog.read') ||
+        !manifest.code.permissions.includes('images.process') ||
+        !manifest.code.permissions.includes('outputs.capture')
+      )
+        return 'requires the official Animation Sequence run workflow and its permissions';
+    }
     const checks: [string, string][] = [
       [STUDIO_EXTENSION_API_VERSION, manifest.code.studioApi],
       [options.studioVersion, manifest.studio],
@@ -405,6 +440,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     };
     const blocked = compatibility(manifest);
     if (blocked) return { ...base, state: 'blocked', reason: blocked };
+    if (manifest.id === animationId && !base.official)
+      return {
+        ...base,
+        state: 'blocked',
+        reason: 'requires a verified Animation Sequence installation',
+      };
     // Bare workflow ids belong to first-party extensions: official copies and dev sources.
     if (
       manifest.code.contributes?.workflows?.some((workflow) =>
@@ -422,6 +463,11 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       };
     const decision = options.trust.get(manifest.id);
     if (!decision?.enabled) return { ...base, state: 'disabled', reason: null };
+    if (
+      manifest.id === animationId &&
+      decision.animationLibraryId !== options.animation?.library().id
+    )
+      return { ...base, state: 'needs_approval', reason: 'the run Library has changed' };
     if (decision.origin !== origin)
       return {
         ...base,
@@ -509,6 +555,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     if (
       !decision?.enabled ||
       decision.origin !== item.origin ||
+      (manifest.id === animationId &&
+        decision.animationLibraryId !== options.animation?.library().id) ||
       (action && !decision.permissions.includes(action)) ||
       !decision.permissions.includes('workflows.runs')
     )
@@ -952,7 +1000,11 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
       libraryActions: manifest.code.contributes?.libraryActions ?? [],
       imageNames: manifest.code.contributes?.imageNames ?? null,
-      tools: (manifest.code.tools ?? []).map(({ name, access }) => ({ name, access })),
+      tools: (manifest.code.tools ?? []).map(({ name, access, runAction }) => ({
+        name,
+        access,
+        ...(runAction && { runAction }),
+      })),
       workflows: await Promise.all(
         (manifest.code.contributes?.workflows ?? []).map(async (workflow) => ({
           ...workflow,
@@ -1194,6 +1246,47 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
 
   return {
     runs,
+    builtinAnimationGuard,
+    async reviewOutput(id, input) {
+      const item = await resolveActive(id);
+      const tool = item.installed.manifest.code.tools?.find(
+        (t) => t.runAction === 'outputs.capture' && t.access === 'write',
+      );
+      if (!tool || !options.runActions || !item.granted.includes('outputs.capture'))
+        throw new ExtensionHostError(
+          'permission_denied',
+          'This workflow cannot save an output.',
+          403,
+        );
+      const supervisor = supervisorFor(item);
+      try {
+        return await runActions.review(
+          {
+            extensionId: id,
+            dataDir: dataDirOf(id),
+            name: tool.name,
+            supervisor,
+            services: options.runActions(),
+            isAuthorized: (owner) =>
+              !closed &&
+              supervisors.get(id)?.supervisor === supervisor &&
+              runOwnerKey(item, owner.recipeId, 'outputs.capture') === owner.ownerKey,
+          },
+          input,
+        );
+      } catch (error) {
+        if (
+          error instanceof ExtensionHostError &&
+          (error.code === 'permission_denied' || error.code === 'invalid_arguments')
+        )
+          throw error;
+        throw new ExtensionHostError(
+          'extension_failed',
+          'Unable to review or save the workflow output.',
+          409,
+        );
+      }
+    },
     wildcardFiles,
     helperFiles,
     async listProviderPresets() {
@@ -1229,6 +1322,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       };
     },
     async enable(id, approval) {
+      const revision = animationRevision;
       const installed = await findInstalled(id, true);
       if (!installed)
         throw new ExtensionHostError('extension_not_found', `${id} is not installed.`, 404);
@@ -1298,11 +1392,79 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             409,
           );
       }
+      const files = origin === 'installed' ? await filesHash(installed) : null;
+      let animationLibraryId: string | undefined;
+      if (id === animationId) {
+        const animation = options.animation;
+        const record = options.trust.install(id);
+        if (!animation || !record?.runOwnerKey || !(await isOfficial(installed, origin)))
+          throw new ExtensionHostError(
+            'extension_blocked',
+            'Animation Sequence requires a verified installation.',
+            409,
+          );
+        if (transferring || revision !== animationRevision || animation.busy())
+          throw new ExtensionHostError(
+            'workflow_in_use',
+            'Wait for the current Animation Sequence work to finish.',
+            409,
+          );
+        const library = animation.library();
+        const isAuthorized = () => !closed && revision === animationRevision;
+        transferring = true;
+        try {
+          await animation.drain();
+          if (!isAuthorized() || animation.busy()) throw new Error();
+          const result = await migrateWorkflowRuns({
+            recipeId: 'animation-sequence',
+            sourceDir: path.join(library.path, '.studio', 'state', 'animation-sequence'),
+            dataDir: dataDirOf(id),
+            libraryId: library.id,
+            backupDir: path.resolve(options.dataDir, '..', 'ExtensionBackups'),
+            workspaceForRun: animation.workspaceForRun,
+            hasCatalogReference: animation.hasCatalogReference,
+            isAuthorized,
+          });
+          if (result?.status === 'pending')
+            throw new ExtensionHostError(
+              'workflow_in_use',
+              'Some existing runs still need their original files or Library references. The built-in workflow remains available.',
+              409,
+            );
+          if (result?.status === 'conflict')
+            throw new ExtensionHostError(
+              'workflow_in_use',
+              'Built-in runs changed after the first copy. Studio kept both versions. Keep using the built-in workflow until the two copies are reconciled.',
+              409,
+            );
+          if (
+            !isAuthorized() ||
+            animation.busy() ||
+            animation.library().id !== library.id ||
+            record.runOwnerKey !== options.trust.install(id)?.runOwnerKey ||
+            files !== (await hashExtensionFiles(installed.root)) ||
+            !isAuthorized()
+          )
+            throw new Error();
+          animationLibraryId = library.id;
+          animationRevision++;
+        } catch (error) {
+          if (error instanceof ExtensionHostError) throw error;
+          throw new ExtensionHostError(
+            'extension_blocked',
+            'Studio could not verify the Animation Sequence run copy.',
+            409,
+          );
+        } finally {
+          transferring = false;
+        }
+      }
       options.trust.set(id, {
         enabled: true,
         version: manifest.version,
         permissions: [...manifest.code.permissions],
-        filesHash: origin === 'installed' ? await filesHash(installed) : null,
+        filesHash: files,
+        ...(animationLibraryId && { animationLibraryId }),
         origin,
         approvedAt: new Date().toISOString(),
       });
@@ -1311,12 +1473,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       return toListItem(await evaluate(installed));
     },
     async disable(id) {
+      if (id === animationId) animationRevision++;
       options.trust.disable(id);
       await stopComfyFor(id, true);
       await stopSupervisor(id);
       options.log('info', `[${id}] disabled`);
     },
     async reload(id) {
+      if (id === animationId) animationRevision++;
       hashCache.clear();
       schemaCache.clear();
       workflowSchemaCache.clear();
@@ -1324,6 +1488,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       await options.store.list({ refresh: true });
     },
     async remove(id) {
+      if (id === animationId) animationRevision++;
       const installed = await findInstalled(id, true);
       if (!installed)
         throw new ExtensionHostError('extension_not_found', `${id} is not installed.`, 404);
@@ -1540,6 +1705,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     },
     compatibility,
     async repinAfterInstall(id, provenance, newWorkflow) {
+      if (id === animationId) animationRevision++;
       if (newWorkflow) options.trust.disable(id);
       const installed = await findInstalled(id, true);
       hashCache.clear();

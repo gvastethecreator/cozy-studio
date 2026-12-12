@@ -203,7 +203,7 @@ function inspectPreMigrationBackup() {
       );
     }
     writeFileSync(path.join(backupDir, 'notes.txt'), 'kept');
-    // The newest migration only rewrites repeated prompts, so removing its ledger row runs it again.
+    // Removing the newest ledger row exercises an idempotent migration replay.
     db.query('DELETE FROM schema_migrations WHERE version = ?').run(latest);
     migrateDatabase(db);
     const backups = listBackups();
@@ -1032,7 +1032,16 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(43);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(44);
+      database.run('ALTER TABLE external_import_index DROP COLUMN source_sha256');
+      database.run(`INSERT INTO external_import_index
+        (source_id, relative_path, catalog_image_id, imported_at)
+        VALUES ('source', 'example.png', 'external-source', '2026-01-02')`);
+      database.run('DELETE FROM schema_migrations WHERE version = 44');
+      migrateDatabase(database);
+      expect(
+        database.query('SELECT catalog_image_id, source_sha256 FROM external_import_index').all(),
+      ).toEqual([{ catalog_image_id: 'external-source', source_sha256: null }]);
       const usageCols = (
         database.query("PRAGMA table_info('wildcard_usage')").all() as Array<{ name: string }>
       ).map((row) => row.name);

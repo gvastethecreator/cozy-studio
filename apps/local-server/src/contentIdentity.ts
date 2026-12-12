@@ -31,7 +31,7 @@ export function hashFileContentSync(filePath: string) {
   }
 }
 
-async function hashFileContent(filePath: string) {
+export async function hashFileContent(filePath: string) {
   try {
     return existsSync(filePath) ? sha256Hex(await readFile(filePath)) : '';
   } catch {

@@ -18,6 +18,7 @@ import {
   type DuplicateImportPolicy,
 } from '../../../packages/shared/src/studioSettings';
 import { getCatalogImage, registerCatalogImage, softDeleteCatalogImage } from './catalog';
+import { hashFileContentSync } from './contentIdentity';
 import { openTestDatabase } from './db/testDatabase';
 import { resolveLibraryPathFromRoot } from './library';
 import {
@@ -207,7 +208,7 @@ describe('outputSources', () => {
     ).toEqual({ ok: false, reason: 'inside_studio_library' });
   });
 
-  it('lists image files from a registered source without exposing non-images', () => {
+  it('lists image files from a registered source without exposing non-images', async () => {
     const root = path.join(process.cwd(), 'tmp', `output-source-list-${Date.now()}`);
     const sourceDir = path.join(root, 'source');
     try {
@@ -223,7 +224,7 @@ describe('outputSources', () => {
       });
       if (!registration.ok) throw new Error(registration.reason);
 
-      const result = listExternalOutputSourceFiles({
+      const result = await listExternalOutputSourceFiles({
         storage,
         sourceId: registration.source.id,
       });
@@ -243,7 +244,7 @@ describe('outputSources', () => {
     }
   });
 
-  it('reports registered sources that can no longer be read', () => {
+  it('reports registered sources that can no longer be read', async () => {
     const storage = createMemoryStorage();
     const registration = registerExternalOutputSource({
       storage,
@@ -254,7 +255,7 @@ describe('outputSources', () => {
     if (!registration.ok) throw new Error(registration.reason);
 
     expect(
-      listExternalOutputSourceFiles({
+      await listExternalOutputSourceFiles({
         storage,
         sourceId: registration.source.id,
         readDir() {
@@ -376,7 +377,7 @@ describe('outputSources', () => {
     }
   });
 
-  it('links the same bytes at another path to the entry the workspace already holds', async () => {
+  it('tracks source bytes across scans and applies duplicate policy to selected files', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'cozy-studio-output-import-identity-'));
     // Its own in-memory database: never the Studio default.
     const database = openTestDatabase();
@@ -400,7 +401,7 @@ describe('outputSources', () => {
     });
     if (!registration.ok) throw new Error(registration.reason);
     const importFiles = (
-      files: string[],
+      files: string[] | 'allNew',
       workspaceId: string,
       duplicatePolicy?: Partial<DuplicateImportPolicy>,
     ) =>
@@ -409,7 +410,7 @@ describe('outputSources', () => {
         sourceId: registration.source.id,
         libraryDir,
         database,
-        input: { files, workspaceId },
+        input: files === 'allNew' ? { importAllNew: true, workspaceId } : { files, workspaceId },
         duplicatePolicy: { ...DEFAULT_DUPLICATE_IMPORT_POLICY, ...duplicatePolicy },
         ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
         registerCatalogImage: (input) =>
@@ -419,6 +420,10 @@ describe('outputSources', () => {
     const first = await importFiles(['hero.webp'], 'default');
     if (!first.ok) throw new Error(first.reason);
     const keptId = first.result.imported[0]!.catalogId;
+    expect(await importFiles(['hero.webp'], 'default')).toMatchObject({
+      ok: true,
+      result: { imported: [], skipped: [{ reason: 'already_imported' }] },
+    });
 
     const again = await importFiles(['again/hero-copy.webp'], 'default');
     expect(again).toMatchObject({
@@ -432,7 +437,7 @@ describe('outputSources', () => {
       },
     });
     expect(
-      listExternalOutputSourceFiles({
+      await listExternalOutputSourceFiles({
         storage,
         sourceId: registration.source.id,
         onlyNew: true,
@@ -440,9 +445,13 @@ describe('outputSources', () => {
       }),
     ).toMatchObject({ ok: true, files: [] });
 
-    // An archived copy comes back from the Trash instead of a second copy.
+    // An incremental scan leaves Trash alone. Selecting the same path restores the entry.
     softDeleteCatalogImage(keptId, database);
-    database.query('DELETE FROM external_import_index').run();
+    expect(await importFiles('allNew', 'default')).toMatchObject({
+      ok: true,
+      result: { imported: [], skipped: [] },
+    });
+    expect(getCatalogImage(keptId, database)?.isDeleted).toBe(true);
     const restored = await importFiles(['hero.webp'], 'default');
     expect(restored).toMatchObject({
       ok: true,
@@ -451,7 +460,10 @@ describe('outputSources', () => {
     expect(getCatalogImage(keptId, database)?.isDeleted).toBe(false);
 
     // Another workspace files its own entry and names the one it matches.
-    database.query('DELETE FROM external_import_index').run();
+    expect(await importFiles('allNew', 'workspace-2')).toMatchObject({
+      ok: true,
+      result: { imported: [], skipped: [] },
+    });
     const other = await importFiles(['hero.webp'], 'workspace-2');
     expect(other).toMatchObject({
       ok: true,
@@ -466,7 +478,6 @@ describe('outputSources', () => {
     ).toEqual({ n: 2 });
 
     // The Settings policy can leave out what another workspace holds, or copy a file anyway.
-    database.query('DELETE FROM external_import_index').run();
     expect(
       await importFiles(['hero.webp'], 'workspace-3', { otherWorkspace: 'skip' }),
     ).toMatchObject({
@@ -478,7 +489,6 @@ describe('outputSources', () => {
         ],
       },
     });
-    database.query('DELETE FROM external_import_index').run();
     const copied = await importFiles(['hero.webp'], 'default', { sameWorkspace: 'import' });
     expect(copied).toMatchObject({
       ok: true,
@@ -488,6 +498,38 @@ describe('outputSources', () => {
     expect(
       database.query('SELECT COUNT(*) AS n FROM catalog_images WHERE is_deleted = 0').get(),
     ).toEqual({ n: 3 });
+
+    // A pre-v44 row has no source hash. A replacement of the same size is still new.
+    database.run(
+      "UPDATE external_import_index SET source_sha256 = NULL WHERE relative_path = 'hero.webp'",
+    );
+    writeFileSync(path.join(sourceDir, 'hero.webp'), 'more pixels');
+    const replacement = await importFiles('allNew', 'default');
+    expect(replacement).toMatchObject({
+      ok: true,
+      result: { imported: [{ sourceFile: 'hero.webp' }], skipped: [] },
+    });
+    if (!replacement.ok) throw new Error(replacement.reason);
+    const changed = replacement.result.imported[0]!;
+    expect(readFileSync(changed.filePath, 'utf8')).toBe('more pixels');
+    expect(readFileSync(first.result.imported[0]!.filePath, 'utf8')).toBe('same pixels');
+
+    // Embedding metadata changes the Library hash, but the external file is still the same.
+    writeFileSync(changed.filePath, 'more pixels with metadata');
+    database
+      .query('UPDATE catalog_images SET content_sha256 = ? WHERE id = ?')
+      .run(hashFileContentSync(changed.filePath), changed.catalogId);
+    expect(await importFiles('allNew', 'default', { sameWorkspace: 'import' })).toMatchObject({
+      ok: true,
+      result: { imported: [], skipped: [] },
+    });
+
+    // Putting the original bytes back at that path links the original entry.
+    writeFileSync(path.join(sourceDir, 'hero.webp'), 'same pixels');
+    expect(await importFiles(['hero.webp'], 'default')).toMatchObject({
+      ok: true,
+      result: { imported: [], skipped: [{ reason: 'already_in_library', duplicateOf: keptId }] },
+    });
   });
 
   it('keeps same-name nested imports from overwriting each other', async () => {

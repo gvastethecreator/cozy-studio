@@ -929,10 +929,9 @@
 .settings-account-name {
   overflow-wrap: anywhere;
 }
-.settings-account-auth-row > button {
-  min-height: var(--wb-control-height);
-  font-size: var(--type-sm);
-  flex-shrink: 0;
+.settings-auth-remove:enabled:hover {
+  background: color-mix(in oklab, var(--wb-danger) 10%, transparent);
+  color: var(--wb-danger);
 }
 .settings-account-auth[data-compact='true'] {
   gap: 6px;

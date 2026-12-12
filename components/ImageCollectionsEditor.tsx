@@ -159,13 +159,14 @@ export function ImageCollectionsEditor({
           disabled={busy || !collections}
           onChange={(event) => setName(event.target.value)}
           placeholder={t('library.picker.newCollection')}
-          className="studio-well min-w-0 flex-1 px-2 py-2"
+          className="studio-well min-h-(--control-height-lg) min-w-0 flex-1 px-2 py-1"
         />
         <Button
           variant="secondary"
           type="submit"
           disabled={busy || !collections || !name.trim()}
-          className=" rounded px-3 py-2"
+          size="lg"
+          className="px-3 text-sm"
         >
           {t('library.picker.create')}
         </Button>

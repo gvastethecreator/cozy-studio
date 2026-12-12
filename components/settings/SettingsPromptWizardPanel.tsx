@@ -281,10 +281,10 @@ function WizardSetupHeader({
 }) {
   const { t } = useT();
   const bannerPillClass = isActiveReady
-    ? 'border-emerald-500/20 bg-emerald-500/12 text-[color:var(--wb-success)]'
+    ? 'bg-success-text/10 text-foreground'
     : bannerTone === 'unavailable'
-      ? 'border-rose-500/20 bg-rose-500/12 text-[color:var(--wb-danger)]'
-      : 'border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]';
+      ? 'bg-destructive-text/10 text-foreground'
+      : 'bg-warning-text/10 text-foreground';
 
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-4) py-(--space-3)">
@@ -344,7 +344,7 @@ function WizardSettingsStatusNotice({
       {settingsStatus === 'error' && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-(--space-3) rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 px-(--space-3) py-(--space-3) text-sm text-[color:var(--wb-ink)]"
+          className="flex flex-wrap items-center gap-(--space-3) rounded-[var(--wb-radius)] bg-destructive-text/10 px-(--space-3) py-(--space-3) text-sm text-[color:var(--wb-ink)]"
         >
           <p className="flex-1">
             {t('promptWizard.settings.loadFailed', { reason: settingsError ?? '' })}
@@ -363,7 +363,7 @@ function WizardSettingsStatusNotice({
       {ready && settingsError && (
         <p
           role="alert"
-          className="rounded-[var(--wb-radius)] border border-rose-500/20 bg-rose-500/10 px-(--space-3) py-(--space-2) text-sm text-[color:var(--wb-danger)]"
+          className="rounded-[var(--wb-radius)] bg-destructive-text/10 px-(--space-3) py-(--space-2) text-sm text-foreground"
         >
           {settingsError}
         </p>
@@ -566,7 +566,7 @@ function WizardEraseRow({
           <div
             role="group"
             aria-label={t('promptWizard.settings.erase.confirmTitle')}
-            className="space-y-(--space-2) rounded-[var(--wb-radius)] border border-rose-500/25 bg-[var(--wb-well)] p-(--space-3)"
+            className="space-y-(--space-2) rounded-[var(--wb-radius)] bg-destructive-text/10 p-(--space-3)"
           >
             <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
               {t('promptWizard.settings.erase.confirmTitle')}
@@ -592,7 +592,7 @@ function WizardEraseRow({
             type="button"
             variant="outline"
             size="sm"
-            className="border-rose-500/30 text-[color:var(--wb-danger)] hover:bg-rose-500/10"
+            className="text-destructive-text hover:bg-destructive-text/10 hover:text-foreground"
             disabled={backupBusy || eraseBusy}
             onClick={onStartConfirm}
           >

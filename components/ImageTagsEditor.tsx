@@ -200,13 +200,14 @@ export function ImageTagsEditor({
           aria-invalid={!!error}
           aria-describedby={error ? `${inputId}-error` : undefined}
           maxLength={2200}
-          className="studio-well min-w-0 flex-1 px-2 py-2"
+          className="studio-well min-h-(--control-height-lg) min-w-0 flex-1 px-2 py-1"
         />
         <Button
           variant="secondary"
           type="submit"
           disabled={saving || !input.trim()}
-          className=" rounded px-3 py-2"
+          size="lg"
+          className="px-3 text-sm"
         >
           {saving ? t('library.picker.saving') : t('library.picker.addTags')}
         </Button>

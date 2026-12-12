@@ -360,7 +360,7 @@ function OrganizeSuggestionsStatusBanners({
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded border border-red-400/30 bg-red-400/10 p-3 text-xs"
+          className="mb-4 rounded bg-destructive-text/10 text-foreground p-3 text-xs"
         >
           <p>{error.message}</p>
           {error.action === 'load' && (
@@ -378,10 +378,7 @@ function OrganizeSuggestionsStatusBanners({
       )}
       {emptySuggestions && <p className="py-6 text-sm">{t('library.suggestions.none')}</p>}
       {uncertainGroup && (
-        <div
-          role="status"
-          className="mb-4 rounded border border-amber-400/30 bg-amber-400/10 p-3 text-xs"
-        >
+        <div role="status" className="mb-4 rounded bg-warning-text/10 text-foreground p-3 text-xs">
           <p>{t('library.suggestions.unknownGroup', { name: uncertainGroup.name })}</p>
           <p className="mt-1">{t('library.suggestions.unknownHint')}</p>
         </div>

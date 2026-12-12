@@ -121,7 +121,7 @@ export function SmartCollectionDialog({
     });
   };
   const title = t(collection ? 'smartCollection.edit' : 'smartCollection.new');
-  const selectClass = 'studio-well mt-1 w-full px-2 py-2';
+  const selectClass = 'studio-well mt-1 min-h-(--control-height-lg) w-full px-2 py-1';
   return createPortal(
     <Dialog
       open={dialogOpen}
@@ -170,7 +170,7 @@ export function SmartCollectionDialog({
               aria-label={t('smartCollection.close')}
               disabled={busy}
               onClick={close}
-              className=" px-2 py-1"
+              size="icon"
             >
               ×
             </Button>
@@ -332,7 +332,8 @@ export function SmartCollectionDialog({
               type="button"
               disabled={busy}
               onClick={close}
-              className=" px-3 py-2"
+              size="lg"
+              className="px-3 text-sm"
             >
               {t('smartCollection.cancel')}
             </Button>
@@ -340,7 +341,8 @@ export function SmartCollectionDialog({
               variant="default"
               type="submit"
               disabled={busy || !name.trim()}
-              className=" px-3 py-2"
+              size="lg"
+              className="px-3 text-sm"
             >
               {t(busy ? 'smartCollection.saving' : 'smartCollection.save')}
             </Button>

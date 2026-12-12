@@ -128,7 +128,7 @@ function TrustDialog({
         data-extension-trust-dialog={extension.id}
       >
         <div className="flex items-start gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 text-[color:var(--wb-warning)]">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-warning-text/10 text-[color:var(--wb-warning)]">
             <Shield width={18} height={18} aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -171,7 +171,7 @@ function TrustDialog({
               </p>
             )}
           </div>
-          <p className="flex gap-2 rounded-[var(--wb-radius)] border border-amber-500/30 bg-amber-500/10 p-(--space-3) text-xs leading-relaxed text-[color:var(--wb-ink)]">
+          <p className="flex gap-2 rounded-[var(--wb-radius)] bg-warning-text/10 p-(--space-3) text-xs leading-relaxed text-[color:var(--wb-ink)]">
             <Alert
               width={16}
               height={16}
@@ -329,7 +329,7 @@ function ExtensionRow({
                     <span
                       tabIndex={0}
                       data-extension-workflow={workflow.recipeId}
-                      className="rounded-full bg-[color:var(--wb-inset)] px-2 py-0.5 text-[color:var(--wb-ink)]"
+                      className="rounded-full bg-[color:var(--wb-well)] px-2 py-0.5 text-[color:var(--wb-ink)]"
                     >
                       {label.title}
                     </span>

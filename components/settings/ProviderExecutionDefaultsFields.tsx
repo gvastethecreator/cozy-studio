@@ -9,6 +9,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ProviderDefaultSettings } from '../../packages/shared/src/studioSettings';
+import { t, useT } from '../../lib/i18n';
+import { effortLabel } from '../../lib/composerOptionLabels';
 import { useId } from 'react';
 import { formatAntigravityModelLabel } from '../../packages/shared/src/antigravityUsage';
 import {
@@ -38,6 +40,7 @@ function ChatGptExecutionDefaults({
   value: ProviderDefaultSettings;
   onChange: (patch: Partial<ProviderDefaultSettings>) => void;
 }) {
+  const studioLabel = t('settings.defaults.studio', { model: CODEX_HTTP_IMAGE_DISPLAY_NAME });
   const incompatible =
     (value.model && value.model !== CODEX_HTTP_CHAT_MODEL) ||
     (value.reasoningEffort && value.reasoningEffort !== CODEX_HTTP_REASONING) ||
@@ -46,10 +49,10 @@ function ChatGptExecutionDefaults({
     <div className="md:col-span-2 space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4)">
       <Field className="flex min-w-0 flex-col gap-(--space-2)">
         <FieldLabel
-          aria-label="ChatGPT default image model"
+          aria-label={t('settings.defaults.chatImage')}
           className="text-xs text-[color:var(--wb-dim)]"
         >
-          Image model
+          {t('composer.options.imageModel')}
         </FieldLabel>
         <Select<string>
           modal={false}
@@ -62,7 +65,7 @@ function ChatGptExecutionDefaults({
           items={[
             {
               value: String(''),
-              label: 'Studio default (' + ' ' + String(CODEX_HTTP_IMAGE_DISPLAY_NAME) + ' ' + ')',
+              label: studioLabel,
             },
             ...CODEX_HTTP_IMAGE_MODELS.map((model) => ({
               value: String(model.id),
@@ -70,13 +73,11 @@ function ChatGptExecutionDefaults({
             })),
           ]}
         >
-          <SelectTrigger aria-label="ChatGPT default image model" className="">
+          <SelectTrigger aria-label={t('settings.defaults.chatImage')} className="">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={String('')}>
-              Studio default ({CODEX_HTTP_IMAGE_DISPLAY_NAME})
-            </SelectItem>
+            <SelectItem value={String('')}>{studioLabel}</SelectItem>
             {CODEX_HTTP_IMAGE_MODELS.map((model) => (
               <SelectItem key={model.id} value={String(model.id)}>
                 {model.displayName}
@@ -87,8 +88,7 @@ function ChatGptExecutionDefaults({
       </Field>
       {incompatible ? (
         <p role="status" className="text-xs text-[color:var(--wb-warning)] ">
-          The saved execution defaults do not match HTTP. Apply the current HTTP settings before
-          generating.
+          {t('settings.defaults.httpAlert')}
         </p>
       ) : null}
       <Button
@@ -103,7 +103,7 @@ function ChatGptExecutionDefaults({
         }
         className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-(--space-3) py-(--space-2) text-xs text-[color:var(--wb-ink)]"
       >
-        Apply HTTP execution settings
+        {t('settings.defaults.httpApply')}
       </Button>
     </div>
   );
@@ -122,16 +122,21 @@ function GoogleExecutionDefaults({
   const defaultOption = GOOGLE_IMAGE_MODEL_OPTIONS.find(
     (option) => option.id === (providerDefaultModel || DEFAULT_GOOGLE_IMAGE_MODEL),
   );
+  const googleDefault =
+    t('settings.defaults.provider') +
+    ' (' +
+    (defaultOption?.displayName ?? DEFAULT_GOOGLE_IMAGE_MODEL) +
+    ')';
   const isNb3 = effectiveModel === GOOGLE_NANO_BANANA_3_MODEL;
 
   return (
     <div className="md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) md:grid-cols-2">
       <Field className="flex min-w-0 flex-col gap-(--space-2)">
         <FieldLabel
-          aria-label="Provider default model"
+          aria-label={t('settings.defaults.model')}
           className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
         >
-          Model
+          {t('composer.options.model')}
         </FieldLabel>
         <Select<string>
           modal={false}
@@ -145,7 +150,7 @@ function GoogleExecutionDefaults({
           items={[
             {
               value: '',
-              label: `Provider default (${defaultOption?.displayName ?? DEFAULT_GOOGLE_IMAGE_MODEL})`,
+              label: googleDefault,
             },
             ...GOOGLE_IMAGE_MODEL_OPTIONS.map((option) => ({
               value: option.id,
@@ -153,13 +158,11 @@ function GoogleExecutionDefaults({
             })),
           ]}
         >
-          <SelectTrigger aria-label="Provider default model" className="min-w-0 w-full">
+          <SelectTrigger aria-label={t('settings.defaults.model')} className="min-w-0 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">
-              Provider default ({defaultOption?.displayName ?? DEFAULT_GOOGLE_IMAGE_MODEL})
-            </SelectItem>
+            <SelectItem value="">{googleDefault}</SelectItem>
             {GOOGLE_IMAGE_MODEL_OPTIONS.map((option) => (
               <SelectItem key={option.id} value={option.id}>
                 {option.displayName} ({option.id})
@@ -171,10 +174,10 @@ function GoogleExecutionDefaults({
       {isNb3 ? (
         <Field className="flex min-w-0 flex-col gap-(--space-2)">
           <FieldLabel
-            aria-label="Nano Banana 3 default thinking level"
+            aria-label={t('settings.defaults.thinking')}
             className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
           >
-            Thinking level (NB 3)
+            {t('settings.defaults.level')}
           </FieldLabel>
           <Select<string>
             modal={false}
@@ -195,29 +198,26 @@ function GoogleExecutionDefaults({
               })
             }
             items={[
-              { value: '', label: 'Provider default' },
-              { value: 'minimal', label: 'Minimal' },
-              { value: 'medium', label: 'Medium' },
-              { value: 'high', label: 'High' },
+              { value: '', label: t('settings.defaults.provider') },
+              { value: 'minimal', label: t('composer.options.thinking.minimal') },
+              { value: 'medium', label: t('composer.options.thinking.medium') },
+              { value: 'high', label: t('composer.options.thinking.high') },
             ]}
           >
-            <SelectTrigger
-              aria-label="Nano Banana 3 default thinking level"
-              className="min-w-0 w-full"
-            >
+            <SelectTrigger aria-label={t('settings.defaults.thinking')} className="min-w-0 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Provider default</SelectItem>
-              <SelectItem value="minimal">Minimal</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="high">High</SelectItem>
+              <SelectItem value="">{t('settings.defaults.provider')}</SelectItem>
+              <SelectItem value="minimal">{t('composer.options.thinking.minimal')}</SelectItem>
+              <SelectItem value="medium">{t('composer.options.thinking.medium')}</SelectItem>
+              <SelectItem value="high">{t('composer.options.thinking.high')}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
       ) : (
         <div className="flex items-end pb-(--space-2) text-xs text-[color:var(--wb-muted)]">
-          Select Nano Banana 3 for 8K, hard masks, upscaling, layered SVG, and thinking level.
+          {t('settings.defaults.googleHint')}
         </div>
       )}
     </div>
@@ -251,17 +251,21 @@ function ProviderModelField({
   const storedModel = value.model?.trim() || '';
   const unavailableModel = storedModel && !modelOptions.includes(storedModel);
   const hasModels = !isText && modelOptions.length > 0;
-  const defaultSource = field.defaultFrom === 'cli' ? 'CLI' : 'Provider';
+  const defaultSource =
+    field.defaultFrom === 'cli'
+      ? t('composer.options.cliDefault')
+      : t('settings.defaults.provider');
   const defaultLabel = providerDefaultModel
-    ? `${defaultSource} default (${labelFor(providerDefaultModel)})`
-    : `${defaultSource} default`;
+    ? defaultSource + ' (' + labelFor(providerDefaultModel) + ')'
+    : defaultSource;
+  const unavailableLabel = t('settings.defaults.unavailable', { model: storedModel });
   return (
     <Field className="flex min-w-0 flex-col gap-(--space-2)">
       <FieldLabel
-        aria-label="Provider default model"
+        aria-label={t('settings.defaults.model')}
         className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
       >
-        Model
+        {t('composer.options.model')}
       </FieldLabel>
       {hasModels ? (
         <Select<string>
@@ -272,11 +276,7 @@ function ProviderModelField({
           }
           items={[
             { value: String(''), label: String(defaultLabel) },
-            ...[
-              unavailableModel
-                ? { value: String(storedModel), label: String(storedModel) + ' ' + '(unavailable)' }
-                : null,
-            ]
+            ...[unavailableModel ? { value: String(storedModel), label: unavailableLabel } : null]
               .flat()
               .filter((item) => item != null && typeof item === 'object'),
             ...[modelOptions.map((model) => ({ value: String(model), label: labelFor(model) }))]
@@ -284,13 +284,13 @@ function ProviderModelField({
               .filter((item) => item != null && typeof item === 'object'),
           ]}
         >
-          <SelectTrigger aria-label="Provider default model" className=" min-w-0 w-full">
+          <SelectTrigger aria-label={t('settings.defaults.model')} className=" min-w-0 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={String('')}>{defaultLabel}</SelectItem>
             {unavailableModel ? (
-              <SelectItem value={String(storedModel)}>{storedModel} (unavailable)</SelectItem>
+              <SelectItem value={String(storedModel)}>{unavailableLabel}</SelectItem>
             ) : null}
             {modelOptions.map((model) => (
               <SelectItem key={model} value={String(model)}>
@@ -304,9 +304,9 @@ function ProviderModelField({
           <Input
             value={value.model ?? ''}
             onChange={(event) => onChange({ model: event.target.value.trim() || null })}
-            placeholder={isText ? defaultLabel : 'Provider default'}
+            placeholder={isText ? defaultLabel : t('settings.defaults.provider')}
             list={suggestions.length > 0 ? suggestionsId : undefined}
-            aria-label="Provider default model"
+            aria-label={t('settings.defaults.model')}
             className=" min-w-0 w-full font-mono"
           />
           {suggestions.length > 0 ? (
@@ -323,8 +323,7 @@ function ProviderModelField({
           role="status"
           className="text-[length:var(--wbp-label)] leading-relaxed text-[color:var(--wb-warning)] [overflow-wrap:anywhere]"
         >
-          {storedModel} is not in the current provider model list. Choose the provider default or a
-          listed model.
+          {t('settings.defaults.unlisted', { model: storedModel })}
         </p>
       ) : null}
     </Field>
@@ -344,6 +343,7 @@ export function ProviderExecutionDefaultsFields({
   availableModelOptions?: Array<{ id: string; label: string }>;
   providerDefaultModel?: string | null;
 }) {
+  useT();
   const panel = getProviderManifest(value.providerId)?.ui.settings ?? {
     kind: 'fields',
     fields: GENERIC_DEFAULTS_FIELDS,
@@ -360,8 +360,12 @@ export function ProviderExecutionDefaultsFields({
     );
 
   const { fields } = panel;
-  const effortOptions = fields.reasoning;
-  const serviceTiers = fields.serviceTier;
+  const effortOptions =
+    fields.reasoning &&
+    fields.reasoning.map((option) => ({ ...option, label: effortLabel(option.value) }));
+  const serviceTiers = fields.serviceTier?.map((option) =>
+    option.value === 'fast' ? { ...option, label: t('composer.options.fast') } : option,
+  );
 
   return (
     <div className="md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) md:grid-cols-3">
@@ -376,10 +380,10 @@ export function ProviderExecutionDefaultsFields({
       {effortOptions === false ? null : (
         <Field className="flex min-w-0 flex-col gap-(--space-2)">
           <FieldLabel
-            aria-label="Provider default reasoning effort"
+            aria-label={t('settings.defaults.effort')}
             className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
           >
-            Reasoning
+            {t('composer.options.reasoning')}
           </FieldLabel>
           {effortOptions ? (
             <Select<string>
@@ -388,16 +392,16 @@ export function ProviderExecutionDefaultsFields({
               onValueChange={(nextValue: string | null) =>
                 onChange({ reasoningEffort: (nextValue ?? '').trim() || null })
               }
-              items={[{ value: String(''), label: 'Provider default' }, ...effortOptions]}
+              items={[
+                { value: String(''), label: t('settings.defaults.provider') },
+                ...effortOptions,
+              ]}
             >
-              <SelectTrigger
-                aria-label="Provider default reasoning effort"
-                className=" min-w-0 w-full"
-              >
+              <SelectTrigger aria-label={t('settings.defaults.effort')} className=" min-w-0 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={String('')}>Provider default</SelectItem>
+                <SelectItem value={String('')}>{t('settings.defaults.provider')}</SelectItem>
                 {effortOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -409,8 +413,8 @@ export function ProviderExecutionDefaultsFields({
             <Input
               value={value.reasoningEffort ?? ''}
               onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
-              placeholder="Provider default"
-              aria-label="Provider default reasoning effort"
+              placeholder={t('settings.defaults.provider')}
+              aria-label={t('settings.defaults.effort')}
               className=" min-w-0 w-full font-mono"
             />
           )}
@@ -419,10 +423,10 @@ export function ProviderExecutionDefaultsFields({
       {serviceTiers ? (
         <Field className="flex min-w-0 flex-col gap-(--space-2)">
           <FieldLabel
-            aria-label="Provider default service tier"
+            aria-label={t('settings.defaults.tier')}
             className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]"
           >
-            Service Tier
+            {t('settings.defaults.tierLabel')}
           </FieldLabel>
           <Select<string>
             modal={false}
@@ -432,13 +436,13 @@ export function ProviderExecutionDefaultsFields({
                 serviceTier: nextValue === 'fast' || nextValue === 'flex' ? nextValue : null,
               })
             }
-            items={[{ value: String(''), label: 'Provider default' }, ...serviceTiers]}
+            items={[{ value: String(''), label: t('settings.defaults.provider') }, ...serviceTiers]}
           >
-            <SelectTrigger aria-label="Provider default service tier" className=" min-w-0 w-full">
+            <SelectTrigger aria-label={t('settings.defaults.tier')} className=" min-w-0 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={String('')}>Provider default</SelectItem>
+              <SelectItem value={String('')}>{t('settings.defaults.provider')}</SelectItem>
               {serviceTiers.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}

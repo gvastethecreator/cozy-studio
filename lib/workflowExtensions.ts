@@ -10,6 +10,7 @@ import {
   checkWorkflowParams,
   compileWorkflowParamsSchema,
   workflowOutputBackground,
+  workflowReferences,
 } from '../packages/shared/src/extensionApi/workflows';
 import type { GenerationTaskSpec } from '../packages/shared/src/generationContracts';
 import { isRecord } from '../packages/shared/src/types';
@@ -92,14 +93,18 @@ function withDeadline<T>(value: T | Promise<T>, title: string) {
 export async function applyExtensionWorkflowSpec(
   spec: GenerationTaskSpec,
   { extension, workflow }: ExtensionWorkflowClaim,
-  { prompt, params, referenceIds }: { prompt: string; params: unknown; referenceIds: string[] },
+  {
+    prompt,
+    params,
+    attachments,
+  }: { prompt: string; params: unknown; attachments: readonly { id: string; name: string }[] },
 ) {
   const title = extension.title;
   const schema = paramsSchema(workflow);
   if (!schema) throw new Error(`${title} has no readable parameter schema for this workflow.`);
   const checkedParams = checkWorkflowParams(schema, params ?? {});
   if (!checkedParams.ok) throw new Error(`${title}: ${checkedParams.message}`);
-  if (referenceIds.some((id) => id.startsWith('mask-')))
+  if (attachments.some(({ id }) => id.startsWith('mask-')))
     throw new Error(`${title} takes reference images only. Remove the mask first.`);
   const { loadExtensionUi } = await import('../components/extensions/hostRuntime');
   const part = (await loadExtensionUi(extension)).workflows?.[workflow.recipeId];
@@ -113,7 +118,7 @@ export async function applyExtensionWorkflowSpec(
     negativePrompt: spec.negativePrompt ?? null,
     outputBackground: workflowOutputBackground(workflow, spec.output.background),
     params: checkedParams.value,
-    references: referenceIds.map((id) => ({ id })),
+    references: workflowReferences(workflow, attachments),
   };
   let answer: unknown;
   try {

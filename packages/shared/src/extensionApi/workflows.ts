@@ -151,6 +151,16 @@ export function checkWorkflowContribution(
   };
 }
 
+/** Match the built-in frame roles without disclosing the attachment name to buildSpec. */
+export function workflowReferences(
+  workflow: CodeExtensionWorkflow,
+  attachments: readonly { id: string; name: string }[],
+): WorkflowBuildInput['references'] {
+  return attachments.map(({ id, name }) =>
+    workflow.composer?.sequence && name.includes('(Anchor)') ? { id, anchor: true } : { id },
+  );
+}
+
 /** A reference sets identity. The sheet supplies its own backdrop unless the user asks for alpha. */
 export function workflowOutputBackground(
   workflow: CodeExtensionWorkflow,

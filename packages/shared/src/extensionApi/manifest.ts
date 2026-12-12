@@ -12,7 +12,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.8.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.9.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -156,7 +156,12 @@ export interface CodeExtensionWorkflow {
   /** At most this many catalog references per job. Default 0. */
   references?: { max: number };
   /** API 1.8.0: label the first image as the source and follow a new source's aspect ratio. */
-  composer?: { sourceFirst?: boolean; aspectFromSource?: boolean };
+  composer?: {
+    sourceFirst?: boolean;
+    aspectFromSource?: boolean;
+    /** API 1.9.0: a frame strip for this workflow. Requires catalog.read and two reference slots. */
+    sequence?: boolean;
+  };
   /** API 1.8.0: how far a batch can vary, and the prompt for a reference-only draft. */
   variation?: 'open' | 'details' | 'none';
   referencePromptFallback?: string;
@@ -355,9 +360,19 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       composer !== undefined &&
       (!isRecord(composer) ||
         (composer.sourceFirst !== undefined && typeof composer.sourceFirst !== 'boolean') ||
-        (composer.aspectFromSource !== undefined && typeof composer.aspectFromSource !== 'boolean'))
+        (composer.aspectFromSource !== undefined &&
+          typeof composer.aspectFromSource !== 'boolean') ||
+        (composer.sequence !== undefined && typeof composer.sequence !== 'boolean'))
     )
-      issues.push(`${at}.composer needs boolean sourceFirst and aspectFromSource when present`);
+      issues.push(
+        `${at}.composer needs boolean sourceFirst, aspectFromSource and sequence when present`,
+      );
+    if (isRecord(composer) && composer.sequence === true) {
+      if (!Array.isArray(code.permissions) || !code.permissions.includes('catalog.read'))
+        issues.push(`${at}.composer.sequence needs the catalog.read permission`);
+      if (!isRecord(references) || typeof references.max !== 'number' || references.max < 2)
+        issues.push(`${at}.composer.sequence needs references.max of at least 2`);
+    }
     if (
       output !== undefined &&
       !(

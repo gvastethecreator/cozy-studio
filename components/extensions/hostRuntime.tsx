@@ -82,9 +82,25 @@ function Loader({ label }: { label?: string }) {
 export const WorkflowSlot = React.createContext<
   | (Omit<React.ComponentProps<typeof RecipeReferencePreview>, 'removeLabel'> & {
       isGenerating: boolean;
+      frameSource?: (frameId?: string, thumbnail?: boolean) => string | undefined;
     })
   | null
 >(null);
+
+function FrameImage({
+  frameId,
+  thumbnail,
+  alt,
+  className,
+}: {
+  frameId?: string;
+  thumbnail?: boolean;
+  alt: string;
+  className?: string;
+}) {
+  const src = React.useContext(WorkflowSlot)?.frameSource?.(frameId, thumbnail);
+  return src ? <img src={src} alt={alt} className={className} draggable={false} /> : null;
+}
 
 function ReferencePreview({ removeLabel }: { removeLabel: string }) {
   const slot = React.useContext(WorkflowSlot);
@@ -257,6 +273,7 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
     create: {
       Layout: CreateLayout as never,
       ReferencePreview,
+      FrameImage,
       Results: RecipeResults as never,
     },
     icons: ICONS as never,

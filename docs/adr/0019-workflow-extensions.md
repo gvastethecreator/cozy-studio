@@ -157,10 +157,14 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 
 **Image processing (API 1.11.0).** With `images.process` and `storage`, a server can call `ctx.images.process` to crop, resize, trim to alpha bounds, composite layers or grids, apply a chroma key, quantize, read RGBA or encode PNG, WebP and GIF. Studio runs a closed set of operations with its own image libraries. A source is a file in the extension's data folder or a live catalog id and matching workspace with `catalog.read`. A call may use only one workspace. Files are created in the extension's own folder and stay outside the Library. See [limits and formats](../../packages/shared/src/extensionApi/CHANGELOG.md#1110).
 
-**Runs (Sprite Atlas, Animation Sequence). Planned for a later API version.** The extension owns run state and logic. Studio owns jobs and Library output.
+**Run participants (API 1.12.0).** The extension owns run state and logic. Studio owns jobs and Library output. Animation Sequence and Sprite Atlas remain reserved for their built-in owners until their individual migrations.
 
-- **Run participant contract.** The manifest declares `"runs": { "paramsKey": "runId" }` on the workflow. Studio's `workflowRunReconciler.ts` stays in core and calls the extension over IPC: `validateDispatch(spec)` before intake, `onJobsAccepted(jobs)`, `onJobSettled(job)`. Studio starts the child when one of these is due, and keeps it alive while the run has open jobs.
+- **Run participant contract.** A server workflow declares `"runs": { "paramsKey": "runId" }` with `workflows.contribute`, `workflows.runs` and `storage`. Studio calls `validateDispatch` with the scope, task, provider and parameters before accepting a job. The reconciler calls `onJobsAccepted` before worker dispatch and at recovery, and `onJobSettled` from stored job state. The supervisor wakes the child for these calls and suspends its idle timer while it owns active jobs.
+- **Ownership.** Intake discards any caller-supplied `metadata.extensionRun` and records the approved installation, workflow, workspace and run on the job. The installation key survives an update from the same verified source. A local archive must match the prior hash. Reinstalling or changing source gives a new key. A development copy uses its folder identity. Only the matching enabled owner can receive callbacks, read jobs or allow a retry. A stale binding cannot fall through to a built-in participant.
 - **Run state** lives in `ExtensionData/<id>/runs/<runId>/` through `ctx.storage`.
+
+**Planned run actions.**
+
 - **`ctx.outputs.capture`** (permission `outputs.capture`): hands a file from the extension's data folder to Studio, which writes it into the Library through the same finalizer as a job output. It only adds images; it never moves, replaces or deletes one.
 - **Follow-up jobs** go through `ctx.jobs.submit` with the provider the user chose for the run, only inside a user action in its view or an MCP call that Studio already authorized at `write`. An extension never spends in the background.
 
@@ -169,7 +173,7 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 - Queued and running jobs keep running; their spec is complete and the worker and providers are core.
 - New jobs for that recipe id answer 400 `workflow_unavailable` with the extension's name. While a built-in module with the same id still exists, it takes the jobs again.
 - Retry: a job whose spec has no run id can be retried without the extension (the stored spec is replayed). A run-bound job needs the extension enabled.
-- Run callbacks that arrive while the extension is off are not queued. When it is enabled again, the extension reconciles from `ctx.jobs.list({ recipeId, runId })`.
+- Run callbacks that arrive while the extension is off are not queued. When it is enabled again, the extension reconciles from `ctx.jobs.list({ recipeId, workspaceId, runId })`.
 - Uninstall keeps `ExtensionData/<id>/` (ADR 0016 lifecycle). Its runs come back on reinstall.
 
 **Existing run folders.** Today they are under `<Studio data>/state/sprite-atlas/` and `state/animation-sequence/`. Studio's host migrator **copies** them into `ExtensionData/<id>/runs/` on the first enable of the extension, after a backup and with a count and file-hash check. It never moves or deletes the originals; Studio stops reading them once the copy is verified. The migrator rebases stored paths in the copy only.

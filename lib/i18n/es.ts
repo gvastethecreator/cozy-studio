@@ -843,6 +843,8 @@ export const es: Dictionary = {
     'Iniciar trabajos de imagen, que pueden gastar uso del proveedor',
   'extensions.permission.runtime':
     'Usar un modelo de IA pequeño en este equipo. No se descarga nada hasta que elijas uno',
+  'extensions.permission.workflowRuns':
+    'Seguir los trabajos de sus propios flujos y consultar su estado',
   'extensions.permission.workflowsContribute':
     'Añadir flujos a Crear. Studio revisa cada solicitud antes de iniciar un trabajo',
   'extensions.permission.providersPresets':

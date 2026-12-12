@@ -8,6 +8,11 @@
 // outside the install, an argument outside the allowlist, a server it did not start) and the stop
 // when the extension is turned off.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import { migrateDatabase } from '../../db/migrations';
+import { createJob, getJob, listRunJobs, updateJobStatus } from '../../db/jobs';
+import { createPersistentJobIntake } from '../../persistentJobIntake';
+import { createWorkflowRunReconciler } from '../../workflowRunReconciler';
 import {
   appendFileSync,
   cpSync,
@@ -74,6 +79,7 @@ function makeHost(
   maxRestarts = 3,
   readyTimeoutMs?: number,
   prompts?: () => ExtensionPromptBackends,
+  db?: Database,
 ) {
   const host = createExtensionHost({
     store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
@@ -84,6 +90,7 @@ function makeHost(
     trust: createExtensionTrustStore(path.join(root, name, 'trust.json')),
     official: { sources: ['example/official'], publisher: 'example' },
     catalog,
+    ...(db && { listRunJobs: (owner, after) => listRunJobs(owner, after, db) }),
     studioVersion: '0.3.0',
     publishEvent: () => undefined,
     subscribeEvents: () => () => undefined,
@@ -399,6 +406,120 @@ describe('workflow extensions', () => {
         issue: { code: 'workflow_spec_invalid' },
       });
   }, 30_000);
+
+  test('a dry run binds its jobs to an enabled owner across intake, recovery and settlement', async () => {
+    const db = new Database(':memory:');
+    try {
+      migrateDatabase(db);
+      devCopy('runs', WORKFLOW_ID, POSTER);
+      const target = path.join(root, 'runs', 'dev', WORKFLOW_ID);
+      const file = path.join(target, 'extension.json');
+      const manifest = JSON.parse(readFileSync(file, 'utf8'));
+      manifest.code.studioApi = '^1.12.0';
+      manifest.code.permissions.push('storage', 'workflows.runs');
+      const workflow = manifest.code.contributes.workflows[0];
+      workflow.runs = { paramsKey: 'runId' };
+      writeFileSync(file, JSON.stringify(manifest));
+      const parameters = path.join(target, workflow.parameters);
+      const schema = JSON.parse(readFileSync(parameters, 'utf8'));
+      schema.properties.runId = { type: 'string' };
+      writeFileSync(parameters, JSON.stringify(schema));
+      const host = makeHost('runs', 3, undefined, undefined, db);
+      const approval = { version: '1.0.0', permissions: manifest.code.permissions };
+      await host.enable(WORKFLOW_ID, approval);
+      const read = async (space = 'default') =>
+        (
+          await host.proxy(
+            WORKFLOW_ID,
+            new Request('http://studio.local/run?space=' + space),
+            'run',
+          )
+        ).json();
+      const events: string[] = [];
+      const reconciler = createWorkflowRunReconciler({
+        participants: [],
+        extension: host.runs.participant,
+        getJob: (id) => getJob(id, db),
+        logger: () => {},
+        publishEvent: (type, payload) => {
+          events.push(type);
+          return { type, payload, createdAt: '' };
+        },
+      });
+      const queued: string[] = [];
+      const intake = createPersistentJobIntake({
+        createJobId: () => 'job-sample',
+        createJob: (input) => createJob(input, db),
+        updateJobFinalPrompt: () => null,
+        processReferences: async (prompt) => ({ augmentedPrompt: prompt, persistedRefs: [] }),
+        hydrateSourceSpecAssetPaths: (spec) => spec,
+        readLibraryDir: () => root,
+        resolveProviderExecutionBlocker: () => null,
+        isReferenceProcessingError: (_error): _error is never => false,
+        publishEvent: (type, payload) => ({ type, payload, createdAt: '' }),
+        logJobCreated: () => {},
+        enqueueJob: (job) => queued.push(job.id),
+        checkExtensionWorkflow: (spec, workspaceId) =>
+          checkExtensionWorkflowIntake(host, spec, workspaceId),
+        runRetryGuard: host.runs.retryGuard,
+        onJobsAccepted: (jobs) => reconciler.jobsAccepted(jobs),
+      });
+      const submit = (runId: string) =>
+        intake.createJob({
+          kind: 'dry_run',
+          prompt: 'A fox',
+          sourceSpec: {
+            ...spec('image_generate', { runId }),
+            metadata: { extensionRun: { ownerKey: 'forged' } },
+          },
+        });
+      expect(await submit('closed')).toMatchObject({
+        ok: false,
+        error: { body: { error: 'Run closed.' } },
+      });
+      expect(queued).toEqual([]);
+      expect(await submit('sample')).toMatchObject({ ok: true });
+      expect(queued).toEqual(['job-sample']);
+      const job = getJob('job-sample', db)!;
+      const summary = {
+        recipeId: POSTER,
+        runId: 'sample',
+        workspaceId: 'default',
+        id: job.id,
+        attempt: 1,
+        status: 'queued',
+        providerId: 'dry_run',
+        catalogId: null,
+      };
+      expect(await read()).toEqual({
+        accepted: [summary],
+        settled: [],
+        page: { jobs: [summary], next: null },
+      });
+      expect(await read('other')).toMatchObject({ page: { jobs: [] } });
+      const beforeDisable = await intake.prepareRetry([job]);
+      expect(beforeDisable()).toBe(true);
+      await host.disable(WORKFLOW_ID);
+      expect(beforeDisable()).toBe(false);
+      expect((await intake.prepareRetry([job]))()).toBe(false);
+      await reconciler.recover([job]);
+      expect(host.processPid(WORKFLOW_ID)).toBeNull();
+      await host.enable(WORKFLOW_ID, approval);
+      await reconciler.recover([job]);
+      const completed = updateJobStatus(job.id, 'completed', null, db)!;
+      reconciler.onStudioEvent({ type: 'job.completed', payload: completed, createdAt: '' });
+      await reconciler.drain();
+      expect(await read()).toMatchObject({
+        accepted: [summary],
+        settled: [{ ...summary, status: 'completed' }],
+      });
+      expect(events).toEqual(['workflow-run.updated']);
+      expect((await intake.prepareRetry([{ ...job, workspaceId: 'other' }]))()).toBe(false);
+      await host.disable(WORKFLOW_ID);
+    } finally {
+      db.close();
+    }
+  });
 
   test('bare recipe ids are first-party only and have one enabled owner', async () => {
     devCopy('owners', 'example.flow-a', 'fixture-poster');

@@ -12,7 +12,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.11.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.12.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -23,6 +23,7 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'jobs.submit',
   'runtime',
   'workflows.contribute',
+  'workflows.runs',
   'providers.presets',
   'wildcards.read',
   'helpers.read',
@@ -154,6 +155,8 @@ export interface CodeExtensionWorkflow {
   tasks: { default: GenerationTaskKind; supported: GenerationTaskKind[] };
   /** Relative path of the JSON Schema (an object schema) for `recipeParams`. */
   parameters: string;
+  /** API 1.12.0. Every dispatch belongs to an extension-owned run. */
+  runs?: { paramsKey: 'runId' };
   /** At most this many catalog references per job. Default 0. */
   references?: { max: number };
   /** API 1.8.0: label the first image as the source and follow a new source's aspect ratio. */
@@ -328,6 +331,21 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
     else if (ids.has(recipeId)) issues.push(`${at}.recipeId is a duplicate`);
     else ids.add(recipeId);
+    if (workflow.runs !== undefined) {
+      if (
+        !isRecord(workflow.runs) ||
+        workflow.runs.paramsKey !== 'runId' ||
+        Object.keys(workflow.runs).length !== 1
+      )
+        issues.push(`${at}.runs must declare only paramsKey "runId"`);
+      if (
+        !code.server ||
+        !Array.isArray(code.permissions) ||
+        !code.permissions.includes('workflows.runs') ||
+        !code.permissions.includes('storage')
+      )
+        issues.push(`${at}.runs needs a server, storage and workflows.runs`);
+    }
     if (
       !isRecord(labels) ||
       !isWorkflowLabel(labels.en) ||

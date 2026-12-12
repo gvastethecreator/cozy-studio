@@ -9,6 +9,7 @@ import type {
 } from '../../../packages/shared/src';
 import {
   fileBatchInOneCollection,
+  RUN_UNAVAILABLE,
   type createPersistentJobIntake,
   type PersistentJobIntakeDependencies,
   type PreparedPersistentJob,
@@ -110,6 +111,8 @@ export function createJobBatchRoutes({
       if (!result.ok) return c.json(result.error.body, result.error.status);
       prepared.push(result.prepared);
     }
+    if (prepared.some((item) => item.runIsCurrent?.() === false))
+      return c.json(RUN_UNAVAILABLE, 409);
     const result = store.createJobBatch(body.requestId, hash, prepared);
     // SQLite commits every member before the first worker can start.
     if (result.created) await intake.dispatchJobs(result.batch.jobs);
@@ -224,6 +227,11 @@ export function createJobBatchRoutes({
       );
       if (spendBlock) return c.json(spendBlock.body, spendBlock.status);
     }
+    const retrying = batch.jobs.filter((job) =>
+      request.items.some((item) => item.jobId === job.id && item.attempt === job.attempt),
+    );
+    const canRetry = await intake.prepareRetry(retrying);
+    if (!canRetry()) return c.json(RUN_UNAVAILABLE, 409);
     const result = store.retryFailedJobBatch(id, request, requestHash(request.items));
     if (!result) return c.json({ error: 'Batch not found' }, 404);
     await intake.dispatchJobs(result.queued);

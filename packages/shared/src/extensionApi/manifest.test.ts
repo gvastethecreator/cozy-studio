@@ -78,6 +78,11 @@ describe('parseCodeExtensionManifest', () => {
     ],
     ['workflows without their permission', withWorkflow({}, { permissions: [] }), 'permission'],
     [
+      'runs without their permissions',
+      withWorkflow({ runs: { paramsKey: 'runId' } }),
+      'workflows.runs',
+    ],
+    [
       'a frame sequence without catalog access',
       withWorkflow({ composer: { sequence: true }, references: { max: 2 } }),
       'catalog.read',

@@ -822,6 +822,8 @@ export const en = {
   'extensions.permission.jobsSubmit': 'Start image jobs, which can spend provider usage',
   'extensions.permission.runtime':
     'Run a small AI model on this computer. Nothing downloads until you choose one',
+  'extensions.permission.workflowRuns':
+    'Track jobs from its own workflow runs and read their status',
   'extensions.permission.workflowsContribute':
     'Add Create workflows. Studio checks what they ask for before any job starts',
   'extensions.permission.providersPresets':

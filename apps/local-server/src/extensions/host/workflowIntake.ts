@@ -2,6 +2,7 @@ import type { GenerationTaskSpec } from '../../../../../packages/shared/src/gene
 import { checkExtensionWorkflowSpec } from '../../../../../packages/shared/src/extensionApi/workflows';
 import { getRecipeBehavior } from '../../../../../lib/recipeModules/registry';
 import type { ExtensionHost } from './extensionHost';
+import type { RunApproval } from './workflowRuns';
 
 export interface ExtensionWorkflowIssue {
   code: 'workflow_unavailable' | 'workflow_spec_invalid';
@@ -14,9 +15,11 @@ export interface ExtensionWorkflowIssue {
  * A built-in workflow keeps working while the extension that claims its id is off.
  */
 export async function checkExtensionWorkflowIntake(
-  host: Pick<ExtensionHost, 'findWorkflow' | 'workflowSchema'>,
+  host: Pick<ExtensionHost, 'findWorkflow' | 'workflowSchema'> &
+    Partial<Pick<ExtensionHost, 'runs'>>,
   spec: GenerationTaskSpec,
-): Promise<{ issue: ExtensionWorkflowIssue | null } | null> {
+  workspaceId?: string,
+): Promise<{ issue: ExtensionWorkflowIssue | null; run?: RunApproval } | null> {
   if (!spec.recipeId) return null;
   const listing = await host.findWorkflow(spec.recipeId);
   if (!listing) return null;
@@ -38,5 +41,20 @@ export async function checkExtensionWorkflowIntake(
       },
     };
   const message = checkExtensionWorkflowSpec(listing.workflow, schema.schema, spec);
+  if (!message && listing.workflow.runs) {
+    if (host.runs && workspaceId) {
+      try {
+        const result = await host.runs.validate(listing.extensionId, spec, workspaceId);
+        if (typeof result === 'string')
+          return { issue: { code: 'workflow_spec_invalid', message: result } };
+        if (result.isCurrent()) return { issue: null, run: result };
+      } catch {
+        // An unavailable participant cannot approve a dispatch. Do not expose its private errors.
+      }
+    }
+    return {
+      issue: { code: 'workflow_unavailable', message: 'This workflow could not validate the run.' },
+    };
+  }
   return { issue: message ? { code: 'workflow_spec_invalid', message } : null };
 }

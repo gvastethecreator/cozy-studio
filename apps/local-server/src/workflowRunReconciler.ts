@@ -33,6 +33,8 @@ export interface WorkflowRunParticipant {
 
 export interface WorkflowRunReconcilerDependencies {
   participants: WorkflowRunParticipant[];
+  /** Only for jobs with a host-issued extension run binding. */
+  extension?: WorkflowRunParticipant;
   getJob: (jobId: string) => Job | null;
   logger: typeof log;
   publishEvent: typeof publishEvent;
@@ -80,6 +82,7 @@ function readEventJob(event: StudioEvent | UnknownStudioEvent): Job | null {
 
 export function createWorkflowRunReconciler({
   participants,
+  extension,
   getJob,
   logger,
   publishEvent,
@@ -93,10 +96,16 @@ export function createWorkflowRunReconciler({
     return recipeId ? (participantsByRecipe.get(recipeId) ?? null) : null;
   }
 
+  function participantForJob(job: Job) {
+    return Object.hasOwn(job.sourceSpec?.metadata ?? {}, 'extensionRun')
+      ? extension
+      : participantFor(job.sourceSpec?.recipeId);
+  }
+
   function groupByParticipant(jobs: Job[]) {
     const groups = new Map<WorkflowRunParticipant, Job[]>();
     for (const job of jobs) {
-      const participant = participantFor(job.sourceSpec?.recipeId);
+      const participant = participantForJob(job);
       if (!participant) continue;
       groups.set(participant, [...(groups.get(participant) ?? []), job]);
     }
@@ -121,10 +130,11 @@ export function createWorkflowRunReconciler({
   }
 
   async function settle(eventJob: Job) {
-    const participant = participantFor(eventJob.sourceSpec?.recipeId);
-    if (!participant) return;
     // Read the stored job: the event may be older than the latest write.
-    const job = getJob(eventJob.id) ?? eventJob;
+    const stored = getJob(eventJob.id);
+    const job = stored ?? eventJob;
+    const participant = participantForJob(job);
+    if (!participant || (participant === extension && (!stored || job.status === 'queued'))) return;
     if (!SETTLED_JOB_STATUSES.has(job.status)) return;
     let changed: boolean;
     try {
@@ -135,7 +145,7 @@ export function createWorkflowRunReconciler({
     }
     const runId = readRunId(job);
     if (!changed || !runId) return;
-    const payload: WorkflowRunUpdatedEventPayload = { recipeId: participant.recipeId, runId };
+    const payload: WorkflowRunUpdatedEventPayload = { recipeId: job.sourceSpec!.recipeId!, runId };
     publishEvent('workflow-run.updated', payload);
   }
 
@@ -158,7 +168,7 @@ export function createWorkflowRunReconciler({
     onStudioEvent(event) {
       try {
         const job = readEventJob(event);
-        if (!job || !participantFor(job.sourceSpec?.recipeId)) return;
+        if (!job || !participantForJob(job)) return;
         // Listeners run inside the publisher's write; settle in a later microtask.
         void track(Promise.resolve().then(() => settle(job)));
       } catch {
@@ -170,7 +180,7 @@ export function createWorkflowRunReconciler({
       const groups = groupByParticipant(recoverableJobs);
       return track(
         Promise.all(
-          participants.map(async (participant) => {
+          (extension ? [...participants, extension] : participants).map(async (participant) => {
             try {
               await participant.recover(groups.get(participant) ?? []);
             } catch (error) {

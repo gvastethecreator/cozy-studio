@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.12.0
+
+- A server workflow declaring `"runs": { "paramsKey": "runId" }` requires `workflows.contribute`, `workflows.runs` and `storage`. Set `studioApi` to `^1.12.0`. Include `runId` in the parameter schema. It starts with an ASCII letter or digit and accepts letters, digits, underscores and hyphens up to 128 characters.
+- Implement `workflows[recipeId].runs`. The read-only `validateDispatch({ recipeId, workspaceId, runId, providerId, task, params })` returns `null` or a refusal message of up to 500 characters. `onJobsAccepted(jobs)` runs before workers start and again for open jobs at recovery. Handle repeats by job id and attempt. `onJobSettled(job)` returns whether the run changed. Each callback has a ten-second deadline.
+- `ctx.jobs.list({recipeId, workspaceId, runId, after?})` returns `{jobs, next}` for that installation only. Pass `next` as `after` until it is null. Each page has at most 100 jobs in id order. Jobs include those three identifiers, job id, attempt, status, provider id and catalog id. This does not grant a global event subscription or permission to submit jobs.
+
 ## 1.11.0
 
 - A server declaring `"studioApi": "^1.11.0"`, `images.process` and `storage` can call `ctx.images.process(input)`. New permissions require approval. Supply a relative `{ file }` in the extension's data folder or a live `{ imageId, workspaceId }` with `catalog.read`. All catalog sources in one call must belong to the same workspace.

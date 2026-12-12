@@ -29,6 +29,7 @@ import {
 } from '../../../packages/shared/src/workspaceContracts';
 import type { publishEvent } from './events';
 import type { WorkflowRunReconciler } from './workflowRunReconciler';
+import type { RunApproval } from './extensions/host/workflowRuns';
 import { validateManagedGenerationAssets } from './managedAssetPolicy';
 import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
 import { resolveBootstrapProviderExecutionOptions } from './providers/providerExecutionDefaults';
@@ -115,7 +116,9 @@ export interface PersistentJobIntakeDependencies {
    */
   checkExtensionWorkflow?: (
     spec: GenerationTaskSpec,
-  ) => Promise<{ issue: { code: string; message: string } | null } | null>;
+    workspaceId: string,
+  ) => Promise<{ issue: { code: string; message: string } | null; run?: RunApproval } | null>;
+  runRetryGuard?: (job: Job) => Promise<(() => boolean) | undefined>;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
   /** The user's wildcard lists; without it, tokens reach the provider as written. */
@@ -131,7 +134,12 @@ export type PersistentJobIntakeResult =
 export interface PreparedPersistentJob {
   input: Parameters<PersistentJobIntakeDependencies['createJob']>[0];
   finalPrompt: string;
+  runIsCurrent?: () => boolean;
 }
+export const RUN_UNAVAILABLE = {
+  code: 'workflow_unavailable',
+  error: 'The workflow that owns this run is unavailable.',
+};
 type PreparedResult =
   | { ok: true; prepared: PreparedPersistentJob }
   | { ok: false; error: PersistentJobIntakeError };
@@ -192,6 +200,7 @@ function createSourceSpecDraft(sourceSpec: unknown, providerId: Job['providerId'
 function cloneValidatedSourceSpec(sourceSpec: GenerationTaskSpec) {
   return {
     ...sourceSpec,
+    metadata: { ...sourceSpec.metadata },
     assets: sourceSpec.assets.map((asset) => ({ ...asset })),
   };
 }
@@ -257,6 +266,7 @@ export function createPersistentJobIntake({
   enqueueJob,
   validateDispatch = async () => null,
   checkExtensionWorkflow = async () => null,
+  runRetryGuard,
   onJobsAccepted = async () => {},
   wildcards,
 }: PersistentJobIntakeDependencies) {
@@ -401,10 +411,14 @@ export function createPersistentJobIntake({
         return { ok: false, error: { status: 400, body: structuralValidationError } };
       }
       sourceSpec = cloneValidatedSourceSpec(sourceSpec);
+      // A restored draft, batch or direct caller cannot bring a prior owner's authority.
+      delete sourceSpec.metadata.extensionRun;
     }
 
     // A workflow extension that takes the recipe id replaces the built-in checks (ADR 0019).
-    const extensionWorkflow = sourceSpec ? await checkExtensionWorkflow(sourceSpec) : null;
+    const extensionWorkflow = sourceSpec
+      ? await checkExtensionWorkflow(sourceSpec, workspaceId)
+      : null;
     if (extensionWorkflow?.issue) {
       return {
         ok: false,
@@ -457,7 +471,8 @@ export function createPersistentJobIntake({
       };
     }
 
-    const dispatchIssue = sourceSpec ? await validateDispatch(sourceSpec) : null;
+    const dispatchIssue =
+      sourceSpec && !extensionWorkflow ? await validateDispatch(sourceSpec) : null;
     if (dispatchIssue) {
       return {
         ok: false,
@@ -615,10 +630,13 @@ export function createPersistentJobIntake({
     }
     const preparedIssue = intake?.checkPreparedExecution?.(intakeInput);
     if (preparedIssue) return { ok: false, error: preparedIssue };
+    if (sourceSpec && extensionWorkflow?.run)
+      sourceSpec.metadata.extensionRun = extensionWorkflow.run.owner;
 
     return {
       ok: true,
       prepared: {
+        ...(extensionWorkflow?.run && { runIsCurrent: extensionWorkflow.run.isCurrent }),
         input: {
           id: jobId,
           workspaceId,
@@ -669,6 +687,15 @@ export function createPersistentJobIntake({
     refreshWildcards,
     resolveWildcards,
     checkSpend,
+    async prepareRetry(jobs: Job[]) {
+      const guards = await Promise.all(
+        jobs
+          .filter((job) => Object.hasOwn(job.sourceSpec?.metadata ?? {}, 'extensionRun'))
+          .map((job) => runRetryGuard?.(job) ?? Promise.resolve(undefined)),
+      );
+      // A disable during another owner's lookup must win. Check all guards at the write.
+      return () => guards.every((guard) => guard?.() === true);
+    },
     dispatchJobs,
     /** The automatic tags of a job without its own filing, as `prepareJob` would set them. */
     automaticTagsFor(request: CreateJobRequest) {
@@ -683,6 +710,8 @@ export function createPersistentJobIntake({
       const prepared = await prepareJob(request);
       if (!prepared.ok) return prepared;
       const { input, finalPrompt } = prepared.prepared;
+      if (prepared.prepared.runIsCurrent?.() === false)
+        return { ok: false, error: { status: 409, body: RUN_UNAVAILABLE } };
       const job = createJob(input);
       const queuedJob =
         finalPrompt === input.prompt ? job : (updateJobFinalPrompt(job.id, finalPrompt) ?? job);

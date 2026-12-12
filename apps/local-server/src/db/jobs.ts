@@ -1,5 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
+import type { RunOwner } from '../extensions/host/workflowRuns';
+import type { ExtensionRunJob } from '../../../../packages/shared/src/extensionApi/api';
 
 import { JOB_NOTICE_EVENT_TYPES } from '../../../../packages/shared/src/types';
 import type {
@@ -429,6 +431,32 @@ export function updateJobRemoteExecution(
 export function getJob(id: string, db?: Database) {
   const row = getDb(db).query('SELECT * FROM jobs WHERE id = ?').get(id);
   return row ? mapJobRow(row as Record<string, unknown>) : null;
+}
+
+/** Bounded projection for an authenticated run. Never load the prompt, files or transcript. */
+export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
+  const { workspaceId, recipeId, runId, extensionId, ownerKey } = owner;
+  const rows = getDb(db)
+    .query(`
+    SELECT id, attempt, status, provider_id AS providerId, finalization_catalog_id AS catalogId
+    FROM jobs WHERE workspace_id = ? AND recipe_id = ? AND id > ?
+      AND json_valid(source_spec_json)
+      AND json_extract(source_spec_json,'$.metadata.extensionRun.extensionId') = ?
+      AND json_extract(source_spec_json,'$.metadata.extensionRun.ownerKey') = ?
+      AND json_extract(source_spec_json,'$.metadata.extensionRun.workspaceId') = workspace_id
+      AND json_extract(source_spec_json,'$.metadata.extensionRun.recipeId') = recipe_id
+      AND json_extract(source_spec_json,'$.metadata.extensionRun.runId') = ?
+      AND json_extract(source_spec_json,'$.recipeParams.runId') = ?
+    ORDER BY id LIMIT 101
+  `)
+    .all(workspaceId, recipeId, after, extensionId, ownerKey, runId, runId) as Pick<
+    ExtensionRunJob,
+    'id' | 'attempt' | 'status' | 'providerId' | 'catalogId'
+  >[];
+  return {
+    jobs: rows.slice(0, 100).map((row) => ({ ...row, workspaceId, recipeId, runId })),
+    next: rows.length > 100 ? rows[99]!.id : null,
+  };
 }
 
 export function getJobStatus(id: string, db?: Database) {

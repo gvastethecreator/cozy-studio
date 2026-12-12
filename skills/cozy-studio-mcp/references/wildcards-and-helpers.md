@@ -59,7 +59,7 @@ Find images with `studio_catalog` using `workspace_id` and `wildcard`. `look/col
 
 For jobs without explicit filing, `autoTagGenerated` can add literal positive picks from lists with `tags: true` as new tags. This includes pinned values. Nested picks follow their own list’s setting. Multi-picks keep their individual `selections` in the recipe. Never split a value on commas.
 
-A list can serve as tag vocabulary. Read it with `studio_wildcards` and `list`, then, for images whose `recipe.wildcards.picks` (from `studio_image`) or prompt match an entry, propose tags made from those entries. Apply them with `studio_organize_images` only after the user confirms (**Propose, confirm, apply** in [SKILL.md](../SKILL.md)). Tags are letters, digits, underscores or hyphens, so `a mullet` becomes `mullet` or `a-mullet`.
+In Tags and collections, **Suggest from a list** lets the user stage individual tags before choosing **Add tags**. Agents can use the same vocabulary with the existing tools. Read it with `studio_wildcards` and `list`, then, for images whose `recipe.wildcards.picks` (from `studio_image`) or prompt match an entry, propose tags made from those entries. Apply them with `studio_organize_images` only after the user confirms (**Propose, confirm, apply** in [SKILL.md](../SKILL.md)). Tags are letters, digits, underscores or hyphens, so `a mullet` becomes `mullet` or `a-mullet`.
 
 ## In the open Studio page
 

@@ -13,6 +13,8 @@ import type { CatalogOrganizeResult } from '../packages/shared/src';
 import { useT } from '../lib/i18n';
 import { tagChipProps } from '../lib/tagColor';
 
+const WildcardTagSuggestions = React.lazy(() => import('./WildcardTagSuggestions'));
+
 export function ImageTagsEditor({
   images,
   onSaved,
@@ -29,9 +31,15 @@ export function ImageTagsEditor({
     images.map((image) => ({ id: image.id, tags: image.tags ?? [] })),
   );
   const [input, setInput] = useState('');
+  const [suggesting, setSuggesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const editDraft = (next: string) => {
+    setInput(next);
+    setError('');
+    setSaved(false);
+  };
   const savingRef = useRef(false);
   const confirmedRef = useRef(false);
   useEffect(() => {
@@ -118,7 +126,18 @@ export function ImageTagsEditor({
 
   return (
     <section aria-label={t('library.picker.imageTags')} className="space-y-2 text-xs">
-      <h3 className="text-[color:var(--wb-muted)]">{t('library.picker.tags')}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[color:var(--wb-muted)]">{t('library.picker.tags')}</h3>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-expanded={suggesting}
+          onClick={() => setSuggesting(!suggesting)}
+        >
+          {t('library.picker.fromList')}
+        </Button>
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {[...tagCounts].map(([tag, count]) => (
           <span
@@ -175,11 +194,7 @@ export function ImageTagsEditor({
         <Input
           id={inputId}
           value={input}
-          onChange={(event) => {
-            setInput(event.target.value);
-            setError('');
-            setSaved(false);
-          }}
+          onChange={(event) => editDraft(event.target.value)}
           disabled={saving}
           placeholder={t('library.picker.hashtagPlaceholder')}
           aria-invalid={!!error}
@@ -196,6 +211,16 @@ export function ImageTagsEditor({
           {saving ? t('library.picker.saving') : t('library.picker.addTags')}
         </Button>
       </form>
+      {suggesting && (
+        <React.Suspense fallback={<p role="status">{t('library.picker.loading')}</p>}>
+          <WildcardTagSuggestions
+            disabled={saving}
+            input={input}
+            hasTag={(tag) => tagCounts.get(tag) === imageTags.length}
+            onChange={editDraft}
+          />
+        </React.Suspense>
+      )}
       {error && (
         <p id={`${inputId}-error`} role="alert" className="text-[color:var(--wb-danger)]">
           {error} {t('library.picker.inputKept')}

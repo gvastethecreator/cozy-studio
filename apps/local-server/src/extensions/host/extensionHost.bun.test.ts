@@ -327,6 +327,11 @@ describe('extension host', () => {
     policy(domains);
     writeFileSync(path.join(folder, manifest), JSON.stringify(descriptor));
     const providers = makeHost('policy');
+    expect(
+      providers.compatibility(
+        JSON.parse(readFileSync(path.join(folder, 'extension.json'), 'utf8')),
+      ),
+    ).toBeNull();
     const listed = async () => (await providers.list()).extensions[0];
     await providers.repinAfterInstall(ID, { source: 'local', archiveSha256: sha });
     expect(await listed()).toMatchObject({

@@ -405,9 +405,6 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   };
 
   function compatibility(manifest: CodeExtensionManifest): string | null {
-    // API 1.17.0 is review-only, including direct calls to enable and old trust decisions.
-    if (manifest.code.contributes?.providers)
-      return 'requires extension provider execution support';
     const workflows = manifest.code.contributes?.workflows ?? [];
     for (const transfer of transfers) {
       const workflow = workflows.find(({ recipeId }) => recipeId === transfer.recipeId);
@@ -435,6 +432,17 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         : 'needs a newer extension';
     }
     return null;
+  }
+
+  // The installer checks compatibility too. A compatible provider may be installed for
+  // review, but neither an existing approval nor a direct enable may start its server.
+  function activationBlock(manifest: CodeExtensionManifest) {
+    return (
+      compatibility(manifest) ??
+      (manifest.code.contributes?.providers
+        ? 'requires extension provider execution support'
+        : null)
+    );
   }
 
   function officialProviderSource(id: string, record: { source: string; archiveSha256: string }) {
@@ -475,7 +483,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       newPermissions: [] as CodeExtensionPermission[],
       granted: [] as CodeExtensionPermission[],
     };
-    const blocked = compatibility(manifest);
+    const blocked = activationBlock(manifest);
     if (blocked) return { ...base, state: 'blocked', reason: blocked };
     const transfer = transferFor(manifest.id);
     if (transfer && !base.official)
@@ -1384,7 +1392,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       if (!installed)
         throw new ExtensionHostError('extension_not_found', `${id} is not installed.`, 404);
       const { manifest } = installed;
-      const blocked = compatibility(manifest);
+      const blocked = activationBlock(manifest);
       if (blocked)
         throw new ExtensionHostError('extension_blocked', `${manifest.title} ${blocked}.`, 409);
       // The dialog must show what is on disk now; a stale dialog approves nothing.

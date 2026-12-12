@@ -51,7 +51,10 @@ export interface AnimationSequenceService {
     input: AttachAnimationSequenceFrameRequest,
   ): Promise<AnimationSequenceRun | null>;
   /** Rejects a frame job whose run or frame does not exist. */
-  validateDispatch(spec: GenerationTaskSpec): Promise<WorkflowRunDispatchIssue | null>;
+  validateDispatch(
+    spec: GenerationTaskSpec,
+    workspaceId?: string,
+  ): Promise<WorkflowRunDispatchIssue | null>;
   /** Links accepted frame jobs to their frames before a worker can start them. */
   recordDispatch(jobs: Job[]): Promise<void>;
   /** Folds a settled or requeued frame job into its run. True when the run changed. */
@@ -283,11 +286,13 @@ function resolveFrame(
 
 function resolveSourcePath({
   input,
+  workspaceId,
   getCatalogImage,
   libraryDir,
   libraryContext,
 }: {
   input: AttachAnimationSequenceFrameRequest;
+  workspaceId?: string;
   getCatalogImage?: (imageId: string) => CatalogImage | null;
   libraryDir: string;
   libraryContext?: JobLibraryContext;
@@ -297,11 +302,14 @@ function resolveSourcePath({
     const image = getCatalogImage(catalogImageId);
     if (
       image?.filePath &&
+      !image.isDeleted &&
+      (!workspaceId || (image.workspaceId ?? 'default') === workspaceId) &&
       (isPathInside(libraryDir, image.filePath) ||
         (libraryContext && isManagedGenerationAssetPath(image.filePath, libraryContext)))
     ) {
       return { sourcePath: image.filePath, catalogImageId: image.id };
     }
+    return { sourcePath: null, catalogImageId };
   }
 
   const sourcePath = input.sourcePath?.trim();
@@ -379,9 +387,10 @@ export function createAnimationSequenceService({
     const timestamp = now();
     const { sourcePath, catalogImageId } = resolveSourcePath({
       input,
+      workspaceId: run.workspaceId,
       getCatalogImage,
       libraryDir: readLibraryDir(),
-      libraryContext: readOutputContext?.(),
+      libraryContext: readOutputContext?.(run.workspaceId),
     });
 
     if (!sourcePath || !(await fileExists(sourcePath))) {
@@ -473,6 +482,7 @@ export function createAnimationSequenceService({
   function recordFrameDispatch(run: AnimationSequenceRun, jobs: Job[]) {
     const jobsByFrame = new Map<AnimationSequenceFrameState, Job[]>();
     for (const job of jobs) {
+      if (run.workspaceId && run.workspaceId !== (job.workspaceId ?? 'default')) continue;
       const target = readDispatchTarget(job.sourceSpec);
       const frame = target ? resolveFrame(run, target) : null;
       if (frame) jobsByFrame.set(frame, [...(jobsByFrame.get(frame) ?? []), job]);
@@ -506,6 +516,7 @@ export function createAnimationSequenceService({
   ) {
     const jobIds = listAnimationSequenceFrameJobIds(frame);
     if (!jobIds.includes(jobId)) return false;
+    if (job && run.workspaceId && run.workspaceId !== (job.workspaceId ?? 'default')) return false;
     // Manual Sync reads by id, outside the reconciler's ownership routing.
     // A pre-dispatch frame may carry only a recorded job id, without a source spec.
     if (job && (job.sourceSpec || frame.dispatch)) {
@@ -531,7 +542,10 @@ export function createAnimationSequenceService({
         const sibling = getJob(siblingId);
         const target = readDispatchTarget(sibling?.sourceSpec);
         return (
-          target?.runId === run.id && resolveFrame(run, target) === frame && canJobLand(sibling)
+          (!run.workspaceId || run.workspaceId === (sibling?.workspaceId ?? 'default')) &&
+          target?.runId === run.id &&
+          resolveFrame(run, target) === frame &&
+          canJobLand(sibling)
         );
       })
     ) {
@@ -639,7 +653,7 @@ export function createAnimationSequenceService({
       });
       return result?.changed ? result.run : null;
     },
-    async validateDispatch(spec) {
+    async validateDispatch(spec, workspaceId) {
       if (spec.recipeParams?.runItemId !== undefined || spec.recipeParams?.dispatchId !== undefined)
         return {
           code: 'workflow_unavailable',
@@ -648,7 +662,7 @@ export function createAnimationSequenceService({
       const target = readDispatchTarget(spec);
       if (!target) return null;
       const run = await getRun(target.runId);
-      if (!run) {
+      if (!run || (workspaceId && run.workspaceId && workspaceId !== run.workspaceId)) {
         return {
           code: 'animation_sequence_run_not_found',
           message: `Animation Sequence run ${target.runId} does not exist. Select an existing run, then queue the frame again.`,

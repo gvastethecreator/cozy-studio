@@ -23,12 +23,16 @@ function readRowTarget(params: Record<string, unknown> | null | undefined) {
 }
 
 function groupByRow(jobs: Job[]) {
-  const groups = new Map<string, { runId: string; rowId: string; jobs: Job[] }>();
+  const groups = new Map<
+    string,
+    { runId: string; rowId: string; workspaceId: string; jobs: Job[] }
+  >();
   for (const job of jobs) {
+    if (Object.hasOwn(job.sourceSpec?.metadata ?? {}, 'extensionRun')) continue;
     const target = readRowTarget(job.sourceSpec?.recipeParams);
     if (!target) continue;
-    const key = JSON.stringify([target.runId, target.rowId]);
-    const group = groups.get(key) ?? { ...target, jobs: [] };
+    const key = JSON.stringify([target.runId, target.rowId, job.workspaceId]);
+    const group = groups.get(key) ?? { ...target, workspaceId: job.workspaceId, jobs: [] };
     group.jobs.push(job);
     groups.set(key, group);
   }
@@ -39,6 +43,7 @@ function groupByRow(jobs: Job[]) {
 export function createSpriteAtlasRunParticipant(
   service: SpriteAtlasService,
   lookup: SpriteAtlasJobLookup = defaultSpriteAtlasJobLookup,
+  guard: () => Promise<() => boolean> = async () => () => true,
 ): SpriteAtlasRunParticipant {
   async function reconcileRun(runId: string) {
     return (await service.reconcileRun(runId, lookup))?.run ?? null;
@@ -47,29 +52,43 @@ export function createSpriteAtlasRunParticipant(
   return {
     recipeId: 'sprite-atlas',
 
-    async validateDispatch(spec) {
+    async validateDispatch(spec, workspaceId) {
+      if (!(await guard())())
+        return {
+          code: 'workflow_in_use',
+          message: 'Sprite Atlas has changed owners. Reload the workflow.',
+        };
+      if (spec.recipeParams?.runItemId !== undefined || spec.recipeParams?.dispatchId !== undefined)
+        return {
+          code: 'workflow_unavailable',
+          message: 'This dispatch belongs to a workflow extension. Reopen the workflow.',
+        };
       const target = readRowTarget(spec.recipeParams);
-      return target ? service.validateRowDispatch(target.runId, target.rowId) : null;
+      return target ? service.validateRowDispatch(target.runId, target.rowId, workspaceId) : null;
     },
 
     async recordDispatch(jobs) {
+      if (!(await guard())()) return;
       for (const group of groupByRow(jobs)) {
         // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Rows can share a run file; preserve write and failure order.
         await service.recordRowDispatch(
           group.runId,
           group.rowId,
           group.jobs.map((job) => job.id),
+          group.workspaceId,
         );
       }
     },
 
     async settle(job) {
+      if (!(await guard())()) return false;
       const target = readRowTarget(job.sourceSpec?.recipeParams);
       if (!target) return false;
       return service.settleRowJob(target.runId, target.rowId, job, lookup);
     },
 
     async recover(jobs) {
+      if (!(await guard())()) return;
       // A job accepted just before a restart may be missing from its row.
       for (const group of groupByRow(jobs)) {
         // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Read after the previous row write because groups can share a run.
@@ -85,6 +104,7 @@ export function createSpriteAtlasRunParticipant(
             group.runId,
             group.rowId,
             missing.map((job) => job.id),
+            group.workspaceId,
           );
         }
       }

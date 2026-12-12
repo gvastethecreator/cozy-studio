@@ -153,6 +153,13 @@ describe('sprite atlas run participant', () => {
     await participant.recordDispatch([setJob('job-old', 'queued')]);
     await participant.recordDispatch([setJob('job-new', 'queued')]);
     expect(await participant.settle(await finishWithImage('job-old'))).toBe(false);
+    const current = await finishWithImage('job-new');
+    current.workspaceId = 'other';
+    await participant.recover([]);
+    expect((await row()).status).toBe('generating');
+    current.workspaceId = 'default';
+    current.sourceSpec!.metadata.extensionRun = { runId: current.sourceSpec!.recipeParams!.runId };
+    await participant.recover([]);
     expect(await row()).toMatchObject({
       status: 'generating',
       jobId: 'job-new',
@@ -256,6 +263,14 @@ describe('sprite atlas run participant', () => {
     await expect(
       participant.validateDispatch!(spec({ runId: run.id, rowId: 'idle' })),
     ).resolves.toBeNull();
+    await expect(
+      participant.validateDispatch!(spec({ runId: run.id, rowId: 'idle' }), 'other'),
+    ).resolves.toMatchObject({ code: 'run_not_found' });
+    await expect(
+      participant.validateDispatch!(
+        spec({ runId: run.id, rowId: 'idle', dispatchId: 'from-extension' }),
+      ),
+    ).resolves.toMatchObject({ code: 'workflow_unavailable' });
     await expect(participant.validateDispatch!(spec({}))).resolves.toBeNull();
   });
 

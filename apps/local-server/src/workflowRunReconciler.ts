@@ -22,6 +22,7 @@ export interface WorkflowRunParticipant {
   /** Rejects a job before it is committed. Null accepts it. */
   validateDispatch?(
     spec: GenerationTaskSpec,
+    workspaceId?: string,
   ): WorkflowRunDispatchIssue | null | Promise<WorkflowRunDispatchIssue | null>;
   /** Records accepted jobs on their runs before the worker can start them. */
   recordDispatch(jobs: Job[]): Promise<void>;
@@ -45,7 +46,10 @@ export interface WorkflowRunReconciler {
   /** Event listener. It never throws and defers all work. */
   onStudioEvent: (event: StudioEvent | UnknownStudioEvent) => void;
   recover(recoverableJobs: Job[]): Promise<void>;
-  validateDispatch(spec: GenerationTaskSpec): Promise<WorkflowRunDispatchIssue | null>;
+  validateDispatch(
+    spec: GenerationTaskSpec,
+    workspaceId?: string,
+  ): Promise<WorkflowRunDispatchIssue | null>;
   /** Resolves once no reconciliation work is in flight. */
   drain(): Promise<void>;
 }
@@ -191,8 +195,8 @@ export function createWorkflowRunReconciler({
       );
     },
 
-    async validateDispatch(spec) {
-      return (await participantFor(spec.recipeId)?.validateDispatch?.(spec)) ?? null;
+    async validateDispatch(spec, workspaceId) {
+      return (await participantFor(spec.recipeId)?.validateDispatch?.(spec, workspaceId)) ?? null;
     },
 
     async drain() {

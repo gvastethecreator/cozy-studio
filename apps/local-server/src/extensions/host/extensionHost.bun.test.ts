@@ -95,7 +95,7 @@ function makeHost(
   prompts?: () => ExtensionPromptBackends,
   db?: Database,
   runActions?: () => RunActionServices,
-  animation?: ExtensionHostOptions['animation'],
+  runMigration?: ExtensionHostOptions['runMigration'],
 ) {
   const host = createExtensionHost({
     store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
@@ -107,7 +107,7 @@ function makeHost(
     official: { sources: ['example/official'], publisher: 'example' },
     catalog,
     runActions,
-    animation,
+    runMigration,
     ...(db && { listRunJobs: (owner, after) => listRunJobs(owner, after, db) }),
     studioVersion: '0.3.0',
     publishEvent: () => undefined,
@@ -716,7 +716,7 @@ describe('workflow extensions', () => {
       undefined,
       {
         library: () => library,
-        busy: () => busy,
+        busy: (recipeId) => busy && recipeId === 'animation-sequence',
         drain: async () => {
           if (revoke) await owner.disable(id);
         },
@@ -724,7 +724,7 @@ describe('workflow extensions', () => {
         workspaceForRun: () => null,
       },
     );
-    const builtin = async () => (await owner.builtinAnimationGuard())();
+    const builtin = async () => (await owner.builtinRunGuard('animation-sequence'))();
     expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
     await owner.repinAfterInstall(id, {
       source: 'example/official',
@@ -737,7 +737,7 @@ describe('workflow extensions', () => {
     expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
     expect(await builtin()).toBe(true);
     revoke = false;
-    const before = await owner.builtinAnimationGuard();
+    const before = await owner.builtinRunGuard('animation-sequence');
     expect((await owner.enable(id, approval)).state).toBe('enabled');
     expect(before()).toBe(false);
     expect(await builtin()).toBe(false);
@@ -747,9 +747,31 @@ describe('workflow extensions', () => {
     expect(await builtin()).toBe(true);
     expect((await owner.enable(id, approval)).state).toBe('enabled');
     expect(readFileSync(own, 'utf8')).toBe('mine');
+    const atlasId = 'example.sprite-atlas';
+    const atlas = path.join(root, 'transfer', 'installed', atlasId);
+    cpSync(installed, atlas, { recursive: true });
+    manifest.id = atlasId;
+    workflow.recipeId = 'sprite-atlas';
+    writeFileSync(path.join(atlas, 'extension.json'), JSON.stringify(manifest));
+    const available = async () => (await owner.builtinRunGuard('sprite-atlas'))();
+    expect(await errorCode(owner.enable(atlasId, approval))).toBe('extension_blocked');
+    await owner.repinAfterInstall(atlasId, {
+      source: 'example/official',
+      archiveSha256: 'b'.repeat(64),
+    });
+    busy = true;
+    const atlasBefore = await owner.builtinRunGuard('sprite-atlas');
+    expect((await owner.enable(atlasId, approval)).state).toBe('enabled');
+    expect(atlasBefore()).toBe(false);
+    expect(await available()).toBe(false);
+    expect(await builtin()).toBe(false);
     library.id = 'other';
     expect(await builtin()).toBe(true);
+    expect(await available()).toBe(true);
     library.id = 'space-library';
+    await owner.disable(atlasId);
+    expect(await available()).toBe(true);
+    expect(await builtin()).toBe(false);
     appendFileSync(file, ' ');
     await owner.reload(id);
     expect(await builtin()).toBe(true);

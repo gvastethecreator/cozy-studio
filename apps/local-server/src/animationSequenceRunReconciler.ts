@@ -11,9 +11,9 @@ export function createAnimationSequenceRunParticipant(
 ): WorkflowRunParticipant {
   return {
     recipeId: 'animation-sequence',
-    validateDispatch: async (spec) =>
+    validateDispatch: async (spec, workspaceId) =>
       (await guard())()
-        ? service.validateDispatch(spec)
+        ? service.validateDispatch(spec, workspaceId)
         : {
             code: 'workflow_in_use',
             message: 'Animation Sequence has changed owners. Reload the workflow.',

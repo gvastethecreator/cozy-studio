@@ -475,7 +475,7 @@ export function createPersistentJobIntake({
     }
 
     const dispatchIssue =
-      sourceSpec && !extensionWorkflow ? await validateDispatch(sourceSpec) : null;
+      sourceSpec && !extensionWorkflow ? await validateDispatch(sourceSpec, workspaceId) : null;
     if (dispatchIssue) {
       return {
         ok: false,

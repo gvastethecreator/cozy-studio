@@ -421,7 +421,7 @@ export async function createStudioApp(
     publishEvent,
     log: (level, message) => appLogger(level, 'extensions', message),
   });
-  let animationRequests = 0;
+  const builtinRequests = { 'animation-sequence': 0, 'sprite-atlas': 0 };
   const extensionHost = createExtensionHost({
     store: extensionStore,
     installDir: resolveExtensionInstallDir(),
@@ -433,25 +433,25 @@ export async function createStudioApp(
     official: OFFICIAL_CODE_EXTENSIONS,
     listRunJobs: jobStore.listRunJobs,
     runActions: () => runActions,
-    animation: {
+    runMigration: {
       library: () => ensureDefaultLibrary(),
       drain: (): Promise<void> => workflowRuns.drain(),
-      busy: () =>
-        animationRequests > 0 ||
+      busy: (recipeId) =>
+        builtinRequests[recipeId] > 0 ||
         !!getDb()
           .query(`
-        SELECT 1 FROM jobs WHERE recipe_id = 'animation-sequence'
+        SELECT 1 FROM jobs WHERE recipe_id = ?
         AND status IN ('queued', 'running', 'needs_review')
         AND CASE WHEN json_valid(source_spec_json) THEN json_type(source_spec_json,'$.metadata.extensionRun') IS NULL ELSE 1 END
         LIMIT 1`)
-          .get(),
-      workspaceForRun: (runId, workspaceId) => {
+          .get(recipeId),
+      workspaceForRun: (recipeId, runId, workspaceId) => {
         const rows = getDb()
           .query(`SELECT DISTINCT workspace_id FROM jobs
-          WHERE recipe_id = 'animation-sequence' AND json_valid(source_spec_json)
+          WHERE recipe_id = ? AND json_valid(source_spec_json)
           AND json_type(source_spec_json,'$.metadata.extensionRun') IS NULL
           AND json_extract(source_spec_json,'$.recipeParams.runId') = ? LIMIT 2`)
-          .all(runId) as { workspace_id: string }[];
+          .all(recipeId, runId) as { workspace_id: string }[];
         const id = workspaceId ?? rows[0]?.workspace_id;
         return id && rows.every((row) => row.workspace_id === id) && getWorkspace(id) ? id : null;
       },
@@ -1041,9 +1041,11 @@ export async function createStudioApp(
   const workflowRuns = createWorkflowRunReconciler({
     extension: extensionHost.runs.participant,
     participants: [
-      createSpriteAtlasRunParticipant(spriteAtlasService),
+      createSpriteAtlasRunParticipant(spriteAtlasService, undefined, () =>
+        extensionHost.builtinRunGuard('sprite-atlas'),
+      ),
       createAnimationSequenceRunParticipant(animationSequenceService, () =>
-        extensionHost.builtinAnimationGuard(),
+        extensionHost.builtinRunGuard('animation-sequence'),
       ),
     ],
     getJob: (jobId) => jobStore.getJob(jobId),
@@ -1052,24 +1054,25 @@ export async function createStudioApp(
   });
   const unsubscribeWorkflowRuns = subscribeEvents(workflowRuns.onStudioEvent);
 
+  for (const recipeId of ['sprite-atlas', 'animation-sequence'] as const) {
+    app.use('/api/' + recipeId + '/*', async (c, next) => {
+      if (!(await extensionHost.builtinRunGuard(recipeId))())
+        return c.json(
+          { code: 'workflow_in_use', error: 'The extension manages these workflow runs.' },
+          409,
+        );
+      builtinRequests[recipeId]++;
+      try {
+        await next();
+      } finally {
+        builtinRequests[recipeId]--;
+      }
+    });
+  }
   app.route(
     '/api/sprite-atlas',
     createSpriteAtlasRoutes({ ...workflowServiceOptions, service: spriteAtlasService }),
   );
-
-  app.use('/api/animation-sequence/*', async (c, next) => {
-    if (!(await extensionHost.builtinAnimationGuard())())
-      return c.json(
-        { code: 'workflow_in_use', error: 'Animation Sequence runs are managed by the extension.' },
-        409,
-      );
-    animationRequests++;
-    try {
-      await next();
-    } finally {
-      animationRequests--;
-    }
-  });
   app.route(
     '/api/animation-sequence',
     createAnimationSequenceRoutes({ ...workflowServiceOptions, service: animationSequenceService }),
@@ -1192,12 +1195,14 @@ export async function createStudioApp(
     publishEvent,
     logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
     enqueueJob: (job) => workerController.enqueueJob(job),
-    validateDispatch: (spec) => workflowRuns.validateDispatch(spec),
+    validateDispatch: (spec, workspaceId) => workflowRuns.validateDispatch(spec, workspaceId),
     checkExtensionWorkflow: (spec, workspaceId) =>
       checkExtensionWorkflowIntake(extensionHost, spec, workspaceId),
     runRetryGuard: extensionHost.runs.retryGuard,
     builtinRunGuard: (recipeId) =>
-      recipeId === 'animation-sequence' ? extensionHost.builtinAnimationGuard() : undefined,
+      recipeId === 'animation-sequence' || recipeId === 'sprite-atlas'
+        ? extensionHost.builtinRunGuard(recipeId)
+        : undefined,
     onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
     wildcards: wildcardIndex,
   };

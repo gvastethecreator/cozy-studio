@@ -102,6 +102,9 @@ describe('Animation Sequence run participant', () => {
     await expect(
       participant.validateDispatch!(spec({ runId: run.id, frameIndex: 1 })),
     ).resolves.toBeNull();
+    await expect(
+      participant.validateDispatch!(spec({ runId: run.id, frameIndex: 1 }), 'other'),
+    ).resolves.toMatchObject({ code: 'animation_sequence_run_not_found' });
     await expect(participant.validateDispatch!(spec({}))).resolves.toBeNull();
   });
 

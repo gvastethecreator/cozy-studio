@@ -55,12 +55,21 @@ export interface SpriteAtlasService {
   runQa(runId: string): Promise<SpriteAtlasRun | null>;
   acceptVisualReview(runId: string): Promise<SpriteAtlasRun | null>;
   /** Checks a provider job for a run row before it is committed. Null accepts it. */
-  validateRowDispatch(runId: string, rowId: string): Promise<SpriteAtlasDispatchIssue | null>;
+  validateRowDispatch(
+    runId: string,
+    rowId: string,
+    workspaceId?: string,
+  ): Promise<SpriteAtlasDispatchIssue | null>;
   /**
    * Records accepted provider jobs on a row. A new set replaces the previous one. A retry of
    * jobs already in the set only puts an awaiting row back to generating.
    */
-  recordRowDispatch(runId: string, rowId: string, jobIds: string[]): Promise<SpriteAtlasRun | null>;
+  recordRowDispatch(
+    runId: string,
+    rowId: string,
+    jobIds: string[],
+    workspaceId?: string,
+  ): Promise<SpriteAtlasRun | null>;
   /** Folds one job of the row's dispatch set into the row. True when the run changed. */
   settleRowJob(
     runId: string,
@@ -441,11 +450,13 @@ function isSafeBlockedReason(
 
 async function resolveImportSource({
   input,
+  workspaceId,
   libraryDir,
   libraryContext,
   getCatalogImage,
 }: {
   input: ImportSpriteAtlasRowRequest;
+  workspaceId?: string;
   libraryDir: string;
   libraryContext?: JobLibraryContext;
   getCatalogImage?: (imageId: string) => CatalogImage | null;
@@ -457,7 +468,12 @@ async function resolveImportSource({
   const catalogImageId = input.catalogImageId?.trim() || null;
   if (catalogImageId) {
     const image = getCatalogImage?.(catalogImageId);
-    if (!image) return { kind: 'missing' };
+    if (
+      !image ||
+      image.isDeleted ||
+      (workspaceId && (image.workspaceId ?? 'default') !== workspaceId)
+    )
+      return { kind: 'missing' };
     if (
       !image.filePath ||
       !(
@@ -635,8 +651,9 @@ export function createSpriteAtlasService({
 
     const resolved = await resolveImportSource({
       input,
+      workspaceId: run.workspaceId,
       libraryDir: readLibraryDir(),
-      libraryContext: readOutputContext?.(),
+      libraryContext: readOutputContext?.(run.workspaceId),
       getCatalogImage,
     });
     const rejectImport = (failure: SpriteAtlasBlockedReason) => {
@@ -721,6 +738,20 @@ export function createSpriteAtlasService({
   ) {
     const dispatch = row.dispatch;
     if (!dispatch?.jobIds.includes(jobId) || !isAwaitingRow(row)) return;
+    // Manual Sync can read a stored id without going through the participant router.
+    // A legacy row may remember one job from before source specs were recorded.
+    function belongs(candidate: Job) {
+      if (run.workspaceId && run.workspaceId !== (candidate.workspaceId ?? 'default')) return false;
+      const spec = candidate.sourceSpec;
+      if (!spec) return row.jobId === candidate.id && dispatch?.jobIds.length === 1;
+      return (
+        spec.recipeId === 'sprite-atlas' &&
+        !Object.hasOwn(spec.metadata ?? {}, 'extensionRun') &&
+        spec.recipeParams?.runId === run.id &&
+        spec.recipeParams?.rowId === row.id
+      );
+    }
+    if (job && !belongs(job)) return;
     if (job && PENDING_JOB_STATUSES.has(job.status)) {
       if (row.status !== 'blocked') return;
       row.status = 'generating';
@@ -737,7 +768,7 @@ export function createSpriteAtlasService({
     const siblingAlive = dispatch.jobIds.some((siblingId) => {
       if (siblingId === jobId) return false;
       const sibling = lookup.getJob(siblingId);
-      if (!sibling) return false;
+      if (!sibling || !belongs(sibling)) return false;
       if (PENDING_JOB_STATUSES.has(sibling.status)) return true;
       return sibling.status === 'completed' && Boolean(lookup.getCatalogImageByJobId(siblingId));
     });
@@ -778,6 +809,7 @@ export function createSpriteAtlasService({
       const contract = createSpriteAtlasContract({ ...input });
       const run: SpriteAtlasRun = {
         id: runId,
+        workspaceId: input.workspaceId ?? 'default',
         title: input.title?.trim() || `${contract.presetId} atlas`,
         status: 'prepared',
         createdAt: timestamp,
@@ -1181,9 +1213,9 @@ export function createSpriteAtlasService({
         return saveRun(run);
       });
     },
-    async validateRowDispatch(runId, rowId) {
+    async validateRowDispatch(runId, rowId, workspaceId) {
       const run = await getRun(runId);
-      if (!run) {
+      if (!run || (workspaceId && run.workspaceId && workspaceId !== run.workspaceId)) {
         return { code: 'run_not_found', message: `Sprite Atlas run ${runId} was not found.` };
       }
       const row = run.rows.find((item) => item.id === rowId);
@@ -1202,11 +1234,12 @@ export function createSpriteAtlasService({
       }
       return null;
     },
-    recordRowDispatch(runId, rowId, jobIds) {
+    recordRowDispatch(runId, rowId, jobIds, workspaceId) {
       return withRunLock(runId, async () => {
         const run = await getRun(runId);
         const row = run?.rows.find((item) => item.id === rowId);
-        if (!run || !row) return null;
+        if (!run || !row || (workspaceId && run.workspaceId && workspaceId !== run.workspaceId))
+          return null;
         const ids = [...new Set(jobIds.map((jobId) => jobId.trim()).filter(Boolean))];
         if (ids.length === 0) return run;
         const timestamp = now();

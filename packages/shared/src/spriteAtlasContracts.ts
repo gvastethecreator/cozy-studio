@@ -213,6 +213,8 @@ export interface SpriteAtlasQaReport {
 
 export interface SpriteAtlasRun {
   id: string;
+  /** Older built-in runs had no recorded workspace. */
+  workspaceId?: string;
   title: string;
   status: SpriteAtlasRunStatus;
   createdAt: string;

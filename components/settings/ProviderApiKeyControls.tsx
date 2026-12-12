@@ -3,11 +3,13 @@ import { Input } from '@/components/ui/input';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   validateProviderSecretInput,
+  MAX_PROVIDER_SECRET_LENGTH,
   type ProviderSecretStatus,
   type ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
 import { t, useT } from '../../lib/i18n';
 import { removeProviderSecret, saveProviderSecret } from '../../services/studio-api/providers';
+import { StudioApiError } from '../../services/studio-api/http';
 import { SettingsInfo } from './SettingsLayout';
 
 function sourceText(status: ProviderSecretStatus) {
@@ -26,11 +28,15 @@ export function ProviderApiKeyControls({
   status,
   onChanged,
   onDraftChange,
+  onApprovalChanged,
+  onUncertain,
 }: {
   status: ProviderSecretStatus;
   onChanged: (next: ProviderSecretStatusResponse) => void;
   /** Says whether the field holds a key that is typed but not saved yet. */
   onDraftChange?: (hasDraft: boolean) => void;
+  onApprovalChanged?: () => void;
+  onUncertain?: () => void;
 }) {
   const { t } = useT();
   const inputId = useId();
@@ -48,8 +54,14 @@ export function ProviderApiKeyControls({
 
   const fromEnv = status.source === 'env';
   const saved = status.source === 'os_store' || status.source === 'file';
+  const uncertain = status.receipt && !status.configured;
   const showForm = !fromEnv && (!status.configured || editing);
-  const validationError = submitted ? validateProviderSecretInput(value) : null;
+  const inputError = status.approvalId
+    ? value.length > MAX_PROVIDER_SECRET_LENGTH || !/^[!-~]+$/.test(value)
+      ? t('extensions.provider.keyFormat', { max: String(MAX_PROVIDER_SECRET_LENGTH) })
+      : null
+    : validateProviderSecretInput(value);
+  const validationError = submitted ? inputError : null;
   const envList = status.envNames.join(` ${t('settings.apiKey.envOr')} `);
   // Custom providers have no environment variable; their key is only the saved one.
   const keyHint = envList
@@ -63,32 +75,48 @@ export function ProviderApiKeyControls({
     setSubmitted(false);
   };
 
+  const failed = (error: unknown, fallback: string) => {
+    if (status.approvalId) {
+      reset();
+      if (error instanceof StudioApiError && error.status === 412) {
+        onApprovalChanged?.();
+        return;
+      }
+      // Never reflect a response body from a credential write in the interface.
+      setServerError(fallback);
+      onUncertain?.();
+    } else setServerError(error instanceof Error ? error.message : fallback);
+  };
+
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(true);
-    if (validateProviderSecretInput(value)) return;
+    if (busy || inputError || status.retired) return;
     setBusy('save');
+    setStatusMessage(null);
     setServerError(null);
     try {
-      onChanged(await saveProviderSecret(status.providerId, status.slot, value.trim()));
+      onChanged(await saveProviderSecret(status, value.trim()));
       reset();
       setStatusMessage(t('settings.apiKey.saved', { label: status.label }));
     } catch (error) {
-      setServerError(error instanceof Error ? error.message : t('settings.apiKey.saveFailed'));
+      failed(error, t('settings.apiKey.saveFailed'));
     } finally {
       setBusy(null);
     }
   };
 
   const handleRemove = async () => {
+    if (busy || status.retired) return;
     setBusy('remove');
+    setStatusMessage(null);
     setServerError(null);
     try {
-      onChanged(await removeProviderSecret(status.providerId, status.slot));
+      onChanged(await removeProviderSecret(status));
       reset();
       setStatusMessage(t('settings.apiKey.removed', { label: status.label }));
     } catch (error) {
-      setServerError(error instanceof Error ? error.message : t('settings.apiKey.removeFailed'));
+      failed(error, t('settings.apiKey.removeFailed'));
     } finally {
       setBusy(null);
     }
@@ -112,25 +140,27 @@ export function ProviderApiKeyControls({
           <span className="settings-google-meta">
             {status.configured
               ? `${sourceText(status)} · ${status.hint ?? t('settings.apiKey.configured')}`
-              : t('settings.apiKey.notConfigured')}
+              : t(uncertain ? 'extensions.provider.uncertain' : 'settings.apiKey.notConfigured')}
           </span>
         </div>
-        {saved && !editing ? (
+        {(saved || uncertain) && !editing ? (
           <div className="settings-google-actions">
-            <Button
-              variant="ghost"
-              type="button"
-              disabled={busy !== null}
-              onClick={() => {
-                setEditing(true);
-                setValue('');
-                setSubmitted(false);
-                setServerError(null);
-              }}
-              size="sm"
-            >
-              {t('settings.apiKey.replace')}
-            </Button>
+            {saved && (
+              <Button
+                variant="ghost"
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  setEditing(true);
+                  setValue('');
+                  setSubmitted(false);
+                  setServerError(null);
+                }}
+                size="sm"
+              >
+                {t('settings.apiKey.replace')}
+              </Button>
+            )}
             <Button
               variant="outline"
               type="button"

@@ -66,7 +66,10 @@ export function selectProviderReadiness(
   if (!providerId)
     return {
       canExecute: false,
-      selectionBlock: { code: 'provider_settings_unknown', message: t('composer.ui.checkProvider') },
+      selectionBlock: {
+        code: 'provider_settings_unknown',
+        message: t('composer.ui.checkProvider'),
+      },
     };
   const capability = providerDomain.capabilities?.providers.find(
     (provider) => provider.providerId === providerId,

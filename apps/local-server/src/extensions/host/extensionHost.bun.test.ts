@@ -10,7 +10,19 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { migrateDatabase } from '../../db/migrations';
-import { createJob, getJob, listRunJobs, updateJobStatus } from '../../db/jobs';
+import {
+  createJob,
+  getJob,
+  listRunJobs,
+  updateJobFinalization,
+  updateJobStatus,
+} from '../../db/jobs';
+import { createJobBatch, findAcceptedJobBatch } from '../../db/jobBatches';
+import { registerCatalogImage } from '../../catalog';
+import { createMcpRoutes } from '../../mcpRoutes';
+import { createDefaultEditableStudioSettings } from '../../../../../packages/shared/src/studioSettings';
+import { createWorkflowOutputCapture } from './workflowOutputCapture';
+import type { RunActionServices } from './workflowActions';
 import { createPersistentJobIntake } from '../../persistentJobIntake';
 import { createWorkflowRunReconciler } from '../../workflowRunReconciler';
 import {
@@ -80,6 +92,7 @@ function makeHost(
   readyTimeoutMs?: number,
   prompts?: () => ExtensionPromptBackends,
   db?: Database,
+  runActions?: () => RunActionServices,
 ) {
   const host = createExtensionHost({
     store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
@@ -90,6 +103,7 @@ function makeHost(
     trust: createExtensionTrustStore(path.join(root, name, 'trust.json')),
     official: { sources: ['example/official'], publisher: 'example' },
     catalog,
+    runActions,
     ...(db && { listRunJobs: (owner, after) => listRunJobs(owner, after, db) }),
     studioVersion: '0.3.0',
     publishEvent: () => undefined,
@@ -415,16 +429,30 @@ describe('workflow extensions', () => {
       const target = path.join(root, 'runs', 'dev', WORKFLOW_ID);
       const file = path.join(target, 'extension.json');
       const manifest = JSON.parse(readFileSync(file, 'utf8'));
-      manifest.code.studioApi = '^1.12.0';
-      manifest.code.permissions.push('storage', 'workflows.runs');
+      manifest.code.studioApi = '^1.13.0';
+      manifest.code.permissions.push(
+        'storage',
+        'workflows.runs',
+        'images.process',
+        'jobs.submit',
+        'outputs.capture',
+      );
       const workflow = manifest.code.contributes.workflows[0];
+      manifest.code.mcpToolPrefix = 'fixture_';
+      manifest.code.tools = ['outputs.capture', 'jobs.submit'].map((runAction) => ({
+        name: 'fixture_' + runAction.split('.')[1],
+        access: 'write',
+        description: runAction,
+        input: workflow.parameters,
+        runAction,
+      }));
       workflow.runs = { paramsKey: 'runId' };
       writeFileSync(file, JSON.stringify(manifest));
       const parameters = path.join(target, workflow.parameters);
       const schema = JSON.parse(readFileSync(parameters, 'utf8'));
       schema.properties.runId = { type: 'string' };
       writeFileSync(parameters, JSON.stringify(schema));
-      const host = makeHost('runs', 3, undefined, undefined, db);
+      const host = makeHost('runs', 3, undefined, undefined, db, () => services);
       const approval = { version: '1.0.0', permissions: manifest.code.permissions };
       await host.enable(WORKFLOW_ID, approval);
       const read = async (space = 'default') =>
@@ -448,7 +476,7 @@ describe('workflow extensions', () => {
       });
       const queued: string[] = [];
       const intake = createPersistentJobIntake({
-        createJobId: () => 'job-sample',
+        createJobId: () => (queued.length ? 'job-repeat' : 'job-sample'),
         createJob: (input) => createJob(input, db),
         updateJobFinalPrompt: () => null,
         processReferences: async (prompt) => ({ augmentedPrompt: prompt, persistedRefs: [] }),
@@ -464,6 +492,19 @@ describe('workflow extensions', () => {
         runRetryGuard: host.runs.retryGuard,
         onJobsAccepted: (jobs) => reconciler.jobsAccepted(jobs),
       });
+      const services: RunActionServices = {
+        getJob: (id) => getJob(id, db),
+        intake,
+        batches: {
+          findAcceptedJobBatch: (id, hash) => findAcceptedJobBatch(id, hash, db),
+          createJobBatch: (id, hash, items) => createJobBatch(id, hash, items, db),
+        },
+        capture: createWorkflowOutputCapture({
+          getDb: () => db,
+          readLibraryContext: () => ({ libraryId: 'fixture', rootPath: root }),
+          publishEvent: () => {},
+        }),
+      };
       const submit = (runId: string) =>
         intake.createJob({
           kind: 'dry_run',
@@ -515,6 +556,68 @@ describe('workflow extensions', () => {
       });
       expect(events).toEqual(['workflow-run.updated']);
       expect((await intake.prepareRetry([{ ...job, workspaceId: 'other' }]))()).toBe(false);
+      db.run(
+        "INSERT INTO libraries(id,name,path,is_default,created_at,kind) VALUES ('fixture','Fixture',?,1,'now','library')",
+        [root],
+      );
+      const filePath = path.join(root, 'sample.svg');
+      writeFileSync(filePath, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+      const source = registerCatalogImage(
+        {
+          jobId: job.id,
+          workspaceId: job.workspaceId,
+          libraryId: 'fixture',
+          filePath,
+          mimeType: 'image/svg+xml',
+          origin: 'generated',
+          createdAt: job.createdAt,
+        },
+        db,
+      );
+      updateJobFinalization(
+        job.id,
+        { state: 'completed', sourcePath: filePath, filePath, catalogId: source.id, assetId: null },
+        db,
+      );
+      const settings = createDefaultEditableStudioSettings();
+      const mcp = createMcpRoutes({
+        extensionHost: host,
+        request: async () => new Response(null, { status: 404 }),
+        readSettings: () => settings,
+      });
+      const invoke = (name: string, args: Record<string, unknown>) =>
+        mcp.request('/call', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name, arguments: args }),
+        });
+      const image = (await (
+        await host.proxy(
+          WORKFLOW_ID,
+          new Request('http://studio.local/render', { method: 'POST' }),
+          'render',
+        )
+      ).json()) as { file: string };
+      const capture = { operation: 'outputs.capture', jobId: job.id, file: image.file };
+      expect(await errorCode(host.callTool('fixture_capture', capture))).toBe('permission_denied');
+      settings.mcpAccess = 'read';
+      expect((await invoke('fixture_capture', capture)).status).toBe(403);
+      settings.mcpAccess = 'write';
+      const receipt = await (await invoke('fixture_capture', capture)).json();
+      expect(receipt).toEqual({ catalogId: expect.any(String) });
+      expect(await (await invoke('fixture_capture', capture)).json()).toEqual(receipt);
+      const repeat = {
+        operation: 'jobs.submit',
+        jobId: job.id,
+        requestId: 'repeat-1',
+        providerId: 'dry_run',
+      };
+      expect((await invoke('fixture_submit', { ...repeat, providerId: 'other' })).status).toBe(400);
+      for (let i = 0; i < 2; i++)
+        expect(await (await invoke('fixture_submit', repeat)).json()).toEqual({
+          jobId: 'job-repeat',
+        });
+      expect(queued).toEqual(['job-sample', 'job-repeat']);
       await host.disable(WORKFLOW_ID);
     } finally {
       db.close();

@@ -9,6 +9,7 @@ export const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = 
   runtime: 'extensions.permission.runtime',
   'workflows.contribute': 'extensions.permission.workflowsContribute',
   'workflows.runs': 'extensions.permission.workflowRuns',
+  'outputs.capture': 'extensions.permission.outputsCapture',
   'providers.presets': 'extensions.permission.providersPresets',
   'wildcards.read': 'extensions.permission.wildcardsRead',
   'helpers.read': 'extensions.permission.helpersRead',

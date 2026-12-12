@@ -81,10 +81,12 @@ export interface ExtensionSupervisor {
   state(): CodeExtensionProcessState;
   lastError(): string | null;
   pid(): number | null;
+  /** A lease for this child only. A restart must invalidate an outstanding run action. */
+  currentProcess(): () => boolean;
   /** Starts the child when needed and returns its loopback port and bearer token. */
   ensureReady(): Promise<{ port: number; token: string }>;
   touch(): void;
-  callTool(name: string, args: unknown, timeoutMs?: number): Promise<unknown>;
+  callTool(name: string, args: unknown, timeoutMs?: number, action?: string): Promise<unknown>;
   /** Runs a workflow's `buildSpec` in the child (API 1.3.0). */
   buildWorkflowSpec(recipeId: string, input: unknown, timeoutMs?: number): Promise<unknown>;
   runCallback(recipeId: string, call: ExtensionRunCall): Promise<unknown>;
@@ -440,10 +442,14 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
     state: () => (child === null && processState === 'running' ? 'stopped' : processState),
     lastError: () => lastError,
     pid: () => child?.pid ?? null,
+    currentProcess() {
+      const current = child;
+      return () => !!current && child === current && !stopping;
+    },
     ensureReady,
     touch,
-    callTool: (name, args, timeoutMs = 30_000) =>
-      callChild(name, timeoutMs, (callId) => ({ type: 'tool', callId, name, args })),
+    callTool: (name, args, timeoutMs = 30_000, action) =>
+      callChild(name, timeoutMs, (callId) => ({ type: 'tool', callId, name, args, action })),
     buildWorkflowSpec: (recipeId, input, timeoutMs = 10_000) =>
       callChild(recipeId, timeoutMs, (callId) => ({ type: 'workflow', callId, recipeId, input })),
     runCallback: (recipeId, call) =>

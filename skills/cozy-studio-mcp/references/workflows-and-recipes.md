@@ -4,6 +4,10 @@ This file maps a kind of output (a character sheet, a storyboard, a sprite sheet
 
 The product calls these Workflows. The MCP tool and field names remain `studio_recipes`, `recipeId` and `recipeParams`.
 
+## Extension run actions
+
+Use only an action listed by the enabled workflow and requested by the user. Both require Full control. With `operation: "outputs.capture"`, pass the completed `jobId` and the exact relative `file` returned by the extension. Studio adds one image to that workspace and returns its `catalogId`. With `operation: "jobs.submit"`, pass a completed local job without input assets, `providerId: "dry_run"` and a new `requestId` (8–128 letters, digits or hyphens). Reuse that id for the same retry. For provider generation use the normal planning and spend checks below.
+
 ## Process
 
 1. Find candidates.

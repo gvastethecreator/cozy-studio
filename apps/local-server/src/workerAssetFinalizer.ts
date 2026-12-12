@@ -59,6 +59,24 @@ interface FinalizeWorkerAssetOptions {
   height?: number | null;
 }
 
+/** Jobs and their local derivatives share the Catalog write, never the worker's job checkpoint.
+ * Keep the write synchronous so a derivative can commit its receipt in the same transaction.
+ */
+export async function prepareGeneratedOutput(bytes: Buffer, expectedSha256?: string) {
+  const contentSha256 = sha256Hex(bytes);
+  if (expectedSha256 !== undefined && contentSha256 !== expectedSha256)
+    throw new Error('The output changed before it could be saved.');
+  const dhash = await prepareImageDHash(bytes);
+  const fileSizeBytes = bytes.length;
+  return (
+    insert: typeof registerCatalogImage,
+    entry: Omit<
+      Parameters<typeof registerCatalogImage>[0],
+      'origin' | 'contentSha256' | 'dhash' | 'fileSizeBytes'
+    >,
+  ) => insert({ ...entry, origin: 'generated', contentSha256, dhash, fileSizeBytes });
+}
+
 export function createWorkerAssetFinalizer({
   registerCatalogImage,
   getCatalogImageByJobId,
@@ -274,16 +292,11 @@ export function createWorkerAssetFinalizer({
               const updated = updateCatalogImageFileSize(existingCatalogImage.id, fileSizeBytes);
               if (updated) publishEvent('catalog.updated', updated);
             }
-            const hashes = existingCatalogImage
-              ? null
-              : yield* providerPromise(async () => {
-                  const bytes = await readFile(asset.filePath);
-                  return { contentSha256: sha256Hex(bytes), dhash: await prepareImageDHash(bytes) };
-                });
             const catalogImage =
               existingCatalogImage ??
-              registerCatalogImage({
-                ...hashes,
+              (yield* providerPromise(async () =>
+                prepareGeneratedOutput(await readFile(asset.filePath)),
+              ))(registerCatalogImage, {
                 libraryId: assetLibrary?.libraryId ?? null,
                 filePath: asset.filePath,
                 thumbnailPath: asset.thumbnailPath,
@@ -294,9 +307,7 @@ export function createWorkerAssetFinalizer({
                 width: width ?? asset.width,
                 height: height ?? asset.height,
                 mimeType: asset.mimeType,
-                fileSizeBytes,
                 jobId: asset.jobId,
-                origin: 'generated',
                 workspaceId: catalogContext.workspaceId,
                 batchId: catalogContext.batchId,
                 recipeId: parsedPrompt.recipeId,

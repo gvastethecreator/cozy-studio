@@ -1,11 +1,13 @@
 import path from 'node:path';
 import {
   extensionImageRequest,
+  type ExtensionImageFile,
   type ExtensionImagePixels,
   type ExtensionImageRequest,
   type ExtensionImageSource,
 } from '../../../../../packages/shared/src/extensionApi/images';
 import { encodeGif, quantizeVisibleRgba, type GifRgbaFrame } from '../../animationGifEncoder';
+import { sha256Hex } from '../../contentIdentity';
 import { sniffImageExtension } from '../../metadataEmbedder';
 import { authoringSharp, type OverlayOptions } from '../../sharpAuthoringAdapter';
 import type { ExtensionCatalogBackend } from './catalogBackend';
@@ -18,7 +20,13 @@ const MAX_LAYER_PIXELS = 2 * MAX_PIXELS;
 // The GIF encoder also holds palette indices, compressed frames and the byte accumulator.
 const MAX_GIF_PIXELS = 4 * 1024 * 1024;
 
-type Access = { dataDir: string; permissions: readonly string[]; isEnabled: () => boolean };
+type Access = {
+  dataDir: string;
+  permissions: readonly string[];
+  isEnabled: () => boolean;
+  outputScope?: (file: string, sha256: string) => string | null | undefined;
+  onOutput?: (image: ExtensionImageFile, sha256: string, workspaceId: string | null) => void;
+};
 type Catalog = Pick<ExtensionCatalogBackend, 'imageSource'>;
 type Size = { width: number; height: number };
 type Pixels = Size & { rgba: Buffer };
@@ -86,7 +94,12 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
     if (!isEnabled())
       throw new ExtensionHostError('extension_disabled', 'Image processing stopped.', 409);
   };
-  let workspace: string | undefined;
+  let workspace: string | null = null;
+  let canCapture = true;
+  function includeWorkspace(workspaceId: string) {
+    workspace ??= workspaceId;
+    if (workspace !== workspaceId) invalid('Use images from one workspace per operation.');
+  }
   let remainingBytes = MAX_IMAGE_BYTES * 4;
   let remainingPixels = 'frames' in request ? MAX_GIF_PIXELS : MAX_LAYER_PIXELS;
 
@@ -107,8 +120,7 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
           'A catalog image needs catalog.read.',
           403,
         );
-      workspace ??= source.workspaceId;
-      if (workspace !== source.workspaceId) invalid('Use images from one workspace per operation.');
+      includeWorkspace(source.workspaceId);
       const record = catalog.imageSource(source.imageId, source.workspaceId);
       if (!record) invalid('No live image in that workspace.');
       root = record.root;
@@ -121,6 +133,10 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
       const live = catalog.imageSource(source.imageId, source.workspaceId);
       if (live?.root !== root || live.filePath !== path.join(root, file))
         invalid('The catalog image changed while reading.');
+    } else if (access.onOutput) {
+      const scope = access.outputScope?.(file, sha256Hex(bytes));
+      if (scope === undefined) canCapture = false;
+      else if (scope !== null) includeWorkspace(scope);
     }
     remainingBytes -= bytes.length;
     if (!sniffImageExtension(bytes)) invalid('Use a static PNG, JPEG or WebP.');
@@ -142,6 +158,18 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
     return { width: info.width, height: info.height, rgba };
   }
 
+  async function save(
+    bytes: Buffer,
+    width: number,
+    height: number,
+    format: 'png' | 'webp' | 'gif',
+  ) {
+    const output = await saveImageFile(dataDir, bytes, width, height, format, checkGrant);
+    checkGrant();
+    if (canCapture) access.onOutput?.(output, sha256Hex(bytes), workspace);
+    return output;
+  }
+
   async function write(
     pipeline: ReturnType<typeof authoringSharp>,
     format: 'png' | 'webp' = 'png',
@@ -149,7 +177,7 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
     checkGrant();
     const encoder = format === 'png' ? pipeline.png() : pipeline.webp({ lossless: true });
     const { data, info } = await encoder.toBuffer({ resolveWithObject: true });
-    return saveImageFile(dataDir, data, info.width, info.height, format, checkGrant);
+    return save(data, info.width, info.height, format);
   }
 
   if ('frames' in request) {
@@ -176,7 +204,7 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
       transparent: request.transparent,
       matteColor: request.matteColor,
     });
-    return saveImageFile(dataDir, data, width, height, 'gif', checkGrant);
+    return save(data, width, height, 'gif');
   }
   if (request.op === 'composite') {
     const grid = 'sources' in request;

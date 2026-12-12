@@ -1198,6 +1198,28 @@ export const es: Dictionary = {
     'Elige un canal, busca una versión nueva y reinicia para instalarla.',
   'settings.row.gettingStarted': 'Primeros pasos',
   'settings.tip.gettingStarted': 'De una idea a un resultado que puedes volver a encontrar.',
+  'settings.appearance.accent': 'Color de acento: {name}',
+  'settings.appearance.apricot': 'Albaricoque',
+  'settings.appearance.stone': 'Piedra',
+  'settings.appearance.motionPreference': 'Preferencia de movimiento',
+  'settings.appearance.interfaceSpacing': 'Espaciado de la interfaz',
+  'settings.defaults.chatImage': 'Modelo de imagen predeterminado de ChatGPT',
+  'settings.defaults.studio': 'Predeterminado de Studio ({model})',
+  'settings.defaults.httpAlert':
+    'Los valores de ejecución guardados son incompatibles con HTTP. Aplica los ajustes HTTP actuales antes de generar.',
+  'settings.defaults.httpApply': 'Aplicar ajustes de ejecución HTTP',
+  'settings.defaults.model': 'Modelo predeterminado del proveedor',
+  'settings.defaults.thinking': 'Nivel de razonamiento predeterminado de Nano Banana 3',
+  'settings.defaults.level': 'Razonamiento (NB 3)',
+  'settings.defaults.provider': 'Del proveedor',
+  'settings.defaults.googleHint':
+    'Elige Nano Banana 3 para usar 8K, máscaras de bordes definidos, ampliación, SVG por capas y niveles de razonamiento.',
+  'settings.defaults.unavailable': '{model} (no disponible)',
+  'settings.defaults.unlisted':
+    '{model} no aparece en la lista actual del proveedor. Elige el modelo predeterminado u otro de la lista.',
+  'settings.defaults.effort': 'Razonamiento predeterminado del proveedor',
+  'settings.defaults.tier': 'Nivel de servicio predeterminado del proveedor',
+  'settings.defaults.tierLabel': 'Nivel de servicio',
   'settings.appearance.mode.light': 'Claro',
   'settings.appearance.mode.dark': 'Oscuro',
   'settings.appearance.mode.system': 'Sistema',
@@ -2701,6 +2723,115 @@ export const es: Dictionary = {
   'settings.modules.tipOff':
     'Al apagarlo se ocultan sus flujos. Los trabajos y las imágenes de la Biblioteca se quedan.',
   'settings.modules.switch': '{name} activado',
+  'settings.packs.invalid': {
+    one: 'No se pudo leer {count} carpeta como paquete',
+    other: 'No se pudieron leer {count} carpetas como paquetes',
+  },
+  'settings.packs.included': { one: '{count} estilo incluido', other: '{count} estilos incluidos' },
+  'settings.packs.installedCount': {
+    one: '{count} paquete instalado',
+    other: '{count} paquetes instalados',
+  },
+  'settings.packs.styleCount': { one: '{count} estilo', other: '{count} estilos' },
+  'settings.packs.updateCount': {
+    one: '{count} actualización disponible',
+    other: '{count} actualizaciones disponibles',
+  },
+  'settings.packs.missing': 'Sin instalar',
+  'settings.packs.updateAvailable': 'Actualización disponible: {from} → {to}',
+  'settings.packs.folderVersion': 'En una carpeta local, versión {version}',
+  'settings.packs.installedVersion': 'Instalado, versión {version}',
+  'settings.packs.loading': 'Leyendo los paquetes instalados…',
+  'settings.packs.installedLabel': 'Paquetes de estilos instalados',
+  'settings.packs.empty':
+    'Aún no hay paquetes de estilos. Instala uno desde Descubrir para verlo en Estilos.',
+  'settings.packs.folderHint':
+    'Studio lee los paquetes directamente de {folder}. Modifícalos o elimínalos en esa carpeta.',
+  'settings.packs.emptyInstalled': 'Ningún paquete instalado coincide con tu búsqueda.',
+  'settings.packs.local': 'Biblioteca local:',
+  'settings.packs.saved': 'Guardada en disco',
+  'settings.packs.retained': 'Guardada en disco · se conserva al desactivar',
+  'settings.packs.backup': 'Primero se guarda una copia de seguridad junto a la biblioteca.',
+  'settings.packs.private': 'Paquetes privados',
+  'settings.packs.privateHint':
+    'Introduce el enlace y la contraseña del catálogo privado para ver aquí sus paquetes.',
+  'settings.packs.unlocked': 'Catálogo abierto. Sus paquetes aparecen arriba.',
+  'settings.packs.forget': 'Olvidar',
+  'settings.packs.link': 'Enlace del catálogo',
+  'settings.packs.password': 'Contraseña',
+  'settings.packs.hubPassword': 'Contraseña del catálogo',
+  'settings.packs.unlock': 'Desbloquear',
+  'settings.packs.quality': 'Tarjetas en calidad completa ({size})',
+  'settings.packs.installing': 'Instalando…',
+  'settings.packs.update': 'Actualizar',
+  'settings.packs.downloading': 'Descargando…',
+  'settings.packs.addCards': 'Añadir tarjetas completas ({size})',
+  'settings.packs.source': 'Fuente {name}',
+  'settings.packs.nonePublished': 'Esta fuente aún no publicó paquetes.',
+  'settings.packs.noneMatch': 'Ningún paquete coincide con tu búsqueda.',
+  'settings.packs.noneHere': 'Esta fuente no tiene paquetes en esta sección.',
+  'settings.packs.installAll': 'Instalar los {count} paquetes ({size})',
+  'settings.packs.includeCards': 'Incluir tarjetas en calidad completa',
+  'settings.packs.overlap':
+    'Exclusivos de este paquete: {unique} · Ya en otros paquetes instalados: {hidden}',
+  'settings.packs.installed': 'Instalado',
+  'settings.packs.localInstall': 'Instalado localmente',
+  'settings.packs.fullCards': 'tarjetas completas',
+  'settings.packs.previews': 'solo vistas previas',
+  'settings.packs.progress': 'Instalando {index} de {total}: {name}',
+  'settings.packs.failures': 'No se pudieron instalar algunos paquetes: {failures}',
+  'settings.packs.removing': 'Quitando…',
+  'settings.packs.hint':
+    'Los paquetes añaden estilos que puedes usar en Estilos y Crear. Abre un paquete para revisar o gestionar sus estilos.',
+  'settings.packs.reload': 'Recarga Studio para aplicar los cambios.',
+  'settings.packs.sections': 'Secciones de paquetes',
+  'settings.packs.installedTab': 'Instalados ({count})',
+  'settings.packs.discoverTab': 'Descubrir ({count})',
+  'settings.packs.updatesTab': 'Actualizaciones ({count})',
+  'settings.packs.search': 'Buscar paquetes',
+  'settings.packs.searchHint': 'Buscar por nombre o estado…',
+  'settings.packs.getMore': 'Obtener más paquetes',
+  'settings.packs.updates': 'Actualizaciones de paquetes',
+  'settings.packs.discover': 'Descubrir paquetes',
+  'settings.packs.installHint':
+    'Instala paquetes de GitHub o de un catálogo privado. Studio comprueba cada descarga antes de sustituir la versión instalada.',
+  'settings.packs.token': 'Hay un token de GitHub configurado para fuentes privadas.',
+  'settings.packs.checking': 'Comprobando fuentes…',
+  'settings.packs.open': 'Abrir {name}',
+  'settings.packs.preview': 'Vista previa de {name}',
+  'settings.packs.back': 'Volver a los paquetes',
+  'settings.packs.retry': 'Volver a cargar la vista previa de {name}',
+  'settings.packs.categories': 'Categorías',
+  'settings.packs.sample': 'Muestra de estilos',
+  'settings.modules.about.remaster':
+    'Restaura o reinterpreta una referencia y controla su fidelidad al original.',
+  'settings.modules.about.visual-perception':
+    'Usa indicaciones para segmentar en 2D, medir la profundidad y obtener normales 3D en el espacio de cámara y mapas G-buffer.',
+  'settings.modules.about.parallax':
+    'Recorta capas por profundidad a partir de la propia imagen, rellena el fondo oculto y previsualiza el movimiento.',
+  'settings.modules.about.relight':
+    'Coloca una luz principal, previsualízala en tu equipo y cambia la iluminación sin alterar el sujeto ni el encuadre.',
+  'settings.modules.about.layers':
+    'Separa el fondo y reconstruye cada elemento completo en su propia capa transparente.',
+  'settings.modules.about.new-view':
+    'Gira e inclina la cámara o cambia el encuadre, comprueba la vista previa local y genera la nueva vista.',
+  'settings.modules.about.character-lab':
+    'Crea poses, sprites, escenas, variantes y transformaciones de un personaje.',
+  'settings.modules.about.character-sheet':
+    'Prepara hojas de referencia de personajes y elige la distribución, el plano y el estilo.',
+  'settings.modules.about.camera':
+    'Define la órbita, la inclinación, el zoom y el encuadre del sujeto.',
+  'settings.modules.about.cinematic':
+    'Prepara guiones gráficos en cuadrícula y controla los planos, la lente, el tono y la continuidad.',
+  'settings.modules.about.timeline':
+    'Crea fotogramas adyacentes con controles de movimiento y continuidad.',
+  'settings.modules.about.animation-sequence':
+    'Anima fotograma a fotograma, corrige las imágenes y exporta un GIF.',
+  'settings.modules.about.spritesheet': 'Crea una hoja de sprites a partir de texto y referencias.',
+  'settings.modules.about.sprite-atlas':
+    'Prepara atlas de sprites con prompts por fila, guías de distribución, extracción y control de calidad.',
+  'settings.modules.about.prompt-wizard':
+    'Analiza una imagen para obtener prompts, elementos y un estilo reutilizable de Cozy.',
   'settings.modules.filter': 'Filtrar módulos',
   'settings.modules.filterAll': 'Todos ({count})',
   'settings.modules.filterOn': 'Activados ({count})',

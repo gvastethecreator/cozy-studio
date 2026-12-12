@@ -26,7 +26,8 @@ import {
   IconWandFilled as MagicWand,
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { useT } from '../../lib/i18n';
+import { t, useT, formatNumber } from '../../lib/i18n';
+import { getRecipeShellTitle } from '../../lib/recipeShellMetadata';
 import { AnimatePresence, MotionDiv } from '../../lib/gsapMotion';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import {
@@ -63,20 +64,19 @@ import type {
 
 function formatBytes(value: number) {
   if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`;
-  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatCount(value: number, singular: string, plural: string) {
-  return `${value.toLocaleString('en-US')} ${value === 1 ? singular : plural}`;
+  return `${formatNumber(value / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 }
 
 function statusLabel(extension: AvailableExtension) {
-  if (!extension.installedVersion) return 'Not installed';
+  if (!extension.installedVersion) return t('settings.packs.missing');
   if (extension.updateAvailable)
-    return `Update available: ${extension.installedVersion} → ${extension.version}`;
+    return t('settings.packs.updateAvailable', {
+      from: extension.installedVersion,
+      to: extension.version,
+    });
   return extension.installedFrom === 'local'
-    ? `In a local folder, version ${extension.installedVersion}`
-    : `Installed, version ${extension.installedVersion}`;
+    ? t('settings.packs.folderVersion', { version: extension.installedVersion })
+    : t('settings.packs.installedVersion', { version: extension.installedVersion });
 }
 
 function errorText(reason: unknown) {
@@ -101,7 +101,7 @@ function InstalledPacksSection({
   onOpen: (pack: BrowsablePack) => void;
 }) {
   if (!listing) {
-    return <p className="text-xs studio-muted">Reading installed packs…</p>;
+    return <p className="text-xs studio-muted">{t('settings.packs.loading')}</p>;
   }
   const { extensions, origins, invalid } = listing;
   const localFolders = [
@@ -114,27 +114,22 @@ function InstalledPacksSection({
   ];
 
   return (
-    <section className="grid gap-(--space-2)" aria-label="Installed style packs">
+    <section className="grid gap-(--space-2)" aria-label={t('settings.packs.installedLabel')}>
       {extensions.length === 0 ? (
-        <p className="studio-list-row p-(--space-3) text-xs">
-          No style packs yet. Styles stays empty until you install a pack from Discover.
-        </p>
+        <p className="studio-list-row p-(--space-3) text-xs">{t('settings.packs.empty')}</p>
       ) : (
         <>
           {localFolders.map((folder) => (
             <div key={folder} className="flex items-center gap-1.5 text-xs studio-muted">
               <span className="font-mono break-all">{folder}</span>
-              <SettingsInfo
-                text={`Read in place from ${folder}. Change or remove these packs in that folder.`}
-                label={folder}
-              />
+              <SettingsInfo text={t('settings.packs.folderHint', { folder })} label={folder} />
             </div>
           ))}
           {packs.length ? (
             <PackCoverGrid packs={packs} onOpen={onOpen} compact />
           ) : (
             <p role="status" className="studio-muted">
-              No installed packs match your search.
+              {t('settings.packs.emptyInstalled')}
             </p>
           )}
         </>
@@ -142,7 +137,7 @@ function InstalledPacksSection({
       {invalid.length > 0 ? (
         <details className="text-xs">
           <summary className="cursor-pointer text-[color:var(--wb-warning)]">
-            {formatCount(invalid.length, 'folder', 'folders')} could not be read as a pack
+            {t('settings.packs.invalid', { count: invalid.length })}
           </summary>
           <ul className="mt-1 grid gap-1">
             {invalid.map((item) => (
@@ -206,15 +201,17 @@ function PromptWizardDataFooter({ isEnabled }: { isEnabled: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
         <div className="flex min-w-0 items-center gap-1.5 text-[color:var(--wb-muted)]">
           <Database className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="font-medium text-[color:var(--wb-ink)]">Local library:</span>
+          <span className="font-medium text-[color:var(--wb-ink)]">
+            {t('settings.packs.local')}
+          </span>
           <span>
             {present === null
-              ? 'Checking…'
+              ? t('extensions.runtime.job.checking')
               : present
                 ? isEnabled
-                  ? 'Saved on disk'
-                  : 'Saved on disk · kept while off'
-                : 'None'}
+                  ? t('settings.packs.saved')
+                  : t('settings.packs.retained')
+                : t('extensions.trust.noTools')}
           </span>
           {present && !isEnabled ? (
             <SettingsInfo
@@ -251,7 +248,7 @@ function PromptWizardDataFooter({ isEnabled }: { isEnabled: boolean }) {
               {t('promptWizard.settings.erase.confirmTitle')}
             </span>
             <SettingsInfo
-              text="A backup copy is saved next to the library first."
+              text={t('settings.packs.backup')}
               label={t('promptWizard.settings.erase.confirmTitle')}
             />
           </div>
@@ -553,7 +550,14 @@ export function WorkflowModulesPanel() {
           {visibleModules.map((workflowModule) => (
             <FeatureCard
               key={workflowModule.id}
-              workflowModule={workflowModule}
+              workflowModule={{
+                ...workflowModule,
+                title:
+                  workflowModule.id === 'prompt-wizard'
+                    ? t('nav.promptWizard')
+                    : getRecipeShellTitle(workflowModule.recipeIds[0]!),
+                description: t(`settings.modules.about.${workflowModule.id}`),
+              }}
               enabled={isModuleEnabled(workflowModule.id)}
               switchDisabled={!disabled || saving}
               onToggle={(nextChecked) => void toggle(workflowModule.id, nextChecked)}
@@ -596,17 +600,15 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
 
   return (
     <details className="settings-disclosure" open={hub?.configured || undefined}>
-      <summary aria-label="Private packs">
-        <span>Private packs</span>
-        <SettingsInfo
-          text="Have a link and password for a private pack hub? Enter both to see its packs here."
-          label="Private packs"
-        />
+      <summary aria-label={t('settings.packs.private')}>
+        <span>{t('settings.packs.private')}</span>
+        <SettingsInfo text={t('settings.packs.privateHint')} label={t('settings.packs.private')} />
       </summary>
       {hub?.configured ? (
         <div className="studio-list-row flex items-center justify-between gap-(--space-3) p-(--space-3)">
           <span className="min-w-0 text-xs">
-            Unlocked: <strong className="break-all">{hub.url}</strong>. Its packs show above.
+            {t('settings.packs.unlocked')}{' '}
+            {hub.url && <strong className="break-all">{hub.url}</strong>}
           </span>
           <Button
             variant="secondary"
@@ -615,7 +617,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             onClick={() => void act(forgetExtensionHub)}
             className="px-(--space-3)"
           >
-            Forget
+            {t('settings.packs.forget')}
           </Button>
         </div>
       ) : (
@@ -631,7 +633,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             inputMode="url"
             autoComplete="off"
             placeholder="https://…"
-            aria-label="Hub link"
+            aria-label={t('settings.packs.link')}
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             required
@@ -639,8 +641,8 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
           <Input
             type="password"
             autoComplete="off"
-            placeholder="Password"
-            aria-label="Hub password"
+            placeholder={t('settings.packs.password')}
+            aria-label={t('settings.packs.hubPassword')}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
@@ -651,7 +653,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
             disabled={busy}
             className="justify-self-start px-(--space-3)"
           >
-            {busy ? 'Checking…' : 'Unlock'}
+            {busy ? t('extensions.runtime.job.checking') : t('settings.packs.unlock')}
           </Button>
         </form>
       )}
@@ -713,7 +715,7 @@ function RemotePackActions({
               setWithCards((current) => ({ ...current, [extension.id]: nextChecked }))
             }
           />
-          Full-quality cards ({formatBytes(cardsLayer.bytes)})
+          {t('settings.packs.quality', { size: formatBytes(cardsLayer.bytes) })}
         </label>
       ) : null}
       {canInstall ? (
@@ -726,7 +728,11 @@ function RemotePackActions({
           }
           className="px-(--space-3)"
         >
-          {busy ? 'Installing…' : extension.installedVersion ? 'Update' : 'Install'}
+          {busy
+            ? t('settings.packs.installing')
+            : extension.installedVersion
+              ? t('settings.packs.update')
+              : t('extensions.available.install')}
         </Button>
       ) : null}
       {canAddCards && cardsLayer ? (
@@ -739,7 +745,9 @@ function RemotePackActions({
           }
           className="px-(--space-3)"
         >
-          {busy ? 'Downloading…' : `Add full cards (${formatBytes(cardsLayer.bytes)})`}
+          {busy
+            ? t('settings.packs.downloading')
+            : t('settings.packs.addCards', { size: formatBytes(cardsLayer.bytes) })}
         </Button>
       ) : null}
     </>
@@ -763,18 +771,16 @@ function AvailablePackSources({
         <section
           key={source.id}
           className="grid gap-(--space-2)"
-          aria-label={`Source ${source.label}`}
+          aria-label={t('settings.packs.source', { name: source.label })}
         >
           <h4 className="text-xs font-semibold">{source.label}</h4>
           {source.error ? (
             <p className="text-xs text-[color:var(--wb-danger)]">{source.error}</p>
           ) : source.extensions.length === 0 ? (
-            <p className="text-xs studio-muted">This source has not published any packs yet.</p>
+            <p className="text-xs studio-muted">{t('settings.packs.nonePublished')}</p>
           ) : !remotePacks.get(source.id)?.length ? (
             <p className="text-xs studio-muted">
-              {searching
-                ? 'No packs match your search.'
-                : 'No packs in this section from this source.'}
+              {searching ? t('settings.packs.noneMatch') : t('settings.packs.noneHere')}
             </p>
           ) : (
             <PackCoverGrid packs={remotePacks.get(source.id) ?? []} onOpen={onOpen} />
@@ -813,7 +819,7 @@ function BulkInstallControl({
             onClick={() => void installAll()}
             className="px-(--space-3)"
           >
-            Install all {count} ({formatBytes(bulkBytes)})
+            {t('settings.packs.installAll', { count, size: formatBytes(bulkBytes) })}
           </Button>
           <label className="flex items-center gap-(--space-2)">
             <Switch
@@ -821,7 +827,7 @@ function BulkInstallControl({
               disabled={busyId !== null}
               onCheckedChange={(nextChecked) => setBulkWithCards(nextChecked)}
             />
-            Include full-quality cards
+            {t('settings.packs.includeCards')}
           </label>
           {bulkProgress ? <span role="status">{bulkProgress}</span> : null}
         </div>
@@ -845,11 +851,16 @@ function buildInstalledBrowsablePacks(installed: InstalledListing | null): Brows
       icon: extension.stylePack.icon,
       version: extension.version,
       title: extension.title,
-      subtitle: `${formatCount(count, 'style', 'styles')} included${
+      subtitle: [
+        t('settings.packs.included', { count }),
         hidden > 0
-          ? ` · ${Math.max(0, count - hidden)} unique here · ${hidden} already in other installed packs`
-          : ''
-      } · Installed${origin?.from === 'download' ? '' : ' locally'} · ${hasCards ? 'full cards' : 'previews only'}`,
+          ? t('settings.packs.overlap', { unique: Math.max(0, count - hidden), hidden })
+          : null,
+        t(origin?.from === 'download' ? 'settings.packs.installed' : 'settings.packs.localInstall'),
+        t(hasCards ? 'settings.packs.fullCards' : 'settings.packs.previews'),
+      ]
+        .filter(Boolean)
+        .join(' · '),
       loadPreview: () => getInstalledPackPreview(extension.id),
     };
   });
@@ -937,6 +948,7 @@ function filterExtensionsBySection(
 }
 
 export function SettingsExtensionsPanel() {
+  const { language } = useT();
   const [installed, setInstalled] = useState<InstalledListing | null>(null);
   const [sources, setSources] = useState<AvailableExtensionSource[] | null>(null);
   const [tokenConfigured, setTokenConfigured] = useState(false);
@@ -995,8 +1007,11 @@ export function SettingsExtensionsPanel() {
     }
   };
 
-  const installedPacks = useMemo(() => buildInstalledBrowsablePacks(installed), [installed]);
-  const remotePacks = useMemo(() => buildRemoteBrowsablePacks(sources), [sources]);
+  const installedPacks = useMemo(
+    () => buildInstalledBrowsablePacks(installed),
+    [installed, language],
+  );
+  const remotePacks = useMemo(() => buildRemoteBrowsablePacks(sources), [sources, language]);
   const {
     matches,
     discoveryCount,
@@ -1012,7 +1027,13 @@ export function SettingsExtensionsPanel() {
     setBusyId('bulk');
     setError(null);
     for (const [index, { source, extension }] of installable.entries()) {
-      setBulkProgress(`Installing ${index + 1} of ${installable.length}: ${extension.title}`);
+      setBulkProgress(
+        t('settings.packs.progress', {
+          index: index + 1,
+          total: installable.length,
+          name: extension.title,
+        }),
+      );
       try {
         // react-doctor-disable-next-line react-doctor/async-await-in-loop -- ordered installs share the extension catalog and preserve one-pack progress and bounded unpacking
         await installExtension(source.id, extension.id, bulkWantsCards(extension) ? ['cards'] : []);
@@ -1023,7 +1044,8 @@ export function SettingsExtensionsPanel() {
     setBulkProgress(null);
     setBusyId(null);
     if (failures.length < installable.length) setNeedsReload(true);
-    if (failures.length > 0) setError(`Some packs failed: ${failures.join(' · ')}`);
+    if (failures.length > 0)
+      setError(t('settings.packs.failures', { failures: failures.join(' · ') }));
     await refresh();
   };
 
@@ -1045,7 +1067,7 @@ export function SettingsExtensionsPanel() {
         onClick={() => void run(openInstalled.id, () => removeExtension(openInstalled.id))}
         className="px-(--space-3)"
       >
-        {busyId === openInstalled.id ? 'Removing…' : 'Remove'}
+        {busyId === openInstalled.id ? t('settings.packs.removing') : t('extensions.action.remove')}
       </Button>
     ) : null
   ) : openRemote ? (
@@ -1149,22 +1171,19 @@ function ExtensionsHeaderBar({
           {installed ? (
             <div className="flex flex-wrap items-center gap-(--space-2) text-[11px]">
               <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-ink)]">
-                {formatCount(installed.extensions.length, 'pack', 'packs')} installed
+                {t('settings.packs.installedCount', { count: installed.extensions.length })}
               </span>
               <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-muted)]">
-                {formatCount(installedStyleCount, 'style', 'styles')}
+                {t('settings.packs.styleCount', { count: installedStyleCount })}
               </span>
               {updateCount > 0 ? (
                 <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_oklab,var(--wb-warning)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--wb-warning)_12%,transparent)] px-(--space-2) font-semibold text-[color:var(--wb-warning)]">
-                  {formatCount(updateCount, 'update', 'updates')} ready
+                  {t('settings.packs.updateCount', { count: updateCount })}
                 </span>
               ) : null}
             </div>
           ) : null}
-          <SettingsInfo
-            text="Packs add the styles you pick in Styles and Create. Open a pack to inspect or manage its styles."
-            label="Style packs"
-          />
+          <SettingsInfo text={t('settings.packs.hint')} label={t('settings.group.packs')} />
         </div>
         <Button
           variant="secondary"
@@ -1178,7 +1197,7 @@ function ExtensionsHeaderBar({
           ) : (
             <RefreshCw width={13} height={13} />
           )}
-          Check again
+          {t('settings.providers.checkAgain')}
         </Button>
       </div>
 
@@ -1187,14 +1206,14 @@ function ExtensionsHeaderBar({
           role="status"
           className="studio-list-row flex items-center justify-between gap-(--space-3) p-(--space-3)"
         >
-          <span className="text-xs">Reload Studio to apply your changes.</span>
+          <span className="text-xs">{t('settings.packs.reload')}</span>
           <Button
             variant="secondary"
             type="button"
             onClick={() => window.location.reload()}
             className="px-(--space-3)"
           >
-            Reload now
+            {t('settings.modules.reloadNow')}
           </Button>
         </div>
       ) : null}
@@ -1256,12 +1275,18 @@ function ExtensionsPackListSection({
   return (
     <>
       <div className="sticky top-0 z-10 grid gap-(--space-3) bg-[color:var(--card)] py-(--space-2)">
-        <nav aria-label="Pack sections" className="flex flex-wrap gap-(--space-2)">
+        <nav aria-label={t('settings.packs.sections')} className="flex flex-wrap gap-(--space-2)">
           {(
             [
-              ['installed', `Installed (${installed?.extensions.length ?? '…'})`],
-              ['discover', `Discover (${sources ? discoveryCount : '…'})`],
-              ['updates', `Updates (${sources ? updateCount : '…'})`],
+              [
+                'installed',
+                t('settings.packs.installedTab', { count: installed?.extensions.length ?? '…' }),
+              ],
+              [
+                'discover',
+                t('settings.packs.discoverTab', { count: sources ? discoveryCount : '…' }),
+              ],
+              ['updates', t('settings.packs.updatesTab', { count: sources ? updateCount : '…' })],
             ] as const
           ).map(([id, label]) => (
             <Button
@@ -1280,8 +1305,8 @@ function ExtensionsPackListSection({
         <div className="styles-catalog-search">
           <Input
             type="search"
-            aria-label="Search packs"
-            placeholder="Search packs by name or status…"
+            aria-label={t('settings.packs.search')}
+            placeholder={t('settings.packs.searchHint')}
             leading={<Search width={16} height={16} aria-hidden="true" />}
             containerClassName="styles-catalog-search-well"
             value={query}
@@ -1301,15 +1326,22 @@ function ExtensionsPackListSection({
       {(section === 'discover' || section === 'updates') && (
         <section
           className="grid gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-4)"
-          aria-label="Get more packs"
+          aria-label={t('settings.packs.getMore')}
         >
           <div className="flex items-center gap-1.5">
             <h3 className="text-sm font-semibold">
-              {section === 'updates' ? 'Pack updates' : 'Discover packs'}
+              {section === 'updates' ? t('settings.packs.updates') : t('settings.packs.discover')}
             </h3>
             <SettingsInfo
-              text={`Install packs published on GitHub or in a private hub. Studio checks each download before it replaces the installed version.${tokenConfigured ? ' A GitHub token is set for private sources.' : ''}`}
-              label={section === 'updates' ? 'Pack updates' : 'Discover packs'}
+              text={[
+                t('settings.packs.installHint'),
+                tokenConfigured ? t('settings.packs.token') : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              label={
+                section === 'updates' ? t('settings.packs.updates') : t('settings.packs.discover')
+              }
             />
           </div>
 
@@ -1324,7 +1356,7 @@ function ExtensionsPackListSection({
           />
 
           {sources === null && !error ? (
-            <p className="text-xs studio-muted">Checking sources…</p>
+            <p className="text-xs studio-muted">{t('settings.packs.checking')}</p>
           ) : null}
 
           <AvailablePackSources

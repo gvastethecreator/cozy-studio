@@ -27,6 +27,18 @@ import type { AppearanceMode } from '../../lib/workbenchAmbient';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 import { ThemePicker } from './ThemePicker';
 
+const ACCENT_LABELS: Readonly<Partial<Record<string, MessageKey>>> = {
+  Violet: 'workspaces.accent.violet',
+  Apricot: 'settings.appearance.apricot',
+  Stone: 'settings.appearance.stone',
+  Rose: 'workspaces.accent.rose',
+  Orange: 'workspaces.accent.orange',
+  Amber: 'workspaces.accent.amber',
+  Green: 'workspaces.accent.green',
+  Cyan: 'workspaces.accent.cyan',
+  Blue: 'workspaces.accent.blue',
+};
+
 const APPEARANCE_MODES: { value: AppearanceMode; labelKey: MessageKey }[] = [
   { value: 'light', labelKey: 'settings.appearance.mode.light' },
   { value: 'dark', labelKey: 'settings.appearance.mode.dark' },
@@ -131,19 +143,23 @@ function AppearanceThemeSection({
           role="group"
           aria-label={t('settings.row.accent')}
         >
-          {ACCENT_PALETTES.map((entry) => (
-            <button
-              type="button"
-              key={entry.name}
-              aria-label={`Accent: ${entry.name}`}
-              aria-pressed={preferences.accent === entry.name}
-              data-tooltip={entry.name}
-              className="settings-accent-swatch"
-              onClick={() => onPreview({ accent: entry.name })}
-            >
-              <span style={{ backgroundColor: `rgb(${entry.colors[500]})` }} />
-            </button>
-          ))}
+          {ACCENT_PALETTES.map((entry) => {
+            const key = ACCENT_LABELS[entry.name];
+            const name = key ? t(key) : entry.name;
+            return (
+              <button
+                type="button"
+                key={entry.name}
+                aria-label={t('settings.appearance.accent', { name })}
+                aria-pressed={preferences.accent === entry.name}
+                data-tooltip={name}
+                className="settings-accent-swatch"
+                onClick={() => onPreview({ accent: entry.name })}
+              >
+                <span style={{ backgroundColor: `rgb(${entry.colors[500]})` }} />
+              </button>
+            );
+          })}
         </div>
       </SettingsRow>
     </SettingsGroup>
@@ -185,7 +201,7 @@ function AppearanceDisplaySection({
             { value: 'reduced', label: t('settings.appearance.motion.reduced') },
           ]}
         >
-          <SelectTrigger aria-label="Motion preference">
+          <SelectTrigger aria-label={t('settings.appearance.motionPreference')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -311,7 +327,7 @@ function AppearanceFineTuneSection({
               { value: 'spacious', label: t('settings.appearance.spacing.spacious') },
             ]}
           >
-            <SelectTrigger aria-label="Interface spacing">
+            <SelectTrigger aria-label={t('settings.appearance.interfaceSpacing')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -335,12 +351,13 @@ function AppearanceSoundsSection({
   preferences: ThemePreferences;
   onPreview: (patch: Partial<ThemePreferences>) => void;
 }) {
+  const { t } = useT();
   const soundVolumeLabel = `${Math.round(preferences.uiSoundsVolume * 100)}%`;
   return (
     <SettingsGroup id="appearance.sounds">
       <SettingsRow id="uiSounds">
         <Switch
-          aria-label="UI sounds"
+          aria-label={t('settings.row.uiSounds')}
           data-ui-sound="none"
           checked={preferences.uiSounds}
           onCheckedChange={(nextChecked) => {
@@ -357,7 +374,7 @@ function AppearanceSoundsSection({
       {preferences.uiSounds && (
         <SettingsRow id="soundVolume">
           <Slider
-            aria-label="Sound volume"
+            aria-label={t('settings.row.soundVolume')}
             aria-valuetext={soundVolumeLabel}
             min={0.1}
             max={1}
@@ -385,12 +402,16 @@ function AppearanceLayoutAndHistorySections({
       <SettingsGroup id="appearance.layout">
         {(
           [
-            { key: 'toolsPanelSide', row: 'toolsPanel', label: 'Tools panel position' },
-            { key: 'jobsPanelSide', row: 'jobsPanel', label: 'Jobs panel position' },
+            { key: 'toolsPanelSide', row: 'toolsPanel' },
+            { key: 'jobsPanelSide', row: 'jobsPanel' },
           ] as const
-        ).map(({ key, row, label }) => (
+        ).map(({ key, row }) => (
           <SettingsRow id={row} key={key}>
-            <div className="settings-segmented" role="radiogroup" aria-label={label}>
+            <div
+              className="settings-segmented"
+              role="radiogroup"
+              aria-label={t(`settings.row.${row}`)}
+            >
               {(['left', 'right'] as const).map((side) => (
                 <Button
                   key={side}
@@ -440,7 +461,7 @@ function AppearanceLayoutAndHistorySections({
         </SettingsRow>
         <SettingsRow id="compactControls">
           <Switch
-            aria-label="Compact workspace controls"
+            aria-label={t('settings.row.compactControls')}
             checked={value.commandCenterCompactMode}
             onCheckedChange={(nextChecked) =>
               onChange((current) => ({ ...current, commandCenterCompactMode: nextChecked }))
@@ -452,7 +473,7 @@ function AppearanceLayoutAndHistorySections({
       <SettingsGroup id="appearance.history">
         <SettingsRow id="allResults">
           <Switch
-            aria-label="Show all workspace results"
+            aria-label={t('settings.row.allResults')}
             checked={value.showWorkspaceHistoryInCarousel}
             onCheckedChange={(nextChecked) =>
               onChange((current) => ({ ...current, showWorkspaceHistoryInCarousel: nextChecked }))
@@ -461,7 +482,7 @@ function AppearanceLayoutAndHistorySections({
         </SettingsRow>
         <SettingsRow id="clearReview">
           <Switch
-            aria-label="Clear review list on startup"
+            aria-label={t('settings.row.clearReview')}
             checked={value.clearReviewJobsOnStartup}
             onCheckedChange={(nextChecked) =>
               onChange((current) => ({ ...current, clearReviewJobsOnStartup: nextChecked }))

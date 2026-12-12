@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { Button } from '@/components/ui/button';
 import { IconArrowLeft as ArrowLeft, IconPhotoFilled as MediaImage } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -95,6 +96,7 @@ function PackCover({
   onOpen: () => void;
   compact: boolean;
 }) {
+  const { t } = useT();
   const { ref, state } = usePackPreview(pack);
   const cover =
     state.status === 'ready' && state.value.preview.cover
@@ -108,7 +110,7 @@ function PackCover({
       }}
       type="button"
       onClick={onOpen}
-      aria-label={`Open ${pack.title}`}
+      aria-label={t('settings.packs.open', { name: pack.title })}
       data-pack-cover={compact ? 'compact' : 'grid'}
       className={`studio-list-row group grid min-w-0 h-auto overflow-hidden text-left ${compact ? 'grid-cols-[56px_minmax(0,1fr)] items-center gap-(--space-2) p-(--space-2)' : 'p-0'}`}
     >
@@ -179,10 +181,14 @@ export function PackDetail({
   actions?: ReactNode;
   onBack: () => void;
 }) {
+  const { t } = useT();
   const { state, retry } = usePackPreview(pack, true);
   const preview = state.status === 'ready' ? state.value.preview : null;
   return (
-    <section className="grid gap-(--space-3)" aria-label={`${pack.title} preview`}>
+    <section
+      className="grid gap-(--space-3)"
+      aria-label={t('settings.packs.preview', { name: pack.title })}
+    >
       <div className="flex flex-wrap items-center justify-between gap-(--space-3)">
         <Button
           variant="secondary"
@@ -191,7 +197,7 @@ export function PackDetail({
           className=" flex items-center gap-(--space-2) px-(--space-3)"
         >
           <ArrowLeft width={14} height={14} />
-          Back to packs
+          {t('settings.packs.back')}
         </Button>
         {actions ? <div className="flex flex-wrap gap-(--space-2)">{actions}</div> : null}
       </div>
@@ -207,7 +213,7 @@ export function PackDetail({
           <p className="mt-(--space-2) text-sm">{preview.description}</p>
         ) : null}
         {preview?.tags?.length ? (
-          <ul className="mt-(--space-2) flex flex-wrap gap-1" aria-label="Tags">
+          <ul className="mt-(--space-2) flex flex-wrap gap-1" aria-label={t('viewer.details.tags')}>
             {preview.tags.map((tag) => (
               <li key={tag} className="studio-list-row px-1.5 py-0.5 text-[11px] studio-muted">
                 {tag}
@@ -217,7 +223,7 @@ export function PackDetail({
         ) : null}
       </div>
       {state.status === 'loading' || state.status === 'idle' ? (
-        <p className="text-xs studio-muted">Loading preview…</p>
+        <p className="text-xs studio-muted">{t('styleCatalog.loadingPreview')}</p>
       ) : null}
       {state.status === 'error' ? (
         <div className="flex flex-wrap items-center gap-(--space-2)">
@@ -228,16 +234,16 @@ export function PackDetail({
             variant="secondary"
             type="button"
             onClick={retry}
-            aria-label={`Retry loading ${pack.title} preview`}
+            aria-label={t('settings.packs.retry', { name: pack.title })}
             className=" px-(--space-3)"
           >
-            Retry
+            {t('viewer.retry')}
           </Button>
         </div>
       ) : null}
       {preview ? (
         <>
-          <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
+          <ul className="flex flex-wrap gap-1.5" aria-label={t('settings.packs.categories')}>
             {preview.categories.map((category) => (
               <li key={category.name} className="studio-list-row px-(--space-2) py-1 text-xs">
                 {category.name.replace(/^\d+\.\s*/, '')}{' '}
@@ -247,7 +253,7 @@ export function PackDetail({
           </ul>
           <ul
             className="grid grid-cols-3 gap-(--space-2) sm:grid-cols-4"
-            aria-label="Sample styles"
+            aria-label={t('settings.packs.sample')}
           >
             {preview.samples.map((sample) => (
               <li key={sample.presetId} className="grid gap-1">

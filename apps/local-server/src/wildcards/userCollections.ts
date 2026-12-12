@@ -50,6 +50,7 @@ export interface WildcardSourceScan {
 }
 
 interface ListOptions {
+  tags?: boolean;
   title?: string;
   description?: string;
   kind?: WildcardListKind;
@@ -99,6 +100,7 @@ function readCollectionOptions(folder: string, skipped: WildcardSkip[], label: s
       for (const [key, options] of Object.entries(value.lists)) {
         if (!isRecord(options)) continue;
         lists[normalizeListId(key)] = {
+          tags: options.tags === true,
           ...(typeof options.title === 'string' && { title: options.title.slice(0, 120) }),
           ...(typeof options.description === 'string' && {
             description: options.description.slice(0, 300),
@@ -223,6 +225,7 @@ export function scanUserCollections(wildcardsDir: string): {
         title: listOptions.title ?? listPath.split('/').at(-1)!,
         description: listOptions.description ?? null,
         kind: listOptions.kind ?? 'list',
+        tags: listOptions.tags === true,
         entryCount: parsed.entries.length,
         listHash: listHash(parsed.entries),
         sourceVersion: null,

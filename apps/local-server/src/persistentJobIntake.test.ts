@@ -13,6 +13,7 @@ import {
   type ReferenceProcessingErrorLike,
 } from './persistentJobIntake';
 import { hydrateSourceSpecAssetPaths } from './referenceManager';
+import type { WildcardList } from '../../../packages/shared/src/wildcards/types';
 
 function createJob(overrides: Partial<Job> = {}): Job {
   return {
@@ -514,6 +515,23 @@ describe('persistentJobIntake', () => {
   it('rejects invalid library organization before reference persistence', async () => {
     const processReferences = vi.fn(async () => ({ augmentedPrompt: 'x', persistedRefs: [] }));
     let autoTagGenerated = true;
+    const lists: WildcardList[] = [
+      { path: 'colors/red', text: 'Rio, sunset', tags: true },
+      { path: 'colors/blue', text: 'Private blue', tags: false },
+      { path: 'scene', text: 'Light @{colors/blue}', tags: true },
+    ].map(({ path, text, tags }) => ({
+      id: 'user.demo:' + path,
+      source: 'user.demo',
+      path,
+      title: path,
+      description: null,
+      kind: 'list',
+      entryCount: 1,
+      listHash: '0123456789abcdef',
+      sourceVersion: null,
+      tags,
+      entries: [{ text, weight: 1 }],
+    }));
     const intake = createPersistentJobIntake({
       createJobId: () => 'job-new',
       createJob: () => createJob(),
@@ -523,6 +541,11 @@ describe('persistentJobIntake', () => {
       readLibraryDir: () => 'D:/library',
       readEditableSettings: () => ({ ...createDefaultEditableStudioSettings(), autoTagGenerated }),
       readWorkspaceTagNames: () => ['portrait', 'lantern', 'cat'],
+      wildcards: {
+        lookup: ({ path }) => lists.find((list) => list.path === path) ?? null,
+        lookupFolderFor: () => () => lists.slice(0, 2),
+        isKnownPath: () => false,
+      },
       resolveProviderExecutionBlocker: () => null,
       isReferenceProcessingError: (_error): _error is ReferenceProcessingErrorLike => false,
       publishEvent: () => ({ type: 'job.created', payload: {}, createdAt: '' }),
@@ -564,17 +587,17 @@ describe('persistentJobIntake', () => {
         prompt: 'draw',
         recipeId: 'styles',
         recipeParams: {
-          presetId: 'SPYG-016',
-          presetName: 'Tenebrist Pixel Portrait',
+          presetId: 'SAMPLE-01',
+          presetName: 'Example Style',
           selectedStyles: [
-            { packId: 'fixture_ac', presetId: 'SPYG-016', presetName: 'Tenebrist Pixel Portrait' },
+            { packId: 'fixture_ac', presetId: 'SAMPLE-01', presetName: 'Example Style' },
           ],
         },
       }),
     };
     const tagged = await intake.prepareJob(styled);
     expect(tagged.ok && tagged.prepared.input.sourceSpec?.metadata.libraryOrganization).toEqual({
-      tags: ['fixture_ac', 'spyg-016'],
+      tags: ['fixture_ac', 'sample-01'],
       collection: null,
     });
     const unfiled = {
@@ -588,8 +611,8 @@ describe('persistentJobIntake', () => {
       new Date(2026, 10, 22, 14, 5),
     );
     expect(batch[0].sourceSpec?.metadata.libraryOrganization).toEqual({
-      tags: ['fixture_ac', 'spyg-016'],
-      collection: 'Tenebrist Pixel Portrait · 2026-11-22 14:05',
+      tags: ['fixture_ac', 'sample-01'],
+      collection: 'Example Style · 2026-11-22 14:05',
     });
     expect(batch[2]).toBe(unfiled);
     expect(fileBatchInOneCollection([styled])).toEqual([styled]);
@@ -601,11 +624,40 @@ describe('persistentJobIntake', () => {
       prompt: 'Portraits by lantern, concatenate',
     });
     expect(named.ok && named.prepared.input.sourceSpec?.metadata.libraryOrganization).toEqual({
-      tags: ['fixture_ac', 'spyg-016', 'portrait', 'lantern'],
+      tags: ['fixture_ac', 'sample-01', 'portrait', 'lantern'],
       collection: null,
     });
+    // A comma inside an entry stays in one pick. The tagged parent cannot relabel a nested
+    // private pick, and the negative prompt, overlong tags and excess picks stay out.
+    const picked = {
+      ...styled,
+      prompt:
+        '@{colors/*2} @{scene} @{colors/red=' +
+        'x'.repeat(65) +
+        '} ' +
+        ['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => '@{colors/red=' + letter + '}').join(' '),
+      sourceSpec: { ...styled.sourceSpec, negativePrompt: '@{colors/red=negative}' },
+    };
+    const prepared = await intake.prepareJob(picked);
+    if (!prepared.ok) throw new Error('Expected a prepared job');
+    const metadata = prepared.prepared.input.sourceSpec?.metadata;
+    expect(metadata?.libraryOrganization).toEqual({
+      tags: ['fixture_ac', 'sample-01', 'rio-sunset', 'a', 'b', 'c', 'd', 'e'],
+      collection: null,
+    });
+    expect(metadata?.wildcards).toMatchObject({
+      template: picked.prompt,
+      picks: expect.arrayContaining([
+        expect.objectContaining({
+          selections: expect.arrayContaining([
+            expect.objectContaining({ list: 'user.demo:colors/red', value: 'Rio, sunset' }),
+            expect.objectContaining({ list: 'user.demo:colors/blue', value: 'Private blue' }),
+          ]),
+        }),
+      ]),
+    });
     autoTagGenerated = false;
-    const off = await intake.prepareJob(styled);
+    const off = await intake.prepareJob(picked);
     expect(off.ok && off.prepared.input.sourceSpec?.metadata).not.toHaveProperty(
       'libraryOrganization',
     );

@@ -203,6 +203,7 @@ export function resolvePrompt(
         sourceVersion: first?.sourceVersion ?? null,
         listHash: first?.listHash ?? MISSING_LIST_HASH,
         value: token.value,
+        ...(first?.tags && { asTag: true }),
         depth,
       });
       return bind(token.value);
@@ -243,19 +244,27 @@ export function resolvePrompt(
       depth,
     };
     picks.push(pick);
-    pick.value = bind(
-      chosen
-        .map((entry) => {
-          if (stack.includes(entry.list.id))
-            throw new ResolveStop({
-              code: 'wildcard_invalid',
-              list: entry.list.id,
-              reason: `Wildcard lists call each other: ${[...stack, entry.list.id].join(' → ')}.`,
-            });
-          return resolveText(entry.text, depth + 1, [...stack, entry.list.id]);
-        })
-        .join(JOIN),
-    );
+    const selections = chosen.map((entry) => {
+      if (stack.includes(entry.list.id))
+        throw new ResolveStop({
+          code: 'wildcard_invalid',
+          list: entry.list.id,
+          reason: `Wildcard lists call each other: ${[...stack, entry.list.id].join(' → ')}.`,
+        });
+      const previous = picks.length;
+      const value = resolveText(entry.text, depth + 1, [...stack, entry.list.id]);
+      // A template must never opt a nested list into tags on its behalf.
+      return {
+        list: entry.list.id,
+        sourceVersion: entry.list.sourceVersion,
+        listHash: entry.list.listHash,
+        value,
+        ...(entry.list.tags && previous === picks.length && { asTag: true as const }),
+      };
+    });
+    if (!single) pick.selections = selections;
+    else if (selections[0]?.asTag) pick.asTag = true;
+    pick.value = bind(selections.map((entry) => entry.value).join(JOIN));
     return pick.value;
   };
 

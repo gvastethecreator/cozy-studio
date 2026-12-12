@@ -58,6 +58,7 @@ export interface WildcardListIndexEntry {
   source: string;
   sourceKind: WildcardSourceKind;
   kind: WildcardListKind;
+  tags?: boolean;
   entryCount: number;
   favorite: boolean;
   links?: WildcardListLinks;

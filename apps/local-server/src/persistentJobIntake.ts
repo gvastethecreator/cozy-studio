@@ -40,6 +40,7 @@ import {
   applyWildcards,
   readJobWildcards,
   wildcardListsUsed,
+  wildcardTagValues,
   type WildcardIndexReader,
 } from './wildcards/applyWildcards';
 
@@ -285,7 +286,7 @@ export function createPersistentJobIntake({
   }
 
   /**
-   * Free automatic tags (`autoTagGenerated`): workflow, task and styles, plus the existing
+   * Free automatic tags (`autoTagGenerated`): workflow, task, styles, opted-in list picks and existing
    * workspace tags that the prompt names. No model call. A failed tag read only drops the prompt
    * tags, never the job.
    */
@@ -303,7 +304,12 @@ export function createPersistentJobIntake({
         `Prompt tags skipped: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
-    return deriveLibraryTags(facts, { prompt, workspaceTags });
+    const picks = readJobWildcards(facts.sourceSpec);
+    const wildcardValues =
+      wildcards && picks
+        ? wildcardTagValues(picks, wildcards.lookupFor?.() ?? wildcards.lookup)
+        : [];
+    return deriveLibraryTags(facts, { prompt, workspaceTags, wildcardValues });
   }
 
   /** Resolves the request's wildcard tokens; item `index` of a batch uses `seed + index`. */

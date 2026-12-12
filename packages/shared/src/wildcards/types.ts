@@ -33,6 +33,8 @@ export interface WildcardListInfo {
   title: string;
   description: string | null;
   kind: WildcardListKind;
+  /** Only an explicit opt-in makes the list a source of automatic Library tags. */
+  tags?: boolean;
   entryCount: number;
   /** First 16 hex characters of the SHA-256 of the normalized entries. */
   listHash: string;
@@ -76,15 +78,23 @@ export type PromptSegment =
   | { type: 'token'; raw: string; token: WildcardToken; start: number; end: number }
   | { type: 'choice'; raw: string; options: WildcardChoiceOption[]; start: number; end: number };
 
-/** The entry Studio chose for one token of one job. */
-export interface WildcardPick {
-  token: string;
+/** An entry and its actual source, including a folder pick from a mix of lists. */
+export interface WildcardSelection {
   /** `<source>:<path>`, or the path alone when the list was not found. */
   list: string;
   sourceVersion: string | null;
   listHash: string;
   /** The text the token became, its nested tokens resolved. */
   value: string;
+  /** Intake only. An opted-in list contributed the literal value directly. */
+  asTag?: true;
+}
+
+/** The entry Studio chose for one token of one job. */
+export interface WildcardPick extends WildcardSelection {
+  token: string;
+  /** Separate choices for a multi-pick. Older records have only the joined value. */
+  selections?: WildcardSelection[];
   /** 0 for a token of the prompt itself, 1 and more for tokens inside entries. */
   depth: number;
 }

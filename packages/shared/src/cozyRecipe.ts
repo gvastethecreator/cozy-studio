@@ -1,5 +1,7 @@
 import { portableParameter } from './libraryArchive';
 import { isRecord, type CatalogImage } from './types';
+import { WILDCARD_MAX_MULTI } from './wildcards/limits';
+import type { WildcardSelection } from './wildcards/types';
 
 /** ADR 0015: the versioned generation recipe Studio embeds in each generated image. */
 export const COZY_RECIPE_FORMAT = 'cozy';
@@ -47,15 +49,12 @@ export interface CozyRecipeWorkflow {
   paramsVersion: number;
 }
 
+type RecipeSelection = Omit<WildcardSelection, 'asTag'>;
+
 /** v2: one wildcard token and the value it took. */
-export interface CozyRecipeWildcardPick {
+export interface CozyRecipeWildcardPick extends RecipeSelection {
   token: string;
-  list: string;
-  /** Version of the pack or extension that ships the list; null for the user's own lists. */
-  sourceVersion: string | null;
-  /** First 16 hex characters of the SHA-256 of the list's entries. */
-  listHash: string;
-  value: string;
+  selections?: RecipeSelection[];
   /** 0 for a token of the prompt; 1 and more for tokens inside list entries. Missing reads as 0. */
   depth: number;
 }
@@ -263,20 +262,36 @@ const WILDCARD_MODES = new Set<CozyRecipeWildcards['mode']>([
   'everyCombination',
 ]);
 
-function parseWildcardPick(value: unknown): CozyRecipeWildcardPick | null {
+function parseSelection(value: unknown): RecipeSelection | null {
   if (!isRecord(value)) return null;
-  const token = nonEmpty(value.token, 512);
   const list = nonEmpty(value.list, 512);
   const listHash = typeof value.listHash === 'string' ? value.listHash.toLowerCase() : '';
   const pick = text(value.value, 4096);
-  if (!token || !list || !/^[a-f\d]{16}$/.test(listHash) || pick === null) return null;
-  const depth = finiteNumber(value.depth);
+  if (!list || !/^[a-f\d]{16}$/.test(listHash) || pick === null) return null;
   return {
-    token,
     list,
     sourceVersion: nonEmpty(value.sourceVersion, 64),
     listHash,
     value: pick,
+  };
+}
+
+function parseWildcardPick(value: unknown): CozyRecipeWildcardPick | null {
+  if (!isRecord(value)) return null;
+  const token = nonEmpty(value.token, 512);
+  const entry = parseSelection(value);
+  if (!token || !entry) return null;
+  const depth = finiteNumber(value.depth);
+  const selections = Array.isArray(value.selections)
+    ? value.selections
+        .slice(0, WILDCARD_MAX_MULTI)
+        .map(parseSelection)
+        .filter((item) => item !== null)
+    : [];
+  return {
+    token,
+    ...entry,
+    ...(selections.length && { selections }),
     depth: depth !== null && Number.isInteger(depth) && depth >= 0 ? depth : 0,
   };
 }

@@ -23,7 +23,7 @@ export interface ParsedExtensionWildcardList {
   kind: WildcardListKind;
   entries: WildcardEntry[];
   links: WildcardListLinks;
-  /** The list opts into automatic tags (used by a later release). */
+  /** The list opts its literal entries into automatic tags. */
   tags: boolean;
 }
 

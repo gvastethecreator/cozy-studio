@@ -1,11 +1,11 @@
 import { MAX_CATALOG_COLLECTION_NAME } from './catalogCollections';
-import { normalizeImageHashtag } from './catalogTags';
+import { normalizeImageHashtag, toImageHashtag } from './catalogTags';
 import type { GenerationTaskSpec } from './generationContracts';
 import { isRecord } from './types';
 
 /**
  * Organize while generating: when a job carries no Library organization of its own, Studio files
- * its images with tags from facts the job already has (workflow, task, style pack and preset, and
+ * its images with tags from facts the job already has (workflow, task, styles, opted-in picks and
  * the existing workspace tags its prompt names), and a batch of two or more jobs gets one
  * collection. No model is called. The `autoTagGenerated` setting turns the tags off.
  */
@@ -60,7 +60,11 @@ function selectedStyles(facts: JobFacts) {
 
 export function deriveLibraryTags(
   facts: JobFacts,
-  vocabulary?: { prompt: string; workspaceTags: readonly string[] },
+  vocabulary?: {
+    prompt: string;
+    workspaceTags: readonly string[];
+    wildcardValues?: readonly string[];
+  },
 ): string[] {
   const recipeId = facts.sourceSpec?.recipeId;
   const candidates = [
@@ -70,6 +74,10 @@ export function deriveLibraryTags(
     ...selectedStyles(facts).flatMap((style) => [style.packId, style.presetId]),
   ];
   const tags = candidates.flatMap((value) => toTag(value) ?? []);
+  for (const value of vocabulary?.wildcardValues ?? []) {
+    const tag = toImageHashtag(value);
+    if (tag) tags.push(tag);
+  }
   if (vocabulary) tags.push(...matchVocabularyTags(vocabulary.prompt, vocabulary.workspaceTags));
   return [...new Set(tags)].slice(0, MAX_AUTO_TAGS);
 }

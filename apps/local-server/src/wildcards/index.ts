@@ -356,6 +356,7 @@ export function createWildcardIndex({
         source: list.source,
         sourceKind: index.sourceOf.get(list.source)?.kind ?? 'user',
         kind: list.kind,
+        tags: list.tags,
         entryCount: list.entryCount,
         favorite: usageById.get(list.id)?.favorite ?? false,
         ...(list.links ? { links: list.links } : {}),

@@ -738,7 +738,7 @@ export const es: Dictionary = {
     'Al seleccionar imágenes se abre un panel lateral con la vista previa, los detalles y las acciones. Desactivado: aparece una barra flotante de acciones.',
   'settings.row.autoTagGenerated': 'Etiquetar imágenes nuevas automáticamente',
   'settings.tip.autoTagGenerated':
-    'Etiqueta cada imagen nueva con lo que Studio ya sabe: el flujo, los estilos y las etiquetas del espacio que nombra su prompt. No llama a ningún modelo, así que no cuesta nada, y no crea etiquetas nuevas a partir del prompt. Un trabajo que define sus propias etiquetas las conserva.',
+    'Añade hasta ocho etiquetas a partir del flujo, los estilos, los valores de listas de comodines que permiten crear etiquetas y las etiquetas del espacio que aparecen en el prompt. Es gratis. Un trabajo que define sus propias etiquetas las conserva.',
   'settings.row.importSources': 'Fuentes de importación',
   'settings.tip.importSources':
     'Registra una carpeta y copia las imágenes elegidas a la Biblioteca.',

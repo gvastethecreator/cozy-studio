@@ -12,6 +12,7 @@ import {
 import {
   convertForeignTokens,
   hasWildcardSyntax,
+  parseWildcardListId,
 } from '../../../../packages/shared/src/wildcards/syntax';
 import type {
   WildcardDefaultMode,
@@ -21,6 +22,7 @@ import type {
   WildcardLookup,
   WildcardMode,
   WildcardRankContext,
+  WildcardSelection,
 } from '../../../../packages/shared/src/wildcards/types';
 
 /** Negative prompts draw from their own stream, so adding one does not change the prompt's picks. */
@@ -42,17 +44,35 @@ export interface WildcardIndexReader {
   recordUses?: (listIds: readonly string[]) => void;
 }
 
+/** Keep each choice tied to its actual list. Never split a legacy value on commas. */
+function selectionsOf(
+  wildcards: WildcardJobMetadata | null,
+  topLevel = false,
+): WildcardSelection[] {
+  if (!Array.isArray(wildcards?.picks)) return [];
+  return wildcards.picks.flatMap((pick) => {
+    if (!pick || (topLevel && pick.depth)) return [];
+    return (Array.isArray(pick.selections) ? pick.selections : [pick]).filter(
+      (item) => typeof item?.list === 'string' && !item.list.startsWith('{'),
+    );
+  });
+}
+
+/** Only positive, literal picks whose exact source still opts in can introduce new tags. */
+export function wildcardTagValues(wildcards: WildcardJobMetadata | null, lookup: WildcardLookup) {
+  return selectionsOf(wildcards).flatMap((pick) => {
+    if (pick.asTag !== true || typeof pick.value !== 'string') return [];
+    const ref = parseWildcardListId(pick.list);
+    const list = ref?.source ? lookup(ref) : null;
+    return list?.tags && list.id === pick.list && list.listHash === pick.listHash
+      ? [pick.value]
+      : [];
+  });
+}
+
 /** The top-level lists a job's prompt drew from, for usage ranking. */
 export function wildcardListsUsed(wildcards: WildcardJobMetadata | null) {
-  return wildcards
-    ? [
-        ...new Set(
-          wildcards.picks
-            .filter((pick) => !pick.depth && !pick.list.startsWith('{'))
-            .map((pick) => pick.list),
-        ),
-      ]
-    : [];
+  return [...new Set(selectionsOf(wildcards, true).map((pick) => pick.list))];
 }
 
 export type ApplyWildcardsResult =

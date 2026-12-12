@@ -4,7 +4,7 @@
 
 Accepted (2026-12-11). Amends [ADR 0015](0015-cozy-recipe-image-metadata.md) (it fills the recipe's reserved `resolvedPrompt` and `wildcards` fields and adds `depth` to a pick). It amends [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (optional list and helper files in an extension) and the [ADR 0016](0016-code-extensions.md) contract (new contributions and permissions, Extension API 1.5.0).
 
-Slice 1 has shipped: user lists, the `@` editor with chips, resolution at intake, the recipe fields and `studio_wildcards`. Slice 2 has shipped: lists from style packs and code extensions, ranking by applied styles, the browser sheet, Settings → Wildcards, the `wildcard_usage` table and the `perBatch` mode (see [Slice 2](#slice-2-pack-and-extension-lists)). Slice 3 has shipped: helpers and Extension API 1.5.0 (see [Slice 3](#slice-3-helpers)). Slice 4 has shipped: variables, multi-picks, folder tokens, inline choices, `everyCombination` and Prompt Templates (see [Slice 4](#slice-4-chains-templates-and-more-syntax)). Tags come in a later slice.
+Slice 1 has shipped: user lists, the `@` editor with chips, resolution at intake, the recipe fields and `studio_wildcards`. Slice 2 has shipped: lists from style packs and code extensions, ranking by applied styles, the browser sheet, Settings → Wildcards, the `wildcard_usage` table and the `perBatch` mode (see [Slice 2](#slice-2-pack-and-extension-lists)). Slice 3 has shipped: helpers and Extension API 1.5.0 (see [Slice 3](#slice-3-helpers)). Slice 4 has shipped: variables, multi-picks, folder tokens, inline choices, `everyCombination` and Prompt Templates (see [Slice 4](#slice-4-chains-templates-and-more-syntax)). Slice 5 starts with automatic tags from lists that opt in.
 
 ## Context
 
@@ -95,6 +95,12 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 - **Prompt Templates.** A list with `kind: "template"` in `collection.json` holds whole prompts. As a token it behaves like any list. Selecting an individual template from the `@` menu, browser sheet or chip samples inserts its text as editable chips. The query used to open the sheet is excluded when saving. **Save prompt as template** (`POST /api/wildcards/templates`, `studio_save_prompt_template`) appends one line to `templates/saved` of a user collection and registers it as a template list. It is the one place Studio writes a collection: it never rewrites or removes a line, and refuses to touch an unreadable `collection.json`.
 - **Create.** A picks control (each image, whole batch, every combination) shows beside the count while the prompt has wildcard syntax and lasts for the open view. A prompt that names a missing list or an undefined variable says so under the prompt as soon as it does, not only after Generate. `page_insert_wildcard` refuses an unknown list.
 - **No migration, no Extension API change.**
+
+### Slice 5: Library tags
+
+- In a user collection, `{"lists":{"colors":{"tags":true}}}` in `collection.json` opts the colors list into automatic tags. Pack and extension lists use the same boolean on each list. The default is off.
+- When `autoTagGenerated` is on and the job has no explicit filing, workflow and style tags come first, then literal picks of opted-in lists, then existing workspace tags mentioned in the resolved prompt. The same eight-tag limit covers all three. Studio uses the Library hashtag rules and skips invalid or overlong values (more than 64 characters).
+- Only positive picks count. A pinned value uses its resolved list. Each nested pick uses its own source. A template cannot turn the words it gets from another list into tags. A multi-pick keeps its joined value for replay and adds `selections` with the list id, source version, list hash and value of each choice. Old records keep exactly the data they recorded.
 
 ## Consequences
 

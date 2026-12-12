@@ -721,7 +721,7 @@ export const en = {
     'Selecting images opens a side panel with the preview, details and actions. Off: a floating action bar appears instead.',
   'settings.row.autoTagGenerated': 'Tag new images automatically',
   'settings.tip.autoTagGenerated':
-    'Tags each new image from what Studio already knows: the workflow, the styles, and the workspace tags that its prompt names. It makes no model call, so it costs nothing, and it creates no new prompt tags. A job that sets its own tags keeps them.',
+    'Adds up to eight tags from the workflow, styles, picks from wildcard lists that allow automatic tags and existing workspace tags mentioned in the prompt. This costs nothing. A job that sets its own tags keeps them.',
   'settings.row.importSources': 'Import sources',
   'settings.tip.importSources': 'Register a folder, then copy selected images into the Library.',
   'settings.row.tagsCollections': 'Tags & collections',

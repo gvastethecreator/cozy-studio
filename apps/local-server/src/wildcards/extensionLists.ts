@@ -135,6 +135,7 @@ export function extensionWildcardSources(files: readonly ExtensionWildcardFile[]
         title: list.title,
         description: list.description,
         kind: list.kind,
+        tags: list.tags,
         entryCount: list.entries.length,
         listHash: listHash(list.entries),
         sourceVersion: file.version,

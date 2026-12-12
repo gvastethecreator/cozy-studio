@@ -30,7 +30,7 @@ Rules:
 - `createThumbnailPosition`: `right` (default) or `below`: a column right of the main image in Create, or a row under it. [Appearance > Layout]
 - `notifyOnUpdates`: `true` or `false`. When true, Studio checks for updates every hour while it is visible. [About & updates > Updates]
 - `updateChannel`: `commits` or `releases`. A Git checkout defaults to Commits; portable installs always use Releases. Read `studio_updates.channel` for the effective channel. [About & updates > Updates]
-- `autoTagGenerated`: `true` or `false`. When true, new images without filing get tags from their workflow, styles and the workspace tags their prompt names. No model call. [Library > Data folder & discovery]
+- `autoTagGenerated`: `true` or `false`. When true, new images without filing get tags from their workflow, styles, literal picks from wildcard lists with `tags: true` and the workspace tags their prompt names. Studio keeps up to eight distinct tags. No model call. [Library > Data folder & discovery]
 - `duplicateImports.sameWorkspace`: `link` (default, skip the file and link to the image the workspace has) or `import` (copy it anyway; Trash restores then also go ahead next to a live copy). [Maintenance > Duplicate images]
 - `duplicateImports.otherWorkspace`: `import` (default, copy it and name the other image) or `skip` (leave the file out). [Maintenance > Duplicate images]
 - `duplicateImports.trash`: `restore` (default, bring the archived image back) or `import` (copy the file again). [Maintenance > Duplicate images]

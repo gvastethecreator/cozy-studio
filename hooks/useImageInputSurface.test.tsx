@@ -29,15 +29,18 @@ it('clears the drop hint when a nested reference tray consumes the drop or the d
   }
   render(<InputSurface />);
   const tray = screen.getByTestId('reference-tray');
+  // The overlay stays mounted for the fade. A nested drop and dragend must both hide it.
+  const overlay = screen.getByText('Drop images to synthesize').closest('[aria-hidden]');
+  expect(overlay?.classList.contains('opacity-0')).toBe(true);
   fireEvent.dragOver(tray);
-  expect(screen.getByText('Drop images to synthesize')).toBeTruthy();
+  expect(overlay?.classList.contains('opacity-100')).toBe(true);
   fireEvent.drop(tray);
-  expect(screen.queryByText('Drop images to synthesize')).toBeNull();
+  expect(overlay?.classList.contains('opacity-0')).toBe(true);
   expect(onTrayDrop).toHaveBeenCalledOnce();
   expect(onFiles).not.toHaveBeenCalled();
 
   fireEvent.dragOver(tray);
-  expect(screen.getByText('Drop images to synthesize')).toBeTruthy();
+  expect(overlay?.classList.contains('opacity-100')).toBe(true);
   fireEvent.dragEnd(tray);
-  expect(screen.queryByText('Drop images to synthesize')).toBeNull();
+  expect(overlay?.classList.contains('opacity-0')).toBe(true);
 });

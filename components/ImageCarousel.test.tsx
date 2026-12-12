@@ -16,6 +16,7 @@ vi.mock('../contexts/WorkspaceContext', () => ({
 }));
 vi.mock('../services/studio-api/catalog', () => ({
   CATALOG_ORGANIZATION_CHANGED: 'studio:catalog-organization-changed',
+  CATALOG_TAG_APPEARANCE_CHANGED: 'studio:catalog-tag-appearance-changed',
   listCatalogTags: vi.fn().mockResolvedValue([]),
   listCatalogCollections: vi.fn().mockResolvedValue([]),
   getCatalogCollectionSelection: vi.fn().mockResolvedValue([]),

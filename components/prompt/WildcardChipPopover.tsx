@@ -1,29 +1,31 @@
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   IconArrowsShuffle as Shuffle,
   IconCursorText as TextIcon,
   IconLayoutList as ListIcon,
   IconPin as Pin,
+  IconTemplate as Template,
 } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { floatingPanelClass } from '@/components/ui/floating-styles';
-import { usePortalContainer } from '@/lib/portal-container';
 import { t } from '../../lib/i18n';
+import { isPlainToken, parsePrompt, tokenLabel } from '../../packages/shared/src/wildcards/syntax';
 import type { WildcardToken } from '../../packages/shared/src/wildcards/types';
 import { getWildcardList } from '../../services/studio-api/wildcards';
 import type { WildcardListIndexEntry } from '../../services/studio-api/wildcards';
 
-const WIDTH = 260;
+import { wildcardPopupPosition } from './wildcardPopupPosition';
+
 const SAMPLE_COUNT = 5;
 
-/**
- * A chip's actions: pin one of its samples, go back to random, turn a pinned chip into text, or open
- * the list in the browser.
- */
+/** Edit a complete expression. Only a plain list can offer individual samples. */
 export function WildcardChipPopover({
   token,
   list,
   rect,
+  onEdit,
+  onDismiss,
   onPin,
   onRandom,
   onText,
@@ -32,13 +34,19 @@ export function WildcardChipPopover({
   token: WildcardToken;
   list: WildcardListIndexEntry | null;
   rect: DOMRect;
+  onEdit: (value: string) => void;
+  onDismiss: () => void;
   onPin: (value: string) => void;
   onRandom: () => void;
   onText: () => void;
   /** Opens the list in the wildcard browser; absent when the list is missing. */
   onOpenList?: () => void;
 }) {
-  const container = usePortalContainer() ?? document.body;
+  const [expression, setExpression] = useState(token.raw);
+  const parts = parsePrompt(expression);
+  const preview = parts.length === 1 && parts[0]?.type === 'token' ? parts[0].token : null;
+  const plain = isPlainToken(token);
+  const template = list?.kind === 'template';
   const [samples, setSamples] = useState<string[] | null>(null);
   const listId = list?.id ?? null;
   useEffect(() => {
@@ -51,34 +59,79 @@ export function WildcardChipPopover({
       live = false;
     };
   }, [listId]);
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - WIDTH - 8));
-  return createPortal(
+  const title = plain ? (list?.title ?? token.path) : tokenLabel(token);
+  const hint = token.reuse
+    ? 'wildcards.chip.editReuse'
+    : token.variable
+      ? 'wildcards.chip.editVariable'
+      : token.folder
+        ? 'wildcards.chip.editFolder'
+        : 'wildcards.chip.editCount';
+  return (
     <div
       className={`wildcard-chip-popover ${floatingPanelClass}`}
-      style={{ position: 'fixed', left, top: rect.bottom + 6, width: WIDTH }}
+      {...wildcardPopupPosition(rect)}
       role="dialog"
-      aria-label={t('wildcards.chip.dialog', { list: token.path })}
+      aria-label={t('wildcards.chip.dialog', { list: title })}
       data-wildcard-chip-popover
-      onMouseDown={(event) => event.preventDefault()}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) onDismiss();
+      }}
     >
       <div className="wildcard-chip-head">
-        <span className="wildcard-chip-title">{list?.title ?? token.path}</span>
-        <span className="wildcard-menu-meta">
-          {list ? `${list.source} · ${list.entryCount}` : t('wildcards.chip.missing')}
-        </span>
+        <span className="wildcard-chip-title">{title}</span>
+        {plain ? (
+          <span className="wildcard-menu-meta">
+            {list ? `${list.source} · ${list.entryCount}` : t('wildcards.chip.missing')}
+          </span>
+        ) : null}
+      </div>
+      <div className="wildcard-chip-edit">
+        <Input
+          autoFocus
+          value={expression}
+          aria-label={t('wildcards.chip.expression')}
+          aria-invalid={!preview}
+          spellCheck={false}
+          onChange={(event) => setExpression(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (preview) onEdit(expression);
+          }}
+        />
+        {!plain ? <p>{t(hint)}</p> : null}
+        <div>
+          <span className="wildcard-menu-main" role="status">
+            {preview ? tokenLabel(preview) : t('wildcards.chip.invalid')}
+          </span>
+          <Button type="button" size="sm" disabled={!preview} onClick={() => onEdit(expression)}>
+            {t('wildcards.chip.apply')}
+          </Button>
+        </div>
       </div>
       {samples?.length ? (
-        <div className="wildcard-chip-samples" aria-label={t('wildcards.chip.pin')}>
+        <div
+          className="wildcard-chip-samples"
+          aria-label={t(template ? 'wildcards.menu.templateTooltip' : 'wildcards.chip.pin')}
+        >
           {samples.map((sample) => (
             <button
               key={sample}
               type="button"
               className="wildcard-menu-option"
               aria-pressed={token.value === sample}
-              data-tooltip={t('wildcards.chip.pinTooltip')}
+              data-tooltip={t(
+                template ? 'wildcards.menu.templateTooltip' : 'wildcards.chip.pinTooltip',
+              )}
               onClick={() => onPin(sample)}
             >
-              <Pin width={12} height={12} aria-hidden="true" />
+              {template ? (
+                <Template width={12} height={12} aria-hidden="true" />
+              ) : (
+                <Pin width={12} height={12} aria-hidden="true" />
+              )}
               <span className="wildcard-menu-main">{sample}</span>
             </button>
           ))}
@@ -109,7 +162,6 @@ export function WildcardChipPopover({
           </button>
         ) : null}
       </div>
-    </div>,
-    container,
+    </div>
   );
 }

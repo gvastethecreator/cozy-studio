@@ -33,6 +33,7 @@ function isTrailingBreak(node: Node) {
 export function createChip(token: WildcardToken, view: ChipView): HTMLSpanElement {
   const chip = document.createElement('span');
   chip.contentEditable = 'false';
+  chip.tabIndex = 0;
   chip.className = 'prompt-chip';
   chip.dataset.token = token.raw;
   chip.dataset.state = view.state;

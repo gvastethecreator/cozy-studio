@@ -74,7 +74,8 @@ export type ExtensionImageResult<T extends ExtensionImageRequest> = T extends { 
 export interface ExtensionImagesApi {
   /** Requires images.process and storage, plus catalog.read for any catalog source.
    * Inputs are static PNG, JPEG or WebP. Transforms emit PNG. RGBA is interleaved, 8 bits/channel.
-   * The host accepts at most 16 Mi pixels per image, 4 Mi pixels per RGBA transfer, 32 MiB per file.
+   * The host accepts at most 16 Mi pixels per image, 4 Mi pixels per RGBA transfer and
+   * 32 MiB per file. GIFs share 8 Mi pixels across up to 120 frames (4 Mi before API 1.14).
    */
   process<T extends ExtensionImageRequest>(input: T): Promise<ExtensionImageResult<T>>;
 }

@@ -4,6 +4,8 @@ The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version 
 
 ## 1.14.0
 
+- `ctx.images.process` accepts up to 8,388,608 pixels across a GIF, enough for eight 1024 × 1024 frames. The 120-frame limit and other image limits still apply.
+
 - A run view requests one handoff with `generateRunItem({runId, params, prompt, referenceImageIds, variants})`. Include the item id and dispatch id in `params`. For corrections, put the current image first. Studio resolves live Catalog ids from the active workspace with `catalog.read`, then adds shared references up to the workflow's limit. Studio shows the provider, image count, prompt and references before the user chooses Generate. The promise returns true when Studio sends the request to Create, false on dismissal or a change of context. Normal generation checks still apply. Run views cannot use the direct `generate()` shortcut.
 - To correlate frames and variants across recovery, include `runItemId` (one frame), `dispatchId` (one handoff shared by its variants) and `correctionMode` (boolean) in the parameter schema and validated params. Studio returns these optional fields in `onJobsAccepted`, `onJobSettled` and `ctx.jobs.list`. Both ids follow the same character and length rules as `runId`.
 - A run view with an `outputs.capture` write tool can call `captureOutput({runId, jobId, file})` for its selected run and workspace. Studio shows a preview of that exact registered output and asks the user to save it. A cancellation returns `null`. Approval calls the same server tool with a one-use grant and returns `{catalogId}`. A stale file, changed owner or expired review requires a new review. This action cannot submit jobs.
@@ -25,7 +27,7 @@ The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version 
 
 - A server declaring `"studioApi": "^1.11.0"`, `images.process` and `storage` can call `ctx.images.process(input)`. New permissions require approval. Supply a relative `{ file }` in the extension's data folder or a live `{ imageId, workspaceId }` with `catalog.read`. All catalog sources in one call must belong to the same workspace.
 - Use `crop`, `resize`, `trim`, `composite` (layers or grid), `chromaKey` or `quantize` on static PNG, JPEG or WebP images. These produce a new PNG in the extension's data folder. `readRgba` returns 8-bit RGBA pixels. `encode` writes PNG or lossless WebP from a source or pixels, or GIF from equal-sized frames. File results include a relative name, dimensions, MIME type and byte count. No operation adds an entry to the Library.
-- Await each call. The host processes one request at a time and rejects concurrent requests with `extension_unavailable`. Limits are 32 MiB per file, 128 MiB of input, 8192 pixels per side, 16 Mi pixels per image and 4 Mi pixels per RGBA transfer or entire GIF (up to 120 frames). Composites accept up to 32 Mi input pixels across 64 layers or 256 grid cells. See [the request and result types](images.ts).
+- Await each call. The host processes one request at a time and rejects concurrent requests with `extension_unavailable`. Limits are 32 MiB per file, 128 MiB of input, 8192 pixels per side, 16 Mi pixels per image and 4 Mi pixels per RGBA transfer or entire GIF (up to 120 frames, raised to 8 Mi pixels in 1.14.0). Composites accept up to 32 Mi input pixels across 64 layers or 256 grid cells. See [the request and result types](images.ts).
 
 ## 1.10.0
 

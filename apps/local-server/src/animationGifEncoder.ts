@@ -201,12 +201,16 @@ function indexFrame(
   return indexes;
 }
 
-function lzwEncode(indices: Uint8Array, minCodeSize = 8) {
+function lzwEncode(indices: Uint8Array, dictionary: Uint16Array, used: Uint32Array) {
+  const minCodeSize = 8;
   const clearCode = 1 << minCodeSize;
   const endCode = clearCode + 1;
   // Single symbols are their own codes, so the table only holds (prefix code, symbol) pairs.
   // Integer keys keep each lookup constant time, even on long runs of one color.
-  const dictionary = new Map<number, number>();
+  let entries = 0;
+  function reset() {
+    while (entries > 0) dictionary[used[--entries]!] = 0;
+  }
   let nextCode = endCode + 1;
   let codeSize = minCodeSize + 1;
   // Each index emits at most one code and one clear code, plus the first clear, last and end codes.
@@ -231,15 +235,16 @@ function lzwEncode(indices: Uint8Array, minCodeSize = 8) {
   for (let offset = 1; offset < indices.length; offset += 1) {
     const value = indices[offset]!;
     const key = (prefix << minCodeSize) | value;
-    const existing = dictionary.get(key);
-    if (existing !== undefined) {
+    const existing = dictionary[key]!;
+    if (existing !== 0) {
       prefix = existing;
       continue;
     }
 
     writeCode(prefix);
     if (nextCode < 4096) {
-      dictionary.set(key, nextCode);
+      dictionary[key] = nextCode;
+      used[entries++] = key;
       nextCode += 1;
       // The decoder adds a dictionary entry after reading the next emitted code,
       // so keep the current width for one more code at each size boundary.
@@ -248,7 +253,7 @@ function lzwEncode(indices: Uint8Array, minCodeSize = 8) {
       }
     } else {
       writeCode(clearCode);
-      dictionary.clear();
+      reset();
       nextCode = endCode + 1;
       codeSize = minCodeSize + 1;
     }
@@ -257,6 +262,7 @@ function lzwEncode(indices: Uint8Array, minCodeSize = 8) {
 
   writeCode(prefix);
   writeCode(endCode);
+  reset();
   if (bitCount > 0) bytes[length++] = bitBuffer & 0xff;
   return bytes.subarray(0, length);
 }
@@ -271,12 +277,17 @@ function pushU16(bytes: number[], value: number) {
   bytes.push(value & 0xff, (value >> 8) & 0xff);
 }
 
-function pushSubBlocks(bytes: number[], data: Uint8Array) {
+// Each 255-byte GIF sub-block has a length byte. Keep the final zero terminator.
+function subBlocks(data: Uint8Array) {
+  const bytes = new Uint8Array(data.length + Math.ceil(data.length / 255) + 1);
+  let at = 0;
   for (let offset = 0; offset < data.length; offset += 255) {
-    const chunk = data.slice(offset, offset + 255);
-    bytes.push(chunk.length, ...chunk);
+    const chunk = data.subarray(offset, offset + 255);
+    bytes[at++] = chunk.length;
+    bytes.set(chunk, at);
+    at += chunk.length;
   }
-  bytes.push(0);
+  return bytes;
 }
 
 export function encodeGif({
@@ -324,7 +335,14 @@ export function encodeGif({
     bytes.push(0x00);
   }
 
+  // Keep the numeric array bounded to the header or one small frame descriptor.
+  const blocks: Uint8Array[] = [Uint8Array.from(bytes)];
+  // A 12-bit prefix and an 8-bit symbol form a direct lookup. Reuse the table
+  // across frames, resetting only keys assigned since the last clear code.
+  const dictionary = new Uint16Array(4096 * 256);
+  const used = new Uint32Array(4096);
   for (const frame of frames) {
+    bytes.length = 0;
     bytes.push(0x21, 0xf9, 0x04, useTransparency ? 0x09 : 0x00);
     pushU16(bytes, Math.max(1, Math.round(frame.delayCentiseconds)));
     bytes.push(0x00, 0x00);
@@ -335,12 +353,14 @@ export function encodeGif({
     pushU16(bytes, height);
     bytes.push(0x00);
     bytes.push(0x08);
-    pushSubBlocks(
-      bytes,
-      lzwEncode(indexFrame(frame, matte, transparent, lookup, paletteOffset), 8),
+    const encoded = lzwEncode(
+      indexFrame(frame, matte, transparent, lookup, paletteOffset),
+      dictionary,
+      used,
     );
+    blocks.push(Uint8Array.from(bytes), subBlocks(encoded));
   }
 
-  bytes.push(0x3b);
-  return Buffer.from(bytes);
+  blocks.push(Uint8Array.of(0x3b));
+  return Buffer.concat(blocks);
 }

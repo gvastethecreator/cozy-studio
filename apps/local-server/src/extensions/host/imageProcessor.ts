@@ -17,8 +17,8 @@ import { ExtensionHostError } from './supervisor';
 const MAX_PIXELS = 16 * 1024 * 1024;
 const MAX_TRANSFER = 4 * 1024 * 1024;
 const MAX_LAYER_PIXELS = 2 * MAX_PIXELS;
-// The GIF encoder also holds palette indices, compressed frames and the byte accumulator.
-const MAX_GIF_PIXELS = 4 * 1024 * 1024;
+// Bound all decoded frames together. The encoder also holds indices and compressed data.
+const MAX_GIF_PIXELS = 8 * 1024 * 1024;
 
 type Access = {
   dataDir: string;

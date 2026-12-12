@@ -11,6 +11,7 @@ import { floatingPanelClass } from '@/components/ui/floating-styles';
 import { usePortalContainer } from '@/lib/portal-container';
 import { t } from '../../lib/i18n';
 import type { WildcardKeyword, WildcardListSummary } from '../../services/studio-api/wildcards';
+import { wildcardOptionId } from './promptDom';
 
 export type WildcardMenuItem =
   | { kind: 'list'; list: WildcardListSummary; group: 'styles' | 'lists' }
@@ -45,10 +46,6 @@ function SourceMark({ list }: { list: WildcardListSummary }) {
 
 const MENU_WIDTH = 300;
 const MENU_MAX_HEIGHT = 320;
-
-export function wildcardOptionId(menuId: string, index: number) {
-  return `${menuId}-option-${index}`;
-}
 
 /** Fixed position under the caret, flipped above it near the bottom of the window. */
 function menuStyle(rect: DOMRect): React.CSSProperties {

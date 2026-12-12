@@ -28,7 +28,6 @@ export function WildcardChipPopover({
   onRandom,
   onText,
   onOpenList,
-  onClose,
 }: {
   token: WildcardToken;
   list: WildcardListIndexEntry | null;
@@ -38,7 +37,6 @@ export function WildcardChipPopover({
   onText: () => void;
   /** Opens the list in the wildcard browser; absent when the list is missing. */
   onOpenList?: () => void;
-  onClose: () => void;
 }) {
   const container = usePortalContainer() ?? document.body;
   const [samples, setSamples] = useState<string[] | null>(null);
@@ -53,20 +51,6 @@ export function WildcardChipPopover({
       live = false;
     };
   }, [listId]);
-  useEffect(() => {
-    const close = (event: Event) => {
-      const target = event.target as Element | null;
-      if (target?.closest?.('[data-wildcard-chip-popover]')) return;
-      onClose();
-    };
-    const escape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
-    document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', close, true);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [onClose]);
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - WIDTH - 8));
   return createPortal(
     <div

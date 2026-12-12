@@ -1,5 +1,6 @@
 import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
+import type { SemanticQuery } from '../packages/shared/src/catalogSemantic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CatalogBatchCommandResult,
@@ -77,6 +78,7 @@ async function runCatalogCommandInChunks(
 }
 
 export interface UseStudioCatalogControllerOptions {
+  semantic?: SemanticQuery;
   query?: string;
   favorites?: boolean;
   unorganized?: boolean;
@@ -130,6 +132,7 @@ function resolveCatalogMutationError(error: unknown, fallbackMessage: string) {
 }
 
 export function useStudioCatalogController({
+  semantic,
   query = '',
   favorites = false,
   unorganized = false,
@@ -149,11 +152,12 @@ export function useStudioCatalogController({
   const isAllScope = scope === 'all';
   const isTrashScope = scope === 'trash';
   const activeCatalog = useCatalogPage({
+    semantic,
     q: query,
     favorite: favorites ? true : undefined,
     unorganized: isTrashScope || !unorganized ? undefined : true,
     color: isTrashScope || !color ? undefined : color,
-    sort,
+    sort: semantic ? undefined : sort,
     scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
     // Trash lists every origin, so its grid, counts and Empty trash cover the same images.
     origin: isTrashScope ? 'all' : origin,
@@ -165,9 +169,10 @@ export function useStudioCatalogController({
     collectionId: isTrashScope || isAllScope ? undefined : collectionId,
     deleted: isTrashScope,
     pageSize: CATALOG_RENDER_BUDGET.activePageSize,
-    preserveLoadedPages: true,
+    preserveLoadedPages: !semantic,
   });
   const hasLibraryFilters =
+    Boolean(semantic) ||
     Boolean(query) ||
     favorites ||
     unorganized ||

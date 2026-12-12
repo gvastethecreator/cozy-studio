@@ -18,6 +18,17 @@ Use the same scheme when you generate and when you organize.
 - Tags and collections belong to one workspace. A tag name in another workspace is a different tag with its own color. An image can be in many collections.
 - Smart Collections are living views, not manual filing targets. `studio_workspaces` marks them with `kind: "smart"` and returns their rule. Reuse only manual collection names when generating or organizing.
 
+## Find similar images
+
+Use `studio_catalog` with `workspace_id` and `semantic: "status"` first. Only the user can activate similarity search in the Library or change its local index. If the phase is `ready`, `indexing` or `paused` and `indexed` is positive, search that workspace with one of these inputs.
+
+- `"semantic": {"text": "a sailboat at sunset"}` accepts up to 512 characters.
+- `"semantic": {"imageId": "example-id"}` uses a visible image that matches all filters and excludes it from the results.
+
+Studio ranks up to 100 nearest indexed outputs. The results can be partial during indexing. Filters such as `collection_id`, `favorite`, `unorganized`, `color` and `#tags` in `q` narrow candidates before ranking. Omit literal search terms, `sort`, Inputs and Trash. Use `offset` and `limit` to page. Check the status and example again after a conflict.
+
+Review thumbnails with the user before organizing. Pass only the reviewed IDs to `studio_organize_images`. A similarity search is a selection aid, never a complete inventory or proof of a duplicate.
+
 ## Smart Collections
 
 When the user wants a living view, such as all favorites from the last 30 days, use `studio_save_smart_collection` with Organize or Full control access:

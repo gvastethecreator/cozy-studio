@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { GeneratedImageWithConfig } from '../types';
 
 interface UseImageManagerProps {
+  restrictSelectionToLoaded?: boolean;
   activeWorkspaceId: string;
   log: (message: string) => void;
   handleCloseModal: () => void;
@@ -22,6 +23,7 @@ const EMPTY_IDS: string[] = [];
  * is not loaded (select all by query); `selectedImages` holds the entries this window has seen.
  */
 export const useImageManager = ({
+  restrictSelectionToLoaded,
   activeWorkspaceId,
   log,
   handleCloseModal,
@@ -48,7 +50,14 @@ export const useImageManager = ({
     [allImages],
   );
   const availableIds = imagesById;
-  const selectedImageIds = selectionByWorkspace[activeWorkspaceId] ?? EMPTY_IDS;
+  const selection = selectionByWorkspace[activeWorkspaceId] ?? EMPTY_IDS;
+  const selectedImageIds = useMemo(
+    () => (restrictSelectionToLoaded ? selection.filter((id) => availableIds.has(id)) : selection),
+    [availableIds, restrictSelectionToLoaded, selection],
+  );
+  if (selection.length !== selectedImageIds.length) {
+    setSelectionByWorkspace({ ...selectionByWorkspace, [activeWorkspaceId]: selectedImageIds });
+  }
   useEffect(() => {
     setSeenEntries((previous) => {
       let next: Map<string, GeneratedImageWithConfig> | null = null;

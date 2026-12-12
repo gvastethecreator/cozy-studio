@@ -5,6 +5,7 @@ import type { GeneratedImageWithConfig } from '../types';
 import { useImageManager } from './useImageManager';
 
 interface UseStudioGalleryProps {
+  restrictSelectionToLoaded?: boolean;
   catalogView?: StudioCatalogView;
   activeWorkspaceId: string;
   deleteImage: (imageId: string) => void;
@@ -21,6 +22,7 @@ interface UseStudioGalleryProps {
  * Build the Studio's visual image grid from Catalog Entries.
  */
 export function useStudioGallery({
+  restrictSelectionToLoaded,
   catalogView,
   activeWorkspaceId,
   deleteImage,
@@ -52,6 +54,7 @@ export function useStudioGallery({
     handleToggleFavorite,
     handleClearWorkspace,
   } = useImageManager({
+    restrictSelectionToLoaded,
     activeWorkspaceId,
     images: catalogImagesWithConfig,
     deleteImage,

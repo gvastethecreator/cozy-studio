@@ -12,3 +12,35 @@ A few bundled components are derived from upstream projects under different term
 | Inter Tight and JetBrains Mono variable fonts | `@fontsource-variable/inter-tight`, `@fontsource-variable/jetbrains-mono` | Fontsource 5.3.0 | OFL-1.1 | Licenses are included in the installed packages. |
 
 If you add a new bundled component that is not under MIT, update this table in the same commit and keep the full upstream license text next to the component.
+
+## Optional Library semantic search
+
+These files are downloaded directly from the upstream publishers only when a user activates local semantic search. The portable app does not contain them.
+
+- [SigLIP 2 Base Patch16 224](https://huggingface.co/google/siglip2-base-patch16-224), Google, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Studio uses the [ONNX Community INT8 export and configuration](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/tree/dedd1e35000301332db9d8d769b3c0f9d5af72ad).
+- [Hugging Face tokenizers 0.2.0](https://www.npmjs.com/package/@huggingface/tokenizers/v/0.2.0), Apache License 2.0. The download retains the license in `node_modules/@huggingface/tokenizers/LICENSE` under the installed runtime.
+- [ONNX Runtime 1.31.1](https://github.com/microsoft/onnxruntime/tree/v1.31.1), `onnxruntime-node` and `onnxruntime-common`, MIT. See the upstream [third-party notices](https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt) for included components. Studio extracts the CPU runtime for the current platform, including the Windows package's DirectML and DXCompiler libraries on Windows.
+
+### ONNX Runtime
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

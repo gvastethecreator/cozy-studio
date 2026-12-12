@@ -38,6 +38,7 @@ import {
 } from './providers/antigravity/antigravityUsage';
 import { createCatalogCommands } from './catalogCommands';
 import { createCatalogRoutes } from './catalogRoutes';
+import { createSemanticSearch, type SemanticSearch } from './semantic';
 import { suggestCatalogImageNames } from './catalogRename';
 import { createRecipeContextResolver } from './cozyRecipeBuilder';
 import { listCatalogTagNames } from './catalogTags';
@@ -1021,9 +1022,11 @@ export async function createStudioApp(
   };
   app.route('/api/libraries', createLibrariesRoutes(libraryRouteDependencies));
 
+  let semantic: SemanticSearch | undefined;
   app.route(
     '/api/catalog',
     createCatalogRoutes({
+      semanticSearch: () => (semantic ??= createSemanticSearch({ db: getDb(), publishEvent })),
       catalogStore,
       catalogCommands,
       checkRestoreDuplicates,
@@ -1232,6 +1235,7 @@ export async function createStudioApp(
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
+            semantic?.close(),
             extensionHost.shutdown(),
           ]);
           const failures = results.flatMap((result) =>

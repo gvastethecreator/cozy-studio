@@ -31,12 +31,18 @@ import type {
   StudioLibrary,
 } from '../../packages/shared/src';
 import { request } from './http';
+import type {
+  SemanticAction,
+  SemanticQuery,
+  SemanticStatus,
+} from '../../packages/shared/src/catalogSemantic';
 
 export async function listLibraries() {
   return request<StudioLibrary[]>('/api/libraries');
 }
 
 export interface CatalogQueryParams {
+  semantic?: SemanticQuery;
   id?: string;
   workspaceId?: string;
   scope?: CatalogScope;
@@ -83,11 +89,38 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
 }
 
 export async function queryCatalog(params: CatalogQueryParams = {}) {
+  if (params.semantic) {
+    return request<CatalogPage>(`/api/catalog/semantic${buildCatalogQuery(params)}`, {
+      method: 'POST',
+      body: JSON.stringify(params.semantic),
+    });
+  }
   return request<CatalogPage>(`/api/catalog${buildCatalogQuery(params)}`);
 }
 
+export function semanticSearchStatus(workspaceId: string) {
+  return request<SemanticStatus>(`/api/catalog/semantic${buildCatalogQuery({ workspaceId })}`);
+}
+
+export function changeSemanticSearch(
+  workspaceId: string,
+  action: SemanticAction,
+  confirm?: 'purge-index',
+) {
+  return request<SemanticStatus>(
+    `/api/catalog/semantic/action${buildCatalogQuery({ workspaceId })}`,
+    {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'CozyStudio' },
+      body: JSON.stringify({ action, confirm }),
+    },
+  );
+}
+
 /** Ids of every entry the query matches (capped at MAX_CATALOG_SELECT_IDS), for select all. */
-export async function queryCatalogIds(params: Omit<CatalogQueryParams, 'offset' | 'limit'>) {
+export async function queryCatalogIds(
+  params: Omit<CatalogQueryParams, 'offset' | 'limit' | 'semantic'>,
+) {
   return request<CatalogIdsPage>(`/api/catalog/ids${buildCatalogQuery(params)}`);
 }
 

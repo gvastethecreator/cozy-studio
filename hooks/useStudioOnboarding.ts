@@ -335,6 +335,7 @@ export function useStudioOnboarding({
 
   return {
     isOpen,
+    isReady,
     step,
     direction,
     open,

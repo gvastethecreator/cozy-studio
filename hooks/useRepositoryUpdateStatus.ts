@@ -92,7 +92,7 @@ export async function triggerRepositoryUpdateApply(commit: string) {
   setSnapshot({ busy: true, error: null });
   try {
     const status = await applyRepositoryUpdate(commit);
-    rememberStudioRestart(status.instanceId);
+    rememberStudioRestart(status.instanceId, status.source === 'git' ? commit : undefined);
     setSnapshot({ status, connectionError: null });
     return status;
   } catch (cause) {

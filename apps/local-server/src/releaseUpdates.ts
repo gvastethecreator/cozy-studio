@@ -16,7 +16,11 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import JSZip from 'jszip';
-import type { RepositoryUpdateStatus } from '../../../packages/shared/src/repositoryUpdates';
+import {
+  compareStudioVersions,
+  isStableStudioVersion,
+  type RepositoryUpdateStatus,
+} from '../../../packages/shared/src/repositoryUpdates';
 
 export const studioAppRoot = resolve(import.meta.dirname, '../../..');
 const busyMessage = 'Wait for active jobs and operations to finish before updating.';
@@ -52,23 +56,12 @@ export interface PublishedStudioRelease {
   assets: { name: string; browser_download_url: string; digest: string | null; size: number }[];
 }
 
-function stableVersion(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value) &&
-    value.split('.').every((part) => Number.isSafeInteger(Number(part)))
-  );
-}
-
-function compareVersions(left: string, right: string) {
-  const a = left.split('.').map(Number);
-  const b = right.split('.').map(Number);
-  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-}
-
 function parseManifest(contents: string): PortableManifest {
   const value = JSON.parse(contents) as PortableManifest;
-  if (!stableVersion(value.version) || !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target))
+  if (
+    !isStableStudioVersion(value.version) ||
+    !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target)
+  )
     throw new Error('The portable version or target is invalid.');
   return value;
 }
@@ -111,7 +104,12 @@ export async function readPublishedStudioRelease(
   );
   const value = JSON.parse((await readResponse(response, 1024 * 1024)).toString('utf8'));
   const version = typeof value.tag_name === 'string' ? value.tag_name.replace(/^v/, '') : null;
-  if (value.draft || value.prerelease || !stableVersion(version) || !Array.isArray(value.assets))
+  if (
+    value.draft ||
+    value.prerelease ||
+    !isStableStudioVersion(version) ||
+    !Array.isArray(value.assets)
+  )
     throw new Error('The latest published Studio release has an invalid version.');
   return { version, tag: value.tag_name, assets: value.assets };
 }
@@ -291,6 +289,9 @@ export function createReleaseUpdates({
     source: 'release',
     channel: 'releases',
     currentVersion: current.version,
+    // The launcher clears this ticket once the server listens. Keep the startup fact
+    // for this process only. A failed swap never serves this status to the browser.
+    installedOnStartup: existsSync(join(appRoot, '.update-pending')),
     latestVersion: null,
     instanceId: randomUUID(),
     phase: 'idle',
@@ -369,7 +370,7 @@ export function createReleaseUpdates({
     assetUrl = url.href;
     state.latestVersion = release.version;
     state.latestCommit = asset.digest!.slice(7).toLowerCase();
-    state.behind = compareVersions(release.version, current.version) > 0 ? 1 : 0;
+    state.behind = compareStudioVersions(release.version, current.version) > 0 ? 1 : 0;
     state.checkedAt = new Date().toISOString();
     state.canUpdate = state.behind > 0;
   }

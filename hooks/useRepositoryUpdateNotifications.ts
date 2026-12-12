@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { rememberAppliedCommit } from '../lib/studioUpdateGuide';
 import {
   checkRepositoryUpdates,
   forgetStudioRestart,
@@ -78,6 +79,8 @@ export function useRepositoryUpdateNotifications(
           // The launcher starts the backend and the UI together: reload only once the UI answers.
           if (!(await isStudioUiReachable())) return;
           if (disposed) return;
+          if (status.source === 'git' && pending.appliedCommit)
+            rememberAppliedCommit(status.instanceId, pending.appliedCommit);
           forgetStudioRestart();
           window.location.reload();
         } else if (status.phase === 'error') {

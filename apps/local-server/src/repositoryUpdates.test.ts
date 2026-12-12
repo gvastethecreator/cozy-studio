@@ -515,6 +515,17 @@ describe('portable release updates', () => {
     expect(readFileSync(join(f.root, 'app.next', 'app.txt'), 'utf8')).toBe('new app');
     expect(existsSync(join(f.root, 'Cozy Studio.bat'))).toBe(false);
     expect(readFileSync(join(f.libraryDir, 'unique.txt'), 'utf8')).toBe('preserved');
+    const staged = join(f.root, 'app.next');
+    const marker = join(staged, '.update-pending');
+    writeFileSync(marker, '');
+    const boot = createReleaseUpdates({
+      appRoot: staged,
+      getProtectedRoots: () => [f.libraryDir],
+      activeWork: () => ({ operations: 0, jobs: 0 }),
+    });
+    rmSync(marker);
+    expect(boot.status()).toMatchObject({ currentVersion: '0.1.2', installedOnStartup: true });
+    expect(f.updates.status().installedOnStartup).toBe(false);
   });
 
   it('requires the asset digest, detects mismatches and rejects releases changed after checking', async () => {

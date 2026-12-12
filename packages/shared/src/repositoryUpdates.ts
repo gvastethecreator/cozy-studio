@@ -1,10 +1,26 @@
 export const STUDIO_RESTART_EXIT_CODE = 75;
 export type RepositoryUpdateChannel = 'commits' | 'releases';
 
+export function isStableStudioVersion(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value) &&
+    value.split('.').every((part) => Number.isSafeInteger(Number(part)))
+  );
+}
+
+export function compareStudioVersions(left: string, right: string) {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+}
+
 export interface RepositoryUpdateStatus {
   source: 'git' | 'release';
   channel: RepositoryUpdateChannel;
   currentVersion: string | null;
+  /** The portable launcher swapped the app before starting this server. */
+  installedOnStartup?: boolean;
   latestVersion: string | null;
   instanceId: string;
   phase: 'idle' | 'checking' | 'updating' | 'restarting' | 'error';

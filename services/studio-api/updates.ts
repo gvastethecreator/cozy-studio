@@ -24,13 +24,20 @@ export function restartStudio(force = false) {
 }
 
 const RESTART_KEY = 'studio-pending-restart';
-export function rememberStudioRestart(instanceId: string) {
-  sessionStorage.setItem(RESTART_KEY, JSON.stringify({ instanceId, startedAt: Date.now() }));
+export function rememberStudioRestart(instanceId: string, appliedCommit?: string) {
+  sessionStorage.setItem(
+    RESTART_KEY,
+    JSON.stringify({ instanceId, appliedCommit, startedAt: Date.now() }),
+  );
 }
 export function forgetStudioRestart() {
   sessionStorage.removeItem(RESTART_KEY);
 }
-export function readPendingStudioRestart(): { instanceId: string; startedAt: number } | null {
+export function readPendingStudioRestart(): {
+  instanceId: string;
+  appliedCommit?: string;
+  startedAt: number;
+} | null {
   try {
     return JSON.parse(sessionStorage.getItem(RESTART_KEY) ?? 'null');
   } catch {

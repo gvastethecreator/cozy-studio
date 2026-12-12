@@ -32,7 +32,14 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({ controller }) => {
         providerDomain={systemOverlays.settingsModule.providerDomain}
         onOpenSettings={systemOverlays.settingsModule.open}
       />
-      <StudioSystemOverlays {...systemOverlays} />
+      <StudioSystemOverlays
+        {...systemOverlays}
+        updateGuideBlocked={Boolean(
+          imageOverlays.modalImage ||
+          imageOverlays.isEditorOpen ||
+          confirmationOverlay.pendingConfirmation,
+        )}
+      />
       <StudioConfirmationOverlay {...confirmationOverlay} />
     </>
   );

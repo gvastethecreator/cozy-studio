@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   IconCrosshair as CrosshairIcon,
   IconCube3dSphere as SphereIcon,
@@ -18,11 +18,10 @@ import {
 } from '@/components/ui/select';
 import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import type { GenerationProviderId } from '../../packages/shared/src';
-import { GOOGLE_NANO_BANANA_3_MODEL } from '../../packages/shared/src/googleImageContract';
+import { usePerceptionSetup } from './usePerceptionSetup';
 import {
   CAMERA_SPACE_NORMAL_LEGEND,
   VISUAL_PERCEPTION_DEPTH_RANGES,
-  VISUAL_PERCEPTION_RECOMMENDED_EXECUTION,
   VISUAL_PERCEPTION_SEGMENTATION_VARIANTS,
   VISUAL_PERCEPTION_SHADER_PRESETS,
   buildVisualPerceptionPrompt,
@@ -97,24 +96,6 @@ function readPerceptionParams(config: ImageGenerationConfig): StoredPerceptionPa
         ? serializeGeometricAnnotationsJson(normalized.annotations ?? [])
         : '',
   };
-}
-
-function isNb3Ready(config: ImageGenerationConfig) {
-  return (
-    config.googleImageModel === GOOGLE_NANO_BANANA_3_MODEL &&
-    config.imageSize === VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.imageSize &&
-    config.googleImageOptions?.thinkingLevel ===
-      VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.googleThinkingLevel &&
-    !config.googleImageOptions?.operation &&
-    (config.outputMimeType ?? 'image/png') === 'image/png'
-  );
-}
-
-function isAgyReady(config: ImageGenerationConfig) {
-  return (
-    ['high', 'xhigh', 'max'].includes(config.antigravityReasoningEffort ?? '') &&
-    (config.outputMimeType ?? 'image/png') === 'image/png'
-  );
 }
 
 function StepHeading({ index, children }: { index: number; children: React.ReactNode }) {
@@ -407,22 +388,22 @@ function PerceptionOptions({
 
 function PerceptionProviderNote({
   activeProviderId,
-  ready,
-  onUseRecommended,
+  perception,
   t,
 }: {
   activeProviderId: GenerationProviderId;
-  ready: boolean;
-  onUseRecommended: () => void;
+  perception: ReturnType<typeof usePerceptionSetup>;
   t: Translate;
 }) {
-  if (activeProviderId !== 'google' && activeProviderId !== 'antigravity') {
+  const { supported, ready, applyRecommended } = perception;
+  if (!supported) {
     return (
       <p className="rounded-[var(--wb-radius)] border border-[color:var(--wb-warning,var(--wb-accent))]/40 px-2 py-1.5 text-[11px] leading-snug text-[color:var(--wb-ink)]">
         {t('perception.provider.unsupported')}
       </p>
     );
   }
+  if (!applyRecommended) return null;
   const setup =
     activeProviderId === 'google'
       ? t('perception.provider.googleSetup')
@@ -437,7 +418,7 @@ function PerceptionProviderNote({
           {' '}
           <button
             type="button"
-            onClick={onUseRecommended}
+            onClick={applyRecommended}
             className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
           >
             {t('perception.provider.useRecommended')}
@@ -480,42 +461,7 @@ export const VisualPerceptionRecipe: React.FC<VisualPerceptionRecipeProps> = ({
     [params.mode, setParams],
   );
 
-  const applyNb3Optimal = useCallback(() => {
-    updateConfig('googleImageModel', GOOGLE_NANO_BANANA_3_MODEL);
-    updateConfig('imageSize', VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.imageSize);
-    updateConfig('outputMimeType', 'image/png');
-    updateConfig('googleImageOptions', {
-      ...config.googleImageOptions,
-      operation: undefined,
-      thinkingLevel: VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.googleThinkingLevel,
-    });
-  }, [config.googleImageOptions, updateConfig]);
-
-  const applyAgyOptimal = useCallback(() => {
-    updateConfig(
-      'antigravityReasoningEffort',
-      VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.antigravityReasoningEffort,
-    );
-    updateConfig('outputMimeType', 'image/png');
-  }, [updateConfig]);
-
-  const providerReady =
-    activeProviderId === 'google'
-      ? isNb3Ready(config)
-      : activeProviderId === 'antigravity'
-        ? isAgyReady(config)
-        : false;
-  const applyRecommended = activeProviderId === 'google' ? applyNb3Optimal : applyAgyOptimal;
-
-  // Set the recommended execution once per provider; a later manual change stays the user's.
-  const autoAppliedFor = useRef<GenerationProviderId | null>(null);
-  useEffect(() => {
-    if (activeProviderId !== 'google' && activeProviderId !== 'antigravity') return;
-    if (autoAppliedFor.current === activeProviderId) return;
-    autoAppliedFor.current = activeProviderId;
-    if (!providerReady) applyRecommended();
-  }, [activeProviderId, applyRecommended, providerReady]);
-
+  const perception = usePerceptionSetup(config, updateConfig, activeProviderId);
   const compiledContract = useMemo(
     () => buildVisualPerceptionPrompt({ ...params, annotations }),
     [annotations, params],
@@ -667,12 +613,7 @@ export const VisualPerceptionRecipe: React.FC<VisualPerceptionRecipeProps> = ({
             </Button>
           </div>
         ) : null}
-        <PerceptionProviderNote
-          activeProviderId={activeProviderId}
-          ready={providerReady}
-          onUseRecommended={applyRecommended}
-          t={t}
-        />
+        <PerceptionProviderNote activeProviderId={activeProviderId} perception={perception} t={t} />
         <details className="recipe-advanced">
           <summary>{t('perception.instructions.show')}</summary>
           <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 font-mono text-[11px] leading-relaxed text-[color:var(--wb-muted)]">

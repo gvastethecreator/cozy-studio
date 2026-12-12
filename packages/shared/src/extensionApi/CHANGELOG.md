@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.10.0
+
+- `host.create.SourceImage` displays the first reference at its natural aspect ratio. A workflow that accepts references can supply `alt` and `className` and draw its own annotation overlay. Studio keeps the source file, name and location private.
+- A workflow declaring `output.fidelity: "registered"` and `requires.features: ["perception_maps"]` receives `perception` in Create. `supported` checks the active provider's capabilities. `ready` describes the recommended draft settings. Studio applies them on provider entry when available and exposes `applyRecommended()` to restore them after manual changes. This never switches providers or updates provider defaults.
+- Job intake checks the provider requirements, registration and lossless PNG format for registered maps, including direct submissions. Declare `"studioApi": "^1.10.0"` to use the new view APIs.
+
 ## 1.9.0
 
 - A workflow with `composer.sequence: true` declares `"studioApi": "^1.9.0"`, `workflows.contribute`, `catalog.read` and at least two reference slots. Create supplies `sequence` for the active workspace, workflow and origin.

@@ -393,6 +393,13 @@ export interface ExtensionWorkflowViewProps {
   references: number;
   /** API 1.9.0: available only with composer.sequence and catalog.read. */
   sequence?: ExtensionFrameSequence;
+  /** API 1.10.0: registered maps requiring perception_maps. Only the host configures the draft. */
+  perception?: {
+    supported: boolean;
+    /** Whether the draft matches the recommendation, when Studio has one for this provider. */
+    ready: boolean;
+    applyRecommended?: () => void;
+  };
   /** API 1.8.0: the current canvas and effective output background, read only. */
   aspectRatio: string;
   outputBackground: GenerationOutputContract['background'];
@@ -413,6 +420,8 @@ export interface ExtensionCreateKit {
   Layout: ExtensionComponent<{ controls?: unknown; children?: unknown; editorLabel?: string }>;
   /** API 1.8.0: first reference and its remove button. The image stays with Studio. */
   ReferencePreview: ExtensionComponent<{ removeLabel: string }>;
+  /** API 1.10.0: first reference at its natural aspect ratio for an annotation overlay. */
+  SourceImage: ExtensionComponent<{ alt: string; className?: string }>;
   /** API 1.9.0: a loaded frame, or the active reference when frameId is omitted. */
   FrameImage: ExtensionComponent<{
     frameId?: string;

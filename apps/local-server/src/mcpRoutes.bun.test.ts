@@ -688,7 +688,6 @@ describe('Library archives', () => {
       })
         .png()
         .toBuffer();
-      // Different bytes: the same bytes twice in one archive are filed once (Content Identity).
       const otherPng = await sharp({
         create: { width: 2, height: 2, channels: 4, background: '#0033aa' },
       })
@@ -706,6 +705,7 @@ describe('Library archives', () => {
             width: 2,
             height: 2,
             batchId: 'source-batch',
+            prompt: 'A boss',
             isFavorite: index === 0,
             createdAt: '2024-01-02T03:04:05.000Z',
             tags: ['boss'],
@@ -790,11 +790,11 @@ describe('Library archives', () => {
         selectedStyles: [{ presetId: 'ink', presetName: 'Ink', strength: 0.5 }],
         nested: { color: 'red' },
       });
-      const upload = () =>
+      const upload = (bytes = archive) =>
         app.request('/api/workspaces/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/zip' },
-          body: new Uint8Array(archive),
+          body: new Uint8Array(bytes),
         });
       const importedResponse = await upload();
       expect(importedResponse.status).toBe(201);
@@ -869,11 +869,66 @@ describe('Library archives', () => {
           .query('SELECT image_id FROM catalog_collection_images WHERE collection_id = ?')
           .get(picks.id),
       ).toEqual({ image_id: rows.find((row) => row.isFavorite)!.id });
-      const second = await (await upload()).json();
-      const secondBatch = database
-        .query('SELECT batch_id FROM catalog_images WHERE workspace_id = ? LIMIT 1')
-        .get(second.workspace.id) as { batch_id: string };
-      expect(secondBatch.batch_id).not.toBe(rows[0].batchId);
+      // One exact repeat and a separately curated variant share the favorite's bytes.
+      const favorite = manifest.images.find((image) => image.isFavorite)!;
+      const repeat = { ...favorite, id: 'repeat', file: 'images/repeat.png' };
+      const variant = {
+        ...favorite,
+        id: 'variant',
+        file: 'images/variant.png',
+        prompt: 'A rival',
+        tags: ['rival'],
+        isFavorite: false,
+        recipeId: 'portrait',
+        batchId: 'variant-batch',
+        generationConfig: { prompt: 'A rival', recipeParams: { layout: 'solo' } },
+      };
+      manifest.images.push(repeat, variant);
+      manifest.collections.push({
+        name: 'Variants',
+        emoji: null,
+        imageIds: [repeat.id, variant.id],
+      });
+      zip
+        .file('manifest.json', JSON.stringify(manifest))
+        .file(repeat.file, png, { createFolders: false })
+        .file(variant.file, png, { createFolders: false });
+      const second = await (await upload(await zip.generateAsync({ type: 'nodebuffer' }))).json();
+      expect(second.imported).toBe(3);
+      const variants = listCatalogCollections(second.workspace.id, database).find(
+        (item) => item.name === 'Variants',
+      )!;
+      const members = queryCatalog(
+        { workspaceId: second.workspace.id, collectionId: variants.id },
+        database,
+      ).images;
+      expect(members).toHaveLength(2);
+      const kept = getCatalogImage(members.find((item) => item.isFavorite)!.id, database)!;
+      const other = getCatalogImage(members.find((item) => !item.isFavorite)!.id, database)!;
+      expect(kept).toMatchObject({ prompt: 'A boss', tags: ['boss'] });
+      expect(other).toMatchObject({
+        prompt: 'A rival',
+        tags: ['rival'],
+        recipeId: 'portrait',
+        generationConfig: { recipeParams: { layout: 'solo' } },
+      });
+      expect(kept.batchId).not.toBe(rows[0].batchId);
+      expect(other.batchId).not.toBe(kept.batchId);
+      expect(other.batchId).not.toBe('variant-batch');
+      expect(other.filePath).not.toBe(kept.filePath);
+      expect(readFileSync(other.filePath)).toEqual(readFileSync(kept.filePath));
+      expect(second.duplicates).toContainEqual({
+        file: repeat.file,
+        duplicateOf: kept.id,
+        duplicateIn: 'workspace',
+        skipped: true,
+      });
+      expect(second.duplicates).toContainEqual(
+        expect.objectContaining({
+          file: variant.file,
+          duplicateIn: 'other_workspace',
+        }),
+      );
       expect(
         database
           .query('SELECT * FROM catalog_images WHERE workspace_id = ? ORDER BY id')

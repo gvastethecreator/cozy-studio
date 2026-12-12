@@ -1,7 +1,17 @@
+import { WILDCARD_COMBINATION_JOB_LIMIT } from '../packages/shared/src/wildcards/limits';
 import { StudioApiError } from './studio-api/http';
 
+export interface WildcardCombinationRequest {
+  jobs: number;
+  providerId: string;
+  model?: string;
+  cost?: { perImage: number; currency: string };
+}
+
 /** Asks the user whether an every-combination batch may make `jobs` jobs; resolves true to run. */
-export type WildcardCombinationConfirmer = (request: { jobs: number }) => Promise<boolean>;
+export type WildcardCombinationConfirmer = (
+  request: WildcardCombinationRequest,
+) => Promise<boolean>;
 
 let confirmer: WildcardCombinationConfirmer | null = null;
 
@@ -20,25 +30,28 @@ export class WildcardCombinationsDeclinedError extends Error {
   }
 }
 
-/**
- * Sends an every-combination request once without a count. Studio answers `wildcard_unconfirmed`
- * with the job count; the user confirms that count and the request repeats with it.
- */
+/** A list can change while the dialog is open. Ask again before sending a resized batch. */
 export async function withWildcardConfirmation<T>(
-  send: (confirmJobs: number | undefined) => Promise<T>,
+  plan: WildcardCombinationRequest,
+  send: (jobs: number) => Promise<T>,
 ): Promise<T> {
+  if (!confirmer || !(await confirmer(plan))) throw new WildcardCombinationsDeclinedError();
   try {
-    return await send(undefined);
+    return await send(plan.jobs);
   } catch (error) {
-    const jobs = error instanceof StudioApiError ? error.payload?.jobs : undefined;
+    const jobs = error instanceof StudioApiError ? error.payload?.combinations : undefined;
     if (
       !(error instanceof StudioApiError) ||
-      error.code !== 'wildcard_unconfirmed' ||
+      error.code !== 'wildcard_combinations' ||
       typeof jobs !== 'number' ||
-      !confirmer
+      !Number.isInteger(jobs) ||
+      jobs === plan.jobs ||
+      jobs < 1 ||
+      jobs > WILDCARD_COMBINATION_JOB_LIMIT
     )
       throw error;
-    if (!(await confirmer({ jobs }))) throw new WildcardCombinationsDeclinedError();
+    if (!confirmer || !(await confirmer({ ...plan, jobs })))
+      throw new WildcardCombinationsDeclinedError();
     return send(jobs);
   }
 }

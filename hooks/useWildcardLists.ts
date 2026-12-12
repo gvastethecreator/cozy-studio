@@ -1,3 +1,4 @@
+import { requestRankContext } from '../packages/shared/src/wildcards/rank';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { WildcardSettings } from '../packages/shared/src/studioSettings';
 import { promptTokens, tokenReadsList } from '../packages/shared/src/wildcards/syntax';
@@ -124,17 +125,7 @@ export function wildcardRankContext(
     preset?: { id?: string; category?: string };
   }[],
 ): WildcardRankContext | undefined {
-  const presetIds = new Set<string>();
-  const packIds = new Set<string>();
-  const categories = new Set<string>();
-  for (const slot of slots) {
-    if (slot.enabled === false) continue;
-    if (slot.packId) packIds.add(slot.packId);
-    if (slot.packId && slot.preset?.id) presetIds.add(`${slot.packId}/${slot.preset.id}`);
-    if (slot.preset?.category) categories.add(slot.preset.category.toLowerCase());
-  }
-  if (!packIds.size && !categories.size) return undefined;
-  return { presetIds: [...presetIds], packIds: [...packIds], categories: [...categories] };
+  return requestRankContext({ recipeParams: { selectedStyleDraft: slots } });
 }
 
 // Settings → Wildcards, read once per page and updated by the Settings panel when it saves.

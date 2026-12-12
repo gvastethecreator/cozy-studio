@@ -1,5 +1,46 @@
+import { isRecord } from '../types';
 import { normalizeListId } from './syntax';
 import type { WildcardListLinks, WildcardRankContext } from './types';
+
+function readText(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+/**
+ * The styles a request applies, from the Create draft or its compiled layers: `<packId>/<presetId>`
+ * ids, pack ids and categories. Pack lists linked to them win a short token and rank first.
+ */
+export function requestRankContext(spec: unknown): WildcardRankContext | undefined {
+  const params = isRecord(spec) && isRecord(spec.recipeParams) ? spec.recipeParams : null;
+  if (!params) return undefined;
+  const presetIds = new Set<string>();
+  const packIds = new Set<string>();
+  const categories = new Set<string>();
+  const add = (packId: string | null, presetId: string | null, category: string | null) => {
+    if (packId) packIds.add(packId);
+    if (packId && presetId) presetIds.add(`${packId}/${presetId}`);
+    if (category) categories.add(category.toLowerCase());
+  };
+  const draft = Array.isArray(params.selectedStyleDraft) ? params.selectedStyleDraft : [];
+  for (const slot of draft.filter(isRecord)) {
+    if (slot.enabled === false) continue;
+    const preset = isRecord(slot.preset) ? slot.preset : {};
+    add(readText(slot.packId), readText(preset.id), readText(preset.category));
+  }
+  if (!draft.length) {
+    const layers = Array.isArray(params.selectedStyles) ? params.selectedStyles : [];
+    for (const layer of layers.filter(isRecord)) {
+      if (layer.enabled === false) continue;
+      add(readText(layer.packId), readText(layer.presetId), readText(layer.category));
+    }
+  }
+  if (!packIds.size && !categories.size) return undefined;
+  return {
+    presetIds: [...presetIds],
+    packIds: [...packIds],
+    categories: [...categories],
+  };
+}
 
 /**
  * Match quality of a query against a name: 4 exact, 3 prefix, 2 word start, 1 in order (fuzzy),

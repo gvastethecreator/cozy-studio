@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import type { Job } from '../packages/shared/src';
+import { StudioApiError } from './studio-api/http';
+import { registerWildcardCombinationConfirmer } from './wildcardConfirmation';
 import {
   observeAcceptedGenerationJob,
   runLocalGeneration,
@@ -58,6 +60,7 @@ const mocks = vi.hoisted(() => {
       completedAt: null,
     })),
     createStudioJobBatch: vi.fn(),
+    resolveWildcardPrompt: vi.fn(),
     getStudioJobBatchSummary: vi.fn(),
     cancelStudioJob: vi.fn(async (_jobId: string) => ({ status: 'cancelled' })),
     queryCatalog: vi.fn(async () => ({
@@ -109,7 +112,14 @@ vi.mock('./studio-api/jobs', async (importOriginal) => ({
 }));
 
 vi.mock('./studio-api/settings', () => ({
-  getEditableStudioSettings: vi.fn(async () => ({ defaultProviderId: 'codex' })),
+  getEditableStudioSettings: vi.fn(async () => ({
+    defaultProviderId: 'codex',
+    providerDefaults: {},
+  })),
+}));
+
+vi.mock('./studio-api/wildcards', () => ({
+  resolveWildcardPrompt: mocks.resolveWildcardPrompt,
 }));
 
 vi.mock('./studio-api/catalog', () => ({
@@ -201,5 +211,54 @@ describe('accepted batch observation', () => {
     }
     expect(request.requestId).toMatch(/^batch-/);
     expect(mocks.createStudioJobBatch).toHaveBeenCalledTimes(1);
+
+    // A short name can resolve to a different list without the selected style. Reconfirm
+    // if that list has grown while the user was reading the estimate.
+    mocks.resolveWildcardPrompt.mockResolvedValueOnce({
+      seed: 0,
+      issues: [],
+      combinations: { count: 2, tooMany: false, limit: 16 },
+    });
+    const confirm = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    onTestFinished(registerWildcardCombinationConfirmer(confirm));
+    mocks.createStudioJobBatch.mockRejectedValueOnce(
+      new StudioApiError('Count changed', {
+        status: 400,
+        code: 'wildcard_combinations',
+        payload: { combinations: 3 },
+      }),
+    );
+    const declined = await runLocalGenerationWithLifecycle({
+      config: {
+        ...DEFAULT_GENERATION_CONFIG,
+        prompt: '@{subject}',
+        wildcardMode: 'everyCombination',
+        codexImageModel: 'gpt-image-2',
+        recipeParams: {
+          selectedStyleDraft: [
+            { packId: 'example.a', preset: { id: 'print' }, enabled: false },
+            { packId: 'example.b', preset: { id: 'print', category: 'Ink' } },
+          ],
+        },
+      },
+      providerId: 'chatgpt',
+      workspaceId: 'workspace-selected',
+    });
+    expect(mocks.resolveWildcardPrompt).toHaveBeenCalledWith({
+      prompt: '@{subject}',
+      mode: 'everyCombination',
+      context: { packIds: ['example.b'], presetIds: ['example.b/print'], categories: ['ink'] },
+    });
+    expect(confirm.mock.calls.map(([plan]) => plan)).toMatchObject([
+      { jobs: 2, providerId: 'chatgpt', model: 'gpt-image-2' },
+      { jobs: 3, providerId: 'chatgpt', model: 'gpt-image-2' },
+    ]);
+    expect(declined.status).toBe('cancelled');
+    expect(mocks.createStudioJobBatch).toHaveBeenCalledTimes(2);
+    const wildcards = { mode: 'everyCombination', seed: 0, confirmJobs: 2 };
+    expect(mocks.createStudioJobBatch.mock.calls[1][0].items).toMatchObject([
+      { wildcards },
+      { wildcards },
+    ]);
   });
 });

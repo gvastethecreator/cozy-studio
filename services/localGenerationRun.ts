@@ -7,7 +7,12 @@ import type {
   CreateJobRequest,
   JobBatchSummary,
 } from '../packages/shared/src';
-import { resolveGenerationExecutionOverride } from '../packages/shared/src/codexExecutionContract';
+import {
+  resolveCodexHttpImageModel,
+  resolveGenerationExecutionOverride,
+} from '../packages/shared/src/codexExecutionContract';
+import { requestRankContext } from '../packages/shared/src/wildcards/rank';
+import { isCustomProviderId } from '../packages/shared/src/customProviders';
 import {
   GOOGLE_NANO_BANANA_3_MODEL,
   resolveGoogleImageModel,
@@ -33,6 +38,7 @@ import {
   BatchSubmissionUncertainError,
 } from './studio-api/jobs';
 import { getEditableStudioSettings } from './studio-api/settings';
+import { listCustomProviders } from './studio-api/providers';
 import { withCreditSpendConfirmation } from './creditSpendConfirmation';
 import { withWildcardConfirmation } from './wildcardConfirmation';
 import { resolveWildcardPrompt } from './studio-api/wildcards';
@@ -484,52 +490,79 @@ export async function runLocalGeneration({
       settings,
     });
     const batchId = createLocalRunBatchId();
-    // Every combination makes one job per combination of the prompt's choices.
     const everyCombination = !inputImage && config.wildcardMode === 'everyCombination';
-    let batchCount = inputImage ? 1 : config.batchCount || 1;
-    if (everyCombination) {
-      const { combinations } = await resolveWildcardPrompt({
-        prompt: config.prompt ?? '',
-        mode: 'everyCombination',
-      });
-      if (combinations.tooMany)
-        throw new Error(
-          `This prompt has ${combinations.count} combinations and a batch holds at most ${combinations.limit} jobs. Pin a value or use fewer choices.`,
-        );
-      batchCount = combinations.count;
-    }
-    const items = await Promise.all(
-      Array.from({ length: batchCount }, (_, index) =>
-        buildLocalJobRequest({
-          config,
-          batchId,
-          batchIndex: index + 1,
-          batchCount,
-          workspaceId,
-          providerId,
-          inputImage,
-        }),
-      ),
-    );
+    const plan = everyCombination
+      ? await resolveWildcardPrompt({
+          prompt: buildLocalGenerationTaskPrompt({ config }),
+          mode: 'everyCombination',
+          context: requestRankContext(config),
+        })
+      : null;
+    if (plan?.combinations.tooMany)
+      throw new Error(
+        `This prompt has ${plan.combinations.count} combinations and a batch holds at most ${plan.combinations.limit} jobs. Pin a value or use fewer choices.`,
+      );
+    if (plan?.issues.length) throw new Error(plan.issues[0]!.reason);
     throwIfGenerationAborted(signal);
-    // In the `ask` credits policy, Studio refuses the batch until the user agrees to spend.
-    const sendBatch = (confirmJobs?: number) =>
-      withCreditSpendConfirmation((confirmCreditSpend) =>
-        createStudioJobBatch({
+    const defaults = plan ? settings.providerDefaults[providerId] : undefined;
+    const imageModel =
+      plan && providerId === 'chatgpt'
+        ? resolveCodexHttpImageModel(config.codexImageModel ?? defaults?.imageModel)
+        : undefined;
+    const cost =
+      plan && isCustomProviderId(providerId)
+        ? await listCustomProviders()
+            .then(
+              ({ providers }) =>
+                providers.find(({ descriptor }) => descriptor.id === providerId)?.descriptor.cost,
+            )
+            .catch(() => undefined)
+        : undefined;
+
+    const sendBatch = async (batchCount: number) => {
+      throwIfGenerationAborted(signal);
+      const items = await Promise.all(
+        Array.from({ length: batchCount }, (_, index) =>
+          buildLocalJobRequest({
+            config: imageModel ? { ...config, codexImageModel: imageModel } : config,
+            batchId,
+            batchIndex: index + 1,
+            batchCount,
+            workspaceId,
+            providerId,
+            inputImage,
+          }),
+        ),
+      );
+      return withCreditSpendConfirmation((confirmCreditSpend) => {
+        throwIfGenerationAborted(signal);
+        return createStudioJobBatch({
           requestId: batchId,
           items: items.map((item) => ({
             ...item,
             ...(confirmCreditSpend && { confirmCreditSpend }),
-            ...(confirmJobs !== undefined &&
-              item.wildcards && {
-                wildcards: { ...item.wildcards, confirmJobs },
-              }),
+            ...(plan && {
+              wildcards: { ...item.wildcards, seed: plan.seed, confirmJobs: batchCount },
+            }),
           })),
-        }),
-      );
-    const accepted = everyCombination
-      ? await withWildcardConfirmation(sendBatch)
-      : await sendBatch();
+        });
+      });
+    };
+    const accepted = plan
+      ? await withWildcardConfirmation(
+          {
+            jobs: plan.combinations.count,
+            providerId,
+            cost,
+            model:
+              imageModel ??
+              resolveGenerationExecutionOverride(providerId, config)?.model ??
+              defaults?.model ??
+              undefined,
+          },
+          sendBatch,
+        )
+      : await sendBatch(inputImage ? 1 : config.batchCount || 1);
     for (const job of accepted.jobs) onJobCreated?.(job);
     const settledRuns = await Promise.allSettled(
       accepted.jobs.map((job) =>

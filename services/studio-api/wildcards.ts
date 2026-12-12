@@ -107,6 +107,7 @@ export function resolveWildcardPrompt(input: {
   seed?: number;
   count?: number;
   mode?: WildcardMode;
+  context?: WildcardRankContext;
 }) {
   return request<{
     seed: number;

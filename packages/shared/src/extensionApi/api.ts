@@ -246,7 +246,7 @@ export type ExtensionToolHandler = (args: Record<string, unknown>) => unknown;
 /** What Studio hands `buildSpec` (API 1.3.0). Studio already checked `params` against the schema. */
 export interface WorkflowBuildInput {
   recipeId: string;
-  /** The task an agent asked for, or null for the workflow's choice. */
+  /** The task requested by the agent or Create operation, or null for the workflow's choice. */
   task: GenerationTaskKind | null;
   prompt: string;
   negativePrompt: string | null;
@@ -372,6 +372,9 @@ export interface ExtensionWorkflowViewProps {
   setPrompt: (next: string) => void;
   /** How many reference images Create holds. */
   references: number;
+  /** API 1.8.0: the current canvas and effective output background, read only. */
+  aspectRatio: string;
+  outputBackground: GenerationOutputContract['background'];
   isGenerating: boolean;
   /** Why Generate is disabled, or null. */
   generateBlock: string | null;
@@ -386,7 +389,9 @@ export interface ExtensionWorkflowViewProps {
 /** API 1.3.1: Create's places a workflow draws in. */
 export interface ExtensionCreateKit {
   /** The workflow area: `children` in the canvas, `controls` in Create's parameter dock. */
-  Layout: ExtensionComponent<{ controls?: unknown; children?: unknown }>;
+  Layout: ExtensionComponent<{ controls?: unknown; children?: unknown; editorLabel?: string }>;
+  /** API 1.8.0: first reference and its remove button. The image stays with Studio. */
+  ReferencePreview: ExtensionComponent<{ removeLabel: string }>;
   /** Create's results for the current workspace. */
   Results: ExtensionComponent;
 }

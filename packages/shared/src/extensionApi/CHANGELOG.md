@@ -2,6 +2,14 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.8.0
+
+- A workflow can set `composer.sourceFirst` to label its source and `composer.aspectFromSource` to match the canvas to a new source. Studio keeps the draft by workspace and recipe id.
+- `variation` controls how much a batch may change (`open`, `details` or `none`). `referencePromptFallback` supplies the prompt when a Create draft has references and no text.
+- `output.sheetFill` uses an opaque fill even with reference images. Choosing transparency still takes precedence. The view receives the effective `outputBackground` and the canvas `aspectRatio`.
+- `host.create.Layout` accepts `editorLabel` for the editor and results tabs. `host.create.ReferencePreview` displays the first reference with a remove button labeled by `removeLabel`. Studio keeps the image and its location private.
+- Extensions that use these additions declare `"studioApi": "^1.8.0"`.
+
 ## 1.7.0
 
 - Create and MCP pass the selected output background (`auto`, `opaque` or `transparent`) to workflow definitions in `WorkflowBuildInput.outputBackground`. A workflow can omit conflicting background instructions. Studio still controls the output.

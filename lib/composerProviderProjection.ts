@@ -23,7 +23,7 @@ import {
 } from '../utils/imageGenSizing';
 import { providerBrandChipLabel } from './providerBrand';
 import { builtInProvidersFor, getRecipeModule } from './recipeModules';
-import { enabledExtensionWorkflow } from './codeExtensionState';
+import { enabledExtensionWorkflow } from './recipeIds';
 import { providerMeetsRequirements } from '../packages/shared/src/providers/manifest';
 import {
   CODEX_HTTP_IMAGE_MODELS,

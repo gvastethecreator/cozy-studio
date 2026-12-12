@@ -1,4 +1,4 @@
-import type { RegisteredRecipeId } from '../recipeIds';
+import { enabledExtensionWorkflow, type RegisteredRecipeId } from '../recipeIds';
 import { stylesRecipe } from './styles';
 import type { RecipeComposerLayout, RecipeDefinition, RecipeModule } from './types';
 import { getWorkflowReplacement } from './workflowReplacements';
@@ -25,6 +25,8 @@ export function getRecipeModule(recipeId: string | null | undefined): RecipeModu
 
 /** How closely a workflow's outputs keep the input's pixels; `standard` without a workflow. */
 export function getRecipeOutputFidelity(recipeId: string | null | undefined) {
+  const workflow = enabledExtensionWorkflow(recipeId);
+  if (workflow) return workflow.output?.fidelity ?? 'standard';
   return getRecipeBehavior(recipeId)?.module.outputFidelity ?? 'standard';
 }
 
@@ -37,6 +39,11 @@ const NO_COMPOSER_LAYOUT: RecipeComposerLayout = Object.freeze({});
 
 /** How the shared composer presents a workflow; every flag off without a workflow. */
 export function getRecipeComposerLayout(recipeId: string | null | undefined): RecipeComposerLayout {
+  const workflow = enabledExtensionWorkflow(recipeId);
+  if (workflow) {
+    const { sourceFirst, aspectFromSource } = workflow.composer ?? {};
+    return { sourceFirst, aspectFromSource };
+  }
   return getRecipeBehavior(recipeId)?.module.composer ?? NO_COMPOSER_LAYOUT;
 }
 

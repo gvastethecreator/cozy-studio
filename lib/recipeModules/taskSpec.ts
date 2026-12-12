@@ -2,7 +2,7 @@ import {
   buildGenerationBackgroundInstruction,
   createGenerationTaskSpec,
   type GenerationProviderId,
-  type GenerationQualityPresetId,
+  resolveQualityPresetId,
   type GenerationTaskAssetRef,
   type GenerationTaskKind,
 } from '../../packages/shared/src/generationContracts';
@@ -81,20 +81,6 @@ export function resolveRecipeAttachmentRole(config: RecipeConfig, index: number)
     resolveBehavior(config.recipeId).attachmentRole?.(config.recipeParams ?? {}, index) ??
     ('reference' as const)
   );
-}
-
-function resolveQualityPresetId(
-  behavior: RecipeBehavior,
-  task: GenerationTaskKind,
-  referenceCount: number,
-): GenerationQualityPresetId {
-  if (task === 'image_edit') return 'image_edit';
-  if (task === 'sprite_sheet') return 'sprite_sheet';
-  if (task === 'texture_generate') return 'texture';
-  const recipePresetId = behavior.qualityPresetId?.(task, referenceCount);
-  if (recipePresetId) return recipePresetId;
-  if (task === 'style_preset_card') return 'product_or_ui_asset';
-  return 'image_general';
 }
 
 function planValue<T>(value: T | undefined, fallback: T) {
@@ -219,7 +205,10 @@ export function buildGenerationTaskSpecFromRecipe({
       strength: attachment.strength,
     })),
     quality: {
-      qualityPresetId: resolveQualityPresetId(behavior, taskKind, referenceCount),
+      qualityPresetId: resolveQualityPresetId(
+        taskKind,
+        behavior.qualityPresetId?.(taskKind, referenceCount),
+      ),
       subject: null,
       composition: null,
       style: planValue(quality.style, null),

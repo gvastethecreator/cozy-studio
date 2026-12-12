@@ -59,12 +59,6 @@ export function extensionWorkflowTitle(recipeId: unknown): string | null {
   return entry ? extensionWorkflowLabel(entry.workflow, getLanguage()).title : null;
 }
 
-/** The workflow an enabled extension declares for a recipe id, from the loaded list. */
-export function enabledExtensionWorkflow(recipeId: string | null | undefined) {
-  const entry = getExtensionRecipe(recipeId);
-  return entry?.enabled ? entry.workflow : null;
-}
-
 /** Data folders of code extensions that are no longer installed. */
 export function useCodeExtensionKeptData() {
   return useSyncExternalStore(subscribe, () => keptData);

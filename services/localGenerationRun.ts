@@ -289,9 +289,11 @@ function getQueuedAttachmentAssetRole({
 export function buildLocalGenerationTaskPrompt({
   config,
   inputImage,
+  referencePromptFallback,
 }: {
   config: Pick<ImageGenerationConfig, 'prompt' | 'attachments' | 'recipeId'>;
   inputImage?: RunLocalGenerationOptions['inputImage'];
+  referencePromptFallback?: string;
 }) {
   const editPrompt = inputImage?.prompt?.trim();
   if (editPrompt) return editPrompt;
@@ -301,6 +303,7 @@ export function buildLocalGenerationTaskPrompt({
 
   if (config.attachments.length > 0) {
     return (
+      referencePromptFallback ??
       getRecipeBehavior(config.recipeId)?.referencePromptFallback ??
       'Generate from the provided reference image.'
     );
@@ -338,7 +341,11 @@ async function buildLocalJobRequest({
       ? findExtensionWorkflow(await currentCodeExtensions(), requestConfig.recipeId)
       : null;
   const config = claim ? { ...requestConfig, recipeId: null } : requestConfig;
-  const taskPrompt = buildLocalGenerationTaskPrompt({ config, inputImage });
+  const taskPrompt = buildLocalGenerationTaskPrompt({
+    config,
+    inputImage,
+    referencePromptFallback: claim?.workflow.referencePromptFallback,
+  });
   const requestAssets = await buildJobAssets({ config, inputImage, providerId });
   const variationKey = createGenerationVariationKey(batchId);
   const variationBrief = inputImage
@@ -347,7 +354,7 @@ async function buildLocalJobRequest({
         batchIndex,
         batchCount,
         variationKey,
-        scope: resolveRecipeVariationScope(config),
+        scope: claim?.workflow.variation ?? resolveRecipeVariationScope(config),
       });
   const sourceSpec = buildGenerationTaskSpecFromRecipe({
     id: createLocalRunTaskSpecId({ batchId, batchIndex }),

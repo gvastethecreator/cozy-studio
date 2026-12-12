@@ -1,6 +1,6 @@
 // Recipe rules the composer needs on startup: output background and reference limits. This file
 // stays light, so it must not import recipe modules, their catalogs, or their prompt builders.
-import type { RegisteredRecipeId } from '../recipeIds';
+import { enabledExtensionWorkflow, type RegisteredRecipeId } from '../recipeIds';
 import type { RecipeBackgroundBehavior, RecipeBehavior } from './types';
 import { getWorkflowReplacement } from './workflowReplacements';
 
@@ -20,6 +20,8 @@ export function getRecipeReferenceRules(
   recipeId: string | null | undefined,
 ): RecipeReferenceRules | undefined {
   if (!recipeId) return undefined;
+  const workflow = enabledExtensionWorkflow(recipeId);
+  if (workflow) return { maxReferences: workflow.references?.max ?? 0 };
   const replacement = getWorkflowReplacement(recipeId);
   if (replacement) return replacement;
   return Object.hasOwn(RECIPE_REFERENCE_RULES, recipeId)
@@ -32,6 +34,8 @@ export function getRecipeBackground(
   recipeId: string | null | undefined,
 ): RecipeBackgroundBehavior | undefined {
   if (!recipeId) return undefined;
+  const workflow = enabledExtensionWorkflow(recipeId);
+  if (workflow) return workflow.output?.sheetFill ? spritesheetBackground : undefined;
   const replacement = getWorkflowReplacement(recipeId);
   if (replacement) return replacement.background;
   return Object.hasOwn(RECIPE_BACKGROUNDS, recipeId)

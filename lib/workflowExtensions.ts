@@ -9,6 +9,7 @@ import {
   checkWorkflowContribution,
   checkWorkflowParams,
   compileWorkflowParamsSchema,
+  workflowOutputBackground,
 } from '../packages/shared/src/extensionApi/workflows';
 import type { GenerationTaskSpec } from '../packages/shared/src/generationContracts';
 import { isRecord } from '../packages/shared/src/types';
@@ -106,10 +107,11 @@ export async function applyExtensionWorkflowSpec(
     throw new Error(`${title} has no Create part for this workflow. Reload or disable it.`);
   const input: WorkflowBuildInput = {
     recipeId: workflow.recipeId,
-    task: null,
+    // A direct upscale already requires an edit. Otherwise the workflow chooses its task.
+    task: spec.task === 'image_edit' ? spec.task : null,
     prompt,
     negativePrompt: spec.negativePrompt ?? null,
-    outputBackground: spec.output.background,
+    outputBackground: workflowOutputBackground(workflow, spec.output.background),
     params: checkedParams.value,
     references: referenceIds.map((id) => ({ id })),
   };

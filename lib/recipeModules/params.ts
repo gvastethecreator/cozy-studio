@@ -7,20 +7,13 @@ import {
   type WorkflowProviderRequirements,
 } from '../../packages/shared/src/providers/manifest';
 import {
-  BUILT_IN_PROVIDER_MANIFESTS,
+  builtInProvidersFor,
   getProviderManifest,
 } from '../../packages/shared/src/providers/registry';
 import type { RecipeModule } from './types';
 
 /** Most workflows build exact sheets and grids. */
 const DEFAULT_REQUIREMENTS: WorkflowProviderRequirements = { features: ['exact_layout'] };
-
-/** Built-in providers that meet a workflow's requirements, in provider order. */
-export function builtInProvidersFor(requires: WorkflowProviderRequirements) {
-  return BUILT_IN_PROVIDER_MANIFESTS.filter((manifest) =>
-    providerMeetsRequirements(manifest, requires),
-  ).map((manifest) => manifest.id);
-}
 
 export function options(values: readonly string[]) {
   return [...values];

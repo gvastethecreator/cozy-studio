@@ -76,6 +76,8 @@ describe('parseCodeExtensionManifest', () => {
       'runtime permission',
     ],
     ['workflows without their permission', withWorkflow({}, { permissions: [] }), 'permission'],
+    ['a string composer flag', withWorkflow({ composer: { sourceFirst: 'false' } }), 'composer'],
+    ['a string sheet flag', withWorkflow({ output: { sheetFill: 'false' } }), 'sheetFill'],
     [
       'a workflow id of another extension',
       withWorkflow({ recipeId: 'example.other/poster' }),

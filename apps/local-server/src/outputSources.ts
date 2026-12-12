@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 import { ALREADY_IN_LIBRARY, type CatalogImage } from '../../../packages/shared/src/types';
 import { normalizeImageHashtag } from '../../../packages/shared/src/catalogTags';
+import { COZY_RECIPE_INSPECT_MAX_BYTES } from '../../../packages/shared/src/cozyRecipe';
 import {
   DEFAULT_DUPLICATE_IMPORT_POLICY,
   type DuplicateImportPolicy,
@@ -26,6 +28,8 @@ import {
 } from '../../../packages/shared/src/outputSources';
 import { getCatalogImage, restoreCatalogImage } from './catalog';
 import { prepareImageDHash } from './catalogDHash';
+import { localWildcardIndex } from './catalogWildcards';
+import { extractImageMetadata } from './metadataEmbedder';
 import {
   findContentDuplicate,
   hashFileContent,
@@ -672,6 +676,12 @@ export async function importExternalOutputSourceFiles({
       }
 
       const importedMeta = readImportedImageMetadata(destination);
+      // Share dHash's buffer with the recipe reader. A missing recipe never blocks import.
+      const bytes =
+        stat.size <= COZY_RECIPE_INSPECT_MAX_BYTES
+          ? await readFile(destination).catch(() => null)
+          : null;
+      const recipe = bytes && extractImageMetadata(bytes, path.extname(destination));
 
       const tags = ['external-output-source', source.providerId ?? 'unknown-provider', source.id];
       const subfolder = normalizedRel.includes('/') ? normalizedRel.split('/')[0] : null;
@@ -693,9 +703,10 @@ export async function importExternalOutputSourceFiles({
         workspaceId: input.workspaceId ?? null,
         origin: 'imported',
         ...(contentSha256 && { contentSha256 }),
-        dhash: await prepareImageDHash(destination, database, contentSha256),
+        dhash: await prepareImageDHash(bytes ?? destination, database, contentSha256),
         tags,
         generationConfig: {
+          ...localWildcardIndex(recipe?.wildcards),
           ...(importedMeta?.model ? { executionModel: importedMeta.model } : {}),
           ...(importedMeta?.seed !== null && importedMeta?.seed !== undefined
             ? { seed: importedMeta.seed }

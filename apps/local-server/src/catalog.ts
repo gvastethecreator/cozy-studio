@@ -23,6 +23,8 @@ import {
 } from './contentIdentity';
 import { resolveLibraryPathFromRoot, toPublicAssetUrl } from './library';
 import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
+import { catalogWildcardClause } from './catalogWildcards';
+import type { QueryCatalogFilters } from './catalogStore';
 import { recordCatalogTagUse } from './catalogTags';
 import { addImageToNamedCollection } from './catalogCollections';
 import { beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
@@ -35,7 +37,6 @@ import {
 } from '../../../packages/shared/src/catalogCollections';
 import {
   catalogColorBit,
-  type CatalogColorName,
   type CatalogPaletteColor,
 } from '../../../packages/shared/src/catalogColors';
 import {
@@ -45,8 +46,6 @@ import {
   type CatalogCommandFilter,
   type CatalogIdsPage,
   type CatalogOrigin,
-  type CatalogOriginFilter,
-  type CatalogScope,
   type CatalogSortOption,
   type CatalogUnorganizedCount,
   type CatalogWorkspaceSummary,
@@ -214,6 +213,8 @@ function mapCatalogImage(
 /** An empty prompt in the stored config is the image's own prompt (migration 25 stores it once). */
 function readGenerationConfig(row: any) {
   const config = parseJson<Record<string, unknown> | null>(row.generation_config, null);
+  // Local search data never travels in catalog responses, recipes or archive manifests.
+  if (config?.wildcardIndex !== undefined) delete config.wildcardIndex;
   if (config?.prompt === '' && typeof row.prompt === 'string') config.prompt = row.prompt;
   return config;
 }
@@ -629,27 +630,6 @@ export function listCatalogTrashFacets(db?: Database): CatalogTrashSummaryFacet 
   return { totalCount, totalFileSizeBytes, workspaces };
 }
 
-interface CatalogQueryFilters {
-  id?: string;
-  libraryId?: string | null;
-  workspaceId?: string | null;
-  scope?: CatalogScope;
-  origin?: CatalogOriginFilter;
-  recipeId?: string | null;
-  jobId?: string | null;
-  batchId?: string | null;
-  collectionId?: string | null;
-  unorganized?: boolean;
-  favorite?: boolean;
-  isDeleted?: boolean;
-  q?: string | null;
-  color?: CatalogColorName;
-  sort?: CatalogSortOption;
-  cursor?: string | null;
-  offset?: number;
-  limit?: number;
-}
-
 export interface CatalogCursor {
   createdAt: string;
   id: string;
@@ -696,7 +676,7 @@ const CATALOG_ORDER_BY: Record<CatalogSortOption, string> = {
 };
 
 /** The WHERE of a catalog query, or null when it can match nothing (a missing collection). */
-function buildCatalogQueryWhere(filters: CatalogQueryFilters, database: Database) {
+function buildCatalogQueryWhere(filters: QueryCatalogFilters, database: Database) {
   const clauses: string[] = [];
   const params: any[] = [];
   if (filters.id) {
@@ -729,6 +709,11 @@ function buildCatalogQueryWhere(filters: CatalogQueryFilters, database: Database
   if (filters.batchId) {
     clauses.push('batch_id = ?');
     params.push(filters.batchId);
+  }
+  if (filters.wildcard != null) {
+    const { clause, params: values } = catalogWildcardClause(filters.wildcard);
+    clauses.push(clause);
+    params.push(...values);
   }
   if (filters.collectionId) {
     const collection = database
@@ -778,7 +763,7 @@ function countCatalogRows(database: Database, where: string, params: any[]): num
 }
 
 function queryCatalogInternal(
-  filters: CatalogQueryFilters = {},
+  filters: QueryCatalogFilters = {},
   options: { includeGenerationConfig?: boolean; summary?: boolean } = {},
   db?: Database,
 ): CatalogPage {
@@ -834,7 +819,7 @@ function queryCatalogInternal(
  */
 /** True when a Library query filters or sorts by color, also through a smart collection's rule. */
 export function catalogQueryUsesColor(
-  filters: Pick<CatalogQueryFilters, 'color' | 'sort' | 'collectionId'>,
+  filters: Pick<QueryCatalogFilters, 'color' | 'sort' | 'collectionId'>,
   db?: Database,
 ) {
   if (filters.color || filters.sort === 'color') return true;
@@ -845,7 +830,7 @@ export function catalogQueryUsesColor(
   return Boolean(row?.rule_json && parseJson<{ color?: unknown }>(row.rule_json, {}).color);
 }
 
-export function queryCatalogIds(filters: CatalogQueryFilters = {}, db?: Database): CatalogIdsPage {
+export function queryCatalogIds(filters: QueryCatalogFilters = {}, db?: Database): CatalogIdsPage {
   const database = getDb(db);
   const query = buildCatalogQueryWhere(filters, database);
   if (!query) return { ids: [], total: 0, truncated: false };

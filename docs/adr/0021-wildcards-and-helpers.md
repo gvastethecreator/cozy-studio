@@ -102,6 +102,8 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 - When `autoTagGenerated` is on and the job has no explicit filing, workflow and style tags come first, then literal picks of opted-in lists, then existing workspace tags mentioned in the resolved prompt. The same eight-tag limit covers all three. Studio uses the Library hashtag rules and skips invalid or overlong values (more than 64 characters).
 - Only positive picks count. A pinned value uses its resolved list. Each nested pick uses its own source. A template cannot turn the words it gets from another list into tags. A multi-pick keeps its joined value for replay and adds `selections` with the list id, source version, list hash and value of each choice. Old records keep exactly the data they recorded.
 
+- **Catalog.** The `wildcard` filter on `studio_catalog` and the catalog rows and ids routes accepts a list path across sources or its exact `source:path` id, optionally followed by `=value` for an exact pick. It reads only positive picks recorded by the job, including nested and individual multi-picks. For copies with no job, ZIP restore, image conversion with metadata, and External Output Source import (up to 64 MiB) index only list/value pairs from an embedded Cozy Recipe. This local index is stripped from catalog responses and ZIP manifests. A search never opens images, consults current lists or guesses from tags. Earlier copies without an index and images without a recorded recipe cannot match.
+
 ## Consequences
 
 - No migration and no Extension API change in slice 1. The index lives in memory, rebuilt when the folder's signature changes.

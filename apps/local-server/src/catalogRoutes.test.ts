@@ -244,6 +244,8 @@ describe('catalog routes', () => {
 
   it('evaluates smart rules live, narrows them with request filters and rejects manual membership', async () => {
     const other = createWorkspaceInDb(testDb.current!, { name: 'Other' });
+    const pick = { list: 'user.demo:look/colors', value: 'Red, x=1 + 2' };
+    const homonym = { ...pick, list: 'user.other:look/colors' };
     const config = {
       providerId: 'chatgpt',
       recipeParams: {
@@ -259,7 +261,7 @@ describe('catalog routes', () => {
         prompt: 'Alpha castle',
         tags: ['boss'],
         isFavorite: true,
-        generationConfig: config,
+        generationConfig: { ...config, wildcardIndex: [pick] },
         createdAt: '2026-11-01T00:00:00.000Z',
       }),
       catalogImage({
@@ -267,7 +269,7 @@ describe('catalog routes', () => {
         workspaceId: 'default',
         prompt: 'Beta castle',
         isFavorite: true,
-        generationConfig: config,
+        generationConfig: { ...config, wildcardIndex: [homonym] },
         createdAt: '2026-11-02T00:00:00.000Z',
       }),
       catalogImage({
@@ -283,6 +285,7 @@ describe('catalog routes', () => {
         workspaceId: other.id,
         generationConfig: {
           providerId: 'outside-only',
+          wildcardIndex: [pick],
           recipeParams: { presetId: 'outside-style' },
         },
       }),
@@ -293,8 +296,46 @@ describe('catalog routes', () => {
         generationConfig: { providerId: 'archived-only' },
       }),
     ]);
-    testDb.current!.query("UPDATE jobs SET provider_id = 'codex' WHERE id = 'job-1'").run();
+    testDb
+      .current!.query(
+        "UPDATE jobs SET provider_id = 'codex', source_spec_json = ? WHERE id = 'job-1'",
+      )
+      .run(
+        JSON.stringify({
+          metadata: {
+            wildcards: {
+              picks: [
+                {
+                  list: 'user.demo:look/tones',
+                  value: 'Blue, Red, x=1 + 2',
+                  selections: [{ list: 'user.demo:look/tones', value: 'Blue' }, pick],
+                },
+                { list: 'user.demo:legacy', value: 'A, B' },
+              ],
+            },
+          },
+        }),
+      );
     const routes = createRoutes(store);
+    const wildcard = (value: string) =>
+      '?workspace_id=default&sort=asc&wildcard=' + encodeURIComponent(value);
+    const exact = wildcard(pick.list + '=' + pick.value);
+    expect(await (await routes.request('/ids' + exact)).json()).toMatchObject({
+      ids: ['job', 'alpha'],
+      total: 2,
+    });
+    expect(await (await routes.request('/' + exact + '&limit=1&offset=1')).json()).toMatchObject({
+      total: 2,
+      images: [{ id: 'alpha' }],
+    });
+    expect(store.getCatalogImage('alpha')?.generationConfig).toEqual(config);
+    expect(await (await routes.request('/ids' + wildcard('look/colors'))).json()).toMatchObject({
+      total: 3,
+    });
+    expect(await (await routes.request('/ids' + wildcard('legacy=A'))).json()).toMatchObject({
+      total: 0,
+    });
+    expect((await routes.request('/ids' + wildcard('=invalid'))).status).toBe(400);
     const send = (method: string, url: string, body: unknown) =>
       routes.request(url, {
         method,

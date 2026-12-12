@@ -104,6 +104,17 @@ const base = import.meta.env.BASE_URL;
     <meta property="og:description" content={view.project.description} />
     <meta property="og:type" content="website" />
     {view.project.ogImage && <meta property="og:image" content={view.project.ogImage} />}
+    {view.project.ogImage && view.project.ogImageMeta && (
+      <>
+        <meta property="og:image:type" content={view.project.ogImageMeta.type} />
+        <meta property="og:image:width" content={view.project.ogImageMeta.width} />
+        <meta property="og:image:height" content={view.project.ogImageMeta.height} />
+        <meta property="og:image:alt" content={view.project.ogImageMeta.alt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content={view.project.ogImage} />
+        <meta name="twitter:image:alt" content={view.project.ogImageMeta.alt} />
+      </>
+    )}
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

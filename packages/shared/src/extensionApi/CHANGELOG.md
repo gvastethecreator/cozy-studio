@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.7.0
+
+- Create and MCP pass the selected output background (`auto`, `opaque` or `transparent`) to workflow definitions in `WorkflowBuildInput.outputBackground`. A workflow can omit conflicting background instructions. Studio still controls the output.
+- Extensions that depend on this field declare `"studioApi": "^1.7.0"`.
+
 ## 1.6.0
 
 ComfyUI launcher ([ADR 0016](../../../../docs/adr/0016-code-extensions.md) → Amendment: ComfyUI launcher).

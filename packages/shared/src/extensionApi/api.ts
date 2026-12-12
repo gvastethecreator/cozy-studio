@@ -1,4 +1,4 @@
-import type { GenerationTaskKind } from '../generationContracts';
+import type { GenerationOutputContract, GenerationTaskKind } from '../generationContracts';
 import type {
   HelperContextBlock,
   HelperContextRequest,
@@ -250,6 +250,8 @@ export interface WorkflowBuildInput {
   task: GenerationTaskKind | null;
   prompt: string;
   negativePrompt: string | null;
+  /** API 1.7.0. Studio's output choice, so workflow directives can respect transparent output. */
+  outputBackground?: GenerationOutputContract['background'];
   /** `recipeParams` with the schema defaults filled in. */
   params: Record<string, unknown>;
   /** Library images the job uses, in order: ids only, never paths or bytes. */

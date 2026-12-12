@@ -109,6 +109,7 @@ export async function applyExtensionWorkflowSpec(
     task: null,
     prompt,
     negativePrompt: spec.negativePrompt ?? null,
+    outputBackground: spec.output.background,
     params: checkedParams.value,
     references: referenceIds.map((id) => ({ id })),
   };

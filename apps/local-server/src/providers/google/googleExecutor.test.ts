@@ -662,6 +662,62 @@ describe('google executor', () => {
     expect(result.googleInteractionId).toBe('v1_uploaded');
     expect(JSON.stringify(writes)).not.toContain('sensitive-upload-session');
     expect(JSON.stringify(writes)).not.toContain('secret-google-value');
+
+    // Check the same file before another interaction. A missing file, an expiring file
+    // or a different credential requires a fresh upload session.
+    const apiBase = 'https://generativelanguage.googleapis.com/v1beta';
+    const checked: string[] = [];
+    let state: 'live' | 'missing' | 'expiring' = 'live';
+    const resolveUpload = (key = 'secret-google-value') =>
+      Effect.runPromise(
+        Effect.scoped(
+          uploadGoogleInteractionFile(
+            {
+              apiBase,
+              authHeaders: { 'x-goog-api-key': key },
+              sleep: () => Effect.void,
+              fetch: async (input, init) => {
+                const url = inputToUrl(input);
+                expect(init?.redirect).toBe('error');
+                const file = {
+                  name: 'files/mock-file',
+                  uri: remoteUri,
+                  state: 'ACTIVE',
+                  mimeType: 'image/png',
+                };
+                if (url === remoteUri) {
+                  checked.push('verify');
+                  if (state === 'missing') return new Response(null, { status: 404 });
+                  return Response.json({
+                    ...file,
+                    expirationTime: new Date(
+                      Date.now() + (state === 'expiring' ? 1000 : 3600000),
+                    ).toISOString(),
+                  });
+                }
+                if (url === uploadUrl) {
+                  checked.push('finalize');
+                  return Response.json({ file });
+                }
+                checked.push('start');
+                return new Response(null, { headers: { 'X-Goog-Upload-URL': uploadUrl } });
+              },
+            },
+            'image/png',
+            png,
+          ),
+        ),
+      );
+    expect(await resolveUpload()).toBe(remoteUri);
+    expect(checked.splice(0)).toEqual(['verify']);
+    state = 'missing';
+    await resolveUpload();
+    expect(checked.splice(0)).toEqual(['verify', 'start', 'finalize']);
+    state = 'expiring';
+    await resolveUpload();
+    expect(checked.splice(0)).toEqual(['verify', 'start', 'finalize']);
+    await resolveUpload('fixture-other-account');
+    expect(checked).toEqual(['start', 'finalize']);
   });
 
   it('rejects a Files upload session URL off the configured API origin before sending any image bytes', async () => {

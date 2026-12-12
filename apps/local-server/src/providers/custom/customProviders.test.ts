@@ -160,6 +160,7 @@ describe('custom providers', () => {
       '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'fixture.safetensors' } },
       '5': { class_type: 'EmptyLatentImage', inputs: { width: 512, height: 512, batch_size: 4 } },
       '6': { class_type: 'CLIPTextEncode', inputs: { text: 'saved text', clip: ['4', 1] } },
+      '7': { class_type: 'LoadImage', inputs: { image: 'saved.png' } },
       '9': { class_type: 'SaveImage', inputs: { filename_prefix: 'cozy', images: ['3', 0] } },
       '10': { class_type: 'PreviewImage', inputs: { images: ['3', 0] } },
     };
@@ -177,6 +178,7 @@ describe('custom providers', () => {
           width: '5.width',
           height: '5.height',
           batchSize: '5.batch_size',
+          inputImage: '7.image',
         },
         outputNode: '9',
         controls: [{ key: 'steps', ref: '3.steps', label: 'Steps', type: 'number', default: 20 }],
@@ -197,9 +199,10 @@ describe('custom providers', () => {
       },
       sourceSpec: createGenerationTaskSpec({
         id: 'spec-comfy',
-        task: 'image_generate',
+        task: 'image_edit',
         providerId: 'custom.comfy',
         prompt: 'small brass key',
+        assets: [{ role: 'input', name: 'source.png', localPath: 'D:/inputs/source.png' }],
         output: { aspectRatio: '16:9' },
       }),
       remoteExecution: null as unknown,
@@ -210,13 +213,30 @@ describe('custom providers', () => {
     const authorization = new Set<string | null>();
     let submitted: Record<string, { inputs: Record<string, unknown> }> = {};
     const viewed: string[] = [];
+    const uploads: string[] = [];
+    let temporaryImage: string | null = null;
     const executor = createCustomComfyWorkflowExecutor({
+      readImage: () => PNG_BYTES,
       fetch: async (input, init) => {
         const url = input as string;
         authorization.add(new Headers(init?.headers).get('authorization'));
         if (url.includes('/api/object_info/')) {
           const name = decodeURIComponent(url.split('/').pop()!);
           return Response.json({ [name]: { input: { required: {} }, api_node: false } });
+        }
+        if (url.includes('/api/view?') && init?.method === 'HEAD') {
+          const params = new URL(url).searchParams;
+          expect(params.get('type')).toBe('temp');
+          expect(init.redirect).toBe('error');
+          return new Response(null, {
+            status: temporaryImage === params.get('filename') ? 200 : 404,
+          });
+        }
+        if (url.endsWith('/api/upload/image')) {
+          const form = init?.body as FormData;
+          temporaryImage = (form.get('image') as File).name;
+          uploads.push(temporaryImage);
+          return Response.json({ name: temporaryImage });
         }
         if (url.endsWith('/api/prompt')) {
           submitted = JSON.parse(init?.body as string).prompt;
@@ -250,17 +270,19 @@ describe('custom providers', () => {
       sleep: () => Effect.void,
       pollIntervalMs: 1,
     });
-    const output = await Effect.runPromise(
-      Effect.scoped(
-        executor({
-          providerId: 'custom.comfy',
-          job: job as never,
-          compiledInput: compileCustomComfyWorkflowInput(job as never),
-          preflight: {} as never,
-        }),
-      ),
-    );
+    const run = () =>
+      Effect.runPromise(
+        Effect.scoped(
+          executor({
+            providerId: 'custom.comfy',
+            job: job as never,
+            compiledInput: compileCustomComfyWorkflowInput(job as never),
+            preflight: {} as never,
+          }),
+        ),
+      );
 
+    const output = await run();
     expect(output.assets[0]?.mimeType).toBe('image/png');
     expect(submitted['6']!.inputs.text).toEqual(expect.stringContaining('small brass key'));
     // The Create value goes into its input; the image comes from the chosen output node.
@@ -272,5 +294,16 @@ describe('custom providers', () => {
     expect(workflow['6'].inputs.text).toBe('saved text');
     expect([...authorization]).toEqual(['Bearer fixture-comfy-key']);
     expect(job.remoteExecution).toMatchObject({ providerId: 'custom.comfy', phase: 'completed' });
+    expect(uploads).toHaveLength(1);
+    expect(submitted['7']!.inputs.image).toBe(`${uploads[0]} [temp]`);
+    job.id = 'job-reuse';
+    job.remoteExecution = null;
+    await run();
+    expect(uploads).toHaveLength(1);
+    temporaryImage = null;
+    job.id = 'job-after-temp-clear';
+    job.remoteExecution = null;
+    await run();
+    expect(uploads).toEqual([uploads[0], uploads[0]]);
   });
 });

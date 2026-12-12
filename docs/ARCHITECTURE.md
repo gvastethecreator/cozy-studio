@@ -241,6 +241,8 @@ Generation Tasks and Generation Providers stay separate:
 - **Untested:** Google, fal.ai, OpenAI Images, Replicate and ComfyUI follow documented API shapes but have not run against the live services. Google supports backend environment variables as well as Studio's private `0600` local credential store (`google-credentials.json`) for Gemini API keys and optional Google Cloud OAuth client config; other hosted adapters read keys from backend environment variables only.
 - The manifest's `tested` field drives the Untested label through `isUntestedGenerationProvider` in `packages/shared/src/providers/registry.ts`.
 
+`providers/providerInputUploads.ts` coordinates reuse of the same image across jobs for custom ComfyUI workflows, fal.ai and Gemini Files. Each adapter verifies the remote copy before use. The index lives in memory for the server process and uses opaque keys scoped to the provider, endpoint and credentials. Antigravity stages independent copies with copy-on-write cloning where available ([ADR 0022 D12](adr/0022-content-addressed-input-store.md)).
+
 ComfyUI uses one configured API workflow template, and Studio does not start ComfyUI. ComfyUI support stays in core (ADR 0017): `providers/comfy/` holds the executor, install and port detection, the connection settings and the PNG metadata parser. External Output Sources reach the detection and the parser through two seams in `outputSourceAdapters.ts`, an output folder detector and an image metadata reader.
 
 - Studio checks the template against the runtime's node definitions and rejects partner nodes (`api_node`).

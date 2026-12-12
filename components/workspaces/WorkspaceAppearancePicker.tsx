@@ -71,7 +71,7 @@ export function WorkspaceAppearancePicker({
     <div className="workspace-appearance-picker flex flex-col gap-3">
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+          <span className="text-2xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
             {t('workspaces.appearance.color')}
           </span>
           {accent ? (
@@ -81,7 +81,7 @@ export function WorkspaceAppearancePicker({
               type="button"
               onClick={() => onChange({ accent: null })}
               aria-label={t('workspaces.appearance.clearColor')}
-              className="h-6 px-1.5 text-[11px] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+              className="h-6 px-1.5 text-2xs text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
               <Xmark width={12} height={12} />
               {t('workspaces.clear')}
@@ -99,13 +99,13 @@ export function WorkspaceAppearancePicker({
               <Tooltip key={spec.id} content={spec.label} position="top">
                 <Button
                   variant="ghost"
-                  size="icon"
+                  size="icon-lg"
                   type="button"
                   aria-label={t('workspaces.appearance.colorOption', { color: spec.label })}
                   aria-pressed={selected}
                   onClick={() => onChange({ accent: selected ? null : spec.id })}
                   className={cn(
-                    'flex size-10 items-center justify-center rounded-[var(--wb-radius)] border border-transparent transition-[transform,background-color,box-shadow]',
+                    'flex items-center justify-center rounded-[var(--wb-radius)] border border-transparent transition-[transform,background-color,box-shadow]',
                     selected
                       ? 'bg-accent-tint'
                       : 'hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
@@ -128,7 +128,7 @@ export function WorkspaceAppearancePicker({
 
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+          <span className="text-2xs font-semibold tracking-normal text-[color:var(--wb-muted)]">
             {t('workspaces.appearance.emoji')}
           </span>
           {emoji ? (
@@ -141,7 +141,7 @@ export function WorkspaceAppearancePicker({
                 onChange({ emoji: null });
               }}
               aria-label={t('workspaces.appearance.clearEmoji')}
-              className="h-6 px-1.5 text-[11px] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+              className="h-6 px-1.5 text-2xs text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
               <Xmark width={12} height={12} />
               {t('workspaces.clear')}
@@ -159,13 +159,13 @@ export function WorkspaceAppearancePicker({
               <Button
                 key={item}
                 variant="ghost"
-                size="icon"
+                size="icon-lg"
                 type="button"
                 aria-label={t('workspaces.appearance.emojiOption', { emoji: item })}
                 aria-pressed={selected}
                 onClick={() => onChange({ emoji: selected ? null : item })}
                 className={cn(
-                  'flex size-9 items-center justify-center rounded-[var(--wb-radius)] text-base transition-colors',
+                  'flex items-center justify-center rounded-[var(--wb-radius)] text-base transition-colors',
                   selected
                     ? 'bg-accent-tint'
                     : 'hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
@@ -183,10 +183,10 @@ export function WorkspaceAppearancePicker({
             aria-label={t('workspaces.appearance.custom')}
             placeholder={t('workspaces.appearance.customPlaceholder')}
             maxLength={16}
-            className="h-9 min-w-0 flex-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-sm text-[color:var(--wb-ink)]"
+            className="h-(--control-height-lg) min-w-0 flex-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-sm text-[color:var(--wb-ink)]"
           />
           {emojiError ? (
-            <span role="alert" className="text-[11px] text-[color:var(--wb-danger)]">
+            <span role="alert" className="text-2xs text-[color:var(--wb-danger)]">
               {emojiError}
             </span>
           ) : null}

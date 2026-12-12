@@ -612,7 +612,7 @@ function useToolbarController(props: ToolbarProps) {
   }, [setGenerateBlock, generateBlockMessage]);
 
   const btnClass =
-    'studio-ghost-control h-10 min-h-10 w-full touch-manipulation sm:w-auto flex items-center justify-center gap-2 px-3 text-[length:var(--wbp-label)] font-semibold leading-none tracking-normal transition-[color,background-color,border-color,opacity,scale] hover:text-[color:var(--wb-ink)] disabled:opacity-30 group whitespace-nowrap cursor-pointer';
+    'studio-ghost-control min-h-(--control-height-lg) w-full touch-manipulation sm:w-auto flex items-center justify-center gap-2 px-3 text-[length:var(--wbp-label)] font-semibold leading-none tracking-normal transition-[color,background-color,border-color,opacity,scale] hover:text-[color:var(--wb-ink)] disabled:opacity-30 group whitespace-nowrap cursor-pointer';
   const iconBtnClass =
     'studio-ghost-control size-10 min-w-10 flex-shrink-0 touch-manipulation flex items-center justify-center transition-[color,background-color,border-color,opacity,scale] hover:text-[color:var(--wb-ink)] relative cursor-pointer disabled:cursor-not-allowed';
 
@@ -1616,6 +1616,7 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
         <InputNumberField
           id="create-quantity-input"
           aria-label="Image count"
+          className="p-px"
           decrementAriaLabel="Decrease image count"
           incrementAriaLabel="Increase image count"
           value={currentBatch}

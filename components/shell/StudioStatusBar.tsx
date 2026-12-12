@@ -121,14 +121,14 @@ function McpStatusPill({
             <span>{summary.label}</span>
           </div>
           {status?.access ? (
-            <span className="rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-1.5 py-0.5 text-[11px] capitalize text-[color:var(--wb-muted)]">
+            <span className="rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-1.5 py-0.5 text-2xs capitalize text-[color:var(--wb-muted)]">
               {status.access}
             </span>
           ) : null}
         </div>
         <p className="m-0 text-[color:var(--wb-muted)]">{summary.detail}</p>
         {status?.lastTool ? (
-          <div className="truncate font-mono text-[11px] text-[color:var(--wb-muted)]">
+          <div className="truncate font-mono text-2xs text-[color:var(--wb-muted)]">
             {t('statusBar.mcp.lastTool', { tool: status.lastTool })}
           </div>
         ) : null}
@@ -217,7 +217,7 @@ function UpdateStatusNotice({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="font-medium text-[color:var(--wb-ink)]">{summary.label}</div>
-              <div className="mt-0.5 text-[11px] text-[color:var(--wb-muted)]">
+              <div className="mt-0.5 text-2xs text-[color:var(--wb-muted)]">
                 {currentVersionLabel}
                 {targetVersion ? ` → ${targetVersion}` : ''}
                 {updateStatus.behind > 0
@@ -228,13 +228,13 @@ function UpdateStatusNotice({
           </div>
 
           {error || updateStatus.error ? (
-            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-danger)]">
+            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-2 py-1.5 text-2xs text-[color:var(--wb-danger)]">
               {error ?? updateStatus.error}
             </p>
           ) : null}
 
           {blockedReason ? (
-            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-2 py-1.5 text-[11px] text-[color:var(--wb-warning)]">
+            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-2 py-1.5 text-2xs text-[color:var(--wb-warning)]">
               {blockedReason}
             </p>
           ) : null}
@@ -350,7 +350,7 @@ function UpdateStatusActions({
         variant="ghost"
         size="sm"
         type="button"
-        className="h-7 px-2 text-[11px] text-[color:var(--wb-muted)]"
+        className="h-7 px-2 text-2xs text-[color:var(--wb-muted)]"
         onClick={onOpenUpdates}
       >
         {t('statusBar.update.openUpdates')}
@@ -489,8 +489,13 @@ export function StudioStatusBar({
   const queueCount = commandCenter.queue.activeCount;
   const reviewCount = commandCenter.queue.reviewCount;
   const failedCount = commandCenter.queue.failedCount ?? 0;
+  const activeCaption = translate('statusBar.activity.activeCaption', { count: queueCount });
   const queueLabel = [
-    translate('statusBar.activity.summary', { active: queueCount, review: reviewCount }),
+    translate('statusBar.activity.summary', {
+      active: queueCount,
+      activeCaption,
+      count: reviewCount,
+    }),
     ...(failedCount > 0 ? [translate('statusBar.activity.failed', { count: failedCount })] : []),
   ].join(', ');
   const selected = commandCenter.provider;
@@ -561,7 +566,7 @@ export function StudioStatusBar({
               type="button"
               aria-label={translate('statusBar.clearSelection')}
               onClick={onClearSelection}
-              className="size-5 min-h-0 p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+              className="size-6 min-h-0 p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
               <Xmark width={12} height={12} />
             </Button>
@@ -714,10 +719,7 @@ export function StudioStatusBar({
             {queueCount > 0 ? (
               <span className="tabular-nums text-accent-ink">
                 {queueCount}
-                <span className="studio-status-job-caption">
-                  {' '}
-                  {translate('statusBar.activity.activeCaption')}
-                </span>
+                <span className="studio-status-job-caption"> {activeCaption}</span>
               </span>
             ) : null}
             {reviewCount > 0 ? (
@@ -786,15 +788,15 @@ function resolveStatusBarProviderUsage(
           : null;
   const usageDot =
     provider.canExecute && usageCopy?.tone === 'warning'
-      ? 'bg-amber-400'
+      ? 'bg-[color:var(--wb-warning)]'
       : provider.canExecute && usageCopy?.tone === 'danger'
-        ? 'bg-rose-400'
+        ? 'bg-[color:var(--wb-danger)]'
         : provider.canExecute && antigravityLowestPercent !== null && antigravityLowestPercent <= 0
-          ? 'bg-rose-400'
+          ? 'bg-[color:var(--wb-danger)]'
           : provider.canExecute &&
               antigravityLowestPercent !== null &&
               antigravityLowestPercent <= 15
-            ? 'bg-amber-400'
+            ? 'bg-[color:var(--wb-warning)]'
             : providerRuntimeStatusDotClass(provider);
   const meterPercent =
     weeklyLimit && usage?.tone !== 'offline'

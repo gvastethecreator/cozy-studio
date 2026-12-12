@@ -36,7 +36,7 @@ import {
   runThumbnailBackfillMaintenance,
 } from '../services/studio-api/maintenance';
 import { createStudioEventStream } from '../services/studioEventSource';
-import { isStudioOfflineError } from '../services/studio-api/http';
+
 import type { Toast } from '../types';
 import {
   removeImportedOutputSourceFiles,
@@ -156,7 +156,7 @@ export function useStudioSettings({
       key: keyof typeof revisions.current,
       load: () => Promise<T>,
       apply: (value: T) => void,
-      onOffline?: () => void,
+      clearStale?: () => void,
     ): Promise<string | null> => {
       const revision = ++revisions.current[key];
       try {
@@ -170,7 +170,7 @@ export function useStudioSettings({
         return null;
       } catch (cause) {
         if (!isMountedRef.current || revisions.current[key] !== revision) return null;
-        if (isStudioOfflineError(cause)) onOffline?.();
+        clearStale?.();
         return cause instanceof Error ? cause.message : String(cause);
       }
     },
@@ -196,6 +196,18 @@ export function useStudioSettings({
       ]),
     [readResource],
   );
+
+  // Another tab can revoke a package or remove its credentials while this tab is hidden.
+  const hasExtensionProviders = Boolean(providerCapabilities?.extensionProviders?.length);
+  useEffect(() => {
+    if (!hasExtensionProviders) return;
+    const refreshOnFocus = () => {
+      invalidateGenerationProviderReads();
+      void refreshProviders();
+    };
+    window.addEventListener('focus', refreshOnFocus);
+    return () => window.removeEventListener('focus', refreshOnFocus);
+  }, [hasExtensionProviders, refreshProviders]);
 
   const refreshDomains = useCallback(
     async (includeOutputSources: boolean, includeSettings = true) => {

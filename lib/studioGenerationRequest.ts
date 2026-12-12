@@ -15,7 +15,7 @@ import {
 } from './composerProviderProjection';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { resolveGrokImagineGenerateBlock } from './grokImagineUiPolicy';
-import type { ProviderReadiness } from './providerReadiness';
+import { resolveExtensionProviderBlock, type ProviderReadiness } from './providerReadiness';
 import { getRecipeOutputFidelity } from './recipeModules';
 import { getRecipeReferenceRules } from './recipeModules/composerRules';
 
@@ -161,6 +161,13 @@ export function prepareStudioGenerationRequest({
     return { ok: false, message: 'Type a prompt before generating' };
   }
 
+  const extensionBlock = resolveExtensionProviderBlock(
+    providerId,
+    providerReadiness,
+    baseAttachments.length,
+    configOverrides?.imageSize ?? generationConfig.imageSize,
+  );
+  if (extensionBlock) return { ok: false, message: extensionBlock.message };
   const grokBlock = resolveGrokImagineGenerateBlock({
     providerId,
     recipeId: effectiveRecipeId,

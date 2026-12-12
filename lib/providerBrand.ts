@@ -3,7 +3,12 @@ import { getProviderManifest } from '../packages/shared/src/providers/registry';
 
 export function providerBrandWellClass(providerId: string) {
   const manifest = getProviderManifest(providerId);
-  const brand = manifest ? (manifest.origin === 'custom' ? 'custom' : providerId) : 'unknown';
+  const brand =
+    manifest?.origin === 'built_in'
+      ? providerId
+      : manifest?.origin === 'custom'
+        ? 'custom'
+        : 'unknown';
   return `provider-brand-well provider-brand-${brand}`;
 }
 

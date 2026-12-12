@@ -104,6 +104,24 @@ describe('WebMCP page tools', () => {
       undefined,
     );
 
+    const extension = { ...generation, providerId: 'fixture.example/images' };
+    const providerApprovalId = 'a'.repeat(64);
+    const preview = { ready: true, providerId: extension.providerId, providerApprovalId };
+    callStudioMcpTool.mockResolvedValueOnce(preview);
+    await generate.execute(extension);
+    const submitted = callStudioMcpTool.mock.calls.at(-1)!;
+    expect(submitted[0]).toBe('studio_generate');
+    expect(submitted[1]).toMatchObject({
+      ...extension,
+      expectedProviderApprovalId: providerApprovalId,
+    });
+    expect(submitted[1]).not.toHaveProperty('imageSize');
+    expect(submitted[1]).not.toHaveProperty('aspectRatio');
+    callStudioMcpTool.mockResolvedValueOnce(preview);
+    expect(
+      await generate.execute({ ...extension, expectedProviderApprovalId: 'b'.repeat(64) }),
+    ).toMatchObject({ ready: false, code: 'provider_approval_changed' });
+
     const plan = {
       ready: true,
       providerId: 'dry_run',

@@ -60,6 +60,7 @@ export function buildGeneratedImageContextAttachment(
   const localPath = image.localPath?.trim() || undefined;
   return {
     id: `gen-${image.id}-${now()}`,
+    catalogImageId: image.id,
     name: 'Generated Image',
     dataUrl,
     localPath,
@@ -233,6 +234,7 @@ export const useGenerationConfig = ({
         dataUrl: sourceUrl,
         sourceUrl,
         localPath: reference.localPath,
+        catalogImageId: reference.catalogImageId,
         ...(reference.width && reference.height
           ? { width: reference.width, height: reference.height }
           : {}),
@@ -262,6 +264,7 @@ export const useGenerationConfig = ({
                   dataUrl: saved.dataUrl,
                   sourceUrl: saved.sourceUrl,
                   localPath: saved.localPath,
+                  catalogImageId: saved.catalogImageId,
                   isProcessing: false,
                 }
               : item,
@@ -422,7 +425,18 @@ export const useGenerationConfig = ({
     (id: string, newProps: Partial<Attachment>) => {
       setGenerationConfig((prev) => ({
         ...prev,
-        attachments: prev.attachments.map((att) => (att.id === id ? { ...att, ...newProps } : att)),
+        attachments: prev.attachments.map((att) => {
+          if (att.id !== id) return att;
+          const next = { ...att, ...newProps };
+          if (
+            next.dataUrl !== att.dataUrl ||
+            next.localPath !== att.localPath ||
+            next.sourceUrl !== att.sourceUrl
+          ) {
+            delete next.catalogImageId;
+          }
+          return next;
+        }),
       }));
     },
     [setGenerationConfig],

@@ -25,7 +25,10 @@ import {
   formatCodexSpeedLabel,
   getCodexSpeedOptions,
 } from '../lib/codexExecution';
-import { resolveComposerProviderKind } from '../lib/composerProviderProjection';
+import {
+  resolveComposerProviderKind,
+  resolveProviderImageSize,
+} from '../lib/composerProviderProjection';
 import { effortLabel, outputFormatLabel } from '../lib/composerOptionLabels';
 import { t as translate, useT, type TranslationKey } from '../lib/i18n';
 import type { CodexModel, CodexServiceTier } from '../packages/shared/src';
@@ -770,7 +773,7 @@ function TuningSelectField({
 }: {
   label: string;
   ariaLabel: string;
-  value: string;
+  value: string | null;
   options: readonly { value: string; label: string }[];
   onValueChange: (value: string) => void;
   itemDataAttr?: (value: string) => Record<string, string>;
@@ -786,7 +789,11 @@ function TuningSelectField({
         items={options.map((item) => ({ value: item.value, label: item.label }))}
       >
         <SelectTrigger size="sm" className="w-full min-w-0" aria-label={ariaLabel}>
-          <SelectValue />
+          <SelectValue
+            placeholder={
+              value === null ? translate('extensions.provider.sizePlaceholder') : undefined
+            }
+          />
         </SelectTrigger>
         <SelectContent align="end">
           {options.map((item) => (
@@ -1029,8 +1036,11 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const currentGoogleSize = selectedGoogleImageSize ?? googleImageSizes[0] ?? '1K';
   const show = (control: (typeof tuningControls)[number]) => tuningControls.includes(control);
   const kind = resolveComposerProviderKind(activeProviderId);
-  const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
-  const workflowControls = getProviderManifest(activeProviderId)?.workflowControls ?? [];
+  const manifest = getProviderManifest(activeProviderId);
+  const outputFormats = manifest?.ui.outputFormats;
+  const workflowControls = manifest?.workflowControls ?? [];
+  const extensionSizes =
+    manifest?.origin === 'extension' && show('size') ? manifest.facts.imageSizes : null;
   const isGoogle = kind === 'google';
   const pngOnly =
     getRecipeOutputFidelity(activeRecipe) === 'registered' ||
@@ -1164,12 +1174,27 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               </TuningGroup>
             ) : null}
           </>
-        ) : show('background') ||
+        ) : extensionSizes ||
+          show('background') ||
           show('reasoning') ||
           show('speed') ||
           (outputFormats && show('outputFormat')) ? (
           <TuningGroup title={t('composer.options.generation')}>
             {background}
+            {extensionSizes ? (
+              <TuningSelectField
+                label={t('composer.options.size')}
+                ariaLabel={t('composer.options.size')}
+                value={
+                  resolveProviderImageSize(activeProviderId, generationConfig.imageSize) ?? null
+                }
+                options={extensionSizes.map((size) => ({ value: size, label: size }))}
+                onValueChange={(value) => {
+                  const selected = extensionSizes.find((size) => size === value);
+                  if (selected) updateConfig('imageSize', selected);
+                }}
+              />
+            ) : null}
             {kind === 'codex' && show('reasoning') ? (
               <TuningSelectField
                 label={t('composer.options.reasoning')}

@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
+import { selectProviderReadiness } from '../lib/providerReadiness';
 import { prepareStudioGenerationRequest } from '../lib/studioGenerationRequest';
 import {
   buildGenerateOverridesWithCurrentAttachments,
@@ -257,7 +258,7 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
     expect(buildRecipeRestoreConfig(config, []).attachments).toEqual([]);
   });
 
-  it('keeps current references when an original is unavailable and restores after a readable retry', async () => {
+  it('restores references after a readable retry but waits for the saved provider to submit', async () => {
     const source = {
       id: 'original',
       name: 'source.png',
@@ -267,6 +268,8 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
     const config = { ...DEFAULT_GENERATION_CONFIG, attachments: [source] };
     const setRecipeDraft = vi.fn();
     const addToast = vi.fn();
+    const executeEdit = vi.fn(async () => {});
+    const executeGeneration = vi.fn(async () => {});
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(new Response('', { status: 404 }))
@@ -279,16 +282,19 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
         setGenerationConfig: vi.fn(),
         setRecipeDraft,
         updateGenerationConfig: vi.fn(),
-        executeEdit: vi.fn(async () => {}),
-        executeGeneration: vi.fn(async () => {}),
+        executeEdit,
+        executeGeneration,
         addToast,
         closeModal: vi.fn(),
         closeOverlay: vi.fn(),
         isModalOpen: false,
         onRecipeSelection: vi.fn(),
         onViewChange: vi.fn(),
-        activeProviderId: 'codex',
-        activeProviderReadiness: { canExecute: false },
+        activeProviderId: 'chatgpt',
+        activeProviderReadiness: selectProviderReadiness(
+          { capabilities: null, runtimePreflight: null },
+          null,
+        ),
         activeRecipe: null,
       }),
     );
@@ -312,6 +318,12 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
         null,
         expect.objectContaining({ attachments: [source] }),
       );
+      await act(async () => {
+        result.current.handleGenerate('Use the restored image', config);
+        await result.current.handleExecuteEdit(source, '', 'Change the background');
+      });
+      expect(executeGeneration).not.toHaveBeenCalled();
+      expect(executeEdit).not.toHaveBeenCalled();
     } finally {
       unmount();
       vi.unstubAllGlobals();

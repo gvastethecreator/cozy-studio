@@ -22,6 +22,7 @@ type Slot = CodeExtensionProvider['credentials'][number];
 type Method = z.infer<typeof requestSchema>['method'];
 
 export interface ProviderExecution {
+  approvalId?: string;
   extensionId: string;
   provider: CodeExtensionProvider;
   permissions: readonly CodeExtensionPermission[];
@@ -31,10 +32,18 @@ export interface ProviderExecution {
   signal: AbortSignal;
   /** Recheck owner, approved policy, child instance and the running job attempt. */
   isCurrent: (job: ProviderExecution['job']) => boolean;
+  /** The worker persists a submission checkpoint before the first request leaves Studio. */
+  beforeRequest?: () => void;
 }
 
 type Dependencies = {
-  store: Pick<ProviderSecretStore, 'read'>;
+  store: {
+    read: (
+      providerId: string,
+      slot: string,
+      approvalId?: string,
+    ) => ReturnType<ProviderSecretStore['read']>;
+  };
   audit: (event: {
     extensionId: string;
     slot: string;
@@ -136,9 +145,16 @@ async function limitedBody(
     };
     signal.addEventListener('abort', cancel, { once: true });
     try {
+      // A live check can read trust and the active job from disk. Bound that work even for
+      // a stream of single-byte chunks, and recheck unconditionally before releasing bytes.
+      let checkedAt = Date.now();
       for (;;) {
         const result = await reader.read();
-        check();
+        if (signal.aborted) deny();
+        if (Date.now() - checkedAt >= 250) {
+          check();
+          checkedAt = Date.now();
+        }
         if (result.done) break;
         const next = count + result.value.byteLength;
         if (next > MAX_RESPONSE) return deny();
@@ -157,6 +173,7 @@ async function limitedBody(
       cancel();
     }
   }
+  check();
   if (Buffer.from(bytes.buffer, 0, count).includes(key)) return deny();
   return {
     status: response.status,
@@ -200,7 +217,7 @@ export function createCredentialBroker({
     return {
       status(name: unknown) {
         const slot = grantedSlot(name);
-        const value = store.read(provider.id, slot.slot)?.value;
+        const value = store.read(provider.id, slot.slot, scope.approvalId)?.value;
         return { configured: !!value, hint: maskSecretHint(value) };
       },
       async fetch(name: unknown, raw: unknown) {
@@ -211,14 +228,15 @@ export function createCredentialBroker({
         const started = Date.now();
         let status: number | null = null;
 
-        const key = store.read(provider.id, slot.slot)?.value;
+        const key = store.read(provider.id, slot.slot, scope.approvalId)?.value;
         if (!key || !/^[\x21-\x7e]{1,4096}$/.test(key)) return deny();
         const deadline = new AbortController();
         const timer = setTimeout(() => deadline.abort(), DEADLINE);
         const signal = AbortSignal.any([scope.signal, deadline.signal]);
         const live = () => {
           check();
-          if (signal.aborted || key !== store.read(provider.id, slot.slot)?.value) deny();
+          if (signal.aborted || key !== store.read(provider.id, slot.slot, scope.approvalId)?.value)
+            deny();
         };
         const run = async () => {
           let { method } = request;
@@ -247,6 +265,8 @@ export function createCredentialBroker({
             live();
             const pinned = new URL(url);
             pinned.hostname = isIPv4(ip) ? ip : '[' + ip + ']';
+            scope.beforeRequest?.();
+            live();
             const response = await send(pinned, {
               method,
               body,

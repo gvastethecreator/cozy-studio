@@ -11,6 +11,11 @@ import {
 } from '../packages/shared/src/googleImageContract';
 import { IMAGE_GEN_RATIO_OPTIONS } from '../utils/imageGenSizing';
 import type { Attachment, RecipeId } from '../types';
+import {
+  isExtensionProviderId,
+  getProviderManifest,
+} from '../packages/shared/src/providers/registry';
+import { t } from './i18n';
 
 export interface GrokImagineGenerateBlock {
   code: string;
@@ -25,6 +30,16 @@ export function describeImageEditNotice(
   providerId: GenerationProviderId,
   googleModel?: string | null,
 ) {
+  if (isExtensionProviderId(providerId)) {
+    const manifest = getProviderManifest(providerId);
+    return t(
+      !manifest
+        ? 'extensions.provider.notReady'
+        : manifest.facts.maxInputImages
+          ? 'extensions.provider.noMask'
+          : 'extensions.provider.noImages',
+    );
+  }
   if (providerId === 'grok') {
     return 'Grok Imagine edits the library image from your prompt. It does not use the painted mask.';
   }
@@ -100,7 +115,8 @@ export function resolveImageEditorRequiresMask(
   providerId?: GenerationProviderId | null,
   googleModel?: string | null,
 ) {
-  if (providerId === 'grok' || providerId === 'antigravity') return false;
+  if (providerId === 'grok' || providerId === 'antigravity' || isExtensionProviderId(providerId))
+    return false;
   if (providerId === 'google') {
     return resolveGoogleImageModel(googleModel) === GOOGLE_NANO_BANANA_3_MODEL;
   }

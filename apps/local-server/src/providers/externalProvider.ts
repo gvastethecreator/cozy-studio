@@ -9,7 +9,8 @@ import {
   type ProviderRuntimePreflight,
 } from './runtimeConfig';
 import { compileProviderInputForJob } from './providerInputCompiler';
-import { getProviderAdapter } from './registry';
+import { getProviderAdapter, withExtensionProviders } from './registry';
+import type { ProviderAdapter } from './adapter';
 import type { GenerationProvider, GenerationProviderJob } from './types';
 import { SubscriptionHttpError } from './subscriptionHttpError';
 
@@ -25,6 +26,8 @@ export type ExternalProviderExecutor = (
 ) => ProviderEffect<TurnResult>;
 
 export interface CreateExternalGenerationProviderDependencies {
+  /** Worker fibers may run after the originating API call has finished. */
+  extensions?: () => readonly ProviderAdapter[];
   readPreflight?: (providerId: GenerationProviderId) => ProviderRuntimePreflight | null;
   execute?: ExternalProviderExecutor;
   createExecutor?: (providerId: ExternalExecutableProviderId) => ExternalProviderExecutor | null;
@@ -41,6 +44,7 @@ function formatPreflightDiagnostics(preflight: ProviderRuntimePreflight) {
 }
 
 export function createExternalGenerationProvider({
+  extensions,
   readPreflight = getExternalProviderRuntimePreflight,
   execute,
   createExecutor = createDefaultExecutor,
@@ -49,50 +53,54 @@ export function createExternalGenerationProvider({
     id: 'external',
     run(job) {
       return providerOperation(
-        Effect.gen(function* () {
-          const providerId = job.providerId ?? job.sourceSpec?.providerId;
+        Effect.suspend(() => {
+          const prepare = () => {
+            const providerId = job.providerId ?? job.sourceSpec?.providerId;
 
-          if (!isExternalExecutableProviderId(providerId)) {
-            throw new Error(`Unsupported external provider: ${providerId ?? 'null'}.`);
-          }
+            if (!isExternalExecutableProviderId(providerId)) {
+              throw new Error(`Unsupported external provider: ${providerId ?? 'null'}.`);
+            }
 
-          const compiledInput = compileProviderInputForJob(providerId, job);
-          const preflight = readPreflight(providerId);
+            const compiledInput = compileProviderInputForJob(providerId, job);
+            const preflight = readPreflight(providerId);
 
-          if (!preflight) {
-            throw new Error(`Provider runtime preflight is not registered for ${providerId}.`);
-          }
+            if (!preflight) {
+              throw new Error(`Provider runtime preflight is not registered for ${providerId}.`);
+            }
 
-          if (!preflight.canAttemptExecution && !job.remoteExecution) {
-            const message = `Provider runtime preflight failed for ${providerId}: ${formatPreflightDiagnostics(preflight)}`;
-            // A missing sign-in is a session error, so the worker pauses the queue instead of failing it.
-            if (
-              (preflight.runtimeKind === 'subscription_http' && !preflight.subscriptionAuthReady) ||
-              (providerId === 'google' &&
-                !preflight.subscriptionAuthReady &&
-                preflight.diagnostics.some((line) => /refresh failed/i.test(line)))
-            )
-              throw new SubscriptionHttpError(message, {
-                code: 'not_signed_in',
-                fallbackAllowed: false,
-              });
-            throw new Error(message);
-          }
+            if (!preflight.canAttemptExecution && !job.remoteExecution) {
+              const message = `Provider runtime preflight failed for ${providerId}: ${formatPreflightDiagnostics(preflight)}`;
+              // A missing sign-in is a session error, so the worker pauses the queue instead of failing it.
+              if (
+                (preflight.runtimeKind === 'subscription_http' &&
+                  !preflight.subscriptionAuthReady) ||
+                (providerId === 'google' &&
+                  !preflight.subscriptionAuthReady &&
+                  preflight.diagnostics.some((line) => /refresh failed/i.test(line)))
+              )
+                throw new SubscriptionHttpError(message, {
+                  code: 'not_signed_in',
+                  fallbackAllowed: false,
+                });
+              throw new Error(message);
+            }
 
-          const executor = execute ?? createExecutor(providerId);
+            const executor = execute ?? createExecutor(providerId);
 
-          if (!executor) {
-            throw new Error(
-              `External provider adapter "${providerId}" has no execution executor wired yet. Compiled Provider Input is ready for payload "${compiledInput.payloadKind}".`,
-            );
-          }
+            if (!executor) {
+              throw new Error(
+                `External provider adapter "${providerId}" has no execution executor wired yet. Compiled Provider Input is ready for payload "${compiledInput.payloadKind}".`,
+              );
+            }
 
-          return yield* executor({
-            providerId,
-            job,
-            compiledInput,
-            preflight,
-          });
+            return executor({
+              providerId,
+              job,
+              compiledInput,
+              preflight,
+            });
+          };
+          return extensions ? withExtensionProviders(extensions, prepare) : prepare();
         }),
       );
     },

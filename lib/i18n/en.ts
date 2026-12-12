@@ -909,7 +909,25 @@ export const en = {
   'extensions.provider.removeTitle': 'Remove the saved key for this approval?',
   'extensions.provider.readFailed': 'Studio could not check the saved keys for extensions.',
   'extensions.provider.unavailable':
-    'Review only. This version of Studio cannot run extension providers. No key is needed.',
+    'Review only. Studio cannot enable this provider. No key is needed.',
+  'extensions.provider.notReady':
+    'Provider unavailable. Check its permissions and keys in Settings → Extensions or choose another provider.',
+  'extensions.provider.options':
+    'The extension sets the model. Manage permissions and keys in Settings → Extensions.',
+  'extensions.provider.ready': 'Ready',
+  'extensions.provider.chooseSize':
+    'This provider does not support {size}. Choose another size in generation options.',
+  'extensions.provider.sizePlaceholder': 'Choose a size',
+  'extensions.provider.reattach':
+    'Studio could not verify the original in this workspace. Attach it again before generating.',
+  'extensions.provider.referenceUnsupported':
+    'This provider does not support masks, control images, or weighted references. Choose another provider.',
+  'extensions.provider.noImages':
+    'This provider accepts text only. Remove the images or choose another provider.',
+  'extensions.provider.noMask':
+    'This provider edits the whole image using your prompt. It does not support masks.',
+  'extensions.provider.tooMany':
+    'This provider accepts at most {max} reference images. Remove some or choose another provider.',
   'extensions.provider.unverified':
     'Provider extensions require a verified installation from an official source.',
   'extensions.provider.invalid': 'The provider description is missing or invalid.',
@@ -2521,6 +2539,7 @@ export const en = {
   'composer.ui.model': 'Model · {summary}',
   'composer.ui.settings': 'Image generation settings',
   'composer.ui.loadingSettings': 'Loading generation settings…',
+  'composer.ui.checkProvider': 'Check your provider in Settings before generating.',
   'composer.ui.loadingOptions': 'Loading provider options…',
   'composer.ui.loadingRefs': 'Loading image references…',
   'composer.ui.add': 'Add',

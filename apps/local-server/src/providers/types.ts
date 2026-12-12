@@ -10,6 +10,7 @@ import type { TurnResult } from '../codex/turn';
 
 export interface GenerationProviderJob {
   id: string;
+  attempt?: number;
   workspaceId: string;
   libraryContext?: JobLibraryContext | null;
   providerId?: GenerationProviderId | null;

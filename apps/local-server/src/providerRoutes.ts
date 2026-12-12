@@ -13,6 +13,7 @@ import {
 import {
   getProviderManifest,
   listCustomProviderManifests,
+  listExtensionProviderManifests,
 } from '../../../packages/shared/src/providers/registry';
 import {
   UNKNOWN_ANTIGRAVITY_USAGE,
@@ -61,7 +62,11 @@ export function createProviderRoutes({
 
   routes.get('/', async (c) => {
     const snapshot = await readProviderRuntimeSnapshot({ settledFor: SETTLED_PROVIDERS });
-    return c.json({ ...snapshot.capabilities, customProviders: listCustomProviderManifests() });
+    return c.json({
+      ...snapshot.capabilities,
+      customProviders: listCustomProviderManifests(),
+      extensionProviders: listExtensionProviderManifests(),
+    });
   });
 
   routes.route(

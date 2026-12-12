@@ -60,6 +60,8 @@ import {
 import { createExtensionPromptBackends } from './promptBackends';
 import { createExtensionSupervisor, ExtensionHostError } from './supervisor';
 import { createCredentialBroker } from './credentialBroker';
+import { createExtensionProviderSecrets } from './providerSecrets';
+import { createFileSecretBackend, createProviderSecretStore } from '../../providers/secretStore';
 import type { ProviderInvocation } from './providerExecution';
 import { authoringSharp } from '../../sharpAuthoringAdapter';
 import { createExtensionTrustStore } from './trustStore';
@@ -358,7 +360,7 @@ describe('extension host', () => {
     await providers.repinAfterInstall(ID, official);
     expect(await listed()).toMatchObject({
       official: true,
-      state: 'blocked',
+      state: 'disabled',
       process: 'stopped',
       providerReview: {
         status: 'review',
@@ -368,7 +370,7 @@ describe('extension host', () => {
     expect(await errorCode(providers.enable(ID, { version: '1.0.0', permissions }))).toBe(
       'extension_blocked',
     );
-    // Simulate an approval recorded by an execution-capable host. The review-only gate still applies.
+    // A legacy approval without a reviewed destination cannot enable a provider.
     const pin = trust.install(ID)!;
     expect(pin.providerPolicySha256).toMatch(/^[0-9a-f]{64}$/);
     trust.set(ID, {
@@ -386,12 +388,44 @@ describe('extension host', () => {
     expect(await providers.listApprovedProviders()).toEqual([]);
     const review = (await listed()).providerReview;
     if (review?.status !== 'review') throw new Error('Missing verified policy.');
-    trust.set(ID, { ...trust.get(ID)!, enabled: true, providerApprovalId: review.approvalId });
+    await providers.enable(ID, {
+      version: pin.version,
+      permissions,
+      providerApprovalId: review.approvalId,
+    });
     policy([...domains].reverse());
     await providers.repinAfterInstall(ID, official);
     expect(trust.get(ID)?.enabled).toBe(true);
     expect(await errorCode(call(providers, 'hello'))).toBe('extension_blocked');
-    // Exercise the worker channel in isolation. The installed provider stays blocked.
+    // Review, listing and denied proxy calls all leave the installed process stopped.
+    expect(await providers.listApprovedProviders()).toEqual([review]);
+    expect(providers.processPid(ID)).toBeNull();
+    // Keeping a key across reactivation must never revive jobs prepared for an earlier account.
+    const secrets = createExtensionProviderSecrets(
+      trust,
+      providers,
+      createProviderSecretStore({
+        os: null,
+        file: createFileSecretBackend(path.join(root, 'policy', 'mock-key.json')),
+      }),
+    );
+    const executionId = () => secrets.executionId(id, review.approvalId);
+    const keyTag = '"' + review.approvalId + '"';
+    expect(await secrets.change(id, 'key', keyTag, 'synthetic-first')).toBe(true);
+    const first = executionId();
+    expect(first).toBeTruthy();
+    expect(await secrets.change(id, 'key', keyTag, 'synthetic-next')).toBe(true);
+    const second = executionId();
+    expect(second).not.toBe(first);
+    await providers.disable(ID);
+    expect(executionId()).toBeNull();
+    await providers.enable(ID, {
+      version: pin.version,
+      permissions,
+      providerApprovalId: review.approvalId,
+    });
+    expect(executionId()).not.toBe(second);
+    expect(secrets.read(id, 'key', review.approvalId)?.value).toBe('synthetic-next');
     const reviewed = review.providers[0];
     const logs: string[] = [];
     const supervisor = createExtensionSupervisor({
@@ -468,9 +502,21 @@ describe('extension host', () => {
       await supervisor.stop();
     }
     expect(providers.processPid(ID)).toBeNull();
+    const request = {
+      approvalId: review.approvalId,
+      input: invocation.input,
+      broker: invocation.broker,
+      signal: new AbortController().signal,
+      job: invocation.scope.job,
+      isCurrent: () => true,
+    };
+    respond = async () => new Response(new Uint8Array(png));
+    expect(await providers.executeProvider(request)).toEqual(png);
     policy(['changed.fixture.example']);
     await providers.repinAfterInstall(ID, official);
     expect(trust.get(ID)?.enabled).toBe(false);
+    expect(await errorCode(providers.executeProvider(request))).toBe('extension_blocked');
+    expect(await providers.listApprovedProviders()).toEqual([]);
     expect(trust.install(ID)?.providerPolicySha256).not.toBe(pin.providerPolicySha256);
     appendFileSync(path.join(folder, 'server', 'index.js'), '\n// tampered');
     expect(await listed()).toMatchObject({

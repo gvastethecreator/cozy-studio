@@ -933,7 +933,25 @@ export const es: Dictionary = {
   'extensions.provider.readFailed':
     'Studio no pudo consultar las claves guardadas de las extensiones.',
   'extensions.provider.unavailable':
-    'Solo revisión. Esta versión de Studio no puede ejecutar proveedores de extensiones. No hace falta ninguna clave.',
+    'Solo revisión. Studio no puede activar este proveedor. No hace falta ninguna clave.',
+  'extensions.provider.notReady':
+    'Proveedor no disponible. Revisa sus permisos y claves en Ajustes → Extensiones o elige otro proveedor.',
+  'extensions.provider.options':
+    'La extensión define el modelo. Gestiona sus permisos y claves en Ajustes → Extensiones.',
+  'extensions.provider.ready': 'Listo',
+  'extensions.provider.chooseSize':
+    'Este proveedor no admite {size}. Elige otro tamaño en las opciones de generación.',
+  'extensions.provider.sizePlaceholder': 'Elige un tamaño',
+  'extensions.provider.reattach':
+    'Studio no pudo verificar el original en este espacio. Vuelve a adjuntarlo antes de generar.',
+  'extensions.provider.referenceUnsupported':
+    'Este proveedor no admite máscaras, imágenes de control ni pesos de referencia. Elige otro proveedor.',
+  'extensions.provider.noImages':
+    'Este proveedor solo admite texto. Quita las imágenes o elige otro proveedor.',
+  'extensions.provider.noMask':
+    'Este proveedor edita la imagen completa según tu instrucción. No admite máscaras.',
+  'extensions.provider.tooMany':
+    'Este proveedor admite como máximo {max} imágenes de referencia. Quita algunas o elige otro proveedor.',
   'extensions.provider.unverified':
     'Para añadir proveedores se necesita una instalación verificada de una fuente oficial.',
   'extensions.provider.invalid': 'Falta la descripción del proveedor o no es válida.',
@@ -2580,6 +2598,7 @@ export const es: Dictionary = {
   'composer.ui.model': 'Modelo · {summary}',
   'composer.ui.settings': 'Ajustes de generación de imágenes',
   'composer.ui.loadingSettings': 'Cargando ajustes de generación…',
+  'composer.ui.checkProvider': 'Comprueba el proveedor en Ajustes antes de generar.',
   'composer.ui.loadingOptions': 'Cargando opciones del proveedor…',
   'composer.ui.loadingRefs': 'Cargando imágenes de referencia…',
   'composer.ui.add': 'Añadir',

@@ -169,7 +169,9 @@ export interface ProviderManifest {
   /** A built-in id, or `custom.<slug>` for a custom provider. */
   id: GenerationProviderId;
   /** `custom` for a provider the user added in Settings (ADR 0017, level 2). */
-  origin: 'built_in' | 'custom';
+  origin: 'built_in' | 'custom' | 'extension';
+  /** Execution revision for this activation and credential set. Separate from key management. */
+  approvalId?: string;
   /** Full name, such as `Codex app-server`. */
   label: string;
   /** Brand name next to the provider mark, such as `Antigravity`. */

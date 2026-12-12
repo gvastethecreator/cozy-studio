@@ -288,7 +288,7 @@ Stays:
 
 - Style packs are data only, with all their ADR 0011 rules, and Studio stays catalog-agnostic.
 - Extension Sources, the release index, sha256 checks and the atomic installer.
-- Provider Secret rules. In Extension API v1, an extension submits jobs and never adds a Generation Provider. Modular providers (an internal provider contract, declarative custom providers, and provider extensions that use the host's credentials without seeing them) are out of scope here; [ADR 0017](0017-modular-providers.md) decides them.
+- [ADR 0017](0017-modular-providers.md) defines Provider Secrets and first-party provider extensions. From API 1.18.0 a dedicated provider server can use the credential broker only within a worker invocation.
 - `workflow-content` is still not a data kind.
 
 ## Consequences

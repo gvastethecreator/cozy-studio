@@ -81,6 +81,12 @@ export interface JobExecutionOptions {
     google?: GoogleImageExecutionOptions;
     /** Non-secret snapshot of a custom provider, captured at intake (ADR 0017). */
     custom?: import('./customProviders').CustomProviderDescriptor;
+    /** Created at intake by Studio. A caller cannot nominate a different provider policy. */
+    extension?: {
+      approvalId: string;
+      descriptor: import('./extensionApi/providers').ExtensionProviderDescriptor;
+      inputHashes: (string | null)[];
+    };
     /** Values for a `comfy-workflow` provider's Create inputs, checked at intake (ADR 0017). */
     workflowControls?: import('./customProviders').ComfyWorkflowControlValues;
   };
@@ -305,6 +311,11 @@ export interface GoogleInteractionSubmission {
   interactionId?: string;
 }
 export type JobRemoteExecution =
+  | {
+      providerId: `${string}/${string}`;
+      phase: 'submitting' | 'completed' | 'failed';
+      startedAt: number;
+    }
   | ComfyRemoteExecution
   | SubscriptionHttpSubmission
   | GoogleInteractionSubmission;
@@ -843,6 +854,8 @@ export interface StudioResetResponse {
 }
 
 export interface CreateJobRequest {
+  /** Required for an extension provider. A stale selection cannot approve a different account. */
+  expectedProviderApprovalId?: string;
   workspaceId?: string;
   kind: JobKind;
   providerId?: GenerationProviderId | null;

@@ -32,6 +32,7 @@ import {
   BUILT_IN_PROVIDER_MANIFESTS,
   builtInProvidersFor,
   getProviderManifest,
+  isExtensionProviderId,
 } from '../../../packages/shared/src/providers/registry';
 import { providerMeetsRequirements } from '../../../packages/shared/src/providers/manifest';
 import {
@@ -230,7 +231,7 @@ async function buildExtensionContribution(
  * (a plan), a workspace that does not exist yet is reported, not created.
  */
 async function buildGenerationRequest(
-  input: StudioGenerationInput,
+  input: StudioGenerationInput & { expectedProviderApprovalId?: string },
   requestId: string,
   {
     get,
@@ -238,12 +239,14 @@ async function buildGenerationRequest(
     settings,
     create,
     workflows,
+    explicit,
   }: {
     get: HttpCall;
     post: HttpCall;
     settings: EditableStudioSettings;
     create: boolean;
     workflows?: WorkflowDoor;
+    explicit: unknown;
   },
 ): Promise<
   | {
@@ -304,6 +307,33 @@ async function buildGenerationRequest(
   // Built-in workflows check their provider when Studio builds the spec.
   const workflowProviderId = input.providerId ?? settings.defaultProviderId;
   const workflowProvider = getProviderManifest(workflowProviderId);
+  const extension = workflowProvider?.origin === 'extension' ? workflowProvider : null;
+  if (!extension && input.expectedProviderApprovalId !== undefined)
+    return { error: 'Provider approval applies only to the planned extension provider.' };
+  if (isExtensionProviderId(workflowProviderId)) {
+    if (!extension?.approvalId)
+      return { error: 'This extension provider is unavailable. Check studio_providers.' };
+    if (create && input.expectedProviderApprovalId !== extension.approvalId)
+      return {
+        code: 'provider_approval_changed',
+        error: 'Run studio_plan_generation and review the current provider before submitting.',
+      };
+    const controls = extension.facts.controls;
+    if (
+      (input.model && input.model !== 'default') ||
+      input.outputFormat ||
+      input.maskReferenceId ||
+      (input.negativePrompt && !controls.includes('negative')) ||
+      (Object.hasOwn(explicit ?? {}, 'aspectRatio') && !controls.includes('ratio')) ||
+      (Object.hasOwn(explicit ?? {}, 'imageSize') && !controls.includes('size')) ||
+      (input.recipeId && input.recipeId !== 'default') ||
+      input.styles
+    )
+      return {
+        error:
+          'Unsupported extension provider controls. Check studio_providers and use the default workflow.',
+      };
+  }
   if (
     workflow?.workflow.requires &&
     !(workflowProvider && providerMeetsRequirements(workflowProvider, workflow.workflow.requires))
@@ -354,7 +384,7 @@ async function buildGenerationRequest(
     if (!models.includes(input.model))
       return { error: `This custom provider offers: ${models.join(', ')}.` };
     execution = { model: input.model };
-  } else if (input.model) {
+  } else if (input.model && !extension) {
     return { error: 'This provider uses its Settings default model.' };
   }
   if (input.providerId !== 'antigravity' && input.antigravityOptions)
@@ -400,7 +430,7 @@ async function buildGenerationRequest(
     input.providerId !== 'google' &&
     (input.googleOptions ||
       input.maskReferenceId ||
-      input.imageSize === '8K' ||
+      (!extension && input.imageSize === '8K') ||
       (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(input.aspectRatio))
   )
     return { error: 'These image options require a supported Google image model.' };
@@ -456,16 +486,19 @@ async function buildGenerationRequest(
     return { error: error instanceof Error ? error.message : 'Invalid library organization' };
   }
   const attachments: Attachment[] = [];
+  const sourceWorkspaces = new Set<string>();
   for (const imageId of input.referenceIds) {
     const image = await getCatalogImage(get, imageId);
     if (!image) return { error: 'Catalog reference not found', imageId };
     if (image.isDeleted || image.sourceExists === false)
       return { error: 'Catalog reference is unavailable', imageId };
+    if (extension) sourceWorkspaces.add(image.workspaceId || 'default');
     attachments.push({
       id: image.id,
       name: image.id,
       dataUrl: '',
       localPath: image.filePath,
+      ...(extension && { catalogImageId: image.id }),
       strength: 1,
     });
   }
@@ -526,7 +559,10 @@ async function buildGenerationRequest(
         recipeParams,
         attachments,
         aspectRatio: input.aspectRatio,
-        imageSize: input.imageSize,
+        imageSize:
+          extension && !Object.hasOwn(explicit ?? {}, 'imageSize')
+            ? extension.facts.imageSizes[0]
+            : input.imageSize,
         ...(input.outputBackground === 'transparent' && {
           outputBackground: 'transparent' as const,
         }),
@@ -630,6 +666,8 @@ async function buildGenerationRequest(
           .toLowerCase() === name.toLowerCase(),
     );
     if (!workspace) {
+      if (sourceWorkspaces.size)
+        return { error: 'An extension provider can only use references in the target workspace.' };
       workspace = { id: workspaceIdForName(name), name };
       willCreate = !create;
       // Idempotent by id: an existing workspace with this id is returned unchanged.
@@ -638,6 +676,8 @@ async function buildGenerationRequest(
     }
   }
   const workspaceId = input.workspaceId ?? workspace!.id;
+  if (sourceWorkspaces.size && (!sourceWorkspaces.has(workspaceId) || sourceWorkspaces.size > 1))
+    return { error: 'An extension provider can only use references in the target workspace.' };
   return {
     usesWildcards,
     items: filedBatchItems(sourceSpec, {
@@ -646,6 +686,7 @@ async function buildGenerationRequest(
       count,
     }).map((item) => ({
       ...item,
+      ...(extension && { expectedProviderApprovalId: extension.approvalId }),
       ...(execution && { execution }),
       ...(input.confirmCreditSpend && { confirmCreditSpend: true }),
       ...(input.wildcards && { wildcards: input.wildcards }),
@@ -906,7 +947,8 @@ export function createMcpRoutes({
         403,
       );
     }
-    const parsed = studioMcpTools[name].schema.safeParse(body.arguments ?? {});
+    const explicit = body.arguments ?? {};
+    const parsed = studioMcpTools[name].schema.safeParse(explicit);
     if (!parsed.success) {
       recordMcpCall({
         tool: name,
@@ -1131,7 +1173,12 @@ export function createMcpRoutes({
           providers: capabilities.providers.map((provider) => {
             const preflight = preflightById.get(provider.providerId);
             const usage = usageById.get(provider.providerId);
-            const custom = describeCustomProvider(provider.providerId);
+            const extension = capabilities.extensionProviders?.find(
+              (p) => p.id === provider.providerId,
+            );
+            const custom = extension
+              ? { origin: 'extension', tested: extension.tested, facts: extension.facts }
+              : describeCustomProvider(provider.providerId);
             if (!preflight) return { ...provider, ...custom, ...(usage ? { usage } : {}) };
             return {
               ...provider,
@@ -1806,6 +1853,7 @@ export function createMcpRoutes({
       case 'studio_plan_generation': {
         const input = studioMcpTools.studio_plan_generation.schema.parse(args);
         const built = await buildGenerationRequest(input, 'batch-plan', {
+          explicit,
           get,
           post,
           settings,
@@ -1901,6 +1949,11 @@ export function createMcpRoutes({
           model: plan.model,
           task: plan.kind,
           ...(customRecord && customProviderCostEstimate(customRecord.descriptor.cost, jobCount)),
+          ...(isExtensionProviderId(plan.providerId) && {
+            providerApprovalId: built.items[0].expectedProviderApprovalId,
+            costEstimate: null,
+            costNote: 'no price known',
+          }),
           ...(input.outputFormat && { outputFormat: input.outputFormat }),
           ...(input.googleOptions && { googleOptions: input.googleOptions }),
           ...(input.antigravityOptions && { antigravityOptions: input.antigravityOptions }),
@@ -1963,6 +2016,7 @@ export function createMcpRoutes({
       case 'studio_generate': {
         const input = studioMcpTools.studio_generate.schema.parse(args);
         const built = await buildGenerationRequest(input, input.requestId, {
+          explicit,
           get,
           post,
           settings,

@@ -35,6 +35,8 @@ export interface ProviderEnvRuntime {
   defaultModel?: (env: Record<string, string | undefined>) => string;
   /** Needs a saved key even without `secretEnvNames`, as custom providers with auth do. */
   secretRequired?: boolean;
+  /** Extension keys must all be bound to this approval, with no environment fallback. */
+  approvedKeysReady?: () => boolean;
   /** Models the preflight lists, for a provider whose models are declared, not discovered. */
   availableModels?: readonly string[];
 }
@@ -55,6 +57,9 @@ export interface ProviderIntakeServices {
 }
 
 export interface ProviderIntakeInput {
+  workspaceId?: string;
+  /** Digests of the uploads actually persisted by this intake, never read from the request. */
+  preparedInputHashes?: ReadonlyMap<string, string>;
   request: CreateJobRequest;
   execution: JobExecutionOptions;
   sourceSpec: GenerationTaskSpec | null;

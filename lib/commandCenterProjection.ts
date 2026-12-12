@@ -4,7 +4,12 @@ import type {
   GenerationProviderRuntimePreflightResponse,
 } from '../packages/shared/src';
 import type { GenerationProviderId } from '../packages/shared/src/generationContracts';
-import { listCustomProviderManifests } from '../packages/shared/src/providers/registry';
+import {
+  isExtensionProviderId,
+  listCustomProviderManifests,
+  listExtensionProviderManifests,
+} from '../packages/shared/src/providers/registry';
+import { selectProviderReadiness } from './providerReadiness';
 import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
 import { summarizeGrokProviderStatusLine } from './grokImagineUiPolicy';
 import { t } from './i18n';
@@ -139,18 +144,27 @@ function buildProviderProjection({
     providerRuntimePreflight?.providers.find((provider) => provider.providerId === providerId) ??
     null;
   const status = capability?.status ?? 'unknown';
-  const canExecute = Boolean(capability?.canExecute && (preflight?.canAttemptExecution ?? true));
+  const extension = isExtensionProviderId(providerId);
+  const canExecute = extension
+    ? selectProviderReadiness(
+        { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight },
+        providerId,
+      ).canExecute
+    : Boolean(capability?.canExecute && (preflight?.canAttemptExecution ?? true));
   const tone: StudioStatusTone =
     status === 'active' && canExecute
       ? 'success'
       : status === 'not_configured' || preflight?.canAttemptExecution === false
         ? 'danger'
         : 'warning';
-  const detail = capability?.detail ?? 'Provider capability status is still loading.';
+  const detail = extension
+    ? t(canExecute ? 'extensions.provider.options' : 'extensions.provider.notReady')
+    : (capability?.detail ?? 'Provider capability status is still loading.');
   const extraDiagnostics = preflight?.diagnostics.filter((line) => line !== detail) ?? [];
   const diagnostics = extraDiagnostics.length ? ` ${extraDiagnostics.join(' ')}` : '';
-  const statusDetail =
-    providerId === 'grok'
+  const statusDetail = extension
+    ? t(canExecute ? 'extensions.provider.ready' : 'settings.providers.notConfigured')
+    : providerId === 'grok'
       ? summarizeGrokProviderStatusLine({
           canExecute,
           status,
@@ -215,6 +229,7 @@ export function buildStudioCommandCenterProjection({
       ...QUICK_SWITCH_PROVIDER_IDS,
       // Custom providers follow the built-ins once their status has loaded (ADR 0017).
       ...listCustomProviderManifests().map((manifest) => manifest.id),
+      ...listExtensionProviderManifests().map((manifest) => manifest.id),
     ].map((providerId) =>
       buildProviderProjection({
         providerId,

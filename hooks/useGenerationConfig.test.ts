@@ -244,6 +244,7 @@ describe('buildGeneratedImageContextAttachment', () => {
       ),
     ).toEqual({
       id: 'gen-img-1-100',
+      catalogImageId: 'img-1',
       name: 'Generated Image',
       dataUrl: 'http://127.0.0.1:17223/library/outputs/boat.png',
       localPath: 'D:/AI-Studio-Library/outputs/boat.png',

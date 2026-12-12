@@ -117,7 +117,7 @@ One store holds every Provider Secret that Studio saves: built-in API keys, cust
 - **Existing stores stay.** The subscription auth store, `google-credentials.json` and `extension-hub.json` keep their files in this ADR. Moving them is a later, separate migration.
 - **Interface.** `ProviderSecretStore.get(providerId, slot)`, `set`, `delete`, `status(providerId) → { slot, configured, source: 'env' | 'os_store' | 'file', hint }`. `hint` is the masked form (`maskSecretHint`). No route, MCP tool, log, event, job record, export or archive returns a secret value.
 - **Write path.** Only the Settings UI writes secrets, through one route with the existing JSON content-type CSRF guard. The MCP has no secret tool at any access level.
-- **Delete.** Removing a custom provider or uninstalling a provider extension deletes its secrets after a confirm.
+- **Delete.** Removing a custom provider deletes its keys after confirmation. Disabling or uninstalling a provider extension retires its slots. The user can delete those keys separately in Settings.
 
 ### Level 2: declarative custom providers
 
@@ -228,7 +228,7 @@ On save, and again on load:
 
 ### Level 3: provider extensions and the credential broker
 
-API 1.17.0 added **review only**. API 1.18.0 adds the worker protocol and credential broker. Studio still blocks activation even with an old approval. The picker, agent tools, key entry and execution remain unavailable to installed provider extensions during integration.
+API 1.17.0 added **review only**. API 1.18.0 adds activation, the worker protocol and credential broker. Studio requires the user to approve the destinations and configure every slot before a job can run. Approval never transfers from a review-only package.
 
 #### Manifest
 
@@ -271,12 +271,20 @@ Settings reads `GET /api/providers/secrets` and sends the quoted approval id in 
 
 Disabling, changing the policy or uninstalling preserves the receipt. Settings lists that slot with `retired: true` and no hint. It only accepts explicit removal with `?retired=true` and the previous approval id. Studio keeps `receipt: true` until it verifies removal. This lets the user retry even if the store cannot confirm a key. Enabling the same installation and policy again restores access. A new installation or a changed policy needs a separate key entry.
 
-#### Planned host flow
+#### Host flow
+
+Each Studio instance builds its own list of approved providers. The picker, `studio_providers` and `studio_plan_generation` use the static manifest without starting the extension or contacting its service. A missing key leaves the provider visible but unavailable. Providers start with `tested: false` and support the Default workflow only. Model `default` delegates model selection to the provider. A request for multiple images uses separate jobs.
+
+The provider manifest's `approvalId` is an opaque execution revision, separate from the installation approval used for key management. Studio requires this value as `expectedProviderApprovalId` at job intake. Reactivation and key changes invalidate prepared and queued work for that provider. An unchanged revision survives restart. Studio checks it at dispatch and before each broker request.
+
+Studio records the revision and descriptor itself. It resolves each Catalog Entry in the job's workspace and retains the digests of uploads prepared for that job. The worker checks those inputs again before sending bytes. A path supplied by the client cannot authorize a file. Unsupported controls, hard masks and provider-specific options are rejected at intake.
 
 1. The user enters the key in Studio's own Settings form for that slot. The extension's UI never renders or receives the key field.
 2. The worker projects one image request for `<extensionId>/<name>` and calls `providers[providerId].execute(input, signal)` over IPC. The 120 second deadline includes startup. The server receives the task, prompt, supported controls, model and authorized reference bytes, up to the provider's limit, 16 MiB each and 32 MiB in total. Job records, paths and credentials stay in Studio.
 3. The extension calls `ctx.credentials.fetch(slot, request)` for each vendor request.
 4. The extension downloads any remote result through the same broker and returns one `Uint8Array`. Studio accepts one decodable static PNG, JPEG or WebP up to 16 MiB and 8192 pixels per side. URLs and paths are refused. Broker access expires when the call returns, stops or times out. Only Studio finalizes the asset in the Library.
+
+Studio records submission before the first network call. If the result is uncertain, cancellation or restart leaves the job in `needs_review`. The worker can resume a saved local result, but cannot repeat a recorded submission. The user must review it before creating a new job.
 
 #### `ctx.credentials.fetch(slot, request)`
 
@@ -307,7 +315,7 @@ Bun has no sandbox (ADR 0016). The broker keeps secrets out of the extension's A
 - Job intake, the queue, worker limits, finalization, asset files, Catalog Entries and the Library stay in Studio core for every level.
 - Generation Task kinds stay provider-independent. No level adds a task kind (AGENTS.md, ADR 0009).
 - Sign-in providers stay built-in: ChatGPT, Codex, Antigravity, Grok (xAI sign-in and Grok Build CLI) and Google OAuth, with their token stores and sign-in routes.
-- The Provider Secret store, and the Settings UI that writes it. No MCP tool reads or writes secrets, custom providers or provider extensions.
+- The Provider Secret store and the Settings UI that writes it. Agents can list approved capabilities and submit jobs with the usual access. They cannot manage extensions, approvals or keys.
 - Spend rules: the ChatGPT credit policy, `confirmCreditSpend`, the "plan before you spend" rule of the MCP skill, submission markers and `needs_review`.
 - The style compiler and Workflow Provider Directives. Every level receives a Compiled Provider Input; none receives raw workflow text.
 - Comfy partner-node rejection.

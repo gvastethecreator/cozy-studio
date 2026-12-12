@@ -5,6 +5,11 @@ import type { Job } from '../packages/shared/src';
 import { StudioApiError } from './studio-api/http';
 import { registerWildcardCombinationConfirmer } from './wildcardConfirmation';
 import {
+  getBuiltInProviderManifest,
+  setExtensionProviderManifests,
+} from '../packages/shared/src/providers/registry';
+import { t } from '../lib/i18n';
+import {
   observeAcceptedGenerationJob,
   runLocalGeneration,
   runLocalGenerationWithLifecycle,
@@ -260,5 +265,40 @@ describe('accepted batch observation', () => {
       { wildcards },
       { wildcards },
     ]);
+
+    // The destination changed under an open estimate. Neither the new policy nor the
+    // default provider in Settings may take over the batch that was just confirmed.
+    const providerId = 'example.vendor/image';
+    const extension = {
+      ...getBuiltInProviderManifest('fal'),
+      origin: 'extension' as const,
+      id: providerId,
+      approvalId: 'a'.repeat(64),
+    };
+    setExtensionProviderManifests([extension]);
+    onTestFinished(() => setExtensionProviderManifests([]));
+    mocks.resolveWildcardPrompt.mockResolvedValueOnce({
+      seed: 1,
+      issues: [],
+      combinations: { count: 2, tooMany: false, limit: 16 },
+    });
+    confirm.mockImplementationOnce(async () => {
+      setExtensionProviderManifests([{ ...extension, approvalId: 'b'.repeat(64) }]);
+      return true;
+    });
+    await expect(
+      runLocalGeneration({
+        workspaceId: 'workspace-selected',
+        providerId,
+        expectedProviderApprovalId: extension.approvalId,
+        config: {
+          ...DEFAULT_GENERATION_CONFIG,
+          prompt: '@{subject}',
+          wildcardMode: 'everyCombination',
+        },
+      }),
+    ).rejects.toThrow(t('extensions.provider.changed'));
+    expect(confirm.mock.calls[2]?.[0]).toMatchObject({ providerId, jobs: 2 });
+    expect(mocks.createStudioJobBatch).toHaveBeenCalledTimes(2);
   });
 });

@@ -829,6 +829,7 @@ function useAnimationSequenceRecipeController({
         id: `${activeRun.id}-${asset.frameId}-${asset.role}`,
         name: asset.name,
         dataUrl: asset.sourceUrl,
+        catalogImageId: asset.catalogId,
         sourceUrl: asset.sourceUrl,
         strength: 1,
       })),

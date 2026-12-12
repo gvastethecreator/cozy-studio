@@ -36,6 +36,7 @@ import { resolveBootstrapProviderExecutionOptions } from './providers/providerEx
 import { isRecord } from '../../../packages/shared/src/types';
 import type { ProviderIntakeError, ProviderIntakeServices } from './providers/adapter';
 import { getProviderAdapter, listProviderAdapters } from './providers/registry';
+import { isExtensionProviderId } from '../../../packages/shared/src/providers/registry';
 import { randomWildcardSeed } from '../../../packages/shared/src/wildcards/rng';
 import {
   applyWildcards,
@@ -483,6 +484,20 @@ export function createPersistentJobIntake({
       };
     }
 
+    if (
+      request.execution?.providerOptions?.extension !== undefined ||
+      (request.expectedProviderApprovalId !== undefined && !isExtensionProviderId(providerId))
+    )
+      return {
+        ok: false,
+        error: {
+          status: 400,
+          body: {
+            code: 'invalid_provider_policy',
+            error: 'Provider policies are assigned by Studio.',
+          },
+        },
+      };
     const providerBlocker = await resolveProviderExecutionBlocker(providerId);
     if (providerBlocker) {
       return {
@@ -499,9 +514,21 @@ export function createPersistentJobIntake({
           ? CODEX_HTTP_EXECUTION_DEFAULTS
           : resolveBootstrapExecution(providerId),
     });
-    const intake = getProviderAdapter(providerId)?.intake;
+    const adapter = getProviderAdapter(providerId);
+    const intake = adapter?.intake;
+    if (isExtensionProviderId(providerId) && !adapter)
+      return {
+        ok: false,
+        error: {
+          status: 409,
+          body: { code: 'provider_unavailable', error: 'This extension provider is unavailable.' },
+        },
+      };
     // The getter hands each hook the task spec as it stands at that step (hydrated after references).
+    const preparedInputHashes = new Map<string, string>();
     const intakeInput = {
+      workspaceId,
+      preparedInputHashes,
       request,
       execution,
       get sourceSpec() {
@@ -567,6 +594,11 @@ export function createPersistentJobIntake({
         ? await processReferences(prompt, references, libraryDir, referenceOptions)
         : await processReferences(prompt, references, libraryDir);
       finalPrompt = processedReferences.augmentedPrompt;
+      if (isExtensionProviderId(providerId)) {
+        for (const ref of processedReferences.persistedRefs)
+          if (isRecord(ref) && typeof ref.path === 'string' && typeof ref.sha256 === 'string')
+            preparedInputHashes.set(ref.path, ref.sha256);
+      }
       sourceSpec = hydrateSourceSpecAssetPaths(
         sourceSpec,
         request.references || [],
@@ -636,14 +668,17 @@ export function createPersistentJobIntake({
     if (sourceSpec && extensionWorkflow?.run)
       sourceSpec.metadata.extensionRun = extensionWorkflow.run.owner;
 
+    const runGuard =
+      extensionWorkflow?.run?.isCurrent ??
+      (!extensionWorkflow && sourceSpec?.recipeId && builtinRunGuard
+        ? await builtinRunGuard(sourceSpec.recipeId)
+        : undefined);
     return {
       ok: true,
       prepared: {
-        runIsCurrent:
-          extensionWorkflow?.run?.isCurrent ??
-          (!extensionWorkflow && sourceSpec?.recipeId && builtinRunGuard
-            ? await builtinRunGuard(sourceSpec.recipeId)
-            : undefined),
+        runIsCurrent: isExtensionProviderId(providerId)
+          ? () => !!adapter?.envRuntime?.approvedKeysReady?.() && (!runGuard || runGuard())
+          : runGuard,
         input: {
           id: jobId,
           workspaceId,
@@ -714,7 +749,23 @@ export function createPersistentJobIntake({
           )),
         );
       // A disable during another owner's lookup must win. Check all guards at the write.
-      return () => guards.every((guard) => guard?.() === true);
+      return () =>
+        guards.every((guard) => guard?.() === true) &&
+        jobs.every((job) => {
+          const id = job.providerId ?? job.sourceSpec?.providerId;
+          if (
+            !isExtensionProviderId(id) ||
+            job.finalization?.filePath ||
+            job.finalization?.sourcePath
+          )
+            return true;
+          return (
+            getProviderAdapter(id)?.retry?.checkRetry?.({
+              job,
+              readLiveModels: intakeServices.readLiveModels ?? (() => undefined),
+            }) === null
+          );
+        });
     },
     dispatchJobs,
     /** The automatic tags of a job without its own filing, as `prepareJob` would set them. */

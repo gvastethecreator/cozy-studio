@@ -24,7 +24,6 @@ import {
 import { resolveLibraryPathFromRoot, toPublicAssetUrl } from './library';
 import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
 import { catalogWildcardClause } from './catalogWildcards';
-import type { QueryCatalogFilters } from './catalogStore';
 import { recordCatalogTagUse } from './catalogTags';
 import { addImageToNamedCollection } from './catalogCollections';
 import { beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
@@ -37,6 +36,7 @@ import {
 } from '../../../packages/shared/src/catalogCollections';
 import {
   catalogColorBit,
+  type CatalogColorName,
   type CatalogPaletteColor,
 } from '../../../packages/shared/src/catalogColors';
 import {
@@ -46,6 +46,8 @@ import {
   type CatalogCommandFilter,
   type CatalogIdsPage,
   type CatalogOrigin,
+  type CatalogOriginFilter,
+  type CatalogScope,
   type CatalogSortOption,
   type CatalogUnorganizedCount,
   type CatalogWorkspaceSummary,
@@ -89,6 +91,28 @@ export interface CatalogImage {
   /** The name a rename gave the image; absent until one does. */
   title?: string;
   collectionNames?: string[];
+}
+
+export interface QueryCatalogFilters {
+  id?: string;
+  wildcard?: string | null;
+  recipeId?: string | null;
+  libraryId?: string | null;
+  workspaceId?: string | null;
+  scope?: CatalogScope;
+  origin?: CatalogOriginFilter;
+  jobId?: string | null;
+  batchId?: string | null;
+  favorite?: boolean;
+  collectionId?: string | null;
+  unorganized?: boolean;
+  isDeleted?: boolean;
+  q?: string | null;
+  color?: CatalogColorName;
+  sort?: CatalogSortOption;
+  cursor?: string | null;
+  offset?: number;
+  limit?: number;
 }
 
 export interface CatalogPage {

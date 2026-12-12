@@ -6,16 +6,12 @@ import type {
   CatalogIdsPage,
   CatalogImage,
   CatalogOrigin,
-  CatalogOriginFilter,
   CatalogOrganizeInput,
   CatalogOrganizeResult,
   CatalogOrganizeSuggestion,
   CatalogOrganizeUndoResult,
   CatalogOrganizeHistoryEntry,
   CatalogPage,
-  CatalogScope,
-  CatalogSortOption,
-  CatalogColorName,
   CatalogUnorganizedCount,
   CatalogWorkspaceSummary,
   CatalogTag,
@@ -24,6 +20,9 @@ import type {
   CatalogFacets,
   CatalogTrashSummaryFacet,
 } from '../../../packages/shared/src';
+import type { QueryCatalogFilters } from './catalog';
+
+export type { QueryCatalogFilters };
 
 export interface RegisterCatalogImageInput {
   libraryId?: string | null;
@@ -48,28 +47,6 @@ export interface RegisterCatalogImageInput {
   /** SHA-256 of the file's bytes (Content Identity); hashed from the file when absent. */
   contentSha256?: string | null;
   dhash?: string | null;
-}
-
-export interface QueryCatalogFilters {
-  id?: string;
-  wildcard?: string | null;
-  recipeId?: string | null;
-  libraryId?: string | null;
-  workspaceId?: string | null;
-  scope?: CatalogScope;
-  origin?: CatalogOriginFilter;
-  jobId?: string | null;
-  batchId?: string | null;
-  favorite?: boolean;
-  collectionId?: string | null;
-  unorganized?: boolean;
-  isDeleted?: boolean;
-  q?: string | null;
-  color?: CatalogColorName;
-  sort?: CatalogSortOption;
-  cursor?: string | null;
-  offset?: number;
-  limit?: number;
 }
 
 export type CatalogUpdatePatch = {

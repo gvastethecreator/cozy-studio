@@ -481,6 +481,8 @@ export interface CodeExtensionListItem {
    * extension enables with an inline switch; any other one shows the trust dialog.
    */
   official: boolean;
+  /** Only a verified official workflow can appear in the grouped trust dialog. */
+  workflowOffer?: { source: string; sha256: string };
   /** Folder name of the source, never a full path. */
   sourceLabel: string;
   state: CodeExtensionState;

@@ -1,0 +1,15 @@
+import type { TranslationKey } from '../../lib/i18n';
+import type { CodeExtensionPermission } from '../../packages/shared/src/extensionApi/manifest';
+export const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = {
+  storage: 'extensions.permission.storage',
+  'catalog.read': 'extensions.permission.catalogRead',
+  'catalog.organize': 'extensions.permission.catalogOrganize',
+  'jobs.read': 'extensions.permission.jobsRead',
+  'jobs.submit': 'extensions.permission.jobsSubmit',
+  runtime: 'extensions.permission.runtime',
+  'workflows.contribute': 'extensions.permission.workflowsContribute',
+  'providers.presets': 'extensions.permission.providersPresets',
+  'wildcards.read': 'extensions.permission.wildcardsRead',
+  'helpers.read': 'extensions.permission.helpersRead',
+  'comfy.launch': 'extensions.permission.comfyLaunch',
+};

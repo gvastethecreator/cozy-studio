@@ -28,6 +28,8 @@ import {
   createHubSourceClient,
   ExtensionSourceError,
   HUB_SOURCE,
+  isOfficialCodeSource,
+  OFFICIAL_CODE_EXTENSIONS,
   normalizeHubUrl,
   type ExtensionHub,
   type ExtensionSourceClient,
@@ -41,6 +43,7 @@ import {
   type CodeExtensionInstallHooks,
 } from './localExtensionInstall';
 import { installCodeExtensionArchive } from './extensionInstaller';
+import { createWorkflowOfferRoutes } from './workflowOffers';
 
 interface ExtensionRoutesDependencies {
   store: ExtensionStore;
@@ -59,6 +62,7 @@ interface ExtensionRoutesDependencies {
    * marked `default: true` in a configured Extension Source's `index.json`.
    */
   defaultPackId?: string;
+  offerDefaultWorkflows?: boolean;
   /** Code extension installs (ADR 0016); without it, code releases are refused. */
   code?: CodeExtensionInstallHooks;
 }
@@ -82,9 +86,15 @@ export function createExtensionRoutes({
   store,
   remote,
   defaultPackId,
+  offerDefaultWorkflows = false,
   code,
 }: ExtensionRoutesDependencies) {
   const app = new Hono();
+  if (remote && code)
+    app.route(
+      '/default-workflows',
+      createWorkflowOfferRoutes({ ...remote, store, code, start: offerDefaultWorkflows }),
+    );
   if (remote)
     app.post(
       '/install-local',
@@ -186,9 +196,10 @@ export function createExtensionRoutes({
     source: RemoteExtensionSource,
     id: string,
     requestedLayers: ExtensionLayerName[],
+    styleOnly = false,
   ) => {
     const entry = (await client.fetchIndex(source)).extensions.find((item) => item.id === id);
-    if (!entry) return null;
+    if (!entry || (styleOnly && entry.kind === 'code')) return null;
     const archive = await client.downloadAsset(source, entry.tag, entry.archive);
     if (entry.kind === 'code') {
       if (!code) throw new ExtensionInstallError('Code extensions are not available here');
@@ -199,7 +210,13 @@ export function createExtensionRoutes({
         isCompatible: code.isCompatible,
       });
       await store.list({ refresh: true });
-      await code.afterInstall(entry.id, { source: source.id, archiveSha256: entry.sha256 });
+      const official = isOfficialCodeSource(client, source);
+      const reserved = OFFICIAL_CODE_EXTENSIONS.sources.some((repo) => repo === source.id);
+      await code.afterInstall(entry.id, {
+        source: reserved && !official ? 'local' : source.id,
+        archiveSha256: entry.sha256,
+        ...(official && entry.workflowOffer && { verifiedWorkflowOffer: true }),
+      });
       return { manifest, installedLayers: [] };
     }
     const manifest = await installExtensionArchive({ archive, entry, installDir });
@@ -274,7 +291,9 @@ export function createExtensionRoutes({
         let targetId = explicitId;
         if (!targetId) {
           const index = await remoteSources.client.fetchIndex(source);
-          targetId = index.extensions.find((entry) => entry.default === true)?.id;
+          targetId = index.extensions.find(
+            (entry) => entry.kind !== 'code' && entry.default === true,
+          )?.id;
         }
         if (!targetId) continue;
         const result = await installFromSource(
@@ -283,6 +302,7 @@ export function createExtensionRoutes({
           source,
           targetId,
           [],
+          true,
         );
         if (!result) continue;
         await markDefaultPackOffered();

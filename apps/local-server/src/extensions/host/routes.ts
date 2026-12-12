@@ -207,16 +207,22 @@ export function createExtensionHostRoutes(
     const body = (await c.req.json().catch(() => null)) as {
       version?: unknown;
       permissions?: unknown;
+      workflowSha256?: unknown;
     } | null;
     if (
       typeof body?.version !== 'string' ||
+      (body.workflowSha256 !== undefined && typeof body.workflowSha256 !== 'string') ||
       !Array.isArray(body.permissions) ||
       !body.permissions.every((permission) => typeof permission === 'string')
     )
       return c.json({ error: 'Send the version and permissions the user approved' }, 400);
     try {
       return c.json(
-        await host.enable(id, { version: body.version, permissions: body.permissions }),
+        await host.enable(id, {
+          version: body.version,
+          permissions: body.permissions,
+          workflowSha256: body.workflowSha256,
+        }),
       );
     } catch (error) {
       return answerError(c, error);

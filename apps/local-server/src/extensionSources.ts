@@ -76,10 +76,25 @@ export class ExtensionSourceError extends Error {
 }
 
 export interface ExtensionSourceClient {
+  /** Only the built-in GitHub endpoint can attest to an official repository. */
+  readonly officialGitHub?: boolean;
   /** True when a GitHub token is configured; the value is never exposed. */
   readonly tokenConfigured: boolean;
   fetchIndex(source: RemoteExtensionSource): Promise<ExtensionReleaseIndex>;
-  downloadAsset(source: RemoteExtensionSource, tag: string, assetName: string): Promise<Uint8Array>;
+  downloadAsset(
+    source: RemoteExtensionSource,
+    tag: string,
+    assetName: string,
+    maxBytes?: number,
+  ): Promise<Uint8Array>;
+}
+
+export function isOfficialCodeSource(client: ExtensionSourceClient, source: RemoteExtensionSource) {
+  return (
+    client.officialGitHub === true &&
+    source.id === source.repo &&
+    OFFICIAL_CODE_EXTENSIONS.sources.some((repo) => repo === source.repo)
+  );
 }
 
 /**
@@ -102,8 +117,11 @@ export function createGitHubExtensionSourceClient({
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   });
 
-  async function get(url: string, accept: string) {
-    const response = await fetchImpl(url, { headers: headers(accept) });
+  async function get(url: string, accept: string, timeoutMs = 30_000) {
+    const response = await fetchImpl(url, {
+      headers: headers(accept),
+      ...(timeoutMs && { signal: AbortSignal.timeout(timeoutMs) }),
+    });
     if (!response.ok) {
       const reason =
         response.status === 404
@@ -115,6 +133,7 @@ export function createGitHubExtensionSourceClient({
   }
 
   return {
+    officialGitHub: apiBase === 'https://api.github.com',
     tokenConfigured: Boolean(token),
     async fetchIndex(source) {
       const response = await get(
@@ -126,7 +145,7 @@ export function createGitHubExtensionSourceClient({
         throw new ExtensionSourceError(`${source.repo} index.json: ${parsed.issues.join('; ')}`);
       return parsed.index;
     },
-    async downloadAsset(source, tag, assetName) {
+    async downloadAsset(source, tag, assetName, maxBytes) {
       const release = (await (
         await get(
           `${apiBase}/repos/${source.repo}/releases/tags/${encodeURIComponent(tag)}`,
@@ -135,8 +154,28 @@ export function createGitHubExtensionSourceClient({
       ).json()) as { assets?: { name: string; url: string }[] };
       const asset = release.assets?.find((item) => item.name === assetName);
       if (!asset) throw new ExtensionSourceError(`${source.repo} ${tag}: no asset ${assetName}`);
-      const response = await get(asset.url, 'application/octet-stream');
-      return new Uint8Array(await response.arrayBuffer());
+      if (new URL(asset.url).origin !== new URL(apiBase).origin)
+        throw new ExtensionSourceError('The release asset is outside the configured source');
+      const response = await get(
+        asset.url,
+        'application/octet-stream',
+        maxBytes === undefined ? 0 : 120_000,
+      );
+      if (maxBytes === undefined) return new Uint8Array(await response.arrayBuffer());
+      const bytes = new Uint8Array(maxBytes);
+      let used = 0;
+      const reader = response.body?.getReader();
+      if (!reader) throw new ExtensionSourceError('The release asset is empty');
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return bytes.subarray(0, used);
+        if (used + value.length > maxBytes) {
+          await reader.cancel();
+          throw new ExtensionSourceError('The release asset exceeds its declared size');
+        }
+        bytes.set(value, used);
+        used += value.length;
+      }
     },
   };
 }

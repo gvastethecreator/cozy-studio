@@ -1,5 +1,8 @@
+import { useState } from 'react';
 
 import { Switch } from '@/components/ui/switch';
+import { Button } from '@/components/ui/button';
+import WorkflowOfferDialog from '../../extensions/WorkflowOfferDialog';
 import type { StudioOnboardingController } from '../../../hooks/useStudioOnboarding';
 import { useT } from '../../../lib/i18n';
 import type { PreferredWorkflow } from '../../../packages/shared/src/workflowCatalog';
@@ -9,6 +12,7 @@ import { StepFrame } from '../ui';
 
 export function WorkflowsStep({ controller }: { controller: StudioOnboardingController }) {
   const { t } = useT();
+  const [adding, setAdding] = useState(false);
   const { disabled, setEnabled, needsReload } = controller.workflows;
   const isDone = controller.model.steps.workflows.state === 'done';
 
@@ -21,6 +25,16 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
       canSkip={!isDone}
       primary={{ label: t('onboarding.continue'), onClick: () => controller.advance('done') }}
     >
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color:var(--wb-line)] p-3">
+        <div className="min-w-[180px] flex-1">
+          <p className="ob-title">{t('workflows.offer.extensions')}</p>
+          <p className="ob-sub">{t('workflows.offer.offByDefault')}</p>
+        </div>
+        <Button type="button" variant="secondary" onClick={() => setAdding(true)}>
+          {t('workflows.offer.title')}
+        </Button>
+      </div>
+      {adding && <WorkflowOfferDialog onClose={() => setAdding(false)} />}
       <p className="ob-sub" aria-live="polite">
         {t('onboarding.workflows.count', {
           on: WORKFLOW_MODULES.length - disabled.length,

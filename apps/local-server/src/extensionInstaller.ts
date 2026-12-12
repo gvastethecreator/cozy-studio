@@ -62,6 +62,7 @@ function replaceFolder(
   finalDir: string,
   fill: (stageDir: string) => Promise<void>,
   validateInstalled?: () => Promise<void>,
+  replaceExisting = true,
 ) {
   const result = installWriteQueue.then(async () => {
     const stageDir = `${finalDir}.stage-${process.pid}`;
@@ -74,6 +75,8 @@ function replaceFolder(
       await fill(stageDir);
       await mkdir(path.dirname(finalDir), { recursive: true });
       if (existsSync(finalDir)) {
+        if (!replaceExisting)
+          throw new ExtensionInstallError('This extension is already installed');
         await rename(finalDir, previousDir);
         movedPrevious = true;
       }
@@ -162,12 +165,15 @@ export async function installCodeExtensionArchive({
   entry,
   installDir,
   isCompatible,
+  replaceExisting,
 }: {
   archive: Uint8Array;
   entry: ExtensionReleaseEntry;
   installDir: string;
   /** Null when the manifest fits this Studio, else the reason. */
   isCompatible: (manifest: CodeExtensionManifest) => string | null;
+  /** First-run and workflow offers may never replace a user's existing installation. */
+  replaceExisting?: boolean;
 }): Promise<CodeExtensionManifest> {
   verifyArchive(entry.id, archive, entry);
   let zip: JSZip;
@@ -206,6 +212,15 @@ export async function installCodeExtensionArchive({
   const manifest = parsed.manifest;
   if (manifest.id !== entry.id || manifest.version !== entry.version)
     throw new ExtensionInstallError(`${entry.id}: archive does not match the release index`);
+  const offer = entry.workflowOffer;
+  if (
+    offer &&
+    (manifest.title !== entry.title ||
+      JSON.stringify(manifest.code.permissions) !== JSON.stringify(offer.permissions) ||
+      JSON.stringify(manifest.code.contributes?.workflows?.map(({ recipeId }) => recipeId)) !==
+        JSON.stringify(offer.recipeIds))
+  )
+    throw new ExtensionInstallError(`${entry.id}: workflow offer does not match the archive`);
   const incompatible = isCompatible(manifest);
   if (incompatible) throw new ExtensionInstallError(`${manifest.title} ${incompatible}`);
   const sums = read(CODE_EXTENSION_CHECKSUMS_FILE) as { files?: unknown } | null;
@@ -223,14 +238,41 @@ export async function installCodeExtensionArchive({
   for (const name of Object.keys(listed))
     if (!files.has(name)) throw new ExtensionInstallError(`${entry.id}: ${name} is missing`);
 
-  await replaceFolder(path.join(installDir, entry.id), async (stageDir) => {
-    for (const [name, bytes] of files) {
-      const target = safeEntryPath(stageDir, name);
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, bytes);
-    }
-  });
+  await replaceFolder(
+    path.join(installDir, entry.id),
+    async (stageDir) => {
+      for (const [name, bytes] of files) {
+        const target = safeEntryPath(stageDir, name);
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(target, bytes);
+      }
+    },
+    undefined,
+    replaceExisting,
+  );
   return manifest;
+}
+
+/** A user-picked ZIP carries no source identity. Its manifest names the local copy only. */
+export async function localWorkflowEntry(archive: Uint8Array): Promise<ExtensionReleaseEntry> {
+  const zip = await JSZip.loadAsync(archive);
+  const file = zip.file(EXTENSION_MANIFEST_FILE);
+  if (!file) throw new ExtensionInstallError('Missing extension manifest');
+  const parsed = parseCodeExtensionManifest(
+    JSON.parse(Buffer.from(await inflateBounded(file, 1024 * 1024)).toString('utf8')),
+  );
+  if (!parsed.ok) throw new ExtensionInstallError(parsed.issues.join('; '));
+  const { id, title, version } = parsed.manifest;
+  return {
+    id,
+    title,
+    version,
+    tag: 'local',
+    kind: 'code',
+    archive: 'workflow.zip',
+    bytes: archive.length,
+    sha256: createHash('sha256').update(archive).digest('hex'),
+  };
 }
 
 /** Installs an optional layer, such as `cards`, into `<extensionRoot>/<layer name>/`. */

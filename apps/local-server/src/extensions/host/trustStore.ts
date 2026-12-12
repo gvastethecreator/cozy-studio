@@ -22,6 +22,8 @@ export interface ExtensionTrustDecision {
  * decides whether the copy counts as official (ADR 0016 → Trust and signing).
  */
 export interface ExtensionInstallRecord {
+  /** A verified workflow release available for grouped review (ADR 0019). */
+  verifiedWorkflowOffer?: boolean;
   /** The remote source id (`owner/repo`), or `local` for a file the user picked. */
   source: string;
   version: string;

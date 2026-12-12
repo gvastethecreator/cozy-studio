@@ -16,10 +16,7 @@ import {
   useCodeExtensions,
 } from '../../lib/codeExtensionState';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
-import {
-  extensionWorkflowLabel,
-  type CodeExtensionPermission,
-} from '../../packages/shared/src/extensionApi/manifest';
+import { extensionWorkflowLabel } from '../../packages/shared/src/extensionApi/manifest';
 import type { AvailableExtension } from '../../packages/shared/src/extensions';
 import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
 import {
@@ -34,23 +31,10 @@ import { ExtensionComfySection } from './ExtensionComfySection';
 import { ExtensionSettingsPanel } from './ExtensionView';
 import Tooltip from '../StudioTooltip';
 import { forgetExtensionUi } from './hostRuntime';
+import { PERMISSION_KEYS } from './permissionKeys';
 
 // Settings → Extensions → Code extensions (ADR 0016): status, permissions, data size, the trust
 // dialog behind Enable, Disable, Reload, Remove and Erase kept data.
-
-const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = {
-  storage: 'extensions.permission.storage',
-  'catalog.read': 'extensions.permission.catalogRead',
-  'catalog.organize': 'extensions.permission.catalogOrganize',
-  'jobs.read': 'extensions.permission.jobsRead',
-  'jobs.submit': 'extensions.permission.jobsSubmit',
-  runtime: 'extensions.permission.runtime',
-  'workflows.contribute': 'extensions.permission.workflowsContribute',
-  'providers.presets': 'extensions.permission.providersPresets',
-  'wildcards.read': 'extensions.permission.wildcardsRead',
-  'helpers.read': 'extensions.permission.helpersRead',
-  'comfy.launch': 'extensions.permission.comfyLaunch',
-};
 
 const STATE_KEYS: Record<CodeExtensionListItem['state'], TranslationKey> = {
   disabled: 'extensions.state.disabled',

@@ -5,7 +5,13 @@ import {
   type StyleCollectionFamily,
 } from './styleCollections';
 import { isRecord } from './types';
-import type { CodeExtensionManifest } from './extensionApi/manifest';
+import {
+  CODE_EXTENSION_PERMISSIONS,
+  isWorkflowRecipeId,
+  type ExtensionAsset,
+  type CodeExtensionManifest,
+  type CodeExtensionPermission,
+} from './extensionApi/manifest';
 // Cozy Extensions (ADR 0011): versioned declarative content packages. A style-pack extension holds
 // data files and images only, never code. Code extensions (ADR 0016) use `./extensionApi`.
 
@@ -52,13 +58,7 @@ export interface StylePackExtensionFiles {
   helpers?: string;
 }
 
-/** A downloadable part of an extension, such as full-size cards, verified by sha256. */
-export interface ExtensionAsset {
-  name: string;
-  optional: boolean;
-  sha256: string;
-  bytes: number;
-}
+export type { ExtensionAsset } from './extensionApi/manifest';
 
 /** What a style-pack extension shows in the catalogue before its files load. */
 export interface StylePackSummary {
@@ -207,11 +207,29 @@ export interface ExtensionReleaseEntry {
   signature?: ExtensionReleaseSignature;
   /** Generic Studio icon key shown in the pack browser before install. */
   icon?: string;
-  /** Marks the starter pack Studio installs automatically on a fresh install. */
+  /** A starter pack or a first-party workflow offered on a fresh install. */
   default?: boolean;
+  /** Preview for the user's review. The verified archive must match before installation. */
+  workflowOffer?: { recipeIds: string[]; permissions: CodeExtensionPermission[] };
   layers?: ExtensionReleaseLayer[];
   /** Small zip with the pack's preview.json and the images it names, for browsing before install. */
   preview?: ExtensionReleaseAsset;
+}
+
+export interface WorkflowOffer {
+  id: string;
+  title: string;
+  version: string;
+  publisher: string;
+  source: string;
+  sha256: string;
+  recipeIds: string[];
+  permissions: CodeExtensionPermission[];
+}
+
+export interface WorkflowOffersResponse {
+  state: 'idle' | 'installing' | 'ready' | 'offline' | 'failed';
+  available: WorkflowOffer[];
 }
 
 export interface ExtensionReleaseAsset {
@@ -340,6 +358,26 @@ export function parseExtensionReleaseIndex(value: unknown): ExtensionReleaseInde
       issues.push(`extensions[${index}].default must be a boolean`);
     else if (entry.kind !== undefined && entry.kind !== 'style-pack' && entry.kind !== 'code')
       issues.push(`extensions[${index}].kind must be style-pack or code`);
+    else if (
+      entry.workflowOffer !== undefined &&
+      !(
+        entry.kind === 'code' &&
+        isRecord(entry.workflowOffer) &&
+        Array.isArray(entry.workflowOffer.recipeIds) &&
+        entry.workflowOffer.recipeIds.length > 0 &&
+        entry.workflowOffer.recipeIds.every(
+          (id) => typeof id === 'string' && isWorkflowRecipeId(id),
+        ) &&
+        Array.isArray(entry.workflowOffer.permissions) &&
+        entry.workflowOffer.permissions.includes('workflows.contribute') &&
+        entry.workflowOffer.permissions.every((permission) =>
+          CODE_EXTENSION_PERMISSIONS.includes(permission),
+        )
+      )
+    )
+      issues.push(
+        `extensions[${index}].workflowOffer needs a code release with recipe ids and permissions`,
+      );
     else if (
       entry.signature !== undefined &&
       !(

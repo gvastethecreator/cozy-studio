@@ -5,11 +5,18 @@ import path from 'node:path';
 import JSZip from 'jszip';
 import sharp from 'sharp';
 import { embedMetadata } from './metadataEmbedder';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createExtensionRoutes } from './extensionRoutes';
 import { createExtensionHubStore } from './extensionHubStore';
-import { ExtensionSourceError, type ExtensionSourceClient } from './extensionSources';
+import {
+  ExtensionSourceError,
+  OFFICIAL_CODE_EXTENSIONS,
+  type ExtensionSourceClient,
+} from './extensionSources';
 import { createExtensionStore } from './extensionStore';
+import { markNewWorkflowInstallation } from './workflowOffers';
+import workflowFixture from '../test-fixtures/extensions/example.fixture-workflow/extension.json';
+import type { ExtensionReleaseEntry } from '../../../packages/shared/src/extensions';
 
 const manifest = {
   schemaVersion: 1,
@@ -104,6 +111,114 @@ describe('extension routes', () => {
 });
 
 describe('remote extension install', () => {
+  it('offers verified workflows off once, never from a local ZIP or the default style pack route', async () => {
+    source = await mkdtemp(path.join(tmpdir(), 'workflow-offer-'));
+    const store = createExtensionStore([source]);
+    const id = `${OFFICIAL_CODE_EXTENSIONS.publisher}.fixture-workflow`;
+    const repo = OFFICIAL_CODE_EXTENSIONS.sources[0];
+    const workflow = { ...workflowFixture.code.contributes.workflows[0], recipeId: 'poster' };
+    const fixture = {
+      ...workflowFixture,
+      id,
+      code: { ...workflowFixture.code, contributes: { workflows: [workflow] } },
+    };
+    const digest = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
+    const zip = new JSZip();
+    const files = {
+      'extension.json': JSON.stringify(fixture),
+      'server/index.js': 'export default () => ({})',
+      'schemas/poster.params.json': '{"type":"object"}',
+    };
+    for (const [name, text] of Object.entries(files)) zip.file(name, text);
+    zip.file(
+      'sha256sums.json',
+      JSON.stringify({
+        schemaVersion: 1,
+        files: Object.fromEntries(
+          Object.entries(files).map(([name, text]) => [name, digest(text)]),
+        ),
+      }),
+    );
+    const archive = await zip.generateAsync({ type: 'uint8array' });
+    const entry: ExtensionReleaseEntry = {
+      id,
+      version: fixture.version,
+      title: fixture.title,
+      tag: 'fixture',
+      archive: 'fixture.zip',
+      sha256: digest(archive),
+      bytes: archive.length,
+      kind: 'code',
+      default: true,
+      workflowOffer: { recipeIds: ['poster'], permissions: ['workflows.contribute'] },
+    };
+    const afterInstall = vi.fn(async () => undefined);
+    const downloadAsset = vi.fn(async () => archive);
+    const manual = {
+      ...entry,
+      id: `${OFFICIAL_CODE_EXTENSIONS.publisher}.optional`,
+      default: false,
+    };
+    const fetchIndex = vi.fn(async () => ({
+      schemaVersion: 1 as const,
+      extensions: [entry, manual],
+    }));
+    const routes = (officialGitHub = true) =>
+      createExtensionRoutes({
+        store,
+        offerDefaultWorkflows: true,
+        defaultPackId: id,
+        remote: {
+          installDir: source,
+          sources: [{ id: repo, repo }],
+          client: { tokenConfigured: false, officialGitHub, fetchIndex, downloadAsset },
+        },
+        code: { isCompatible: () => null, afterInstall },
+      });
+    const state = async (app: ReturnType<typeof routes>) =>
+      (await (await app.request('/default-workflows')).json()).state;
+    const existing = routes();
+    expect(await state(existing)).toBe('idle');
+    expect(await (await existing.request('/default-workflows?available=1')).json()).toMatchObject({
+      available: [{ id }, { id: manual.id }],
+    });
+    expect(
+      (
+        await existing.request('/default-workflows/zip', {
+          method: 'POST',
+          body: Buffer.from(archive),
+        })
+      ).status,
+    ).toBe(422);
+    await existing.request('/default-pack', { method: 'POST' });
+    await vi.waitFor(async () =>
+      expect(await (await existing.request('/default-pack')).json()).toMatchObject({
+        state: 'unavailable',
+      }),
+    );
+    markNewWorkflowInstallation(source);
+    expect(await state(routes(false))).toBe('idle');
+    expect(downloadAsset).not.toHaveBeenCalled();
+    fetchIndex.mockRejectedValueOnce(new Error('Offline'));
+    const offline = routes();
+    await vi.waitFor(async () => expect(await state(offline)).toBe('offline'));
+    const first = routes(),
+      second = routes();
+    await vi.waitFor(async () =>
+      expect([await state(first), await state(second)]).toEqual(
+        expect.arrayContaining(['idle', 'ready']),
+      ),
+    );
+    expect(afterInstall).toHaveBeenCalledExactlyOnceWith(
+      id,
+      { source: repo, archiveSha256: entry.sha256, verifiedWorkflowOffer: true },
+      true,
+    );
+    await rm(path.join(source, id), { recursive: true });
+    expect(await state(routes())).toBe('idle');
+    expect(afterInstall).toHaveBeenCalledTimes(1);
+  });
+
   async function createRemoteRoutes({
     localPack = true,
     defaultPackId = undefined as string | undefined,

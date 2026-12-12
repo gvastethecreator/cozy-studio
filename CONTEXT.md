@@ -382,7 +382,7 @@ Export-only JSON view derived from current Catalog Entries for users who need th
 _Avoid_: browser cache, import format, recovery source, durable catalog record
 
 **Library Archive**:
-Versioned ZIP of one Workspace's original images and catalog metadata, including tags, colors and collections. Import creates a new Workspace with new image and batch IDs. Local paths, jobs and credentials are not portable.
+Versioned ZIP of one Workspace's original images and catalog metadata, including tags, colors and collections. Import creates a new Workspace with new image and batch IDs. Only images with identical bytes and portable metadata share an entry on restore. That entry keeps all their collection memberships. Local paths, jobs and credentials are not portable.
 _Avoid_: Legacy Workspace Snapshot, database backup, image-only download
 
 **Organize Change**:

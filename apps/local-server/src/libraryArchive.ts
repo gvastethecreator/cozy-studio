@@ -304,6 +304,20 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
   };
 }
 
+/** Only the manifest id and ZIP path change on restore. Object key order is immaterial. */
+function archiveImageKey(image: LibraryArchiveManifest['images'][number], sha256: string) {
+  const { id: _id, file: _file, ...metadata } = image;
+  return JSON.stringify([sha256, metadata], (_, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, value[key]]),
+        )
+      : value,
+  );
+}
+
 export async function importLibraryArchive(
   archive: Buffer,
   options: { name?: string } = {},
@@ -351,9 +365,9 @@ export async function importLibraryArchive(
   }[] = [];
   const skipped: LibraryArchiveImportResult['skipped'] = [];
   const duplicates: NonNullable<LibraryArchiveImportResult['duplicates']> = [];
-  // Content Identity inside the archive: a repeat of the same bytes is not written again; its
-  // manifest id points at the kept image, so its collections still list that image.
-  const keptBySha = new Map<string, string>();
+  // Separate entries with the same bytes can have different history or organization. Only
+  // identical portable entries share one restored id and the union of their collection links.
+  const keptByEntry = new Map<string, string>();
   const repeatOf = new Map<string, { file: string; manifestId: string }>();
   let expanded = manifestBytes.length;
   try {
@@ -367,7 +381,8 @@ export async function importLibraryArchive(
       const bytes = readEntry(entry, Math.min(MAX_IMAGE_BYTES, MAX_EXPANDED_BYTES - expanded));
       expanded += bytes.length;
       const contentSha256 = sha256Hex(bytes);
-      const keptManifestId = keptBySha.get(contentSha256);
+      const key = archiveImageKey(image, contentSha256);
+      const keptManifestId = keptByEntry.get(key);
       if (keptManifestId) {
         repeatOf.set(image.id, { file: image.file, manifestId: keptManifestId });
         continue;
@@ -421,7 +436,7 @@ export async function importLibraryArchive(
         size: bytes.length,
         contentSha256,
       });
-      keptBySha.set(contentSha256, image.id);
+      keptByEntry.set(key, image.id);
     }
     const workspace = database.transaction(() => {
       let importedName = name;
@@ -444,16 +459,24 @@ export async function importLibraryArchive(
         created = updateWorkspaceInDb(database, workspaceId, { styleScope }) ?? created;
       const imageIds = new Map<string, string>();
       const batchIds = new Map<string, string>();
+      const matches = new Map<string, ReturnType<typeof findContentDuplicate>>();
       for (const item of imported) {
         const { image } = item;
         if (image.batchId && !batchIds.has(image.batchId))
           batchIds.set(image.batchId, randomUUID());
-        // The workspace is new, so a match can only be a live entry of another workspace.
-        const elsewhere = findContentDuplicate(database, {
-          sha256: item.contentSha256,
-          fileSizeBytes: item.size,
-          workspaceId,
-        });
+        // Look up each digest before its first insert. A sibling in this ZIP must not hide
+        // the original in another workspace when the next variant is filed.
+        if (!matches.has(item.contentSha256)) {
+          matches.set(
+            item.contentSha256,
+            findContentDuplicate(database, {
+              sha256: item.contentSha256,
+              fileSizeBytes: item.size,
+              workspaceId,
+            }),
+          );
+        }
+        const elsewhere = matches.get(item.contentSha256);
         const row = registerCatalogImage(
           {
             ...image,

@@ -227,8 +227,8 @@ export interface LibraryArchiveImportResult {
   /** Linked style packs that are not installed here; the workspace keeps the others. */
   skippedStylePacks: string[];
   /**
-   * Images whose bytes Studio already held (Content Identity). `workspace`: a repeat inside the
-   * archive, skipped and linked to the kept image (`skipped: true`); `other_workspace`: filed in
+   * Images whose bytes Studio already held (Content Identity). `workspace`: the same bytes and
+   * portable metadata, skipped and linked to the kept image (`skipped: true`); `other_workspace`: filed in
    * the new workspace, and `duplicateOf` names the entry elsewhere.
    */
   duplicates?: {

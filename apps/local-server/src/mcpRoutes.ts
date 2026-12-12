@@ -117,6 +117,7 @@ import {
   type StudioWorkspace,
   type WorkspaceStyleRef,
 } from '../../../packages/shared/src/workspaceContracts';
+import { requestRankContext } from '../../../packages/shared/src/wildcards/rank';
 import { randomWildcardSeed } from '../../../packages/shared/src/wildcards/rng';
 import { parsePrompt } from '../../../packages/shared/src/wildcards/syntax';
 import { HELPER_HINT_COUNT } from '../../../packages/shared/src/helpers/limits';
@@ -124,6 +125,7 @@ import type { HelperMatchSummary } from '../../../packages/shared/src/helpers/ty
 import type { Attachment } from '../../../types';
 import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyles';
 import { jobImageMetadata } from './providers/jobImageMetadata';
+import { needsResolution } from './wildcards/applyWildcards';
 import { ReferenceImportConflictError, readAllowedReference } from './referenceImport';
 
 type HttpCall = (path: string, payload?: unknown) => Promise<Response>;
@@ -240,9 +242,17 @@ async function buildGenerationRequest(
     workflows?: WorkflowDoor;
   },
 ): Promise<
-  | { error: string; code?: string; imageId?: string; issues?: unknown[] }
+  | {
+      error: string;
+      code?: string;
+      imageId?: string;
+      issues?: unknown[];
+      jobs?: number;
+      combinations?: number;
+    }
   | {
       items: Record<string, unknown>[];
+      usesWildcards: boolean;
       workspace: { id: string; name: string; willCreate: boolean };
       libraryOrganization: LibraryOrganization | null;
       styles?: object;
@@ -570,6 +580,27 @@ async function buildGenerationRequest(
     return { error: error instanceof Error ? error.message : 'Invalid generation workflow' };
   }
 
+  // Count the compiled prompt with the same style preferences as batch intake.
+  const usesWildcards =
+    needsResolution(sourceSpec.prompt) || needsResolution(sourceSpec.negativePrompt ?? '');
+  const count =
+    input.wildcards?.mode === 'everyCombination'
+      ? await combinationCount(sourceSpec, post)
+      : input.count;
+  if (typeof count !== 'number') return count;
+  if (
+    create &&
+    usesWildcards &&
+    input.wildcards?.mode === 'everyCombination' &&
+    input.wildcards.confirmJobs !== count
+  )
+    return {
+      error: `Confirm the current count of ${count} jobs before running this batch.`,
+      code: 'wildcard_unconfirmed',
+      jobs: count,
+      combinations: count,
+    };
+
   // The workspace is resolved last, so a rejected request creates no workspace.
   let workspace: Pick<StudioWorkspace, 'id' | 'name'> | undefined;
   let willCreate = false;
@@ -604,10 +635,11 @@ async function buildGenerationRequest(
   }
   const workspaceId = input.workspaceId ?? workspace!.id;
   return {
+    usesWildcards,
     items: filedBatchItems(sourceSpec, {
       workspaceId,
       providerId: input.providerId,
-      count: input.count,
+      count,
     }).map((item) => ({
       ...item,
       ...(execution && { execution }),
@@ -624,41 +656,26 @@ async function buildGenerationRequest(
  * An every-combination batch makes one job per combination of the prompt's choices, so its count
  * comes from the prompt, not from the caller. Studio refuses more than a batch holds (16).
  */
-async function withCombinationCount<
-  T extends {
-    prompt: string;
-    count: number;
-    styles?: { packId: string }[];
-    wildcards?: { mode?: string };
-  },
->(
-  input: T,
-  post: (path: string, body?: unknown) => Promise<Response>,
-): Promise<{ input: T } | { error: Record<string, unknown> }> {
-  if (input.wildcards?.mode !== 'everyCombination') return { input };
+async function combinationCount(sourceSpec: FiledSourceSpec, post: HttpCall) {
   const response = await post('/api/wildcards/resolve', {
-    prompt: input.prompt,
+    prompt: sourceSpec.prompt,
     mode: 'everyCombination',
-    context: { packIds: [...new Set(input.styles?.map(({ packId }) => packId))] },
+    context: requestRankContext(sourceSpec),
   });
   const body = (await response.json().catch(() => null)) as {
     combinations?: { count: number; tooMany: boolean; limit: number };
   } | null;
   if (!body?.combinations)
-    return {
-      error: { error: 'Could not count the wildcard combinations.', code: 'wildcard_invalid' },
-    };
+    return { error: 'Could not count the wildcard combinations.', code: 'wildcard_invalid' };
   const { count, tooMany, limit } = body.combinations;
   if (tooMany)
     return {
-      error: {
-        error: `This prompt has ${count >= 1_000_000 ? 'over 1,000,000' : count} combinations and a batch holds at most ${limit} jobs. Pin a value or use fewer choices.`,
-        code: 'wildcard_combinations',
-        combinations: count,
-        limit,
-      },
+      error: `This prompt has ${count >= 1_000_000 ? 'over 1,000,000' : count} combinations and a batch holds at most ${limit} jobs. Pin a value or use fewer choices.`,
+      code: 'wildcard_combinations',
+      combinations: count,
+      limit,
     };
-  return { input: { ...input, count } };
+  return count;
 }
 
 interface Dependencies {
@@ -1758,12 +1775,7 @@ export function createMcpRoutes({
       case 'studio_cancel':
         return post(`/api/jobs/${String(args.jobId)}/cancel`);
       case 'studio_plan_generation': {
-        const counted = await withCombinationCount(
-          studioMcpTools.studio_plan_generation.schema.parse(args),
-          post,
-        );
-        if ('error' in counted) return c.json({ ready: false, blocker: counted.error });
-        const { input } = counted;
+        const input = studioMcpTools.studio_plan_generation.schema.parse(args);
         const built = await buildGenerationRequest(input, 'batch-plan', {
           get,
           post,
@@ -1771,14 +1783,14 @@ export function createMcpRoutes({
           create: false,
           workflows: extensionHost,
         });
-        if ('error' in built) return c.json(built, 400);
-        // One item is enough, since every item of a studio_generate call is identical, unless the
-        // prompt has wildcard tokens: then each job resolves them with its own picks, from one seed.
-        const usesWildcards = /@\{|__|<wildcard:|<wc:/.test(
-          `${input.prompt}\n${input.negativePrompt ?? ''}`,
-        );
+        if ('error' in built)
+          return built.code?.startsWith('wildcard_')
+            ? c.json({ ready: false, blocker: built })
+            : c.json(built, 400);
+        const jobCount = built.items.length;
+        // Jobs without wildcard syntax have identical prompts. Resolve every other job.
         const wildcardSeed = input.wildcards?.seed ?? randomWildcardSeed();
-        const planItems = usesWildcards
+        const planItems = built.usesWildcards
           ? built.items.map((item) => ({
               ...item,
               wildcards: { ...input.wildcards, seed: wildcardSeed },
@@ -1855,12 +1867,11 @@ export function createMcpRoutes({
         );
         return c.json({
           ready: true,
-          jobCount: input.count,
+          jobCount,
           providerId: plan.providerId,
           model: plan.model,
           task: plan.kind,
-          ...(customRecord &&
-            customProviderCostEstimate(customRecord.descriptor.cost, input.count)),
+          ...(customRecord && customProviderCostEstimate(customRecord.descriptor.cost, jobCount)),
           ...(input.outputFormat && { outputFormat: input.outputFormat }),
           ...(input.googleOptions && { googleOptions: input.googleOptions }),
           ...(input.antigravityOptions && { antigravityOptions: input.antigravityOptions }),
@@ -1887,7 +1898,7 @@ export function createMcpRoutes({
                 ? {
                     imageModel: cost.imageModel,
                     creditsPerImage: cost.perImage,
-                    credits: roundCredits(cost.perImage * input.count),
+                    credits: roundCredits(cost.perImage * jobCount),
                     measuredImages: cost.images,
                     appliesWhen: 'The ChatGPT usage window is used up and jobs spend credits.',
                   }
@@ -1902,9 +1913,9 @@ export function createMcpRoutes({
               seed: plan.wildcards.seed,
               mode: body?.items?.[0]?.wildcards?.mode ?? 'perImage',
               ...(plan.wildcards.mode === 'everyCombination' && {
-                combinations: input.count,
-                confirmJobs: input.count,
-                confirm: `Every combination makes ${input.count} jobs. Pass wildcards.confirmJobs: ${input.count} to studio_generate to run them.`,
+                combinations: jobCount,
+                confirmJobs: jobCount,
+                confirm: `Every combination makes ${jobCount} jobs. Pass wildcards.seed: ${plan.wildcards.seed} and wildcards.confirmJobs: ${jobCount} to studio_generate to run them.`,
               }),
               template: plan.wildcards.template,
               jobs: (body?.items ?? []).map(({ wildcards }) => ({
@@ -1921,12 +1932,7 @@ export function createMcpRoutes({
         });
       }
       case 'studio_generate': {
-        const counted = await withCombinationCount(
-          studioMcpTools.studio_generate.schema.parse(args),
-          post,
-        );
-        if ('error' in counted) return c.json(counted.error, 400);
-        const { input } = counted;
+        const input = studioMcpTools.studio_generate.schema.parse(args);
         const built = await buildGenerationRequest(input, input.requestId, {
           get,
           post,

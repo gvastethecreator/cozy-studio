@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatChatgptCredits } from '../packages/shared/src/chatgptUsage';
 import { useT } from '../lib/i18n';
-import { registerWildcardCombinationConfirmer } from '../services/wildcardConfirmation';
+import {
+  registerWildcardCombinationConfirmer,
+  type WildcardCombinationRequest,
+} from '../services/wildcardConfirmation';
 import { ConfirmationModal } from './ConfirmationModal';
 import { useChatgptCreditCost } from './header/ChatgptCreditCost';
 
@@ -11,13 +14,14 @@ import { useChatgptCreditCost } from './header/ChatgptCreditCost';
  */
 export function WildcardCombinationConfirmation() {
   const { t } = useT();
-  const [jobs, setJobs] = useState<number | null>(null);
+  const [plan, setPlan] = useState<WildcardCombinationRequest | null>(null);
+  const jobs = plan?.jobs ?? 0;
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
 
   const settle = useCallback((confirmed: boolean) => {
     resolveRef.current?.(confirmed);
     resolveRef.current = null;
-    setJobs(null);
+    setPlan(null);
   }, []);
 
   useEffect(
@@ -27,31 +31,35 @@ export function WildcardCombinationConfirmation() {
           new Promise<boolean>((resolve) => {
             resolveRef.current?.(false);
             resolveRef.current = resolve;
-            setJobs(request.jobs);
+            setPlan(request);
           }),
       ),
     [],
   );
   useEffect(() => () => resolveRef.current?.(false), []);
 
-  const perImage = useChatgptCreditCost(jobs !== null)?.find(
-    (cost) => cost.perImage !== null,
+  const perImage = useChatgptCreditCost(plan?.providerId === 'chatgpt')?.find(
+    (cost) => cost.imageModel === plan?.model,
   )?.perImage;
+  const details = plan ? [[plan.providerId, plan.model].filter(Boolean).join(' · ')] : [];
+  if (plan && plan.providerId !== 'dry_run')
+    details.push(
+      plan.providerId === 'chatgpt' && perImage != null
+        ? t('wildcards.combinations.cost', { credits: formatChatgptCredits(perImage * jobs) })
+        : plan.cost
+          ? t('wildcards.combinations.estimate', {
+              total: Math.round(plan.cost.perImage * jobs * 10_000) / 10_000,
+              currency: plan.cost.currency,
+            })
+          : t('wildcards.combinations.unknownCost'),
+    );
   return (
     <ConfirmationModal
-      isOpen={jobs !== null}
-      title={t('wildcards.combinations.title', { count: jobs ?? 0 })}
-      description={t('wildcards.combinations.description', { count: jobs ?? 0 })}
-      details={
-        perImage != null && jobs
-          ? [
-              t('wildcards.combinations.cost', {
-                credits: formatChatgptCredits(perImage * jobs),
-              }),
-            ]
-          : undefined
-      }
-      confirmLabel={t('wildcards.combinations.confirm', { count: jobs ?? 0 })}
+      isOpen={plan !== null}
+      title={t('wildcards.combinations.title', { count: jobs })}
+      description={t('wildcards.combinations.description', { count: jobs })}
+      details={details}
+      confirmLabel={t('wildcards.combinations.confirm', { count: jobs })}
       tone="accent"
       onClose={() => settle(false)}
       onConfirm={() => settle(true)}

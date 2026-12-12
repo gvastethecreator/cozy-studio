@@ -11,7 +11,10 @@ import {
 } from '../packages/shared/src/studioMcp';
 import { CATALOG_COLORS, type CatalogColorName } from '../packages/shared/src/catalogColors';
 import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
+import { isRecord } from '../packages/shared/src/types';
+import { seedFromString } from '../packages/shared/src/wildcards/rng';
 import { parseWildcardListId, serializeToken } from '../packages/shared/src/wildcards/syntax';
+import type { WildcardMode } from '../packages/shared/src/wildcards/types';
 import { insertIntoCreatePrompt } from '../components/prompt/promptInsertBridge';
 import {
   currentWildcardLists,
@@ -236,6 +239,8 @@ interface GenerationPlan {
   jobCount?: number;
   workspace?: { name?: string; willCreate?: boolean };
   creditEstimate?: { credits?: number } | null;
+  costEstimate?: { total: number; currency: string } | null;
+  wildcards?: { seed: number; mode: WildcardMode; confirmJobs?: number };
   providerPrompt?: string;
 }
 
@@ -244,13 +249,20 @@ async function generateWithConfirmation(
   input: Record<string, unknown> | undefined,
   page: StudioWebMcpPage,
   signal?: AbortSignal,
-) {
+  canReplan = true,
+): Promise<unknown> {
   const parsed = studioMcpTools.studio_generate.schema.safeParse(input ?? {});
   if (!parsed.success) return invalid(parsed.error);
-  const { requestId: _requestId, ...planInput } = parsed.data;
+  const { requestId, ...planInput } = parsed.data;
   const plan = (await callStudioMcpTool(
     'studio_plan_generation',
-    planInput,
+    {
+      ...planInput,
+      wildcards: {
+        ...planInput.wildcards,
+        seed: planInput.wildcards?.seed ?? seedFromString(requestId),
+      },
+    },
     signal,
   )) as GenerationPlan;
   if (plan.ready !== true) return plan;
@@ -263,15 +275,38 @@ async function generateWithConfirmation(
       `Provider: ${plan.providerId}, model ${plan.model}`,
       `Images: ${plan.jobCount}`,
       `Workspace: ${plan.workspace?.name ?? ''}${plan.workspace?.willCreate ? ' (new)' : ''}`,
-      ...(plan.creditEstimate?.credits != null
-        ? [`About ${plan.creditEstimate.credits} ChatGPT credits if the usage window is used up`]
-        : []),
+      ...(plan.providerId === 'dry_run'
+        ? []
+        : plan.providerId === 'chatgpt' && plan.creditEstimate?.credits != null
+          ? [`About ${plan.creditEstimate.credits} ChatGPT credits if the usage window is used up`]
+          : plan.costEstimate
+            ? [`Estimated cost: ${plan.costEstimate.total} ${plan.costEstimate.currency}`]
+            : ['No cost estimate is available for this model.']),
     ],
     note: plan.providerPrompt ? `Prompt: ${plan.providerPrompt.slice(0, 280)}` : undefined,
   });
   if (!confirmed)
     return { cancelled: true, reason: 'The user declined in Studio. Nothing was sent.' };
-  return callStudioMcpTool('studio_generate', parsed.data, signal);
+  const approved = {
+    ...parsed.data,
+    ...(plan.providerId === 'chatgpt' && plan.model && { model: plan.model }),
+    ...(plan.wildcards && {
+      wildcards: {
+        mode: plan.wildcards.mode,
+        seed: plan.wildcards.seed,
+        ...(plan.wildcards.mode === 'everyCombination' && { confirmJobs: plan.jobCount }),
+      },
+    }),
+  };
+  const result = await callStudioMcpTool('studio_generate', approved, signal);
+  if (
+    canReplan &&
+    plan.wildcards?.mode === 'everyCombination' &&
+    isRecord(result) &&
+    (result.code === 'wildcard_unconfirmed' || result.code === 'wildcard_combinations')
+  )
+    return generateWithConfirmation(approved, page, signal, false);
+  return result;
 }
 
 const RENAME_PAGE_NOTE =

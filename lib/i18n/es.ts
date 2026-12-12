@@ -3664,6 +3664,8 @@ export const es: Dictionary = {
   },
   'wildcards.combinations.cost':
     'Si se agota la ventana de uso de ChatGPT, esto cuesta unos {credits} créditos.',
+  'wildcards.combinations.unknownCost': 'No hay una estimación de coste para este modelo.',
+  'wildcards.combinations.estimate': 'El coste estimado del lote es de {total} {currency}.',
   'wildcards.combinations.confirm': {
     one: 'Crear 1 imagen',
     other: 'Crear {count} imágenes',

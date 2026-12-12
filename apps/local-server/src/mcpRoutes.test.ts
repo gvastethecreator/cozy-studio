@@ -6,8 +6,10 @@ import catalog from '../../../packages/shared/src/styles/intentional-v1/catalog.
 import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import { summarizeJobBatch } from '../../../packages/shared/src/jobBatches';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
-import type { Job, JobStatus } from '../../../packages/shared/src/types';
+import type { CreateJobRequest, Job, JobStatus } from '../../../packages/shared/src/types';
+import { countCombinations } from '../../../packages/shared/src/wildcards/resolve';
 import { createMcpRoutes } from './mcpRoutes';
+import { applyWildcards } from './wildcards/applyWildcards';
 
 const headshot = catalog.find(({ id }) => id === 'SPXA-001')!;
 const runtimePack = {
@@ -458,6 +460,32 @@ describe('Studio MCP boundary', () => {
           if (path === '/api/extensions/cozy.fixture/files/runtime%20pack.json')
             return new Response(runtimeBody);
           if (path === '/api/providers/chatgpt/usage') return Response.json(chatgptUsageStatus);
+          if (path === '/api/wildcards/resolve')
+            return Response.json({
+              combinations: {
+                ...countCombinations(body.prompt, { lookup: () => null }),
+                limit: 16,
+              },
+            });
+          if (body?.items?.[0]?.wildcards?.mode === 'everyCombination') {
+            const items = body.items.map((item: CreateJobRequest, index: number) => {
+              const result = applyWildcards(item, {
+                reader: { lookup: () => null, isKnownPath: () => false },
+                seed: item.wildcards!.seed!,
+                index,
+                batchSize: body.items.length,
+                preview: path === '/api/jobs/batches/plan',
+              });
+              if (!result.ok) throw new Error(String(result.error.body.error));
+              const prompt = result.request.prompt;
+              return {
+                providerId: item.providerId,
+                prompt,
+                wildcards: { ...result.wildcards, resolvedPrompt: prompt },
+              };
+            });
+            return Response.json({ items });
+          }
           if (path === '/api/jobs/batches/plan') {
             const [item] = body.items;
             return body.items.length === 1 && item.providerId === 'chatgpt'
@@ -675,6 +703,40 @@ describe('Studio MCP boundary', () => {
     expect(planned.filter(({ path }) => path === '/api/jobs/batches/plan')).toHaveLength(2);
     expect(planned.some(({ path }) => path === '/api/jobs/batches')).toBe(false);
     expect(planned.some(({ path, body }) => path === '/api/workspaces' && body)).toBe(false);
+
+    const combinations = {
+      ...unplannable,
+      workspaceName: 'Default',
+      prompt: '{sol|luna}',
+      count: 1,
+      wildcards: { mode: 'everyCombination', seed: 0 },
+    };
+    const preview = await (await call('studio_plan_generation', combinations)).json();
+    expect(preview).toMatchObject({
+      ready: true,
+      jobCount: 2,
+      wildcards: {
+        seed: 0,
+        confirmJobs: 2,
+        jobs: [{ resolvedPrompt: 'sol' }, { resolvedPrompt: 'luna' }],
+      },
+    });
+    expect(preview).not.toHaveProperty('creditEstimate');
+    expect(requests.find(({ path }) => path === '/api/wildcards/resolve')?.body).toMatchObject({
+      context: { packIds: [headshot.packId], presetIds: [`${headshot.packId}/${headshot.id}`] },
+    });
+    settings.mcpAccess = 'write';
+    const generate = { ...combinations, requestId: 'batch-combinations' };
+    expect(await (await call('studio_generate', generate)).json()).toMatchObject({
+      code: 'wildcard_unconfirmed',
+      jobs: 2,
+    });
+    const sent = await call('studio_generate', {
+      ...generate,
+      wildcards: { ...generate.wildcards, confirmJobs: preview.jobCount },
+    });
+    expect(await sent.json()).toMatchObject({ items: [{ prompt: 'sol' }, { prompt: 'luna' }] });
+    settings.mcpAccess = 'read';
 
     const disabledModules = settings.disabledWorkflowModules;
     settings.disabledWorkflowModules = ['camera'];

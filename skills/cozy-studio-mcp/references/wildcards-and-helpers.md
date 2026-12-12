@@ -47,7 +47,7 @@ A wildcard list is a text file of entries. A token such as `@{heroes/knights}` i
 
 1. Preview with `studio_wildcards` and `resolve` plus `mode: "everyCombination"`: it returns every result (up to 16) and `combinations: {count, tooMany, limit}`.
 2. Plan with `studio_plan_generation` and `wildcards: {mode: "everyCombination"}`. The plan's `jobCount` is the combination count (ignore `count`), with the credit or cost estimate for that many jobs, and `wildcards.confirmJobs` is the number to pass back. More than 16 combinations blocks with `wildcard_combinations`: pin a value or drop a choice.
-3. Tell the user the job count and cost, and ask. Only after they agree, call `studio_generate` with `wildcards: {mode: "everyCombination", confirmJobs: <count>}`. Without the right `confirmJobs` Studio answers `wildcard_unconfirmed` and runs nothing.
+3. Tell the user the job count and estimated cost, or say when the rate is unknown. After they agree, send the same styles and `wildcards: {mode: "everyCombination", seed: <plan seed>, confirmJobs: <count>}` to `studio_generate`. If Studio returns `wildcard_unconfirmed`, nothing ran. Plan again and ask the user to confirm the new count.
 
 ## Templates
 

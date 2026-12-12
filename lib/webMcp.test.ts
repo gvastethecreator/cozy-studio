@@ -77,5 +77,40 @@ describe('WebMCP page tools', () => {
       expect.objectContaining(generation),
       undefined,
     );
+
+    const plan = {
+      ready: true,
+      providerId: 'dry_run',
+      model: 'mock',
+      jobCount: 2,
+      wildcards: { mode: 'everyCombination', seed: 0, confirmJobs: 2 },
+    };
+    callStudioMcpTool
+      .mockResolvedValueOnce(plan)
+      .mockResolvedValueOnce({ code: 'wildcard_unconfirmed', jobs: 3 })
+      .mockResolvedValueOnce({
+        ...plan,
+        jobCount: 3,
+        wildcards: { ...plan.wildcards, confirmJobs: 3 },
+      });
+    page = fakePage(true);
+    vi.mocked(page.confirm).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect(
+      await generate.execute({
+        ...generation,
+        prompt: '@{subjects}',
+        providerId: 'dry_run',
+        wildcards: { mode: 'everyCombination', confirmJobs: 1 },
+      }),
+    ).toMatchObject({ cancelled: true });
+    expect(callStudioMcpTool.mock.calls.at(-2)).toMatchObject([
+      'studio_generate',
+      { wildcards: plan.wildcards },
+      undefined,
+    ]);
+    expect(vi.mocked(page.confirm).mock.calls.map(([request]) => request.details)).toEqual([
+      ['Provider: dry_run, model mock', 'Images: 2', 'Workspace: '],
+      ['Provider: dry_run, model mock', 'Images: 3', 'Workspace: '],
+    ]);
   });
 });

@@ -3586,6 +3586,8 @@ export const en = {
   },
   'wildcards.combinations.cost':
     'If the ChatGPT usage window is used up, this costs about {credits} credits.',
+  'wildcards.combinations.unknownCost': 'No cost estimate is available for this model.',
+  'wildcards.combinations.estimate': 'Estimated cost for this batch is {total} {currency}.',
   'wildcards.combinations.confirm': {
     one: 'Make 1 image',
     other: 'Make {count} images',

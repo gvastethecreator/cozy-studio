@@ -27,7 +27,8 @@ function publish(next: WildcardListState) {
 
 /** Reads the list ids again; calls within 3 s share one read unless `force`. */
 export function refreshWildcardLists(force = false): Promise<void> {
-  if (loading) return loading;
+  // After a write, an in-flight read may still contain the pre-save index.
+  if (loading) return force ? loading.then(() => loading ?? refreshWildcardLists(true)) : loading;
   if (!force && state && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
   loading = listWildcardIds()
     .then(({ revision, lists }) => {

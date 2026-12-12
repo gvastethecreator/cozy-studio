@@ -1,6 +1,6 @@
 // Settings → Wildcards (ADR 0021): the `@` menu, the batch mode and which sources' lists Studio uses.
 // Each change saves at once; agents change the same fields with studio_update_settings.
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   IconFolderOpen as FolderOpen,
   IconPalette as Palette,
@@ -29,6 +29,10 @@ import {
 } from '../../services/studio-api/wildcards';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
+const WildcardBrowserSheet = lazy(() =>
+  import('../prompt/WildcardBrowserSheet').then((m) => ({ default: m.WildcardBrowserSheet })),
+);
+
 const SOURCE_ICONS: Record<WildcardSourceKind, typeof Palette> = {
   user: UserIcon,
   pack: Palette,
@@ -51,6 +55,7 @@ export function SettingsWildcardsPanel() {
   const [sources, setSources] = useState<WildcardSourceSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [manage, setManage] = useState<boolean | null>(null);
 
   const loadSources = () =>
     searchWildcards('', { limit: 1 })
@@ -152,6 +157,15 @@ export function SettingsWildcardsPanel() {
           <div className="flex gap-1">
             <Button
               type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setManage(true)}
+            >
+              {t('wildcards.manage.title')}
+            </Button>
+            <Button
+              type="button"
               variant="ghost"
               size="icon-sm"
               aria-label={t('wildcards.browser.rescan')}
@@ -224,6 +238,17 @@ export function SettingsWildcardsPanel() {
           )}
         </SettingsRow>
       </SettingsGroup>
+      {manage !== null && (
+        <Suspense fallback={null}>
+          <WildcardBrowserSheet
+            open={manage}
+            onOpenChange={(open) => {
+              setManage(open);
+              if (!open) void loadSources();
+            }}
+          />
+        </Suspense>
+      )}
       {error ? (
         <p className="text-sm text-[color:var(--wb-danger)]" role="alert">
           {error}

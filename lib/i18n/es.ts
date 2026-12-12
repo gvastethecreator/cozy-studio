@@ -1377,14 +1377,14 @@ export const es: Dictionary = {
   'settings.agents.heading': 'Agentes locales',
   'settings.agents.access': 'Acceso de agentes (MCP)',
   'settings.agents.accessHint':
-    'Solo lectura deja que los agentes consulten Studio. Organizar también les permite poner y quitar etiquetas de imágenes y meter imágenes en colecciones o sacarlas, creando una colección cuando hace falta, y guardar colecciones inteligentes. Nunca borra imágenes ni las mueve a la Papelera o a otro espacio, y nunca usa tu cuenta del proveedor. Control total también genera con tu cuenta del proveedor, importa imágenes, cambia ajustes, instala paquetes y aplica actualizaciones.',
+    'Solo lectura deja que los agentes consulten Studio. Organizar también les permite poner y quitar etiquetas de imágenes y meter imágenes en colecciones o sacarlas, creando una colección cuando hace falta, guardar colecciones inteligentes y crear, editar o importar listas de comodines propias. Nunca borra imágenes ni las mueve a la Papelera o a otro espacio, y nunca usa tu cuenta del proveedor. Control total también genera con tu cuenta del proveedor, importa imágenes, cambia ajustes, instala paquetes y aplica actualizaciones.',
   'settings.agents.access.off': 'Desactivado',
   'settings.agents.access.read': 'Solo lectura',
   'settings.agents.access.organize': 'Organizar',
   'settings.agents.access.write': 'Control total',
   'settings.agents.importFolders': 'Carpetas permitidas para importar',
   'settings.agents.importFoldersHint':
-    'Los agentes con Control total pueden importar imágenes de estas carpetas y sus subcarpetas. Escribe una ruta absoluta por línea. Déjalo vacío para desactivar la importación por ruta.',
+    'Estas carpetas y sus subcarpetas permiten importar listas de comodines. Los agentes necesitan el permiso Organizar para importar listas y Control total para importar imágenes. Escribe una ruta absoluta por línea. Déjalo vacío para desactivar la importación por ruta.',
 
   'tcg.title': 'TCG Component Studio',
   'tcg.intro':
@@ -3659,6 +3659,48 @@ export const es: Dictionary = {
   'wildcards.menu.from': 'De {source}',
   'wildcards.chip.openList': 'Abrir lista',
   'wildcards.chip.openListTooltip': 'Explorar esta lista y elegir un valor',
+  'wildcards.manage.title': 'Administrar listas',
+  'wildcards.manage.description':
+    'Explora las listas por fuente y categoría. Crea, edita, importa o exporta tus listas.',
+  'wildcards.manage.new': 'Nueva lista',
+  'wildcards.manage.edit': 'Editar lista',
+  'wildcards.manage.import': 'Importar colección',
+  'wildcards.manage.export': 'Exportar ZIP',
+  'wildcards.manage.exportHint': 'Descarga toda la colección {name} en ZIP',
+  'wildcards.manage.exportFailed': 'No se pudo exportar la colección.',
+  'wildcards.manage.newHint':
+    'Elige una colección o escribe un nombre nuevo. Usa / para las subcarpetas y omite la extensión .txt.',
+  'wildcards.manage.importHint':
+    'Escribe la ruta completa de una carpeta o de un archivo ZIP, TXT, YAML o JSON en una de las carpetas permitidas para importar en Ajustes → Mantenimiento → Agentes locales. Studio copia las listas a una colección nueva.',
+  'wildcards.manage.confirmCreate': '¿Crear esta lista de comodines?',
+  'wildcards.manage.confirmEdit': '¿Reemplazar esta lista de comodines?',
+  'wildcards.manage.agent':
+    'Un agente del navegador solicita guardar la lista. Revisa el destino y el texto antes de confirmar.',
+  'wildcards.manage.preview':
+    'Solo se muestran los primeros {shown} de {total} caracteres. Se guardará el texto completo.',
+  'wildcards.manage.forbidden': 'Elige una ruta dentro de una carpeta permitida para importar.',
+  'wildcards.manage.newCollection': 'Nombre de la colección nueva',
+  'wildcards.manage.collection': 'Colección',
+  'wildcards.manage.path': 'Nombre de la lista',
+  'wildcards.manage.pathExample': 'clima/nubes',
+  'wildcards.manage.importPath': 'Ruta completa',
+  'wildcards.manage.textHint':
+    'Una entrada por línea. Usa # para los comentarios y 2::sol para dar el doble de peso a sol.',
+  'wildcards.manage.backup': 'Al guardar, Studio envía la versión anterior a la Papelera.',
+  'wildcards.manage.discard': '¿Descartar los cambios sin guardar?',
+  'wildcards.manage.copy': 'Guardar como copia…',
+  'wildcards.manage.save': 'Guardar cambios',
+  'wildcards.manage.create': 'Crear lista',
+  'wildcards.manage.loading': 'Cargando la lista…',
+  'wildcards.manage.readFailed':
+    'No se pudo leer la lista. Cierra el editor y ábrelo de nuevo para reintentar.',
+  'wildcards.manage.conflict':
+    'La lista cambió desde que la abriste. Guarda una copia para conservar tus cambios o vuelve a abrir la lista para ver la versión actual.',
+  'wildcards.manage.exists': 'Ya existe una lista con ese nombre. Elige otro nombre.',
+  'wildcards.manage.collectionExists': 'Esa colección ya existe. Elige otro nombre.',
+  'wildcards.manage.failed': 'No se pudieron guardar las listas. Vuelve a intentarlo.',
+  'wildcards.manage.saved': 'Se guardó {name}.',
+  'wildcards.manage.imported': 'Listas importadas: {count}.',
   'wildcards.browser.title': 'Comodines',
   'wildcards.browser.description':
     'Explora las listas de comodines por fuente y categoría, e inserta una en el prompt.',

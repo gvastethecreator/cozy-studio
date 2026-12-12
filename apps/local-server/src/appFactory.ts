@@ -1035,7 +1035,14 @@ export async function createStudioApp(
     readSettings: () => readEditableStudioSettings(settingsStorage).wildcards,
     usage: createWildcardUsageStore(),
   });
-  app.route('/api/wildcards', createWildcardRoutes({ index: wildcardIndex, openFolder }));
+  app.route(
+    '/api/wildcards',
+    createWildcardRoutes({
+      index: wildcardIndex,
+      openFolder,
+      readImportRoots: () => readEditableStudioSettings(settingsStorage).mcpAllowedImportRoots,
+    }),
+  );
 
   // Helpers (ADR 0021): the user's SKILL.md folders, pack and extension helpers, and one core
   // helper. Read only; matched by applied styles, workflow and lists.

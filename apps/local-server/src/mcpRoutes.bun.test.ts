@@ -17,6 +17,8 @@ import { Hono } from 'hono';
 import sharp from 'sharp';
 import JSZip from 'jszip';
 import { createLibraryArchiveRoutes } from './libraryArchiveRoutes';
+import { createWildcardIndex } from './wildcards/index';
+import { createWildcardRoutes } from './wildcards/routes';
 import { createWorkspaceInDb, updateWorkspaceInDb } from './db/workspaces';
 import { createCatalogCollection } from './catalogCollections';
 import { libraryArchiveManifest } from '../../../packages/shared/src/libraryArchive';
@@ -672,6 +674,93 @@ describe('registerCatalogImage filing', () => {
       expect(deleteCatalogCollection(covers!.id, database)).toBe(true);
     } finally {
       database.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Wildcard collections', () => {
+  it('round-trips a permitted collection without importing a linked folder or an unsafe ZIP', async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'studio-wildcards-'));
+    try {
+      const allowed = path.join(root, 'incoming');
+      const folder = path.join(allowed, 'set');
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(
+        path.join(folder, 'names.yaml'),
+        'nature:\n  flowers:\n    - rose\n    - "3::iris"',
+      );
+      writeFileSync(path.join(folder, 'colors.json'), '[{"text":"red","weight":2}]');
+      writeFileSync(path.join(folder, 'sky.txt'), '# note\r\nbright\r\n');
+      writeFileSync(path.join(folder, 'collection.json'), '{"lists":{"sky":{"tags":true}}}');
+      const index = createWildcardIndex({ readDataFolder: () => root });
+      const settings = createDefaultEditableStudioSettings();
+      settings.mcpAccess = 'read';
+      const app = new Hono();
+      app.route(
+        '/api/wildcards',
+        createWildcardRoutes({
+          index,
+          openFolder: async () => {},
+          readImportRoots: () => settings.mcpAllowedImportRoots,
+        }),
+      );
+      app.route(
+        '/api/mcp',
+        createMcpRoutes({
+          readSettings: () => settings,
+          request: async (url, init) => app.request(url, init),
+        }),
+      );
+      const call = (name: string, args: unknown) =>
+        app.request('/api/mcp/call', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name, arguments: args }),
+        });
+      const load = (file: string, collection: string) =>
+        call('studio_import_wildcards', { path: file, collection });
+      expect((await load(folder, 'Example')).status).toBe(403);
+      settings.mcpAccess = 'organize';
+      expect((await load(folder, 'Example')).status).toBe(403);
+      settings.mcpAllowedImportRoots = [allowed];
+      expect(await (await load(folder, 'Example')).json()).toEqual({
+        source: 'user.example',
+        listCount: 3,
+        entryCount: 4,
+      });
+      expect((await load(folder, 'Example')).status).toBe(409);
+      const download = await app.request('/api/wildcards/export?source=user.example');
+      expect(download.headers.get('content-disposition')).toContain('user.example.zip');
+      const zip = path.join(allowed, 'export.zip');
+      writeFileSync(zip, Buffer.from(await download.arrayBuffer()));
+      expect((await load(zip, 'Copy')).status).toBe(201);
+      expect(index.getList('user.copy:nature/flowers')?.entries[1]).toEqual({
+        text: 'iris',
+        weight: 3,
+      });
+      expect(index.getList('user.copy:colors')?.entries).toEqual([{ text: 'red', weight: 2 }]);
+      expect(index.getList('user.copy:sky')?.tags).toBe(true);
+      const read = await call('studio_wildcards', { list: 'user.copy:sky', raw: true });
+      const saved = await read.json();
+      expect(saved.text).toBe('# note\r\nbright\r\n');
+      expect(
+        (
+          await call('studio_save_wildcards', {
+            collection: saved.source,
+            path: saved.path,
+            revision: saved.revision,
+            text: 'cool',
+          })
+        ).status,
+      ).toBe(200);
+      const bad = new JSZip().file('ok.txt', 'one').file('../escape.txt', 'two');
+      writeFileSync(zip, await bad.generateAsync({ type: 'nodebuffer' }));
+      expect((await load(zip, 'Unsafe')).status).toBe(400);
+      symlinkSync(index.folder(), path.join(allowed, 'escape'), 'junction');
+      expect((await load(path.join(allowed, 'escape', 'Copy'), 'Unsafe')).status).toBe(403);
+      expect(existsSync(path.join(index.folder(), 'Unsafe'))).toBe(false);
+    } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });

@@ -1345,14 +1345,14 @@ export const en = {
   'settings.agents.heading': 'Local agents',
   'settings.agents.access': 'Agent access (MCP)',
   'settings.agents.accessHint':
-    'Read only lets agents look at Studio. Organize also lets them add and remove image tags and put images in collections or take them out, creating a collection when needed, and save smart collections. It never deletes images, moves them to Trash or moves them between workspaces, and never uses your provider account. Full control also generates with your provider account, imports images, changes settings, installs packs and applies updates.',
+    'Read only lets agents look at Studio. Organize also lets them add and remove image tags and put images in collections or take them out, creating a collection when needed, save smart collections and create, edit or import user wildcard lists. It never deletes images, moves them to Trash or moves them between workspaces, and never uses your provider account. Full control also generates with your provider account, imports images, changes settings, installs packs and applies updates.',
   'settings.agents.access.off': 'Off',
   'settings.agents.access.read': 'Read only',
   'settings.agents.access.organize': 'Organize',
   'settings.agents.access.write': 'Full control',
   'settings.agents.importFolders': 'Allowed import folders',
   'settings.agents.importFoldersHint':
-    'Agents with Full control can import images from these folders and their subfolders. Enter one absolute folder path per line. Leave empty to turn off import by path.',
+    'These folders and their subfolders allow wildcard list imports. Agents need Organize to import lists and Full control to import images. Enter one absolute folder path per line. Leave empty to turn off import by path.',
 
   'tcg.title': 'TCG Component Studio',
   'tcg.intro':
@@ -3579,6 +3579,48 @@ export const en = {
   'wildcards.menu.from': 'From {source}',
   'wildcards.chip.openList': 'Open list',
   'wildcards.chip.openListTooltip': 'Browse this list and pick a value',
+  'wildcards.manage.title': 'Manage lists',
+  'wildcards.manage.description':
+    'Browse lists by source and category. Create, edit, import or export your own lists.',
+  'wildcards.manage.new': 'New list',
+  'wildcards.manage.edit': 'Edit list',
+  'wildcards.manage.import': 'Import collection',
+  'wildcards.manage.export': 'Export ZIP',
+  'wildcards.manage.exportHint': 'Download the entire {name} collection as a ZIP file',
+  'wildcards.manage.exportFailed': 'Could not export the collection.',
+  'wildcards.manage.newHint':
+    'Choose an existing collection or enter a new name. Use / for subfolders and omit .txt.',
+  'wildcards.manage.importHint':
+    'Enter the full path to a folder or a ZIP, TXT, YAML or JSON file under Allowed import folders in Settings → Maintenance → Local agents. Studio copies the lists into a new collection.',
+  'wildcards.manage.confirmCreate': 'Create this wildcard list?',
+  'wildcards.manage.confirmEdit': 'Replace this wildcard list?',
+  'wildcards.manage.agent':
+    'A browser agent asks to save this list. Review the destination and text before confirming.',
+  'wildcards.manage.preview':
+    'Only the first {shown} of {total} characters are shown. Saving writes the full text.',
+  'wildcards.manage.forbidden': 'Choose a path inside an allowed import folder.',
+  'wildcards.manage.newCollection': 'New collection name',
+  'wildcards.manage.collection': 'Collection',
+  'wildcards.manage.path': 'List name',
+  'wildcards.manage.pathExample': 'weather/clouds',
+  'wildcards.manage.importPath': 'Full path',
+  'wildcards.manage.textHint':
+    'One entry per line. Use # for comments and 2::sun for double weight.',
+  'wildcards.manage.backup': 'Saving moves the previous version to Studio Trash.',
+  'wildcards.manage.discard': 'Discard unsaved changes?',
+  'wildcards.manage.copy': 'Save as a copy…',
+  'wildcards.manage.save': 'Save changes',
+  'wildcards.manage.create': 'Create list',
+  'wildcards.manage.loading': 'Loading the list…',
+  'wildcards.manage.readFailed':
+    'Could not read the list. Close the editor and reopen it to try again.',
+  'wildcards.manage.conflict':
+    'The list changed since you opened it. Save a copy to keep your changes, or reopen the list to see the current version.',
+  'wildcards.manage.exists': 'A list with that name already exists. Choose another name.',
+  'wildcards.manage.collectionExists': 'That collection already exists. Choose a new name.',
+  'wildcards.manage.failed': 'Could not save the lists. Try again.',
+  'wildcards.manage.saved': 'Saved {name}.',
+  'wildcards.manage.imported': 'Lists imported: {count}.',
   'wildcards.browser.title': 'Wildcards',
   'wildcards.browser.description':
     'Browse wildcard lists by source and category, and insert one into the prompt.',

@@ -1,5 +1,10 @@
 import type {
   WildcardEntry,
+  WildcardImportInput,
+  WildcardImportResult,
+  WildcardListText,
+  WildcardSaveInput,
+  WildcardSaveResult,
   WildcardIssue,
   WildcardListInfo,
   WildcardListKind,
@@ -9,7 +14,44 @@ import type {
   WildcardRankContext,
   WildcardSourceKind,
 } from '../../packages/shared/src/wildcards/types';
-import { request } from './http';
+import {
+  getStudioApiBase,
+  readAttachmentFilename,
+  readLocalStudioErrorMessage,
+  request,
+} from './http';
+
+export function getWildcardListText(id: string, signal?: AbortSignal) {
+  return request<WildcardListText>(`/api/wildcards/text?${new URLSearchParams({ id })}`, {
+    signal,
+  });
+}
+
+export function saveWildcardList(input: WildcardSaveInput) {
+  return request<WildcardSaveResult>('/api/wildcards/save', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function importWildcardCollection(input: WildcardImportInput) {
+  return request<WildcardImportResult>('/api/wildcards/import', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function exportWildcardCollection(source: string) {
+  const response = await fetch(
+    `${getStudioApiBase()}/api/wildcards/export?${new URLSearchParams({ source })}`,
+  );
+  if (!response.ok)
+    throw new Error(readLocalStudioErrorMessage(await response.text(), response.status));
+  return {
+    filename: readAttachmentFilename(response, 'wildcards.zip'),
+    blob: await response.blob(),
+  };
+}
 
 export interface WildcardListSummary extends WildcardListInfo {
   sourceKind: WildcardSourceKind;

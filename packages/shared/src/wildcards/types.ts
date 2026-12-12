@@ -18,6 +18,42 @@ export type WildcardListKind = 'list' | 'template';
 /** Where a list comes from: a user collection, a style pack, or a code extension. */
 export type WildcardSourceKind = 'user' | 'pack' | 'extension';
 
+/** Complete user file including comments and weights. The revision covers every byte. */
+export interface WildcardListText {
+  id: string;
+  source: string;
+  path: string;
+  text: string;
+  revision: string;
+}
+
+export interface WildcardSaveInput {
+  /** An existing user.<slug> source id or a new collection name. */
+  collection: string;
+  /** List path within the collection, without the .txt suffix. */
+  path: string;
+  text: string;
+  /** Omit only when creating a list. */
+  revision?: string;
+}
+
+export interface WildcardSaveResult extends Omit<WildcardListText, 'text'> {
+  created: boolean;
+  entryCount: number;
+}
+
+export interface WildcardImportInput {
+  /** Absolute path inside an Allowed import folder. */
+  path: string;
+  collection: string;
+}
+
+export interface WildcardImportResult {
+  source: string;
+  listCount: number;
+  entryCount: number;
+}
+
 /** Styles a pack list suits: local preset ids of its own pack, and category names. */
 export interface WildcardListLinks {
   presets: string[];

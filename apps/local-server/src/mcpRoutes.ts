@@ -1454,6 +1454,7 @@ export function createMcpRoutes({
         return get('/api/styles/mixes');
       case 'studio_wildcards': {
         const input = studioMcpTools.studio_wildcards.schema.parse(args);
+        if (input.raw) return get(`/api/wildcards/text?id=${encodeURIComponent(input.list ?? '')}`);
         const context = {
           ...(input.presetIds && { presetIds: input.presetIds }),
           ...(input.packIds && { packIds: input.packIds }),
@@ -1481,6 +1482,13 @@ export function createMcpRoutes({
         for (const [key, ids] of Object.entries(context)) search.set(key, ids.join(','));
         return get(`/api/wildcards?${search.toString()}`);
       }
+      case 'studio_save_wildcards':
+        return post('/api/wildcards/save', studioMcpTools.studio_save_wildcards.schema.parse(args));
+      case 'studio_import_wildcards':
+        return post(
+          '/api/wildcards/import',
+          studioMcpTools.studio_import_wildcards.schema.parse(args),
+        );
       case 'studio_save_prompt_template':
         return post(
           '/api/wildcards/templates',

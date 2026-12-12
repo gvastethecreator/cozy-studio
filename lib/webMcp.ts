@@ -22,6 +22,7 @@ import {
   refreshWildcardLists,
 } from '../hooks/useWildcardLists';
 import { callStudioMcpTool } from '../services/studio-api/mcp';
+import { t } from './i18n';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
 
 export interface ModelContextTool {
@@ -93,6 +94,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_rename_images', untrusted: true },
   { name: 'studio_undo_rename' },
   { name: 'studio_wildcards', untrusted: true },
+  { name: 'studio_save_wildcards', untrusted: true },
   { name: 'studio_helpers', untrusted: true },
 ];
 
@@ -311,6 +313,39 @@ async function generateWithConfirmation(
   return result;
 }
 
+async function saveWildcardWithConfirmation(
+  input: Record<string, unknown> | undefined,
+  page: StudioWebMcpPage,
+  signal?: AbortSignal,
+) {
+  const parsed = studioMcpTools.studio_save_wildcards.schema.safeParse(input ?? {});
+  if (!parsed.success) return invalid(parsed.error);
+  const { collection, path, text, revision } = parsed.data;
+  const preview = text.slice(0, 480);
+  const confirmed = await page.confirm({
+    title: t(revision ? 'wildcards.manage.confirmEdit' : 'wildcards.manage.confirmCreate'),
+    description: t('wildcards.manage.agent'),
+    confirmLabel: t(revision ? 'wildcards.manage.save' : 'wildcards.manage.create'),
+    details: [
+      `${collection} · ${path}`,
+      ...(revision ? [t('wildcards.manage.backup')] : []),
+      ...(preview.length < text.length
+        ? [
+            t('wildcards.manage.preview', {
+              shown: String(preview.length),
+              total: String(text.length),
+            }),
+          ]
+        : []),
+    ],
+    note: preview,
+  });
+  if (!confirmed || signal?.aborted) return { cancelled: true };
+  const result = await callStudioMcpTool('studio_save_wildcards', parsed.data, signal);
+  if (isRecord(result) && typeof result.id === 'string') await refreshWildcardLists(true);
+  return result;
+}
+
 const RENAME_PAGE_NOTE =
   ' In the page, leave out planToken: Studio previews the rename and the user confirms it in Studio.';
 
@@ -366,9 +401,17 @@ export async function registerStudioWebMcp(
     if (!canCallStudioMcpTool(access, name)) continue;
     const tool = studioMcpTools[name];
     const renames = name === 'studio_rename_images';
+    const savesList = name === 'studio_save_wildcards';
     tools.push({
       name,
-      description: tool.description + PAGE_NOTE + (renames ? RENAME_PAGE_NOTE : ''),
+      description:
+        tool.description +
+        PAGE_NOTE +
+        (renames
+          ? RENAME_PAGE_NOTE
+          : savesList
+            ? ' Studio asks the user to confirm before saving.'
+            : ''),
       inputSchema: z.toJSONSchema(
         renames ? studioMcpTools.studio_preview_rename.schema : tool.schema,
         { io: 'input' },
@@ -376,13 +419,14 @@ export async function registerStudioWebMcp(
       annotations: {
         readOnlyHint: tool.access === 'read',
         untrustedContentHint: untrusted === true,
-        consequentialHint: tool.access === 'write',
+        consequentialHint: tool.access === 'write' || savesList,
       },
       execute: (input, client) => {
         const callSignal = (client as { signal?: AbortSignal } | undefined)?.signal;
         if (name === 'studio_generate')
           return generateWithConfirmation(input, readPage(), callSignal);
         if (renames) return renameWithConfirmation(input, readPage(), callSignal);
+        if (savesList) return saveWildcardWithConfirmation(input, readPage(), callSignal);
         return callStudioMcpTool(name, input ?? {}, callSignal);
       },
     });

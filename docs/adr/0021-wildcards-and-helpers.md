@@ -17,7 +17,7 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 ### Where it lives
 
 - **D1. Core engine, declarative content.** Studio owns the syntax, parser, seeded resolver, limits, index, search, editor, intake step, recipe fields and agent tools (`packages/shared/src/wildcards/`, `apps/local-server/src/wildcards/`). Lists and helpers are content: user files now; style packs and extensions later carry them as static files. The engine never names a pack.
-- **D3. User lists are plain files** in the Studio Data Folder: `Wildcards/<collection>/<category>/<list>.txt`. Each top folder is one Wildcard Collection, source id `user.<folder-slug>`; an optional `collection.json` gives its title and kind. One entry per line; a BOM is dropped, `#` starts a full-line comment, `n::text` gives a weight. Studio reads these files and never writes them; it creates the `Wildcards` folder only when the user asks to open it.
+- **D3. User lists are plain files** in the Studio Data Folder: `Wildcards/<collection>/<category>/<list>.txt`. Each top folder is one Wildcard Collection, source id `user.<folder-slug>`; an optional `collection.json` gives its title and kind. One entry per line; a BOM is dropped, `#` starts a full-line comment, `n::text` gives a weight. Studio writes user lists only on request. Pack and extension lists stay read-only.
 
 ### Syntax
 
@@ -111,3 +111,19 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 - Every caller gets the same resolution, and a recipe reproduces without any extension running.
 - The contenteditable editor is the main risk (IME, caret beside a chip, undo). The fallback is CodeMirror 6 behind the same props.
 - Pinned picks carry their values in the prompt, so Same picks works even after a list is edited or removed.
+
+## Slice 6. User list editing
+
+Settings → Wildcards → Manage lists and the Create wildcard browser use the same editor. `GET /api/wildcards/text?id=…` returns one user file with comments, weights and a SHA-256 revision of the complete UTF-8 file. `POST /api/wildcards/save` creates a new list when the revision is omitted. Replacing a list requires the matching revision. A conflict leaves the file intact so the user can reconcile the text or save a copy.
+
+Before replacing a file, Studio stores its original text under `.studio/.trash/wildcards/<source>/<unique id>/<original relative path>` in the Studio Data Folder. To recover it, copy the text from that file into the list editor and save. The editor checks the current revision again. `studio_wildcards` with `raw: true` and `studio_save_wildcards` provide the same operations to agents. Saving needs Organize or Full control.
+
+### Collection transfer
+
+`POST /api/wildcards/import` and `studio_import_wildcards` accept a new collection name and an absolute path inside an Allowed import folder. Agents need Organize or Full control. The server returns the new source id and counts without the local path. Studio validates the collection before writing it to a hidden staging directory under Wildcards. One rename makes it visible. An existing collection name, unsafe path, link or duplicate normalized list id stops the import.
+
+Folders and ZIPs can include TXT lists, a root `collection.json` and Dynamic Prompts JSON or YAML. A single TXT, JSON or YAML file also works. Each nested key gives a folder or list name. A top-level array takes the file name. Arrays contain single-line strings, including `3::iris`, or objects such as `{"text":"iris","weight":3}`. Studio reads plain data only. It rejects YAML anchors, aliases, tags and directives before parsing with Bun.
+
+Each input text file and each generated list is limited to 1 MiB. Input and generated text each have a 64 MiB budget. A ZIP can be up to 80 MiB. A transfer can contain up to 20,001 files and directories, with up to eight folder levels, 2,000 lists and 200,000 entries per collection. Each list can hold up to 10,000 entries of up to 300 characters.
+
+Manage lists downloads a user collection with `GET /api/wildcards/export?source=user.<slug>`. The ZIP preserves TXT files and collection metadata. Import it under a new name to recover a copy. WebMCP offers neither local path imports nor downloads.

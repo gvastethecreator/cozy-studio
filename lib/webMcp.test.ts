@@ -64,10 +64,31 @@ describe('WebMCP page tools', () => {
     });
     expect(modelContext.tools.has('page_navigate')).toBe(true);
     expect(modelContext.tools.has('studio_generate')).toBe(false);
+    expect(modelContext.tools.has('studio_save_wildcards')).toBe(false);
     read.abort();
     expect(modelContext.tools.size).toBe(0);
 
     let page = fakePage(false);
+    const organize = new AbortController();
+    await registerStudioWebMcp(modelContext, 'organize', () => page, organize.signal);
+    const save = modelContext.tools.get('studio_save_wildcards')!;
+    expect(save.annotations).toMatchObject({ readOnlyHint: false, consequentialHint: true });
+    expect(modelContext.tools.has('studio_import_wildcards')).toBe(false);
+    const list = {
+      collection: 'user.example',
+      path: 'sky',
+      text: '# sky\n2::sun\nmoon',
+      revision: 'a'.repeat(64),
+    };
+    expect(await save.execute(list)).toMatchObject({ cancelled: true });
+    expect(callStudioMcpTool).not.toHaveBeenCalled();
+    page = fakePage(true);
+    await save.execute(list);
+    expect(page.confirm).toHaveBeenCalledWith(expect.objectContaining({ note: list.text }));
+    expect(callStudioMcpTool).toHaveBeenCalledWith('studio_save_wildcards', list, undefined);
+    callStudioMcpTool.mockClear();
+    organize.abort();
+    page = fakePage(false);
     await registerStudioWebMcp(modelContext, 'write', () => page, new AbortController().signal);
     const generate = modelContext.tools.get('studio_generate')!;
     expect(generate.annotations).toMatchObject({ readOnlyHint: false, consequentialHint: true });

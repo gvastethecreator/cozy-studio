@@ -49,6 +49,7 @@ export function answerWorkflowOutput(id: string, reviewId: string, accept: boole
 export function enableCodeExtension(
   extension: Pick<CodeExtensionListItem, 'id' | 'version' | 'permissions'>,
   workflowSha256?: string,
+  providerApprovalId?: string,
 ) {
   return request<CodeExtensionListItem>(hostPath(extension.id, 'enable'), {
     method: 'POST',
@@ -56,6 +57,7 @@ export function enableCodeExtension(
       version: extension.version,
       permissions: extension.permissions,
       workflowSha256,
+      providerApprovalId,
     }),
   });
 }

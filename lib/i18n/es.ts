@@ -913,6 +913,25 @@ export const es: Dictionary = {
   'extensions.provider.slot': 'Clave',
   'extensions.provider.header': 'Cabecera de autenticación',
   'extensions.provider.paths': 'Prefijos de ruta permitidos',
+  'extensions.provider.consent':
+    'Revisa los destinos y permisos antes de encender este proveedor. Studio solo añade tu clave a las solicitudes aprobadas.',
+  'extensions.provider.approved': 'Destinos y claves aprobados',
+  'extensions.provider.keyFormat':
+    'Introduce una clave de hasta {max} caracteres ASCII imprimibles, sin espacios.',
+  'extensions.provider.changed':
+    'Studio no pudo confirmar la autorización. Revisa los destinos y permisos actuales antes de volver a intentarlo.',
+  'extensions.provider.noSlot': 'Studio aún no ha confirmado el acceso a esta clave.',
+  'extensions.provider.retired': 'Claves sin acceso',
+  'extensions.provider.noAccess': 'Sin acceso',
+  'extensions.provider.uncertain': 'Clave sin confirmar. Vuelve a guardarla o quítala.',
+  'extensions.provider.retiredHint':
+    'Estas autorizaciones están inactivas. Aquí puedes quitar sus claves guardadas o completar una retirada pendiente, incluso si ya desinstalaste la extensión.',
+  'extensions.provider.policy': 'Autorización',
+  'extensions.provider.keyIdentity': '{provider} · {slot} · Autorización {policy}',
+  'extensions.provider.removeKey': 'Quitar clave de {key}',
+  'extensions.provider.removeTitle': '¿Quitar la clave guardada para esta autorización?',
+  'extensions.provider.readFailed':
+    'Studio no pudo consultar las claves guardadas de las extensiones.',
   'extensions.provider.unavailable':
     'Solo revisión. Esta versión de Studio no puede ejecutar proveedores de extensiones. No hace falta ninguna clave.',
   'extensions.provider.unverified':
@@ -1067,6 +1086,11 @@ export const es: Dictionary = {
   'extensions.trust.enable': 'Encender',
   'extensions.row.permissions': 'Permisos',
   'extensions.row.process': 'Proceso',
+  'extensions.process.none': 'Ninguno',
+  'extensions.process.stopped': 'Detenido',
+  'extensions.process.starting': 'Iniciando',
+  'extensions.process.running': 'En ejecución',
+  'extensions.process.failed': 'Fallido',
   'extensions.row.uiOnly': 'Solo interfaz',
   'extensions.row.filesOnly': 'Solo archivos',
   'extensions.row.data': 'Datos',

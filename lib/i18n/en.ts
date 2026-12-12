@@ -890,6 +890,24 @@ export const en = {
   'extensions.provider.slot': 'Key slot',
   'extensions.provider.header': 'Authentication header',
   'extensions.provider.paths': 'Allowed path prefixes',
+  'extensions.provider.consent':
+    'Review the destinations and permissions before turning on this provider. Studio adds your key only to approved requests.',
+  'extensions.provider.approved': 'Approved destinations and keys',
+  'extensions.provider.keyFormat':
+    'Enter a key of up to {max} printable ASCII characters without spaces.',
+  'extensions.provider.changed':
+    'Studio could not confirm the approval. Review the latest destinations and permissions before trying again.',
+  'extensions.provider.noSlot': 'Studio has not confirmed access to this key slot.',
+  'extensions.provider.retired': 'Keys without access',
+  'extensions.provider.noAccess': 'No access',
+  'extensions.provider.uncertain': 'Key not confirmed. Save it again or remove it.',
+  'extensions.provider.retiredHint':
+    'These approvals are inactive. You can remove their saved keys or clear a pending removal here, even after uninstalling the extension.',
+  'extensions.provider.policy': 'Approval',
+  'extensions.provider.keyIdentity': '{provider} · {slot} · Approval {policy}',
+  'extensions.provider.removeKey': 'Remove key for {key}',
+  'extensions.provider.removeTitle': 'Remove the saved key for this approval?',
+  'extensions.provider.readFailed': 'Studio could not check the saved keys for extensions.',
   'extensions.provider.unavailable':
     'Review only. This version of Studio cannot run extension providers. No key is needed.',
   'extensions.provider.unverified':
@@ -1037,6 +1055,11 @@ export const en = {
   'extensions.trust.enable': 'Turn on',
   'extensions.row.permissions': 'Permissions',
   'extensions.row.process': 'Process',
+  'extensions.process.none': 'None',
+  'extensions.process.stopped': 'Stopped',
+  'extensions.process.starting': 'Starting',
+  'extensions.process.running': 'Running',
+  'extensions.process.failed': 'Failed',
   'extensions.row.uiOnly': 'Interface only',
   'extensions.row.filesOnly': 'Files only',
   'extensions.row.data': 'Data',

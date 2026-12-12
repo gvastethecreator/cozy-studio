@@ -32,6 +32,12 @@ import { ExtensionSettingsPanel } from './ExtensionView';
 import Tooltip from '../StudioTooltip';
 import { forgetExtensionUi } from './hostRuntime';
 import { PERMISSION_KEYS } from './permissionKeys';
+import {
+  ActiveExtensionKey,
+  RetiredExtensionKeys,
+  useExtensionKeys,
+  type ExtensionKeyState,
+} from './ExtensionProviderKeys';
 
 // Settings → Extensions → Code extensions (ADR 0016): status, permissions, data size, the trust
 // dialog behind Enable, Disable, Reload, Remove and Erase kept data.
@@ -55,13 +61,17 @@ function errorText(reason: unknown) {
 
 function ProviderDestinations({
   review,
+  keys,
 }: {
   review: Extract<NonNullable<CodeExtensionListItem['providerReview']>, { status: 'review' }>;
+  keys?: ExtensionKeyState;
 }) {
   const { t } = useT();
   return (
     <section className="grid min-w-0 gap-(--space-2) text-xs text-[color:var(--wb-ink)]">
-      <h3 className="font-semibold">{t('extensions.provider.destinations')}</h3>
+      <h3 className="font-semibold">
+        {t(keys ? 'extensions.provider.approved' : 'extensions.provider.destinations')}
+      </h3>
       {review.providers.map(({ descriptor, credentials }) => (
         <div
           key={descriptor.id}
@@ -105,6 +115,14 @@ function ProviderDestinations({
                   </code>
                 </dd>
               </dl>
+              {keys && (
+                <ActiveExtensionKey
+                  state={keys}
+                  providerId={descriptor.id}
+                  slot={slot}
+                  approvalId={review.approvalId}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -117,26 +135,40 @@ function TrustDialog({
   extension,
   onClose,
   onEnabled,
+  onStale,
 }: {
   extension: CodeExtensionListItem;
   onClose: () => void;
   onEnabled: () => void;
+  onStale: () => void;
 }) {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const review = extension.providerReview;
+  const canEnable =
+    !review ||
+    (extension.official &&
+      review.status === 'review' &&
+      Boolean(review.approvalId) &&
+      (extension.state === 'disabled' || extension.state === 'needs_approval'));
   const title = t(review ? 'extensions.provider.review' : 'extensions.trust.title', {
     name: extension.title,
   });
   const confirm = async () => {
+    if (!canEnable || busy) return;
     setBusy(true);
     setError(null);
     try {
-      await enableCodeExtension(extension);
+      await enableCodeExtension(
+        extension,
+        undefined,
+        review?.status === 'review' ? review.approvalId : undefined,
+      );
       onEnabled();
     } catch (reason) {
-      setError(errorText(reason));
+      if (review) onStale();
+      else setError(errorText(reason));
     } finally {
       setBusy(false);
     }
@@ -187,7 +219,13 @@ function TrustDialog({
               {title}
             </DialogTitle>
             <DialogDescription className="mt-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-              {t(review ? 'extensions.provider.unavailable' : 'extensions.trust.lead')}
+              {t(
+                review
+                  ? canEnable
+                    ? 'extensions.provider.consent'
+                    : 'extensions.provider.unavailable'
+                  : 'extensions.trust.lead',
+              )}
             </DialogDescription>
           </div>
         </div>
@@ -223,7 +261,7 @@ function TrustDialog({
               </p>
             )}
           </div>
-          {!review && (
+          {canEnable && (
             <p className="flex gap-2 rounded-[var(--wb-radius)] bg-warning-text/10 p-(--space-3) text-xs leading-relaxed text-[color:var(--wb-ink)]">
               <Alert
                 width={16}
@@ -242,9 +280,9 @@ function TrustDialog({
         </div>
         <div className="flex justify-end gap-(--space-2) border-t border-[color:var(--wb-line)] px-6 py-4">
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            {t(review ? 'extensions.provider.close' : 'extensions.trust.cancel')}
+            {t(canEnable ? 'extensions.trust.cancel' : 'extensions.provider.close')}
           </Button>
-          {!review && (
+          {canEnable && (
             <Button type="button" size="sm" disabled={busy} onClick={() => void confirm()}>
               {t('extensions.trust.enable')}
             </Button>
@@ -257,10 +295,12 @@ function TrustDialog({
 
 function ExtensionRow({
   extension,
+  keys,
   onTrust,
   onChanged,
 }: {
   extension: CodeExtensionListItem;
+  keys: ExtensionKeyState;
   onTrust: () => void;
   onChanged: (error?: string) => void;
 }) {
@@ -276,15 +316,21 @@ function ExtensionRow({
     }
   };
   const enabled = extension.state === 'enabled';
-  const review = extension.providerReview;
+  const review =
+    extension.providerReview ??
+    (extension.permissions.includes('providers.contribute')
+      ? ({ status: 'invalid' } as const)
+      : null);
   const reason = review
-    ? t(
-        review.status === 'review'
-          ? 'extensions.provider.unavailable'
-          : review.status === 'invalid'
+    ? review.status === 'review'
+      ? extension.state === 'blocked' || !review.approvalId
+        ? t('extensions.provider.unavailable')
+        : null
+      : t(
+          review.status === 'invalid'
             ? 'extensions.provider.invalid'
             : 'extensions.provider.unverified',
-      )
+        )
     : extension.reason;
   // Official extensions turn on with a switch and a short note; new permissions still need the
   // dialog. Any other source always goes through the trust dialog (ADR 0016 → Trust and signing).
@@ -371,7 +417,7 @@ function ExtensionRow({
         <dt className="text-[color:var(--wb-muted)]">{t('extensions.row.process')}</dt>
         <dd className="text-[color:var(--wb-ink)]">
           {extension.hasServer
-            ? extension.process
+            ? t(`extensions.process.${extension.process}`)
             : extension.ui
               ? t('extensions.row.uiOnly')
               : t('extensions.row.filesOnly')}
@@ -425,6 +471,9 @@ function ExtensionRow({
       ) : null}
       {enabled && extension.settingsPanel && extension.ui ? (
         <ExtensionSettingsPanel extension={extension} />
+      ) : null}
+      {enabled && extension.official && review?.status === 'review' && review.approvalId ? (
+        <ProviderDestinations review={review} keys={keys} />
       ) : null}
       <div className="flex flex-wrap gap-(--space-2)">
         {inlineSwitch || (review && review.status !== 'review') ? null : enabled ? (
@@ -593,6 +642,29 @@ export function CodeExtensionsPanel() {
     setError(message ?? null);
     void refreshCodeExtensions();
   };
+  const stale = () => {
+    setTrusting(null);
+    changed(t('extensions.provider.changed'));
+  };
+  const keys = useExtensionKeys(extensions, stale);
+  // Do not silently substitute a new approval under an open consent dialog.
+  if (
+    trusting?.providerReview &&
+    !extensions.some(
+      (item) =>
+        item.id === trusting.id &&
+        item.version === trusting.version &&
+        item.state === trusting.state &&
+        item.official === trusting.official &&
+        item.providerReview?.status === 'review' &&
+        trusting.providerReview?.status === 'review' &&
+        item.providerReview.approvalId === trusting.providerReview.approvalId &&
+        JSON.stringify(item.permissions) === JSON.stringify(trusting.permissions),
+    )
+  ) {
+    setTrusting(null);
+    setError(t('extensions.provider.changed'));
+  }
   return (
     <section className="grid gap-(--space-3)" aria-label={t('settings.group.codeExtensions')}>
       <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
@@ -616,12 +688,14 @@ export function CodeExtensionsPanel() {
             <ExtensionRow
               key={extension.id}
               extension={extension}
+              keys={keys}
               onTrust={() => setTrusting(extension)}
               onChanged={changed}
             />
           ))}
         </div>
       )}
+      <RetiredExtensionKeys state={keys} />
       <AvailableCodeExtensions onChanged={changed} />
       {keptData.length ? (
         <div className="grid gap-(--space-2)">
@@ -671,6 +745,7 @@ export function CodeExtensionsPanel() {
       {trusting ? (
         <TrustDialog
           extension={trusting}
+          onStale={stale}
           onClose={() => setTrusting(null)}
           onEnabled={() => {
             setTrusting(null);

@@ -140,7 +140,9 @@ export function SettingsProvidersPanel({
   const changeCreditSpend = (policy: ChatgptCreditSpendPolicy) =>
     setFormState((current) => ({ ...current, chatgptCreditSpend: policy }));
   // Saved-key status for the providers with a Settings key field (ADR 0017).
-  const [secretStatus, setSecretStatus] = useState<ProviderSecretStatus[]>([]);
+  const [allSecrets, setSecretStatus] = useState<ProviderSecretStatus[]>([]);
+  // Extension slots are bound to a reviewed policy and managed in Code extensions.
+  const secretStatus = allSecrets.filter((item) => item.approvalId === undefined && !item.retired);
   useEffect(() => {
     let live = true;
     getProviderSecretStatus()

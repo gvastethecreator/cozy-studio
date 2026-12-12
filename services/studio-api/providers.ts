@@ -8,7 +8,10 @@ import type {
   ChatgptUsageDetail,
   ProviderUsageStatus,
 } from '../../packages/shared/src/providerUsage';
-import type { ProviderSecretStatusResponse } from '../../packages/shared/src/providerSecrets';
+import type {
+  ProviderSecretStatus,
+  ProviderSecretStatusResponse,
+} from '../../packages/shared/src/providerSecrets';
 import { request } from './http';
 import { setCustomProviderManifests } from '../../packages/shared/src/providers/registry';
 import type {
@@ -98,17 +101,29 @@ export function getProviderSecretStatus() {
   return request<ProviderSecretStatusResponse>('/api/providers/secrets', { cache: 'no-store' });
 }
 
-export function saveProviderSecret(providerId: string, slot: string, value: string) {
+function secretHeaders(approvalId?: string) {
+  return approvalId ? { 'If-Match': `"${approvalId}"` } : undefined;
+}
+
+export function saveProviderSecret(
+  { providerId, slot, approvalId }: ProviderSecretStatus,
+  value: string,
+) {
   return request<ProviderSecretStatusResponse>(
     `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}`,
-    { method: 'PUT', body: JSON.stringify({ value }) },
+    { method: 'PUT', headers: secretHeaders(approvalId), body: JSON.stringify({ value }) },
   );
 }
 
-export function removeProviderSecret(providerId: string, slot: string) {
+export function removeProviderSecret({
+  providerId,
+  slot,
+  approvalId,
+  retired,
+}: ProviderSecretStatus) {
   return request<ProviderSecretStatusResponse>(
-    `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}`,
-    { method: 'DELETE' },
+    `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}${retired ? '?retired=true' : ''}`,
+    { method: 'DELETE', headers: secretHeaders(approvalId) },
   );
 }
 

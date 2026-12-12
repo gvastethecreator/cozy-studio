@@ -2288,6 +2288,8 @@ export const es: Dictionary = {
   'settings.output.runningJobsKeep':
     'Los trabajos en curso mantienen su configuración de nombres actual.',
   // Workflow panel texts
+  'recipe.stage.view': 'Vista del flujo',
+  'recipe.stage.results': 'Resultados',
   },
   },
   },

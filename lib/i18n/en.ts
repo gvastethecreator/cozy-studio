@@ -2239,6 +2239,8 @@ export const en = {
   'settings.output.examplePath': 'Example path',
   'settings.output.runningJobsKeep': 'Running jobs keep their current naming settings.',
   // Workflow panel texts
+  'recipe.stage.view': 'Workflow view',
+  'recipe.stage.results': 'Results',
   },
   },
   },

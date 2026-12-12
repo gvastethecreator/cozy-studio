@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { useT } from '../../lib/i18n';
 import {
   RecipeWorkbenchContext,
   RecipeWorkbenchResultsContext,
@@ -78,6 +79,7 @@ export function RecipeResults() {
 
 /** Keep the editor mounted when viewing results so its local draft and canvas survive. */
 export function RecipeEditor({ label, children }: { label: string; children: React.ReactNode }) {
+  const { t } = useT();
   const split = useContext(RecipeWorkbenchResultsContext);
   const legacy = useContext(RecipeWorkbenchContext);
   const results = split ? split.results : legacy.results;
@@ -92,7 +94,7 @@ export function RecipeEditor({ label, children }: { label: string; children: Rea
 
   return (
     <div className="recipe-editor min-w-0">
-      <div className="recipe-stage-tabs" role="tablist" aria-label="Workflow view">
+      <div className="recipe-stage-tabs" role="tablist" aria-label={t('recipe.stage.view')}>
         {(['editor', 'results'] as const).map((view) => (
           <button
             key={view}
@@ -118,7 +120,7 @@ export function RecipeEditor({ label, children }: { label: string; children: Rea
               document.getElementById(`${id}-${next}-tab`)?.focus();
             }}
           >
-            {view === 'editor' ? label : 'Results'}
+            {view === 'editor' ? label : t('recipe.stage.results')}
           </button>
         ))}
       </div>

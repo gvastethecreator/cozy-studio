@@ -260,8 +260,8 @@ export interface ExtensionHost {
   /** Null when the manifest fits this Studio's app and API versions, else the reason. */
   compatibility(manifest: CodeExtensionManifest): string | null;
   /**
-   * After a verified install: records where the copy came from and keeps the approval when no
-   * permission was added.
+   * After a verified install, preserve approval only for updates from the same source
+   * that ask for no additional permissions.
    */
   repinAfterInstall(
     id: string,
@@ -396,6 +396,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       };
     const decision = options.trust.get(manifest.id);
     if (!decision?.enabled) return { ...base, state: 'disabled', reason: null };
+    if (decision.origin !== origin)
+      return {
+        ...base,
+        state: 'needs_approval',
+        reason: 'its source changed since you enabled it',
+      };
     const newPermissions = manifest.code.permissions.filter(
       (permission) => !decision.permissions.includes(permission),
     );
@@ -408,7 +414,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       };
     // A dev source skips file pinning, so a rebuild reloads without asking again.
     if (origin === 'installed') {
-      if (decision.origin !== 'installed' || decision.filesHash !== (await filesHash(installed)))
+      if (decision.filesHash !== (await filesHash(installed)))
         return {
           ...base,
           state: 'needs_approval',
@@ -1341,30 +1347,22 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     compatibility,
     async repinAfterInstall(id, provenance, newWorkflow) {
       if (newWorkflow) options.trust.disable(id);
-      const decision = options.trust.get(id);
       const installed = await findInstalled(id, true);
       hashCache.clear();
       schemaCache.clear();
       workflowSchemaCache.clear();
       await stopSupervisor(id);
       if (!installed || originOf(installed.root) !== 'installed') return;
-      options.trust.recordInstall(id, {
-        ...provenance,
-        version: installed.manifest.version,
-        filesHash: await filesHash(installed),
-        installedAt: new Date().toISOString(),
-      });
-      if (!decision?.enabled) return;
-      const added = installed.manifest.code.permissions.filter(
-        (permission) => !decision.permissions.includes(permission),
+      options.trust.recordInstall(
+        id,
+        {
+          ...provenance,
+          version: installed.manifest.version,
+          filesHash: await filesHash(installed),
+          installedAt: new Date().toISOString(),
+        },
+        installed.manifest.code.permissions,
       );
-      if (added.length > 0 || originOf(installed.root) !== 'installed') return;
-      options.trust.set(id, {
-        ...decision,
-        version: installed.manifest.version,
-        filesHash: await filesHash(installed),
-        origin: 'installed',
-      });
     },
     async isCodeExtension(id) {
       return Boolean(await findInstalled(id));

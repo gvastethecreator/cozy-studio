@@ -178,23 +178,40 @@ describe('extension host', () => {
     expect((await host.list()).extensions[0]?.process).toBe('stopped');
   }, 30_000);
 
-  test('an installed extension is pinned to its files', async () => {
+  test('an installed extension keeps only a live approval pinned to its source and files', async () => {
     const host = makeHost('installed');
-    // Only a copy from an official source counts as official; a picked file never does.
     const sha = 'a'.repeat(64);
-    await host.repinAfterInstall(ID, { source: 'local', archiveSha256: sha });
-    expect((await host.list()).extensions[0]?.official).toBe(false);
-    await host.repinAfterInstall(ID, { source: 'example/official', archiveSha256: sha });
-    expect((await host.list()).extensions[0]?.official).toBe(true);
+    // An approval without an install record cannot prove where the previous files came from.
     await host.enable(ID, APPROVAL);
+    await host.repinAfterInstall(ID, { source: 'local', archiveSha256: sha });
+    expect((await host.list()).extensions[0]).toMatchObject({ official: false, state: 'disabled' });
+    await host.enable(ID, APPROVAL);
+    // The exact same bytes from a different source also need approval.
+    const official = { source: 'example/official', archiveSha256: sha };
+    await host.repinAfterInstall(ID, official);
+    expect((await host.list()).extensions[0]).toMatchObject({ official: true, state: 'disabled' });
+    await host.enable(ID, APPROVAL);
+    const update = host.repinAfterInstall(ID, official);
+    await host.disable(ID);
+    await update;
+    expect((await host.list()).extensions[0]?.state).toBe('disabled');
+    await host.enable(ID, APPROVAL);
+    const entry = path.join(root, 'installed', 'installed', ID, 'ui', 'index.js');
+    appendFileSync(entry, '\n// verified update\n');
+    await host.repinAfterInstall(ID, { ...official, archiveSha256: 'b'.repeat(64) });
     expect((await host.list()).extensions[0]).toMatchObject({
       state: 'enabled',
       origin: 'installed',
+      official: true,
     });
-    appendFileSync(
-      path.join(root, 'installed', 'installed', ID, 'ui', 'index.js'),
-      '\n// changed\n',
-    );
+    // If only a dev copy remains, it cannot use the installed copy's approval.
+    cpSync(FIXTURE, path.join(root, 'fallback', 'dev', ID), { recursive: true });
+    cpSync(path.join(root, 'installed', 'trust.json'), path.join(root, 'fallback', 'trust.json'));
+    expect((await makeHost('fallback').list()).extensions[0]).toMatchObject({
+      origin: 'dev',
+      state: 'needs_approval',
+    });
+    appendFileSync(entry, '\n// changed\n');
     await host.reload(ID);
     expect((await host.list()).extensions[0]).toMatchObject({
       state: 'needs_approval',

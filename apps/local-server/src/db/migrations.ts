@@ -749,7 +749,9 @@ const DATABASE_MIGRATIONS = [
       // A Library metadata edit changes the catalog hash without changing the source file.
       // Previous imports verify the linked Library copy on first use.
       const sourceHash = database
-        .query("SELECT 1 FROM pragma_table_info('external_import_index') WHERE name = 'source_sha256'")
+        .query(
+          "SELECT 1 FROM pragma_table_info('external_import_index') WHERE name = 'source_sha256'",
+        )
         .get();
       if (!sourceHash) {
         database.run('ALTER TABLE external_import_index ADD COLUMN source_sha256 TEXT');

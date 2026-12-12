@@ -66,7 +66,7 @@ Content (what to draw) stays separate from syntax (how to write it).
 - ChatGPT is a chat-only agent over Studio's HTTP transport (`ChatgptChatAccess`, injected by Cozy). Before a turn the server checks the usage window: `chatgpt_usage_exhausted` (429), `chatgpt_credits_stopped` (409) or `chatgpt_credits_confirmation_required` (409), each with a `usage` detail. Credits are spent only after the user confirms that turn (`confirmCredits`).
 - Chats, turns and the saved prompts shelf live in the library (schema 5: `chats`, `chat_turns`, `saved_prompts`, owned by `server/local/chatShelf.ts`), through `POST /library` operations. No new routes. `catalog.source` reads what a Library image was made with, by id, for variations. A variation opens Create with the image's recipe and the new prompt (`requestStudioOpen({ kind: 'variation' })`).
 - `PromptArchiveView.tsx` is the shelf: session prompts plus saved prompts from the chat, the Library, workflows and by hand. A session's own copy (`source.kind: 'session'`) is not listed twice.
-- The mascot (`components/chat/WizardMascot.tsx`) shows one still frame per `WIZARD_MASCOT_STATES` entry, derived from chat state in `WizardChatPanel.tsx`. Animations come later; keep the state list and the hook stable.
+- Wizard Chat and the running report choose a `WizardMascot` state from their existing signals. Keep `WIZARD_MASCOT_STATES` and the chat hook stable. Each pose stays still with reduced motion. The standalone hat icon never animates.
 
 ## Local library and agent tools
 

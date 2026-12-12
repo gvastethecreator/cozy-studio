@@ -425,3 +425,202 @@
     top: 4%;
   }
 }
+
+/* Both the optional page and the dock load this sheet. Only the mascot wears a moving hat. */
+.wizard-mascot {
+  --wizard-hat-band: var(--wb-panel);
+  color: var(--wb-ink);
+  vertical-align: middle;
+  pointer-events: none;
+
+  .wizard-cup {
+    transform-origin: 14px 29px;
+  }
+  .wizard-hat {
+    transform-origin: 14px 16px;
+  }
+  .wizard-eyes {
+    transform-origin: 14px 21.5px;
+  }
+  .wizard-mouth {
+    transform-origin: 14px 24px;
+  }
+  .wizard-gesture {
+    transform-origin: 25px 10px;
+    color: var(--wb-ink);
+  }
+
+  &[data-state='listening'] .wizard-hat {
+    transform: rotate(-8deg);
+  }
+  &[data-state='thinking'] .wizard-hat {
+    transform: rotate(5deg);
+  }
+  &[data-state='needs-you'] .wizard-cup {
+    transform: rotate(-5deg);
+  }
+  &[data-state='error'] .wizard-hat {
+    transform: rotate(-7deg);
+  }
+  &[data-state='offline'] {
+    opacity: 0.7;
+    .wizard-hat {
+      transform: translateY(1.4px) rotate(7deg);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .wizard-mascot {
+    &[data-state='idle'] {
+      .wizard-cup {
+        animation: wizardBreathe 4.8s ease-in-out infinite;
+      }
+      .wizard-eyes {
+        animation: wizardBlink 5.3s ease-in-out infinite;
+      }
+    }
+    &[data-state='listening'] .wizard-cup {
+      animation: wizardListen 1.7s ease-in-out infinite;
+    }
+    &[data-state='thinking'] .wizard-gesture circle {
+      animation: wizardPonder 2.3s ease-in-out infinite;
+      &:nth-child(2) {
+        animation-delay: -2s;
+      }
+      &:nth-child(3) {
+        animation-delay: -1.7s;
+      }
+    }
+    &[data-state='waiting'] .wizard-gesture {
+      animation: wizardWait 5.6s ease-in-out infinite;
+    }
+    &[data-state='answering'] {
+      .wizard-mouth {
+        animation: wizardSpeak 0.85s ease-in-out infinite;
+      }
+      .wizard-gesture {
+        animation: wizardPonder 1.7s ease-in-out infinite;
+      }
+    }
+    &[data-state='done'] {
+      .wizard-cup {
+        animation: wizardCheer 640ms ease-in-out;
+      }
+      .wizard-hat {
+        animation: wizardHatTip 780ms ease-in-out;
+      }
+    }
+    &[data-state='saved'] .wizard-gesture,
+    &[data-state='done'] .wizard-gesture {
+      animation: wizardReveal 480ms var(--motion-ease-out);
+    }
+    &[data-state='cancelled'] .wizard-cup {
+      animation: wizardNod 360ms ease-in-out;
+    }
+    &[data-state='error'] .wizard-cup {
+      animation: wizardShake 400ms ease-in-out;
+    }
+  }
+
+  /* A single moving face when the empty thread already has a large mascot. */
+  :root:not([data-motion='reduced'])
+    .wizard-chat-panel:has(.wizard-empty-mascot)
+    > header
+    .wizard-mascot
+    * {
+    animation: none;
+  }
+}
+
+@keyframes wizardBreathe {
+  50% {
+    transform: scale(1.015, 0.969);
+  }
+}
+@keyframes wizardBlink {
+  0%,
+  71%,
+  74%,
+  100% {
+    transform: scaleY(1);
+  }
+  72.5% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes wizardListen {
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes wizardPonder {
+  50% {
+    transform: translateY(-1.4px);
+    opacity: 0.58;
+  }
+}
+@keyframes wizardWait {
+  0%,
+  35% {
+    transform: rotate(0);
+  }
+  50%,
+  85% {
+    transform: rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wizardSpeak {
+  20%,
+  65% {
+    transform: scaleY(0.35);
+  }
+  45% {
+    transform: scaleY(1);
+  }
+}
+@keyframes wizardCheer {
+  15% {
+    transform: scale(1.04, 0.93);
+  }
+  44% {
+    transform: translateY(-1.6px) rotate(-4deg);
+  }
+  72% {
+    transform: scale(1.02, 0.96);
+  }
+}
+@keyframes wizardHatTip {
+  28% {
+    transform: rotate(6deg);
+  }
+  61% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes wizardReveal {
+  from {
+    opacity: 0.15;
+    transform: scale(0.65);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+}
+@keyframes wizardNod {
+  44% {
+    transform: scaleY(0.91);
+  }
+}
+@keyframes wizardShake {
+  22%,
+  70% {
+    transform: rotate(3deg);
+  }
+  48% {
+    transform: rotate(-3deg);
+  }
+}

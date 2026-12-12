@@ -3,6 +3,7 @@ import { useT } from '../../../../lib/i18n';
 import { useChatStore } from '../../store/chatStore';
 import type { WizardChatTurn } from '../../types/chat';
 import { WizardPromptCard } from './WizardPromptCard';
+import { WizardMascot, type WizardMascotState } from './WizardMascot';
 
 function UserBubble({ text }: { text: string }) {
   return (
@@ -35,7 +36,7 @@ function WizardTurn({ turn, askedWith }: { turn: WizardChatTurn; askedWith?: Wiz
 }
 
 /** The turns of the open chat, newest last; it follows the end while turns arrive. */
-export function WizardChatThread() {
+export function WizardChatThread({ mascot }: { mascot: WizardMascotState }) {
   const { t } = useT();
   const turns = useChatStore((state) => state.turns);
   const pending = useChatStore((state) => state.pending);
@@ -48,7 +49,8 @@ export function WizardChatThread() {
 
   if (!turns.length && !pending)
     return (
-      <p className="m-auto max-w-60 px-4 text-center text-sm text-app-muted">
+      <p className="m-auto flex max-w-60 flex-col items-center gap-2 px-4 text-center text-sm text-app-muted">
+        <WizardMascot className="wizard-empty-mascot" state={mascot} size={96} />
         {t('promptWizard.chat.empty')}
       </p>
     );

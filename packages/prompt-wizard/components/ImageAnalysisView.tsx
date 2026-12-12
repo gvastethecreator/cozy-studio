@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { IconCamera, IconGrid, IconList, IconSparkles, IconX as IconCancel } from './Icons';
 import { SessionImage } from './SessionImage';
+import { WizardMascot } from './chat/WizardMascot';
 import { ImageOverlayLayers, type OverlayLayerKey } from './ImageOverlayLayers';
 import {
   analysisParamsFor,
@@ -519,44 +520,58 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
             aria-live="polite"
             className="space-y-2 rounded-xl border border-[color:var(--wb-accent)]/40 bg-app-inset p-3 text-xs"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-app-text">
-                {analysisEngine
-                  ? t(`promptWizard.flow.engine.${analysisEngine}`)
-                  : analysisPhase
-                    ? analysisPhaseLabel(analysisPhase, analysisAgentName)
-                    : t('promptWizard.analysis.view.analyzing')}
-              </span>
-              <span className="text-app-muted">
-                <ElapsedClock />
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {LIVE_STEPS.map((step) => {
-                const currentIdx = analysisPhase
-                  ? LIVE_STEPS.indexOf(analysisPhase as (typeof LIVE_STEPS)[number])
-                  : 0;
-                const stepIdx = LIVE_STEPS.indexOf(step);
-                const done = stepIdx < currentIdx;
-                const active = stepIdx === currentIdx;
-                return (
-                  <span
-                    key={step}
-                    className={`rounded px-1.5 py-0.5 text-[10px] ${
-                      active
-                        ? 'bg-[color:var(--wb-accent)] text-white font-semibold'
-                        : done
-                          ? 'bg-app-surface text-app-text'
-                          : 'text-app-muted opacity-60'
-                    }`}
-                  >
-                    {analysisPhaseLabel(step, analysisAgentName)}
+            <div className="flex items-center gap-2">
+              <WizardMascot
+                size={96}
+                state={
+                  analysisEngine
+                    ? 'waiting'
+                    : analysisPhase === 'writing'
+                      ? 'answering'
+                      : 'thinking'
+                }
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 font-semibold break-words text-app-text">
+                    {analysisEngine
+                      ? t(`promptWizard.flow.engine.${analysisEngine}`)
+                      : analysisPhase
+                        ? analysisPhaseLabel(analysisPhase, analysisAgentName)
+                        : t('promptWizard.analysis.view.analyzing')}
                   </span>
-                );
-              })}
+                  <span className="text-app-muted">
+                    <ElapsedClock />
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {LIVE_STEPS.map((step) => {
+                    const currentIdx = analysisPhase
+                      ? LIVE_STEPS.indexOf(analysisPhase as (typeof LIVE_STEPS)[number])
+                      : 0;
+                    const stepIdx = LIVE_STEPS.indexOf(step);
+                    const done = stepIdx < currentIdx;
+                    const active = stepIdx === currentIdx;
+                    return (
+                      <span
+                        key={step}
+                        className={`min-w-0 rounded px-1.5 py-0.5 text-xs break-words ${
+                          active
+                            ? 'bg-[color:var(--wb-accent)] text-primary-foreground font-semibold'
+                            : done
+                              ? 'bg-app-surface text-app-text'
+                              : 'text-app-muted'
+                        }`}
+                      >
+                        {analysisPhaseLabel(step, analysisAgentName)}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
             {sentImage && (
-              <div className="text-[11px] text-app-muted">
+              <div className="text-xs text-app-muted">
                 {t('promptWizard.flow.log.image', {
                   sent: formatBytes(sentImage.sentBytes),
                   original: formatBytes(sentImage.originalBytes),
@@ -568,7 +583,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
               </div>
             )}
             {analysisDeadlineMs > 0 && (
-              <div className="text-[11px] text-app-muted">
+              <div className="text-xs text-app-muted">
                 {t('promptWizard.flow.overlay.limit', {
                   limit: clock(analysisDeadlineMs / 1000),
                 })}

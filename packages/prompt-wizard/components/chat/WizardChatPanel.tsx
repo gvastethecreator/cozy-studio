@@ -128,7 +128,7 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
           aria-label={t(`promptWizard.chat.mascot.${mascot}`)}
           className="text-app-accent"
         >
-          <WizardMascot state={mascot} size={28} />
+          <WizardMascot state={mascot} />
         </span>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
           {t('promptWizard.chat.title')}
@@ -182,7 +182,11 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
         )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {showHistory ? <ChatHistory onPick={() => setShowHistory(false)} /> : <WizardChatThread />}
+        {showHistory ? (
+          <ChatHistory onPick={() => setShowHistory(false)} />
+        ) : (
+          <WizardChatThread mascot={mascot} />
+        )}
       </div>
       <WizardChatComposer />
     </section>

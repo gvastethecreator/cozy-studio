@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, open, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExtensionImageFile } from '../../../../../packages/shared/src/extensionApi/images';
 import { isSafeExtensionPath } from '../../../../../packages/shared/src/extensionApi/manifest';
 import { insideRoot } from './files';
 import { ExtensionHostError } from './supervisor';
@@ -86,14 +85,14 @@ export async function readImageFile(root: string, file: string, remainingBytes: 
   }
 }
 
-export async function saveImageFile(
+export async function saveImageFile<F extends 'png' | 'webp' | 'gif' | 'jpeg'>(
   dataDir: string,
   bytes: Buffer,
   width: number,
   height: number,
-  format: 'png' | 'webp' | 'gif',
+  format: F,
   checkGrant: () => void,
-): Promise<ExtensionImageFile> {
+) {
   if (bytes.length > MAX_IMAGE_BYTES) reject();
   const file = 'image-' + randomUUID() + '.' + format;
   const absolute = await checkedPath(dataDir, file);
@@ -107,5 +106,5 @@ export async function saveImageFile(
   } finally {
     await descriptor.close();
   }
-  return { file, width, height, mimeType: `image/${format}`, bytes: bytes.length };
+  return { file, width, height, mimeType: `image/${format}` as const, bytes: bytes.length };
 }

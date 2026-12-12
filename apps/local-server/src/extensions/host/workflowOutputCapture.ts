@@ -158,7 +158,7 @@ export function createWorkflowOutputCapture({
   // unknown provenance can still be processed, but the result cannot be offered for capture.
   function outputScope(dataDir: string, file: string, digest: string) {
     const output = registered(dataDir, file);
-    if (!output) return /^image-[\da-f-]{36}\.(png|webp|gif)$/i.test(file) ? undefined : null;
+    if (!output) return /^image-[\da-f-]{36}\.(png|webp|gif|jpeg)$/i.test(file) ? undefined : null;
     return output.digest === digest ? output.workspaceId : undefined;
   }
 

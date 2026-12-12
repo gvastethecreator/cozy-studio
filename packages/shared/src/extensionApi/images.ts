@@ -4,7 +4,8 @@ import { z } from 'zod';
 // calling extension's data directory. A catalog id always names a live image in the given workspace.
 const id = z.string().min(1).max(256);
 const file = z.strictObject({ file: z.string().min(1).max(512) });
-const source = z.union([file, z.strictObject({ imageId: id, workspaceId: id })]);
+const catalog = z.strictObject({ imageId: id, workspaceId: id });
+const source = z.union([file, catalog]);
 const edge = z.int().min(1).max(8192);
 const size = { width: edge, height: edge };
 const offset = z.int().min(-8192).max(8192);
@@ -15,6 +16,7 @@ const layer = z.strictObject({ source, left: offset, top: offset });
 const raw = z.strictObject({ ...size, rgba: z.instanceof(Uint8Array) });
 
 export const extensionImageRequest = z.union([
+  z.strictObject({ op: z.literal('copy'), source: catalog }),
   z.strictObject({ op: z.literal('crop'), source, region }),
   z.strictObject({
     op: z.literal('resize'),
@@ -63,17 +65,25 @@ export interface ExtensionImageFile {
   bytes: number;
 }
 
-export type ExtensionImageResult<T extends ExtensionImageRequest> = T extends { op: 'readRgba' }
-  ? ExtensionImagePixels
-  : T extends { op: 'trim' }
-    ? ExtensionImageFile & { bounds: z.infer<typeof region> }
-    : T extends { op: 'quantize' }
-      ? ExtensionImageFile & { palette: string[] }
-      : ExtensionImageFile;
+export interface ExtensionImageCopy extends Omit<ExtensionImageFile, 'mimeType'> {
+  mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+  sha256: string;
+}
+
+export type ExtensionImageResult<T extends ExtensionImageRequest> = T extends { op: 'copy' }
+  ? ExtensionImageCopy
+  : T extends { op: 'readRgba' }
+    ? ExtensionImagePixels
+    : T extends { op: 'trim' }
+      ? ExtensionImageFile & { bounds: z.infer<typeof region> }
+      : T extends { op: 'quantize' }
+        ? ExtensionImageFile & { palette: string[] }
+        : ExtensionImageFile;
 
 export interface ExtensionImagesApi {
   /** Requires images.process and storage, plus catalog.read for any catalog source.
    * Inputs are static PNG, JPEG or WebP. Transforms emit PNG. RGBA is interleaved, 8 bits/channel.
+   * API 1.15 copy preserves catalog bytes and metadata. The copy cannot be captured as output.
    * The host accepts at most 16 Mi pixels per image, 4 Mi pixels per RGBA transfer and
    * 32 MiB per file. GIFs share 8 Mi pixels across up to 120 frames (4 Mi before API 1.14).
    */

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { link, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -84,6 +85,35 @@ it('refuses an unknown operation, unbounded pixels, foreign sources and links wi
       id === 'one' && workspace === 'a' ? { root: library, filePath } : null,
   });
   const source = { imageId: 'one', workspaceId: 'a' };
+  const copy = { op: 'copy', source };
+  const original = await readFile(filePath);
+  let registered = false;
+  const copied = await run(
+    {
+      ...access,
+      onOutput: () => {
+        registered = true;
+      },
+    },
+    copy,
+  );
+  if (!('sha256' in copied)) throw new Error('Missing original image.');
+  expect(copied).toMatchObject({
+    mimeType: 'image/png',
+    bytes: original.length,
+    sha256: createHash('sha256').update(original).digest('hex'),
+  });
+  expect(await readFile(path.join(dataDir, copied.file))).toEqual(original);
+  expect(registered).toBe(false);
+  await expect(
+    run({ ...access, permissions: ['storage', 'images.process'] }, copy),
+  ).rejects.toMatchObject({ code: 'permission_denied' });
+  await expect(run(access, { op: 'copy', source: { file: copied.file } })).rejects.toMatchObject({
+    code: 'invalid_arguments',
+  });
+  await expect(
+    run(access, { op: 'copy', source: { ...source, workspaceId: 'other' } }),
+  ).rejects.toMatchObject({ code: 'invalid_arguments' });
   const input = { op: 'readRgba', source };
   expect(await run(access, input)).toMatchObject({
     width: 1,

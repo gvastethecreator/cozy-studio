@@ -2,6 +2,10 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.15.0
+
+- `ctx.images.process({op:'copy', source:{imageId, workspaceId}})` preserves a live catalog image's original bytes and metadata in a new private file. It returns the relative file name, SHA-256, byte length, MIME type and oriented dimensions. It requires `catalog.read`, `storage` and `images.process`. Only static PNG, JPEG or WebP within the existing image limits are accepted. Studio does not register copies for output capture.
+
 ## 1.14.0
 
 - `ctx.images.process` accepts up to 8,388,608 pixels across a GIF, enough for eight 1024 × 1024 frames. The 120-frame limit and other image limits still apply.

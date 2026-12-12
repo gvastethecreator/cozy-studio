@@ -792,7 +792,7 @@ describe('Library archives', () => {
         selectedStyles: [{ presetId: 'ink', presetName: 'Ink', strength: 0.5 }],
         nested: { color: 'red' },
       });
-      const upload = (bytes = archive) =>
+      const upload = (bytes: Buffer = archive) =>
         app.request('/api/workspaces/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/zip' },

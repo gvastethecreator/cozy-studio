@@ -23,13 +23,19 @@ export type MigratedWorkflowId = keyof typeof statusFiles;
 
 interface Migration {
   recipeId: MigratedWorkflowId;
+  /** Pin a live handover to its Library. An empty source still needs a receipt on re-enable. */
+  libraryId?: string;
   sourceDir: string;
   dataDir: string;
   backupDir: string;
   /** Host checks official origin, effective ownership and current grants before any access. */
   isAuthorized: () => boolean;
   /** Match an authorized, live Catalog Entry. A missing resolver never approves a reference. */
-  hasCatalogReference?(reference: { id: string } | { publicUrl: string }): boolean;
+  hasCatalogReference?(
+    reference: { id: string } | { publicUrl: string },
+    workspaceId: string,
+  ): boolean;
+  workspaceForRun?(runId: string, workspaceId?: string): string | null;
 }
 
 interface Pending {
@@ -190,6 +196,12 @@ function portableRun(
       api.basename(api.dirname(origin)) === options.recipeId,
   );
   const animation = options.recipeId === 'animation-sequence';
+  const savedWorkspace = typeof record.workspaceId === 'string' ? record.workspaceId : undefined;
+  const workspaceId = options.workspaceForRun
+    ? options.workspaceForRun(runId, savedWorkspace)
+    : savedWorkspace;
+  if (options.workspaceForRun && !workspaceId) pending.unresolvedCatalogRefs++;
+  if (workspaceId) record.workspaceId = workspaceId;
   check(
     animation
       ? Array.isArray(record.frames) && Array.isArray(record.exports)
@@ -236,13 +248,15 @@ function portableRun(
     if (key === 'catalogImageId' || key === 'publicUrl') {
       check(typeof value === 'string');
       const valid =
-        key === 'catalogImageId'
+        workspaceId &&
+        (key === 'catalogImageId'
           ? Boolean(
               isSafeExtensionPath(value) &&
               !value.includes('/') &&
-              options.hasCatalogReference?.({ id: value }),
+              options.hasCatalogReference?.({ id: value }, workspaceId),
             )
-          : validStudioUrl(value) && options.hasCatalogReference?.({ publicUrl: value });
+          : validStudioUrl(value) &&
+            options.hasCatalogReference?.({ publicUrl: value }, workspaceId));
       if (!valid) pending.unresolvedCatalogRefs++;
     } else if (/Path$|Dir$|^path$/.test(key)) {
       check(typeof value === 'string');
@@ -360,12 +374,25 @@ async function migrate(options: Migration) {
   }
   check(new Set(roots).size === roots.length);
   const target = path.join(dataDir, 'runs');
+  const inventorySource = async () =>
+    (await directory(sourceDir)) ? inventory(sourceDir) : { files: [], dirs: [] };
   if (await directory(target)) {
     const receipt = await readChecked(path.join(target, marker), undefined, true);
-    const { recipe, backup } = JSON.parse(receipt.text);
-    check(recipe === recipeId && typeof backup === 'string' && backup.startsWith(recipeId + '-'));
+    const { recipe, backup, libraryId, original } = JSON.parse(receipt.text);
+    check(
+      recipe === recipeId &&
+        libraryId === options.libraryId &&
+        typeof backup === 'string' &&
+        backup.startsWith(recipeId + '-'),
+    );
     safeName(backup);
     check((await readChecked(path.join(backupDir, backup, marker))).hash === receipt.hash);
+    // The copy belongs to the extension now. Recheck the source only, never replace a modified copy.
+    if (
+      (await legacyRuns(library, recipeId)) ||
+      (await snapshot(sourceDir, await inventorySource(), options)).hash !== original.hash
+    )
+      return { status: 'conflict' as const };
     return null;
   }
 
@@ -376,7 +403,7 @@ async function migrate(options: Migration) {
     missingAssets: 0,
     unresolvedCatalogRefs: 0,
   };
-  const tree = (await directory(sourceDir)) ? await inventory(sourceDir) : { files: [], dirs: [] };
+  const tree = await inventorySource();
   const { documents, runs } = await planCopy(options, tree, pending);
   if (
     pending.legacyRuns ||
@@ -385,7 +412,7 @@ async function migrate(options: Migration) {
     pending.unresolvedCatalogRefs
   )
     return pending;
-  if (!runs) return null;
+  if (!runs && !options.libraryId) return null;
 
   check(isAuthorized());
   await prepareRoot(backupDir);
@@ -401,10 +428,11 @@ async function migrate(options: Migration) {
   await mkdir(stage);
   const copy = await snapshot(raw, tree, options, stage, documents, true);
   check((await snapshot(stage, await inventory(stage), options)).hash === copy.hash);
-  check((await snapshot(sourceDir, await inventory(sourceDir), options)).hash === original.hash);
+  check((await snapshot(sourceDir, await inventorySource(), options)).hash === original.hash);
   check(!(await legacyRuns(library, recipeId)));
   const receipt = JSON.stringify({
     recipe: recipeId,
+    libraryId: options.libraryId,
     backup: path.basename(backup),
     runs,
     original,

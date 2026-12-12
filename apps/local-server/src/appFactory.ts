@@ -421,6 +421,7 @@ export async function createStudioApp(
     publishEvent,
     log: (level, message) => appLogger(level, 'extensions', message),
   });
+  let animationRequests = 0;
   const extensionHost = createExtensionHost({
     store: extensionStore,
     installDir: resolveExtensionInstallDir(),
@@ -432,6 +433,36 @@ export async function createStudioApp(
     official: OFFICIAL_CODE_EXTENSIONS,
     listRunJobs: jobStore.listRunJobs,
     runActions: () => runActions,
+    animation: {
+      library: () => ensureDefaultLibrary(),
+      drain: (): Promise<void> => workflowRuns.drain(),
+      busy: () =>
+        animationRequests > 0 ||
+        !!getDb()
+          .query(`
+        SELECT 1 FROM jobs WHERE recipe_id = 'animation-sequence'
+        AND status IN ('queued', 'running', 'needs_review')
+        AND CASE WHEN json_valid(source_spec_json) THEN json_type(source_spec_json,'$.metadata.extensionRun') IS NULL ELSE 1 END
+        LIMIT 1`)
+          .get(),
+      workspaceForRun: (runId, workspaceId) => {
+        const rows = getDb()
+          .query(`SELECT DISTINCT workspace_id FROM jobs
+          WHERE recipe_id = 'animation-sequence' AND json_valid(source_spec_json)
+          AND json_type(source_spec_json,'$.metadata.extensionRun') IS NULL
+          AND json_extract(source_spec_json,'$.recipeParams.runId') = ? LIMIT 2`)
+          .all(runId) as { workspace_id: string }[];
+        const id = workspaceId ?? rows[0]?.workspace_id;
+        return id && rows.every((row) => row.workspace_id === id) && getWorkspace(id) ? id : null;
+      },
+      hasCatalogReference: (reference, workspaceId) => {
+        const byId = 'id' in reference;
+        return !!getDb()
+          .query(`SELECT 1 FROM catalog_images WHERE library_id = ? AND workspace_id = ? AND is_deleted = 0
+          AND ${byId ? 'id' : 'public_url'} = ? LIMIT 1`)
+          .get(ensureDefaultLibrary().id, workspaceId, byId ? reference.id : reference.publicUrl);
+      },
+    },
     catalog: createExtensionCatalogBackend({
       getCatalogImage: (id) => catalogStore.getCatalogImage(id),
       // Defined below with the folder layout; called only after startup.
@@ -1011,7 +1042,9 @@ export async function createStudioApp(
     extension: extensionHost.runs.participant,
     participants: [
       createSpriteAtlasRunParticipant(spriteAtlasService),
-      createAnimationSequenceRunParticipant(animationSequenceService),
+      createAnimationSequenceRunParticipant(animationSequenceService, () =>
+        extensionHost.builtinAnimationGuard(),
+      ),
     ],
     getJob: (jobId) => jobStore.getJob(jobId),
     logger: appLogger,
@@ -1024,6 +1057,19 @@ export async function createStudioApp(
     createSpriteAtlasRoutes({ ...workflowServiceOptions, service: spriteAtlasService }),
   );
 
+  app.use('/api/animation-sequence/*', async (c, next) => {
+    if (!(await extensionHost.builtinAnimationGuard())())
+      return c.json(
+        { code: 'workflow_in_use', error: 'Animation Sequence runs are managed by the extension.' },
+        409,
+      );
+    animationRequests++;
+    try {
+      await next();
+    } finally {
+      animationRequests--;
+    }
+  });
   app.route(
     '/api/animation-sequence',
     createAnimationSequenceRoutes({ ...workflowServiceOptions, service: animationSequenceService }),
@@ -1150,6 +1196,8 @@ export async function createStudioApp(
     checkExtensionWorkflow: (spec, workspaceId) =>
       checkExtensionWorkflowIntake(extensionHost, spec, workspaceId),
     runRetryGuard: extensionHost.runs.retryGuard,
+    builtinRunGuard: (recipeId) =>
+      recipeId === 'animation-sequence' ? extensionHost.builtinAnimationGuard() : undefined,
     onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
     wildcards: wildcardIndex,
   };

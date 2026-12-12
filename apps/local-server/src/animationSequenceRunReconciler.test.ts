@@ -224,7 +224,14 @@ describe('Animation Sequence run participant', () => {
     const { options, participant, addImage, job, frame } = await setup();
     await participant.recordDispatch([job('job-1', 'queued')]);
     await addImage('image-1');
-    job('job-1', 'completed', { catalogId: 'image-1' });
+    const complete = job('job-1', 'completed', { catalogId: 'image-1' });
+    complete.sourceSpec!.metadata = {
+      extensionRun: { runId: complete.sourceSpec!.recipeParams?.runId },
+    };
+    await participant.recover([]);
+    expect(await participant.settle(complete)).toBe(false);
+    expect(await frame()).toMatchObject({ status: 'generating', catalogImageId: null });
+    delete complete.sourceSpec!.metadata.extensionRun;
     const unrecorded = job('job-2', 'queued', { frameId: 'frame-0002' });
 
     const restarted = createAnimationSequenceRunParticipant(

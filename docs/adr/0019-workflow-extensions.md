@@ -157,7 +157,7 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 
 **Image processing (API 1.11.0).** With `images.process` and `storage`, a server can call `ctx.images.process` to crop, resize, trim to alpha bounds, composite layers or grids, apply a chroma key, quantize, read RGBA or encode PNG, WebP and GIF. Studio runs a closed set of operations with its own image libraries. A source is a file in the extension's data folder or a live catalog id and matching workspace with `catalog.read`. A call may use only one workspace. Files are created in the extension's own folder and stay outside the Library. See [limits and formats](../../packages/shared/src/extensionApi/CHANGELOG.md#1110).
 
-**Run participants (API 1.12.0).** The extension owns run state and logic. Studio owns jobs and Library output. Animation Sequence and Sprite Atlas remain reserved for their built-in owners until their individual migrations.
+**Run participants (API 1.12.0).** The extension owns run state and logic. Studio owns jobs and Library output. Sprite Atlas stays with its built-in owner. Animation Sequence can transfer after a verified copy (API 1.14.0).
 
 - **Run participant contract.** A server workflow declares `"runs": { "paramsKey": "runId" }` with `workflows.contribute`, `workflows.runs` and `storage`. Studio calls `validateDispatch` with the scope, task, provider and parameters before accepting a job. The reconciler calls `onJobsAccepted` before worker dispatch and at recovery, and `onJobSettled` from stored job state. The supervisor wakes the child for these calls and suspends its idle timer while it owns active jobs.
 - **Ownership.** Intake discards any caller-supplied `metadata.extensionRun` and records the approved installation, workflow, workspace and run on the job. The installation key survives an update from the same verified source. A local archive must match the prior hash. Reinstalling or changing source gives a new key. A development copy uses its folder identity. Only the matching enabled owner can receive callbacks, read jobs or allow a retry. A stale binding cannot fall through to a built-in participant.
@@ -167,7 +167,7 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 
 - **`ctx.outputs.capture({file})`** adds an output from the same child's image processor. Studio verifies the file and its digest, source workspace and live job output. The shared output finalizer adds a Catalog Entry and stores its receipt atomically. The original stays in place.
 - **`ctx.jobs.submit()`** can repeat one completed `dry_run` without assets. Studio selects the same workspace, workflow, parameters and prompt. The normal intake checks the plan again. The batch receipt is scoped to the installation and request identity. The child cannot supply a different provider, prompt or execution policy.
-- A future workflow view will need a Studio-controlled gesture for these actions. Provider-backed submissions will require fresh permission approval and the same authorization and spend checks as generation. Neither is enabled by these MCP grants.
+- **Create review (API 1.14.0).** A run view can request `captureOutput` for a specific completed job of its current run. Studio reads the registered bytes, shows the first frame, dimensions, workspace and job, and keeps the review ticket private. A click to save within two minutes invokes the declared capture tool once, against the same process and owner. Dismissing the dialog or leaving the run cancels the review. Agents use their own MCP write authorization. Provider-backed submissions still require the normal generation and spend checks.
 
 **Disable or uninstall while jobs exist.**
 
@@ -177,7 +177,7 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 - Run callbacks that arrive while the extension is off are not queued. When it is enabled again, the extension reconciles from `ctx.jobs.list({ recipeId, workspaceId, runId })`.
 - Uninstall keeps `ExtensionData/<id>/` (ADR 0016 lifecycle). A new installation can read its retained files but cannot inherit the previous installation's job authority.
 
-**Existing run folders.** Today they are under `<Studio data>/state/sprite-atlas/` and `state/animation-sequence/`. Studio's host migrator **copies** them into `ExtensionData/<id>/runs/` on the first enable of the extension, after a backup and with a count and file-hash check. It never moves or deletes the originals; Studio stops reading them once the copy is verified. The migrator rebases stored paths in the copy only.
+**Existing run folders.** On first enable of the official Animation Sequence extension, Studio backs up and copies `.studio/state/animation-sequence/` into `ExtensionData/<id>/runs/`. The host verifies counts and hashes and rebases paths only in the copy. A run needs a known workspace, checked against its built-in jobs and Catalog references. Pending or unverified data keeps the built-in available. Studio checks the original fingerprint again on reactivation. If the original changed, both trees stay intact and activation stops. While the extension owns the workflow, Studio blocks writes and recovery through the built-in routes. Disabling returns control to the built-in and leaves the extension's copy in place.
 
 ### D-e. Old data and load recipe
 

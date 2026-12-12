@@ -7,12 +7,23 @@ import type { WorkflowRunParticipant } from './workflowRunReconciler';
  */
 export function createAnimationSequenceRunParticipant(
   service: AnimationSequenceService,
+  guard: () => Promise<() => boolean> = async () => () => true,
 ): WorkflowRunParticipant {
   return {
     recipeId: 'animation-sequence',
-    validateDispatch: (spec) => service.validateDispatch(spec),
-    recordDispatch: (jobs) => service.recordDispatch(jobs),
-    settle: (job) => service.settleJob(job),
-    recover: (jobs) => service.recoverRuns(jobs),
+    validateDispatch: async (spec) =>
+      (await guard())()
+        ? service.validateDispatch(spec)
+        : {
+            code: 'workflow_in_use',
+            message: 'Animation Sequence has changed owners. Reload the workflow.',
+          },
+    recordDispatch: async (jobs) => {
+      if ((await guard())()) await service.recordDispatch(jobs);
+    },
+    settle: async (job) => (await guard())() && service.settleJob(job),
+    recover: async (jobs) => {
+      if ((await guard())()) await service.recoverRuns(jobs);
+    },
   };
 }

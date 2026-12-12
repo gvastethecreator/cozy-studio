@@ -87,7 +87,7 @@ The setting controls the MCP gateway, not the app's own UI and API. Local MCP cl
 
 ### Workflow run actions
 
-Only an enabled extension that declares a run action contributes its tool name to the MCP tool list. These tools require Full control. Use the exact job and arguments the user authorized.
+Only an enabled extension that declares a run action contributes its tool name to the MCP tool list. These tools require Full control. Use the exact job and arguments the user authorized. Studio's Create confirmation belongs to the user. Agents must use the declared write tool.
 
 - `{operation: "outputs.capture", jobId, file}` adds one recent image from that extension's image processor to the completed job's workspace. Use the returned relative file name. A repeat returns the same `catalogId` for that job, attempt and image content.
 - `{operation: "jobs.submit", jobId, providerId: "dry_run", requestId}` repeats one completed local dry run without input assets. Reuse the same request id (8–128 letters, digits or hyphens) for a retry. Studio returns only the new `jobId`. A different provider is refused.

@@ -22,6 +22,7 @@ import { registerCatalogImage } from '../../catalog';
 import { createMcpRoutes } from '../../mcpRoutes';
 import { createDefaultEditableStudioSettings } from '../../../../../packages/shared/src/studioSettings';
 import { createWorkflowOutputCapture } from './workflowOutputCapture';
+import { createExtensionHostRoutes } from './routes';
 import type { RunActionServices } from './workflowActions';
 import { createPersistentJobIntake } from '../../persistentJobIntake';
 import { createWorkflowRunReconciler } from '../../workflowRunReconciler';
@@ -53,6 +54,7 @@ import { createComfyLauncher, type ComfyLauncher } from './comfyLauncher';
 import {
   createExtensionHost,
   type ExtensionHost,
+  type ExtensionHostOptions,
   type ExtensionPromptBackends,
 } from './extensionHost';
 import { createExtensionPromptBackends } from './promptBackends';
@@ -93,6 +95,7 @@ function makeHost(
   prompts?: () => ExtensionPromptBackends,
   db?: Database,
   runActions?: () => RunActionServices,
+  animation?: ExtensionHostOptions['animation'],
 ) {
   const host = createExtensionHost({
     store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
@@ -104,6 +107,7 @@ function makeHost(
     official: { sources: ['example/official'], publisher: 'example' },
     catalog,
     runActions,
+    animation,
     ...(db && { listRunJobs: (owner, after) => listRunJobs(owner, after, db) }),
     studioVersion: '0.3.0',
     publishEvent: () => undefined,
@@ -429,7 +433,7 @@ describe('workflow extensions', () => {
       const target = path.join(root, 'runs', 'dev', WORKFLOW_ID);
       const file = path.join(target, 'extension.json');
       const manifest = JSON.parse(readFileSync(file, 'utf8'));
-      manifest.code.studioApi = '^1.13.0';
+      manifest.code.studioApi = '^1.14.0';
       manifest.code.permissions.push(
         'storage',
         'workflows.runs',
@@ -451,6 +455,9 @@ describe('workflow extensions', () => {
       const parameters = path.join(target, workflow.parameters);
       const schema = JSON.parse(readFileSync(parameters, 'utf8'));
       schema.properties.runId = { type: 'string' };
+      schema.properties.runItemId = { type: 'string' };
+      schema.properties.dispatchId = { type: 'string' };
+      schema.properties.correctionMode = { type: 'boolean' };
       writeFileSync(parameters, JSON.stringify(schema));
       const host = makeHost('runs', 3, undefined, undefined, db, () => services);
       const approval = { version: '1.0.0', permissions: manifest.code.permissions };
@@ -505,12 +512,13 @@ describe('workflow extensions', () => {
           publishEvent: () => {},
         }),
       };
+      const handoff = { runItemId: 'frame-1', dispatchId: 'dispatch-1', correctionMode: false };
       const submit = (runId: string) =>
         intake.createJob({
           kind: 'dry_run',
           prompt: 'A fox',
           sourceSpec: {
-            ...spec('image_generate', { runId }),
+            ...spec('image_generate', { runId, ...handoff }),
             metadata: { extensionRun: { ownerKey: 'forged' } },
           },
         });
@@ -525,6 +533,7 @@ describe('workflow extensions', () => {
       const summary = {
         recipeId: POSTER,
         runId: 'sample',
+        ...handoff,
         workspaceId: 'default',
         id: job.id,
         attempt: 1,
@@ -600,11 +609,45 @@ describe('workflow extensions', () => {
       ).json()) as { file: string };
       const capture = { operation: 'outputs.capture', jobId: job.id, file: image.file };
       expect(await errorCode(host.callTool('fixture_capture', capture))).toBe('permission_denied');
+      const ui = createExtensionHostRoutes(host);
+      const review = (input: unknown) =>
+        ui.request('/extensions/' + WORKFLOW_ID + '/output-review', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(input),
+        });
+      const targetOutput = {
+        recipeId: POSTER,
+        runId: 'sample',
+        workspaceId: 'default',
+        jobId: job.id,
+        file: image.file,
+      };
+      expect((await review({ ...targetOutput, runId: 'different' })).status).toBe(403);
+      expect((await review({ ...targetOutput, workspaceId: 'other' })).status).toBe(403);
+      const preview = (await (await review(targetOutput)).json()) as { reviewId: string };
+      expect(preview).toMatchObject({
+        jobId: job.id,
+        workspaceId: 'default',
+        thumbnail: expect.stringMatching(/^data:image\/png;base64,/),
+      });
+      const confirm = { reviewId: preview.reviewId, accept: true };
+      expect(await (await review({ ...confirm, accept: false })).json()).toBeNull();
+      expect((await review(confirm)).status).toBe(403);
+      expect(db.query('SELECT COUNT(*) AS n FROM workflow_output_captures').get()).toEqual({
+        n: 0,
+      });
+      const second = (await (await review(targetOutput)).json()) as { reviewId: string };
+      const save = { reviewId: second.reviewId, accept: true };
+      const uiReceipt = await (await review(save)).json();
+      expect(uiReceipt).toEqual({ catalogId: expect.any(String) });
+      expect((await review(save)).status).toBe(403);
       settings.mcpAccess = 'read';
       expect((await invoke('fixture_capture', capture)).status).toBe(403);
       settings.mcpAccess = 'write';
       const receipt = await (await invoke('fixture_capture', capture)).json();
       expect(receipt).toEqual({ catalogId: expect.any(String) });
+      expect(receipt).toEqual(uiReceipt);
       expect(await (await invoke('fixture_capture', capture)).json()).toEqual(receipt);
       const repeat = {
         operation: 'jobs.submit',
@@ -618,7 +661,10 @@ describe('workflow extensions', () => {
           jobId: 'job-repeat',
         });
       expect(queued).toEqual(['job-sample', 'job-repeat']);
+      const stale = (await (await review(targetOutput)).json()) as { reviewId: string };
       await host.disable(WORKFLOW_ID);
+      await host.enable(WORKFLOW_ID, approval);
+      expect((await review({ reviewId: stale.reviewId, accept: true })).status).toBe(403);
     } finally {
       db.close();
     }
@@ -637,6 +683,76 @@ describe('workflow extensions', () => {
       'workflow_in_use',
     );
     expect((await host.findWorkflow('fixture-poster'))?.extensionId).toBe('example.flow-a');
+
+    // A bare id alone cannot take a run folder. Only the verified installation, after migration.
+    const id = 'example.animation-sequence';
+    const installed = path.join(root, 'transfer', 'installed', id);
+    cpSync(WORKFLOW_FIXTURE, installed, { recursive: true });
+    const file = path.join(installed, 'extension.json');
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    manifest.id = id;
+    manifest.code.permissions.push(
+      'storage',
+      'workflows.runs',
+      'catalog.read',
+      'images.process',
+      'outputs.capture',
+    );
+    const workflow = manifest.code.contributes.workflows[0];
+    workflow.recipeId = 'animation-sequence';
+    workflow.runs = { paramsKey: 'runId' };
+    manifest.code.contributes.workflows = [workflow];
+    writeFileSync(file, JSON.stringify(manifest));
+    const approval = { version: manifest.version, permissions: manifest.code.permissions };
+    const library = { id: 'space-library', path: path.join(root, 'transfer', 'library') };
+    let busy = false;
+    let revoke = false;
+    const owner: ExtensionHost = makeHost(
+      'transfer',
+      3,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        library: () => library,
+        busy: () => busy,
+        drain: async () => {
+          if (revoke) await owner.disable(id);
+        },
+        hasCatalogReference: () => false,
+        workspaceForRun: () => null,
+      },
+    );
+    const builtin = async () => (await owner.builtinAnimationGuard())();
+    expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
+    await owner.repinAfterInstall(id, {
+      source: 'example/official',
+      archiveSha256: 'a'.repeat(64),
+    });
+    busy = true;
+    expect(await errorCode(owner.enable(id, approval))).toBe('workflow_in_use');
+    busy = false;
+    revoke = true;
+    expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
+    expect(await builtin()).toBe(true);
+    revoke = false;
+    const before = await owner.builtinAnimationGuard();
+    expect((await owner.enable(id, approval)).state).toBe('enabled');
+    expect(before()).toBe(false);
+    expect(await builtin()).toBe(false);
+    const own = path.join(root, 'transfer', 'data', id, 'runs', 'example-data.txt');
+    writeFileSync(own, 'mine');
+    await owner.disable(id);
+    expect(await builtin()).toBe(true);
+    expect((await owner.enable(id, approval)).state).toBe('enabled');
+    expect(readFileSync(own, 'utf8')).toBe('mine');
+    library.id = 'other';
+    expect(await builtin()).toBe(true);
+    library.id = 'space-library';
+    appendFileSync(file, ' ');
+    await owner.reload(id);
+    expect(await builtin()).toBe(true);
   });
 });
 

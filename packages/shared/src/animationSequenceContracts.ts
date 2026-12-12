@@ -177,6 +177,8 @@ export interface AnimationSequenceQaReport {
 
 export interface AnimationSequenceRun {
   id: string;
+  /** Older runs predate workspace ownership and must be resolved from their recorded jobs. */
+  workspaceId?: string;
   title: string;
   status: AnimationSequenceRunStatus;
   createdAt: string;

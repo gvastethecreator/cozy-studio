@@ -818,6 +818,14 @@ export const es: Dictionary = {
   'nav.extensionOpen': 'Abrir {name}',
   'extensions.view.reload': 'Recargar',
   'extensions.view.disable': 'Apagar',
+  'extensions.output.title': '¿Guardar en la Biblioteca?',
+  'extensions.output.description':
+    'Se añadirá una imagen a «{workspace}». El original se conserva.',
+  'extensions.output.preview': 'Vista previa de la imagen',
+  'extensions.output.firstFrame': 'Primer fotograma',
+  'extensions.output.job': 'Trabajo',
+  'extensions.output.save': 'Guardar imagen',
+  'extensions.output.failed': 'No se pudo guardar la imagen. Vuelve a preparar la exportación.',
   'extensions.view.off': '{name} está apagada',
   'extensions.view.missing': 'Esta extensión no está instalada',
   'extensions.view.offDetail': 'Enciéndela en Ajustes → Extensiones para usarla aquí.',
@@ -846,7 +854,7 @@ export const es: Dictionary = {
   'extensions.permission.workflowRuns':
     'Seguir los trabajos de sus propios flujos y consultar su estado',
   'extensions.permission.outputsCapture':
-    'Añadir una imagen procesada a la Biblioteca a pedido de un agente autorizado',
+    'Añadir una imagen procesada a la Biblioteca cuando lo confirmes o lo pida un agente autorizado',
   'extensions.permission.workflowsContribute':
     'Añadir flujos a Crear. Studio revisa cada solicitud antes de iniciar un trabajo',
   'extensions.permission.providersPresets':

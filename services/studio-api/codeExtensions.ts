@@ -17,6 +17,34 @@ export function listCodeExtensions() {
   return request<CodeExtensionsResponse>('/api/ext-host/extensions');
 }
 
+export interface WorkflowOutputReview {
+  reviewId: string;
+  jobId: string;
+  workspaceId: string;
+  workspaceName: string;
+  thumbnail: string;
+  width: number;
+  height: number;
+  mimeType: string;
+}
+
+export function reviewWorkflowOutput(
+  id: string,
+  input: { workspaceId: string; recipeId: string; runId: string; jobId: string; file: string },
+) {
+  return request<WorkflowOutputReview>(hostPath(id, 'output-review'), {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function answerWorkflowOutput(id: string, reviewId: string, accept: boolean) {
+  return request<{ catalogId: string } | null>(hostPath(id, 'output-review'), {
+    method: 'POST',
+    body: JSON.stringify({ reviewId, accept }),
+  });
+}
+
 /** The user's answer in the trust dialog: exactly the version and permissions it showed. */
 export function enableCodeExtension(
   extension: Pick<CodeExtensionListItem, 'id' | 'version' | 'permissions'>,

@@ -17,6 +17,10 @@ export interface RunActionServices {
 
 const jobId = z.string().min(1).max(200);
 const file = z.string().regex(/^image-[a-f0-9-]+\.(?:png|webp|gif)$/);
+const reviewRequest = z.union([
+  z.strictObject({ jobId, file, recipeId: jobId, workspaceId: jobId, runId: jobId }),
+  z.strictObject({ reviewId: z.uuid(), accept: z.boolean() }),
+]);
 const schemas = {
   'outputs.capture': z.strictObject({ operation: z.literal('outputs.capture'), jobId, file }),
   'jobs.submit': z.strictObject({
@@ -124,11 +128,86 @@ type ActionCall = {
 
 /** Grants live only for the authorizing tool call and its exact child process. */
 export function createRunActions() {
+  const reviews = new Map<
+    string,
+    {
+      extensionId: string;
+      expires: number;
+      owner: RunOwner;
+      jobId: string;
+      attempt: number | undefined;
+      catalogId: string;
+      file: string;
+      sameProcess: () => boolean;
+    }
+  >();
   const grants = new Map<
     string,
     (extensionId: string, method: RunAction, input: unknown) => Promise<Result>
   >();
   return {
+    /** Host UI only. The child receives neither the review id nor an action until confirmation. */
+    async review(call: Omit<ActionCall, 'args' | 'action'>, input: unknown): Promise<unknown> {
+      const request = reviewRequest.safeParse(input);
+      if (!request.success)
+        throw new ExtensionHostError('invalid_arguments', 'Invalid output review.', 400);
+      const { extensionId, services, supervisor, dataDir, isAuthorized } = call;
+      const value = request.data;
+      for (const [id, review] of reviews)
+        if (review.expires <= Date.now() || !review.sameProcess()) reviews.delete(id);
+      if ('reviewId' in value) {
+        const review = reviews.get(value.reviewId);
+        if (!review || review.extensionId !== extensionId) denied();
+        reviews.delete(value.reviewId);
+        if (!value.accept) return null;
+        const current = services.getJob(review.jobId);
+        if (
+          !current ||
+          current.attempt !== review.attempt ||
+          current.finalization?.catalogId !== review.catalogId ||
+          !matches(review.owner, ownerOf(current)) ||
+          !isAuthorized(review.owner)
+        )
+          denied();
+        return this.invoke({
+          ...call,
+          action: 'outputs.capture',
+          args: { operation: 'outputs.capture', jobId: review.jobId, file: review.file },
+          isAuthorized: (owner) =>
+            review.sameProcess() && matches(review.owner, owner) && isAuthorized(owner),
+        });
+      }
+      const job = services.getJob(value.jobId);
+      if (!job?.finalization?.catalogId || reviews.size >= 32) denied();
+      const owner = ownerOf(job);
+      if (
+        !owner ||
+        owner.extensionId !== extensionId ||
+        owner.workspaceId !== value.workspaceId ||
+        owner.recipeId !== value.recipeId ||
+        owner.runId !== value.runId
+      )
+        denied();
+      const sameProcess = supervisor.currentProcess();
+      const isCurrent = () => sameProcess() && isAuthorized(owner);
+      const preview = await services.capture.preview(
+        { job, owner, dataDir, isCurrent },
+        value.file,
+      );
+      if (!isCurrent() || reviews.size >= 32) denied();
+      const reviewId = randomUUID();
+      reviews.set(reviewId, {
+        extensionId,
+        owner,
+        jobId: job.id,
+        attempt: job.attempt,
+        catalogId: job.finalization.catalogId,
+        file: value.file,
+        sameProcess,
+        expires: Date.now() + 120_000,
+      });
+      return { ...preview, reviewId, jobId: job.id, workspaceId: owner.workspaceId };
+    },
     consume(extensionId: string, method: RunAction, args: unknown[]) {
       const token = args[0];
       if (typeof token !== 'string') denied();

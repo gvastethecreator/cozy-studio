@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { RunOwner } from '../extensions/host/workflowRuns';
+import { runHandoff, type RunOwner } from '../extensions/host/workflowRuns';
 import type { ExtensionRunJob } from '../../../../packages/shared/src/extensionApi/api';
 
 import { JOB_NOTICE_EVENT_TYPES } from '../../../../packages/shared/src/types';
@@ -438,7 +438,10 @@ export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
   const { workspaceId, recipeId, runId, extensionId, ownerKey } = owner;
   const rows = getDb(db)
     .query(`
-    SELECT id, attempt, status, provider_id AS providerId, finalization_catalog_id AS catalogId
+    SELECT id, attempt, status, provider_id AS providerId, finalization_catalog_id AS catalogId,
+      json_extract(source_spec_json,'$.recipeParams.runItemId') AS runItemId,
+      json_extract(source_spec_json,'$.recipeParams.dispatchId') AS dispatchId,
+      json_type(source_spec_json,'$.recipeParams.correctionMode') AS correction
     FROM jobs WHERE workspace_id = ? AND recipe_id = ? AND id > ?
       AND json_valid(source_spec_json)
       AND json_extract(source_spec_json,'$.metadata.extensionRun.extensionId') = ?
@@ -449,12 +452,23 @@ export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
       AND json_extract(source_spec_json,'$.recipeParams.runId') = ?
     ORDER BY id LIMIT 101
   `)
-    .all(workspaceId, recipeId, after, extensionId, ownerKey, runId, runId) as Pick<
+    .all(workspaceId, recipeId, after, extensionId, ownerKey, runId, runId) as (Pick<
     ExtensionRunJob,
     'id' | 'attempt' | 'status' | 'providerId' | 'catalogId'
-  >[];
+  > & { runItemId: unknown; dispatchId: unknown; correction: string | null })[];
   return {
-    jobs: rows.slice(0, 100).map((row) => ({ ...row, workspaceId, recipeId, runId })),
+    jobs: rows.slice(0, 100).map(({ runItemId, dispatchId, correction, ...row }) => ({
+      ...row,
+      workspaceId,
+      recipeId,
+      runId,
+      ...runHandoff({
+        runItemId,
+        dispatchId,
+        correctionMode:
+          correction === 'true' || correction === 'false' ? correction === 'true' : undefined,
+      }),
+    })),
     next: rows.length > 100 ? rows[99]!.id : null,
   };
 }

@@ -174,8 +174,10 @@ interface FrameDispatchTarget {
 
 /** Frame jobs carry their run and frame in the Animation Frame Handoff recipe params. */
 function readDispatchTarget(
-  spec: Pick<GenerationTaskSpec, 'recipeParams'> | null | undefined,
+  spec: GenerationTaskSpec | null | undefined,
 ): FrameDispatchTarget | null {
+  if (spec?.recipeId !== 'animation-sequence' || Object.hasOwn(spec.metadata ?? {}, 'extensionRun'))
+    return null;
   const params = spec?.recipeParams ?? {};
   const runId = typeof params.runId === 'string' ? params.runId.trim() : '';
   if (!runId) return null;
@@ -504,6 +506,12 @@ export function createAnimationSequenceService({
   ) {
     const jobIds = listAnimationSequenceFrameJobIds(frame);
     if (!jobIds.includes(jobId)) return false;
+    // Manual Sync reads by id, outside the reconciler's ownership routing.
+    // A pre-dispatch frame may carry only a recorded job id, without a source spec.
+    if (job && (job.sourceSpec || frame.dispatch)) {
+      const target = readDispatchTarget(job.sourceSpec);
+      if (target?.runId !== run.id || resolveFrame(run, target) !== frame) return false;
+    }
     if (job && PENDING_JOB_STATUSES.has(job.status)) {
       if (frame.status !== 'blocked') return false;
       markFrameAwaiting(frame, readDispatchTarget(job.sourceSpec)?.correctionMode === true, now());
@@ -517,7 +525,16 @@ export function createAnimationSequenceService({
       return true;
     }
     if (!isAnimationSequenceFrameAwaitingJob(frame)) return false;
-    if (jobIds.some((siblingId) => siblingId !== jobId && canJobLand(getJob(siblingId)))) {
+    if (
+      jobIds.some((siblingId) => {
+        if (siblingId === jobId) return false;
+        const sibling = getJob(siblingId);
+        const target = readDispatchTarget(sibling?.sourceSpec);
+        return (
+          target?.runId === run.id && resolveFrame(run, target) === frame && canJobLand(sibling)
+        );
+      })
+    ) {
       return false;
     }
     frame.status = 'blocked';
@@ -576,6 +593,7 @@ export function createAnimationSequenceService({
       const framePlan = createAnimationSequenceFramePlan(contract);
       const run: AnimationSequenceRun = {
         id: runId,
+        workspaceId: input.workspaceId ?? 'default',
         title: input.title?.trim() || `${contract.frameCount}-frame animation`,
         status: 'planned',
         createdAt: timestamp,

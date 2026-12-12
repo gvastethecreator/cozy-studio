@@ -798,6 +798,13 @@ export const en = {
     'Extensions that run their own code on this computer. They install off; you approve what each one may do before it runs.',
   'nav.extensionOpen': 'Open {name}',
   'extensions.view.reload': 'Reload',
+  'extensions.output.title': 'Save to the Library?',
+  'extensions.output.description': 'This adds one image to “{workspace}” and keeps the original.',
+  'extensions.output.preview': 'Image preview',
+  'extensions.output.firstFrame': 'First frame',
+  'extensions.output.job': 'Job',
+  'extensions.output.save': 'Save image',
+  'extensions.output.failed': 'Could not save this image. Prepare the export again.',
   'extensions.view.disable': 'Turn off',
   'extensions.view.off': '{name} is off',
   'extensions.view.missing': 'This extension is not installed',
@@ -826,7 +833,7 @@ export const en = {
   'extensions.permission.workflowRuns':
     'Track jobs from its own workflow runs and read their status',
   'extensions.permission.outputsCapture':
-    'Add a processed image to the Library when an authorized agent requests it',
+    'Add a processed image to the Library when you confirm or an authorized agent requests it',
   'extensions.permission.workflowsContribute':
     'Add Create workflows. Studio checks what they ask for before any job starts',
   'extensions.permission.providersPresets':

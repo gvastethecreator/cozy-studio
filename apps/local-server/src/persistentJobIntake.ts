@@ -119,6 +119,8 @@ export interface PersistentJobIntakeDependencies {
     workspaceId: string,
   ) => Promise<{ issue: { code: string; message: string } | null; run?: RunApproval } | null>;
   runRetryGuard?: (job: Job) => Promise<(() => boolean) | undefined>;
+  /** Check the previous owner again at the write, including batches and retries. */
+  builtinRunGuard?: (recipeId: string) => Promise<() => boolean> | undefined;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
   /** The user's wildcard lists; without it, tokens reach the provider as written. */
@@ -267,6 +269,7 @@ export function createPersistentJobIntake({
   validateDispatch = async () => null,
   checkExtensionWorkflow = async () => null,
   runRetryGuard,
+  builtinRunGuard,
   onJobsAccepted = async () => {},
   wildcards,
 }: PersistentJobIntakeDependencies) {
@@ -636,7 +639,11 @@ export function createPersistentJobIntake({
     return {
       ok: true,
       prepared: {
-        ...(extensionWorkflow?.run && { runIsCurrent: extensionWorkflow.run.isCurrent }),
+        runIsCurrent:
+          extensionWorkflow?.run?.isCurrent ??
+          (!extensionWorkflow && sourceSpec?.recipeId && builtinRunGuard
+            ? await builtinRunGuard(sourceSpec.recipeId)
+            : undefined),
         input: {
           id: jobId,
           workspaceId,
@@ -693,6 +700,19 @@ export function createPersistentJobIntake({
           .filter((job) => Object.hasOwn(job.sourceSpec?.metadata ?? {}, 'extensionRun'))
           .map((job) => runRetryGuard?.(job) ?? Promise.resolve(undefined)),
       );
+      const previous = new Set(
+        jobs.flatMap(({ sourceSpec }) =>
+          sourceSpec?.recipeId && !Object.hasOwn(sourceSpec.metadata ?? {}, 'extensionRun')
+            ? [sourceSpec.recipeId]
+            : [],
+        ),
+      );
+      if (builtinRunGuard)
+        guards.push(
+          ...(await Promise.all(
+            [...previous].flatMap((recipeId) => builtinRunGuard(recipeId) ?? []),
+          )),
+        );
       // A disable during another owner's lookup must win. Check all guards at the write.
       return () => guards.every((guard) => guard?.() === true);
     },

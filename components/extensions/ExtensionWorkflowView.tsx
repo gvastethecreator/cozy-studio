@@ -22,6 +22,7 @@ import { RecipeWorkbenchContext } from '../recipes/recipeWorkbenchContextState';
 import { focusFramePrompt, useFrameSequence } from '../recipes/useFrameSequence';
 import { usePerceptionSetup } from '../recipes/usePerceptionSetup';
 import { ExtensionCard, ExtensionErrorBoundary } from './ExtensionView';
+import { useWorkflowOutputReview } from './WorkflowOutputReview';
 import { forgetExtensionUi, loadExtensionUi, WorkflowSlot } from './hostRuntime';
 
 // The Create slot (ADR 0019 → D-c): an enabled extension that owns the recipe id draws the
@@ -97,6 +98,20 @@ export function ExtensionWorkflowView({
   );
   const source = workflow.references?.max ? config.attachments[0] : undefined;
   const sourceImage = source?.dataUrl || source?.sourceUrl;
+  const canCapture =
+    !!workflow.runs &&
+    extension.state === 'enabled' &&
+    loaded?.key === loadKey &&
+    !!View &&
+    extension.permissions.includes('outputs.capture') &&
+    extension.tools.some((tool) => tool.runAction === 'outputs.capture');
+  const { captureOutput, dialog } = useWorkflowOutputReview(
+    extension.id,
+    loadKey,
+    recipeId,
+    canCapture ? (workspaceId ?? null) : null,
+    params.runId,
+  );
 
   const viewProps = useMemo<ExtensionWorkflowViewProps>(
     () => ({
@@ -106,6 +121,7 @@ export function ExtensionWorkflowView({
       setPrompt: (next) => updateConfig('prompt', next),
       references: config.attachments.length,
       ...(registeredMaps && { perception }),
+      ...(canCapture && { captureOutput }),
       aspectRatio: config.aspectRatio,
       outputBackground,
       isGenerating,
@@ -122,6 +138,8 @@ export function ExtensionWorkflowView({
       config.attachments.length,
       registeredMaps,
       perception,
+      canCapture,
+      captureOutput,
       config.aspectRatio,
       outputBackground,
       isGenerating,
@@ -219,6 +237,7 @@ export function ExtensionWorkflowView({
           </WorkflowSlot.Provider>
         )}
       </ExtensionErrorBoundary>
+      {dialog}
     </div>
   );
 }

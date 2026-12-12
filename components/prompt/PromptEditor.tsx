@@ -2,6 +2,9 @@
 // The prompt string is the truth. The DOM is rebuilt only when the value changes from outside or
 // the editor itself inserts a chip, so the caret never jumps while typing.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence } from '../../lib/gsapMotion';
+import { usePortalContainer } from '../../lib/portal-container';
 import { t } from '../../lib/i18n';
 import {
   parsePrompt,
@@ -98,6 +101,7 @@ interface MenuState {
 }
 
 interface ChipTarget {
+  key: number;
   start: number;
   end: number;
   token: WildcardToken;
@@ -150,6 +154,7 @@ export function PromptEditor({
   style,
 }: PromptEditorProps) {
   const lists = useWildcardLists();
+  const container = usePortalContainer();
   const listsRef = useLatestRef(lists);
   const onChangeRef = useLatestRef(onChange);
   const valueRef = useRef<string | null>(null);
@@ -160,6 +165,7 @@ export function PromptEditor({
   const [results, setResults] = useState<WildcardSearchResult | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [chip, setChip] = useState<ChipTarget | null>(null);
+  const chipKey = useRef(0);
   // Dismissal works even while the first chip's action panel is loading.
   useEffect(() => {
     if (!chip) return;
@@ -167,26 +173,34 @@ export function PromptEditor({
       const target = event.target as Element | null;
       if (!target?.closest?.('[data-wildcard-chip-popover]')) setChip(null);
     };
-    const escape = (event: KeyboardEvent) => event.key === 'Escape' && setChip(null);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      setChip(null);
+      const root = editorRef.current;
+      if (root) {
+        root.focus();
+        placeCaret(root, chip.end);
+      }
+    };
     document.addEventListener('pointerdown', close, true);
     document.addEventListener('keydown', escape);
     return () => {
       document.removeEventListener('pointerdown', close, true);
       document.removeEventListener('keydown', escape);
     };
-  }, [chip]);
+  }, [chip, editorRef]);
   // The browser sheet replaces this range (the `@query` or a chip), or inserts at the caret.
   const [browse, setBrowse] = useState<{
     start: number;
     end: number;
     focusListId: string | null;
   } | null>(null);
-  // Offset right after a space the editor added behind a chip: a typed space there is swallowed.
   // The sheet's code loads on first open and stays mounted so it can animate closed.
   const [sheetSeen, setSheetSeen] = useState(false);
   useEffect(() => {
     if (browse) setSheetSeen(true);
   }, [browse]);
+  // Offset after an inserted space. Absorb a typed space or put a comma before this space.
   const autoSpaceRef = useRef<number | null>(null);
   const { enabled: menuEnabled } = useWildcardSettings();
   const menuEnabledRef = useLatestRef(menuEnabled);
@@ -207,6 +221,8 @@ export function PromptEditor({
       return;
     }
     if (valueRef.current === value) return;
+    autoSpaceRef.current = null;
+    setChip(null);
     const focused = root.ownerDocument.activeElement === root;
     valueRef.current = value;
     renderPrompt(root, value, describe);
@@ -294,7 +310,7 @@ export function PromptEditor({
     (start: number, end: number, token: string, spaceBefore: boolean) => {
       const current = valueRef.current ?? value;
       const before = spaceBefore && start > 0 && !/\s$/.test(current.slice(0, start)) ? ' ' : '';
-      const after = /^\s/.test(current.slice(end)) ? '' : ' ';
+      const after = /^[\s,]/.test(current.slice(end)) ? '' : ' ';
       replaceRange(start, end, `${before}${token}${after}`);
       if (after) autoSpaceRef.current = start + before.length + token.length + 1;
     },
@@ -412,6 +428,11 @@ export function PromptEditor({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing || displayOverride !== null) return;
+    if (event.target !== event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      openChip(event.target);
+      return;
+    }
     if (menuOpen && !noLists) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
@@ -464,11 +485,28 @@ export function PromptEditor({
     const handle = (event: InputEvent) => {
       const type = event.inputType;
       if (type.startsWith('format')) event.preventDefault();
-      else if (type === 'insertText' && event.data === ' ' && autoSpaceRef.current !== null) {
+      else if (
+        type === 'insertText' &&
+        !event.isComposing &&
+        (event.data === ' ' || event.data === ',') &&
+        autoSpaceRef.current !== null
+      ) {
         const selection = readSelection(root);
         const at = autoSpaceRef.current;
         autoSpaceRef.current = null;
-        if (selection && selection.start === at && selection.end === at) event.preventDefault();
+        if (
+          selection &&
+          selection.start === at &&
+          selection.end === at &&
+          valueRef.current?.[at - 1] === ' ' &&
+          serializePrompt(root) === valueRef.current
+        ) {
+          event.preventDefault();
+          if (event.data === ',') {
+            replaceRange(at - 1, at, ', ');
+            autoSpaceRef.current = at + 1;
+          }
+        }
       } else if (type === 'historyUndo' || type === 'historyRedo') {
         event.preventDefault();
         applyHistory(type === 'historyUndo' ? history.undo() : history.redo());
@@ -518,19 +556,19 @@ export function PromptEditor({
     if (cut) insertText('');
   };
 
-  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const openChip = (element: EventTarget) => {
     const root = editorRef.current;
-    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-token]');
+    const target = (element as HTMLElement).closest<HTMLElement>('[data-token]');
     if (!root || !target || !root.contains(target)) return;
     const index = [...root.childNodes].indexOf(target);
     const start = offsetFromDom(root, root, index);
     const segment = parsePrompt(valueRef.current ?? value).find(
       (item) => item.type === 'token' && item.start === start,
     );
-    // Pinning and swapping a value make sense for one entry of one list; a variable, a folder or
-    // a multi-pick chip keeps its tooltip and is edited as text.
-    if (segment?.type !== 'token' || !isPlainToken(segment.token)) return;
+    if (segment?.type !== 'token') return;
+    closeMenu();
     setChip({
+      key: ++chipKey.current,
       start: segment.start,
       end: segment.end,
       token: segment.token,
@@ -544,9 +582,10 @@ export function PromptEditor({
     if (selection) caretRef.current = selection.end;
   };
 
-  const chipList = chip ? findWildcardList(lists, chip.token) : null;
+  const chipList = chip && isPlainToken(chip.token) ? findWildcardList(lists, chip.token) : null;
   const replaceChip = (text: string) => {
     if (!chip) return;
+    editorRef.current?.focus();
     replaceRange(chip.start, chip.end, text);
     setChip(null);
   };
@@ -586,7 +625,7 @@ export function PromptEditor({
         onKeyDown={handleKeyDown}
         onKeyUp={rememberCaret}
         onMouseUp={rememberCaret}
-        onClick={handleClick}
+        onClick={(event) => openChip(event.target)}
         onCompositionStart={() => {
           composingRef.current = true;
         }}
@@ -600,43 +639,57 @@ export function PromptEditor({
         onDrop={onDrop}
         onDragOver={onDragOver}
       />
-      {menuOpen && menu ? (
-        <React.Suspense fallback={null}>
-          <WildcardMenu
-            id={menuId}
-            rect={menu.rect}
-            items={items}
-            activeIndex={activeIndex}
-            empty={noLists}
-            onPick={pick}
-            onHover={setActiveIndex}
-            onOpenFolder={() => {
-              closeMenu();
-              void revealWildcardsFolder().catch(() => {});
-            }}
-          />
-        </React.Suspense>
-      ) : null}
-      {chip ? (
-        <React.Suspense fallback={null}>
-          <WildcardChipPopover
-            token={chip.token}
-            list={chipList}
-            rect={chip.rect}
-            onPin={(pinned) => replaceChip(serializeToken({ ...chip.token, value: pinned }))}
-            onRandom={() => replaceChip(serializeToken({ ...chip.token, value: null }))}
-            onText={() => replaceChip(chip.token.value ?? chip.token.path)}
-            onOpenList={
-              chipList
-                ? () => {
-                    setBrowse({ start: chip.start, end: chip.end, focusListId: chipList.id });
-                    setChip(null);
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {menuOpen && menu ? (
+              <React.Suspense key="menu" fallback={null}>
+                <WildcardMenu
+                  id={menuId}
+                  rect={menu.rect}
+                  items={items}
+                  activeIndex={activeIndex}
+                  empty={noLists}
+                  onPick={pick}
+                  onHover={setActiveIndex}
+                  onOpenFolder={() => {
+                    closeMenu();
+                    void revealWildcardsFolder().catch(() => {});
+                  }}
+                />
+              </React.Suspense>
+            ) : null}
+            {chip ? (
+              <React.Suspense key={chip.key} fallback={null}>
+                <WildcardChipPopover
+                  token={chip.token}
+                  list={chipList}
+                  rect={chip.rect}
+                  onEdit={replaceChip}
+                  onDismiss={() => setChip(null)}
+                  onPin={(pinned) =>
+                    replaceChip(
+                      chipList?.kind === 'template'
+                        ? pinned
+                        : serializeToken({ ...chip.token, value: pinned }),
+                    )
                   }
-                : undefined
-            }
-          />
-        </React.Suspense>
-      ) : null}
+                  onRandom={() => replaceChip(serializeToken({ ...chip.token, value: null }))}
+                  onText={() => replaceChip(chip.token.value ?? chip.token.path)}
+                  onOpenList={
+                    chipList
+                      ? () => {
+                          setBrowse({ start: chip.start, end: chip.end, focusListId: chipList.id });
+                          setChip(null);
+                        }
+                      : undefined
+                  }
+                />
+              </React.Suspense>
+            ) : null}
+          </AnimatePresence>,
+          container ?? document.body,
+        )}
       {sheetSeen ? (
         <React.Suspense fallback={null}>
           <WildcardBrowserSheet
@@ -646,7 +699,11 @@ export function PromptEditor({
             }}
             focusListId={browse?.focusListId ?? null}
             context={wildcardContext}
-            prompt={valueRef.current ?? value}
+            prompt={
+              browse && !browse.focusListId
+                ? value.slice(0, browse.start) + value.slice(browse.end)
+                : value
+            }
             onInsert={(token) => {
               const target = browse;
               setBrowse(null);

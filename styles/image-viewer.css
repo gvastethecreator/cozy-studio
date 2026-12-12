@@ -159,8 +159,16 @@
   overflow: hidden;
 }
 .viewer-canvas:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
-  outline-offset: -2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+/* Keep the ring legible over an image or any of the three canvas backgrounds. */
+.viewer-canvas:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: var(--focus-ring-width);
+  border: var(--focus-ring-width) solid var(--background);
+  pointer-events: none;
 }
 .carousel-viewer .viewer-nav {
   position: absolute;

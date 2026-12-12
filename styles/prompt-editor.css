@@ -47,11 +47,34 @@
 
 .wildcard-menu,
 .wildcard-chip-popover {
+  position: fixed;
   z-index: 1000;
-  max-height: 320px;
   overflow-y: auto;
   padding: 4px;
   font-size: var(--type-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-presence[data-state='closed'][data-reduced-motion='false']
+    > :is(.wildcard-menu, .wildcard-chip-popover) {
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-out);
+  }
+  .studio-presence[data-state='open'][data-reduced-motion='false']
+    > :is(.wildcard-menu, .wildcard-chip-popover) {
+    transform-origin: top left;
+    transition-property: opacity, translate, scale;
+    transition-duration: var(--motion-spring-duration);
+    transition-timing-function: var(--motion-spring);
+    --popup-offset: calc(-1 * var(--motion-enter-distance));
+    &[data-side='top'] {
+      transform-origin: bottom left;
+      --popup-offset: var(--motion-enter-distance);
+    }
+    @starting-style {
+      opacity: 0;
+      translate: 0 var(--popup-offset);
+      scale: var(--motion-enter-scale);
+    }
+  }
 }
 .wildcard-menu-group {
   padding: 6px 8px 2px;
@@ -81,9 +104,14 @@
 .wildcard-chip-action:hover {
   background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
 }
-:is(.wildcard-menu-option, .wildcard-menu-empty, .wildcard-chip-action):focus-visible {
-  outline: 2px solid var(--wb-accent);
-  outline-offset: -2px;
+:is(
+  .prompt-chip,
+  .wildcard-menu-option,
+  .wildcard-menu-empty,
+  .wildcard-chip-action
+):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 .wildcard-menu-main {
   flex: 1;
@@ -109,6 +137,21 @@
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.wildcard-chip-edit {
+  display: grid;
+  gap: 6px;
+  padding: 2px 8px 6px;
+}
+.wildcard-chip-edit p {
+  margin: 0;
+  font-size: var(--type-xs);
+  color: var(--wb-muted);
+}
+.wildcard-chip-edit > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .wildcard-chip-actions {
   display: flex;
@@ -227,6 +270,14 @@
 }
 .wildcard-browser-insert {
   margin: 0 8px 6px;
+}
+.wildcard-browser-entry-list[data-kind='template'] .wildcard-menu-main {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-block: 4px;
 }
 
 /* Settings > Wildcards: one row per source. */

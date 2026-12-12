@@ -3552,6 +3552,15 @@ export const en = {
     'Unknown list {list}. Add it to the Wildcards folder or remove the chip.',
   'wildcards.chip.from': '{list} from {source}. Each image picks one entry.',
   'wildcards.chip.dialog': 'Wildcard {list}',
+  'wildcards.chip.expression': 'Wildcard expression',
+  'wildcards.chip.editReuse': 'Use a variable you already defined, such as @{$hero}.',
+  'wildcards.chip.editVariable':
+    'Change the name or list, for example @{$hero=characters}. Use @{$hero} to repeat the pick.',
+  'wildcards.chip.editFolder':
+    'Keep /* after the folder name to include its lists, for example @{head/*}.',
+  'wildcards.chip.editCount': 'Choose a count or range, for example @{colors*2} or @{colors*1-3}.',
+  'wildcards.chip.invalid': 'Check the expression',
+  'wildcards.chip.apply': 'Apply',
   'wildcards.chip.missing': 'List not found',
   'wildcards.chip.pin': 'Pin a value',
   'wildcards.chip.pinTooltip': 'Always use this value',
@@ -3582,6 +3591,10 @@ export const en = {
   'wildcards.browser.favorite': 'Favorite',
   'wildcards.browser.favoriteTooltip': 'Favorites rank first in the @ menu',
   'wildcards.browser.insert': 'Insert',
+  'wildcards.browser.randomTemplate': 'Random template',
+  'wildcards.browser.randomTemplateTooltip':
+    'Insert the list as a chip. Studio picks a random template when you generate.',
+  'wildcards.browser.editTemplate': 'Choose a template to edit',
   'wildcards.browser.insertTooltip': 'Insert the list; each image picks one entry',
   'wildcards.browser.pinTooltip': 'Insert this value',
   'wildcards.browser.more': '{count} more in the file',

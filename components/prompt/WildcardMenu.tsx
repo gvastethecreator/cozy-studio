@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import {
   IconFolderOpen as FolderOpen,
   IconLayoutList as Browse,
@@ -8,10 +7,10 @@ import {
   IconTemplate as LayoutTemplate,
 } from '@tabler/icons-react';
 import { floatingPanelClass } from '@/components/ui/floating-styles';
-import { usePortalContainer } from '@/lib/portal-container';
 import { t } from '../../lib/i18n';
 import type { WildcardKeyword, WildcardListSummary } from '../../services/studio-api/wildcards';
 import { wildcardOptionId } from './promptDom';
+import { wildcardPopupPosition } from './wildcardPopupPosition';
 
 export type WildcardMenuItem =
   | { kind: 'list'; list: WildcardListSummary; group: 'styles' | 'lists' }
@@ -44,19 +43,6 @@ function SourceMark({ list }: { list: WildcardListSummary }) {
   return null;
 }
 
-const MENU_WIDTH = 300;
-const MENU_MAX_HEIGHT = 320;
-
-/** Fixed position under the caret, flipped above it near the bottom of the window. */
-function menuStyle(rect: DOMRect): React.CSSProperties {
-  const below = rect.bottom + 6;
-  const fitsBelow = below + MENU_MAX_HEIGHT < window.innerHeight - 8;
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - MENU_WIDTH - 8));
-  return fitsBelow
-    ? { position: 'fixed', left, top: below, width: MENU_WIDTH }
-    : { position: 'fixed', left, bottom: window.innerHeight - rect.top + 6, width: MENU_WIDTH };
-}
-
 /**
  * The `@` menu: lists for the applied styles, other lists, keywords (`value · list`), then the
  * browser. It never takes focus; the editor keeps the caret and drives it with ↑, ↓, Enter, Tab
@@ -82,12 +68,11 @@ export function WildcardMenu({
   onHover: (index: number) => void;
   onOpenFolder: () => void;
 }) {
-  const container = usePortalContainer() ?? document.body;
   const keep = (event: React.MouseEvent) => event.preventDefault();
-  return createPortal(
+  return (
     <div
       className={`wildcard-menu ${floatingPanelClass}`}
-      style={menuStyle(rect)}
+      {...wildcardPopupPosition(rect)}
       onMouseDown={keep}
       data-wildcard-menu
     >
@@ -153,7 +138,6 @@ export function WildcardMenu({
           })}
         </div>
       )}
-    </div>,
-    container,
+    </div>
   );
 }

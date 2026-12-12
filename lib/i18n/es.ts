@@ -3631,6 +3631,16 @@ export const es: Dictionary = {
     'La lista {list} no existe. Añádela a la carpeta Wildcards o quita la ficha.',
   'wildcards.chip.from': '{list} de {source}. Cada imagen elige una entrada.',
   'wildcards.chip.dialog': 'Comodín {list}',
+  'wildcards.chip.expression': 'Expresión del comodín',
+  'wildcards.chip.editReuse': 'Usa el nombre de una variable ya definida, por ejemplo @{$hero}.',
+  'wildcards.chip.editVariable':
+    'Cambia el nombre o la lista. Por ejemplo, @{$hero=characters}. Usa @{$hero} para repetir la elección.',
+  'wildcards.chip.editFolder':
+    'Conserva /* al final de la carpeta para incluir sus listas, por ejemplo @{head/*}.',
+  'wildcards.chip.editCount':
+    'Elige una cantidad o un rango, por ejemplo @{colors*2} o @{colors*1-3}.',
+  'wildcards.chip.invalid': 'Revisa la expresión',
+  'wildcards.chip.apply': 'Aplicar',
   'wildcards.chip.missing': 'Lista no encontrada',
   'wildcards.chip.pin': 'Fijar un valor',
   'wildcards.chip.pinTooltip': 'Usar siempre este valor',
@@ -3661,6 +3671,10 @@ export const es: Dictionary = {
   'wildcards.browser.favorite': 'Favorita',
   'wildcards.browser.favoriteTooltip': 'Las favoritas salen primero en el menú @',
   'wildcards.browser.insert': 'Insertar',
+  'wildcards.browser.randomTemplate': 'Plantilla al azar',
+  'wildcards.browser.randomTemplateTooltip':
+    'Inserta la lista como ficha. Al generar se elige una plantilla al azar.',
+  'wildcards.browser.editTemplate': 'Elige una plantilla para editarla',
   'wildcards.browser.insertTooltip': 'Inserta la lista; cada imagen elige una entrada',
   'wildcards.browser.pinTooltip': 'Insertar este valor',
   'wildcards.browser.more': '{count} más en el archivo',

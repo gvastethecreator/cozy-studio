@@ -1,5 +1,5 @@
 // The wildcard browser (ADR 0021): every list of every source, by source and category, with search,
-// favorites and the entries of one list. It reads lists and writes only ranking state (favorites).
+// favorites, prompt templates and the entries of one list.
 import { useEffect, useMemo, useState } from 'react';
 import {
   IconBookmarkPlus as SaveTemplate,
@@ -75,7 +75,7 @@ export function WildcardBrowserSheet({
   context?: WildcardRankContext;
   /** The prompt Save prompt as template keeps. */
   prompt?: string;
-  /** Inserts a token at the editor's caret; the sheet closes. */
+  /** Inserts a token or an editable template at the editor's caret. */
   onInsert: (token: string) => void;
 }) {
   const { t } = useT();
@@ -84,7 +84,10 @@ export function WildcardBrowserSheet({
   const [nav, setNav] = useState<Nav>({ type: 'all' });
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [entries, setEntries] = useState<{ total: number; entries: WildcardEntry[] } | null>(null);
+  const [page, setPage] = useState<{ id: string; total: number; entries: WildcardEntry[] } | null>(
+    null,
+  );
+  const entries = page?.id === selectedId ? page : null;
   const [busy, setBusy] = useState(false);
 
   const loadInfo = () =>
@@ -115,17 +118,20 @@ export function WildcardBrowserSheet({
 
   useEffect(() => {
     if (!open || !selectedId) {
-      setEntries(null);
+      setPage(null);
       return;
     }
     let live = true;
     getWildcardList(selectedId, { limit: ENTRY_PAGE })
-      .then((page) => live && setEntries({ total: page.total, entries: page.entries }))
-      .catch(() => live && setEntries({ total: 0, entries: [] }));
+      .then(
+        (result) =>
+          live && setPage({ id: selectedId, total: result.total, entries: result.entries }),
+      )
+      .catch(() => live && setPage(null));
     return () => {
       live = false;
     };
-  }, [open, selectedId]);
+  }, [open, selectedId, lists?.revision]);
 
   const sources = info?.sources ?? [];
   const sourceById = useMemo(
@@ -162,7 +168,11 @@ export function WildcardBrowserSheet({
     (info?.skipped.length ?? 0) + sources.reduce((sum, source) => sum + source.skipped.length, 0);
 
   const insert = (list: WildcardListIndexEntry, value: string | null = null) => {
-    onInsert(serializeToken({ source: list.source, path: list.path, value }));
+    onInsert(
+      list.kind === 'template' && value !== null
+        ? value
+        : serializeToken({ source: list.source, path: list.path, value }),
+    );
     onOpenChange(false);
   };
 
@@ -183,6 +193,9 @@ export function WildcardBrowserSheet({
         'info',
       );
       await Promise.all([refreshWildcardLists(true), loadInfo()]);
+      setNav({ type: 'all' });
+      setQuery('');
+      setSelectedId(saved.id);
     } catch (error) {
       addToast(error instanceof Error ? error.message : t('wildcards.template.failed'), 'error');
     } finally {
@@ -402,19 +415,34 @@ export function WildcardBrowserSheet({
                   variant="secondary"
                   size="xs"
                   className="wildcard-browser-insert"
-                  data-tooltip={t('wildcards.browser.insertTooltip')}
+                  data-tooltip={t(
+                    selected.kind === 'template'
+                      ? 'wildcards.browser.randomTemplateTooltip'
+                      : 'wildcards.browser.insertTooltip',
+                  )}
                   onClick={() => insert(selected)}
                 >
                   <Plus width={12} height={12} aria-hidden="true" />
-                  {t('wildcards.browser.insert')}
+                  {t(
+                    selected.kind === 'template'
+                      ? 'wildcards.browser.randomTemplate'
+                      : 'wildcards.browser.insert',
+                  )}
                 </Button>
-                <div className="wildcard-browser-entry-list">
+                {selected.kind === 'template' && entries?.entries.length ? (
+                  <p className="wildcard-browser-note">{t('wildcards.browser.editTemplate')}</p>
+                ) : null}
+                <div className="wildcard-browser-entry-list" data-kind={selected.kind}>
                   {entries?.entries.map((entry, index) => (
                     <button
                       key={`${index}:${entry.text}`}
                       type="button"
                       className="wildcard-menu-option"
-                      data-tooltip={t('wildcards.browser.pinTooltip')}
+                      data-tooltip={t(
+                        selected.kind === 'template'
+                          ? 'wildcards.menu.templateTooltip'
+                          : 'wildcards.browser.pinTooltip',
+                      )}
                       onClick={() => insert(selected, entry.text)}
                     >
                       <span className="wildcard-menu-main">{entry.text}</span>

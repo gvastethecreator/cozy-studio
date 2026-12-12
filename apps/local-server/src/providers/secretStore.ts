@@ -170,17 +170,19 @@ export function createProviderSecretStore({
     },
     async remove(providerId, slot, pinned) {
       const name = providerSecretName(providerId, slot);
+      const verifyOs = pinned === 'os_store' || (!pinned && cache.get(name)?.source === 'os_store');
       if (pinned) cache.delete(name);
-      if (pinned === 'os_store' && !os) throw new Error('Credential store unavailable.');
+      if (verifyOs && !os) throw new Error('Credential store unavailable.');
       if (os && pinned !== 'file') {
         try {
           await os.delete(name);
         } catch {
-          if (pinned) throw new Error('Credential removal failed.');
+          if (verifyOs) throw new Error('Credential removal failed.');
           // Nothing to remove from an unavailable OS store.
         }
-        if (pinned && (await os.get(name)) !== null)
+        if (verifyOs && (await os.get(name)) !== null)
           throw new Error('Credential removal could not be verified.');
+        if (verifyOs) cache.delete(name);
       }
       if (pinned !== 'os_store') {
         await file.delete(name);

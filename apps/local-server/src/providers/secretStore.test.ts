@@ -64,6 +64,16 @@ describe('provider secret store', () => {
       resolveProviderSecret('fal', 'api_key', ['FAL_KEY'], { FAL_KEY: ' env-key ' }, restarted),
     ).toEqual({ value: 'env-key', source: 'env', envName: 'FAL_KEY' });
 
+    const deletion = vi
+      .spyOn(os.backend, 'delete')
+      .mockRejectedValueOnce(new Error('OS store locked'))
+      .mockResolvedValueOnce(undefined);
+    await expect(restarted.remove('fal', 'api_key')).rejects.toThrow('Credential removal failed.');
+    await expect(restarted.remove('fal', 'api_key')).rejects.toThrow(
+      'Credential removal could not be verified.',
+    );
+    expect(restarted.read('fal', 'api_key')?.source).toBe('os_store');
+    deletion.mockRestore();
     await restarted.remove('fal', 'api_key');
     expect(os.entries.size).toBe(0);
     expect(restarted.read('fal', 'api_key')).toBeNull();

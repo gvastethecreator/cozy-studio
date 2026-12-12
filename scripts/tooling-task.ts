@@ -1,7 +1,8 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import {
   copyFileSync,
   createWriteStream,
+  lstatSync,
   mkdirSync,
   readdirSync,
   statSync,
@@ -484,6 +485,94 @@ async function runStep(step: TaskStep, log: NodeJS.WritableStream, extraArgs: st
   });
 }
 
+const gitEnv = { ...process.env, GIT_NO_LAZY_FETCH: '1' };
+const binarySampleSize = 8000;
+
+// Read a prefix even when the staged blob no longer matches the working file.
+async function stagedHasNul(oid: string) {
+  const child = spawn(
+    'git',
+    ['-c', `core.bigFileThreshold=${binarySampleSize}`, 'cat-file', 'blob', oid],
+    {
+      env: gitEnv,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    },
+  );
+  let remaining = binarySampleSize;
+  try {
+    for await (const chunk of child.stdout) {
+      if (chunk.subarray(0, remaining).includes(0)) return true;
+      remaining -= chunk.length;
+      if (remaining <= 0) return false;
+    }
+    throw new Error('Incomplete staged blob');
+  } finally {
+    child.kill();
+  }
+}
+
+async function warnLargeBinaries(log: NodeJS.WritableStream) {
+  const git = (args: string[], input?: string) =>
+    execFileSync('git', args, {
+      env: gitEnv,
+      input,
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+  const limit = 1_000_000;
+  // Exact renames reuse an existing blob. Raw records then have one path apiece.
+  const diff = git([
+    'diff',
+    '--cached',
+    '--raw',
+    '--no-abbrev',
+    '--find-renames=100%',
+    '--diff-filter=ACMT',
+    '-z',
+  ]).split('\0');
+  const blobs: { name: string; oid: string }[] = [];
+  for (let i = 0; i + 1 < diff.length; i += 2) {
+    const [oldMode, mode, oldOid, oid] = diff[i].split(' ');
+    if (mode.startsWith('100') && (oid !== oldOid || !oldMode.startsWith(':100')))
+      blobs.push({ name: diff[i + 1], oid });
+  }
+  const sizes = blobs.length
+    ? git(
+        ['cat-file', '--batch-check=%(objectsize)'],
+        blobs.map((b) => b.oid).join('\n') + '\n',
+      ).split('\n')
+    : [];
+  const staged = blobs
+    .map((blob, i) => ({ ...blob, size: Number(sizes[i]) }))
+    .filter((file) => file.size > limit);
+  const work: { name: string; size: number; oid?: string }[] = [];
+  for (const name of git(['ls-files', '--modified', '--others', '--exclude-standard', '-z']).split(
+    '\0',
+  )) {
+    if (!name) continue;
+    const file = lstatSync(name, { throwIfNoEntry: false });
+    if (file?.isFile() && file.size > limit) work.push({ name, size: file.size });
+  }
+  for (const files of [staged, work]) {
+    if (!files.length) continue;
+    const attrs = git(
+      ['check-attr', ...(files === staged ? ['--cached'] : []), '-z', '--stdin', 'binary'],
+      files.map((file) => file.name).join('\0') + '\0',
+    ).split('\0');
+    for (const [i, { name, size, oid }] of files.entries()) {
+      if (attrs[i * 3 + 2] !== 'set') {
+        const hasNul = oid
+          ? await stagedHasNul(oid)
+          : (await Bun.file(name).slice(0, binarySampleSize).bytes()).includes(0);
+        if (!hasNul) continue;
+      }
+      const warning = `[tooling] Large binary (${oid ? 'staged' : 'working tree'}, ${size} bytes) ${JSON.stringify(name)}`;
+      console.warn(warning);
+      log.write(warning + '\n');
+    }
+  }
+}
+
 export async function main() {
   const taskName = process.argv[2];
   const extraArgs = process.argv.slice(3);
@@ -511,6 +600,11 @@ export async function main() {
       log.write(`Extra args: ${extraArgs.join(' ')}\n`);
     }
 
+    if (taskName === 'check' || taskName === 'validate') {
+      await warnLargeBinaries(log).catch(() =>
+        console.warn('[tooling] Could not check large binaries.'),
+      );
+    }
     for (const step of task.steps) {
       await runStep(step, log, extraArgs);
     }

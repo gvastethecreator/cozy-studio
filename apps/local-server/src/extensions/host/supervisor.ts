@@ -18,6 +18,7 @@ import {
 import { ComfyLaunchError } from './comfyLauncher';
 import { COMFY_START_TIMEOUT_SECONDS } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
 import { RuntimeError } from './runtime/errors';
+import { createProviderChannel, type ProviderInvocation } from './providerExecution';
 
 // One code extension's child process (ADR 0016 → Isolation): lazy start, idle stop, a restart
 // budget, deadlines on every call and a process-tree stop on every OS.
@@ -93,6 +94,8 @@ export interface ExtensionSupervisor {
   setRunJobActive(jobId: string, active: boolean): void;
   /** Runs `comfyLauncher.start` in the child (API 1.6.0); it may wait for ComfyUI's first answer. */
   callLauncher(input: { installId?: string }, timeoutMs?: number): Promise<unknown>;
+  /** Only the worker may bind a verified provider and approved job to this process. */
+  executeProvider(invocation: ProviderInvocation): Promise<Buffer>;
   /** Marks a crash seen by the proxy, such as a refused connection. */
   stop(): Promise<void>;
   /** Clears the failed state so the next request may start the child again. */
@@ -148,13 +151,21 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       /* The child is gone; its exit handler settles pending calls. */
     }
   };
+  const dedicatedProvider = options.permissions.includes('providers.contribute');
+  const providers = createProviderChannel({
+    id: options.id,
+    permissions: options.permissions,
+    enabled: () => dedicatedProvider && !stopping && options.isEnabled?.() === true,
+    ready: ensureReady,
+    send: sendToChild,
+  });
 
   const touch = () => {
     if (idleTimer) clearTimeout(idleTimer);
     if (activeRunJobs.size) return;
     idleTimer = setTimeout(() => {
       if (processState === 'running') {
-        if (pendingTools.size) return touch();
+        if (pendingTools.size || providers.busy()) return touch();
         options.log('info', 'idle; stopping');
         void stop();
       }
@@ -207,6 +218,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
   }
 
   function settleAfterExit(reason: string) {
+    providers.stop();
     for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
     for (const pending of pendingTools.values()) pending.reject(unavailable(reason));
     pendingTools.clear();
@@ -269,9 +281,10 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
         env,
         stdin: 'ignore',
         stdout: 'ignore',
-        stderr: 'pipe',
+        stderr: dedicatedProvider ? 'ignore' : 'pipe',
         serialization: 'advanced',
         ipc(raw) {
+          if (child !== proc) return;
           const message = raw as ChildToHostMessage;
           switch (message.type) {
             case 'ready':
@@ -282,11 +295,15 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
               resolve({ port: message.port, token });
               return;
             case 'fatal':
+              if (dedicatedProvider) return fail('Provider extension could not start.');
               options.log('error', message.message);
               fail(message.message);
               return;
             case 'log':
-              options.log(message.level, message.message);
+              if (!dedicatedProvider) options.log(message.level, message.message);
+              return;
+            case 'provider.result':
+              providers.result(message.callId, message.bytes);
               return;
             case 'tool-result': {
               const pending = pendingTools.get(message.callId);
@@ -312,32 +329,45 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
               const reply = (answer: HostToChildMessage) => {
                 if (child === proc) sendToChild(answer);
               };
-              options
-                .handleCtx(message.method, message.args ?? [], () => child === proc && !stopping)
-                .then(
-                  (value) => reply({ type: 'ctx-result', callId: message.callId, ok: true, value }),
-                  (error: unknown) =>
-                    reply({
-                      type: 'ctx-result',
-                      callId: message.callId,
-                      ok: false,
-                      error: {
-                        code: error instanceof ExtensionHostError ? error.code : 'tool_failed',
-                        message: error instanceof Error ? error.message : String(error),
-                        // A newer organize change blocks an undo: the extension can say so.
-                        ...(error instanceof CatalogOrganizeConflict
-                          ? { reason: 'newer_change', status: 409 as const }
-                          : {}),
-                        // `not_installed`, `gpu_busy`: the extension can tell the user what to do.
-                        ...(error instanceof RuntimeError || error instanceof ComfyLaunchError
-                          ? { reason: error.code, status: 409 as const }
-                          : {}),
-                      },
-                    }),
-                );
+              const operation =
+                message.method === 'credentials.status' || message.method === 'credentials.fetch'
+                  ? providers.credential(message.method, message.args ?? [])
+                  : dedicatedProvider
+                    ? Promise.reject(unavailable('A provider can only use its credential broker.'))
+                    : options.handleCtx(
+                        message.method,
+                        message.args ?? [],
+                        () => child === proc && !stopping,
+                      );
+              operation.then(
+                (value) => reply({ type: 'ctx-result', callId: message.callId, ok: true, value }),
+                (error: unknown) =>
+                  reply({
+                    type: 'ctx-result',
+                    callId: message.callId,
+                    ok: false,
+                    error: {
+                      code: error instanceof ExtensionHostError ? error.code : 'tool_failed',
+                      message: dedicatedProvider
+                        ? 'Provider request refused.'
+                        : error instanceof Error
+                          ? error.message
+                          : String(error),
+                      // A newer organize change blocks an undo: the extension can say so.
+                      ...(error instanceof CatalogOrganizeConflict
+                        ? { reason: 'newer_change', status: 409 as const }
+                        : {}),
+                      // `not_installed`, `gpu_busy`: the extension can tell the user what to do.
+                      ...(error instanceof RuntimeError || error instanceof ComfyLaunchError
+                        ? { reason: error.code, status: 409 as const }
+                        : {}),
+                    },
+                  }),
+              );
               return;
             }
             case 'subscribe':
+              if (dedicatedProvider) return;
               try {
                 unsubscribes.push(
                   options.subscribe(message.pattern, (event) =>
@@ -353,6 +383,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       });
       child = proc;
       void (async () => {
+        if (dedicatedProvider) return;
         const decoder = new TextDecoder();
         for await (const chunk of proc.stderr as ReadableStream<Uint8Array>) {
           stderrTail = (stderrTail + decoder.decode(chunk)).slice(-2000);
@@ -409,6 +440,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
 
   async function stop() {
     if (stopping) return stopping;
+    providers.stop();
     const target = child;
     if (!target) {
       if (processState !== 'failed') processState = 'stopped';
@@ -447,6 +479,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       return () => !!current && child === current && !stopping;
     },
     ensureReady,
+    executeProvider: (invocation) => providers.execute(invocation),
     touch,
     callTool: (name, args, timeoutMs = 30_000, action) =>
       callChild(name, timeoutMs, (callId) => ({ type: 'tool', callId, name, args, action })),

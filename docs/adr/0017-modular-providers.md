@@ -228,13 +228,13 @@ On save, and again on load:
 
 ### Level 3: provider extensions and the credential broker
 
-API 1.17.0 implements **review only**. A verified first-party package can describe a provider in Settings. Studio blocks activation even with an old approval. The picker, agent tools, key entry and the execution flow below remain unavailable for extension providers.
+API 1.17.0 added **review only**. API 1.18.0 adds the worker protocol and credential broker. Studio still blocks activation even with an old approval. The picker, agent tools, key entry and execution remain unavailable to installed provider extensions during integration.
 
 #### Manifest
 
 ```json
 "code": {
-  "studioApi": "^1.17.0",
+  "studioApi": "^1.18.0",
   "server": "server/index.js",
   "permissions": ["providers.contribute", "credentials.broker"],
   "contributes": {
@@ -266,9 +266,9 @@ API 1.17.0 implements **review only**. A verified first-party package can descri
 #### Planned host flow
 
 1. The user enters the key in Studio's own Settings form for that slot. The extension's UI never renders or receives the key field.
-2. The worker runs a job for `<extensionId>/<name>`: it compiles the spec with the provider-independent compiler, then calls the extension's `provider.execute(compiledInput)` over IPC with a deadline and an `AbortSignal`.
+2. The worker projects one image request for `<extensionId>/<name>` and calls `providers[providerId].execute(input, signal)` over IPC. The 120 second deadline includes startup. The server receives the task, prompt, supported controls, model and authorized reference bytes, up to the provider's limit, 16 MiB each and 32 MiB in total. Job records, paths and credentials stay in Studio.
 3. The extension calls `ctx.credentials.fetch(slot, request)` for each vendor request.
-4. The extension returns image bytes or an `https` URL. Studio downloads, verifies and finalizes the asset, as for every provider. The extension never writes the Library.
+4. The extension downloads any remote result through the same broker and returns one `Uint8Array`. Studio accepts one decodable static PNG, JPEG or WebP up to 16 MiB and 8192 pixels per side. URLs and paths are refused. Broker access expires when the call returns, stops or times out. Only Studio finalizes the asset in the Library.
 
 #### `ctx.credentials.fetch(slot, request)`
 

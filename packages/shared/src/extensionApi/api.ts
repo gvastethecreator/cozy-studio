@@ -9,7 +9,11 @@ import type {
 } from '../helpers/types';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
-import type { ExtensionProviderReview } from './providers';
+import type {
+  ExtensionCredentialsApi,
+  ExtensionProviderDefinition,
+  ExtensionProviderReview,
+} from './providers';
 import type {
   ExtensionEventSubscription,
   StudioEventForExtension,
@@ -165,6 +169,8 @@ export interface ExtensionServerContext {
   readonly version: string;
   readonly apiVersion: string;
   readonly permissions: readonly CodeExtensionPermission[];
+  /** API 1.18.0. Only inside a worker-authorized provider execution. */
+  readonly credentials: ExtensionCredentialsApi;
   /** The extension's own data folder `ExtensionData/<id>/`. Needs `storage`. */
   readonly storage: {
     readonly dir: string;
@@ -323,6 +329,8 @@ export interface ExtensionWorkflowDefinition {
 }
 
 export interface ExtensionServerParts {
+  /** API 1.18.0. Dedicated first-party provider servers, keyed by scoped provider id. */
+  providers?: Record<string, ExtensionProviderDefinition>;
   routes?: ExtensionRoutes;
   /** Handlers for the tools the manifest declares, by tool name. */
   tools?: Record<string, ExtensionToolHandler>;

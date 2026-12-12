@@ -1,5 +1,6 @@
 import type { CodeExtensionPermission } from './manifest';
 import type { GenerationTaskKind } from '../generationContracts';
+import type { ExtensionProviderInput } from './providers';
 
 export interface ExtensionRunScope {
   recipeId: string;
@@ -29,6 +30,8 @@ export interface ExtensionRunDispatch extends ExtensionRunScope {
 
 /** `ctx` methods the child may ask Studio to run, each with the permission it needs. */
 export const EXTENSION_CTX_METHODS = {
+  'credentials.status': 'credentials.broker',
+  'credentials.fetch': 'credentials.broker',
   'settings.get': null,
   'settings.set': null,
   'images.process': 'images.process',
@@ -62,6 +65,8 @@ export const EXTENSION_CTX_METHODS = {
   'comfy.stop': 'comfy.launch',
 } as const satisfies Record<string, CodeExtensionPermission | null>;
 export type ExtensionCtxMethod = keyof typeof EXTENSION_CTX_METHODS;
+
+export const EXTENSION_PROVIDER_IMAGE_BYTES = 16 * 1024 * 1024;
 
 /** Studio event families a child may subscribe to, with the permission each needs. */
 export const EXTENSION_EVENT_SUBSCRIPTIONS = {
@@ -117,6 +122,8 @@ export type ExtensionRunCall =
   | { method: 'onJobSettled'; input: ExtensionRunJob };
 
 export type HostToChildMessage =
+  | { type: 'provider.execute'; callId: string; providerId: string; input: ExtensionProviderInput }
+  | { type: 'provider.cancel'; callId: string }
   | { type: 'run'; callId: string; recipeId: string; call: ExtensionRunCall }
   | { type: 'tool'; callId: string; name: string; args: unknown; action?: string }
   /** API 1.3.0: runs `workflows[recipeId].buildSpec(input)`; the child answers with `tool-result`. */
@@ -129,6 +136,7 @@ export type HostToChildMessage =
   | { type: 'stop' };
 
 export type ChildToHostMessage =
+  | { type: 'provider.result'; callId: string; bytes: Uint8Array | null }
   /** The child's loopback HTTP server listens; Studio proxies `/api/ext/<id>/*` to this port. */
   | { type: 'ready'; port: number }
   | { type: 'tool-result'; callId: string; ok: true; value: unknown }

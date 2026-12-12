@@ -167,9 +167,15 @@ export interface ExtensionServerContext {
   readonly images: ExtensionImagesApi;
   /** API 1.12.0. Only jobs of this installation's declared runs. Needs workflows.runs. */
   readonly jobs: {
+    /** API 1.13.0. Once inside an authorized jobs.submit tool. Only the approved dry run. */
+    submit(): Promise<{ jobId: string }>;
     list(
       query: ExtensionRunScope & { after?: string },
     ): Promise<{ jobs: ExtensionRunJob[]; next: string | null }>;
+  };
+  readonly outputs: {
+    /** API 1.13.0. Once inside an authorized outputs.capture tool, for the approved file. */
+    capture(input: { file: string }): Promise<{ catalogId: string }>;
   };
   /** The extension's own settings, stored by Studio outside Studio Settings. */
   readonly settings: {

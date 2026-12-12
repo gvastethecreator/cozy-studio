@@ -11,6 +11,8 @@ export const EXTENSION_CTX_METHODS = {
   'settings.set': null,
   'images.process': 'images.process',
   'jobs.list': 'workflows.runs',
+  'jobs.submit': 'jobs.submit',
+  'outputs.capture': 'outputs.capture',
   'catalog.workspaces': 'catalog.read',
   'catalog.page': 'catalog.read',
   'catalog.image': 'catalog.read',
@@ -94,7 +96,7 @@ export type ExtensionRunCall =
 
 export type HostToChildMessage =
   | { type: 'run'; callId: string; recipeId: string; call: ExtensionRunCall }
-  | { type: 'tool'; callId: string; name: string; args: unknown }
+  | { type: 'tool'; callId: string; name: string; args: unknown; action?: string }
   /** API 1.3.0: runs `workflows[recipeId].buildSpec(input)`; the child answers with `tool-result`. */
   | { type: 'workflow'; callId: string; recipeId: string; input: unknown }
   /** API 1.6.0: runs `comfyLauncher.start(input)`; the child answers with `tool-result`. */

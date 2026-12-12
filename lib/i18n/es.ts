@@ -840,11 +840,13 @@ export const es: Dictionary = {
     'Cambiar etiquetas y colecciones de tu Biblioteca (se puede deshacer)',
   'extensions.permission.jobsRead': 'Ver tus trabajos y su progreso',
   'extensions.permission.jobsSubmit':
-    'Iniciar trabajos de imagen, que pueden gastar uso del proveedor',
+    'Repetir una prueba local (dry_run) sin gastar uso del proveedor a pedido de un agente autorizado',
   'extensions.permission.runtime':
     'Usar un modelo de IA pequeño en este equipo. No se descarga nada hasta que elijas uno',
   'extensions.permission.workflowRuns':
     'Seguir los trabajos de sus propios flujos y consultar su estado',
+  'extensions.permission.outputsCapture':
+    'Añadir una imagen procesada a la Biblioteca a pedido de un agente autorizado',
   'extensions.permission.workflowsContribute':
     'Añadir flujos a Crear. Studio revisa cada solicitud antes de iniciar un trabajo',
   'extensions.permission.providersPresets':

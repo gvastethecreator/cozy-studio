@@ -12,7 +12,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.12.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.13.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -24,6 +24,7 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'runtime',
   'workflows.contribute',
   'workflows.runs',
+  'outputs.capture',
   'providers.presets',
   'wildcards.read',
   'helpers.read',
@@ -78,6 +79,8 @@ export type CodeExtensionWorkflowIcon = (typeof CODE_EXTENSION_WORKFLOW_ICONS)[n
 
 export interface CodeExtensionTool {
   name: string;
+  /** API 1.13.0. One specific run action, authorized separately for each MCP invocation. */
+  runAction?: 'outputs.capture' | 'jobs.submit';
   access: CodeExtensionToolAccess;
   description: string;
   /** Relative path of the tool's JSON Schema for its arguments. */
@@ -555,6 +558,21 @@ function parseTools(code: Record<string, unknown>, issues: string[]) {
     if (typeof mcpToolPrefix === 'string' && !tool.name.startsWith(mcpToolPrefix))
       issues.push(`code.tools[${index}].name must start with ${mcpToolPrefix}`);
     if (names.has(tool.name)) issues.push(`code.tools[${index}].name is a duplicate`);
+    if (tool.runAction !== undefined) {
+      const workflows = isRecord(code.contributes) ? code.contributes.workflows : undefined;
+      if (
+        (tool.runAction !== 'outputs.capture' && tool.runAction !== 'jobs.submit') ||
+        tool.access !== 'write' ||
+        !Array.isArray(code.permissions) ||
+        !code.permissions.includes(tool.runAction) ||
+        (tool.runAction === 'outputs.capture' && !code.permissions.includes('images.process')) ||
+        !Array.isArray(workflows) ||
+        !workflows.some((w) => isRecord(w) && w.runs)
+      )
+        issues.push(
+          `code.tools[${index}].runAction needs a run workflow, write access and the matching permissions`,
+        );
+    }
     names.add(tool.name);
   });
 }

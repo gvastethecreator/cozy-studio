@@ -163,10 +163,11 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 - **Ownership.** Intake discards any caller-supplied `metadata.extensionRun` and records the approved installation, workflow, workspace and run on the job. The installation key survives an update from the same verified source. A local archive must match the prior hash. Reinstalling or changing source gives a new key. A development copy uses its folder identity. Only the matching enabled owner can receive callbacks, read jobs or allow a retry. A stale binding cannot fall through to a built-in participant.
 - **Run state** lives in `ExtensionData/<id>/runs/<runId>/` through `ctx.storage`.
 
-**Planned run actions.**
+**Run actions (API 1.13.0).** A tool declares a specific `runAction`, the matching permission and `write` access. Studio checks Full control at the MCP gateway and again at use. It binds the action to one completed job of this installation, the calling child process, workspace, run and exact file or local plan. The single-use grant expires when the handler returns or after 25 seconds. A generic tool, HTTP route or run callback cannot issue a grant.
 
-- **`ctx.outputs.capture`** (permission `outputs.capture`): hands a file from the extension's data folder to Studio, which writes it into the Library through the same finalizer as a job output. It only adds images; it never moves, replaces or deletes one.
-- **Follow-up jobs** go through `ctx.jobs.submit` with the provider the user chose for the run, only inside a user action in its view or an MCP call that Studio already authorized at `write`. An extension never spends in the background.
+- **`ctx.outputs.capture({file})`** adds an output from the same child's image processor. Studio verifies the file and its digest, source workspace and live job output. The shared output finalizer adds a Catalog Entry and stores its receipt atomically. The original stays in place.
+- **`ctx.jobs.submit()`** can repeat one completed `dry_run` without assets. Studio selects the same workspace, workflow, parameters and prompt. The normal intake checks the plan again. The batch receipt is scoped to the installation and request identity. The child cannot supply a different provider, prompt or execution policy.
+- A future workflow view will need a Studio-controlled gesture for these actions. Provider-backed submissions will require fresh permission approval and the same authorization and spend checks as generation. Neither is enabled by these MCP grants.
 
 **Disable or uninstall while jobs exist.**
 
@@ -174,7 +175,7 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 - New jobs for that recipe id answer 400 `workflow_unavailable` with the extension's name. While a built-in module with the same id still exists, it takes the jobs again.
 - Retry: a job whose spec has no run id can be retried without the extension (the stored spec is replayed). A run-bound job needs the extension enabled.
 - Run callbacks that arrive while the extension is off are not queued. When it is enabled again, the extension reconciles from `ctx.jobs.list({ recipeId, workspaceId, runId })`.
-- Uninstall keeps `ExtensionData/<id>/` (ADR 0016 lifecycle). Its runs come back on reinstall.
+- Uninstall keeps `ExtensionData/<id>/` (ADR 0016 lifecycle). A new installation can read its retained files but cannot inherit the previous installation's job authority.
 
 **Existing run folders.** Today they are under `<Studio data>/state/sprite-atlas/` and `state/animation-sequence/`. Studio's host migrator **copies** them into `ExtensionData/<id>/runs/` on the first enable of the extension, after a backup and with a count and file-hash check. It never moves or deletes the originals; Studio stops reading them once the copy is verified. The migrator rebases stored paths in the copy only.
 

@@ -48,73 +48,30 @@ function resolveJobProviderId(job: Pick<Job, 'providerId' | 'sourceSpec'>) {
   return job.providerId ?? job.sourceSpec?.providerId ?? 'codex';
 }
 
-export function createJobRoutes({
-  listJobs,
-  getJob,
-  getJobStatus = (id) => {
-    const job = getJob(id);
-    return job && { id: job.id, status: job.status, error: job.error, updatedAt: job.updatedAt };
-  },
-  getJobDetail,
-  requeueJob,
-  markReviewJobFailed,
-  batchStore,
-  readJobsSummary,
-  cancelQueuedOrRunningJob,
-  ensureDefaultWorkspaceId,
-  createJobId,
-  createJob,
-  updateJobFinalPrompt,
-  processReferences,
-  hydrateSourceSpecAssetPaths,
-  readLibraryDir,
-  readLibraryContext,
-  validateManagedAssets,
-  resolveProviderExecutionBlocker,
-  readGrokAvailableModels,
-  readChatgptUsageStatus,
-  readCodexTransportAvailability,
-  resolveBootstrapExecution,
-  readEditableSettings,
-  readWorkspaceTagNames,
-  isReferenceProcessingError,
-  publishEvent,
-  logJobCreated,
-  enqueueJob,
-  validateDispatch,
-  checkExtensionWorkflow,
-  runRetryGuard,
-  onJobsAccepted,
-  wildcards,
-}: JobRoutesDependencies) {
-  const routes = new Hono();
-  const persistentJobIntake = createPersistentJobIntake({
-    ensureDefaultWorkspaceId,
-    createJobId,
-    createJob,
-    updateJobFinalPrompt,
-    processReferences,
-    hydrateSourceSpecAssetPaths,
-    readLibraryDir,
-    readLibraryContext,
-    validateManagedAssets,
+export function createJobRoutes(
+  deps: JobRoutesDependencies,
+  persistentJobIntake = createPersistentJobIntake(deps),
+) {
+  const {
+    listJobs,
+    getJob,
+    getJobStatus = (id) => {
+      const job = getJob(id);
+      return job && { id: job.id, status: job.status, error: job.error, updatedAt: job.updatedAt };
+    },
+    getJobDetail,
+    requeueJob,
+    markReviewJobFailed,
+    batchStore,
+    readJobsSummary,
+    cancelQueuedOrRunningJob,
     resolveProviderExecutionBlocker,
     readGrokAvailableModels,
-    readChatgptUsageStatus,
-    readCodexTransportAvailability,
-    resolveBootstrapExecution,
-    readEditableSettings,
-    readWorkspaceTagNames,
-    isReferenceProcessingError,
     publishEvent,
-    logJobCreated,
     enqueueJob,
-    validateDispatch,
-    checkExtensionWorkflow,
-    runRetryGuard,
     onJobsAccepted,
-    wildcards,
-  });
+  } = deps;
+  const routes = new Hono();
 
   if (batchStore)
     routes.route(

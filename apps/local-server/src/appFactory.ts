@@ -159,6 +159,9 @@ import { createCodexRoutes } from './codexRoutes';
 import { createLibrariesRoutes, type LibrariesRoutesDependencies } from './librariesRoutes';
 
 import { createJobRoutes } from './jobRoutes';
+import { createPersistentJobIntake } from './persistentJobIntake';
+import type { RunActionServices } from './extensions/host/workflowActions';
+import { createWorkflowOutputCapture } from './extensions/host/workflowOutputCapture';
 import { createWildcardRoutes } from './wildcards/routes';
 import { createExtensionWildcardReader } from './wildcards/extensionLists';
 import { createWildcardIndex } from './wildcards/index';
@@ -428,6 +431,7 @@ export async function createStudioApp(
     trust: extensionTrust,
     official: OFFICIAL_CODE_EXTENSIONS,
     listRunJobs: jobStore.listRunJobs,
+    runActions: () => runActions,
     catalog: createExtensionCatalogBackend({
       getCatalogImage: (id) => catalogStore.getCatalogImage(id),
       // Defined below with the folder layout; called only after startup.
@@ -1078,81 +1082,89 @@ export async function createStudioApp(
     helpers: helperIndex,
   });
 
-  app.route(
-    '/api/jobs',
-    createJobRoutes({
-      listJobs: (query) => jobStore.listJobSummaries(query),
-      readJobsSummary: () => jobStore.readJobsSummary(),
-      getJob: (jobId) => jobStore.getJob(jobId),
-      getJobStatus: (jobId) => jobStore.getJobStatus(jobId),
-      getJobDetail,
-      requeueJob: (jobId, expected) => jobStore.requeueJob(jobId, undefined, expected),
-      markReviewJobFailed: (jobId) => jobStore.markReviewJobFailed(jobId),
-      batchStore: jobBatchStore,
-      cancelQueuedOrRunningJob: (jobId) => workerController.cancelQueuedOrRunningJob(jobId),
-      ensureDefaultWorkspaceId: () => ensureDefaultWorkspace()?.id ?? 'default',
-      createJobId: () => randomUUID(),
-      createJob: (input) =>
-        jobStore.createJob({
-          id: input.id,
-          workspaceId: input.workspaceId,
-          kind: input.kind,
-          providerId: input.providerId,
-          sourceSpec: input.sourceSpec,
-          prompt: input.prompt,
-          execution: input.execution,
-          libraryContext: input.libraryContext,
-        }),
-      updateJobFinalPrompt: (jobId, finalPrompt) =>
-        jobStore.updateJobFinalPrompt(jobId, finalPrompt),
-      processReferences: (prompt, references, libraryDir, options) =>
-        options
-          ? processReferences(prompt, references ?? [], libraryDir, options)
-          : processReferences(prompt, references ?? [], libraryDir),
-      hydrateSourceSpecAssetPaths: (
-        sourceSpec,
-        references,
-        persistedRefs,
-        libraryDir,
-        libraryContext,
-      ) =>
-        hydrateSourceSpecAssetPaths(
-          sourceSpec,
-          references ?? [],
-          persistedRefs as ProcessedReference[],
-          libraryDir,
-          libraryContext?.libraryId,
-        ),
-      readLibraryDir: () => ensureDefaultLibrary().path,
-      readLibraryContext,
-      readEditableSettings: () => readEditableStudioSettings(settingsStorage),
-      readWorkspaceTagNames: (workspaceId) => listCatalogTagNames(workspaceId),
-      resolveBootstrapExecution: (providerId) =>
-        resolveBootstrapProviderExecutionOptions(providerId, process.env, {
-          grokRuntime: readGrokRuntimeDoctorFn(),
-        }),
-      readGrokAvailableModels: () => readGrokRuntimeDoctorFn().availableModels,
-      readChatgptUsageStatus,
-      readCodexTransportAvailability: () => ({
-        codex_app_server: readCodexRuntimeDoctorFn().canRunJobs,
-        subscription_http: isCodexHttpCredentialReady(),
+  const jobDependencies: Parameters<typeof createJobRoutes>[0] = {
+    listJobs: (query) => jobStore.listJobSummaries(query),
+    readJobsSummary: () => jobStore.readJobsSummary(),
+    getJob: (jobId) => jobStore.getJob(jobId),
+    getJobStatus: (jobId) => jobStore.getJobStatus(jobId),
+    getJobDetail,
+    requeueJob: (jobId, expected) => jobStore.requeueJob(jobId, undefined, expected),
+    markReviewJobFailed: (jobId) => jobStore.markReviewJobFailed(jobId),
+    batchStore: jobBatchStore,
+    cancelQueuedOrRunningJob: (jobId) => workerController.cancelQueuedOrRunningJob(jobId),
+    ensureDefaultWorkspaceId: () => ensureDefaultWorkspace()?.id ?? 'default',
+    createJobId: () => randomUUID(),
+    createJob: (input) =>
+      jobStore.createJob({
+        id: input.id,
+        workspaceId: input.workspaceId,
+        kind: input.kind,
+        providerId: input.providerId,
+        sourceSpec: input.sourceSpec,
+        prompt: input.prompt,
+        execution: input.execution,
+        libraryContext: input.libraryContext,
       }),
-      // A Job waits for its own provider's runtime report instead of a checking report.
-      resolveProviderExecutionBlocker: async (providerId) =>
-        (await readProviderRuntimeSnapshot({ settledFor: [providerId] })).blockerFor(providerId),
-      isReferenceProcessingError: (error): error is ReferenceProcessingError =>
-        error instanceof ReferenceProcessingError,
-      publishEvent,
-      logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
-      enqueueJob: (job) => workerController.enqueueJob(job),
-      validateDispatch: (spec) => workflowRuns.validateDispatch(spec),
-      checkExtensionWorkflow: (spec, workspaceId) =>
-        checkExtensionWorkflowIntake(extensionHost, spec, workspaceId),
-      runRetryGuard: extensionHost.runs.retryGuard,
-      onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
-      wildcards: wildcardIndex,
+    updateJobFinalPrompt: (jobId, finalPrompt) => jobStore.updateJobFinalPrompt(jobId, finalPrompt),
+    processReferences: (prompt, references, libraryDir, options) =>
+      options
+        ? processReferences(prompt, references ?? [], libraryDir, options)
+        : processReferences(prompt, references ?? [], libraryDir),
+    hydrateSourceSpecAssetPaths: (
+      sourceSpec,
+      references,
+      persistedRefs,
+      libraryDir,
+      libraryContext,
+    ) =>
+      hydrateSourceSpecAssetPaths(
+        sourceSpec,
+        references ?? [],
+        persistedRefs as ProcessedReference[],
+        libraryDir,
+        libraryContext?.libraryId,
+      ),
+    readLibraryDir: () => ensureDefaultLibrary().path,
+    readLibraryContext,
+    readEditableSettings: () => readEditableStudioSettings(settingsStorage),
+    readWorkspaceTagNames: (workspaceId) => listCatalogTagNames(workspaceId),
+    resolveBootstrapExecution: (providerId) =>
+      resolveBootstrapProviderExecutionOptions(providerId, process.env, {
+        grokRuntime: readGrokRuntimeDoctorFn(),
+      }),
+    readGrokAvailableModels: () => readGrokRuntimeDoctorFn().availableModels,
+    readChatgptUsageStatus,
+    readCodexTransportAvailability: () => ({
+      codex_app_server: readCodexRuntimeDoctorFn().canRunJobs,
+      subscription_http: isCodexHttpCredentialReady(),
     }),
-  );
+    // A Job waits for its own provider's runtime report instead of a checking report.
+    resolveProviderExecutionBlocker: async (providerId) =>
+      (await readProviderRuntimeSnapshot({ settledFor: [providerId] })).blockerFor(providerId),
+    isReferenceProcessingError: (error): error is ReferenceProcessingError =>
+      error instanceof ReferenceProcessingError,
+    publishEvent,
+    logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
+    enqueueJob: (job) => workerController.enqueueJob(job),
+    validateDispatch: (spec) => workflowRuns.validateDispatch(spec),
+    checkExtensionWorkflow: (spec, workspaceId) =>
+      checkExtensionWorkflowIntake(extensionHost, spec, workspaceId),
+    runRetryGuard: extensionHost.runs.retryGuard,
+    onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
+    wildcards: wildcardIndex,
+  };
+  const intake = createPersistentJobIntake(jobDependencies);
+  const runActions: RunActionServices = {
+    getJob: jobDependencies.getJob,
+    intake,
+    batches: jobBatchStore,
+    capture: createWorkflowOutputCapture({
+      getDb,
+      readLibraryContext: (workspaceId) => readLibraryContext(workspaceId),
+      publishEvent,
+    }),
+  };
+  app.route('/api/jobs', createJobRoutes(jobDependencies, intake));
 
   app.route(
     '/api/references',

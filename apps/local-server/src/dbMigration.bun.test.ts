@@ -1032,7 +1032,16 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(45);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(46);
+      expect(database.query("PRAGMA table_info('workflow_output_captures')").all()).toMatchObject([
+        { name: 'identity_sha256', notnull: 1, pk: 1 },
+        { name: 'catalog_id', notnull: 1, pk: 0 },
+      ]);
+      expect(
+        database.query("PRAGMA foreign_key_list('workflow_output_captures')").all(),
+      ).toMatchObject([
+        { table: 'catalog_images', from: 'catalog_id', to: 'id', on_delete: 'CASCADE' },
+      ]);
       database.run('ALTER TABLE external_import_index DROP COLUMN source_sha256');
       database.run(`INSERT INTO external_import_index
         (source_id, relative_path, catalog_image_id, imported_at)

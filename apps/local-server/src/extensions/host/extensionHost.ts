@@ -1,6 +1,12 @@
 import { existsSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createExtensionRuns, validRunId, type RunJobList } from './workflowRuns';
+import {
+  createRunActions,
+  runActionSchema,
+  type RunAction,
+  type RunActionServices,
+} from './workflowActions';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -121,6 +127,7 @@ export interface ExtensionHostOptions {
   official: { sources: readonly string[]; publisher: string };
   catalog: ExtensionCatalogBackend;
   listRunJobs?: RunJobList;
+  runActions?: () => RunActionServices;
   studioVersion: string;
   publishEvent(type: string, payload: unknown): void;
   subscribeEvents(listener: (event: StudioEventForExtension) => void): () => void;
@@ -227,8 +234,13 @@ export interface ExtensionHost {
     access: CodeExtensionToolAccess;
     enabled: boolean;
     comfyStart?: boolean;
+    runAction?: RunAction;
   } | null>;
-  callTool(name: string, args: Record<string, unknown>): Promise<unknown>;
+  callTool(
+    name: string,
+    args: Record<string, unknown>,
+    grant?: { extensionId: string; action: RunAction; canWrite: () => boolean },
+  ): Promise<unknown>;
   /** Workflows of every installed code extension, from manifests: never starts a process. */
   listWorkflows(): Promise<ExtensionWorkflowListing[]>;
   /** The enabled owner of a recipe id, else its first claimant; null when no extension claims it. */
@@ -320,6 +332,7 @@ export function rewriteExtensionUiImports(source: string) {
 
 export function createExtensionHost(options: ExtensionHostOptions): ExtensionHost {
   const processImage = createExtensionImageProcessor(options.catalog);
+  const runActions = createRunActions();
   let closed = false;
   const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
   const hashCache = new Map<string, string>();
@@ -484,7 +497,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   const invalidArgs = (message: string) =>
     new ExtensionHostError('invalid_arguments', message, 400);
 
-  function runOwnerKey(item: Evaluated, recipeId: string) {
+  function runOwnerKey(item: Evaluated, recipeId: string, action?: RunAction) {
     const { root, manifest } = item.installed;
     if (
       !item.granted.includes('workflows.runs') ||
@@ -496,6 +509,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     if (
       !decision?.enabled ||
       decision.origin !== item.origin ||
+      (action && !decision.permissions.includes(action)) ||
       !decision.permissions.includes('workflows.runs')
     )
       return null;
@@ -598,6 +612,11 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       );
     const { catalog } = options;
     switch (method) {
+      case 'jobs.submit':
+      case 'outputs.capture':
+        if (!isCurrent())
+          throw new ExtensionHostError('extension_disabled', 'This extension has stopped.', 409);
+        return runActions.consume(id, method, args);
       case 'jobs.list': {
         const query = asObject(args[0], 'query');
         const recipeId = asString(query.recipeId, 'recipeId');
@@ -626,8 +645,23 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             'Image processing is no longer active.',
             409,
           );
+        const dataDir = dataDirOf(id);
+        const capture = evaluated.granted.includes('outputs.capture')
+          ? options.runActions?.().capture
+          : undefined;
         return processImage(
-          { dataDir: dataDirOf(id), permissions: evaluated.granted, isEnabled },
+          {
+            dataDir,
+            permissions: evaluated.granted,
+            isEnabled,
+            outputScope: capture
+              ? (file, digest) => capture.outputScope(dataDir, file, digest)
+              : undefined,
+            onOutput: capture
+              ? (image, sha256, workspaceId) =>
+                  capture.record(dataDir, isEnabled, image, sha256, workspaceId)
+              : undefined,
+          },
           args[0],
         );
       }
@@ -948,6 +982,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           title: item.installed.manifest.title,
           access: tool.access,
           enabled: item.state === 'enabled',
+          ...(tool.runAction && { runAction: tool.runAction }),
           ...(isComfyStart(item, name, tool.access) ? { comfyStart: true } : {}),
         };
     }
@@ -1418,17 +1453,67 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             access: tool.access,
             description: tool.description,
             // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Schemas are cached after the first read.
-            inputSchema: await readSchema(item.installed, tool.input),
+            inputSchema: tool.runAction
+              ? runActionSchema(tool.runAction)
+              : await readSchema(item.installed, tool.input),
           });
         }
       }
       return tools;
     },
     findTool,
-    async callTool(name, args) {
+    async callTool(name, args, grant) {
       const found = await findTool(name);
       if (!found) throw new ExtensionHostError('extension_not_found', `Unknown tool ${name}.`, 404);
       const evaluated = await resolveActive(found.extensionId);
+      const tool = evaluated.installed.manifest.code.tools?.find((item) => item.name === name);
+      if (grant || tool?.runAction) {
+        const { extensionId: id } = found;
+        const action = tool?.runAction;
+        if (
+          !grant ||
+          !action ||
+          tool.access !== 'write' ||
+          !options.runActions ||
+          grant.extensionId !== id ||
+          grant.action !== action ||
+          !grant.canWrite() ||
+          !evaluated.granted.includes(action)
+        )
+          throw new ExtensionHostError(
+            'permission_denied',
+            'This tool requires an authorized run action.',
+            403,
+          );
+        const supervisor = supervisorFor(evaluated);
+        return runActions
+          .invoke({
+            extensionId: id,
+            dataDir: dataDirOf(id),
+            name,
+            args,
+            action,
+            supervisor,
+            services: options.runActions(),
+            isAuthorized: (owner) =>
+              grant.canWrite() &&
+              supervisors.get(id)?.supervisor === supervisor &&
+              runOwnerKey(evaluated, owner.recipeId, action) === owner.ownerKey,
+          })
+          .catch((error: unknown) => {
+            if (
+              error instanceof ExtensionHostError &&
+              (error.code === 'invalid_arguments' || error.code === 'permission_denied')
+            )
+              throw error;
+            // Do not let a tool's own errors, a foreign receipt or SQLite details replace the host's reply.
+            throw new ExtensionHostError(
+              'extension_failed',
+              'The requested workflow action could not be completed.',
+              409,
+            );
+          });
+      }
       return supervisorFor(evaluated).callTool(
         name,
         args,

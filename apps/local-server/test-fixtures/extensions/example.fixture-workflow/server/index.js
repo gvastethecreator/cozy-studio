@@ -47,8 +47,30 @@ export default function defineFixtureWorkflowServer(ctx) {
     },
   };
   return {
+    tools: {
+      fixture_capture: async ({ file }) => {
+        await ctx.outputs.capture({ file });
+        try {
+          await ctx.outputs.capture({ file });
+        } catch (error) {
+          if (error.code === 'permission_denied')
+            return { privateText: 'Never returned by Studio' };
+          throw error;
+        }
+        throw new Error('A second capture was accepted.');
+      },
+      fixture_submit: () => ctx.jobs.submit(),
+    },
     routes: {
       async fetch(request) {
+        if (request.method === 'POST') {
+          const image = await ctx.images.process({
+            op: 'encode',
+            format: 'png',
+            source: { width: 1, height: 1, rgba: new Uint8Array([255, 0, 0, 255]) },
+          });
+          return Response.json({ file: image.file });
+        }
         const workspaceId = new URL(request.url).searchParams.get('space') ?? 'default';
         const page = await ctx.jobs.list({
           workspaceId,

@@ -3,6 +3,7 @@
 // extension's server bundle, builds `ctx` over IPC, serves the extension's routes on an ephemeral
 // loopback port behind a per-start bearer token, and exits when Studio goes away.
 import { mkdirSync } from 'node:fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type {
@@ -63,6 +64,7 @@ const subscriptions = new Map<string, Set<(event: StudioEventForExtension) => vo
 const log = (level: 'info' | 'warn' | 'error') => (message: string) =>
   send({ type: 'log', level, message: String(message).slice(0, 2000) });
 
+const toolAction = new AsyncLocalStorage<string>();
 const ctx: ExtensionServerContext = {
   id,
   version: env('version'),
@@ -87,6 +89,10 @@ const ctx: ExtensionServerContext = {
   },
   jobs: {
     list: (query) => callHost('jobs.list', query) as never,
+    submit: () => callHost('jobs.submit', toolAction.getStore()) as never,
+  },
+  outputs: {
+    capture: (input) => callHost('outputs.capture', toolAction.getStore(), input) as never,
   },
   settings: {
     get: () => callHost('settings.get') as never,
@@ -247,7 +253,12 @@ process.on('message', (raw: unknown) => {
       }
       const argument = message.type === 'tool' ? message.args : message.input;
       Promise.resolve()
-        .then(() => (handler as (value: unknown) => unknown)(argument ?? {}))
+        .then(() => {
+          const invoke = () => (handler as (value: unknown) => unknown)(argument ?? {});
+          return message.type === 'tool' && message.action
+            ? toolAction.run(message.action, invoke)
+            : invoke();
+        })
         .then(
           (value) => send({ type: 'tool-result', callId: message.callId, ok: true, value }),
           (error: unknown) =>

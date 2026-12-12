@@ -824,7 +824,17 @@ export function createMcpRoutes({
         return c.json({ error: 'Invalid tool arguments' }, 400);
       try {
         if (extensionTool.comfyStart) c.env?.waitForComfyStart?.();
-        const value = await extensionHost.callTool(name, args as Record<string, unknown>);
+        const value = await extensionHost.callTool(
+          name,
+          args as Record<string, unknown>,
+          extensionTool.runAction && extensionTool.access === 'write'
+            ? {
+                extensionId: extensionTool.extensionId,
+                action: extensionTool.runAction,
+                canWrite: () => hasStudioMcpAccess(readSettings().mcpAccess, 'write'),
+              }
+            : undefined,
+        );
         recordMcpCall({ tool: name, result: 'ok', client: clientHeader });
         return c.json(value ?? null);
       } catch (error) {

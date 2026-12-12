@@ -819,11 +819,14 @@ export const en = {
     'Read your Library: images, tags, collections and workspaces',
   'extensions.permission.catalogOrganize': 'Change tags and collections in your Library (undoable)',
   'extensions.permission.jobsRead': 'See your jobs and their progress',
-  'extensions.permission.jobsSubmit': 'Start image jobs, which can spend provider usage',
+  'extensions.permission.jobsSubmit':
+    'Repeat a local test (dry_run) without provider usage at an authorized agent’s request',
   'extensions.permission.runtime':
     'Run a small AI model on this computer. Nothing downloads until you choose one',
   'extensions.permission.workflowRuns':
     'Track jobs from its own workflow runs and read their status',
+  'extensions.permission.outputsCapture':
+    'Add a processed image to the Library when an authorized agent requests it',
   'extensions.permission.workflowsContribute':
     'Add Create workflows. Studio checks what they ask for before any job starts',
   'extensions.permission.providersPresets':

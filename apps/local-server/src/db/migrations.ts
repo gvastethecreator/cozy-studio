@@ -774,6 +774,17 @@ const DATABASE_MIGRATIONS = [
       )`);
     },
   },
+  {
+    version: 46,
+    name: 'workflow-output-captures',
+    migrate(database: Database) {
+      // A receipt survives a rename or archive. Only purging its Catalog Entry releases it.
+      database.run(`CREATE TABLE IF NOT EXISTS workflow_output_captures (
+        identity_sha256 TEXT PRIMARY KEY NOT NULL,
+        catalog_id TEXT NOT NULL UNIQUE REFERENCES catalog_images(id) ON DELETE CASCADE
+      )`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

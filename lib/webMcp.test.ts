@@ -58,6 +58,10 @@ describe('WebMCP page tools', () => {
     await registerStudioWebMcp(modelContext, 'read', () => fakePage(true), read.signal);
     expect(modelContext.tools.has('studio_catalog')).toBe(true);
     expect(modelContext.tools.has('studio_library_health')).toBe(true);
+    expect(modelContext.tools.get('studio_find_duplicates')?.annotations).toMatchObject({
+      readOnlyHint: true,
+      consequentialHint: false,
+    });
     expect(modelContext.tools.has('page_navigate')).toBe(true);
     expect(modelContext.tools.has('studio_generate')).toBe(false);
     read.abort();

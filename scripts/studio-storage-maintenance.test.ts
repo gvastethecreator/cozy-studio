@@ -144,6 +144,10 @@ describe('catalog duplicate review', () => {
       'near',
     );
     expect(exact.groups[0]!.images.map((image) => image.id)).toContain('organized');
+    expect(exact.exactGroups[0]!.metadataDiffers).toBe(true);
+    expect(
+      await findCatalogDuplicates(db, { workspaceId: 'default', mode: 'similar' }, dependencies),
+    ).toMatchObject({ exactGroups: [], groups: exact.groups, contentPending: 0 });
     expect(
       await findCatalogDuplicates(db, { workspaceId: 'default', mode: 'exact' }, dependencies),
     ).toMatchObject({ pending: 0, groups: [], exactGroups: exact.exactGroups });

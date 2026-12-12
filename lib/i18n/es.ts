@@ -1301,6 +1301,8 @@ export const es: Dictionary = {
     'Deja la Papelera como está y copia el archivo otra vez.',
   'settings.duplicates.sameFile': 'Mismo archivo',
   'settings.duplicates.sameFileTip': 'Estas imágenes tienen exactamente los mismos bytes.',
+  'settings.duplicates.metadataDiffers':
+    'Estas copias tienen metadatos o colecciones diferentes. Revisa cada una antes de seleccionarla.',
   'settings.duplicates.looksAlike': 'Se parecen',
   'settings.duplicates.looksAlikeTip':
     'Estas imágenes se ven casi iguales. Revísalas antes de mover alguna.',

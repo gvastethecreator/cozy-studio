@@ -1270,6 +1270,8 @@ export const en = {
     'Leave the Trash as it is and copy the file again.',
   'settings.duplicates.sameFile': 'Same file',
   'settings.duplicates.sameFileTip': 'These images have exactly the same bytes.',
+  'settings.duplicates.metadataDiffers':
+    'These copies have different metadata or collections. Review each one before selecting it.',
   'settings.duplicates.looksAlike': 'Looks alike',
   'settings.duplicates.looksAlikeTip':
     'These images look nearly the same. Check them before you move any.',

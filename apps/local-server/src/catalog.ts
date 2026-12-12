@@ -8,6 +8,11 @@ import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { isSharedInputPath } from './inputStore';
 import { prepareImageDHash } from './catalogDHash';
+import type { SqliteDatabase } from './storageAudit';
+import {
+  portableImageMetadata,
+  portableMetadataKey,
+} from '../../../packages/shared/src/libraryArchive';
 import {
   findContentDuplicate,
   hashFileContentSync,
@@ -84,6 +89,7 @@ export interface CatalogImage {
   palette?: CatalogPaletteColor[];
   /** The name a rename gave the image; absent until one does. */
   title?: string;
+  collectionNames?: string[];
 }
 
 export interface CatalogPage {
@@ -149,7 +155,7 @@ const CATALOG_WORKSPACE_AGGREGATE_COLUMNS = [
 
 function mapCatalogImage(
   row: any,
-  options: { includeGenerationConfig?: boolean; summary?: boolean } = {},
+  options: { includeGenerationConfig?: boolean; summary?: boolean; skipFileChecks?: boolean } = {},
 ): CatalogImage {
   const summary = options.summary === true;
   return {
@@ -160,12 +166,13 @@ function mapCatalogImage(
     thumbnailPath: row.thumbnail_path,
     publicUrl: row.public_url,
     thumbnailUrl: row.thumbnail_url,
-    sourceExists: summary ? undefined : existsSync(row.file_path),
-    thumbnailExists: summary
-      ? undefined
-      : row.thumbnail_path
-        ? existsSync(row.thumbnail_path)
-        : false,
+    sourceExists: summary || options.skipFileChecks ? undefined : existsSync(row.file_path),
+    thumbnailExists:
+      summary || options.skipFileChecks
+        ? undefined
+        : row.thumbnail_path
+          ? existsSync(row.thumbnail_path)
+          : false,
     prompt:
       summary && typeof row.prompt === 'string' && row.prompt.length > 240
         ? `${row.prompt.slice(0, 240)}…`
@@ -418,6 +425,24 @@ export function getCatalogImage(id: string, db?: Database) {
     .query(`SELECT *, ${CATALOG_PROVIDER} AS provider_id FROM catalog_images WHERE id = ?`)
     .get(id);
   return row ? mapCatalogImage(row, { includeGenerationConfig: true }) : null;
+}
+
+/** Compare only exact groups, one entry at a time. Private metadata never leaves this lookup. */
+export function createDuplicateMetadataReader(db: SqliteDatabase) {
+  const read =
+    db.query(`SELECT *, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_COLLECTION_NAMES} AS collection_names
+    FROM catalog_images WHERE id = ?`);
+  return (id: string) => {
+    const row = read.get(id);
+    if (!row) return null;
+    const image = mapCatalogImage(row, { includeGenerationConfig: true, skipFileChecks: true });
+    const metadata = {
+      ...portableImageMetadata(image),
+      title: image.title,
+      collectionNames: image.collectionNames?.sort(),
+    };
+    return portableMetadataKey(metadata);
+  };
 }
 
 export function getCatalogImageByJobId(jobId: string, filePath?: string | null) {

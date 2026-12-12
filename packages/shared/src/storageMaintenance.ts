@@ -13,6 +13,8 @@ export interface CatalogDuplicateScanRequest {
 export interface CatalogDuplicateGroup {
   keeperId: string;
   images: CatalogDuplicateImage[];
+  /** Same bytes but different metadata or collections. Leave all variants for manual review. */
+  metadataDiffers?: true;
 }
 
 export interface CatalogDuplicateImage {
@@ -44,8 +46,8 @@ export interface CatalogDuplicateScanResult {
    */
   exactGroups: CatalogDuplicateGroup[];
   /**
-   * Images that look alike (dHash), once `pending` is 0. Copies already listed in an exact group
-   * are left out; the exact group's keeper can still appear. Empty with mode `exact`.
+   * Images that look alike (dHash), once both pending counts reach 0. Only the keeper of
+   * an exact group can appear, even in mode `similar`. Empty with mode `exact`.
    */
   groups: CatalogDuplicateGroup[];
 }

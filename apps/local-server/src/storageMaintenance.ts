@@ -19,6 +19,7 @@ import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
 import { backfillContentHashes } from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
 import { computeImageDHash } from './catalogDHash';
+import { createDuplicateMetadataReader } from './catalog';
 import {
   PAYLOAD_FIELDS,
   formatBytes,
@@ -142,10 +143,8 @@ export async function findCatalogDuplicates(
       row.id,
     );
   }
-  // The same bounded step fills Content Identity for rows older than migration 43.
-  const { pending: contentPending } = exact
-    ? await backfillContentHashes(db, { workspaceId, limit })
-    : { pending: undefined };
+  // Similar-only scans also need Content Identity to exclude byte-for-byte copies.
+  const { pending: contentPending } = await backfillContentHashes(db, { workspaceId, limit });
   const counts = db
     .query(`SELECT COUNT(*) AS total,
     COALESCE(SUM(dhash IS NULL), 0) AS pending, COALESCE(SUM(dhash = ''), 0) AS skipped
@@ -156,7 +155,7 @@ export async function findCatalogDuplicates(
     ...counts,
     checked: counts.total - counts.pending,
     hashedNow: rows.length,
-    ...(contentPending !== undefined && { contentPending }),
+    contentPending,
     exactGroups: [],
     groups: [],
   };
@@ -195,7 +194,7 @@ export async function findCatalogDuplicates(
   });
 
   const exactCopies = new Set<string>();
-  if (exact) {
+  if (exact || (counts.pending === 0 && contentPending === 0)) {
     const bySha = new Map<string, CatalogDuplicateImage[]>();
     for (const row of selectImages(
       `content_sha256 IN (SELECT content_sha256 FROM catalog_images
@@ -206,15 +205,26 @@ export async function findCatalogDuplicates(
       group.push(toImage(row));
       bySha.set(row.contentSha256!, group);
     }
-    result.exactGroups = [...bySha.values()]
-      .sort((left, right) => right.length - left.length)
-      .map((images) => {
-        for (const image of images.slice(1)) exactCopies.add(image.id);
-        return { keeperId: images[0]!.id, images };
+    const readMetadata = createDuplicateMetadataReader(db);
+    for (const images of bySha.values()) {
+      const keeperId = images[0]!.id;
+      const copies = images.slice(1);
+      for (const image of copies) exactCopies.add(image.id);
+      if (!exact) continue;
+      const keeperMetadata = readMetadata(keeperId);
+      const metadataDiffers =
+        keeperMetadata === null ||
+        copies.some((image) => readMetadata(image.id) !== keeperMetadata);
+      result.exactGroups.push({
+        keeperId,
+        images,
+        ...(metadataDiffers && { metadataDiffers: true }),
       });
+    }
+    result.exactGroups.sort((left, right) => right.images.length - left.images.length);
   }
   // Look-alike groups need every dHash, and every exact hash to leave out the exact copies.
-  if (!similar || counts.pending > 0 || (contentPending ?? 0) > 0) return result;
+  if (!similar || counts.pending > 0 || contentPending > 0) return result;
 
   const groups: Array<{ keeperId: string; words: number[]; images: CatalogDuplicateImage[] }> = [];
   // ponytail: O(n x groups) per workspace, about 1 s at 10k images; bucket by hash prefix if workspaces grow past that.

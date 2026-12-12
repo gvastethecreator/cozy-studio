@@ -84,6 +84,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_workspaces' },
   { name: 'studio_catalog', untrusted: true },
   { name: 'studio_library_health', untrusted: true },
+  { name: 'studio_find_duplicates', untrusted: true },
   { name: 'studio_jobs', untrusted: true },
   { name: 'studio_job', untrusted: true },
   { name: 'studio_plan_generation', untrusted: true },

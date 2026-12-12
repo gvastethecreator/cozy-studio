@@ -5,7 +5,7 @@ import {
   validateCatalogCollectionName,
   validateCollectionEmoji,
 } from './catalogCollections';
-import { isRecord } from './types';
+import { isRecord, type CatalogImage } from './types';
 import {
   MAX_WORKSPACE_STYLE_REFS,
   normalizeWorkspaceAccent,
@@ -219,6 +219,40 @@ export const libraryArchiveManifest = z
   });
 
 export type LibraryArchiveManifest = z.infer<typeof libraryArchiveManifest>;
+
+/** The metadata a ZIP can carry, also used to protect variants in Duplicate Review. */
+export function portableImageMetadata(row: CatalogImage) {
+  return {
+    mimeType: row.mimeType,
+    width: row.width,
+    height: row.height,
+    prompt: row.prompt,
+    negativePrompt: row.negativePrompt,
+    aspectRatio: row.aspectRatio,
+    imageSize: row.imageSize,
+    recipeId: row.recipeId,
+    batchId: row.batchId,
+    tags: row.tags,
+    isFavorite: row.isFavorite,
+    createdAt: row.createdAt,
+    providerId: row.providerId ?? null,
+    generationConfig: portableGenerationConfig(row.generationConfig),
+  };
+}
+
+/** Portable keys ignore object key order. Array order, including attachment order, matters. */
+export function portableMetadataKey(metadata: ReturnType<typeof portableImageMetadata>) {
+  return JSON.stringify(metadata, (_, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, value[key]]),
+        )
+      : value,
+  );
+}
+
 export interface LibraryArchiveImportResult {
   workspace: StudioWorkspace;
   imported: number;

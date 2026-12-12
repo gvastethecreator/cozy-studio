@@ -14,6 +14,22 @@ import { archiveCatalogByFilter } from '../../services/studio-api/catalog';
 import { findCatalogDuplicates } from '../../services/studio-api/maintenance';
 import { ConfirmationModal } from '../ConfirmationModal';
 
+function initialSelection(result: CatalogDuplicateScanResult) {
+  const groups = [...result.exactGroups, ...result.groups];
+  // One image can represent an exact group and also appear in a look-alike group.
+  // Protect it everywhere, even if another group would have selected it as a copy.
+  const keep = new Set(groups.map((group) => group.keeperId));
+  const selected = new Set<string>();
+  for (const group of groups) {
+    for (const image of group.images) {
+      if (image.isFavorite || group.metadataDiffers) keep.add(image.id);
+      else selected.add(image.id);
+    }
+  }
+  for (const id of keep) selected.delete(id);
+  return selected;
+}
+
 export function SettingsDuplicatesPanel() {
   const { activeWorkspaceId, workspaces } = useWorkspaceState();
   const workspace = workspaces.find((entry) => entry.id === activeWorkspaceId);
@@ -77,15 +93,7 @@ function WorkspaceDuplicatesPanel({
         if (id !== requestId.current) return;
         setResult(next);
         if (next.pending > 0 || (next.contentPending ?? 0) > 0) continue;
-        setSelected(
-          new Set(
-            [...next.exactGroups, ...next.groups].flatMap((group) =>
-              group.images
-                .filter((image) => image.id !== group.keeperId && !image.isFavorite)
-                .map((image) => image.id),
-            ),
-          ),
-        );
+        setSelected(initialSelection(next));
         setPhase('ready');
         return;
       }
@@ -183,6 +191,11 @@ function WorkspaceDuplicatesPanel({
                   )}
                 </span>
               </legend>
+              {group.metadataDiffers && (
+                <p className="studio-muted mb-(--space-2) text-xs">
+                  {t('settings.duplicates.metadataDiffers')}
+                </p>
+              )}
               <div className="flex gap-(--space-3) overflow-x-auto pb-(--space-2)">
                 {group.images.map((image) => (
                   <div key={image.id} className="w-36 shrink-0 text-xs">

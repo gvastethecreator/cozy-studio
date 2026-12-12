@@ -108,7 +108,7 @@ Proposed collection and tags for a group of Unorganized Images in one Workspace.
 _Avoid_: automatic filing, image recognition, paid generation
 
 **Duplicate Review**:
-Workspace-scoped review of live Catalog Entries in two kinds of group: the same file (same Content Identity) first, then images that look alike (dHash). The user chooses which images to keep and may move the others to the Trash, where they can be restored.
+Workspace-scoped review of live Catalog Entries in two kinds of group: the same file (same Content Identity) first, then images that look alike (dHash). Studio suggests copies for review while protecting favorites, group keepers and exact groups with differing metadata or collections from automatic selection. Only the user chooses and confirms which images to move to the Trash, where they can be restored.
 _Avoid_: automatic deletion, purge, calling look-alike groups exact
 
 **Duplicate Import Policy**:

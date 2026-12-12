@@ -11,7 +11,7 @@ If the user wants images out of the Library, they move them to the Trash in Stud
 ## Find duplicates
 
 1. Scan.
-   - Call `studio_find_duplicates` with `workspaceId`. Call it again while `pending` or `contentPending` is above zero; Studio keeps the hashes between calls. `contentPending` counts images without exact identity yet; imports and restores use it to find the same bytes. For same-file groups only, pass `mode: "exact"`.
+   - Call `studio_find_duplicates` with `workspaceId`. Call it again while `pending` or `contentPending` is above zero; Studio keeps the hashes between calls. `contentPending` counts images without exact identity yet; imports and restores use it to find the same bytes. For same-file groups only, pass `mode: "exact"`. Use `mode: "similar"` to see look-alikes without exact copies. Point out groups with `metadataDiffers: true` for manual review. They can have distinct prompts, tags, favorites, recipes or collection memberships. Never treat visual similarity as proof of identical content.
    - Done when `pending` and `contentPending` are zero.
    - `exactGroups` are images with the same file; `groups` are images that look alike, without the copies already in an exact group.
 

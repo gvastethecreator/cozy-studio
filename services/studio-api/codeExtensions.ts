@@ -20,10 +20,15 @@ export function listCodeExtensions() {
 /** The user's answer in the trust dialog: exactly the version and permissions it showed. */
 export function enableCodeExtension(
   extension: Pick<CodeExtensionListItem, 'id' | 'version' | 'permissions'>,
+  workflowSha256?: string,
 ) {
   return request<CodeExtensionListItem>(hostPath(extension.id, 'enable'), {
     method: 'POST',
-    body: JSON.stringify({ version: extension.version, permissions: extension.permissions }),
+    body: JSON.stringify({
+      version: extension.version,
+      permissions: extension.permissions,
+      workflowSha256,
+    }),
   });
 }
 

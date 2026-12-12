@@ -789,7 +789,7 @@ export const es: Dictionary = {
   'extensions.permission.runtime':
     'Usar un modelo de IA pequeño en este equipo. No se descarga nada hasta que elijas uno',
   'extensions.permission.workflowsContribute':
-    'Añadir workflows a Crear. Studio revisa lo que piden antes de iniciar un trabajo',
+    'Añadir flujos a Crear. Studio revisa cada solicitud antes de iniciar un trabajo',
   'extensions.permission.providersPresets':
     'Añadir presets de proveedores de ComfyUI. Studio los lee como archivos y no inicia nada',
   'extensions.permission.wildcardsRead':
@@ -826,6 +826,36 @@ export const es: Dictionary = {
   'extensions.official.badge': 'Oficial',
   'extensions.official.toggle': 'Encender o apagar {name}',
   'extensions.official.can': 'Puede: {list}.',
+  'workflows.offer.title': 'Añadir flujos',
+  'workflows.offer.permissions': 'Permisos de la selección',
+  'workflows.offer.extensions': 'Extensiones de flujos',
+  'workflows.offer.offByDefault':
+    'Los flujos descargados quedan apagados hasta que revises sus permisos y los actives.',
+  'workflows.offer.review':
+    'Estas extensiones ejecutan código en tu equipo. Elige en cuáles confías. Puedes apagarlas en Ajustes.',
+  'workflows.offer.upgrade': 'Conserva tus flujos',
+  'workflows.offer.upgradeHint':
+    'Estos flujos ahora son extensiones. Aunque omitas este paso, tus imágenes, trabajos y recetas guardadas seguirán en Studio.',
+  'workflows.offer.installed': 'Instalado · Apagado',
+  'workflows.offer.download': 'Requiere descarga',
+  'workflows.offer.loading': 'Buscando flujos disponibles…',
+  'workflows.offer.offline':
+    'Podrás descargar flujos cuando Studio tenga conexión. También puedes usar un ZIP local.',
+  'workflows.offer.none': 'Por ahora no hay más flujos iniciales disponibles.',
+  'workflows.offer.zip': 'Instalar desde ZIP',
+  'workflows.offer.zipHint':
+    'Los flujos locales necesitan un ID propio. Quedan apagados hasta que los revises en Ajustes → Extensiones.',
+  'workflows.offer.zipInstalled': 'Se instaló {id}. Revísalo en Ajustes → Extensiones.',
+  'workflows.offer.zipError':
+    'Elige un ZIP de flujo válido con ID propio. Los archivos locales no pueden sustituir flujos instalados ni usar ID reservados.',
+  'workflows.offer.later': 'Ahora no',
+  'workflows.offer.installEnable': 'Instalar y activar',
+  'workflows.offer.enableAll': 'Activar todos',
+  'workflows.offer.enableSelected': 'Activar selección',
+  'workflows.offer.working': 'Aplicando…',
+  'workflows.offer.enabled': 'Se activaron {names}.',
+  'workflows.offer.changed':
+    'No se pudo activar {names}. Revisa las opciones pendientes o consulta Ajustes → Extensiones.',
   'extensions.trust.title': '¿Encender {name}?',
   'extensions.trust.lead': 'Revisa lo que puede hacer esta extensión antes de que se ejecute.',
   'extensions.trust.publisher': 'Publicador',

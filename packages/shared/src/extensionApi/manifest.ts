@@ -1,4 +1,3 @@
-import type { ExtensionAsset } from '../extensions';
 import {
   isGenerationTaskKind,
   type GenerationOutputFidelity,
@@ -205,6 +204,14 @@ export interface CodeExtensionBlock {
   tools?: CodeExtensionTool[];
   contributes?: CodeExtensionContributions;
   runtime?: CodeExtensionRuntime;
+}
+
+/** A downloadable part of a data or code extension, verified by sha256. */
+export interface ExtensionAsset {
+  name: string;
+  optional: boolean;
+  sha256: string;
+  bytes: number;
 }
 
 export interface CodeExtensionManifest {

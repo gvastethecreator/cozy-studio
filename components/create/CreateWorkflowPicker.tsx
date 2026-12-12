@@ -6,6 +6,7 @@ import {
   IconClockFilled as ClockIcon,
   IconPhotoFilled as MediaImage,
   IconSearchFilled as SearchIcon,
+  IconPlus as Plus,
 } from '@tabler/icons-react';
 
 import type { RecipeAliasId } from '../../lib/recipeAliases';
@@ -59,6 +60,7 @@ const RecipeDiscoveryList = lazy(() =>
 );
 
 const WorkflowIcon = lazy(() => import('./WorkflowIcon'));
+const WorkflowOfferDialog = lazy(() => import('../extensions/WorkflowOfferDialog'));
 
 export interface CreateWorkflowPickerProps {
   onSelectRecipe: (id: RecipeId, aliasId?: RecipeAliasId | null) => void;
@@ -88,6 +90,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   selectedId,
 }) => {
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [recentIds, setRecentIds] = useState<string[]>(() => readRecentWorkflowIds());
@@ -208,6 +211,10 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             className="custom-scrollbar w-[min(880px,calc(100vw-32px))] max-w-none max-h-[min(640px,calc(100dvh-5rem))] gap-0 overflow-hidden p-0"
           >
             <WorkflowPickerPopoverBody
+              onAdd={() => {
+                closeAndFocus();
+                setAdding(true);
+              }}
               searchInputRef={searchInputRef}
               listScrollRef={listScrollRef}
               searchQuery={searchQuery}
@@ -242,6 +249,11 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             />
           </PopoverContent>
         </Popover>
+        {adding && (
+          <Suspense fallback={null}>
+            <WorkflowOfferDialog onClose={() => setAdding(false)} />
+          </Suspense>
+        )}
       </div>
     </section>
   );
@@ -300,6 +312,7 @@ function handleWorkflowListboxKeyDown(
 }
 
 function WorkflowPickerPopoverBody({
+  onAdd,
   searchInputRef,
   listScrollRef,
   searchQuery,
@@ -316,6 +329,7 @@ function WorkflowPickerPopoverBody({
   onPreviewRecipe,
   onCloseAndFocus,
 }: {
+  onAdd: () => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   listScrollRef: React.RefObject<HTMLDivElement | null>;
   searchQuery: string;
@@ -332,6 +346,7 @@ function WorkflowPickerPopoverBody({
   onPreviewRecipe: (recipeId: RecipeId) => void;
   onCloseAndFocus: () => void;
 }) {
+  const { t } = useT();
   return (
     <>
       <div className="flex flex-col border-b border-[color:var(--create-line)] px-3.5 py-2.5 gap-2">
@@ -365,6 +380,11 @@ function WorkflowPickerPopoverBody({
               className="h-8 w-full rounded-lg border border-[color:var(--create-line)] bg-[color:var(--wb-well)] pl-8 pr-2.5 text-[13px] text-[color:var(--create-text)] placeholder:text-[color:var(--wb-muted)]"
             />
           </label>
+
+          <Button type="button" variant="secondary" size="sm" onClick={onAdd}>
+            <Plus width={15} height={15} aria-hidden="true" />
+            {t('workflows.offer.title')}
+          </Button>
 
           {recentEntries.length > 0 && (
             <div className="flex flex-wrap items-center gap-1" aria-label="Recent workflows">

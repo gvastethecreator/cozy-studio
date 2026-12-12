@@ -280,7 +280,7 @@ Versioned package installed from an Extension Source. A data extension, such as 
 _Avoid_: plugin, runtime module
 
 **Code Extension**:
-Cozy Extension of kind `code`, built in the separate `cozy-extensions` repository. It runs in its own Studio-managed process and reaches Studio only through the versioned Extension API, with the permissions the user granted when enabling it (ADR 0016). It never sees Provider Secrets, and only the user installs or enables it.
+Cozy Extension of kind `code`, built in the separate `cozy-extensions` repository. It runs in its own Studio-managed process and reaches Studio only through the versioned Extension API, with the permissions the user granted when enabling it (ADR 0016). It never sees Provider Secrets. Studio can install verified default workflows on first run, disabled (ADR 0019). Only the user can enable code.
 _Avoid_: plugin, add-on, module
 
 **Extension Source**:

@@ -199,7 +199,7 @@ export interface ExtensionHost {
   list(): Promise<CodeExtensionsResponse>;
   enable(
     id: string,
-    approval: { version: string; permissions: string[] },
+    approval: { version: string; permissions: string[]; workflowSha256?: string },
   ): Promise<CodeExtensionListItem>;
   disable(id: string): Promise<void>;
   reload(id: string): Promise<void>;
@@ -265,7 +265,8 @@ export interface ExtensionHost {
    */
   repinAfterInstall(
     id: string,
-    provenance: { source: string; archiveSha256: string },
+    provenance: { source: string; archiveSha256: string; verifiedWorkflowOffer?: boolean },
+    newWorkflow?: boolean,
   ): Promise<void>;
   isCodeExtension(id: string): Promise<boolean>;
   /**
@@ -777,6 +778,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const { manifest, source } = evaluated.installed;
     const entry = supervisors.get(manifest.id)?.supervisor;
     const rail = manifest.code.contributes?.rail;
+    const record = evaluated.official ? options.trust.install(manifest.id) : null;
     return {
       id: manifest.id,
       title: manifest.title,
@@ -785,6 +787,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       version: manifest.version,
       origin: evaluated.origin,
       official: evaluated.official,
+      ...(record?.verifiedWorkflowOffer && {
+        workflowOffer: { source: record.source, sha256: record.archiveSha256 },
+      }),
       sourceLabel: path.basename(source),
       state: evaluated.state,
       reason: evaluated.reason,
@@ -1130,6 +1135,20 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       }
       const origin = originOf(installed.root);
       hashCache.clear();
+      if (approval.workflowSha256 !== undefined) {
+        const record = options.trust.install(id);
+        if (
+          !record?.verifiedWorkflowOffer ||
+          record.archiveSha256 !== approval.workflowSha256 ||
+          !(await isOfficial(installed, origin)) ||
+          (await evaluate(installed)).state !== 'disabled'
+        )
+          throw new ExtensionHostError(
+            'invalid_arguments',
+            'This workflow changed. Review it again.',
+            409,
+          );
+      }
       options.trust.set(id, {
         enabled: true,
         version: manifest.version,
@@ -1320,7 +1339,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       return supervisorFor(evaluated).buildWorkflowSpec(recipeId, input);
     },
     compatibility,
-    async repinAfterInstall(id, provenance) {
+    async repinAfterInstall(id, provenance, newWorkflow) {
+      if (newWorkflow) options.trust.disable(id);
       const decision = options.trust.get(id);
       const installed = await findInstalled(id, true);
       hashCache.clear();

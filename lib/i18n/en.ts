@@ -805,6 +805,36 @@ export const en = {
   'extensions.official.badge': 'Official',
   'extensions.official.toggle': 'Turn {name} on or off',
   'extensions.official.can': 'It can: {list}.',
+  'workflows.offer.title': 'Add workflows',
+  'workflows.offer.permissions': 'Permissions for your selection',
+  'workflows.offer.extensions': 'Workflow extensions',
+  'workflows.offer.offByDefault':
+    'Downloaded workflows stay off until you review their permissions and turn them on.',
+  'workflows.offer.review':
+    'These extensions run code on this computer. Choose which ones to trust. You can turn them off in Settings.',
+  'workflows.offer.upgrade': 'Keep your workflows',
+  'workflows.offer.upgradeHint':
+    'These workflows are now extensions. Your images, jobs and saved recipes stay in Studio even if you skip this step.',
+  'workflows.offer.installed': 'Installed · Off',
+  'workflows.offer.download': 'Download required',
+  'workflows.offer.loading': 'Checking available workflows…',
+  'workflows.offer.offline':
+    'Workflows are available to download when Studio is online. You can also use a local ZIP.',
+  'workflows.offer.none': 'No other starter workflows are available right now.',
+  'workflows.offer.zip': 'Install from ZIP',
+  'workflows.offer.zipHint':
+    'Local workflows need their own IDs. They stay off until you review them in Settings → Extensions.',
+  'workflows.offer.zipInstalled': 'Installed {id}. Review it in Settings → Extensions.',
+  'workflows.offer.zipError':
+    'Choose a valid workflow ZIP with its own ID. Local files cannot replace installed workflows or claim reserved IDs.',
+  'workflows.offer.later': 'Not now',
+  'workflows.offer.installEnable': 'Install and enable',
+  'workflows.offer.enableAll': 'Enable all',
+  'workflows.offer.enableSelected': 'Enable selected',
+  'workflows.offer.working': 'Applying…',
+  'workflows.offer.enabled': 'Enabled {names}.',
+  'workflows.offer.changed':
+    'Could not enable {names}. Review the remaining choices or check Settings → Extensions.',
   'extensions.trust.title': 'Turn on {name}?',
   'extensions.trust.lead': 'Review what this extension may do before it runs.',
   'extensions.trust.publisher': 'Publisher',

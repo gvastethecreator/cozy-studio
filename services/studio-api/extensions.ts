@@ -7,6 +7,8 @@ import {
   type ExtensionInstallResponse,
   type InstalledExtensionsResponse,
   type StylePackPreviewResponse,
+  type WorkflowOffer,
+  type WorkflowOffersResponse,
 } from '../../packages/shared/src/extensions';
 import { getStudioApiBase, request } from './http';
 
@@ -31,6 +33,28 @@ export async function fetchExtensionJson<T>(extensionId: string, relativePath: s
 /** Extensions published by each remote source, with their installed state. */
 export async function listAvailableExtensions() {
   return request<AvailableExtensionsResponse>('/api/extensions/available');
+}
+
+export function workflowOffers(available = false) {
+  return request<WorkflowOffersResponse>(
+    `/api/extensions/default-workflows${available ? '?available=1' : ''}`,
+    { signal: AbortSignal.timeout(6_000) },
+  );
+}
+
+export function installWorkflowOffer({ id, sha256 }: WorkflowOffer) {
+  return request<void>('/api/extensions/default-workflows/install', {
+    method: 'POST',
+    body: JSON.stringify({ id, sha256 }),
+  });
+}
+
+export function installWorkflowZip(file: File) {
+  return request<{ id: string }>('/api/extensions/default-workflows/zip', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/zip' },
+    body: file,
+  });
 }
 
 export async function installExtension(sourceId: string, id: string, layers: 'cards'[] = []) {

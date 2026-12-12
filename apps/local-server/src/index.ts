@@ -41,6 +41,7 @@ if (import.meta.main) {
     .catch(() => log('warn', 'server', 'Saved provider keys could not be read.'));
   const studio = await createStudioApp({
     checkUpdatesOnStart: true,
+    offerDefaultWorkflows: true,
     restart:
       process.env.STUDIO_MANAGED_RESTART === '1'
         ? () => {

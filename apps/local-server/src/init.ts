@@ -11,10 +11,14 @@ import { ensureLibrary, resolveLibraryPath } from './library';
 import { ensureDefaultLibrary, registerOutputDirectory } from './libraries';
 import { log } from './logger';
 import { recoverCatalogFileMoves } from './catalogFileMoves';
+import { resolveExtensionInstallDir } from './extensionStore';
+import { markNewWorkflowInstallation } from './workflowOffers';
 
 export function initStudio() {
   loadDotEnvLocal();
   ensureLibrary();
+  if (!existsSync(resolveLibraryPath('library.sqlite')))
+    markNewWorkflowInstallation(resolveExtensionInstallDir());
   migrateDb();
   loadCustomProviders(getDb());
   ensureDefaultLibrary();

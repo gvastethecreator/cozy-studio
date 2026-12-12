@@ -18,6 +18,7 @@
     "POST /api/comfy/launcher/start": "user: Create's Start ComfyUI click; agents start and stop ComfyUI with the launcher extension's own tools, which declare their access level (ADR 0016, API 1.6.0)",
     "* /api/ext-host/extensions/:id/runtime/*": "user: the model folder, downloads, cancel, removal and confirming an agent request are the user's clicks in Settings (ADR 0016); agents ask with studio_request_extension_runtime",
     "* /api/extensions/default-pack": "ui: first-run default pack offer in onboarding",
+    "* /api/extensions/default-workflows*": "user: first-run workflow offers and installing code from an official source or local ZIP are user-only actions (ADR 0019)",
     "* /api/extensions/hub": "user: remote pack hub link and password are a trust decision",
     "* /api/prompt-wizard/local-models*": "user: Prompt Wizard downloads models only after the user clicks Download",
     "* /api/sprite-atlas/*": "ui: Sprite Atlas runs coordinate many frames in the Studio UI (D6); studio_recipes marks it uiOnly",

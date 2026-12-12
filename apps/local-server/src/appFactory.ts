@@ -285,6 +285,8 @@ export interface CreateStudioAppOptions {
   readStorage?: () => StudioStorage;
   /** Fetch origin/main once at startup so the UI and agents learn about updates on open. */
   checkUpdatesOnStart?: boolean;
+  /** The interactive server offers disabled workflows on a new installation only. */
+  offerDefaultWorkflows?: boolean;
   dependencies?: {
     readLocalCodexSession?: () => Promise<LocalCodexSessionResponse>;
     readChatgptUsageStatus?: () => Promise<ChatgptUsageStatus>;
@@ -880,9 +882,11 @@ export async function createStudioApp(
         hub: options.dependencies?.extensionHubStore ?? createExtensionHubStore(),
       },
       defaultPackId: process.env.STUDIO_DEFAULT_STYLE_PACK?.trim() || undefined,
+      offerDefaultWorkflows: options.offerDefaultWorkflows,
       code: {
         isCompatible: (manifest) => extensionHost.compatibility(manifest),
-        afterInstall: (id, provenance) => extensionHost.repinAfterInstall(id, provenance),
+        afterInstall: (id, provenance, newWorkflow) =>
+          extensionHost.repinAfterInstall(id, provenance, newWorkflow),
       },
     }),
   );

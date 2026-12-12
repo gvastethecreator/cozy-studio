@@ -248,7 +248,8 @@ export interface CodeExtensionInstallHooks {
   /** `source` is the remote source id, or `local` for a file the user picked (never official). */
   afterInstall: (
     id: string,
-    provenance: { source: string; archiveSha256: string },
+    provenance: { source: string; archiveSha256: string; verifiedWorkflowOffer?: boolean },
+    newWorkflow?: boolean,
   ) => Promise<void>;
 }
 

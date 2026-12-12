@@ -39,7 +39,9 @@ A **Saved Prompt** is a row in the Wizard library (`saved_prompts`): text, forma
 
 ### Prompt service (phase 3)
 
-A **Prompt Service** is a Studio core service, not a call between extensions: `ctx.prompts.write` and `host.prompts.write`, permission `prompts.request`, Extension API 1.6.0 (after 1.5.0 wildcards and helpers; 1.4.0 is provider presets, and run services take a later minor). It runs only inside a user action, uses the Wizard's chat agent, saves its prompts with source `workflow:<recipeId>`, and answers `prompt_service_unavailable` when the Wizard is off.
+Studio will expose the **Prompt Service** through `ctx.prompts.write` and `host.prompts.write` with the `prompts.request` permission. It runs only inside a user action, uses the Wizard's chat agent, saves its prompts with source `workflow:<recipeId>`, and answers `prompt_service_unavailable` when the Wizard is off.
+
+Extension API 1.6.0 shipped the ComfyUI launcher. Assign the Prompt Service its own minor version when it ships and record it in the [Extension API changelog](../../packages/shared/src/extensionApi/CHANGELOG.md). Extensions that request prompts must require that version or later.
 
 ## Consequences
 

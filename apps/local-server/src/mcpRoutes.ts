@@ -197,6 +197,7 @@ async function buildExtensionContribution(
     task: input.task ?? null,
     prompt: input.prompt,
     negativePrompt: input.negativePrompt ?? null,
+    outputBackground: input.outputBackground ?? 'auto',
     params: params.value,
     references: attachments.map((attachment) => ({ id: attachment.id })),
   };

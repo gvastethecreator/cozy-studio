@@ -308,7 +308,7 @@ A prompt kept on the Wizard's shelf (`saved_prompts`): text, format, style ids, 
 _Avoid_: prompt archive, favorite prompt
 
 **Prompt Service**:
-The Studio core service a workflow extension calls to get prompts written by the Wizard's chat agent (`ctx.prompts`, `host.prompts`, permission `prompts.request`, Extension API 1.6.0). It runs only inside a user action.
+The planned Studio core service that lets a workflow extension ask the Wizard's chat agent to write prompts (`ctx.prompts`, `host.prompts`, permission `prompts.request`). It requires a user action. Extension API 1.6.0 does not provide this service.
 _Avoid_: Wizard API, extension-to-extension call
 
 **Wildcard List**:

@@ -52,6 +52,7 @@ export interface RegisterCatalogImageInput {
 
 export interface QueryCatalogFilters {
   id?: string;
+  wildcard?: string | null;
   recipeId?: string | null;
   libraryId?: string | null;
   workspaceId?: string | null;

@@ -48,6 +48,7 @@ import {
   type updateCatalogImageFileSize as updateCatalogImageFileSizeFn,
 } from './catalog';
 import { scheduleCatalogColorAnalysis } from './catalogColors';
+import { parseCatalogWildcard } from './catalogWildcards';
 import { applyCatalogRename, previewCatalogRename, undoCatalogRename } from './catalogRename';
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -158,6 +159,7 @@ function catalogFiltersFromUrl(url: string) {
       : undefined,
     jobId: searchParams.get('job_id'),
     batchId: searchParams.get('batch_id'),
+    ...(searchParams.has('wildcard') ? { wildcard: searchParams.get('wildcard')! } : {}),
     collectionId: searchParams.get('collection_id') || undefined,
     unorganized: searchParams.get('unorganized') === 'true' || undefined,
     favorite: searchParams.has('favorite') ? searchParams.get('favorite') === 'true' : undefined,
@@ -177,6 +179,9 @@ function validateCatalogQueryParams(
   options: { allowCursor?: boolean } = {},
 ): string | null {
   const searchParams = new URL(url).searchParams;
+  if (filters.wildcard !== undefined && !parseCatalogWildcard(filters.wildcard)) {
+    return 'Invalid wildcard filter';
+  }
   if (searchParams.has('sort') && !filters.sort) {
     return 'Invalid catalog sort';
   }

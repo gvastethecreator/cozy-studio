@@ -23,6 +23,8 @@ import { normalizeWorkspaceStyleScope } from '../../../packages/shared/src/works
 import { getCatalogImage, listCatalogImageIds, registerCatalogImage } from './catalog';
 import { createCatalogCollection, listCatalogCollections } from './catalogCollections';
 import { computeImageDHash } from './catalogDHash';
+import { localWildcardIndex } from './catalogWildcards';
+import { extractImageMetadata } from './metadataEmbedder';
 import { findContentDuplicate, prepareContentHashes, sha256Hex } from './contentIdentity';
 import { getDb } from './db/connection';
 import { createWorkspaceInDb, getWorkspaceFromDb, updateWorkspaceInDb } from './db/workspaces';
@@ -346,6 +348,7 @@ export async function importLibraryArchive(
     size: number;
     contentSha256: string;
     dhash: string;
+    index: ReturnType<typeof localWildcardIndex>;
   }[] = [];
   const skipped: LibraryArchiveImportResult['skipped'] = [];
   const duplicates: NonNullable<LibraryArchiveImportResult['duplicates']> = [];
@@ -422,6 +425,9 @@ export async function importLibraryArchive(
         size: bytes.length,
         contentSha256,
         dhash,
+        index: localWildcardIndex(
+          extractImageMetadata(bytes, '.' + EXTENSIONS[image.mimeType])?.wildcards,
+        ),
       });
       keptByEntry.set(key, image.id);
     }
@@ -479,10 +485,13 @@ export async function importLibraryArchive(
             height: item.height,
             fileSizeBytes: item.size,
             batchId: image.batchId ? batchIds.get(image.batchId) : null,
-            generationConfig: portableGenerationConfig({
-              ...image.generationConfig,
-              providerId: image.providerId,
-            }),
+            generationConfig: {
+              ...portableGenerationConfig({
+                ...image.generationConfig,
+                providerId: image.providerId,
+              }),
+              ...item.index,
+            },
             contentSha256: item.contentSha256,
             dhash: item.dhash,
           },

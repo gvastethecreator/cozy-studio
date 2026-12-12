@@ -291,7 +291,7 @@ function parseWildcardPick(value: unknown): CozyRecipeWildcardPick | null {
   return {
     token,
     ...entry,
-    ...(selections.length && { selections }),
+    ...(Array.isArray(value.selections) && { selections }),
     depth: depth !== null && Number.isInteger(depth) && depth >= 0 ? depth : 0,
   };
 }

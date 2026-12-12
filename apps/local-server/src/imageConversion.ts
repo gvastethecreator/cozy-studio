@@ -11,6 +11,7 @@ import { cleanOutputPathPart } from '../../../packages/shared/src/outputLayout';
 import type { StudioCatalogStore } from './catalogStore';
 import { sha256Hex } from './contentIdentity';
 import { prepareImageDHash } from './catalogDHash';
+import { localWildcardIndex } from './catalogWildcards';
 import type { StudioLibrary } from './libraries';
 import { catalogImageMetadata, jobImageMetadata } from './providers/jobImageMetadata';
 import { embedMetadata, extractMetadata, type CozyRecipeInput } from './metadataEmbedder';
@@ -111,7 +112,7 @@ export function createImageConversion({
         400,
       );
     }
-    const metadata = await sourceMetadata(source, getJob);
+    const metadata: CozyRecipeInput = await sourceMetadata(source, getJob);
     if (options.preserveMetadata) pipeline.keepMetadata();
     if (options.format === 'jpeg') {
       pipeline.flatten({ background: options.background }).jpeg({
@@ -214,6 +215,7 @@ export function createImageConversion({
           origin: source.origin,
           generationConfig: {
             ...source.generationConfig,
+            ...(options.preserveMetadata && localWildcardIndex(metadata.wildcards)),
             imageConversion: {
               sourceCatalogId: source.id,
               sourceJobId: source.jobId,

@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AnimatePresence } from './gsapMotion';
+import { motionDuration } from './motionPreference';
 
 afterEach(() => {
   cleanup();
@@ -9,6 +10,18 @@ afterEach(() => {
 });
 
 it('retains exiting surfaces without interaction and cancels removal on rapid reopen', () => {
+  const { style } = document.documentElement;
+  const saved = style.getPropertyValue('--dur-fast');
+  try {
+    style.setProperty('--dur-fast', '.2s');
+    expect(motionDuration('--dur-fast')).toBe(0.2);
+    style.setProperty('--dur-fast', '200ms');
+    expect(motionDuration('--dur-fast')).toBe(0.2);
+    style.setProperty('--dur-fast', '200px');
+    expect(motionDuration('--dur-fast')).toBe(0.15);
+  } finally {
+    style.setProperty('--dur-fast', saved);
+  }
   vi.useFakeTimers();
   const surface = (open: boolean, label = 'Settings') => (
     <AnimatePresence>{open && <button key="settings">{label}</button>}</AnimatePresence>

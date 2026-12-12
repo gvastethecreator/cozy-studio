@@ -19,8 +19,11 @@ const MOTION_DURATION_FALLBACK_MS = { '--dur-fast': 150, '--dur-base': 200 } as 
 export function motionDuration(token: keyof typeof MOTION_DURATION_FALLBACK_MS) {
   const fallback = MOTION_DURATION_FALLBACK_MS[token];
   if (typeof document === 'undefined') return fallback / 1000;
-  const value = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(token),
-  );
-  return (Number.isFinite(value) && value > 0 ? value : fallback) / 1000;
+  // A production CSS build can shorten 200ms to .2s.
+  const duration = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  const match = /^(\d*\.?\d+)(ms|s)$/i.exec(duration);
+  if (!match) return fallback / 1000;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return fallback / 1000;
+  return match[2].toLowerCase() === 'ms' ? value / 1000 : value;
 }

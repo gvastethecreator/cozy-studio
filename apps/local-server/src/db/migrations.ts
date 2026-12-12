@@ -758,6 +758,22 @@ const DATABASE_MIGRATIONS = [
       }
     },
   },
+  {
+    version: 45,
+    name: 'draft-input-reservations',
+    migrate(database: Database) {
+      // Keep the revision even for an empty set: a late retry must not revive an old draft.
+      database.run(`CREATE TABLE IF NOT EXISTS draft_inputs (
+        profile TEXT NOT NULL,
+        slot TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        digest TEXT NOT NULL,
+        current_refs TEXT NOT NULL,
+        previous_refs TEXT NOT NULL,
+        PRIMARY KEY (profile, slot)
+      )`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

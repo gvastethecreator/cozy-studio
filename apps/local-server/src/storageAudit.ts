@@ -224,6 +224,8 @@ export function readInputStoreReview(
       AND sha256 NOT IN (
         SELECT sha256 FROM job_inputs
         UNION ALL SELECT sha256 FROM input_store_moves
+        UNION ALL SELECT value FROM draft_inputs, json_each(draft_inputs.current_refs)
+        UNION ALL SELECT value FROM draft_inputs, json_each(draft_inputs.previous_refs)
         UNION ALL SELECT stored_sha256 FROM reference_import_receipts
         UNION ALL SELECT sha256 FROM reference_import_receipts
         UNION ALL SELECT sha256 FROM input_blob_aliases

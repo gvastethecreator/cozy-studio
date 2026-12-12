@@ -36,7 +36,8 @@ export async function get<T>(key: IDBValidKey): Promise<T | undefined> {
     const transaction = db.transaction(STORE_NAME, 'readonly');
     const store = transaction.objectStore(STORE_NAME);
     const request = store.get(key);
-    request.onsuccess = () => {
+    transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB read aborted.'));
+    transaction.oncomplete = () => {
       resolve(request.result as T | undefined);
     };
     request.onerror = () => {
@@ -57,6 +58,26 @@ export async function set(key: IDBValidKey, value: any): Promise<void> {
     request.onerror = () => {
       reject(request.error);
     };
+  });
+}
+
+/** Allocate identities in one read-write transaction across all tabs of this profile. */
+export async function nextDraftRevision(hasInputs: boolean) {
+  const db = await getDB();
+  return new Promise<{ profile: string; revision: number } | null>((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    const key = 'generation-draft-revision';
+    const request = store.get(key);
+    let next: { profile: string; revision: number } | null = null;
+    request.onsuccess = () => {
+      if (!request.result && !hasInputs) return;
+      const current = request.result ?? { profile: crypto.randomUUID(), revision: 0 };
+      next = { profile: current.profile, revision: current.revision + 1 };
+      store.put(next, key);
+    };
+    transaction.oncomplete = () => resolve(next);
+    transaction.onabort = () => reject(transaction.error ?? new Error('Draft revision aborted.'));
   });
 }
 

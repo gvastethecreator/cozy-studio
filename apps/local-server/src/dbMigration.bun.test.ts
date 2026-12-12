@@ -1032,7 +1032,7 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(44);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(45);
       database.run('ALTER TABLE external_import_index DROP COLUMN source_sha256');
       database.run(`INSERT INTO external_import_index
         (source_id, relative_path, catalog_image_id, imported_at)
@@ -1057,6 +1057,7 @@ describe('catalog image origin migration', () => {
           'input_blob_aliases',
           'job_inputs',
           'input_store_moves',
+          'draft_inputs',
         ]),
       );
     } finally {

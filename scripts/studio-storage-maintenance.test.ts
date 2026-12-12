@@ -13,6 +13,7 @@ import {
 } from './studio-storage-maintenance';
 import { resolveLibraryPathFromRoot } from '../apps/local-server/src/library';
 import { openTestDatabase } from '../apps/local-server/src/db/testDatabase';
+import { registerDraftInputs } from '../apps/local-server/src/draftInputs';
 import {
   readCatalogMaintenanceStats,
   readInputStoreReview,
@@ -296,7 +297,33 @@ describe('readReferenceDedupeStats', () => {
           VALUES (?, 'image/png', ?, ?, ?)`).run(hash, data.length, old, lastUsed);
         return hash;
       };
-      input('alone');
+      const alone = input('alone');
+      const shared = input('shared');
+      const encoded = input('encoded');
+      const source = 'a'.repeat(64);
+      db.query('INSERT INTO input_blob_aliases VALUES (?, ?, ?, ?)').run(
+        source,
+        'reference-webp-v1',
+        encoded,
+        old,
+      );
+      const tab = { profile: '00000000-0000-4000-8000-000000000001', slot: '1', revision: 1 };
+      const other = { ...tab, profile: '00000000-0000-4000-8000-000000000002' };
+      const reserve = { ...tab, references: [alone, shared] };
+      expect(registerDraftInputs(db, reserve)).toBe(true);
+      expect(registerDraftInputs(db, { ...tab, references: null })).toBe(true);
+      expect(registerDraftInputs(db, { ...other, references: [shared] })).toBe(true);
+      expect(
+        registerDraftInputs(db, { ...tab, slot: '2', references: [input('second tab')] }),
+      ).toBe(true);
+      const update = { ...tab, revision: 2, references: [`content/${source}.png`] };
+      expect(registerDraftInputs(db, update)).toBe(true);
+      expect(registerDraftInputs(db, { ...update, references: [] })).toBe(false);
+      expect(registerDraftInputs(db, { ...tab, references: null })).toBe(false);
+      expect(readInputStoreReview(db, store, now)?.withoutKnownServerReference.files).toBe(0);
+      expect(registerDraftInputs(db, { ...update, references: null })).toBe(true);
+      expect(registerDraftInputs(db, update)).toBe(true);
+      expect(registerDraftInputs(db, reserve)).toBe(false);
       input('at cutoff', cutoff);
       linkSync(path.join(store, `${input('linked')}.png`), path.join(dir, 'link.png'));
       db.query("INSERT INTO job_inputs VALUES ('queued', 0, 'reference', ?)").run(input('in use'));

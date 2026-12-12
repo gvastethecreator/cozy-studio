@@ -3,11 +3,20 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import useIndexedDBStorage from './useIndexedDBStorage';
 import { get, set } from '../utils/idb';
+import { registerDraftInputs } from '../services/studio-api/jobs';
 import { useScopedGenerationDraft } from './useScopedGenerationDraft';
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import type { ImageGenerationConfig } from '../types';
 
-vi.mock('../utils/idb', () => ({ get: vi.fn(), set: vi.fn() }));
+vi.mock('../utils/idb', () => {
+  let revision = 0;
+  return {
+    get: vi.fn(),
+    set: vi.fn(),
+    nextDraftRevision: vi.fn(async () => ({ profile: 'fixture', revision: ++revision })),
+  };
+});
+vi.mock('../services/studio-api/jobs', () => ({ registerDraftInputs: vi.fn() }));
 
 describe('draft persistence recovery', () => {
   it('does not replace a recovered value with new edits without explicit recovery semantics', async () => {
@@ -32,9 +41,36 @@ describe('draft persistence recovery', () => {
   });
 
   it('rehydrates every saved scope while retaining a newly edited scope through failed save and retry', async () => {
+    const stored = 'a'.repeat(64);
+    const legacy = 'b'.repeat(64);
+    const fresh = 'c'.repeat(64);
+    const reference = (hash: string) => ({
+      id: hash,
+      name: 'private',
+      strength: 1,
+      dataUrl: 'data:image/png;base64,AA',
+      localPath: `X:\\fixture\\.studio\\inputs\\${hash}.png`,
+    });
+    const register = vi
+      .mocked(registerDraftInputs)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(undefined);
     const saved = {
-      'workspace-a:studio': { ...DEFAULT_GENERATION_CONFIG, prompt: 'saved A' },
-      'workspace-b:remaster': { ...DEFAULT_GENERATION_CONFIG, prompt: 'saved B' },
+      'workspace-a:studio': {
+        ...DEFAULT_GENERATION_CONFIG,
+        prompt: 'saved A',
+        attachments: [reference(stored)],
+      },
+      'workspace-b:remaster': {
+        ...DEFAULT_GENERATION_CONFIG,
+        prompt: 'saved B',
+        attachments: [
+          {
+            ...reference(stored),
+            sourceUrl: `/library/fixture/.studio/references/imports/${legacy}.jpg`,
+          },
+        ],
+      },
     };
     let reads = 0;
     let writes = 0;
@@ -55,10 +91,34 @@ describe('draft persistence recovery', () => {
       useScopedGenerationDraft('workspace-c:studio', prepare),
     );
     await waitFor(() => expect(result.current[4].error).toContain('could not be read'));
-    act(() => result.current[1]((config) => ({ ...config, prompt: 'new C' })));
+    act(() =>
+      result.current[1]((config) => ({
+        ...config,
+        prompt: 'new C',
+        attachments: [
+          reference(fresh),
+          { ...reference('private'), localPath: 'X:/private/image.png' },
+        ],
+      })),
+    );
     await act(async () => result.current[4].retry());
     expect(result.current[4].error).toContain('could not be saved');
     expect(result.current[0].prompt).toBe('new C');
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(register).toHaveBeenCalledTimes(3));
+    const initial = register.mock.calls[0]![0];
+    expect(initial).toEqual({
+      profile: 'fixture',
+      slot: expect.any(String),
+      revision: 1,
+      references: [stored, `imports/${legacy}.jpg`],
+    });
+    expect(register.mock.calls[1]![0]).toEqual(initial);
+    expect(register.mock.calls[2]![0]).toEqual({
+      ...initial,
+      revision: 2,
+      references: [stored, fresh, `imports/${legacy}.jpg`],
+    });
     await act(async () => result.current[4].retry());
     expect(set).toHaveBeenLastCalledWith(
       'generation-drafts',
@@ -68,6 +128,7 @@ describe('draft persistence recovery', () => {
       }),
     );
     expect(result.current[4].error).toBeNull();
+    expect(register).toHaveBeenLastCalledWith({ ...initial, revision: 2, references: null });
     unmount();
   });
 });

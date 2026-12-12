@@ -96,12 +96,14 @@ export function WorkspaceAppearancePicker({
           {WORKSPACE_ACCENT_SPECS.map((spec) => {
             const selected = accent === spec.id;
             return (
-              <Tooltip key={spec.id} content={spec.label} position="top">
+              <Tooltip key={spec.id} content={t(`workspaces.accent.${spec.id}`)} position="top">
                 <Button
                   variant="ghost"
                   size="icon-lg"
                   type="button"
-                  aria-label={t('workspaces.appearance.colorOption', { color: spec.label })}
+                  aria-label={t('workspaces.appearance.colorOption', {
+                    color: t(`workspaces.accent.${spec.id}`),
+                  })}
                   aria-pressed={selected}
                   onClick={() => onChange({ accent: selected ? null : spec.id })}
                   className={cn(

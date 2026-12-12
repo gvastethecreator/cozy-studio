@@ -368,7 +368,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       adoptWorkspace(workspace, options);
       void createWorkspaceApi({
         id: workspace.id,
-        name: workspace.name?.trim() || 'Untitled Workspace',
+        name: workspace.name?.trim() || t('workspaces.untitled'),
         ...(workspace.accent !== undefined ? { accent: workspace.accent } : {}),
         ...(workspace.emoji !== undefined ? { emoji: workspace.emoji } : {}),
       })
@@ -400,10 +400,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
         .catch((error) => {
           runtimeLogger.error('Failed to persist workspace', error);
           dispatch({ type: 'DELETE', id: workspace.id });
-          addToast(
-            'Unable to create workspace. Check that the studio backend is running.',
-            'error',
-          );
+          addToast(t('workspaces.error.create'), 'error');
         });
     },
     [addToast, adoptWorkspace, setQuery],
@@ -412,7 +409,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
   const deleteWorkspace = useCallback(
     (id: string) => {
       if (id === DEFAULT_WORKSPACE_ID) {
-        addToast('The default workspace cannot be deleted.', 'warning');
+        addToast(t('workspaces.error.protected'), 'warning');
         return;
       }
       const previous = state.workspaces;
@@ -420,7 +417,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       void deleteWorkspaceApi(id).catch((error) => {
         runtimeLogger.error('Failed to delete workspace', error);
         dispatch({ type: 'HYDRATE', workspaces: previous });
-        addToast('Unable to delete workspace. Try again.', 'error');
+        addToast(t('workspaces.error.delete'), 'error');
       });
     },
     [addToast, state.workspaces],
@@ -432,7 +429,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
         const ordered = await reorderWorkspacesApi(ids);
         dispatch({ type: 'REORDER', ids: ordered.map((workspace) => workspace.id) });
       } catch (error) {
-        addToast(error instanceof Error ? error.message : 'Unable to reorder workspaces.', 'error');
+        addToast(error instanceof Error ? error.message : t('workspaces.error.reorder'), 'error');
         throw error;
       }
     },
@@ -457,7 +454,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
           addToast(
             error instanceof StudioApiError && error.status === 409
               ? error.message
-              : 'Unable to rename workspace. Check that the studio backend is running and try again.',
+              : t('workspaces.error.rename'),
             'error',
           );
         });
@@ -491,7 +488,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
             emoji: current.emoji ?? null,
           });
         }
-        addToast('Unable to update workspace look. Check the backend and try again.', 'error');
+        addToast(t('workspaces.error.appearance'), 'error');
       });
     },
     [addToast, state.workspaces],
@@ -504,10 +501,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       void updateWorkspaceApi(id, { styleScope }).catch((error) => {
         runtimeLogger.error('Failed to save workspace styles', error);
         dispatch({ type: 'SET_STYLE_SCOPE', id, styleScope: previous });
-        addToast(
-          'Unable to save the project styles. Check that the studio backend is running and try again.',
-          'error',
-        );
+        addToast(t('workspaces.error.styles'), 'error');
       });
     },
     [addToast, state.workspaces],
@@ -521,10 +515,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
         (error) => {
           runtimeLogger.error('Failed to save collection folders', error);
           dispatch({ type: 'SET_COLLECTION_FOLDERS', id, collectionFolders: !collectionFolders });
-          addToast(
-            'Unable to save collection folders. Check that the studio backend is running and try again.',
-            'error',
-          );
+          addToast(t('workspaces.error.folders'), 'error');
           return false;
         },
       );

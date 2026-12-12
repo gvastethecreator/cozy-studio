@@ -5,7 +5,8 @@ import type { RecipeAliasId } from '../../lib/recipeAliases';
 import { RECIPE_CARD_IMAGES } from '../../lib/recipeCardCatalog';
 import { isPreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
 import { WorkflowCardArt, WorkflowCardDescription } from '../create/WorkflowCardArt';
-import { workflowCardDescription } from '../../lib/workflowCardMeta';
+import { useT } from '../../lib/i18n';
+import { workflowCardDescription, workflowCardTitle } from '../../lib/workflowCardMeta';
 import {
   createRecipesGridProjection,
   groupRecipeDiscoveryEntries,
@@ -34,6 +35,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
   onPreviewRecipe,
   onSelectDefault,
 }) => {
+  const { t } = useT();
   const recipeDiscovery = React.useMemo<{ entries: WorkflowDiscoveryEntry[] }>(
     () => (entries ? { entries } : createRecipesGridProjection()),
     [entries],
@@ -56,6 +58,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
     Boolean(onSelectDefault) &&
     (!normalizedQuery ||
       'default'.includes(normalizedQuery) ||
+      t('create.workflow.default').toLowerCase().includes(normalizedQuery) ||
       workflowCardDescription('default').toLowerCase().includes(normalizedQuery));
 
   const groups = normalizedQuery
@@ -69,6 +72,8 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 : recipe.description;
             return (
               recipe.title.toLowerCase().includes(normalizedQuery) ||
+              workflowCardTitle(recipe).toLowerCase().includes(normalizedQuery) ||
+              t(`create.workflow.group.${group.id}`).toLowerCase().includes(normalizedQuery) ||
               desc.toLowerCase().includes(normalizedQuery) ||
               (group.label ?? '').toLowerCase().includes(normalizedQuery)
             );
@@ -80,7 +85,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
   if (groups.length === 0) {
     return (
       <div ref={listRef} className="py-8 text-center text-xs text-[color:var(--wb-muted)]">
-        No workflows matched &ldquo;{searchQuery.trim()}&rdquo;.
+        {t('create.workflow.noMatch', { query: searchQuery.trim() })}
       </div>
     );
   }
@@ -93,7 +98,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
           data-workflow-category={group.id}
           className={isCompact ? 'create-workflow-card-group' : 'grid min-w-0 gap-2'}
           role={group.label ? 'group' : undefined}
-          aria-label={group.label ?? undefined}
+          aria-label={t(`create.workflow.group.${group.id}`)}
         >
           {group.label && (
             <div
@@ -103,14 +108,14 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                   : 'mt-4 mb-2 text-xs font-semibold text-[color:var(--wb-muted)]'
               }
             >
-              {group.label}
+              {t(`create.workflow.group.${group.id}`)}
             </div>
           )}
           {group.id === 'create' && showDefault && (
             <button
               type="button"
               role={isCompact ? 'option' : undefined}
-              aria-label="Default"
+              aria-label={t('create.workflow.default')}
               aria-selected={isCompact ? !selectedId || selectedId === 'default' : undefined}
               tabIndex={isCompact ? -1 : undefined}
               title={isCompact ? workflowCardDescription('default') : undefined}
@@ -119,7 +124,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
             >
               {isCompact && <WorkflowCardArt id="default" />}
               <span className="create-workflow-option-text">
-                <strong>Default</strong>
+                <strong>{t('create.workflow.default')}</strong>
                 {!isCompact && (
                   <small className="block">
                     <WorkflowCardDescription id="default" />
@@ -138,13 +143,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 : null;
             const cardId = builtIn && isPreferredWorkflow(builtIn.id) ? builtIn.id : null;
             // Extension titles come as written in their manifest.
-            const title = extension
-              ? extension.title
-              : recipe.id === 'character'
-                ? 'Character Sheet'
-                : recipe.id === 'character-lab'
-                  ? 'Character Lab'
-                  : recipe.title.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+            const title = workflowCardTitle(recipe);
             const description = cardId ? workflowCardDescription(cardId) : recipe.description;
             return (
               <button
@@ -153,7 +152,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 role={isCompact ? 'option' : undefined}
                 aria-selected={isCompact ? recipe.id === selectedId : undefined}
                 tabIndex={isCompact ? -1 : undefined}
-                aria-label={`Open ${title.toLowerCase()}`}
+                aria-label={t('create.workflow.openItem', { title: title.toLowerCase() })}
                 title={isCompact ? description : undefined}
                 onClick={() => onSelectRecipe(recipe.targetRecipeId, recipe.routeAliasId)}
                 onFocus={() => onPreviewRecipe(recipe.targetRecipeId)}

@@ -1,3 +1,4 @@
+import { t, useT } from '../../lib/i18n';
 import React, { useCallback, useRef, useState } from 'react';
 import {
   IconBoxMargin as BoxToolIcon,
@@ -63,7 +64,7 @@ function AnnotatorToolbar({
           onClick={() => onToolChange('point')}
         >
           <PointToolIcon width={14} height={14} aria-hidden="true" />
-          Point [y, x]
+          {t('perception.marks.point')}
         </Button>
         <Button
           type="button"
@@ -73,19 +74,23 @@ function AnnotatorToolbar({
           onClick={() => onToolChange('box_2d')}
         >
           <BoxToolIcon width={14} height={14} aria-hidden="true" />
-          Box [ymin, xmin, ymax, xmax]
+          {t('perception.marks.box')}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <div className="flex items-center gap-1" role="group" aria-label="Mask color">
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label={t('perception.marks.color')}
+        >
           {VISUAL_PERCEPTION_MASK_PALETTE.map((hex) => {
             const active = selectedColor === hex;
             return (
               <button
                 key={hex}
                 type="button"
-                aria-label={`Select mask color ${hex}`}
+                aria-label={t('perception.marks.selectColor', { hex })}
                 aria-pressed={active}
                 onClick={() => onColorChange(hex)}
                 style={{ backgroundColor: hex }}
@@ -105,10 +110,10 @@ function AnnotatorToolbar({
           variant="ghost"
           disabled={count === 0}
           onClick={onUndo}
-          aria-label="Undo last annotation"
+          aria-label={t('perception.marks.undo')}
         >
           <UndoIcon width={14} height={14} aria-hidden="true" />
-          Undo
+          {t('library.batch.undo')}
         </Button>
         <Button
           type="button"
@@ -116,10 +121,10 @@ function AnnotatorToolbar({
           variant="ghost"
           disabled={count === 0}
           onClick={onClear}
-          aria-label="Clear all annotations"
+          aria-label={t('perception.marks.clearAll')}
         >
           <TrashIcon width={13} height={13} aria-hidden="true" />
-          Clear
+          {t('perception.focus.clear')}
         </Button>
       </div>
     </div>
@@ -246,14 +251,14 @@ function AnnotationItemList({
             <span className="shrink-0 font-mono text-[11px] text-[color:var(--wb-muted)]">
               #{index + 1}{' '}
               {ann.kind === 'box_2d'
-                ? `box [${ann.box_2d.join(', ')}]`
-                : `pt [${ann.point.join(', ')}]`}
+                ? `${t('perception.marks.boxShort')} [${ann.box_2d.join(', ')}]`
+                : `${t('perception.marks.pointShort')} [${ann.point.join(', ')}]`}
             </span>
             <Input
               value={ann.label ?? ''}
               maxLength={80}
-              aria-label={`Label for annotation ${index + 1}`}
-              placeholder="Optional label"
+              aria-label={t('perception.marks.label', { index: index + 1 })}
+              placeholder={t('perception.marks.optional')}
               className="h-6 min-w-0 flex-1 border-transparent bg-transparent px-1.5 text-xs"
               onChange={(event) => {
                 const value = event.target.value;
@@ -266,7 +271,7 @@ function AnnotationItemList({
             />
             <button
               type="button"
-              aria-label={`Remove annotation ${index + 1}`}
+              aria-label={t('perception.marks.remove', { index: index + 1 })}
               onClick={() => onChange(annotations.filter((entry) => entry.id !== ann.id))}
               className="inline-flex size-6 shrink-0 items-center justify-center rounded text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
             >
@@ -278,7 +283,7 @@ function AnnotationItemList({
 
       <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2.5 py-1.5 text-xs">
         <summary className="flex cursor-pointer items-center justify-between font-medium text-[color:var(--wb-muted)]">
-          <span>Geometric JSON payload ({annotations.length})</span>
+          <span>{t('perception.marks.json', { count: annotations.length })}</span>
         </summary>
         <div className="mt-2 flex flex-col gap-1.5">
           <pre className="max-h-36 overflow-auto rounded bg-black/30 p-2 font-mono text-[11px] leading-relaxed text-[color:var(--wb-ink)]">
@@ -291,7 +296,7 @@ function AnnotationItemList({
               ) : (
                 <CopyIcon width={12} height={12} aria-hidden="true" />
               )}
-              {copied ? 'Copied' : 'Copy JSON'}
+              {copied ? t('settings.maintenance.promptsCopied') : t('perception.marks.copyJson')}
             </Button>
           </div>
         </div>
@@ -306,6 +311,7 @@ export const VisualPerceptionAnnotator: React.FC<VisualPerceptionAnnotatorProps>
   annotations,
   onChange,
 }) => {
+  useT();
   const [tool, setTool] = useState<AnnotatorTool>('point');
   const [selectedColor, setSelectedColor] = useState<string>(VISUAL_PERCEPTION_MASK_PALETTE[0]!);
   const [dragBox, setDragBox] = useState<DragBoxState | null>(null);
@@ -394,7 +400,7 @@ export const VisualPerceptionAnnotator: React.FC<VisualPerceptionAnnotatorProps>
 
   return (
     <section
-      aria-label="Geometric prompt annotator"
+      aria-label={t('perception.marks.annotator')}
       className="flex min-w-0 flex-col gap-3 rounded-surface border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3"
     >
       <AnnotatorToolbar
@@ -418,7 +424,11 @@ export const VisualPerceptionAnnotator: React.FC<VisualPerceptionAnnotatorProps>
           >
             <img
               src={imageSrc}
-              alt={imageName ? `Reference ${imageName}` : 'Reference image for perception'}
+              alt={
+                imageName
+                  ? t('perception.marks.reference', { name: imageName })
+                  : t('perception.marks.image')
+              }
               draggable={false}
               className="block max-h-[340px] max-w-full rounded-[4px] object-contain"
             />
@@ -431,8 +441,7 @@ export const VisualPerceptionAnnotator: React.FC<VisualPerceptionAnnotatorProps>
         </div>
       ) : (
         <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-6 text-center text-xs text-[color:var(--wb-muted)]">
-          Attach a reference image in the composer to click points or drag boxes in normalized{' '}
-          <code className="font-mono text-[color:var(--wb-ink)]">[0, 1000]</code> coordinates.
+          {t('perception.marks.hint')}
         </div>
       )}
       <AnnotationItemList annotations={annotations} onChange={onChange} />

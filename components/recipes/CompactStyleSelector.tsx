@@ -1,3 +1,4 @@
+import { t, useT } from '../../lib/i18n';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/Slider';
@@ -341,6 +342,7 @@ function useCompactStyleSelectorController({
 type CompactStyleSelectorViewModel = ReturnType<typeof useCompactStyleSelectorController>;
 
 function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewModel }) {
+  useT();
   const {
     rootRef,
     selectedCount,
@@ -366,10 +368,10 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
     <div ref={rootRef} className="cs-root min-w-0" data-compact-style-selector>
       <div className="cs-heading flex-wrap">
         <div className="flex shrink-0 items-center gap-2">
-          <h2 className="whitespace-nowrap">Style mix</h2>
+          <h2 className="whitespace-nowrap">{t('styleCatalog.mix')}</h2>
           <span
             className="cs-count whitespace-nowrap shrink-0"
-            aria-label={`${selectedCount} of ${maxSlots} style slots`}
+            aria-label={t('styleCatalog.slots', { selected: selectedCount, max: maxSlots })}
           >
             {selectedCount} / {maxSlots}
           </span>
@@ -388,12 +390,12 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
             data-open-style-catalog=""
             aria-expanded={catalogOpen}
             aria-pressed={catalogOpen}
-            aria-label={catalogOpen ? 'Hide style catalog' : 'Add a style'}
+            aria-label={catalogOpen ? t('styleCatalog.hideCatalog') : t('styleCatalog.add')}
             onClick={toggleCatalog}
             className="cs-empty"
           >
             {catalogOpen ? <X width={14} height={14} /> : <Plus width={14} height={14} />}
-            <span>{catalogOpen ? 'Hide styles' : 'Add a style'}</span>
+            <span>{catalogOpen ? t('styleCatalog.hide') : t('styleCatalog.add')}</span>
           </Button>
         ) : (
           selectedStyles.map((slot) => {
@@ -421,7 +423,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                   variant="ghost"
                   type="button"
                   data-preview={slot.preset.id}
-                  aria-label={`Preview ${name}`}
+                  aria-label={t('styleCatalog.previewName', { name })}
                   onClick={(event) => void showPreview(result, event.currentTarget, true)}
                   onPointerEnter={(event) => {
                     if (event.pointerType === 'touch' || weightId) return;
@@ -448,7 +450,10 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                   aria-haspopup="dialog"
                   aria-expanded={weightId === slot.preset.id}
                   aria-controls={weightIdAttr}
-                  aria-label={`Intensity for ${name}: ${Math.round(slot.strength * 100)} percent`}
+                  aria-label={t('styleCatalog.intensityValue', {
+                    name,
+                    percent: Math.round(slot.strength * 100),
+                  })}
                   onClick={() => {
                     closePreview();
                     setWeightId((current) => (current === slot.preset.id ? null : slot.preset.id));
@@ -461,8 +466,10 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                   variant="ghost"
                   type="button"
                   aria-pressed={enabled}
-                  aria-label={`${enabled ? 'Pause' : 'Enable'} ${name}`}
-                  data-tooltip={`${enabled ? 'Pause' : 'Enable'} style`}
+                  aria-label={t(enabled ? 'styleCatalog.pauseName' : 'styleCatalog.enableName', {
+                    name,
+                  })}
+                  data-tooltip={t(enabled ? 'styleCatalog.pause' : 'styleCatalog.enable')}
                   onClick={() => onToggleEnabled(slot.preset.id)}
                   className="cs-enable"
                 >
@@ -475,7 +482,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                 <Button
                   variant="ghost"
                   type="button"
-                  aria-label={`Remove ${name}`}
+                  aria-label={t('styleCatalog.removeName', { name })}
                   onClick={() => onRemove(slot.preset.id)}
                   className="cs-remove"
                 >
@@ -494,15 +501,15 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
         hidden={selectedCount === 0}
         aria-expanded={catalogOpen}
         aria-pressed={catalogOpen}
-        aria-label={catalogOpen ? 'Hide style catalog' : 'Add or browse styles'}
+        aria-label={catalogOpen ? t('styleCatalog.hideCatalog') : t('styleCatalog.browse')}
         onClick={toggleCatalog}
         className="cs-add"
       >
         {catalogOpen ? <X width={13} height={13} /> : <Plus width={13} height={13} />}
-        <span>{catalogOpen ? 'Hide styles' : 'Add a style'}</span>
+        <span>{catalogOpen ? t('styleCatalog.hide') : t('styleCatalog.add')}</span>
       </Button>
       <div className="cs-live sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {selectedCount} of {maxSlots} styles selected
+        {t('styleCatalog.selectionCount', { count: selectedCount, max: maxSlots })}
       </div>
       {savedMixes.enabled ? <SavedStyleMixesSection model={savedMixes} /> : null}
       {weight}
@@ -581,17 +588,17 @@ function CompactStyleIntensity({
         id={weightIdAttr}
         className={`${portalProps.className.replace(' studio-popover', '')} cs-weight gap-0`}
         data-keyboard={keyboardRef.current || undefined}
-        aria-label="Style intensity"
+        aria-label={t('styleCatalog.intensityTitle')}
       >
         <div className="cs-weight-head">
-          <strong>Intensity</strong>
+          <strong>{t('styleCatalog.intensity')}</strong>
           <Button
             variant="ghost"
             type="button"
             disabled={weightSlot.strength === DEFAULT_SELECTED_STYLE_STRENGTH}
             onClick={() => onSetStrength(weightSlot.preset.id, DEFAULT_SELECTED_STYLE_STRENGTH)}
           >
-            Reset
+            {t('composer.options.workflowReset')}
           </Button>
         </div>
         <p className="cs-weight-name">{weightName}</p>
@@ -601,7 +608,7 @@ function CompactStyleIntensity({
             max={100}
             step={1}
             value={Math.round(weightSlot.strength * 100)}
-            aria-label={`Intensity for ${weightName}`}
+            aria-label={t('styleCatalog.intensityName', { name: weightName })}
             onValueChange={(nextValue) => onSetStrength(weightSlot.preset.id, nextValue / 100)}
           />
           <output>{formatCompactStyleStrength(weightSlot.strength)}</output>
@@ -622,19 +629,19 @@ function CompactStyleIntensity({
             ) : (
               <Pause width={12} height={12} />
             )}
-            {weightSlot.enabled === false ? 'Enable style' : 'Pause style'}
+            {weightSlot.enabled === false ? t('styleCatalog.enable') : t('styleCatalog.pause')}
           </Button>
           <div
             className="cs-order"
             role="group"
-            aria-label="Style order"
+            aria-label={t('styleCatalog.order')}
             hidden={selectedStyles.length < 2}
           >
             <Button
               variant="ghost"
               size="icon"
               type="button"
-              aria-label="Move style up"
+              aria-label={t('styleCatalog.up')}
               disabled={weightIndex <= 0}
               onClick={() => onMove(weightSlot.preset.id, -1)}
             >
@@ -644,7 +651,7 @@ function CompactStyleIntensity({
               variant="ghost"
               size="icon"
               type="button"
-              aria-label="Move style down"
+              aria-label={t('styleCatalog.down')}
               disabled={weightIndex >= selectedStyles.length - 1}
               onClick={() => onMove(weightSlot.preset.id, 1)}
             >
@@ -714,14 +721,18 @@ function CompactStylePreview({
         data-keyboard={keyboardRef.current || undefined}
         data-pinned={String(preview.pinned)}
         role={preview.pinned ? 'dialog' : 'tooltip'}
-        aria-label={preview.pinned && preview.result ? `Preview ${preview.result.name}` : undefined}
+        aria-label={
+          preview.pinned && preview.result
+            ? t('styleCatalog.previewName', { name: preview.result.name })
+            : undefined
+        }
         onPointerEnter={() => window.clearTimeout(hideTimerRef.current)}
         onPointerLeave={() => deferHidePreview()}
       >
         <Button
           variant="ghost"
           type="button"
-          aria-label="Close preview"
+          aria-label={t('styleCatalog.closePreview')}
           onClick={() => closePreview(true)}
           className="cs-preview-close"
         >
@@ -732,7 +743,9 @@ function CompactStylePreview({
             <img src={preview.src} alt="" />
           ) : (
             <span className="cs-no-preview">
-              {preview.status === 'loading' ? 'Loading preview…' : 'No preview available'}
+              {preview.status === 'loading'
+                ? t('styleCatalog.loadingPreview')
+                : t('styleCatalog.noPreviewAvailable')}
             </span>
           )}
         </div>

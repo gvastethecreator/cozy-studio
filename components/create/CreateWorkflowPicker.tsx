@@ -19,6 +19,7 @@ import {
 } from '../../lib/recipeDiscoveryProjection';
 import { useCodeExtensions } from '../../lib/codeExtensionState';
 import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
+import { workflowCardTitle } from '../../lib/workflowCardMeta';
 import { useT } from '../../lib/i18n';
 import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { buildRecipeIntentPreloadPlan } from '../../lib/routePreloadBudget';
@@ -117,7 +118,11 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   );
   const activeId =
     selectedId ??
-    entries.find((entry) => entry.title.toLowerCase() === selectedLabel.toLowerCase())?.id;
+    entries.find((entry) =>
+      [entry.title, workflowCardTitle(entry)].some(
+        (title) => title.toLowerCase() === selectedLabel.toLowerCase(),
+      ),
+    )?.id;
   const active = entries.find((entry) => entry.id === activeId);
   const activeExtension = active && isExtensionDiscoveryEntry(active) ? active : null;
 
@@ -422,7 +427,7 @@ function WorkflowPickerPopoverBody({
                   onClick={() => onSelectRecent(entry)}
                   className="create-workflow-recent"
                 >
-                  {entry.title}
+                  {workflowCardTitle(entry)}
                 </button>
               ))}
             </div>
@@ -442,7 +447,7 @@ function WorkflowPickerPopoverBody({
               aria-current={activeCategoryId === group.id ? 'true' : undefined}
               onClick={() => onJumpCategory(group.id)}
             >
-              {group.label}
+              {group.id ? t(`create.workflow.group.${group.id}`) : group.label}
             </button>
           ))}
         </nav>

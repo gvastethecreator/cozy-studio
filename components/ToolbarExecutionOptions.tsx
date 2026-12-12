@@ -26,7 +26,8 @@ import {
   getCodexSpeedOptions,
 } from '../lib/codexExecution';
 import { resolveComposerProviderKind } from '../lib/composerProviderProjection';
-import { useT } from '../lib/i18n';
+import { effortLabel, outputFormatLabel } from '../lib/composerOptionLabels';
+import { t as translate, useT, type TranslationKey } from '../lib/i18n';
 import type { CodexModel, CodexServiceTier } from '../packages/shared/src';
 import {
   ANTIGRAVITY_REASONING_EFFORTS,
@@ -306,11 +307,11 @@ const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
 
 const NANO_BANANA_3_LAYER_TEMPLATES = [
   [
-    'Decompose layers',
+    'composer.ui.decompose',
     'Decompose the input image into 3–6 registered full-canvas layers, with the inpainted background first and the remaining foreground objects on separate transparent PNGs.',
   ],
   [
-    'Isolate objects',
+    'composer.ui.isolate',
     'Isolate the requested objects from the input on separate transparent RGBA PNGs, keeping the original shapes and colors.',
   ],
 ] as const;
@@ -343,7 +344,7 @@ export function ToolbarNanoBananaAdvanced({
         <div className="flex min-w-0 items-center gap-1">
           <Input
             size="sm"
-            aria-label="Continue previous interaction"
+            aria-label={translate('composer.ui.continue')}
             value={options.previousInteractionId ?? ''}
             maxLength={512}
             placeholder={t('composer.options.interactionPlaceholder')}
@@ -360,7 +361,7 @@ export function ToolbarNanoBananaAdvanced({
               variant="ghost"
               size="icon-xs"
               type="button"
-              aria-label="Clear previous interaction ID"
+              aria-label={translate('composer.ui.clearPrevious')}
               onClick={() =>
                 updateGoogleOptions({
                   ...options,
@@ -380,7 +381,7 @@ export function ToolbarNanoBananaAdvanced({
             label={t('composer.options.templates')}
             items={NANO_BANANA_3_LAYER_TEMPLATES.map(([label, prompt]) => ({
               key: label,
-              label,
+              label: t(label),
               onClick: () => appendPrompt(prompt),
             }))}
           />
@@ -388,8 +389,8 @@ export function ToolbarNanoBananaAdvanced({
             label={t('composer.options.perception')}
             items={VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => ({
               key: preset.id,
-              label: preset.label,
-              title: preset.description,
+              label: t(`composer.preset.${preset.id}` as TranslationKey),
+              title: t(`composer.preset.${preset.id}.hint` as TranslationKey),
               onClick: () => {
                 if (onApplyPerceptionPreset) onApplyPerceptionPreset(preset.prompt);
                 else appendPrompt(preset.prompt);
@@ -466,7 +467,7 @@ export function ToolbarActiveGoogleChips({
   if (options.thinkingLevel && options.operation !== 'upscale') {
     chips.push({
       key: 'thinking',
-      label: t('composer.google.thinkingChip', { level: options.thinkingLevel }),
+      label: t('composer.google.thinkingChip', { level: effortLabel(options.thinkingLevel) }),
       clear: () => updateGoogleOptions({ ...options, thinkingLevel: undefined }),
     });
   }
@@ -474,7 +475,7 @@ export function ToolbarActiveGoogleChips({
   return (
     <div
       role="group"
-      aria-label="Active Nano Banana 3 options"
+      aria-label={translate('composer.ui.activeNano')}
       className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 pt-1.5"
     >
       {chips.map((chip) => (
@@ -527,22 +528,26 @@ export function ToolbarMobileSheet({
         showHandle={false}
         finalFocus={
           isContextOnly
-            ? '[aria-label="Open frame context controls"]'
-            : '[aria-label="Open generation controls"]'
+            ? '[data-generation-controls="frame"]'
+            : '[data-generation-controls="generation"]'
         }
-        aria-label={isContextOnly ? 'Frame context' : 'Generation'}
+        aria-label={
+          isContextOnly ? translate('composer.ui.frame') : translate('composer.options.generation')
+        }
         className="max-h-[min(62dvh,28rem)] overflow-y-auto"
       >
         <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] pb-2">
           <div className="text-sm text-muted-foreground">
-            {isContextOnly ? 'Frame context' : 'Generation'}
+            {isContextOnly
+              ? translate('composer.ui.frame')
+              : translate('composer.options.generation')}
           </div>
           <Button
             variant="secondary"
             size="icon"
             type="button"
             onClick={onClose}
-            aria-label="Close generation controls"
+            aria-label={translate('composer.ui.closeGeneration')}
           >
             <Xmark width={14} height={14} />
           </Button>
@@ -592,7 +597,9 @@ export function ToolbarSizeField({
       >
         <SelectTrigger
           ref={sizeButtonRef}
-          aria-label={`Image size: ${generationConfig.imageSize || '1K'}`}
+          aria-label={translate('composer.ui.sizeValue', {
+            size: generationConfig.imageSize || '1K',
+          })}
           className={`${btnClass} min-w-0`}
         >
           <Monitor width={14} height={14} />
@@ -626,7 +633,7 @@ export function ToolbarSizeField({
   return (
     <div className="create-field">
       <span className="create-field-label" id="create-size-label">
-        Size
+        {translate('composer.options.size')}
       </span>
       <Select<string>
         modal={false}
@@ -652,18 +659,24 @@ export function ToolbarSizeField({
         <SelectTrigger
           ref={sizeButtonRef}
           className="create-select-field min-w-0"
-          aria-label={`Image size: ${selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K'}`}
+          aria-label={translate('composer.ui.sizeValue', {
+            size: selectedExecutionImageSize?.tier ?? generationConfig.imageSize ?? '1K',
+          })}
         >
           <span className="create-select-value">
             <strong>{selectedExecutionImageSize?.tier ?? '1K'}</strong>
             <small>
               {selectedExecutionImageSize
                 ? `${selectedExecutionImageSize.width}×${selectedExecutionImageSize.height}`
-                : 'Default'}
+                : translate('create.workflow.default')}
             </small>
           </span>
         </SelectTrigger>
-        <SelectContent align="start" className="min-w-56" aria-label="Image size">
+        <SelectContent
+          align="start"
+          className="min-w-56"
+          aria-label={translate('composer.ui.size')}
+        >
           {executionImageSizeOptions.map((option) => (
             <SelectItem
               key={option.tier}
@@ -1066,7 +1079,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               {show('size') ? (
                 <TuningSelectField
                   label={t('composer.options.size')}
-                  ariaLabel={`Google image size: ${currentGoogleSize}`}
+                  ariaLabel={translate('composer.ui.googleSize', { size: currentGoogleSize })}
                   value={currentGoogleSize}
                   options={googleImageSizes.map((size) => ({ value: size, label: size }))}
                   onValueChange={(value) => handleSelectGoogleImageSize(value as GoogleImageSize)}
@@ -1076,7 +1089,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               {show('outputFormat') ? (
                 <TuningSegmentedField
                   label={t('composer.options.format')}
-                  ariaLabel="Google output format"
+                  ariaLabel={translate('composer.ui.googleFormat')}
                   value={pngOnly ? 'image/png' : String(outputMimeType)}
                   options={[
                     { value: 'image/png', label: 'PNG' },
@@ -1096,7 +1109,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 {show('operation') ? (
                   <TuningSegmentedField
                     label={t('composer.options.operation')}
-                    ariaLabel="Nano Banana 3 operation"
+                    ariaLabel={translate('composer.ui.nanoOperation')}
                     value={googleOperation}
                     options={NANO_BANANA_3_OPERATIONS.map((item) => ({
                       value: item.value,
@@ -1121,7 +1134,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 {show('thinking') ? (
                   <TuningSegmentedField
                     label={t('composer.options.thinking')}
-                    ariaLabel="Thinking level"
+                    ariaLabel={translate('inspector.exec.thinkingLevel')}
                     value={googleOptions.thinkingLevel ?? 'default'}
                     options={NANO_BANANA_3_THINKING.map((item) => ({
                       value: item.value,
@@ -1160,14 +1173,14 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
             {kind === 'codex' && show('reasoning') ? (
               <TuningSelectField
                 label={t('composer.options.reasoning')}
-                ariaLabel="Reasoning"
+                ariaLabel={translate('composer.options.reasoning')}
                 value={generationConfig.executionReasoningEffort ?? 'provider_default'}
                 options={executionReasoningOptions.map((effort) => ({
                   value: effort,
                   label:
                     effort === 'provider_default'
-                      ? 'Auto'
-                      : effort.charAt(0).toUpperCase() + effort.slice(1),
+                      ? t('composer.options.thinking.default')
+                      : effortLabel(effort),
                 }))}
                 onValueChange={(value) => {
                   if (value !== 'provider_default') {
@@ -1182,11 +1195,16 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
             {kind === 'codex' && show('speed') ? (
               <TuningSelectField
                 label={t('composer.options.speed')}
-                ariaLabel="Speed"
+                ariaLabel={translate('composer.options.speed')}
                 value={generationConfig.executionSpeed ?? 'standard'}
                 options={executionSpeedOptions.map((speed) => ({
                   value: speed,
-                  label: formatCodexSpeedLabel(speed),
+                  label:
+                    speed === 'fast'
+                      ? t('composer.options.fast')
+                      : speed === 'standard'
+                        ? t('composer.ui.standard')
+                        : formatCodexSpeedLabel(speed),
                 }))}
                 onValueChange={(value) => handleSelectExecutionSpeed(value as CodexServiceTier)}
               />
@@ -1195,16 +1213,13 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               <>
                 <TuningSelectField
                   label={t('composer.options.reasoning')}
-                  ariaLabel="Antigravity reasoning effort"
+                  ariaLabel={translate('composer.ui.agyReasoning')}
                   value={generationConfig.antigravityReasoningEffort?.trim() || 'auto'}
                   options={[
-                    { value: 'auto', label: 'Auto' },
+                    { value: 'auto', label: t('composer.options.thinking.default') },
                     ...ANTIGRAVITY_REASONING_EFFORTS.map((effort) => ({
                       value: effort,
-                      label:
-                        effort === 'xhigh'
-                          ? 'XHigh'
-                          : effort.charAt(0).toUpperCase() + effort.slice(1),
+                      label: effortLabel(effort),
                     })),
                   ]}
                   onValueChange={(value) =>
@@ -1219,8 +1234,8 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                   label={t('composer.options.perception')}
                   items={VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => ({
                     key: preset.id,
-                    label: preset.label,
-                    title: preset.description,
+                    label: t(`composer.preset.${preset.id}` as TranslationKey),
+                    title: t(`composer.preset.${preset.id}.hint` as TranslationKey),
                     onClick: () => {
                       const current = model.localPrompt.trim();
                       model.setLocalPrompt(
@@ -1239,9 +1254,12 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
             {outputFormats && show('outputFormat') ? (
               <TuningSelectField
                 label={t('composer.options.format')}
-                ariaLabel="Output format"
+                ariaLabel={translate('composer.ui.output')}
                 value={String(outputMimeType)}
-                options={outputFormats}
+                options={outputFormats.map((item) => ({
+                  ...item,
+                  label: outputFormatLabel(activeProviderId, item),
+                }))}
                 onValueChange={(value) =>
                   selectOutputMimeType(
                     value as NonNullable<ImageGenerationConfig['outputMimeType']>,

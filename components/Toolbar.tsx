@@ -22,7 +22,6 @@ import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import { materializeCatalogEntryImage } from '../lib/studioCatalogImageAdapter';
 import { buildGeneratedImageContextAttachment } from '../hooks/useGenerationConfig';
 import {
-  getGenerationRequirement,
   getGenerationOutputSummary,
   resolveEffectivePrompt,
 } from '../packages/shared/src/generationRequirements';
@@ -79,9 +78,10 @@ import {
   type GoogleImageSize,
 } from '../packages/shared/src/googleImageContract';
 import type { AspectRatio, Attachment, ImageGenerationConfig } from '../types';
-import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGenSizing';
+import { getRatioOrientation } from '../utils/imageGenSizing';
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { composerRequirement, effortLabel, outputFormatLabel } from '../lib/composerOptionLabels';
 import { t as translate, useT } from '../lib/i18n';
 import {
   unknownWildcardLists,
@@ -448,8 +448,8 @@ function useToolbarController(props: ToolbarProps) {
     updateConfig('outputBackground', 'workflow');
     addToast(
       isGoogleUpscale
-        ? 'Upscaling preserves the source background.'
-        : 'Remove background needs ChatGPT or Nano Banana 3. Background set to Maintain background.',
+        ? translate('composer.ui.preservesBackground')
+        : translate('composer.ui.needsTransparency'),
       'info',
     );
   }, [addToast, canRemoveBackground, isGoogleUpscale, removesBackground, updateConfig]);
@@ -465,7 +465,7 @@ function useToolbarController(props: ToolbarProps) {
   const requirement =
     isGoogleUpscale && generationConfig.googleImageOptions?.previousInteractionId?.trim()
       ? null
-      : getGenerationRequirement({
+      : composerRequirement({
           ...generationConfig,
           recipeId: activeRecipe,
           prompt: localPrompt,
@@ -485,9 +485,9 @@ function useToolbarController(props: ToolbarProps) {
       setRequirementNotice(requirement.message);
       const target =
         requirement.field === 'source'
-          ? '[aria-label="Add image reference"]'
+          ? '[data-add-reference]'
           : requirement.field === 'styles'
-            ? '[aria-label="Add a style"]'
+            ? '[data-open-style-catalog]:not([hidden])'
             : '[data-prompt-editor]';
       containerRef.current?.querySelector<HTMLElement>(target)?.focus();
       return;
@@ -666,8 +666,9 @@ function useToolbarController(props: ToolbarProps) {
     if (kind !== 'images') outputDetails.push(t('create.output.files', { count }));
   }
   const outputSummary = [outputLabel, ...outputDetails].join(' · ');
-  const formatOrientation =
-    RATIO_ORIENTATION_LABELS[getRatioOrientation(generationConfig.aspectRatio)];
+  const formatOrientation = t(
+    `recipe.characterLab.ratioGroup.${getRatioOrientation(generationConfig.aspectRatio)}`,
+  );
   const shortcutHint =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.userAgent)
       ? '⌘ ↵'
@@ -708,7 +709,8 @@ function useToolbarController(props: ToolbarProps) {
         try {
           const entry = await getCatalogImageDetail(imageId);
           if (dropScopeRef.current !== pendingScope) return;
-          if (entry.sourceExists === false) throw new Error('The original image is unavailable.');
+          if (entry.sourceExists === false)
+            throw new Error(translate('composer.ui.missingOriginal'));
           const attachment = buildGeneratedImageContextAttachment(
             materializeCatalogEntryImage(entry),
           );
@@ -719,7 +721,7 @@ function useToolbarController(props: ToolbarProps) {
         } catch (error) {
           if (dropScopeRef.current !== pendingScope) return;
           addToast(
-            error instanceof Error ? error.message : 'Could not add this image as a source.',
+            error instanceof Error ? error.message : translate('composer.ui.sourceError'),
             'error',
           );
         } finally {
@@ -746,7 +748,7 @@ function useToolbarController(props: ToolbarProps) {
   const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
   const tuningNotes: string[] = [];
   if (tuningControls.includes('background') && removesBackground) {
-    tuningNotes.push('Transparent background');
+    tuningNotes.push(translate('composer.ui.transparent'));
   }
   if (composerKind === 'codex' && selectedCodexTransport !== 'subscription_http') {
     const defaultReasoning = selectedExecutionModel?.defaultReasoningEffort ?? 'medium';
@@ -755,10 +757,14 @@ function useToolbarController(props: ToolbarProps) {
       generationConfig.executionReasoningEffort !== 'provider_default' &&
       generationConfig.executionReasoningEffort !== defaultReasoning
     ) {
-      tuningNotes.push(`Reasoning ${generationConfig.executionReasoningEffort}`);
+      tuningNotes.push(
+        translate('composer.ui.reasoningValue', {
+          level: effortLabel(generationConfig.executionReasoningEffort),
+        }),
+      );
     }
     if (generationConfig.executionSpeed && generationConfig.executionSpeed !== 'standard') {
-      tuningNotes.push('Fast');
+      tuningNotes.push(t('composer.options.fast'));
     }
   }
   if (composerKind === 'google') {
@@ -772,7 +778,9 @@ function useToolbarController(props: ToolbarProps) {
     }
     if (tuningControls.includes('operation') && generationConfig.googleImageOptions?.operation) {
       tuningNotes.push(
-        generationConfig.googleImageOptions.operation === 'upscale' ? 'Upscale' : 'Layered SVG',
+        generationConfig.googleImageOptions.operation === 'upscale'
+          ? t('composer.options.operation.upscale')
+          : t('composer.options.operation.svg'),
       );
     }
     if (
@@ -780,30 +788,36 @@ function useToolbarController(props: ToolbarProps) {
       generationConfig.googleImageOptions?.thinkingLevel &&
       !isGoogleUpscale
     ) {
-      tuningNotes.push(`Thinking ${generationConfig.googleImageOptions.thinkingLevel}`);
+      tuningNotes.push(
+        translate('composer.ui.thinkingValue', {
+          level: effortLabel(generationConfig.googleImageOptions.thinkingLevel),
+        }),
+      );
     }
     if (
       tuningControls.includes('interaction') &&
       generationConfig.googleImageOptions?.previousInteractionId?.trim()
     ) {
-      tuningNotes.push('Chained interaction');
+      tuningNotes.push(translate('composer.ui.chain'));
     }
     if (tuningControls.includes('outputFormat') && outputMimeType === 'image/jpeg') {
       tuningNotes.push('JPEG');
     }
   }
   if (composerKind === 'antigravity' && antigravityReasoningEffort) {
-    tuningNotes.push(`Reasoning ${antigravityReasoningEffort.toUpperCase()}`);
+    tuningNotes.push(
+      translate('composer.ui.reasoningValue', { level: effortLabel(antigravityReasoningEffort) }),
+    );
   }
   // The first output format is the provider default; another choice shows its label.
   const outputFormat = outputFormats?.find((format) => format.value === outputMimeType);
   if (outputFormats && outputFormat && outputFormat !== outputFormats[0]) {
-    tuningNotes.push(outputFormat.label);
+    tuningNotes.push(outputFormatLabel(activeProviderId, outputFormat));
   }
   const hasActiveTuning = tuningNotes.length > 0;
   const tuningTooltip = hasActiveTuning
-    ? `Provider options · ${tuningNotes.join(' · ')}`
-    : 'Provider options';
+    ? translate('composer.ui.providerDetail', { notes: tuningNotes.join(' · ') })
+    : translate('composer.ui.providerOptions');
 
   return {
     controls,
@@ -1020,7 +1034,7 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
         <React.Suspense
           fallback={
             <span role="status" className="sr-only">
-              Loading local session…
+              {translate('composer.ui.loadingSession')}
             </span>
           }
         >
@@ -1049,14 +1063,14 @@ function ToolbarDraftPersistence({ model }: { model: ToolbarModel }) {
       <p>{draftPersistenceError}</p>
       <div className="mt-2 flex gap-3">
         <Button variant="ghost" type="button" onClick={() => void retryDraftPersistence()}>
-          Retry saving draft
+          {translate('composer.ui.retryDraft')}
         </Button>
         <Button
           variant="ghost"
           type="button"
           onClick={() => downloadDraftCopy(promptStore.get()?.value ?? model.localPrompt)}
         >
-          Save draft copy
+          {translate('composer.ui.saveDraftCopy')}
         </Button>
       </div>
     </div>
@@ -1140,7 +1154,7 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
       >
         {showQuickStartErrorText && (
           <div className="quick-start-error-float pointer-events-none absolute -top-5 left-4 z-[120] text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)]">
-            {requirement?.message ?? 'Add a prompt or image.'}
+            {requirement?.message ?? translate('composer.ui.addPrompt')}
           </div>
         )}
         <Button
@@ -1148,8 +1162,9 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isNearLimit}
-          aria-label="Add image reference"
-          data-tooltip="Add Image"
+          data-add-reference=""
+          aria-label={translate('composer.ui.addRef')}
+          data-tooltip={translate('composer.ui.addImage')}
           className={iconBtnClass}
         >
           <PlusCircle width={17} height={17} />
@@ -1169,7 +1184,10 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
         {activeRecipeIndicator && (
           <div
             data-active-recipe-card={activeRecipeIndicator.id}
-            aria-label={`Active workflow: ${activeRecipeIndicator.title}. ${activeRecipeIndicator.summary}.`}
+            aria-label={translate('composer.ui.activeWorkflow', {
+              title: activeRecipeIndicator.title,
+              summary: activeRecipeIndicator.summary,
+            })}
             data-tooltip={`${activeRecipeIndicator.title}: ${activeRecipeIndicator.summary}`}
             className={`group flex h-10 min-h-10 min-w-[6rem] max-w-[10.75rem] flex-[0_1_10.75rem] items-center gap-1.5 overflow-hidden rounded-[var(--wb-radius)] border px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[border-color,background-color,box-shadow] hover:shadow-[0_0_18px_rgba(255,255,255,0.05)] sm:flex-[0_0_10.75rem] ${activeRecipeIndicator.toneClassName}`}
           >
@@ -1178,7 +1196,7 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
             />
             <span className="min-w-0">
               <span className="block text-[length:var(--wbp-label)] font-semibold leading-none tracking-[0.12em] opacity-60">
-                Workflow
+                {translate('create.workflow.name')}
               </span>
               <span className="block truncate text-[11px] font-semibold leading-tight tracking-[0.06em] text-[color:var(--wb-ink)]">
                 {activeRecipeIndicator.title}
@@ -1195,7 +1213,7 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
             data-task-context
             className="studio-muted hidden min-w-0 flex-1 px-1.5 py-1 text-[11px] leading-relaxed sm:block"
           >
-            Add references here. Use the selected task action above to continue.
+            {translate('composer.ui.refHelp')}
           </div>
         ) : null}
 
@@ -1262,8 +1280,10 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
       ) : commandCenter && onSelectProvider ? null : (
         <div
           role="status"
-          aria-label={`Generation provider: ${providerBrandChipLabel(activeProviderId)}`}
-          data-tooltip="Generation provider"
+          aria-label={translate('composer.ui.providerName', {
+            provider: providerBrandChipLabel(activeProviderId),
+          })}
+          data-tooltip={translate('composer.ui.provider')}
           className={`${btnClass} cursor-default`}
         >
           <Zap width={14} height={14} />
@@ -1395,8 +1415,10 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
           align="start"
           aria-label={
             model.isGoogleUpscale
-              ? 'Aspect ratio: match source'
-              : `Aspect ratio: ${generationConfig.aspectRatio}`
+              ? translate('composer.ui.matchRatio')
+              : translate('recipe.animation.aspectRatioValue', {
+                  ratio: generationConfig.aspectRatio,
+                })
           }
           className={btnClass}
           onOpenChange={(open) => {
@@ -1415,7 +1437,11 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
           }}
         >
           <RatioGlyph ratio={generationConfig.aspectRatio} maxWidth={18} maxHeight={14} />
-          <span>{model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}</span>
+          <span>
+            {model.isGoogleUpscale
+              ? translate('composer.ui.matchSource')
+              : generationConfig.aspectRatio}
+          </span>
         </RatioPicker>
       )}
       {showSizeControl && !isRail ? (
@@ -1443,7 +1469,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
         >
           <SelectTrigger
             ref={batchButtonRef}
-            aria-label={`Batch count: ${generationConfig.batchCount || 1}`}
+            aria-label={translate('composer.ui.batch', { count: generationConfig.batchCount || 1 })}
             className={`${btnClass} min-w-0`}
           >
             <Layers width={14} height={14} />
@@ -1505,12 +1531,19 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
             setIsNegativeOpen(false);
             setIsMobileControlsOpen(true);
           }}
-          aria-label={isContextOnly ? 'Open frame context controls' : 'Open generation controls'}
+          data-generation-controls={isContextOnly ? 'frame' : 'generation'}
+          aria-label={
+            isContextOnly
+              ? translate('composer.ui.openFrame')
+              : translate('composer.ui.openGeneration')
+          }
           aria-expanded={isMobileControlsOpen}
           className={`${btnClass} min-w-0 flex-1 sm:hidden`}
         >
           <SlidersHorizontal width={14} height={14} />
-          <span>{isContextOnly ? 'Context' : 'Controls'}</span>
+          <span>
+            {isContextOnly ? translate('composer.ui.context') : translate('composer.ui.controls')}
+          </span>
         </Button>
       )}
 
@@ -1570,13 +1603,19 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
         triggerRef={aspectRatioButtonRef}
         aria-label={
           model.isGoogleUpscale
-            ? 'Format: Match source'
-            : `Format: ${generationConfig.aspectRatio}, ${formatOrientation}`
+            ? translate('composer.ui.sourceFormat')
+            : translate('composer.ui.format', {
+                ratio: generationConfig.aspectRatio,
+                orientation: formatOrientation,
+              })
         }
         data-tooltip={
           model.isGoogleUpscale
-            ? 'Format · Match source'
-            : `Format · ${generationConfig.aspectRatio} (${formatOrientation})`
+            ? translate('composer.ui.matchFormat')
+            : translate('composer.ui.formatHint', {
+                ratio: generationConfig.aspectRatio,
+                orientation: formatOrientation,
+              })
         }
         className="create-select-field"
         onOpenChange={(open) => {
@@ -1597,7 +1636,9 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
         <RatioGlyph ratio={generationConfig.aspectRatio} />
         <span className="create-select-value">
           <strong id="create-format-value">
-            {model.isGoogleUpscale ? 'Match source' : generationConfig.aspectRatio}
+            {model.isGoogleUpscale
+              ? translate('composer.ui.matchSource')
+              : generationConfig.aspectRatio}
           </strong>
         </span>
       </RatioPicker>
@@ -1608,12 +1649,15 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
 function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
   const { currentBatch, updateConfig, maxOutputCount } = model;
   return (
-    <div className="create-field" data-tooltip={`Image count (1–${maxOutputCount})`}>
+    <div
+      className="create-field"
+      data-tooltip={translate('composer.ui.countLimit', { max: maxOutputCount })}
+    >
       <React.Suspense
         fallback={
           <input
             id="create-quantity-input"
-            aria-label="Image count"
+            aria-label={translate('composer.ui.count')}
             value={currentBatch}
             readOnly
           />
@@ -1621,10 +1665,10 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
       >
         <InputNumberField
           id="create-quantity-input"
-          aria-label="Image count"
+          aria-label={translate('composer.ui.count')}
           className="p-px"
-          decrementAriaLabel="Decrease image count"
-          incrementAriaLabel="Increase image count"
+          decrementAriaLabel={translate('composer.ui.decrease')}
+          incrementAriaLabel={translate('composer.ui.increase')}
           value={currentBatch}
           min={1}
           max={maxOutputCount}
@@ -1665,11 +1709,11 @@ function ToolbarNegativePromptButton({ model }: { model: ToolbarModel }) {
     negativeInputRef,
   } = model;
   return showCodexPromptTools ? (
-    <Tooltip content="Negative prompt">
+    <Tooltip content={translate('viewer.details.negativePrompt')}>
       <Button
         variant="ghost"
         type="button"
-        aria-label="Toggle negative prompt"
+        aria-label={translate('composer.ui.toggleNegative')}
         aria-expanded={isNegativeOpen}
         aria-controls="create-negative-input"
         onClick={() => {
@@ -1699,11 +1743,11 @@ function ToolbarNegativePromptInput({ model }: { model: ToolbarModel }) {
     <PromptEditor
       editorRef={negativeInputRef}
       id="create-negative-input"
-      label="Negative prompt"
+      label={translate('viewer.details.negativePrompt')}
       className="create-negative-input mt-1 w-full"
       value={generationConfig.negativePrompt || ''}
       onChange={(next) => updateConfig('negativePrompt', next)}
-      placeholder="Exclude: blurry, low quality, distortion…"
+      placeholder={translate('composer.ui.exclude')}
       wildcardContext={wildcardContext}
       onKeyDown={(event) => {
         if (event.key === 'Escape') setIsNegativeOpen(false);
@@ -1718,7 +1762,7 @@ function ToolbarUploadInput({ model }: { model: ToolbarModel }) {
     <FileUploadInput
       ref={fileInputRef}
       onChange={onFileSelect}
-      aria-label="Upload images"
+      aria-label={translate('composer.ui.upload')}
       className="hidden"
       accept="image/*"
       multiple
@@ -1808,11 +1852,11 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
 function ToolbarReferences({ model }: { model: ToolbarModel }) {
   const { sourceFirst, generationConfig, maxAttachments } = model;
   return (
-    <div className="create-reference-area" aria-label="Reference images">
+    <div className="create-reference-area" aria-label={translate('composer.ui.refImages')}>
       <div className="create-reference-heading">
-        <Tooltip content="Drop an image or paste it into the prompt.">
+        <Tooltip content={translate('composer.ui.drop')}>
           <Button variant="ghost" type="button" className="cursor-help text-inherit">
-            {sourceFirst ? 'Source image' : 'References'}
+            {sourceFirst ? translate('composer.ui.source') : translate('composer.ui.refs')}
           </Button>
         </Tooltip>
         <span className="create-reference-count">
@@ -1863,6 +1907,7 @@ function useToolbarPrompt(prompt: string | undefined, updateConfig: ToolbarProps
 }
 
 function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
+  const { language } = useT();
   const {
     activeProviderId,
     activeRecipe = null,
@@ -1913,6 +1958,7 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
     [
       activeProviderId,
       activeRecipe,
+      language,
       codexModelCatalog,
       codexModelCatalogError,
       codexAvailableTransports,
@@ -1974,7 +2020,7 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
             selectedAntigravityModel.id,
             selectedAntigravityModel.label,
           )
-        : 'CLI default'
+        : translate('composer.options.cliDefault')
       : selectedExecutionImageModel
         ? selectedExecutionImageModel.shortName
         : formatCodexModelLabel(
@@ -2119,11 +2165,11 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
           <ToolbarPromptInput model={model} />
         </div>
       </section>
-      <section className="create-tool-block" aria-label="Attachments">
+      <section className="create-tool-block" aria-label={translate('composer.ui.attachments')}>
         <div className="create-section-header">
-          <Tooltip content="Drop an image or paste it into the prompt.">
+          <Tooltip content={translate('composer.ui.drop')}>
             <Button variant="ghost" type="button" className="cursor-help text-inherit">
-              References
+              {translate('composer.ui.refs')}
             </Button>
           </Tooltip>
           <span className="create-reference-count">
@@ -2219,7 +2265,7 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
       >
         {showQuickStartErrorText ? (
           <div className="quick-start-error-float pointer-events-none absolute -top-5 left-4 z-[120] text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-danger)]">
-            {requirement?.message ?? 'Add a prompt or image.'}
+            {requirement?.message ?? translate('composer.ui.addPrompt')}
           </div>
         ) : null}
         <ToolbarPromptInput model={model} />
@@ -2229,7 +2275,7 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
       <ToolbarNegativePromptInput model={model} />
       {shouldShowQuickStartError ? (
         <p id="generation-requirement" className="create-prompt-error" role="status">
-          {requirement?.message ?? 'Add a prompt or image.'}
+          {requirement?.message ?? translate('composer.ui.addPrompt')}
         </p>
       ) : showRequirementNotice ? (
         <p className="create-prompt-error" role="alert">
@@ -2281,12 +2327,13 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
           render={<Button variant="ghost" />}
           ref={executionButtonRef}
           type="button"
-          aria-label={`${
-            getProviderManifest(activeProviderId)?.shortLabel ?? 'Codex'
-          } task execution: ${executionSummary}`}
+          aria-label={translate('composer.ui.execution', {
+            provider: getProviderManifest(activeProviderId)?.shortLabel ?? 'Codex',
+            summary: executionSummary,
+          })}
           aria-haspopup="dialog"
           aria-expanded={isExecutionOpen}
-          data-tooltip={`Model · ${executionSummary}`}
+          data-tooltip={translate('composer.ui.model', { summary: executionSummary })}
           className={isRail ? 'create-tool-chip' : btnClass}
         >
           {isRail ? null : <BrainCircuit width={14} height={14} />}
@@ -2306,14 +2353,14 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
           side="top"
           align="center"
           anchor={isRail ? footerEl : undefined}
-          aria-label="Image generation settings"
+          aria-label={translate('composer.ui.settings')}
           className="create-execution-menu"
         >
           {hasOpened && (
             <React.Suspense
               fallback={
                 <div className="create-execution-body" role="status">
-                  Loading generation settings…
+                  {translate('composer.ui.loadingSettings')}
                 </div>
               }
             >
@@ -2359,7 +2406,7 @@ function ToolbarTuningPicker({ model }: { model: ToolbarModel }) {
         <PopoverTrigger
           render={<Button variant="ghost" />}
           type="button"
-          aria-label="Provider options"
+          aria-label={translate('composer.ui.providerOptions')}
           aria-haspopup="dialog"
           aria-expanded={isTuningOpen}
           data-tooltip={tuningTooltip}
@@ -2373,14 +2420,14 @@ function ToolbarTuningPicker({ model }: { model: ToolbarModel }) {
           side="top"
           align="center"
           anchor={isRail ? footerEl : undefined}
-          aria-label="Provider options"
+          aria-label={translate('composer.ui.providerOptions')}
           className="create-execution-menu"
         >
           {hasOpened && (
             <React.Suspense
               fallback={
                 <div className="create-execution-body" role="status">
-                  Loading provider options…
+                  {translate('composer.ui.loadingOptions')}
                 </div>
               }
             >
@@ -2446,7 +2493,7 @@ function DeferredReferenceTray(props: React.ComponentProps<typeof ReferenceTray>
     <React.Suspense
       fallback={
         <div className="reference-tray" role="status">
-          <span className="sr-only">Loading image references…</span>
+          <span className="sr-only">{translate('composer.ui.loadingRefs')}</span>
           {props.attachments.map((attachment) => (
             <div
               className={`reference-item${thumbs ? ' is-thumb' : ''}`}
@@ -2493,11 +2540,12 @@ function ToolbarReferenceList({ model }: { model: ToolbarModel }) {
           variant="ghost"
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          aria-label="Add image reference"
+          data-add-reference=""
+          aria-label={translate('composer.ui.addRef')}
           className="create-add-reference"
         >
           <Plus width={16} height={16} aria-hidden="true" />
-          <span>Add</span>
+          <span>{translate('composer.ui.add')}</span>
         </Button>
       )}
     </div>

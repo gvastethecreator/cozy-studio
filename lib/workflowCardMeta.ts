@@ -1,28 +1,39 @@
 import type { PreferredWorkflow } from '../packages/shared/src/workflowCatalog';
+import { t, type TranslationKey } from './i18n';
+import { getRecipeShellTitle } from './recipeShellMetadata';
+import {
+  isExtensionDiscoveryEntry,
+  type WorkflowDiscoveryEntry,
+} from './recipeDiscoveryProjection';
 
-export const WORKFLOW_CARD_DESCRIPTIONS: Record<PreferredWorkflow, string> = {
-  default: 'Turn a prompt and references into an image.',
-  remaster: 'Restore detail and refine an existing image.',
-  'visual-perception': 'Extract pixel-aligned 3D normals, metric depth, masks, and G-buffer maps.',
-  parallax: 'Split an image into depth layers and preview the 2.5D motion.',
-  relight: 'Place one key light and relight an image, with a live local preview.',
-  layers: 'Split an image into a clean background and whole element layers.',
-  'new-view': 'See the same image from another camera angle, with a live local preview.',
-  'character-poses': 'Explore poses and expressions with the same identity.',
-  'character-sprites': 'Build a sprite action with a chosen frame count.',
-  'character-scenes': 'Place your character in a new environment.',
-  'character-variants': 'Try new outfits, equipment and character variants.',
-  'character-transforms': 'Change framing, lighting and the canvas.',
-  character: 'Create a consistent character reference sheet.',
-  'character-lab': 'All character tools in one creative workspace.',
-  camera: 'Compose a subject from a described camera angle.',
-  cinematic: 'Compose a story as a series of cinematic shots.',
-  timeline: 'Arrange shots and shape their timing on a timeline.',
-  'animation-sequence': 'Generate connected frames and preview the motion.',
-  spritesheet: 'Create a clean grid of consistent sprite frames.',
-  'sprite-atlas': 'Organize sprite actions into a structured atlas.',
+const descriptions: Record<PreferredWorkflow, TranslationKey> = {
+  default: 'create.workflow.desc.default',
+  remaster: 'onboarding.workflows.desc.remaster',
+  'visual-perception': 'create.workflow.desc.visual-perception',
+  parallax: 'onboarding.workflows.desc.parallax',
+  relight: 'create.workflow.desc.relight',
+  layers: 'create.workflow.desc.layers',
+  'new-view': 'create.workflow.desc.new-view',
+  'character-poses': 'create.workflow.desc.character-poses',
+  'character-sprites': 'create.workflow.desc.character-sprites',
+  'character-scenes': 'create.workflow.desc.character-scenes',
+  'character-variants': 'create.workflow.desc.character-variants',
+  'character-transforms': 'create.workflow.desc.character-transforms',
+  character: 'onboarding.workflows.desc.character-sheet',
+  'character-lab': 'create.workflow.desc.character-lab',
+  camera: 'onboarding.workflows.desc.camera',
+  cinematic: 'onboarding.workflows.desc.cinematic',
+  timeline: 'create.workflow.desc.timeline',
+  'animation-sequence': 'onboarding.workflows.desc.animation-sequence',
+  spritesheet: 'onboarding.workflows.desc.spritesheet',
+  'sprite-atlas': 'onboarding.workflows.desc.sprite-atlas',
 };
-
 export function workflowCardDescription(id: PreferredWorkflow): string {
-  return WORKFLOW_CARD_DESCRIPTIONS[id];
+  return t(descriptions[id]);
+}
+
+export function workflowCardTitle(entry: WorkflowDiscoveryEntry) {
+  return isExtensionDiscoveryEntry(entry)
+    ? entry.title
+    : getRecipeShellTitle(entry.targetRecipeId, entry.routeAliasId);
 }

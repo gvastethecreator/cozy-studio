@@ -62,8 +62,7 @@ export function ImageOrganizationDialog({
           <ImageTagsEditor images={images} workspaceId={workspaceId} onSaved={onSaved} />
           {workspaceId === '@all' ? (
             <p className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-3 py-2 text-xs text-[color:var(--wb-muted)]">
-              Collections belong to a single workspace. Select images from one workspace to add them
-              to a collection.
+              {t('library.collections.scopeHint')}
             </p>
           ) : (
             <ImageCollectionsEditor

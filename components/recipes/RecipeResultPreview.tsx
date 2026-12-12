@@ -37,7 +37,7 @@ import { useToastUi } from '../../contexts/GlobalContext';
 import { useImageConversion } from '../../contexts/ImageConversionContext';
 import type { Attachment, GeneratedImageWithConfig } from '../../types';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../../utils/fileUtils';
-import { t } from '../../lib/i18n';
+import { t, useT } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
 import Tooltip from '../StudioTooltip';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
@@ -393,6 +393,7 @@ function WorkspaceImageMenu({
 }
 
 function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewModel }) {
+  useT();
   const { isStage, variant, background, isGenerating, presentation, src, images } = model;
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuTarget, setMenuTarget] = useState<{
@@ -597,7 +598,7 @@ function RecipeResultToolbar({
                 aria-label={t('viewer.fitImage')}
                 onClick={panZoom.fit}
               >
-                Fit
+                {t('viewer.fit')}
               </Button>
             </Tooltip>
             <Tooltip content={t('viewer.zoomIn')}>

@@ -5,7 +5,7 @@ import { IconX as X } from '@tabler/icons-react';
 
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
 import type { StudioRuntimeStatusItem, StudioUsageSummary } from '../../lib/studioDiagnostics';
-import { formatDateTime, useT } from '../../lib/i18n';
+import { formatDateTime, t, useT } from '../../lib/i18n';
 import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
 import { cn } from '../../lib/utils';
 import { useWorkerDiagnostics } from '../../hooks/useWorkerDiagnostics';
@@ -46,9 +46,14 @@ function usageLine(usage: StudioUsageSummary | undefined) {
   if (!usage) return null;
   if (usage.usageCopy?.line) return usage.usageCopy.line;
   if (usage.tone === 'offline') return usage.tooltip;
-  const limits = usage.limits.map(
-    (limit) =>
-      `${limit.label}: ${Math.round(limit.availablePercent)}% left${limit.resetLabel ? `, ${limit.resetLabel}` : ''}`,
+  const limits = usage.limits.map((limit) =>
+    [
+      limit.label,
+      t('statusBar.provider.percentLeft', { percent: Math.round(limit.availablePercent) }),
+      limit.resetLabel,
+    ]
+      .filter(Boolean)
+      .join(' · '),
   );
   return limits.length ? limits.join(' · ') : usage.tooltip;
 }
@@ -93,15 +98,15 @@ export function RuntimeStatusPanel({
       side="top"
       align="end"
       initialFocus="content"
-      aria-label="Studio status"
+      aria-label={t('statusBar.landmark')}
       className="studio-status-flyout max-h-[min(70vh,560px)] w-[min(22rem,calc(100vw-1.5rem))] gap-2 overflow-y-auto p-3"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Studio status</h3>
+        <h3 className="text-sm font-semibold">{t('statusBar.landmark')}</h3>
         <Button
           variant="ghost"
           type="button"
-          aria-label="Close status"
+          aria-label={t('statusBar.runtime.close')}
           onClick={onClose}
           className="studio-hit-target rounded-[var(--wb-radius)] p-1 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
         >
@@ -109,7 +114,7 @@ export function RuntimeStatusPanel({
         </Button>
       </div>
 
-      <Section title="Server">
+      <Section title={t('statusBar.runtime.server')}>
         <div className={ROW}>
           <span className="flex items-center gap-2">
             <span
@@ -123,18 +128,20 @@ export function RuntimeStatusPanel({
                     : 'bg-[color:var(--wb-warning)]',
               )}
             />
-            Local server
+            {t('statusBar.runtime.localServer')}
           </span>
           <span
             className={
               serverUp ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'
             }
           >
-            {backend?.value ?? 'Checking'}
+            {backend
+              ? t(serverUp ? 'onboarding.providers.comfy.connected' : 'settings.providers.offline')
+              : t('onboarding.providers.status.checking')}
           </span>
         </div>
         {backend && !serverUp ? (
-          <p className="text-[color:var(--wb-muted)]">{backend.detail}</p>
+          <p className="text-[color:var(--wb-muted)]">{t('statusBar.runtime.unreachable')}</p>
         ) : null}
         <div className="flex items-center gap-3 py-1.5">
           <Button
@@ -160,7 +167,7 @@ export function RuntimeStatusPanel({
         ) : null}
       </Section>
 
-      <Section title="Providers">
+      <Section title={t('settings.health.tile.providers')}>
         <ul className="m-0 list-none p-0">
           {commandCenter.providerOptions.map((provider) => (
             <li key={provider.id} className={ROW} data-tooltip={provider.tooltip}>
@@ -169,7 +176,9 @@ export function RuntimeStatusPanel({
                 <span className="truncate">
                   {provider.shortLabel}
                   {provider.id === commandCenter.provider.id ? (
-                    <small className="ml-1 text-[color:var(--wb-muted)]">Default</small>
+                    <small className="ml-1 text-[color:var(--wb-muted)]">
+                      {t('settings.providers.defaultPill')}
+                    </small>
                   ) : null}
                 </span>
               </span>
@@ -186,7 +195,7 @@ export function RuntimeStatusPanel({
       </Section>
 
       {usages.length ? (
-        <Section title="Usage and credits">
+        <Section title={t('statusBar.runtime.usage')}>
           {usages.map((usage) => (
             <p key={usage.id} className="py-1">
               <strong className="font-semibold">{usage.label}:</strong> {usage.line}
@@ -195,20 +204,22 @@ export function RuntimeStatusPanel({
         </Section>
       ) : null}
 
-      <Section title="Jobs">
+      <Section title={t('nav.jobs')}>
         <div className={ROW}>
           <span>
-            {activeCount} active · {reviewCount} need review
+            {t('statusBar.activity.summary', {
+              active: activeCount,
+              activeCaption: t('statusBar.activity.activeCaption', { count: activeCount }),
+              count: reviewCount,
+            })}
           </span>
           <Button variant="ghost" type="button" onClick={onOpenJobs} className="underline">
-            Open jobs
+            {t('statusBar.runtime.openJobs')}
           </Button>
         </div>
         {details.stuckJobCount > 0 ? (
           <p className="py-1 text-[color:var(--wb-warning)]">
-            {details.stuckJobCount === 1
-              ? '1 running job has had no update for 30 minutes.'
-              : `${details.stuckJobCount} running jobs have had no update for 30 minutes.`}
+            {t('statusBar.runtime.stuck', { count: details.stuckJobCount })}
           </p>
         ) : null}
         {pauses.map((pause) => (
@@ -219,7 +230,7 @@ export function RuntimeStatusPanel({
       </Section>
 
       {details.lastJobError ? (
-        <Section title="Last error">
+        <Section title={t('statusBar.runtime.error')}>
           <p className="line-clamp-3 py-1 text-[color:var(--wb-danger)]">
             {details.lastJobError.message}
           </p>
@@ -229,11 +240,11 @@ export function RuntimeStatusPanel({
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-[color:var(--wb-line)] pt-2">
         <Button variant="ghost" type="button" onClick={onOpenSetupGuide} className={BUTTON}>
-          Setup guide
+          {t('onboarding.settingsRow.title')}
         </Button>
         {onOpenSettings ? (
           <Button variant="ghost" type="button" onClick={onOpenSettings} className={BUTTON}>
-            Settings
+            {t('nav.settings')}
           </Button>
         ) : null}
       </div>

@@ -22,85 +22,34 @@ import animationSequenceArt from '../../assets/workflow-cards/animation-sequence
 import spritesheetArt from '../../assets/workflow-cards/spritesheet.webp';
 import spriteAtlasArt from '../../assets/workflow-cards/sprite-atlas.webp';
 
-const WORKFLOW_CARDS: Record<PreferredWorkflow, { description: string; image: string }> = {
-  default: { description: 'Turn a prompt and references into an image.', image: defaultArt },
-  remaster: { description: 'Restore detail and refine an existing image.', image: remasterArt },
-  'visual-perception': {
-    description: 'Extract pixel-aligned 3D normals, metric depth, masks, and G-buffer maps.',
-    image: visualPerceptionArt,
-  },
-  parallax: {
-    description: 'Split an image into depth layers and preview the 2.5D motion.',
-    image: parallaxArt,
-  },
-  relight: {
-    description: 'Place one key light and relight an image, with a live local preview.',
-    image: relightArt,
-  },
-  layers: {
-    description: 'Split an image into a clean background and whole element layers.',
-    image: layersArt,
-  },
-  'new-view': {
-    description: 'See the same image from another camera angle, with a live local preview.',
-    image: newViewArt,
-  },
-  'character-poses': {
-    description: 'Explore poses and expressions with the same identity.',
-    image: characterPosesArt,
-  },
-  'character-sprites': {
-    description: 'Build a sprite action with a chosen frame count.',
-    image: characterSpritesArt,
-  },
-  'character-scenes': {
-    description: 'Place your character in a new environment.',
-    image: characterScenesArt,
-  },
-  'character-variants': {
-    description: 'Try new outfits, equipment and character variants.',
-    image: characterVariantsArt,
-  },
-  'character-transforms': {
-    description: 'Change framing, lighting and the canvas.',
-    image: characterTransformsArt,
-  },
-  character: { description: 'Create a consistent character reference sheet.', image: characterArt },
-  'character-lab': {
-    description: 'All character tools in one creative workspace.',
-    image: characterLabArt,
-  },
-  camera: {
-    description: 'Compose a subject from a described camera angle.',
-    image: cameraArt,
-  },
-  cinematic: {
-    description: 'Compose a story as a series of cinematic shots.',
-    image: cinematicArt,
-  },
-  timeline: {
-    description: 'Arrange shots and shape their timing on a timeline.',
-    image: timelineArt,
-  },
-  'animation-sequence': {
-    description: 'Generate connected frames and preview the motion.',
-    image: animationSequenceArt,
-  },
-  spritesheet: {
-    description: 'Create a clean grid of consistent sprite frames.',
-    image: spritesheetArt,
-  },
-  'sprite-atlas': {
-    description: 'Organize sprite actions into a structured atlas.',
-    image: spriteAtlasArt,
-  },
+const WORKFLOW_CARDS: Record<PreferredWorkflow, string> = {
+  default: defaultArt,
+  remaster: remasterArt,
+  'visual-perception': visualPerceptionArt,
+  parallax: parallaxArt,
+  relight: relightArt,
+  layers: layersArt,
+  'new-view': newViewArt,
+  'character-poses': characterPosesArt,
+  'character-sprites': characterSpritesArt,
+  'character-scenes': characterScenesArt,
+  'character-variants': characterVariantsArt,
+  'character-transforms': characterTransformsArt,
+  character: characterArt,
+  'character-lab': characterLabArt,
+  camera: cameraArt,
+  cinematic: cinematicArt,
+  timeline: timelineArt,
+  'animation-sequence': animationSequenceArt,
+  spritesheet: spritesheetArt,
+  'sprite-atlas': spriteAtlasArt,
 };
 
 export function WorkflowCardArt({ id }: { id: PreferredWorkflow }) {
   return (
     <img
       className="create-workflow-card-art"
-      src={WORKFLOW_CARDS[id].image}
+      src={WORKFLOW_CARDS[id]}
       width={640}
       height={480}
       alt=""

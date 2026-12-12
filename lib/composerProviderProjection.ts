@@ -1,3 +1,6 @@
+import { t, getLanguage } from './i18n';
+import { effortLabel } from './composerOptionLabels';
+import { getRecipeShellTitle } from './recipeShellMetadata';
 import {
   formatCodexModelLabel,
   formatCodexSpeedLabel,
@@ -129,10 +132,14 @@ export function resolveRecipeProviderBlock(
   const recipeModule = extensionWorkflow ? null : getRecipeModule(recipeId);
   const requirement = extensionWorkflow
     ? extensionWorkflow.requires && {
-        title: extensionWorkflow.labels.en.title,
+        title: extensionWorkflow.labels[getLanguage()]?.title ?? extensionWorkflow.labels.en.title,
         requires: extensionWorkflow.requires,
       }
-    : recipeModule && { title: recipeModule.title, requires: recipeModule.requires };
+    : recipeModule && {
+        title:
+          recipeId && getLanguage() === 'es' ? getRecipeShellTitle(recipeId) : recipeModule.title,
+        requires: recipeModule.requires,
+      };
   if (!requirement) return null;
   const manifest = getProviderManifest(providerId);
   if (manifest && providerMeetsRequirements(manifest, requirement.requires)) return null;
@@ -140,10 +147,19 @@ export function resolveRecipeProviderBlock(
     .filter((id) => id !== 'dry_run')
     .map(providerBrandChipLabel);
   const choiceList =
-    choices.length > 1 ? `${choices.slice(0, -1).join(', ')} or ${choices.at(-1)}` : choices[0];
+    choices.length > 1
+      ? t('composer.notice.options', {
+          choices: choices.slice(0, -1).join(', '),
+          last: choices.at(-1)!,
+        })
+      : choices[0];
   return {
     code: 'unsupported_recipe_provider',
-    message: `${requirement.title} does not run on ${providerBrandChipLabel(providerId)}. Switch provider to ${choiceList}.`,
+    message: t('composer.notice.unsupported', {
+      recipe: requirement.title,
+      provider: providerBrandChipLabel(providerId),
+      choices: choiceList,
+    }),
   };
 }
 
@@ -195,7 +211,7 @@ function buildCodexFallbackCatalogErrorMessage(catalog: CodexModelCatalogRespons
     return null;
   }
 
-  return 'Using documented catalog while Codex app-server is not responding live.';
+  return t('composer.notice.fallbackCatalog');
 }
 
 export function buildComposerProviderProjection({
@@ -331,20 +347,20 @@ export function buildComposerProviderProjection({
     if (!codexTransport)
       codexBlock = {
         code: 'codex_execution_checking',
-        message: 'Checking the Codex execution route.',
+        message: t('composer.notice.codexChecking'),
       };
     else if (!selectedTransportAvailable) {
       codexBlock = {
         code: 'codex_transport_unavailable',
         message:
           codexTransport === 'subscription_http'
-            ? 'Sign in to ChatGPT in Settings → Accounts & models to generate.'
-            : 'Codex app-server is not ready. Start the local Codex runtime before generating.',
+            ? t('composer.notice.chatgptLogin')
+            : t('composer.notice.codexStart'),
       };
       transportSummary =
         codexTransport === 'subscription_http'
-          ? 'ChatGPT Sign in · unavailable'
-          : 'Codex app-server · unavailable';
+          ? t('composer.notice.chatgptUnavailable')
+          : t('composer.notice.codexUnavailable');
     } else if (isHttp) {
       try {
         resolveCodexExecutionPolicy(
@@ -368,9 +384,9 @@ export function buildComposerProviderProjection({
       } catch (error) {
         codexBlock = {
           code: 'codex_execution_unsupported',
-          message: error instanceof Error ? error.message : 'Review HTTP execution settings.',
+          message: error instanceof Error ? error.message : t('composer.notice.reviewHttp'),
         };
-        transportSummary = 'ChatGPT HTTP · review execution settings';
+        transportSummary = t('composer.notice.chatgptReview');
       }
     } else if (
       !selectedModel ||
@@ -379,7 +395,7 @@ export function buildComposerProviderProjection({
     ) {
       codexBlock = {
         code: 'codex_execution_unsupported',
-        message: 'Choose a current Codex model, reasoning effort and speed before generating.',
+        message: t('composer.notice.codexChoose'),
       };
     }
   }
@@ -388,28 +404,28 @@ export function buildComposerProviderProjection({
     isGoogle && !providerReadiness.canExecute
       ? {
           code: 'google_not_ready',
-          message: 'Add a Gemini API key in Settings → Accounts & models to generate.',
+          message: t('composer.notice.geminiKey'),
         }
       : selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
           googleImageOptions?.previousInteractionId &&
           !GOOGLE_INTERACTION_ID_PATTERN.test(googleImageOptions.previousInteractionId.trim())
         ? {
             code: 'google_invalid_interaction',
-            message: 'Enter a valid previous Google interaction ID.',
+            message: t('composer.notice.interactionId'),
           }
         : isGoogleUpscale &&
             attachments.length === 0 &&
             !googleImageOptions?.previousInteractionId?.trim()
           ? {
               code: 'google_upscale_source_required',
-              message: 'Add images or a previous interaction ID to upscale.',
+              message: t('composer.notice.upscaleInput'),
             }
           : isGoogleUpscale &&
               attachments.length > 0 &&
               googleImageOptions?.previousInteractionId?.trim()
             ? {
                 code: 'google_upscale_source_conflict',
-                message: 'Choose either source images or a previous interaction, not both.',
+                message: t('composer.notice.upscaleConflict'),
               }
             : null;
 
@@ -417,25 +433,23 @@ export function buildComposerProviderProjection({
     isAntigravity && !providerReadiness.canExecute
       ? {
           code: 'antigravity_not_ready',
-          message:
-            providerReadiness.diagnostics?.[0] ||
-            'Install and sign in to Antigravity CLI in Settings → Accounts & models to generate.',
+          message: providerReadiness.diagnostics?.[0] || t('composer.notice.antigravityLogin'),
         }
       : isAntigravity && providerReadiness.antigravityExhausted
         ? {
             code: 'antigravity_quota_exhausted',
-            message: 'Antigravity quota is exhausted (0% left). Wait for reset or switch provider.',
+            message: t('composer.notice.antigravityQuota'),
           }
         : null;
 
   const googleModeTag =
     selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL
       ? googleImageOptions?.operation === 'upscale'
-        ? 'Upscale'
+        ? t('composer.options.operation.upscale')
         : googleImageOptions?.operation === 'svg_layering'
-          ? 'Layered SVG'
+          ? t('composer.options.operation.svg')
           : googleImageOptions?.previousInteractionId?.trim()
-            ? 'Chain'
+            ? t('composer.notice.chain')
             : null
       : null;
 
@@ -518,8 +532,10 @@ export function buildComposerProviderProjection({
             .join(' · ')
         : isAntigravity
           ? [
-              selectedAntigravityModel?.label ?? 'Antigravity default',
-              effectiveAntigravityEffort ? effectiveAntigravityEffort.toUpperCase() : null,
+              selectedAntigravityModel?.label ?? t('composer.notice.antigravityDefault'),
+              effectiveAntigravityEffort
+                ? effortLabel(effectiveAntigravityEffort).toUpperCase()
+                : null,
             ]
               .filter(Boolean)
               .join(' · ')
@@ -528,9 +544,15 @@ export function buildComposerProviderProjection({
                 modelLabel,
                 transportSummary,
                 isHttp ? selectedImageModel?.shortName : null,
-                isHttp ? 'AUTO' : executionReasoningEffort?.toUpperCase(),
+                isHttp
+                  ? 'AUTO'
+                  : executionReasoningEffort
+                    ? effortLabel(executionReasoningEffort).toUpperCase()
+                    : null,
                 !isHttp && executionSpeed !== 'standard'
-                  ? formatCodexSpeedLabel(executionSpeed)
+                  ? executionSpeed === 'fast'
+                    ? t('composer.options.fast')
+                    : formatCodexSpeedLabel(executionSpeed)
                   : null,
               ]
                 .filter(Boolean)

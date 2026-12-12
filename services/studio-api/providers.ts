@@ -12,6 +12,7 @@ import type { ProviderSecretStatusResponse } from '../../packages/shared/src/pro
 import { request } from './http';
 import { setCustomProviderManifests } from '../../packages/shared/src/providers/registry';
 import type {
+  ComfyWorkflowChoices,
   CustomProviderDescriptor,
   CustomProviderIssue,
   CustomProviderRecord,
@@ -182,6 +183,7 @@ export function addProviderFromPreset(input: { extensionId: string; presetId: st
 }
 
 export interface ComfyProviderCheckView {
+  choices?: ComfyWorkflowChoices;
   code:
     | 'ready'
     | 'comfy_models_missing'

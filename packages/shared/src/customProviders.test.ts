@@ -232,6 +232,12 @@ describe('custom provider descriptor', () => {
     });
     expect(checkComfyControlValues(controls, { steps: 'many' }).ok).toBe(false);
     expect(checkComfyControlValues(controls, { cfg: 3 }).ok).toBe(false);
+    const choices = [{ key: 'model', label: 'Model', type: 'choice' as const }];
+    expect(checkComfyControlValues(choices, { model: 'subfolder/model.safetensors' }).ok).toBe(
+      true,
+    );
+    for (const value of ['../other', 'C:\\outside', '/absolute', 'http://example.test/model', 4])
+      expect(checkComfyControlValues(choices, { model: value }).ok).toBe(false);
     // A PNG without a workflow and an editor-only file are refused.
     expect(await readComfyWorkflowFile(comfyPng([]))).toEqual({
       ok: false,

@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { isCustomProviderId, isLoopbackHost } from '../packages/shared/src/customProviders';
+import {
+  isCustomProviderId,
+  isLoopbackHost,
+  resolveComfyChoices,
+  type ComfyWorkflowControlValues,
+} from '../packages/shared/src/customProviders';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
-import { checkCustomProviderModels, listCustomProviders } from '../services/studio-api/providers';
+import {
+  checkCustomProviderModels,
+  listCustomProviders,
+  type ComfyProviderCheckView,
+} from '../services/studio-api/providers';
 import { getComfyLauncher } from '../services/studio-api/comfyLauncher';
 import type { GrokImagineGenerateBlock } from '../lib/grokImagineUiPolicy';
 import { t } from '../lib/i18n';
@@ -24,15 +33,23 @@ const BLOCKING = new Set([
  * Create's block for a ComfyUI provider whose server lacks model files or nodes. It checks when
  * the provider is chosen and when the window gets focus again, and spends nothing.
  */
-export function useComfyModelBlock(providerId: string | null | undefined) {
+export function useComfyModelBlock(
+  providerId: string | null | undefined,
+  values?: ComfyWorkflowControlValues,
+) {
   const afterStart = useRef<((id: string, url: string, handle: string | null) => void) | null>(
     null,
   );
   const [block, setBlock] = useState<{
     providerId: string;
     block: GrokImagineGenerateBlock | null;
+    check?: ComfyProviderCheckView;
   } | null>(null);
   const manifest = providerId ? getProviderManifest(providerId) : null;
+  const choiceKeys = manifest?.workflowControls
+    ?.filter((control) => control.type === 'choice')
+    .map((control) => control.key)
+    .join(',');
   const local = Boolean(
     providerId && isCustomProviderId(providerId) && manifest?.runtimeKind === 'local_workflow',
   );
@@ -78,21 +95,16 @@ export function useComfyModelBlock(providerId: string | null | undefined) {
         const check = await checkCustomProviderModels(providerId);
         if (current !== revision) return;
         if (check.code !== 'comfy_not_running') launched = null;
-        const missing = check.models.filter((entry) => entry.state === 'missing').length;
         setBlock({
           providerId,
+          check,
           block: BLOCKING.has(check.code)
             ? {
                 code: check.code,
                 message:
-                  check.code === 'comfy_models_missing'
-                    ? t('create.comfyModelsMissing', {
-                        label: manifest?.label ?? providerId,
-                        count: missing,
-                      })
-                    : check.code === 'comfy_not_running'
-                      ? t('create.comfyNotRunning', { label: manifest?.label ?? providerId })
-                      : check.message,
+                  check.code === 'comfy_not_running'
+                    ? t('create.comfyNotRunning', { label: manifest?.label ?? providerId })
+                    : check.message,
               }
             : null,
         });
@@ -130,9 +142,30 @@ export function useComfyModelBlock(providerId: string | null | undefined) {
       off?.();
       stream.close();
     };
-  }, [local, providerId, manifest?.label, manifest?.readiness.activeDetail]);
+  }, [local, providerId, manifest?.label, manifest?.readiness.activeDetail, choiceKeys]);
+  const current = local && block?.providerId === providerId ? block : null;
+  const check = current?.check;
+  let issue = current?.block ?? null;
+  if (check && (check.code === 'ready' || check.code === 'comfy_models_missing')) {
+    const { invalid, missing } = resolveComfyChoices(check, manifest?.workflowControls, values);
+    issue = invalid
+      ? {
+          code: 'comfy_choice_invalid',
+          message: t('create.comfyChoiceInvalid', { label: invalid.label }),
+        }
+      : missing.length
+        ? {
+            code: 'comfy_models_missing',
+            message: t('create.comfyModelsMissing', {
+              label: manifest?.label ?? current.providerId,
+              count: missing.length,
+            }),
+          }
+        : null;
+  }
   return {
-    block: local && block && block.providerId === providerId ? block.block : null,
+    block: issue,
+    choices: check?.choices,
     onComfyStarted: (url: string, handle: string | null) => {
       if (providerId) afterStart.current?.(providerId, url, handle);
     },

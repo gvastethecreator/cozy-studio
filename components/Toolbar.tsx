@@ -343,7 +343,14 @@ function useToolbarController(props: ToolbarProps) {
     executionSourceMessage,
   } = useToolbarProvider(props, canGenerateGif);
   // A ComfyUI provider whose server lacks model files or nodes cannot run yet.
-  const { block: comfyModelBlock, onComfyStarted } = useComfyModelBlock(activeProviderId);
+  const {
+    block: comfyModelBlock,
+    choices: workflowChoices,
+    onComfyStarted,
+  } = useComfyModelBlock(
+    activeProviderId,
+    generationConfig.workflowControlValues?.[activeProviderId],
+  );
   const generateBlock = providerGenerateBlock ?? comfyModelBlock;
   // The ComfyUI provider whose model download dialog is open.
   const [comfySetupFor, setComfySetupFor] = useState<string | null>(null);
@@ -920,6 +927,7 @@ function useToolbarController(props: ToolbarProps) {
     railAction,
     generateBlock,
     onComfyStarted,
+    workflowChoices,
     comfySetupFor,
     setComfySetupFor,
     handleTriggerGenerate,

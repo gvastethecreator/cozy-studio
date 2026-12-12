@@ -31,7 +31,10 @@ import {
   ANTIGRAVITY_REASONING_EFFORTS,
   formatAntigravityModelLabel,
 } from '../packages/shared/src/antigravityUsage';
-import type { ComfyWorkflowControlSpec } from '../packages/shared/src/customProviders';
+import type {
+  ComfyWorkflowControlSpec,
+  ComfyWorkflowChoices,
+} from '../packages/shared/src/customProviders';
 import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { getRecipeOutputFidelity } from '../lib/recipeModules';
@@ -866,11 +869,13 @@ function WorkflowNumberField({
  */
 function ToolbarWorkflowControls({
   controls,
+  choices,
   values,
   onChange,
   onReset,
 }: {
   controls: readonly ComfyWorkflowControlSpec[];
+  choices?: ComfyWorkflowChoices;
   values: Record<string, WorkflowControlValue>;
   onChange: (key: string, value: WorkflowControlValue | undefined) => void;
   onReset: () => void;
@@ -901,6 +906,10 @@ function ToolbarWorkflowControls({
       {controls.map((control) => {
         const id = `${baseId}-${control.key}`;
         const stored = values[control.key];
+        const options = choices?.[control.key] ?? [];
+        const automatic = options.includes(String(control.default))
+          ? t('composer.options.workflowAuto', { value: String(control.default) })
+          : t('composer.options.workflowAutomatic');
         const changed = isChanged(control);
         const tooltip = t(
           changed ? 'composer.options.workflowChanged' : 'composer.options.workflowDefault',
@@ -920,7 +929,36 @@ function ToolbarWorkflowControls({
                 </>
               ) : null}
             </label>
-            {control.type === 'boolean' ? (
+            {control.type === 'choice' ? (
+              <Select<string>
+                modal={false}
+                value={typeof stored === 'string' ? stored : ''}
+                disabled={!options.length && stored === undefined}
+                onValueChange={(next: string | null) => onChange(control.key, next || undefined)}
+              >
+                <SelectTrigger
+                  id={id}
+                  aria-label={control.label}
+                  className="h-7 w-full min-w-0 text-xs"
+                >
+                  <span className="truncate">
+                    {typeof stored === 'string'
+                      ? stored
+                      : options.length
+                        ? automatic
+                        : t('composer.options.workflowNoChoices')}
+                  </span>
+                </SelectTrigger>
+                <SelectContent align="end" className="max-w-[min(28rem,90vw)]">
+                  <SelectItem value="">{automatic}</SelectItem>
+                  {options.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      <span className="break-all">{option}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : control.type === 'boolean' ? (
               <Checkbox
                 id={id}
                 className="justify-self-end"
@@ -1217,6 +1255,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
         {show('workflow') && workflowControls.length > 0 ? (
           <ToolbarWorkflowControls
             controls={workflowControls}
+            choices={model.workflowChoices}
             values={generationConfig.workflowControlValues?.[activeProviderId] ?? {}}
             onChange={(key, value) => {
               const all = generationConfig.workflowControlValues ?? {};

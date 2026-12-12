@@ -181,7 +181,23 @@ describe('custom providers', () => {
           inputImage: '7.image',
         },
         outputNode: '9',
-        controls: [{ key: 'steps', ref: '3.steps', label: 'Steps', type: 'number', default: 20 }],
+        controls: [
+          { key: 'steps', ref: '3.steps', label: 'Steps', type: 'number', default: 20 },
+          {
+            key: 'checkpoint',
+            ref: '4.ckpt_name',
+            label: 'Checkpoint',
+            type: 'choice',
+            default: 'fixture.safetensors',
+          },
+        ],
+        modelFiles: [
+          {
+            ref: '4.ckpt_name',
+            directory: 'checkpoints',
+            files: [{ name: 'fixture.safetensors' }],
+          },
+        ],
         capabilities: { aspectRatios: ['16:9'] },
       },
       { workflow },
@@ -195,7 +211,10 @@ describe('custom providers', () => {
       execution: {
         model: 'workflow',
         reasoningEffort: 'minimal' as const,
-        providerOptions: { custom: result.descriptor, workflowControls: { steps: 30 } },
+        providerOptions: {
+          custom: result.descriptor,
+          workflowControls: { steps: 30 } as Record<string, string | number>,
+        },
       },
       sourceSpec: createGenerationTaskSpec({
         id: 'spec-comfy',
@@ -215,13 +234,21 @@ describe('custom providers', () => {
     const viewed: string[] = [];
     const uploads: string[] = [];
     let temporaryImage: string | null = null;
+    const alternative = 'fine-tunes/example.safetensors';
+    let checkpoints = ['fixture.safetensors', alternative];
     const executor = createCustomComfyWorkflowExecutor({
       readImage: () => PNG_BYTES,
       fetch: async (input, init) => {
         const url = input as string;
         authorization.add(new Headers(init?.headers).get('authorization'));
+        if (url.endsWith('/api/system_stats')) return Response.json({ system: {} });
+        if (url.endsWith('/api/models/checkpoints')) return Response.json(checkpoints);
         if (url.includes('/api/object_info/')) {
           const name = decodeURIComponent(url.split('/').pop()!);
+          if (name === 'CheckpointLoaderSimple')
+            return Response.json({
+              [name]: { input: { required: { ckpt_name: ['COMBO', { options: checkpoints }] } } },
+            });
           return Response.json({ [name]: { input: { required: {} }, api_node: false } });
         }
         if (url.includes('/api/view?') && init?.method === 'HEAD') {
@@ -298,12 +325,23 @@ describe('custom providers', () => {
     expect(submitted['7']!.inputs.image).toBe(`${uploads[0]} [temp]`);
     job.id = 'job-reuse';
     job.remoteExecution = null;
+    // The selected file replaces just this loader, even when the pinned model has disappeared.
+    checkpoints = [alternative];
+    job.execution.providerOptions.workflowControls.checkpoint = alternative;
     await run();
+    expect(submitted['4']!.inputs.ckpt_name).toBe(alternative);
+    expect(workflow['4'].inputs.ckpt_name).toBe('fixture.safetensors');
     expect(uploads).toHaveLength(1);
     temporaryImage = null;
     job.id = 'job-after-temp-clear';
     job.remoteExecution = null;
     await run();
     expect(uploads).toEqual([uploads[0], uploads[0]]);
+    // A saved selection that the same server no longer lists must fail before another upload.
+    checkpoints = ['fixture.safetensors'];
+    job.remoteExecution = null;
+    temporaryImage = null;
+    await expect(run()).rejects.toThrow('Checkpoint is unavailable');
+    expect(uploads).toHaveLength(2);
   });
 });

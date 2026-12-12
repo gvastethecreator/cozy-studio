@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { Exit, Schema } from 'effect';
-import type { ContentDuplicateNote, ReferenceHandoffResponse } from '../../../packages/shared/src';
+import { isDraftInputRegistration } from './draftInputs';
+import type {
+  ContentDuplicateNote,
+  ReferenceHandoffResponse,
+  DraftInputRegistration,
+} from '../../../packages/shared/src';
 import type {
   ProcessedReference,
   RawReference,
@@ -8,6 +14,7 @@ import type {
 } from './referenceManager';
 
 interface ReferenceRoutesDependencies {
+  registerDraftInputs: (input: DraftInputRegistration) => boolean;
   createHandoffId: () => string;
   processReferences: (
     prompt: string,
@@ -54,8 +61,17 @@ export function createReferenceRoutes({
   toPublicAssetUrl,
   isReferenceProcessingError,
   registerReferenceInput,
+  registerDraftInputs,
 }: ReferenceRoutesDependencies) {
   const routes = new Hono();
+
+  routes.post('/drafts', bodyLimit({ maxSize: 1024 * 1024 }), async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    if (!isDraftInputRegistration(body))
+      return c.json({ error: 'Invalid draft input registration.' }, 400);
+    if (!registerDraftInputs(body)) return c.json({ error: 'Stale draft revision.' }, 409);
+    return c.body(null, 204);
+  });
 
   routes.post('/handoff', async (c) => {
     const rawBody = await c.req

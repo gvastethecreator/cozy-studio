@@ -34,7 +34,7 @@ If the user wants images out of the Library, they move them to the Trash in Stud
 | Which jobs failed, and why?                      | `studio_jobs` with `status: "failed"`, then `studio_job` with `detail: true`.                                                                              |
 | Which packs are installed? Which have an update? | `studio_extensions` and `studio_available_extensions` (`updateAvailable`).                                                                                 |
 
-`studio_library_health` reports `storage.inputStoreReview.withoutKnownServerReference` as file and byte counts for indexed inputs older than 30 days. A null review is unavailable. Browser drafts can keep using an input offline (`cleanupBlockedBy: "untracked_browser_drafts"`). Never suggest deleting those files or count their bytes as recoverable space.
+`studio_library_health` reports `storage.inputStoreReview.withoutKnownServerReference` as file and byte counts for indexed inputs older than 30 days. A null review is unavailable. The audit excludes attachments registered by Create, including pending saves. Older or offline browser drafts may still use an input (`cleanupBlockedBy: "untracked_browser_drafts"`). Never suggest deleting those files or count their bytes as recoverable space.
 
 A retry of failed jobs spends usage: see [generate-and-compare.md](generate-and-compare.md). For pack updates and removal, see [styles-and-packs.md](styles-and-packs.md).
 

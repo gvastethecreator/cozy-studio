@@ -4,6 +4,7 @@ import type {
   JobListQuery,
   JobListPage,
   JobStatusSnapshot,
+  DraftInputRegistration,
   ReferenceHandoffRequest,
   ReferenceHandoffResponse,
   CreateJobBatchRequest,
@@ -12,6 +13,14 @@ import type {
   RetryJobBatchRequest,
 } from '../../packages/shared/src';
 import { request, StudioApiError } from './http';
+
+export function registerDraftInputs(input: DraftInputRegistration) {
+  return request<void>('/api/references/drafts', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal: AbortSignal.timeout(10_000),
+  });
+}
 
 export async function createReferenceHandoff(input: ReferenceHandoffRequest) {
   return request<ReferenceHandoffResponse>('/api/references/handoff', {

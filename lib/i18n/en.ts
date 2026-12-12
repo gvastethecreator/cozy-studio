@@ -3079,7 +3079,7 @@ export const en = {
   'settings.inputNotice.dismiss': 'Dismiss',
   'settings.inputNotice.dismissHint': 'Hide this message',
   'settings.maintenance.inputsChecks':
-    'Counts stored and legacy inputs. The review checks indexed files against the Library, Trash, recipes, jobs and past attempts. The server cannot check drafts saved in a browser.',
+    'Counts stored and legacy inputs. The review checks indexed files against the Library, Trash, recipes, jobs and past attempts. It also excludes attachments registered by Create. Older or offline drafts may still use other files.',
   'settings.maintenance.inputsWhen':
     'Move the old files once after updating Studio. Every new input already goes to the Input Store.',
   'settings.maintenance.inputsSafety':

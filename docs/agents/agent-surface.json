@@ -168,6 +168,7 @@
     "POST /api/providers/antigravity/login": "user: provider sign-in is a user action (AGENTS.md)",
     "POST /api/providers/antigravity/refresh": "ui: Refresh button; `studio_status` reads the quota.",
     "POST /api/readiness/refresh": "ui: The Refresh button. `studio_providers` reads fresh readiness on each call.",
+    "POST /api/references/drafts": "internal: Only the browser holding Create drafts can confirm its IndexedDB transaction. Agents read aggregate protection through studio_library_health.",
     "POST /api/references/handoff": "ui: Hands a Library image to the composer tray.",
     "POST /api/studio/reset": "user: Rebuild Studio data. Destructive (confirm token `reset-studio`).",
     "POST /api/style-authoring/propose": "ui: Agent-suggested style fields inside the editor; runs the analysis agent.",

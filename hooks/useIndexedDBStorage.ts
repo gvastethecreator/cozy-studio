@@ -27,6 +27,8 @@ function useIndexedDBStorage<T>(
   initialValue: T,
   options: {
     prepareForPersist?: (value: T) => T;
+    /** Stage references now. Complete only after a successful read or write transaction. */
+    stage?: (value: T) => (() => void) | undefined;
     recoverAfterRead?: (loaded: T | undefined, edited: T) => T;
   } = {},
 ): [T, (value: T | ((val: T) => T)) => void, boolean, DraftPersistence] {
@@ -40,6 +42,7 @@ function useIndexedDBStorage<T>(
     latest.current = state.value;
   }, [state.value]);
   const prepareForPersist = options.prepareForPersist;
+  const stage = options.stage;
   const recoverAfterRead = options.recoverAfterRead;
 
   const persist = useCallback(async () => {
@@ -47,6 +50,7 @@ function useIndexedDBStorage<T>(
     try {
       if (readFailed.current) {
         const loaded = await get<T>(key);
+        if (loaded !== undefined) stage?.(loaded)?.();
         if (!edited.current) {
           readFailed.current = false;
           setState({ value: loaded !== undefined ? loaded : initialValue, initialized: true });
@@ -63,14 +67,17 @@ function useIndexedDBStorage<T>(
         readFailed.current = false;
         setState({ value: latest.current, initialized: true });
       }
-      await set(key, prepareForPersist ? prepareForPersist(latest.current) : latest.current);
+      const value = prepareForPersist ? prepareForPersist(latest.current) : latest.current;
+      const complete = stage?.(value);
+      await set(key, value);
+      complete?.();
       if (attempt === saveAttempt.current) setError(null);
     } catch (failure) {
       runtimeLogger.error(`Error saving IndexedDB key "${key}"`, failure);
       if (attempt === saveAttempt.current)
         setError('Draft could not be saved on this device. Keep a copy before closing this tab.');
     }
-  }, [key, initialValue, prepareForPersist, recoverAfterRead]);
+  }, [key, initialValue, prepareForPersist, recoverAfterRead, stage]);
 
   useEffect(() => {
     let isMounted = true;
@@ -78,6 +85,7 @@ function useIndexedDBStorage<T>(
     edited.current = false;
     get<T>(key)
       .then((loaded) => {
+        if (isMounted && loaded !== undefined) stage?.(loaded)?.();
         if (isMounted) {
           setState({
             value: loaded !== undefined ? loaded : initialValue,
@@ -98,7 +106,7 @@ function useIndexedDBStorage<T>(
     return () => {
       isMounted = false;
     };
-  }, [key, initialValue]);
+  }, [key, initialValue, stage]);
 
   const setValue = useCallback(
     (value: T | ((val: T) => T)) => {

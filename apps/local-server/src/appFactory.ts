@@ -182,6 +182,7 @@ import { isStorageVacuumRunning } from './storageMaintenance';
 import { createEventStreamRoutes } from './eventStreamRoutes';
 import { createLibraryRoutes } from './libraryRoutes';
 import { createReferenceRoutes } from './referenceRoutes';
+import { registerDraftInputs } from './draftInputs';
 import { createUserStyleRoutes } from './userStyleRoutes';
 import { createSavedStyleMixRoutes } from './savedStyleMixRoutes';
 import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubStore';
@@ -1144,6 +1145,7 @@ export async function createStudioApp(
   app.route(
     '/api/references',
     createReferenceRoutes({
+      registerDraftInputs: (input) => registerDraftInputs(getDb(), input),
       createHandoffId: () => `handoff-${randomUUID()}`,
       processReferences,
       readLibraryDir: () => ensureDefaultLibrary().path,

@@ -18,6 +18,7 @@ import { get, set } from '../utils/idb';
 vi.mock('../utils/idb', () => ({
   get: vi.fn(async () => undefined),
   set: vi.fn(async () => undefined),
+  nextDraftRevision: vi.fn(async () => null),
 }));
 vi.mock('../services/studio-api/codex', () => ({
   getCodexModelCatalog: vi.fn(async () => ({ models: [] })),

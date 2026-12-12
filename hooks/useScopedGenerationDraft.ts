@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { AspectRatio, ImageGenerationConfig } from '../types';
 import { DEFAULT_GENERATION_CONFIG, RATIO_MAP } from '../constants';
 import useIndexedDBStorage from './useIndexedDBStorage';
+import { useDraftInputRegistration } from './useDraftInputRegistration';
 import { projectStyleCompositionDraft } from '../components/recipes/styleCompositionDraft';
 import { getRecipeBehavior, getRecipeComposerLayout } from '../lib/recipeModules';
 
@@ -89,10 +90,12 @@ export function useScopedGenerationDraft(
       Object.fromEntries(Object.entries(drafts).map(([key, value]) => [key, prepare(value)])),
     [prepare],
   );
+  const stage = useDraftInputRegistration();
   const [drafts, setDrafts, draftsReady, draftPersistence] = useIndexedDBStorage(
     'generation-drafts',
     EMPTY_DRAFTS,
     {
+      stage,
       prepareForPersist: prepareDrafts,
       recoverAfterRead: recoverDrafts,
     },

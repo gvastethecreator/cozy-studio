@@ -863,6 +863,14 @@ export interface CreateJobRequest {
   wildcards?: import('./wildcards/types').WildcardRequestOptions;
 }
 
+/** Browser-only reservation. A null list confirms that this revision is durable in IndexedDB. */
+export interface DraftInputRegistration {
+  profile: string;
+  slot: string;
+  revision: number;
+  references: string[] | null;
+}
+
 export interface ReferenceHandoffRequest {
   references: {
     name: string;

@@ -3146,7 +3146,7 @@ export const es: Dictionary = {
   'settings.inputNotice.dismiss': 'Cerrar',
   'settings.inputNotice.dismissHint': 'Ocultar este mensaje',
   'settings.maintenance.inputsChecks':
-    'Cuenta las entradas actuales y antiguas. Revisa los archivos indexados en la Biblioteca, la Papelera, las recetas, los trabajos y los intentos anteriores. El servidor no puede revisar los borradores guardados en el navegador.',
+    'Cuenta las entradas actuales y antiguas. Revisa los archivos indexados en la Biblioteca, la Papelera, las recetas, los trabajos y los intentos anteriores. También excluye los adjuntos registrados por Crear. Algunos borradores antiguos o sin conexión pueden seguir usando otros archivos.',
   'settings.maintenance.inputsWhen':
     'Mueve los archivos antiguos una vez tras actualizar Studio. Cada entrada nueva ya va al Input Store.',
   'settings.maintenance.inputsSafety':

@@ -64,8 +64,7 @@
   --wbp-radius: 3px;
 }
 
-.wbp-system[data-wbp-size='xs'],
-.wbp[data-size='xs'] {
+.wbp-system[data-wbp-size='xs'] {
   --wbp-row: 24px;
   --wbp-dial: 54px;
   --wbp-text: 11px;
@@ -73,8 +72,7 @@
   --wbp-thumb: 10px;
 }
 
-.wbp-system[data-wbp-size='sm'],
-.wbp[data-size='sm'] {
+.wbp-system[data-wbp-size='sm'] {
   --wbp-row: 28px;
   --wbp-dial: 70px;
   --wbp-text: var(--type-ui);
@@ -82,8 +80,7 @@
   --wbp-thumb: 11px;
 }
 
-.wbp-system[data-wbp-size='md'],
-.wbp[data-size='md'] {
+.wbp-system[data-wbp-size='md'] {
   --wbp-row: var(--control-height);
   --wbp-dial: 90px;
   --wbp-text: var(--type-ui);
@@ -91,8 +88,7 @@
   --wbp-thumb: 13px;
 }
 
-.wbp-system[data-wbp-size='lg'],
-.wbp[data-size='lg'] {
+.wbp-system[data-wbp-size='lg'] {
   --wbp-row: 40px;
   --wbp-dial: 116px;
   --wbp-text: 15px;
@@ -113,7 +109,6 @@
     .studio-field,
     .studio-ghost-control,
     .studio-primary-control,
-    .studio-nav-tab,
     .studio-tab,
     .create-select-field,
     .create-tool-chip,
@@ -140,16 +135,6 @@
   padding-inline: var(--wbp-pad);
 }
 
-.wbp-system .wb-mono {
-  font-family: var(--wbp-font-value);
-  font-variant-numeric: tabular-nums;
-}
-
 .wbp-system .studio-status-bar {
   font-variant-numeric: tabular-nums;
-}
-
-.wbp-system .wb-label {
-  font-family: var(--wbp-font-label);
-  font-size: calc(var(--wbp-label) * var(--wbp-scale));
 }

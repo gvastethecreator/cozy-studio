@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
   buildGenerationBackgroundInstruction,
+  resolveOutputFidelity,
   resolveQualityPresetId,
   type GenerationOutputContract,
   type GenerationTaskSpec,
 } from '../generationContracts';
-import { builtInProvidersFor } from '../providers/registry';
+import { builtInProvidersFor, getProviderManifest } from '../providers/registry';
+import { providerMeetsRequirements } from '../providers/manifest';
 import {
   createRecipeProviderDirectives,
   isRecipeProviderDirectives,
@@ -232,10 +234,25 @@ export function applyWorkflowContribution(
 export function checkExtensionWorkflowSpec(
   workflow: CodeExtensionWorkflow,
   schema: z.ZodType,
-  spec: Pick<GenerationTaskSpec, 'task' | 'recipeParams' | 'assets' | 'metadata'>,
+  spec: Pick<
+    GenerationTaskSpec,
+    'task' | 'recipeParams' | 'assets' | 'metadata' | 'output' | 'providerId'
+  >,
 ): string | null {
   if (!(workflow.tasks.supported as string[]).includes(spec.task))
     return `${workflow.labels.en.title} does not support task ${spec.task}.`;
+  if (workflow.output?.fidelity === 'registered') {
+    // Intake resolves the job provider first. Registered output implies PNG when the format
+    // is unspecified, including on saved specs that predate the explicit fidelity field.
+    if (
+      resolveOutputFidelity(spec.output, workflow.recipeId) !== 'registered' ||
+      (spec.output.mimeType != null && spec.output.mimeType !== 'image/png')
+    )
+      return `${workflow.labels.en.title} requires a registered, lossless PNG output.`;
+    const provider = getProviderManifest(spec.providerId);
+    if (!provider || !providerMeetsRequirements(provider, workflow.requires))
+      return `${workflow.labels.en.title} requires a compatible map provider.`;
+  }
   const params = checkWorkflowParams(schema, spec.recipeParams ?? {});
   if (!params.ok) return params.message;
   const max = workflow.references?.max ?? 0;

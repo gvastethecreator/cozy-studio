@@ -20,6 +20,7 @@ import {
 } from '../../services/studio-api/codeExtensions';
 import { RecipeWorkbenchContext } from '../recipes/recipeWorkbenchContextState';
 import { focusFramePrompt, useFrameSequence } from '../recipes/useFrameSequence';
+import { usePerceptionSetup } from '../recipes/usePerceptionSetup';
 import { ExtensionCard, ExtensionErrorBoundary } from './ExtensionView';
 import { forgetExtensionUi, loadExtensionUi, WorkflowSlot } from './hostRuntime';
 
@@ -81,6 +82,21 @@ export function ExtensionWorkflowView({
     workflow,
     config.outputBackground === 'transparent' ? 'transparent' : 'auto',
   );
+  const View = loaded?.parts?.workflows?.[workflow.recipeId]?.View;
+  const registeredMaps =
+    extension.state === 'enabled' &&
+    loaded?.key === loadKey &&
+    !!View &&
+    workflow.output?.fidelity === 'registered' &&
+    workflow.requires?.features?.includes('perception_maps');
+  const perception = usePerceptionSetup(
+    config,
+    updateConfig,
+    registeredMaps ? activeProviderId : undefined,
+    workflow.requires,
+  );
+  const source = workflow.references?.max ? config.attachments[0] : undefined;
+  const sourceImage = source?.dataUrl || source?.sourceUrl;
 
   const viewProps = useMemo<ExtensionWorkflowViewProps>(
     () => ({
@@ -89,6 +105,7 @@ export function ExtensionWorkflowView({
       prompt: config.prompt ?? '',
       setPrompt: (next) => updateConfig('prompt', next),
       references: config.attachments.length,
+      ...(registeredMaps && { perception }),
       aspectRatio: config.aspectRatio,
       outputBackground,
       isGenerating,
@@ -103,6 +120,8 @@ export function ExtensionWorkflowView({
       updateConfig,
       config.prompt,
       config.attachments.length,
+      registeredMaps,
+      perception,
       config.aspectRatio,
       outputBackground,
       isGenerating,
@@ -148,7 +167,6 @@ export function ExtensionWorkflowView({
         />
       </div>
     );
-  const View = loaded?.parts?.workflows?.[workflow.recipeId]?.View;
   if (!View || loaded?.error)
     return (
       <ExtensionCard
@@ -186,6 +204,7 @@ export function ExtensionWorkflowView({
             key={JSON.stringify([recipeId, workspaceId])}
             View={View as React.FC<ExtensionWorkflowViewProps>}
             viewProps={viewProps}
+            sourceImage={sourceImage}
             recipeId={recipeId}
             workspaceId={workspaceId}
             config={config}
@@ -194,7 +213,7 @@ export function ExtensionWorkflowView({
           />
         ) : (
           <WorkflowSlot.Provider
-            value={{ isGenerating, attachments: config.attachments, updateConfig }}
+            value={{ isGenerating, attachments: config.attachments, updateConfig, sourceImage }}
           >
             {React.createElement(View as React.FC<ExtensionWorkflowViewProps>, viewProps)}
           </WorkflowSlot.Provider>
@@ -207,10 +226,12 @@ export function ExtensionWorkflowView({
 function SequenceView({
   View,
   viewProps,
+  sourceImage,
   ...props
 }: Pick<WorkflowViewProps, 'config' | 'updateConfig' | 'onFileSelect'> & {
   View: React.FC<ExtensionWorkflowViewProps>;
   viewProps: ExtensionWorkflowViewProps;
+  sourceImage?: string;
   recipeId: string;
   workspaceId: string;
 }) {
@@ -238,6 +259,7 @@ function SequenceView({
         attachments: props.config.attachments,
         updateConfig: props.updateConfig,
         frameSource,
+        sourceImage,
       }}
     >
       <View

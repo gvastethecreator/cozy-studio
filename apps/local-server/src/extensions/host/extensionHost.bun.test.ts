@@ -336,6 +336,30 @@ describe('workflow extensions', () => {
       expect(await checkExtensionWorkflowIntake(host, refused)).toMatchObject({
         issue: { code: 'workflow_spec_invalid' },
       });
+    // A caller can submit a spec directly, bypassing both Create and MCP.
+    const maps = {
+      findWorkflow: async () => ({
+        ...listing,
+        workflow: {
+          ...listing.workflow,
+          output: { fidelity: 'registered' as const },
+          requires: { features: ['perception_maps'] as const },
+        },
+      }),
+      workflowSchema: async () => schema,
+    };
+    const map = spec('image_generate', {});
+    map.providerId = 'dry_run';
+    map.output.fidelity = 'registered';
+    expect(await checkExtensionWorkflowIntake(maps, map)).toEqual({ issue: null });
+    for (const refused of [
+      { ...map, providerId: 'chatgpt' },
+      { ...map, output: { ...map.output, mimeType: 'image/jpeg' } },
+      { ...map, output: { ...map.output, fidelity: 'standard' as const } },
+    ])
+      expect(await checkExtensionWorkflowIntake(maps, refused)).toMatchObject({
+        issue: { code: 'workflow_spec_invalid' },
+      });
   }, 30_000);
 
   test('bare recipe ids are first-party only and have one enabled owner', async () => {

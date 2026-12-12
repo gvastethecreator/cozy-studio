@@ -64,7 +64,7 @@ Rules:
 `studio_comfy` reads ComfyUI with Read only access and spends nothing: the running server, detected installs, presets from enabled extensions, each ComfyUI provider's missing model files and nodes, the model download the user started (`download`) and the pending `setupRequest`.
 
 1. Check before you generate.
-   - Call `studio_comfy`. Use a provider whose `code` is `ready`.
+   - Call `studio_comfy`. Use a provider whose `code` is `ready`. A preset with `minVramGb: 0` has no measured VRAM minimum. Do not infer a hardware match.
    - Done when one provider is ready, or you know what is missing.
 
 2. Tell the user what is missing; do not fix it yourself.

@@ -3904,6 +3904,7 @@ export const en = {
   'settings.providerPresets.taskGenerate': 'Text to image',
   'settings.providerPresets.taskEdit': 'Image edit',
   'settings.providerPresets.vram': '{gb} GB VRAM',
+  'settings.providerPresets.vramUnmeasured': 'VRAM unmeasured',
   'settings.providerPresets.vramNote':
     'The smallest graphics memory this preset was measured to run in.',
   'settings.providerPresets.files': {

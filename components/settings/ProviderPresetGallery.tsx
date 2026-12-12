@@ -126,9 +126,13 @@ export function ProviderPresetGallery({
                         ? t('settings.providerPresets.taskEdit')
                         : t('settings.providerPresets.taskGenerate')}
                     </li>
-                    <li data-tooltip={t('settings.providerPresets.vramNote')}>
-                      {t('settings.providerPresets.vram', { gb: meta.minVramGb })}
-                    </li>
+                    {meta.minVramGb > 0 ? (
+                      <li data-tooltip={t('settings.providerPresets.vramNote')}>
+                        {t('settings.providerPresets.vram', { gb: meta.minVramGb })}
+                      </li>
+                    ) : (
+                      <li>{t('settings.providerPresets.vramUnmeasured')}</li>
+                    )}
                     <li
                       data-tooltip={files
                         .map(

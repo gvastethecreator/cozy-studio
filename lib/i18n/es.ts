@@ -3986,6 +3986,7 @@ export const es: Dictionary = {
   'settings.providerPresets.taskGenerate': 'Texto a imagen',
   'settings.providerPresets.taskEdit': 'Edición de imagen',
   'settings.providerPresets.vram': '{gb} GB de VRAM',
+  'settings.providerPresets.vramUnmeasured': 'VRAM sin medir',
   'settings.providerPresets.vramNote':
     'La memoria gráfica más pequeña en la que se midió este preset.',
   'settings.providerPresets.files': {

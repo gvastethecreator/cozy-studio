@@ -113,6 +113,8 @@ export const en = {
   'library.similar.action.disable': 'Turn off',
   'library.similar.action.purge': 'Delete index',
   'library.similar.phase.unavailable': 'Unavailable',
+  'library.similar.unsupported':
+    'Similarity search is unavailable on this computer. You can still search by text and tags.',
   'library.similar.phase.off': 'Off',
   'library.similar.phase.downloading': 'Downloading',
   'library.similar.phase.checking': 'Checking files',
@@ -1313,6 +1315,18 @@ export const en = {
   'news.workflow': 'Add workflows to Create',
   'news.workflowIntro': 'Choose extensions and review their permissions together.',
   'news.duplicates': 'Review duplicates',
+  'news.similarity': 'Search by similarity',
+  'news.similarityIntro': 'Find images with a description or a visual example.',
+  'news.similarityHelp':
+    'Try a phrase or the example image. The closest matches move to the front. In the Library, the first activation downloads the engine and model for local search.',
+  'news.landscape': 'Mountain cottage',
+  'news.photoStudio': 'Photo studio',
+  'news.artDesk': 'Drawing desk',
+  'news.exampleImage': 'This image',
+  'news.landscapeHint': 'The cottage comes first. The painting on the desk shows a similar scene.',
+  'news.photoStudioHint': 'The camera and studio lights bring the photo shoot to the front.',
+  'news.exampleImageHint': 'The drawing desk comes first. Both images show a cup beside sketches.',
+  'news.configureSimilarity': 'Open similarity search in the Library',
   'news.duplicatesIntro':
     'Compare identical files and similar images before deciding what to keep.',
   'news.setup': 'Revisit your setup',

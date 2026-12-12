@@ -9,7 +9,9 @@ import {
   IconHeartFilled,
   IconLayersIntersect,
   IconLock,
+  IconPhotoSearch,
   IconRefresh,
+  IconSearch,
   IconSparkles,
   IconX,
 } from '@tabler/icons-react';
@@ -22,6 +24,8 @@ import { CozyMascot } from './CozyMascot';
 import posterArt from '../assets/workflow-cards/camera.webp';
 import mosaicArt from '../assets/workflow-cards/layers.webp';
 import libraryArt from '../assets/workflow-cards/default.webp';
+import landscapeArt from '../assets/workflow-cards/character-scenes.webp';
+import sketchArt from '../assets/workflow-cards/character.webp';
 import '../styles/studio-update-guide.css';
 
 const tours = studioUpdateGuide.items.flatMap((item) => (item.tour ? [item.tour] : []));
@@ -51,7 +55,9 @@ function Highlights({ onTry }: { onTry: (tour: Tour) => void }) {
               ? IconLayersIntersect
               : tour === 'duplicates'
                 ? IconCopy
-                : IconSparkles;
+                : tour === 'similarity'
+                  ? IconPhotoSearch
+                  : IconSparkles;
           const label = (
             <>
               <span className="news-icon">
@@ -193,7 +199,81 @@ function DuplicateExample() {
   );
 }
 
-/** Examples use only bundled artwork and local state. The explicit link opens the real settings. */
+const samples = [
+  { art: landscapeArt, name: 'news.landscape' },
+  { art: posterArt, name: 'news.photoStudio' },
+  { art: libraryArt, name: 'news.artDesk' },
+] as const;
+const searches = [
+  { label: 'news.landscape', order: [0, 2, 1], hint: 'news.landscapeHint' },
+  { label: 'news.photoStudio', order: [1, 2, 0], hint: 'news.photoStudioHint' },
+  { label: 'news.exampleImage', order: [2, 0, 1], hint: 'news.exampleImageHint' },
+] as const;
+
+function SimilarityExample() {
+  const { t } = useT();
+  const [selected, setSelected] = useState(0);
+  const search = searches[selected];
+  return (
+    <>
+      <div className="news-tabs news-searches" role="group" aria-label={t('news.similarity')}>
+        {searches.map(({ label }, index) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={selected === index}
+            onClick={() => setSelected(index)}
+          >
+            {label === 'news.exampleImage' ? (
+              <img src={sketchArt} alt="" />
+            ) : (
+              <IconSearch size={15} aria-hidden="true" />
+            )}
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      <ol className="news-matches">
+        {search.order.map((index, rank) => {
+          const sample = samples[index];
+          return (
+            <li key={sample.name} style={{ translate: `${rank * 100}%` }}>
+              <img src={sample.art} alt={t(sample.name)} />
+              <span aria-hidden="true">{rank + 1}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="news-result" role="status">
+        <IconPhotoSearch size={17} aria-hidden="true" />
+        <span key={search.hint}>{t(search.hint)}</span>
+      </p>
+    </>
+  );
+}
+
+const demos = {
+  workflows: {
+    title: 'news.workflow',
+    help: 'news.workflowHelp',
+    link: 'news.configureFlows',
+    Example: WorkflowExample,
+  },
+  duplicates: {
+    title: 'news.duplicates',
+    help: 'news.duplicatesHelp',
+    link: 'news.configureDuplicates',
+    Example: DuplicateExample,
+  },
+  similarity: {
+    title: 'news.similarity',
+    help: 'news.similarityHelp',
+    link: 'news.configureSimilarity',
+    Example: SimilarityExample,
+  },
+} as const;
+
+/** Examples use only bundled artwork and local state. Only an explicit link leaves the demo. */
 export default function StudioUpdateGuide({
   onClose,
   onConfigure,
@@ -206,6 +286,7 @@ export default function StudioUpdateGuide({
   const destination = useRef<Tour | null>(null);
   const [{ page, direction }, setPage] = useState({ page: 0, direction: 1 });
   const tour = tours[page - 1];
+  const demo = tour ? demos[tour] : undefined;
   const last = page === tours.length;
   const content = useRef<HTMLDivElement>(null);
   const [tried, setTried] = useState(false);
@@ -257,23 +338,21 @@ export default function StudioUpdateGuide({
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {!tour ? (
+          {!tour || !demo ? (
             <Highlights onTry={(id) => go(tours.indexOf(id) + 1)} />
           ) : (
             <>
               <DialogTitle tabIndex={-1} className="news-title">
-                {t(tour === 'workflows' ? 'news.workflow' : 'news.duplicates')}
+                {t(demo.title)}
               </DialogTitle>
-              <DialogDescription className="news-copy">
-                {t(tour === 'workflows' ? 'news.workflowHelp' : 'news.duplicatesHelp')}
-              </DialogDescription>
+              <DialogDescription className="news-copy">{t(demo.help)}</DialogDescription>
               <div
                 className="news-example"
                 data-guide={!tried ? tour : undefined}
                 onClickCapture={() => setTried(true)}
               >
                 <div className="news-caption">{t('news.simulation')}</div>
-                {tour === 'workflows' ? <WorkflowExample /> : <DuplicateExample />}
+                <demo.Example />
               </div>
               <Button
                 className="news-link"
@@ -284,7 +363,7 @@ export default function StudioUpdateGuide({
                   setOpen(false);
                 }}
               >
-                {t(tour === 'workflows' ? 'news.configureFlows' : 'news.configureDuplicates')}
+                {t(demo.link)}
                 <IconArrowUpRight aria-hidden="true" />
               </Button>
             </>

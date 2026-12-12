@@ -262,6 +262,50 @@
   background: var(--wb-segment-selected);
   box-shadow: var(--wb-item-ring);
 }
+.news-searches {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.news-searches button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.news-searches img {
+  width: 32px;
+  height: 24px;
+  border-radius: 4px;
+}
+.news-matches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+}
+.news-matches li {
+  grid-area: 1/1;
+  position: relative;
+  padding-inline: var(--space-1);
+}
+.news-matches img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: var(--wb-radius);
+}
+.news-matches span {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: var(--type-xs);
+  font-weight: 600;
+  border-radius: 50%;
+  color: var(--wb-ink);
+  background: var(--wb-panel);
+}
 .studio-news .news-link {
   margin-top: var(--space-2);
   padding-inline: 0;
@@ -311,6 +355,10 @@
     & .news-art img + img {
       animation-delay: 50ms;
     }
+    & .news-matches li {
+      transition: translate 320ms var(--wb-ease);
+    }
+    & [data-guide='similarity'] .news-tabs button:last-child,
     & [data-guide='workflows'] .news-tile:last-child,
     & [data-guide='duplicates'] .news-tabs button:last-child {
       animation: news-hint 950ms 310ms var(--wb-ease);

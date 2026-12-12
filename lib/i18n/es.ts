@@ -118,6 +118,8 @@ export const es: Dictionary = {
   'library.similar.action.disable': 'Desactivar',
   'library.similar.action.purge': 'Borrar índice',
   'library.similar.phase.unavailable': 'No disponible',
+  'library.similar.unsupported':
+    'La búsqueda por similitud no está disponible en este equipo. Puedes seguir buscando por texto y etiquetas.',
   'library.similar.phase.off': 'Desactivada',
   'library.similar.phase.downloading': 'Descargando',
   'library.similar.phase.checking': 'Verificando archivos',
@@ -1346,6 +1348,20 @@ export const es: Dictionary = {
   'news.workflow': 'Añade flujos a Crear',
   'news.workflowIntro': 'Elige extensiones y revisa sus permisos en conjunto.',
   'news.duplicates': 'Revisa los duplicados',
+  'news.similarity': 'Busca por similitud',
+  'news.similarityIntro': 'Encuentra imágenes con una descripción o un ejemplo visual.',
+  'news.similarityHelp':
+    'Prueba una frase o la imagen de ejemplo. Las coincidencias más cercanas pasan al principio. En Biblioteca, la primera activación descarga el motor y el modelo para buscar en tu equipo.',
+  'news.landscape': 'Casa entre montañas',
+  'news.photoStudio': 'Estudio de fotos',
+  'news.artDesk': 'Mesa de dibujo',
+  'news.exampleImage': 'Esta imagen',
+  'news.landscapeHint':
+    'Primero aparece la casa. El cuadro de la mesa muestra un paisaje parecido.',
+  'news.photoStudioHint': 'La cámara y los focos sitúan la sesión de fotos en primer lugar.',
+  'news.exampleImageHint':
+    'Primero aparece la mesa de dibujo. Ambas imágenes muestran una taza junto a unos bocetos.',
+  'news.configureSimilarity': 'Abrir la búsqueda por similitud en Biblioteca',
   'news.duplicatesIntro':
     'Compara archivos idénticos e imágenes parecidas antes de elegir qué conservar.',
   'news.setup': 'Vuelve a tu configuración',

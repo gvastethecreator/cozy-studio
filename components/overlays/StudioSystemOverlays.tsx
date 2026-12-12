@@ -7,6 +7,7 @@ import type { StudioSystemOverlaysProps } from './types';
 import { getMountedSystemSurfaceKeys } from './studioSystemOverlaysUtils';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 import { useStudioUpdateGuide } from '../../hooks/useStudioUpdateGuide';
+import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 
 const StudioUpdateGuide = React.lazy(() => import('../StudioUpdateGuide'));
 
@@ -71,6 +72,8 @@ export const StudioSystemOverlays: React.FC<
   if (mountedSurfaces.some((key) => !presentSurfaceSet.has(key))) {
     setPresentSurfaces([...new Set([...presentSurfaces, ...mountedSurfaces])]);
   }
+  const { activeWorkspaceId, libraryFilters, setLibraryFilters, setSimilarityRequest } =
+    useWorkspaceState();
   const guide = useStudioUpdateGuide(
     onboarding.isReady &&
       !onboarding.isOffline &&
@@ -97,6 +100,17 @@ export const StudioSystemOverlays: React.FC<
               onClose={guide.close}
               onConfigure={(target) => {
                 guide.close();
+                if (target === 'similarity') {
+                  setLibraryFilters({
+                    scope: null,
+                    trashWorkspace: null,
+                    origin: 'outputs',
+                    ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' } : {}),
+                  });
+                  setSimilarityRequest(activeWorkspaceId);
+                  openStudioView('studio');
+                  return;
+                }
                 if (target === 'workflows')
                   requestStudioSettingsDomain('extensions', 'codeExtensions');
                 else requestStudioSettingsDomain('maintenance', 'duplicates');

@@ -13,6 +13,7 @@ import {
 } from '../packages/shared/src/catalogSemantic';
 import { semanticSearchStatus, changeSemanticSearch } from '../services/studio-api/catalog';
 import type { GeneratedImage } from '../types';
+import { useWorkspaceState } from '../contexts/WorkspaceContext';
 
 interface Props {
   workspaceId: string;
@@ -31,6 +32,8 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
   const [confirm, setConfirm] = useState(false);
   const [text, setText] = useState('');
   const revision = useRef(0);
+  const { similarityRequest, setSimilarityRequest } = useWorkspaceState();
+  const requested = similarityRequest === workspaceId;
   useEffect(() => {
     if (busy) return;
     const token = ++revision.current;
@@ -40,10 +43,21 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
         const next = await semanticSearchStatus(workspaceId);
         if (revision.current !== token) return;
         setStatus(next);
+        if (requested) {
+          setText(query && 'text' in query ? query.text : '');
+          setFailed(false);
+          setOpen(true);
+          setSimilarityRequest(null);
+        }
         if (['downloading', 'checking', 'indexing'].includes(next.phase))
           timer = setTimeout(read, 1200);
       } catch {
-        if (revision.current === token) setFailed(true);
+        if (revision.current !== token) return;
+        setFailed(true);
+        if (requested) {
+          setOpen(true);
+          setSimilarityRequest(null);
+        }
       }
     };
     void read();
@@ -51,7 +65,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
       ++revision.current;
       clearTimeout(timer);
     };
-  }, [workspaceId, open, busy]);
+  }, [workspaceId, open, busy, requested, setSimilarityRequest, query]);
   const act = async (action: SemanticAction) => {
     if (busy || (action === 'purge' && !confirm)) return;
     setBusy(true);
@@ -72,7 +86,8 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
       setBusy(false);
     }
   };
-  if (!status?.supported && !query && !failed && !open) return null;
+  // A popover mounted already open skips initial focus. Mount the trigger during the status read.
+  if (!status?.supported && !query && !failed && !open && !requested) return null;
   const title = t('library.similar.title');
   const phase = status?.phase;
   const canSearch =
@@ -127,6 +142,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
         <PopoverContent
           align="start"
           side="bottom"
+          initialFocus={canSearch ? 'auto' : 'content'}
           aria-label={title}
           className="w-[min(25rem,92vw)] max-h-[80vh] overflow-auto p-4 text-sm"
         >
@@ -139,7 +155,8 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
             )}
           </div>
           {failed && <p role="alert">{t('library.similar.actionError')}</p>}
-          {status && (
+          {phase === 'unavailable' && <p>{t('library.similar.unsupported')}</p>}
+          {status?.supported && (
             <>
               {status.error && <p role="alert">{t(`library.similar.error.${status.error}`)}</p>}
               {setup && (

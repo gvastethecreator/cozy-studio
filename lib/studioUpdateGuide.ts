@@ -9,17 +9,18 @@ import type { TranslationKey } from './i18n';
 interface GuideItem {
   title: TranslationKey;
   description: TranslationKey;
-  tour?: 'workflows' | 'duplicates';
+  tour?: 'workflows' | 'duplicates' | 'similarity';
 }
 
 // The UI ships its own guide. Change edition when publishing new highlights on the
 // same version. A small change only needs title and description in both dictionaries.
 export const studioUpdateGuide = {
   version,
-  edition: 'workflow-and-library-review',
+  edition: 'workflow-and-library-similarity',
   items: [
     { title: 'news.workflow', description: 'news.workflowIntro', tour: 'workflows' },
     { title: 'news.duplicates', description: 'news.duplicatesIntro', tour: 'duplicates' },
+    { title: 'news.similarity', description: 'news.similarityIntro', tour: 'similarity' },
     { title: 'news.setup', description: 'news.setupIntro' },
   ] as readonly GuideItem[],
 };

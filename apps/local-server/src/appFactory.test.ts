@@ -793,7 +793,6 @@ describe('createStudioApp', () => {
     await studio.shutdown();
   });
 
-
   it('stops observing jobs on shutdown and drains run settles after the worker stops', async () => {
     let releaseSettle!: () => void;
     const settle = vi.fn(

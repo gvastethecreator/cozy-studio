@@ -242,6 +242,8 @@ export function comfyModelBaseName(listed: string) {
 
 export interface ComfyModelCheckEntry {
   ref: string;
+  /** A choice on this same loader can replace the pinned file for one run. */
+  choiceKey?: string;
   directory: string;
   state: 'present' | 'missing';
   /** The name as the server lists it (with its subfolder); null when missing. */

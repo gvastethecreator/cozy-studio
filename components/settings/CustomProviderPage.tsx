@@ -157,6 +157,7 @@ export const NODE_MAP_LABELS: Record<ComfyNodeMapField, TranslationKey> = {
 const CONTROL_TYPE_LABELS: Record<ComfyWorkflowControl['type'], TranslationKey> = {
   number: 'settings.customProviders.form.controlType.number',
   text: 'settings.customProviders.form.controlType.text',
+  choice: 'settings.customProviders.form.controlType.choice',
   boolean: 'settings.customProviders.form.controlType.boolean',
 };
 
@@ -487,6 +488,11 @@ export function CustomProviderPage({
   const top = useRef<HTMLDivElement>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
   const comfy = form.kind === 'comfy-workflow';
+  const savedGraph = descriptor?.kind === 'comfy-workflow' && form.workflow === opened.workflow;
+  const pinned = (ref: string) =>
+    savedGraph &&
+    descriptor?.kind === 'comfy-workflow' &&
+    descriptor.modelFiles?.some((file) => file.ref === ref);
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
   const toggle = <K extends 'imageSizes' | 'aspectRatios' | 'features'>(
@@ -591,7 +597,8 @@ export function CustomProviderPage({
   };
 
   const save = async () => {
-    const payload = descriptorFromForm(form);
+    // Sending the graph means the user replaced it, which drops preset pins and origin.
+    const payload = descriptorFromForm(savedGraph ? { ...form, workflow: undefined } : form);
     if ('field' in payload && 'message' in payload) {
       setIssues([payload as CustomProviderIssue]);
       return;
@@ -1020,6 +1027,7 @@ export function CustomProviderPage({
                             input.ref,
                             new Set(current.controls.map((entry) => entry.key)),
                           );
+                          if (control && pinned(control.ref)) control.type = 'choice';
                           return control
                             ? { ...current, controls: [...current.controls, control] }
                             : current;
@@ -1071,6 +1079,28 @@ export function CustomProviderPage({
                   ].join(' · ')}
                   error={issueFor(`controls.${index}`)}
                 >
+                  {(control.type === 'text' || control.type === 'choice') &&
+                  !pinned(control.ref) ? (
+                    <ChoiceSelect
+                      label={t('settings.customProviders.form.controlMode', {
+                        label: control.label,
+                      })}
+                      value={control.type}
+                      choices={(['text', 'choice'] as const).map((type) => ({
+                        value: type,
+                        label: t(CONTROL_TYPE_LABELS[type]),
+                      }))}
+                      onChange={(next) => {
+                        if (next !== 'text' && next !== 'choice') return;
+                        setForm((current) => ({
+                          ...current,
+                          controls: current.controls.map((entry) =>
+                            entry.key === control.key ? { ...entry, type: next } : entry,
+                          ),
+                        }));
+                      }}
+                    />
+                  ) : null}
                   <Button
                     type="button"
                     variant="ghost"

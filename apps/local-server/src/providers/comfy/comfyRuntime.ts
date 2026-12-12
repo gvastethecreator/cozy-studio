@@ -62,6 +62,15 @@ export function requestComfyJson(
   ).pipe(providerTimeout(timeoutMs));
 }
 
+/** ComfyUI exposes legacy enums and newer COMBO inputs with an options list. */
+export function comfyComboValues(schema: unknown): unknown[] | null {
+  if (!Array.isArray(schema)) return null;
+  if (Array.isArray(schema[0])) return schema[0];
+  if (schema[0] === 'COMBO' && isRecord(schema[1]) && Array.isArray(schema[1].options))
+    return schema[1].options;
+  return null;
+}
+
 /** Query only nodes used by this workflow; partner nodes require separate spend consent. */
 export function validateComfyWorkflow(
   workflow: unknown,
@@ -125,9 +134,7 @@ export function validateComfyWorkflow(
               value !== undefined &&
               !tempUpload &&
               !Array.isArray(value) &&
-              Array.isArray(schema) &&
-              Array.isArray(schema[0]) &&
-              !schema[0].includes(value)
+              comfyComboValues(schema)?.includes(value) === false
             ) {
               throw new Error(`Comfy input ${name}.${field} is unavailable on this runtime.`);
             }

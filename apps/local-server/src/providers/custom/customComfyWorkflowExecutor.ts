@@ -2,6 +2,7 @@ import { createHash, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { Effect } from 'effect';
+import { describeMissingComfyModels } from '../../../../../packages/shared/src/comfyModels';
 import {
   checkComfyControlValues,
   checkComfyNodeMap,
@@ -9,6 +10,7 @@ import {
   comfyControlFromRef,
   customProviderPixelSize,
   parseComfyInputRef,
+  resolveComfyChoices,
   type ComfyNodeMapField,
   type ComfyWorkflowControl,
   type ComfyWorkflowProviderDescriptor,
@@ -71,7 +73,7 @@ function withServerKey(
 /** A control whose input the saved workflow no longer has, as a message. */
 function missingControl(workflow: unknown, control: ComfyWorkflowControl) {
   const current = comfyControlFromRef(workflow, control.ref);
-  return current && current.type === control.type
+  return current && current.type === (control.type === 'choice' ? 'text' : control.type)
     ? null
     : `The workflow no longer has the input of ${control.label}.`;
 }
@@ -224,11 +226,27 @@ export function createCustomComfyWorkflowExecutor({
             if (problem) throw new Error(`${descriptor.label}: ${problem} Edit the provider.`);
             const workflow = structuredClone(saved) as Record<string, unknown>;
             // Model files go in by the name the server lists, subfolder included.
-            if (descriptor.modelFiles?.length || descriptor.requires) {
+            if (
+              descriptor.modelFiles?.length ||
+              descriptor.requires ||
+              controls.some((control) => control.type === 'choice')
+            ) {
               const check = yield* Effect.promise(() =>
                 checkComfyProvider(descriptor, saved, serverFetch, signal),
               );
-              if (check.code !== 'ready') throw new Error(`${descriptor.label}: ${check.message}`);
+              if (check.code !== 'ready' && check.code !== 'comfy_models_missing')
+                throw new Error(`${descriptor.label}: ${check.message}`);
+              const { invalid, missing } = resolveComfyChoices(
+                check,
+                controls,
+                controlValues.values,
+              );
+              if (invalid)
+                throw new Error(
+                  `${descriptor.label}: ${invalid.label} is unavailable on this ComfyUI server.`,
+                );
+              if (missing.length)
+                throw new Error(`${descriptor.label}: ${describeMissingComfyModels(missing)}`);
               applyComfyModelNames(workflow, check.models);
             }
             const { nodeMap } = descriptor;

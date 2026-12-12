@@ -202,7 +202,7 @@ An extension's catalog of pinned model files (`modelSets`): name, ComfyUI models
 _Avoid_: model registry, model pack
 
 **Model Files**:
-The model file each loader input of a `comfy-workflow` Custom Provider needs, with accepted alternatives in order. Studio matches them against the server's model lists by file name, ignoring subfolders, and writes the listed name into the input before it submits.
+The model file each loader input of a `comfy-workflow` Custom Provider needs, with accepted alternatives in order. Studio matches them against the server's model lists by file name, ignoring subfolders. A `choice` control on the same loader can override the model for one run with an exact name from that server’s current list.
 _Avoid_: model requirements list, checkpoints list
 
 **Credential Broker**:

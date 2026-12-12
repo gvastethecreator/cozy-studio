@@ -5,11 +5,13 @@ import {
   type ComfyModelCheckEntry,
 } from '../../../../../packages/shared/src/comfyModels';
 import {
+  isComfyChoice,
   parseComfyInputRef,
+  type ComfyWorkflowChoices,
   type ComfyWorkflowProviderDescriptor,
 } from '../../../../../packages/shared/src/customProviders';
 import { isRecord, type ExternalProviderFetch } from '../externalProviderResults';
-import { comfyEndpoint } from './comfyRuntime';
+import { comfyComboValues, comfyEndpoint } from './comfyRuntime';
 
 const semver = createRequire(import.meta.url)('semver') as {
   lt: (a: string, b: string) => boolean;
@@ -30,6 +32,7 @@ export interface ComfyProviderCheck {
     | 'comfy_not_running';
   message: string;
   models: ComfyModelCheckEntry[];
+  choices?: ComfyWorkflowChoices;
   missingNodes: string[];
   comfyVersion: string | null;
 }
@@ -57,31 +60,23 @@ async function getJson(fetch: ComfyServerFetch, url: string, signal?: AbortSigna
   }
 }
 
-/** The file names a loader input offers, from `/object_info` (older servers without `/models`). */
+/** Options belong to one exact input on the saved provider's server. */
 async function comboOptions(
-  fetch: ComfyServerFetch,
-  baseUrl: string,
+  definitionFor: (name: string) => Promise<unknown>,
   workflow: unknown,
   ref: string,
-  signal?: AbortSignal,
 ) {
   const parsed = parseComfyInputRef(ref);
   const node = parsed && isRecord(workflow) ? workflow[parsed.nodeId] : null;
   const classType = isRecord(node) && typeof node.class_type === 'string' ? node.class_type : null;
   if (!parsed || !classType) return [];
-  const { body } = await getJson(
-    fetch,
-    comfyEndpoint(baseUrl, `object_info/${encodeURIComponent(classType)}`),
-    signal,
-  );
+  const body = await definitionFor(classType);
   const definition = isRecord(body) && isRecord(body[classType]) ? body[classType] : null;
   const inputs = definition && isRecord(definition.input) ? definition.input : {};
   const schema =
     (isRecord(inputs.required) ? inputs.required[parsed.input] : undefined) ??
     (isRecord(inputs.optional) ? inputs.optional[parsed.input] : undefined);
-  return Array.isArray(schema) && Array.isArray(schema[0])
-    ? (schema[0] as unknown[]).filter((value): value is string => typeof value === 'string')
-    : [];
+  return [...new Set(comfyComboValues(schema)?.filter(isComfyChoice) ?? [])];
 }
 
 /**
@@ -91,7 +86,10 @@ async function comboOptions(
  * version. It never queues a prompt.
  */
 export async function checkComfyProvider(
-  descriptor: Pick<ComfyWorkflowProviderDescriptor, 'baseUrl' | 'modelFiles' | 'requires'>,
+  descriptor: Pick<
+    ComfyWorkflowProviderDescriptor,
+    'baseUrl' | 'modelFiles' | 'requires' | 'controls'
+  >,
   workflow: unknown,
   fetch: ComfyServerFetch,
   signal?: AbortSignal,
@@ -103,6 +101,27 @@ export async function checkComfyProvider(
     const system = isRecord(stats.body) && isRecord(stats.body.system) ? stats.body.system : {};
     const comfyVersion = typeof system.comfyui_version === 'string' ? system.comfyui_version : null;
 
+    const definitions = new Map<string, Promise<unknown>>();
+    const definitionFor = (name: string) => {
+      let pending = definitions.get(name);
+      if (!pending) {
+        pending = getJson(
+          fetch,
+          comfyEndpoint(base, `object_info/${encodeURIComponent(name)}`),
+          signal,
+        ).then(({ body }) => body);
+        definitions.set(name, pending);
+      }
+      return pending;
+    };
+    const controls = descriptor.controls?.filter((entry) => entry.type === 'choice') ?? [];
+    const choices = Object.fromEntries(
+      await Promise.all(
+        controls.map(
+          async ({ key, ref }) => [key, await comboOptions(definitionFor, workflow, ref)] as const,
+        ),
+      ),
+    );
     const listed = new Map<string, string[]>();
     for (const directory of new Set(requirements.map((requirement) => requirement.directory))) {
       const { status, body } = await getJson(
@@ -111,33 +130,28 @@ export async function checkComfyProvider(
         signal,
       );
       if (Array.isArray(body)) {
-        listed.set(
-          directory,
-          body.filter((value): value is string => typeof value === 'string'),
-        );
+        listed.set(directory, body.filter(isComfyChoice));
       } else if (status === 404) {
         const names = new Set<string>();
         for (const requirement of requirements.filter((entry) => entry.directory === directory))
-          for (const name of await comboOptions(fetch, base, workflow, requirement.ref, signal))
+          for (const name of await comboOptions(definitionFor, workflow, requirement.ref))
             names.add(name);
         listed.set(directory, [...names]);
       }
     }
     const models = checkComfyModelRequirements(requirements, listed);
+    for (const model of models) {
+      const choice = controls.find((entry) => entry.ref === model.ref);
+      if (choice) model.choiceKey = choice.key;
+    }
 
     const missingNodes: string[] = [];
     for (const name of descriptor.requires?.customNodes ?? []) {
-      const { body } = await getJson(
-        fetch,
-        comfyEndpoint(base, `object_info/${encodeURIComponent(name)}`),
-        signal,
-      );
+      const body = await definitionFor(name);
       if (!(isRecord(body) && isRecord(body[name]))) missingNodes.push(name);
     }
 
-    const result = { models, missingNodes, comfyVersion };
-    const missingModels = describeMissingComfyModels(models);
-    if (missingModels) return { ...result, code: 'comfy_models_missing', message: missingModels };
+    const result = { models, missingNodes, comfyVersion, ...(controls.length ? { choices } : {}) };
     if (missingNodes.length > 0)
       return {
         ...result,
@@ -152,6 +166,9 @@ export async function checkComfyProvider(
         code: 'comfy_too_old',
         message: `This workflow needs ComfyUI ${min} or newer; the server runs ${comfyVersion}.`,
       };
+    // A valid per-run choice can cover a missing default, never a missing node or outdated server.
+    const missingModels = describeMissingComfyModels(models);
+    if (missingModels) return { ...result, code: 'comfy_models_missing', message: missingModels };
     return { ...result, code: 'ready', message: 'ComfyUI has every model file and node.' };
   } catch (error) {
     if (!(error instanceof Unreachable)) throw error;

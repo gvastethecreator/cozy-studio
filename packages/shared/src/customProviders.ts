@@ -3,7 +3,11 @@
  * code and no secret; Studio runs it with the executor of its kind.
  */
 import { isSecretInputName, type ComfyAppData } from './comfyWorkflowFile';
-import { readComfyModelRequirements, type ComfyModelRequirement } from './comfyModels';
+import {
+  readComfyModelRequirements,
+  type ComfyModelCheckEntry,
+  type ComfyModelRequirement,
+} from './comfyModels';
 import type { ComposerControlId, StudioImageSize } from './providerCapabilities';
 import {
   PROVIDER_FEATURES,
@@ -103,10 +107,42 @@ export interface ComfyWorkflowControl {
   type: ComfyWorkflowControlType;
   default: string | number | boolean;
 }
-export type ComfyWorkflowControlType = 'number' | 'text' | 'boolean';
+export type ComfyWorkflowControlType = 'number' | 'text' | 'boolean' | 'choice';
 export type ComfyWorkflowControlValues = Record<string, string | number | boolean>;
+/** Exact strings from a saved workflow input's COMBO on this provider, never persisted as a list. */
+export type ComfyWorkflowChoices = Record<string, string[]>;
+
+/** ComfyUI may prefix a file with a model subfolder. Absolute paths and traversal are never choices. */
+export function isComfyChoice(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= COMFY_CONTROL_TEXT_MAX &&
+    value.trim().length > 0 &&
+    !/[:\r\n\0]/.test(value) &&
+    value.split(/[\\/]/).every((part) => part && part !== '.' && part !== '..')
+  );
+}
 /** What Create and agents see of a control: never the reference into the workflow. */
 export type ComfyWorkflowControlSpec = Omit<ComfyWorkflowControl, 'ref'>;
+
+/** Resolve per-run overrides against this server's current lists, independently of the pinned defaults. */
+export function resolveComfyChoices(
+  check: { choices?: ComfyWorkflowChoices; models: readonly ComfyModelCheckEntry[] },
+  controls: readonly ComfyWorkflowControlSpec[] | undefined,
+  values: ComfyWorkflowControlValues | undefined,
+) {
+  const invalid = controls?.find((control) => {
+    if (control.type !== 'choice') return false;
+    const value = values?.[control.key];
+    if (value === undefined) return false;
+    return typeof value !== 'string' || !check.choices?.[control.key]?.includes(value);
+  });
+  const missing = check.models.filter(
+    (model) =>
+      model.state === 'missing' && (!model.choiceKey || values?.[model.choiceKey] === undefined),
+  );
+  return { invalid, missing };
+}
 export const COMFY_MAX_CONTROLS = 8;
 const COMFY_CONTROL_KEY_PATTERN = /^[a-z0-9_]{1,32}$/;
 const COMFY_CONTROL_TEXT_MAX = 2000;
@@ -672,14 +708,14 @@ function readControls(
     if (isSecretInputName(parsed.input))
       return issue(field, `${parsed.input} looks like a key and cannot be shown in Create.`);
     if (!label || label.length > 40) return issue(field, 'Enter a label of up to 40 characters.');
-    if (type !== 'number' && type !== 'text' && type !== 'boolean')
-      return issue(field, 'Choose number, text or true/false.');
+    if (type !== 'number' && type !== 'text' && type !== 'boolean' && type !== 'choice')
+      return issue(field, 'Choose number, text, choice or true/false.');
     let value = control.default;
     if (workflow !== undefined) {
       // The saved workflow is the source of the type and the default.
       const fromWorkflow = comfyControlFromRef(workflow, ref);
       if (!fromWorkflow) return issue(field, `${ref} is not a value input of the workflow.`);
-      if (fromWorkflow.type !== type)
+      if (fromWorkflow.type !== (type === 'choice' ? 'text' : type))
         return issue(field, `${ref} holds ${fromWorkflow.type}, not ${type}.`);
       value = fromWorkflow.default;
     }
@@ -699,6 +735,7 @@ function checkControlValue(
   if (control.type === 'number')
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
   if (control.type === 'boolean') return typeof value === 'boolean' ? value : undefined;
+  if (control.type === 'choice') return isComfyChoice(value) ? value : undefined;
   return typeof value === 'string' && value.length <= COMFY_CONTROL_TEXT_MAX ? value : undefined;
 }
 
@@ -725,11 +762,13 @@ export function checkComfyControlValues(
       return {
         ok: false,
         message:
-          control.type === 'text'
-            ? `${control.label} takes text of up to ${COMFY_CONTROL_TEXT_MAX} characters.`
-            : control.type === 'number'
-              ? `${control.label} takes a number.`
-              : `${control.label} takes true or false.`,
+          control.type === 'choice'
+            ? `${control.label} takes one of this provider’s listed choices.`
+            : control.type === 'text'
+              ? `${control.label} takes text of up to ${COMFY_CONTROL_TEXT_MAX} characters.`
+              : control.type === 'number'
+                ? `${control.label} takes a number.`
+                : `${control.label} takes true or false.`,
       };
     checked[key] = accepted;
   }
@@ -847,7 +886,11 @@ export function validateCustomProviderDescriptor(
   const modelFiles = comfy
     ? readComfyModelRequirements(input.modelFiles, {
         workflow: workflowOk ? options.workflow : undefined,
-        taken: new Set([...Object.values(nodeMap), ...controls.map((control) => control.ref)]),
+        // Only a server-checked choice may override a pinned model for a single run.
+        taken: new Set([
+          ...Object.values(nodeMap),
+          ...controls.filter((control) => control.type !== 'choice').map((control) => control.ref),
+        ]),
       })
     : { requirements: [], issues: [] };
   issues.push(...modelFiles.issues);

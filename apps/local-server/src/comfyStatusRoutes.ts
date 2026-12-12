@@ -122,6 +122,7 @@ export function createComfyStatusRoutes({
             origin: descriptor.origin ?? null,
             code: check.code,
             message: check.message,
+            ...(check.choices ? { workflowChoices: check.choices } : {}),
             missingModels: check.models
               .filter((entry) => entry.state === 'missing')
               .map(({ directory, file }) => ({

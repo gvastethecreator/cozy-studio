@@ -1,0 +1,219 @@
+/* The dialog owns its entry. Only newly loaded content moves inside it. */
+.workflow-offer {
+  --offer-fast: var(--motion-duration-fast, 150ms) var(--wb-ease);
+  --offer-enter: var(--motion-duration, 200ms) var(--wb-ease);
+  color: var(--wb-ink);
+  overflow-wrap: anywhere;
+}
+.workflow-offer-heading,
+.workflow-offer-footer,
+.workflow-zip,
+.workflow-feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.workflow-offer-heading {
+  align-items: flex-start;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--wb-line);
+  outline: none;
+}
+.workflow-offer-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--wb-ink);
+  background: var(--wb-segment-selected);
+  border-radius: var(--wb-radius);
+}
+.workflow-offer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--wb-bg);
+  padding: var(--space-4);
+  font-size: 14px;
+}
+.workflow-offer-body > * {
+  flex-shrink: 0;
+}
+.workflow-review {
+  display: grid;
+  gap: var(--space-2);
+}
+.workflow-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  padding: var(--space-3);
+  background: var(--wb-panel);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--radius-surface);
+  transition:
+    background-color var(--offer-fast),
+    border-color var(--offer-fast);
+}
+.workflow-choice[data-selected='true'] {
+  background: color-mix(in srgb, var(--wb-segment-selected) 70%, var(--wb-panel));
+  border-color: color-mix(in srgb, var(--wb-accent-fill) 45%, var(--wb-line));
+}
+.workflow-choice[data-busy='true'] {
+  cursor: wait;
+}
+.workflow-choice:has(:focus-visible),
+.workflow-feedback:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+.workflow-choice [data-slot='badge'] {
+  gap: 4px;
+  font-size: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .workflow-choice[data-busy='false']:hover {
+    border-color: var(--wb-muted);
+  }
+}
+.workflow-permissions {
+  margin-top: var(--space-2);
+  display: grid;
+  gap: var(--space-2);
+}
+.workflow-permissions ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+  display: grid;
+  gap: var(--space-2);
+  line-height: 1.45;
+}
+.workflow-permissions li::marker {
+  color: var(--wb-muted);
+}
+.workflow-zip p,
+.workflow-permissions p,
+.workflow-offer-status {
+  font-size: 12px;
+  color: var(--wb-muted);
+  line-height: 1.5;
+}
+.workflow-zip:not(:first-child) {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--wb-line);
+}
+.workflow-zip button,
+.workflow-feedback button {
+  flex-shrink: 0;
+}
+.workflow-feedback {
+  padding: var(--space-3);
+  background: var(--wb-panel);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--radius-surface);
+}
+.workflow-feedback svg,
+.workflow-offer-status svg {
+  flex: none;
+}
+.workflow-feedback span {
+  flex: 1;
+}
+.workflow-feedback[data-tone='warning'] > svg {
+  color: var(--wb-warning);
+}
+.workflow-feedback[data-tone='success'] > svg {
+  color: var(--wb-success);
+}
+.workflow-offer-footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--wb-line);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+.workflow-offer-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-end: auto;
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.workflow-offer-status > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.workflow-offer-status:empty {
+  display: none;
+}
+.workflow-feedback,
+.workflow-review {
+  transition: opacity var(--offer-enter);
+  @starting-style {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .workflow-offer {
+    & .workflow-feedback,
+    & .workflow-review {
+      transition:
+        opacity var(--offer-enter),
+        translate var(--offer-enter);
+      @starting-style {
+        translate: 0 12px;
+      }
+    }
+    & .workflow-spinner {
+      animation: workflow-spin 1s linear infinite;
+    }
+  }
+}
+@keyframes workflow-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (max-width: 560px) {
+  .workflow-choice {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+  .workflow-choice [data-slot='badge'] {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .workflow-zip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .workflow-feedback {
+    flex-wrap: wrap;
+  }
+  .workflow-feedback button {
+    margin-inline-start: auto;
+  }
+  .workflow-offer-status {
+    flex-basis: 100%;
+  }
+}
+@media (max-height: 520px) {
+  .workflow-offer-heading,
+  .workflow-offer-footer,
+  .workflow-offer-body {
+    padding: var(--space-2) var(--space-3);
+  }
+  .workflow-offer-heading .workflow-offer-icon {
+    display: none;
+  }
+}

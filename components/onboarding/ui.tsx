@@ -2,6 +2,7 @@ import {
   IconAlertTriangle as WarningIcon,
   IconCheck as CheckIcon,
   IconChevronLeft as BackIcon,
+  IconChevronRight as NextIcon,
   IconCircleCheck as OkIcon,
   IconInfoCircle as InfoIcon,
 } from '@tabler/icons-react';
@@ -11,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { StudioOnboardingController } from '../../hooks/useStudioOnboarding';
+import { MotionDiv } from '../../lib/gsapMotion';
 import { t, useT } from '../../lib/i18n';
 import type { OnboardingSummary } from '../../lib/onboardingSteps';
 import {
@@ -49,7 +51,7 @@ export function StepBadge({
 }) {
   return (
     <span className="ob-badge" data-state={state} data-current={current || undefined}>
-      <span aria-hidden="true">
+      <span key={state} aria-hidden="true">
         {state === 'done' ? (
           <CheckIcon className="size-3.5" />
         ) : state === 'attention' ? (
@@ -136,6 +138,7 @@ export function StepFrame({
   secondary,
   hint,
   canSkip = false,
+  artwork,
 }: {
   controller: StudioOnboardingController;
   title: string;
@@ -145,6 +148,7 @@ export function StepFrame({
   secondary?: StepAction;
   hint?: string;
   canSkip?: boolean;
+  artwork?: React.ReactNode;
 }) {
   const { t } = useT();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -152,16 +156,27 @@ export function StepFrame({
     const frame = requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, []);
-  const previous = ONBOARDING_STEP_IDS[ONBOARDING_STEP_IDS.indexOf(controller.step) - 1];
+  const previous =
+    !controller.isOffline && ONBOARDING_STEP_IDS[ONBOARDING_STEP_IDS.indexOf(controller.step) - 1];
   return (
     <>
-      <div className="ob-content">
-        <h2 ref={heading} tabIndex={-1} className="ob-heading">
-          {title}
-        </h2>
-        {lede ? <p className="ob-lede">{lede}</p> : null}
+      <MotionDiv
+        className="ob-content"
+        initial={{ opacity: 0, x: 14 * controller.direction }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.22 }}
+      >
+        <div className="ob-intro">
+          <div className="ob-grow">
+            <h2 ref={heading} tabIndex={-1} className="ob-heading">
+              {title}
+            </h2>
+            {lede ? <p className="ob-lede">{lede}</p> : null}
+          </div>
+          {artwork}
+        </div>
         {children}
-      </div>
+      </MotionDiv>
       <footer className="ob-footer">
         {previous ? (
           <Button
@@ -198,6 +213,9 @@ export function StepFrame({
             onClick={primary.onClick}
           >
             {primary.label}
+            {controller.step !== 'done' && !controller.isOffline ? (
+              <NextIcon aria-hidden="true" />
+            ) : null}
           </Button>
         ) : null}
       </footer>

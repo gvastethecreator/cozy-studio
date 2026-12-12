@@ -24,7 +24,6 @@ import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { buildRecipeIntentPreloadPlan } from '../../lib/routePreloadBudget';
 import { preloadStudioViewportSurface } from '../../lib/studioViewportRouteSurfaces';
 import type { RecipeId } from '../../types';
-import Tooltip from '../StudioTooltip';
 
 const RECENT_WORKFLOWS_STORAGE_KEY = 'cozy:recent-workflows';
 const MAX_RECENT_WORKFLOWS = 3;
@@ -60,7 +59,8 @@ const RecipeDiscoveryList = lazy(() =>
 );
 
 const WorkflowIcon = lazy(() => import('./WorkflowIcon'));
-const WorkflowOfferDialog = lazy(() => import('../extensions/WorkflowOfferDialog'));
+const loadWorkflowOffer = () => import('../extensions/WorkflowOfferDialog');
+const WorkflowOfferDialog = lazy(loadWorkflowOffer);
 
 export interface CreateWorkflowPickerProps {
   onSelectRecipe: (id: RecipeId, aliasId?: RecipeAliasId | null) => void;
@@ -98,7 +98,8 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   const listScrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const codeExtensions = useCodeExtensions();
-  const { language } = useT();
+  const { language, t } = useT();
+  const displayLabel = selectedLabel === 'Default' ? t('create.workflow.default') : selectedLabel;
   const entries = useMemo<WorkflowDiscoveryEntry[]>(
     () => [
       ...createRecipeDiscoveryProjection().entries,
@@ -129,6 +130,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   );
 
   const closeAndFocus = () => {
+    setActiveCategoryId(null);
     setOpen(false);
     setSearchQuery('');
   };
@@ -136,7 +138,10 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   const handleJumpCategory = (categoryId: string | null) => {
     setActiveCategoryId(categoryId);
     setSearchQuery('');
-    if (!categoryId || !listScrollRef.current) return;
+    if (!categoryId) {
+      if (listScrollRef.current) listScrollRef.current.scrollTop = 0;
+      return;
+    }
     requestAnimationFrame(() => {
       const target = listScrollRef.current?.querySelector<HTMLElement>(
         `[data-workflow-category="${categoryId}"] [role="option"]`,
@@ -146,7 +151,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   };
 
   return (
-    <section className="create-workflow-block is-header" aria-label="Workflow">
+    <section className="create-workflow-block is-header" aria-label={t('create.workflow.name')}>
       <div ref={rootRef} className="create-workflow-row">
         <Popover
           open={open}
@@ -158,57 +163,57 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             }
           }}
         >
-          <Tooltip
-            content={explicitCreate ? 'Create with workflow…' : 'Workflow'}
-            position="bottom"
-          >
-            <PopoverTrigger
-              render={<Button variant="secondary" />}
-              type="button"
-              data-workflow-accent={
-                active && !isExtensionDiscoveryEntry(active) ? active.accentColor : 'purple'
+          <PopoverTrigger
+            render={<Button variant="secondary" />}
+            type="button"
+            data-workflow-accent={
+              active && !isExtensionDiscoveryEntry(active) ? active.accentColor : 'purple'
+            }
+            data-workflow-icon={activeId ?? 'default'}
+            aria-label={
+              explicitCreate
+                ? t('create.workflow.create')
+                : t('create.workflow.value', { title: displayLabel })
+            }
+            aria-haspopup="dialog"
+            aria-expanded={Boolean(open)}
+            aria-controls="create-workflow-list"
+            onPointerEnter={() => void loadWorkflowCards()}
+            onFocus={() => void loadWorkflowCards()}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                setOpen(true);
               }
-              data-workflow-icon={activeId ?? 'default'}
-              aria-label={explicitCreate ? 'Create with workflow…' : `Workflow: ${selectedLabel}`}
-              aria-haspopup="dialog"
-              aria-expanded={Boolean(open)}
-              aria-controls="create-workflow-list"
-              onPointerEnter={() => void loadWorkflowCards()}
-              onFocus={() => void loadWorkflowCards()}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                  event.preventDefault();
-                  setOpen(true);
-                }
-              }}
-              className="create-workflow-quiet-select "
-            >
-              <Suspense fallback={<MediaImage width={16} height={16} aria-hidden="true" />}>
-                <WorkflowIcon id={activeId ?? 'default'} icon={activeExtension?.icon} />
-              </Suspense>
-              {explicitCreate ? (
-                <span>Create with workflow…</span>
-              ) : (
-                <>
-                  <span className="text-[color:var(--wb-muted)]">Workflow</span>
-                  <span id="create-workflow-value">{selectedLabel}</span>
-                </>
-              )}
-              <NavArrowDown
-                width={14}
-                height={14}
-                className={`create-workflow-chevron${open ? ' is-open' : ''}`}
-                aria-hidden="true"
-              />
-            </PopoverTrigger>
-          </Tooltip>
+            }}
+            className="create-workflow-quiet-select"
+          >
+            <Suspense fallback={<MediaImage width={16} height={16} aria-hidden="true" />}>
+              <WorkflowIcon id={activeId ?? 'default'} icon={activeExtension?.icon} />
+            </Suspense>
+            {explicitCreate ? (
+              <span>{t('create.workflow.create')}</span>
+            ) : (
+              <>
+                <span className="text-[color:var(--wb-muted)]">{t('create.workflow.name')}</span>
+                <span id="create-workflow-value">{displayLabel}</span>
+              </>
+            )}
+            <NavArrowDown
+              width={14}
+              height={14}
+              className={`create-workflow-chevron${open ? ' is-open' : ''}`}
+              aria-hidden="true"
+            />
+          </PopoverTrigger>
+
           <PopoverContent
             side="bottom"
             align="center"
             sideOffset={8}
             initialFocus="none"
-            aria-label="Choose a workflow"
-            className="custom-scrollbar w-[min(880px,calc(100vw-32px))] max-w-none max-h-[min(640px,calc(100dvh-5rem))] gap-0 overflow-hidden p-0"
+            aria-label={t('create.workflow.choose')}
+            className="custom-scrollbar w-[min(880px,calc(100vw-32px))] max-w-none max-h-[min(640px,calc(100dvh-5rem),var(--available-height,100dvh))] gap-0 overflow-hidden p-0"
           >
             <WorkflowPickerPopoverBody
               onAdd={() => {
@@ -251,7 +256,14 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
         </Popover>
         {adding && (
           <Suspense fallback={null}>
-            <WorkflowOfferDialog onClose={() => setAdding(false)} />
+            <WorkflowOfferDialog
+              onClose={() => {
+                setAdding(false);
+                rootRef.current
+                  ?.querySelector<HTMLButtonElement>('[data-workflow-icon]')
+                  ?.focus({ preventScroll: true });
+              }}
+            />
           </Suspense>
         )}
       </div>
@@ -308,7 +320,7 @@ function handleWorkflowListboxKeyDown(
     event.preventDefault();
     options[next]?.focus();
   }
-  if (event.key === 'Tab') closeAndFocus();
+  if (event.key === 'Tab' && !event.shiftKey) closeAndFocus();
 }
 
 function WorkflowPickerPopoverBody({
@@ -349,9 +361,9 @@ function WorkflowPickerPopoverBody({
   const { t } = useT();
   return (
     <>
-      <div className="flex flex-col border-b border-[color:var(--create-line)] px-3.5 py-2.5 gap-2">
+      <div className="flex flex-col gap-2 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-(--space-3)">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative flex min-w-[200px] flex-1 items-center">
+          <label className="relative flex min-w-[min(11rem,100%)] flex-1 items-center">
             <SearchIcon
               width={14}
               height={14}
@@ -375,29 +387,40 @@ function WorkflowPickerPopoverBody({
                   onSearchQueryChange('');
                 }
               }}
-              placeholder="Search workflows…"
-              aria-label="Search workflows"
-              className="h-8 w-full rounded-lg border border-[color:var(--create-line)] bg-[color:var(--wb-well)] pl-8 pr-2.5 text-[13px] text-[color:var(--create-text)] placeholder:text-[color:var(--wb-muted)]"
+              placeholder={t('create.workflow.search')}
+              aria-label={t('create.workflow.search')}
+              className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] pl-8 pr-2.5 text-sm text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
             />
           </label>
 
-          <Button type="button" variant="secondary" size="sm" onClick={onAdd}>
+          <Button
+            type="button"
+            aria-haspopup="dialog"
+            className="min-h-9"
+            onFocus={() => void loadWorkflowOffer()}
+            onPointerEnter={() => void loadWorkflowOffer()}
+            onClick={onAdd}
+          >
             <Plus width={15} height={15} aria-hidden="true" />
             {t('workflows.offer.title')}
           </Button>
 
           {recentEntries.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1" aria-label="Recent workflows">
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[color:var(--wb-muted)]">
+            <div
+              className="flex flex-wrap items-center gap-1"
+              role="group"
+              aria-label={t('create.workflow.recent')}
+            >
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-[color:var(--wb-muted)]">
                 <ClockIcon width={12} height={12} aria-hidden="true" />
-                Recent
+                {t('create.workflow.recent')}
               </span>
               {recentEntries.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
                   onClick={() => onSelectRecent(entry)}
-                  className="rounded-md border border-[color:var(--create-line)] bg-[color:var(--wb-well)] px-2 py-0.5 text-[12px] text-[color:var(--create-text)] transition hover:bg-[color-mix(in_srgb,var(--wb-ink)_7%,var(--wb-well))]"
+                  className="create-workflow-recent"
                 >
                   {entry.title}
                 </button>
@@ -409,47 +432,41 @@ function WorkflowPickerPopoverBody({
 
       <div className="flex min-h-0 flex-1">
         <nav
-          aria-label="Workflow categories"
-          className="hidden w-40 shrink-0 flex-col gap-0.5 border-r border-[color:var(--create-line)] p-2.5 sm:flex"
+          aria-label={t('create.workflow.categories')}
+          className="create-workflow-nav custom-scrollbar hidden w-44 shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain border-r border-[color:var(--wb-line)] p-(--space-2) sm:flex"
         >
-          <button
-            type="button"
-            onClick={() => onJumpCategory(null)}
-            className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
-              activeCategoryId === null
-                ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
-                : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] hover:text-[color:var(--create-text)]'
-            }`}
-          >
-            All workflows
-          </button>
-          {categories.map((group) => (
+          {[{ id: null, label: t('create.workflow.all') }, ...categories].map((group) => (
             <button
-              key={group.id}
+              key={group.id ?? 'all'}
               type="button"
+              aria-current={activeCategoryId === group.id ? 'true' : undefined}
               onClick={() => onJumpCategory(group.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-left text-[13px] transition ${
-                activeCategoryId === group.id
-                  ? 'bg-[color:var(--accent-tint)] font-semibold text-[color:var(--create-text)]'
-                  : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] hover:text-[color:var(--create-text)]'
-              }`}
             >
-              {group.label ?? group.id}
+              {group.label}
             </button>
           ))}
         </nav>
 
-        <div ref={listScrollRef} className="min-h-0 flex-1 overflow-y-auto p-3 custom-scrollbar">
+        <div
+          ref={listScrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 custom-scrollbar"
+        >
           <div
             id="create-workflow-list"
             role="listbox"
-            aria-label="Workflows"
+            aria-label={t('create.workflow.list')}
             className="create-workflow-options-shell"
             onKeyDown={(event) =>
               handleWorkflowListboxKeyDown(event, searchQuery, searchInputRef, onCloseAndFocus)
             }
           >
-            <Suspense fallback={<p className="create-popover-note">Loading workflows…</p>}>
+            <Suspense
+              fallback={
+                <p role="status" className="create-popover-note">
+                  {t('create.workflow.loading')}
+                </p>
+              }
+            >
               <RecipeDiscoveryList
                 entries={entries}
                 selectedId={selectedId}
@@ -463,9 +480,7 @@ function WorkflowPickerPopoverBody({
           </div>
         </div>
       </div>
-      <div className="create-popover-note mt-0 px-3.5 py-2">
-        Arrow keys to explore · Enter to select · / to search · Esc to close
-      </div>
+      <div className="create-popover-note mt-0 px-3.5 py-2">{t('create.workflow.keys')}</div>
     </>
   );
 }

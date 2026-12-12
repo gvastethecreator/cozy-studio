@@ -109,7 +109,7 @@ export function LibraryStep({ controller }: { controller: StudioOnboardingContro
       }
     >
       {isReady ? (
-        <Note tone="ok">
+        <Note tone="ok" role="status">
           <strong>{t('onboarding.library.ready')}</strong> {t('onboarding.library.readyHint')}
         </Note>
       ) : null}

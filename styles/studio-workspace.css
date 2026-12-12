@@ -888,17 +888,53 @@
   margin-right: 0;
   padding: 0 var(--space-3);
 }
-.create-workflow-quiet-select:hover,
 .create-workflow-quiet-select[aria-expanded='true'] {
-  background: var(--create-hover);
-  border-color: var(--create-line);
+  background: var(--wb-segment-selected);
+  border-color: var(--wb-line);
 }
 .create-workflow-chevron {
-  color: var(--create-secondary);
-  transition: transform 160ms var(--ease-ui);
+  color: var(--wb-muted);
+  transition: transform var(--motion-duration-fast, 150ms) var(--wb-ease);
 }
 .create-workflow-chevron.is-open {
   transform: rotate(180deg);
+}
+.create-workflow-nav button,
+.create-workflow-recent {
+  min-height: 36px;
+  padding-inline: var(--space-3);
+  border-radius: var(--wb-radius);
+  text-align: start;
+  color: var(--wb-muted);
+  font-size: 13px;
+  transition:
+    background-color var(--motion-duration-fast, 150ms) var(--wb-ease),
+    color var(--motion-duration-fast, 150ms) var(--wb-ease);
+}
+.create-workflow-nav button[aria-current='true'] {
+  background: var(--wb-segment-selected);
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+.create-workflow-recent {
+  max-width: 12rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--wb-bg);
+  color: var(--wb-ink);
+  font-size: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .create-workflow-quiet-select:hover,
+  .create-workflow-nav button:not([aria-current]):hover,
+  .create-workflow-recent:hover {
+    background: color-mix(in srgb, var(--wb-ink) 7%, transparent);
+    color: var(--wb-ink);
+  }
+}
+:root[data-motion='reduced'] .create-workflow-chevron {
+  transition: none;
 }
 .create-popover-title {
   padding: 7px 9px var(--space-3);

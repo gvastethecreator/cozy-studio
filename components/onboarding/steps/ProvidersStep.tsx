@@ -79,7 +79,7 @@ function ChatgptCard({
 
   return (
     <section className="ob-card ob-feature" aria-labelledby="ob-chatgpt">
-      <div className="ob-row">
+      <div className="ob-row ob-wrap">
         <ProviderBrandMark providerId="chatgpt" size="md" />
         <div className="ob-grow">
           <h3 id="ob-chatgpt" className="ob-title">
@@ -87,7 +87,9 @@ function ChatgptCard({
           </h3>
           <div className="ob-sub">{t('onboarding.providers.gptTag')}</div>
         </div>
-        <Pill tone={pill.tone}>{pill.label}</Pill>
+        <span role="status" className={status === 'logged_in' ? 'ob-result' : undefined}>
+          <Pill tone={pill.tone}>{pill.label}</Pill>
+        </span>
       </div>
 
       {status === null ? (
@@ -272,7 +274,7 @@ function ComfyCard({ controller }: { controller: StudioOnboardingController }) {
 
   return (
     <section className="ob-card" aria-label="ComfyUI">
-      <div className="ob-row ob-wrap">
+      <div className="ob-row ob-wrap" role="status" data-found={found || connected || undefined}>
         <ProviderBrandMark providerId="comfy" size="md" />
         <div className="ob-grow">
           <div className="ob-title">

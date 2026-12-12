@@ -51,6 +51,21 @@ export default function defineFixtureServer(ctx) {
           });
         case 'GET /workspaces':
           return json({ workspaces: await ctx.catalog.workspaces() });
+        case 'POST /image-round-trip':
+          try {
+            const png = await ctx.images.process({
+              op: 'encode',
+              format: 'png',
+              source: { width: 1, height: 1, rgba: new Uint8Array([255, 0, 0, 255]) },
+            });
+            const { width, height, rgba } = await ctx.images.process({
+              op: 'readRgba',
+              source: { file: png.file },
+            });
+            return json({ width, height, mimeType: png.mimeType, rgba: Array.from(rgba) });
+          } catch (error) {
+            return json({ refused: true, code: error.code, message: error.message });
+          }
         case 'GET /organize-denied':
           try {
             await ctx.catalog.organize({ workspaceId: 'default', imageIds: [] });

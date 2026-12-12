@@ -155,11 +155,12 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 - Job intake checks every spec for an extension workflow, whoever built it: the task among the manifest's tasks, the params against the manifest schema, the reference count against `references.max`, and the directives. A failure answers 400 `workflow_spec_invalid` and creates no job.
 - Provider branches on recipe ids become provider-independent spec fields (`output.fidelity` and later `output.format`, `output.layoutExact`, `output.perceptionMaps`) that providers read.
 
-**Runs (Sprite Atlas, Animation Sequence). Decided:** the extension owns run state and logic; Studio owns jobs, image work and Library output, as a later Extension API minor:
+**Image processing (API 1.11.0).** With `images.process` and `storage`, a server can call `ctx.images.process` to crop, resize, trim to alpha bounds, composite layers or grids, apply a chroma key, quantize, read RGBA or encode PNG, WebP and GIF. Studio runs a closed set of operations with its own image libraries. A source is a file in the extension's data folder or a live catalog id and matching workspace with `catalog.read`. A call may use only one workspace. Files are created in the extension's own folder and stay outside the Library. See [limits and formats](../../packages/shared/src/extensionApi/CHANGELOG.md#1110).
+
+**Runs (Sprite Atlas, Animation Sequence). Planned for a later API version.** The extension owns run state and logic. Studio owns jobs and Library output.
 
 - **Run participant contract.** The manifest declares `"runs": { "paramsKey": "runId" }` on the workflow. Studio's `workflowRunReconciler.ts` stays in core and calls the extension over IPC: `validateDispatch(spec)` before intake, `onJobsAccepted(jobs)`, `onJobSettled(job)`. Studio starts the child when one of these is due, and keeps it alive while the run has open jobs.
 - **Run state** lives in `ExtensionData/<id>/runs/<runId>/` through `ctx.storage`.
-- **`ctx.images`** (permission `images.process`): a closed list of operations that Studio runs with its own `sharp` on catalog ids or files in the extension's data folder: crop, resize (nearest, lanczos), trim to alpha bounds, composite on a grid, chroma key, palette quantize, read RGBA, encode PNG, WebP or GIF. Bundles stay JavaScript only (ADR 0016 → Platforms).
 - **`ctx.outputs.capture`** (permission `outputs.capture`): hands a file from the extension's data folder to Studio, which writes it into the Library through the same finalizer as a job output. It only adds images; it never moves, replaces or deletes one.
 - **Follow-up jobs** go through `ctx.jobs.submit` with the provider the user chose for the run, only inside a user action in its view or an MCP call that Studio already authorized at `write`. An extension never spends in the background.
 

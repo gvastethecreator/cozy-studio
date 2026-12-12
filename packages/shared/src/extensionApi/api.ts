@@ -12,6 +12,7 @@ import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest'
 import type { ExtensionEventSubscription, StudioEventForExtension } from './protocol';
 import type { ExtensionRuntimeConnection, ExtensionRuntimeSummary } from './runtime';
 import type { ExtensionComfyApi, ExtensionComfyStartResult } from './comfyLauncher';
+import type { ExtensionImagesApi } from './images';
 
 // Shared contracts load no DOM or Bun lib. Where the runtime declares the Fetch API (the browser,
 // Bun), these resolve to its real Request, Response and RequestInit; elsewhere to a minimal shape.
@@ -162,6 +163,8 @@ export interface ExtensionServerContext {
     /** A path inside the data folder; throws for a name that escapes it. */
     file(name: string): string;
   };
+  /** API 1.11.0. Local processing in Studio. Needs images.process and storage. */
+  readonly images: ExtensionImagesApi;
   /** The extension's own settings, stored by Studio outside Studio Settings. */
   readonly settings: {
     get<T extends Record<string, unknown>>(): Promise<T>;

@@ -813,6 +813,8 @@ export const en = {
   'extensions.view.workflowOffHint':
     'Turn on {extension} in Settings › Extensions. Its jobs and images stay in your Library.',
   'extensions.permission.storage': 'Keep its own files and settings',
+  'extensions.permission.imagesProcess':
+    'Read pixels and save processed images in the extension’s own folder',
   'extensions.permission.catalogRead':
     'Read your Library: images, tags, collections and workspaces',
   'extensions.permission.catalogOrganize': 'Change tags and collections in your Library (undoable)',

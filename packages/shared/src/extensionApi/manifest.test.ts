@@ -48,6 +48,7 @@ describe('parseCodeExtensionManifest', () => {
 
   it.each([
     ['an unknown permission', withCode({ permissions: ['storage', 'secrets'] }), 'subset'],
+    ['image processing without storage', withCode({ permissions: ['images.process'] }), 'storage'],
     [
       'the reserved iframe mode',
       withCode({ ui: { entry: 'ui/index.js', mode: 'iframe' } }),

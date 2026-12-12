@@ -157,6 +157,34 @@ function mapBinsToPalette(counts: Float64Array, sums: Float64Array, colors: Rgb[
   return lookup;
 }
 
+/** Reuse GIF color bins for a whole sheet, including partially visible pixels at their original
+ * color. Only RGB changes. Unlike GIF, alpha is neither flattened nor thresholded. */
+export function quantizeVisibleRgba(rgba: Uint8Array, maxColors: number) {
+  const counts = new Float64Array(BIN_COUNT);
+  const sums = new Float64Array(BIN_COUNT * 3);
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (!rgba[i + 3]) continue;
+    const bin = binOf(rgba[i]!, rgba[i + 1]!, rgba[i + 2]!);
+    counts[bin] += 1;
+    sums[bin * 3] += rgba[i]!;
+    sums[bin * 3 + 1] += rgba[i + 1]!;
+    sums[bin * 3 + 2] += rgba[i + 2]!;
+  }
+  const palette = medianCut(counts, sums, maxColors);
+  const lookup = mapBinsToPalette(counts, sums, palette);
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (!rgba[i + 3]) continue;
+    const bin = binOf(rgba[i]!, rgba[i + 1]!, rgba[i + 2]!);
+    const { r, g, b } = palette[lookup[bin]!]!;
+    rgba[i] = r;
+    rgba[i + 1] = g;
+    rgba[i + 2] = b;
+  }
+  return palette.map(
+    ({ r, g, b }) => '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0').toUpperCase(),
+  );
+}
+
 function indexFrame(
   frame: GifRgbaFrame,
   matte: Rgb,

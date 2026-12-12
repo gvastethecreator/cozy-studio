@@ -173,6 +173,27 @@ describe('extension host', () => {
     expect((await host.list()).extensions[0]?.state).toBe('enabled');
     expect((await call(host, 'hello')).status).toBe(200);
 
+    // Storage and catalog access alone do not grant the host's image processor.
+    const roundTrip = async () => (await call(host, 'image-round-trip', { method: 'POST' })).json();
+    expect(await roundTrip()).toMatchObject({ refused: true, code: 'permission_denied' });
+    const file = path.join(root, 'dev', 'dev', ID, 'extension.json');
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    manifest.code.studioApi = '^1.11.0';
+    manifest.code.permissions.push('images.process');
+    writeFileSync(file, JSON.stringify(manifest));
+    await host.reload(ID);
+    expect((await host.list()).extensions[0]).toMatchObject({
+      state: 'needs_approval',
+      newPermissions: ['images.process'],
+    });
+    await host.enable(ID, { ...APPROVAL, permissions: manifest.code.permissions });
+    expect(await roundTrip()).toEqual({
+      width: 1,
+      height: 1,
+      mimeType: 'image/png',
+      rgba: [255, 0, 0, 255],
+    });
+
     await host.disable(ID);
     expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
     expect((await host.list()).extensions[0]?.process).toBe('stopped');

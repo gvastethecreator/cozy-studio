@@ -832,6 +832,8 @@ export const es: Dictionary = {
   'extensions.view.workflowOffHint':
     'Enciende {extension} en Ajustes › Extensiones. Sus trabajos e imágenes siguen en tu Biblioteca.',
   'extensions.permission.storage': 'Guardar sus propios archivos y ajustes',
+  'extensions.permission.imagesProcess':
+    'Leer píxeles y guardar las imágenes procesadas en la carpeta de la extensión',
   'extensions.permission.catalogRead':
     'Leer tu Biblioteca: imágenes, etiquetas, colecciones y espacios',
   'extensions.permission.catalogOrganize':

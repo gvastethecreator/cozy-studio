@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.11.0
+
+- A server declaring `"studioApi": "^1.11.0"`, `images.process` and `storage` can call `ctx.images.process(input)`. New permissions require approval. Supply a relative `{ file }` in the extension's data folder or a live `{ imageId, workspaceId }` with `catalog.read`. All catalog sources in one call must belong to the same workspace.
+- Use `crop`, `resize`, `trim`, `composite` (layers or grid), `chromaKey` or `quantize` on static PNG, JPEG or WebP images. These produce a new PNG in the extension's data folder. `readRgba` returns 8-bit RGBA pixels. `encode` writes PNG or lossless WebP from a source or pixels, or GIF from equal-sized frames. File results include a relative name, dimensions, MIME type and byte count. No operation adds an entry to the Library.
+- Await each call. The host processes one request at a time and rejects concurrent requests with `extension_unavailable`. Limits are 32 MiB per file, 128 MiB of input, 8192 pixels per side, 16 Mi pixels per image and 4 Mi pixels per RGBA transfer or entire GIF (up to 120 frames). Composites accept up to 32 Mi input pixels across 64 layers or 256 grid cells. See [the request and result types](images.ts).
+
 ## 1.10.0
 
 - `host.create.SourceImage` displays the first reference at its natural aspect ratio. A workflow that accepts references can supply `alt` and `className` and draw its own annotation overlay. Studio keeps the source file, name and location private.

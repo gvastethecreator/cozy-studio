@@ -32,6 +32,7 @@ import {
 } from '../../../../../packages/shared/src/extensionApi/protocol';
 import type { ExtensionStore, InstalledCodeExtension } from '../../extensionStore';
 import type { ExtensionCatalogBackend } from './catalogBackend';
+import { createExtensionImageProcessor } from './imageProcessor';
 import {
   COMFY_START_TIMEOUT_SECONDS,
   type ComfyLauncherSummary,
@@ -314,6 +315,7 @@ export function rewriteExtensionUiImports(source: string) {
 }
 
 export function createExtensionHost(options: ExtensionHostOptions): ExtensionHost {
+  const processImage = createExtensionImageProcessor(options.catalog);
   const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
   const hashCache = new Map<string, string>();
   const schemaCache = new Map<string, Record<string, unknown>>();
@@ -519,7 +521,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   }
 
   /** Runs one `ctx` call for an enabled extension, after the permission check. */
-  async function handleCtx(evaluated: Evaluated, method: ExtensionCtxMethod, args: unknown[]) {
+  async function handleCtx(
+    evaluated: Evaluated,
+    method: ExtensionCtxMethod,
+    args: unknown[],
+    isCurrent: () => boolean,
+  ) {
     const id = evaluated.installed.manifest.id;
     if (!Object.hasOwn(EXTENSION_CTX_METHODS, method))
       throw invalidArgs(`Unknown ctx method ${String(method)}`);
@@ -535,6 +542,19 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       );
     const { catalog } = options;
     switch (method) {
+      case 'images.process': {
+        const isEnabled = () => isCurrent() && options.trust.get(id)?.enabled === true;
+        if (!isEnabled())
+          throw new ExtensionHostError(
+            'extension_disabled',
+            'Image processing is no longer active.',
+            409,
+          );
+        return processImage(
+          { dataDir: dataDirOf(id), permissions: evaluated.granted, isEnabled },
+          args[0],
+        );
+      }
       case 'settings.get':
         return readSettings(id);
       case 'settings.set': {
@@ -726,7 +746,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       throw new ExtensionHostError('extension_not_found', `${manifest.title} has no server.`, 404);
     const migration = options.dataMigrations?.[manifest.id];
     const dataDir = evaluated.granted.includes('storage') ? dataDirOf(manifest.id) : null;
-    const supervisor = createExtensionSupervisor({
+    const supervisor: ExtensionSupervisor = createExtensionSupervisor({
       ...options.supervisor,
       ...(migration && dataDir
         ? {
@@ -757,7 +777,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       serverEntry,
       dataDir,
       permissions: evaluated.granted,
-      handleCtx: (method, args) => handleCtx(evaluated, method, args),
+      handleCtx: (method, args, isCurrent) =>
+        handleCtx(
+          evaluated,
+          method,
+          args,
+          () => supervisors.get(manifest.id)?.supervisor === supervisor && isCurrent(),
+        ),
       subscribe(pattern, forward) {
         const required = EXTENSION_EVENT_SUBSCRIPTIONS[pattern];
         if (!required || !evaluated.granted.includes(required))

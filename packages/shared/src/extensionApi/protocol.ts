@@ -8,6 +8,7 @@ import type { CodeExtensionPermission } from './manifest';
 export const EXTENSION_CTX_METHODS = {
   'settings.get': null,
   'settings.set': null,
+  'images.process': 'images.process',
   'catalog.workspaces': 'catalog.read',
   'catalog.page': 'catalog.read',
   'catalog.image': 'catalog.read',

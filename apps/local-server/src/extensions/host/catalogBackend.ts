@@ -17,6 +17,8 @@ import {
 } from '../../catalogCollections';
 import { listCatalogTags } from '../../catalogTags';
 import { listWorkspaces } from '../../db/workspaces';
+import { getLibrary } from '../../libraries';
+import { isPathInside } from '../../pathContainment';
 import {
   composeContactSheet,
   createPromptWizardCatalog,
@@ -28,6 +30,8 @@ export interface ExtensionCatalogBackend {
   workspaces(): { id: string; name: string }[];
   page(query: ExtensionCatalogPageQuery): ExtensionCatalogPage;
   image(id: string): ExtensionCatalogImage | null;
+  /** Host-only. Resolve before bounded image processing, never project these paths over IPC. */
+  imageSource(id: string, workspaceId: string): { root: string; filePath: string } | null;
   imageBytes(
     id: string,
     options?: { maxEdge?: number },
@@ -95,6 +99,15 @@ export function createExtensionCatalogBackend({
     image: (id) => {
       const image = live(id);
       return image ? toExtensionCatalogImage(image) : null;
+    },
+    imageSource(id, workspaceId) {
+      const image = live(id);
+      if (!image || image.id !== id || (image.workspaceId || 'default') !== workspaceId)
+        return null;
+      const library = getLibrary(image.libraryId);
+      return library && isPathInside(library.path, image.filePath)
+        ? { root: library.path, filePath: image.filePath }
+        : null;
     },
     async imageBytes(id, options) {
       const read = await access.readImage(id);

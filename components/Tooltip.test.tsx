@@ -55,6 +55,7 @@ it('delays hover help, keeps it stable across child icons and cancels a pending 
       <button aria-label="Settings">
         <span data-testid="icon">Icon</span>
       </button>
+      <button>Retry failed jobs</button>
       <Tooltip content="Help">
         <button>Help control</button>
       </Tooltip>
@@ -62,6 +63,13 @@ it('delays hover help, keeps it stable across child icons and cancels a pending 
   );
   const settings = screen.getByRole('button', { name: 'Settings' });
   const icon = screen.getByTestId('icon');
+  const retry = screen.getByRole('button', { name: 'Retry failed jobs' });
+  fireEvent.pointerOver(retry);
+  act(() => {
+    vi.advanceTimersByTime(300);
+  });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  fireEvent.pointerOut(retry);
   fireEvent.pointerOver(settings);
   act(() => {
     vi.advanceTimersByTime(299);

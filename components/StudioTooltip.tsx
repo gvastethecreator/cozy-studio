@@ -220,8 +220,7 @@ export function ControlTooltips() {
       document.removeEventListener('keydown', key, true);
     };
   }, []);
-  const content =
-    anchor?.dataset.tooltip || anchor?.getAttribute('aria-label') || anchor?.textContent?.trim();
+  const content = anchor?.dataset.tooltip || anchor?.getAttribute('aria-label');
   const side = resolveTooltipSide(anchor);
   return (
     <AnchoredTooltip

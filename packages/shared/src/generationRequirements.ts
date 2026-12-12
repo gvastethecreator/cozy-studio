@@ -1,5 +1,5 @@
 import { getRecipePolicy } from './recipePolicies';
-import { hasRecipeSource } from './recipePolicies/types';
+import { countOutputCells, hasRecipeSource } from './recipePolicies/types';
 
 export interface GenerationRequirement {
   field: 'prompt' | 'source' | 'styles';
@@ -63,7 +63,7 @@ export function getGenerationOutputSummary(
   params: Record<string, unknown> | null | undefined,
   count: number,
 ) {
-  const policy = getRecipePolicy(recipeId);
-  if (policy.outputSummary) return policy.outputSummary(params, count);
-  return `${count} ${count === 1 ? 'image' : 'images'}`;
+  const kind = getRecipePolicy(recipeId).outputKind ?? 'images';
+  const cells = kind === 'storyboards' || kind === 'sheets' ? countOutputCells(params) : null;
+  return { kind, count, cells } as const;
 }

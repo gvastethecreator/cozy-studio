@@ -1956,8 +1956,7 @@
   color: var(--create-text);
   transform: none;
 }
-.create-tool-footer .create-generate-button.is-busy span,
-.create-tool-footer .create-generate-button.is-busy svg {
+.create-tool-footer .create-generate-button.is-busy:not(:enabled:hover) :is(span, svg) {
   color: var(--create-text);
 }
 .create-generate-status {
@@ -1999,6 +1998,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.create-local-status[data-show-address] > span:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .create-status-dot {
   width: 4px;

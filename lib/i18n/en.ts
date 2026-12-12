@@ -3913,6 +3913,8 @@ export const en = {
     '{extension} starts ComfyUI on this computer. The first start can take a minute.',
   'create.comfyStartDesktop': 'Comfy Desktop starts its own server: open it and click Launch.',
   'create.comfyStartFailed': 'ComfyUI did not start: {reason}',
+  'create.comfyAddressMismatch':
+    'ComfyUI started at {url}. Check the server URL for {label} in Settings.',
   'settings.comfyModels.setUp': 'Set up',
   'settings.comfyModels.setUpNote':
     'Shows the ComfyUI models folder, each file with its size and license, and the free space. Nothing downloads until you confirm.',

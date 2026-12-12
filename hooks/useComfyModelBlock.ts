@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { isCustomProviderId } from '../packages/shared/src/customProviders';
+import { useEffect, useRef, useState } from 'react';
+import { isCustomProviderId, isLoopbackHost } from '../packages/shared/src/customProviders';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
-import { checkCustomProviderModels } from '../services/studio-api/providers';
+import { checkCustomProviderModels, listCustomProviders } from '../services/studio-api/providers';
+import { getComfyLauncher } from '../services/studio-api/comfyLauncher';
 import type { GrokImagineGenerateBlock } from '../lib/grokImagineUiPolicy';
 import { t } from '../lib/i18n';
 import { createStudioEventStream } from '../services/studioEventSource';
@@ -23,9 +24,10 @@ const BLOCKING = new Set([
  * Create's block for a ComfyUI provider whose server lacks model files or nodes. It checks when
  * the provider is chosen and when the window gets focus again, and spends nothing.
  */
-export function useComfyModelBlock(
-  providerId: string | null | undefined,
-): GrokImagineGenerateBlock | null {
+export function useComfyModelBlock(providerId: string | null | undefined) {
+  const afterStart = useRef<((id: string, url: string, handle: string | null) => void) | null>(
+    null,
+  );
   const [block, setBlock] = useState<{
     providerId: string;
     block: GrokImagineGenerateBlock | null;
@@ -36,33 +38,78 @@ export function useComfyModelBlock(
   );
   useEffect(() => {
     if (!local || !providerId) return;
-    let live = true;
-    const run = () =>
-      checkCustomProviderModels(providerId)
-        .then((check) => {
-          if (!live) return;
-          const missing = check.models.filter((entry) => entry.state === 'missing').length;
-          setBlock({
-            providerId,
-            block: BLOCKING.has(check.code)
-              ? {
-                  code: check.code,
-                  message:
-                    check.code === 'comfy_models_missing'
-                      ? t('create.comfyModelsMissing', {
-                          label: manifest?.label ?? providerId,
-                          count: missing,
-                        })
-                      : check.code === 'comfy_not_running'
-                        ? t('create.comfyNotRunning', { label: manifest?.label ?? providerId })
-                        : check.message,
-                }
-              : null,
-          });
-        })
-        .catch(() => live && setBlock({ providerId, block: null }));
-    void run();
-    window.addEventListener('focus', run);
+    let revision = 0;
+    let launched: URL | null = null;
+    let ownedHandle: string | null = null;
+    const run = async (launcherChanged = false) => {
+      const current = ++revision;
+      try {
+        if (launcherChanged && launched && ownedHandle) {
+          const { launcher } = await getComfyLauncher();
+          if (current !== revision) return;
+          if (!launcher?.servers.some((server) => server.handle === ownedHandle)) launched = null;
+        }
+        // A busy default port can put the launcher on another port. Jobs must still use
+        // the saved provider address (ADR 0017), even if a different server answers there.
+        if (launched) {
+          const { providers } = await listCustomProviders();
+          if (current !== revision) return;
+          const saved = providers.find(({ descriptor }) => descriptor.id === providerId);
+          const address = saved && new URL(saved.descriptor.baseUrl);
+          if (
+            !address ||
+            !isLoopbackHost(address.hostname) ||
+            address.protocol !== launched.protocol ||
+            address.port !== launched.port
+          ) {
+            setBlock({
+              providerId,
+              block: {
+                code: 'comfy_address_mismatch',
+                message: t('create.comfyAddressMismatch', {
+                  label: manifest?.label ?? providerId,
+                  url: launched.origin,
+                }),
+              },
+            });
+            return;
+          }
+        }
+        const check = await checkCustomProviderModels(providerId);
+        if (current !== revision) return;
+        if (check.code !== 'comfy_not_running') launched = null;
+        const missing = check.models.filter((entry) => entry.state === 'missing').length;
+        setBlock({
+          providerId,
+          block: BLOCKING.has(check.code)
+            ? {
+                code: check.code,
+                message:
+                  check.code === 'comfy_models_missing'
+                    ? t('create.comfyModelsMissing', {
+                        label: manifest?.label ?? providerId,
+                        count: missing,
+                      })
+                    : check.code === 'comfy_not_running'
+                      ? t('create.comfyNotRunning', { label: manifest?.label ?? providerId })
+                      : check.message,
+              }
+            : null,
+        });
+      } catch {
+        // Keep a known block if the server cannot verify the selected provider.
+      }
+    };
+    afterStart.current = (id, url, handle) => {
+      if (id !== providerId) return;
+      const endpoint = new URL(url);
+      if (endpoint.protocol === 'http:' && isLoopbackHost(endpoint.hostname)) launched = endpoint;
+      ownedHandle = handle;
+      void run();
+    };
+    const refresh = () => void run();
+    refresh();
+    window.addEventListener('focus', refresh);
     // A finished model download changes what ComfyUI lists; a started or stopped server, whether
     // it answers.
     const stream = createStudioEventStream();
@@ -74,14 +121,20 @@ export function useComfyModelBlock(
           typed.payload.providerId === providerId) ||
         typed.type === COMFY_LAUNCHER_EVENT
       )
-        void run();
+        void run(typed.type === COMFY_LAUNCHER_EVENT);
     });
     return () => {
-      live = false;
-      window.removeEventListener('focus', run);
+      revision++;
+      afterStart.current = null;
+      window.removeEventListener('focus', refresh);
       off?.();
       stream.close();
     };
-  }, [local, providerId, manifest?.label]);
-  return local && block && block.providerId === providerId ? block.block : null;
+  }, [local, providerId, manifest?.label, manifest?.readiness.activeDetail]);
+  return {
+    block: local && block && block.providerId === providerId ? block.block : null,
+    onComfyStarted: (url: string, handle: string | null) => {
+      if (providerId) afterStart.current?.(providerId, url, handle);
+    },
+  };
 }

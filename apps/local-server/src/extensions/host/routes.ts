@@ -61,7 +61,7 @@ function comfyGrantRoutes(app: Hono, host: ExtensionHost, comfy: ComfyLauncher) 
     const installId = c.req.param('installId');
     if (!ID.test(id) || !COMFY_INSTALL_ID_PATTERN.test(installId))
       return answerError(c, new ComfyLaunchError('unknown_install'));
-    comfy.revoke(id, installId);
+    await comfy.revoke(id, installId);
     return c.json(await state());
   });
 }

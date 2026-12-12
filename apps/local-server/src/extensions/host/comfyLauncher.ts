@@ -147,6 +147,13 @@ interface LaunchPlan {
   cwd: string;
 }
 
+interface PendingStart {
+  extensionId: string;
+  installId: unknown;
+  controller: AbortController;
+  server?: Running;
+}
+
 export interface ComfyLauncher {
   installs(ext: LaunchExtension): Promise<ExtensionComfyInstall[]>;
   start(
@@ -164,7 +171,7 @@ export interface ComfyLauncher {
   pendingRequest(extensionId: string): ComfyLaunchGrantRequest | null;
   allow(requestId: string): Promise<void>;
   dismiss(requestId: string): void;
-  revoke(extensionId: string, installId: string): void;
+  revoke(extensionId: string, installId: string): Promise<void>;
   shutdown(): Promise<void>;
 }
 
@@ -296,7 +303,8 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
 
   const running = new Map<string, Running>();
   const requests = new Map<string, ComfyLaunchGrantRequest>();
-  let starting = false;
+  let starting: PendingStart | null = null;
+  let closed = false;
 
   const changed = (extensionId: string) =>
     options.publishEvent(COMFY_LAUNCHER_EVENT, { extensionId });
@@ -326,9 +334,10 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   }
 
   /** A ComfyUI started from this install's own `main.py`, by the `argv` it reports. */
-  async function answering(install: ComfyInstallCandidate) {
+  async function answering(install: ComfyInstallCandidate, signal?: AbortSignal) {
     const ports = [...new Set([...(install.portHints ?? []), ...PREFERRED_PORTS])];
     for (const port of ports) {
+      signal?.throwIfAborted();
       const url = `http://127.0.0.1:${port}`;
       try {
         const response = await fetchFn(`${url}/system_stats`, {
@@ -424,9 +433,40 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     }
   };
 
+  // Reserve the launch before even looking up the install. Only healthy servers enter running.
+  async function withStart<T>(
+    ext: LaunchExtension,
+    installId: unknown,
+    run: (entry: Awaited<ReturnType<typeof find>>, attempt: PendingStart) => T | Promise<T>,
+  ): Promise<T> {
+    if (closed) throw new ComfyLaunchError('launcher_unavailable');
+    if (starting) throw new ComfyLaunchError('busy');
+    const attempt = { extensionId: ext.id, installId, controller: new AbortController() };
+    starting = attempt;
+    try {
+      const entry = await find(installId);
+      attempt.controller.signal.throwIfAborted();
+      return await run(entry, attempt);
+    } finally {
+      starting = null;
+    }
+  }
+
+  async function cancelStart(why: string, extensionId?: string, installId?: string) {
+    const attempt = starting;
+    if (
+      !attempt ||
+      (extensionId && attempt.extensionId !== extensionId) ||
+      (installId && attempt.installId !== installId)
+    )
+      return;
+    attempt.controller.abort(new ComfyLaunchError('launcher_unavailable'));
+    if (attempt.server) await stopServer(attempt.server, why);
+  }
+
   async function stopServer(server: Running, why: string) {
-    if (!running.has(server.handle)) return;
-    running.delete(server.handle);
+    if (starting?.server === server) delete starting.server;
+    else if (!running.delete(server.handle)) return;
     killTree(server.pid);
     await Promise.race([server.process.exited, Bun.sleep(5_000)]);
     options.log('info', `[${server.extensionId}] stopped the ComfyUI it started (${why})`);
@@ -436,11 +476,14 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   async function launch(
     ext: LaunchExtension,
     entry: Awaited<ReturnType<typeof find>>,
+    attempt: PendingStart,
     profile: ComfyLaunchProfile,
     idleMinutes: number,
   ): Promise<ExtensionComfyStartResult> {
     const plan = planOf(entry.install, platform);
     const port = await pickPort();
+    const { signal } = attempt.controller;
+    signal.throwIfAborted();
     const childEnv: Record<string, string> = { PYTHONUNBUFFERED: '1' };
     for (const key of PASSED_ENV) {
       const value = env[key];
@@ -475,10 +518,11 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       process: child,
       lastActive: Date.now(),
     };
-    running.set(server.handle, server);
+    attempt.server = server;
     let exited = false;
     void child.exited.then(() => {
       exited = true;
+      if (attempt.server === server) delete attempt.server;
       if (running.delete(server.handle)) {
         options.log('warn', `[${ext.id}] the ComfyUI it started exited`);
         changed(ext.id);
@@ -490,19 +534,23 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     );
     const deadline = Date.now() + healthTimeoutMs;
     while (Date.now() < deadline) {
+      signal.throwIfAborted();
       if (exited) break;
       try {
         const response = await fetchFn(`${url}/system_stats`, {
-          signal: AbortSignal.timeout(1_000),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(1_000)]),
         });
-        if (response.ok) {
+        if (response.ok && !signal.aborted && !exited) {
+          delete attempt.server;
           server.lastActive = Date.now();
+          running.set(server.handle, server);
           changed(ext.id);
           return { state: 'running', handle: server.handle, url, attached: false };
         }
       } catch {
         // Not listening yet.
       }
+      signal.throwIfAborted();
       await Bun.sleep(healthIntervalMs);
     }
     await stopServer(server, exited ? 'exited during start' : 'no health answer');
@@ -533,13 +581,14 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   };
 
   async function stopAll(extensionId: string) {
-    await Promise.all(
-      [...running.values()]
-        .filter((server) => server.extensionId === extensionId)
-        .map((server) => stopServer(server, 'extension turned off')),
-    );
     for (const [id, request] of requests)
       if (request.extensionId === extensionId) requests.delete(id);
+    await Promise.all([
+      cancelStart('extension turned off', extensionId),
+      ...[...running.values()]
+        .filter((server) => server.extensionId === extensionId)
+        .map((server) => stopServer(server, 'extension turned off')),
+    ]);
   }
 
   return {
@@ -556,7 +605,11 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
             } catch {
               startable = false;
             }
-          const url = own ? own.url : await answering(install);
+          const url = own
+            ? own.url
+            : starting?.installId === installId
+              ? null
+              : await answering(install);
           return {
             installId,
             label: install.label,
@@ -573,61 +626,59 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     },
     async start(ext, installId, rawOptions) {
       const { profile, idleMinutes } = readOptions(rawOptions);
-      const entry = await find(installId);
-      if (entry.flavor === 'desktop')
-        return {
-          state: 'user_action_required',
-          reason: 'desktop',
-          requestId: null,
-          message:
-            'Comfy Desktop starts its own server: call openDesktop, then the user clicks Launch in Desktop.',
-        };
-      if (!options.trust.comfyGrants(ext.id)[entry.installId]) {
-        const request = askGrant(ext, entry);
-        return {
-          state: 'user_action_required',
-          reason: 'grant',
-          requestId: request.id,
-          message: grantMessage(ext),
-        };
-      }
-      const own = [...running.values()].find((server) => server.installId === entry.installId);
-      if (own) {
-        if (own.extensionId === ext.id) own.lastActive = Date.now();
-        return {
-          state: 'running',
-          handle: own.extensionId === ext.id ? own.handle : null,
-          url: own.url,
-          attached: own.extensionId !== ext.id,
-        };
-      }
-      const url = await answering(entry.install);
-      if (url) return { state: 'running', handle: null, url, attached: true };
-      if (starting) throw new ComfyLaunchError('busy');
-      starting = true;
-      try {
-        return await launch(ext, entry, profile, idleMinutes);
-      } finally {
-        starting = false;
-      }
+      return withStart<ExtensionComfyStartResult>(ext, installId, async (entry, attempt) => {
+        if (entry.flavor === 'desktop')
+          return {
+            state: 'user_action_required',
+            reason: 'desktop',
+            requestId: null,
+            message:
+              'Comfy Desktop starts its own server: call openDesktop, then the user clicks Launch in Desktop.',
+          };
+        if (!options.trust.comfyGrants(ext.id)[entry.installId]) {
+          const request = askGrant(ext, entry);
+          return {
+            state: 'user_action_required',
+            reason: 'grant',
+            requestId: request.id,
+            message: grantMessage(ext),
+          };
+        }
+        const own = [...running.values()].find((server) => server.installId === entry.installId);
+        if (own) {
+          if (own.extensionId === ext.id) own.lastActive = Date.now();
+          return {
+            state: 'running',
+            handle: own.extensionId === ext.id ? own.handle : null,
+            url: own.url,
+            attached: own.extensionId !== ext.id,
+          };
+        }
+        const { signal } = attempt.controller;
+        const url = await answering(entry.install, signal);
+        signal.throwIfAborted();
+        if (url) return { state: 'running', handle: null, url, attached: true };
+        return launch(ext, entry, attempt, profile, idleMinutes);
+      });
     },
     async openDesktop(ext, installId) {
-      const entry = await find(installId);
-      if (entry.flavor !== 'desktop') throw new ComfyLaunchError('unknown_install');
-      if (!options.trust.comfyGrants(ext.id)[entry.installId]) {
-        const request = askGrant(ext, entry);
-        return {
-          state: 'user_action_required',
-          reason: 'grant',
-          requestId: request.id,
-          message: grantMessage(ext),
-        };
-      }
-      const app = desktopApp();
-      if (!app) throw new ComfyLaunchError('desktop_not_found');
-      openApp(app);
-      options.log('info', `[${ext.id}] opened Comfy Desktop`);
-      return { state: 'opened' };
+      return withStart<ExtensionComfyOpenResult>(ext, installId, (entry) => {
+        if (entry.flavor !== 'desktop') throw new ComfyLaunchError('unknown_install');
+        if (!options.trust.comfyGrants(ext.id)[entry.installId]) {
+          const request = askGrant(ext, entry);
+          return {
+            state: 'user_action_required',
+            reason: 'grant',
+            requestId: request.id,
+            message: grantMessage(ext),
+          };
+        }
+        const app = desktopApp();
+        if (!app) throw new ComfyLaunchError('desktop_not_found');
+        openApp(app);
+        options.log('info', `[${ext.id}] opened Comfy Desktop`);
+        return { state: 'opened' };
+      });
     },
     status(ext, handle) {
       try {
@@ -686,13 +737,19 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       requests.delete(requestId);
       changed(request.extensionId);
     },
-    revoke(extensionId, installId) {
+    async revoke(extensionId, installId) {
       options.trust.revokeComfy(extensionId, installId);
+      await cancelStart('grant revoked', extensionId, installId);
       changed(extensionId);
     },
     async shutdown() {
+      closed = true;
       clearInterval(idleTimer);
-      await Promise.all([...running.values()].map((server) => stopServer(server, 'Studio exit')));
+      requests.clear();
+      await Promise.all([
+        cancelStart('Studio exit'),
+        ...[...running.values()].map((server) => stopServer(server, 'Studio exit')),
+      ]);
     },
   };
 }

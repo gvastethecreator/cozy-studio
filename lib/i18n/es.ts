@@ -3994,6 +3994,8 @@ export const es: Dictionary = {
     '{extension} inicia ComfyUI en este equipo. El primer inicio puede tardar un minuto.',
   'create.comfyStartDesktop': 'Comfy Desktop inicia su propio servidor: ábrelo y pulsa Launch.',
   'create.comfyStartFailed': 'ComfyUI no se inició: {reason}',
+  'create.comfyAddressMismatch':
+    'ComfyUI se inició en {url}. Revisa la URL del servidor de {label} en Ajustes.',
   'settings.comfyModels.setUp': 'Preparar',
   'settings.comfyModels.setUpNote':
     'Muestra la carpeta de modelos de ComfyUI, cada archivo con su tamaño y licencia, y el espacio libre. No se descarga nada hasta que confirmas.',

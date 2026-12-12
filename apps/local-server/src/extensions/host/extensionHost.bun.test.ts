@@ -438,6 +438,8 @@ describe('comfy launcher (API 1.6.0)', () => {
   const spawned: { argv: string[]; pid: number }[] = [];
   const killed: number[] = [];
   const exits = new Map<number, () => void>();
+  let portCheck: (port: number) => Promise<boolean> = async () => true;
+  let beforeHealth: (() => Promise<void>) | undefined;
 
   /** A git checkout with `main.py`; its venv is a folder, or a junction to `venvTarget`. */
   function fakeInstall(name: string, venvTarget?: string): ComfyInstallCandidate {
@@ -476,7 +478,7 @@ describe('comfy launcher (API 1.6.0)', () => {
       activeJobs: () => 0,
       publishEvent: () => undefined,
       log: () => undefined,
-      isPortFree: async () => true,
+      isPortFree: (port) => portCheck(port),
       spawn(argv) {
         const pid = 40_000 + spawned.length;
         spawned.push({ argv, pid });
@@ -495,6 +497,7 @@ describe('comfy launcher (API 1.6.0)', () => {
           ({ argv, pid }) => live.has(pid) && url.includes(`:${argv[argv.indexOf('--port') + 1]}/`),
         );
         if (!started) throw new Error('connection refused');
+        await beforeHealth?.();
         return Response.json({ system: { argv: [started.argv[2]] } });
       }) as unknown as typeof fetch,
     });
@@ -596,5 +599,50 @@ describe('comfy launcher (API 1.6.0)', () => {
     expect(killed).toContain(pid);
     expect(launcher.servers(LAUNCHER_ID)).toEqual([]);
     expect(trust.comfyGrants(LAUNCHER_ID)).toEqual({});
+
+    // Deactivate during port selection, before there is a process for stopAll to see.
+    const ext = { id: LAUNCHER_ID, title: 'Fixture Launcher' };
+    const id = await installId('ComfyUI (inside)');
+    const grant = () =>
+      trust.grantComfy(ext.id, id, { label: 'inside', grantedAt: new Date().toISOString() });
+    await host.enable(ext.id, { version: '1.0.0', permissions: ['comfy.launch'] });
+    grant();
+    const before = spawned.length;
+    portCheck = async () => {
+      await host.disable(ext.id);
+      return true;
+    };
+    expect(await launchCode(launcher.start(ext, id, {}))).toBe('launcher_unavailable');
+    expect(spawned).toHaveLength(before);
+
+    // Only the first start may reach health. Revocation must win even over a late 200.
+    await host.enable(ext.id, { version: '1.0.0', permissions: ['comfy.launch'] });
+    grant();
+    portCheck = async (port) => port !== 8188;
+    let concurrent: string | null = null;
+    let visible = -1;
+    beforeHealth = async () => {
+      visible = launcher.servers(ext.id).length;
+      concurrent = await launchCode(launcher.start(ext, id, {}));
+      await launcher.revoke(ext.id, id);
+    };
+    expect(await launchCode(launcher.start(ext, id, {}))).toBe('launcher_unavailable');
+    expect(concurrent).toBe('busy');
+    expect(visible).toBe(0);
+    expect(killed).toContain(spawned.at(-1)!.pid);
+    expect(launcher.servers(ext.id)).toEqual([]);
+
+    beforeHealth = undefined;
+    grant();
+    const ready = await launcher.start(ext, id, {});
+    expect(ready).toMatchObject({ state: 'running', url: 'http://127.0.0.1:8189' });
+    await launcher.stopAll(ext.id);
+    portCheck = async () => {
+      await host.shutdown();
+      return true;
+    };
+    expect(await launchCode(launcher.start(ext, id, {}))).toBe('launcher_unavailable');
+    expect(await launchCode(launcher.start(ext, id, {}))).toBe('launcher_unavailable');
+    expect(spawned).toHaveLength(before + 2);
   }, 30_000);
 });

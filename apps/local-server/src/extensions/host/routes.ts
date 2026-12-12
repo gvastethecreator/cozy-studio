@@ -218,10 +218,12 @@ export function createExtensionHostRoutes(
       version?: unknown;
       permissions?: unknown;
       workflowSha256?: unknown;
+      providerApprovalId?: unknown;
     } | null;
     if (
       typeof body?.version !== 'string' ||
       (body.workflowSha256 !== undefined && typeof body.workflowSha256 !== 'string') ||
+      (body.providerApprovalId !== undefined && typeof body.providerApprovalId !== 'string') ||
       !Array.isArray(body.permissions) ||
       !body.permissions.every((permission) => typeof permission === 'string')
     )
@@ -232,6 +234,7 @@ export function createExtensionHostRoutes(
           version: body.version,
           permissions: body.permissions,
           workflowSha256: body.workflowSha256,
+          providerApprovalId: body.providerApprovalId,
         }),
       );
     } catch (error) {

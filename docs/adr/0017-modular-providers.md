@@ -263,6 +263,14 @@ API 1.17.0 added **review only**. API 1.18.0 adds the worker protocol and creden
 - The review shows every slot (one to four per provider), method, host, path prefix and header. Each slot allows one to eight exact lowercase DNS names over HTTPS on port 443 and one to eight literal directory prefixes. Only `GET` and `POST` are accepted. The alternative to bearer injection is `{"header":"x-api-key","format":"{secret}"}`.
 - Studio checks the source, publisher, archive record, version and installed files. A local archive or development folder does not qualify. A change to the descriptor or credential policy invalidates previous approval even when the permission names stay the same.
 
+#### Approving a destination and its keys
+
+Studio requires a provider built for API 1.18.0 or newer and explicit confirmation of its destinations. The review includes an opaque `approvalId` bound to the publisher, source, installation and policy. Settings sends this as `providerApprovalId` when enabling the extension. An approval from the review-only API grants no execution rights.
+
+Settings reads `GET /api/providers/secrets` and sends the quoted approval id in `If-Match` on every extension key update or removal. Encode the full provider id, including the slash, as one path segment. A stale form receives HTTP 412. Keys use printable ASCII without spaces. Studio records the slot, approval id and selected store in its private trust file before writing. Only the selected credential store receives the value. A failed replacement never switches stores.
+
+Disabling, changing the policy or uninstalling preserves the receipt. Settings lists that slot with `retired: true` and no hint. It only accepts explicit removal with `?retired=true` and the previous approval id. Studio keeps `receipt: true` until it verifies removal. This lets the user retry even if the store cannot confirm a key. Enabling the same installation and policy again restores access. A new installation or a changed policy needs a separate key entry.
+
 #### Planned host flow
 
 1. The user enters the key in Studio's own Settings form for that slot. The extension's UI never renders or receives the key field.

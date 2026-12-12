@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createExtensionTrustStore } from './extensions/host/trustStore';
+import { createExtensionProviderSecrets } from './extensions/host/providerSecrets';
+import type { ExtensionHost } from './extensions/host/extensionHost';
 import { UNKNOWN_CHATGPT_USAGE } from '../../../packages/shared/src/chatgptUsage';
 import {
   type CodexRuntimeDoctorReport,
@@ -78,7 +84,9 @@ function createRoutes(sources: ProviderRuntimeSources) {
 }
 
 describe('providerRoutes', () => {
-  it('saves and removes a provider key without ever returning its value', async () => {
+  it('saves and removes a provider key without ever returning its value', async ({
+    onTestFinished,
+  }) => {
     const memory = (source: 'os_store' | 'file'): ProviderSecretBackend => {
       const entries = new Map<string, string>();
       return {
@@ -88,15 +96,72 @@ describe('providerRoutes', () => {
         delete: async (name) => void entries.delete(name),
       };
     };
-    const routes = createProviderRoutes({
-      readProviderRuntimeSnapshot: async () => {
-        throw new Error('not used');
-      },
-      readChatgptUsageStatus: async () => UNKNOWN_CHATGPT_USAGE,
-      readChatgptCreditSpend: () => 'ask',
-      secretStore: createProviderSecretStore({ os: memory('os_store'), file: memory('file') }),
-      env: { OPENAI_API_KEY: 'sk-env-abcdefghijklmnop' },
-    });
+    const dir = mkdtempSync(path.join(tmpdir(), 'provider-approval-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const trust = createExtensionTrustStore(path.join(dir, 'trust.json'));
+    const os = memory('os_store'),
+      file = memory('file');
+    const providerId = 'example.vendor/image',
+      slot = 'imageKey';
+    const first = 'a'.repeat(64),
+      second = 'b'.repeat(64);
+    let approvalId = first;
+    const host: Pick<ExtensionHost, 'listApprovedProviders'> = {
+      listApprovedProviders: async () =>
+        approvalId
+          ? [
+              {
+                status: 'review',
+                approvalId,
+                providers: [
+                  {
+                    descriptor: {
+                      id: providerId,
+                      origin: 'extension',
+                      label: 'Image',
+                      shortLabel: 'Image',
+                      compactLabel: 'Img',
+                      facts: {
+                        maxInputImages: 0,
+                        maxOutputCount: 1,
+                        supportsTransparentBackground: false,
+                        imageSizes: ['1K'],
+                        controls: [],
+                        features: [],
+                      },
+                    },
+                    credentials: [
+                      {
+                        slot,
+                        labelKey: 'ext.fixture.key',
+                        hosts: ['vendor.example'],
+                        pathPrefixes: ['/v1/'],
+                        methods: ['POST'],
+                        inject: { header: 'Authorization', format: 'Bearer {secret}' },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ]
+          : [],
+    };
+    const open = async () => {
+      const secretStore = createProviderSecretStore({ os, file });
+      const extensionSecrets = createExtensionProviderSecrets(trust, host, secretStore);
+      await extensionSecrets.load();
+      return createProviderRoutes({
+        readProviderRuntimeSnapshot: async () => {
+          throw new Error('not used');
+        },
+        readChatgptUsageStatus: async () => UNKNOWN_CHATGPT_USAGE,
+        readChatgptCreditSpend: () => 'ask',
+        secretStore,
+        extensionSecrets,
+        env: { OPENAI_API_KEY: 'sk-env-abcdefghijklmnop' },
+      });
+    };
+    let routes = await open();
     const put = (body: string, type = 'application/json') =>
       routes.request('/fal/secrets/api_key', {
         method: 'PUT',
@@ -132,6 +197,62 @@ describe('providerRoutes', () => {
       source: null,
       hint: null,
     });
+    const change = (id: string, value?: string, retired = false) =>
+      routes.request(
+        '/' +
+          encodeURIComponent(providerId) +
+          '/secrets/' +
+          slot +
+          (retired ? '?retired=true' : ''),
+        {
+          method: value ? 'PUT' : 'DELETE',
+          headers: {
+            'content-type': 'application/json',
+            ...(id && { 'If-Match': '"' + id + '"' }),
+          },
+          body: value ? JSON.stringify({ value }) : undefined,
+        },
+      );
+    const statuses = async () => {
+      const { secrets } = (await (await routes.request('/secrets')).json()) as typeof after;
+      return secrets.filter((secret) => secret.providerId === providerId);
+    };
+    const value = 'fixture-synthetic-only';
+    expect((await change('', value)).status).toBe(412);
+    const savedExtension = await change(first, value);
+    expect(savedExtension.status).toBe(200);
+    expect(await savedExtension.text()).not.toContain(value);
+    expect(JSON.stringify(trust.read())).not.toContain(value);
+    vi.spyOn(os, 'set').mockRejectedValueOnce(new Error('Locked'));
+    expect((await change(first, 'other-synthetic-value')).status).toBe(503);
+    expect(await statuses()).toMatchObject([{ configured: false, receipt: true, hint: null }]);
+    routes = await open();
+    expect(await statuses()).toMatchObject([{ configured: true, hint: 'fixt…only' }]);
+    approvalId = '';
+    expect(await statuses()).toMatchObject([{ configured: true, retired: true, hint: null }]);
+    expect((await change(first, value)).status).toBe(412);
+    approvalId = first;
+    expect((await change(first, undefined, true)).status).toBe(412);
+    expect(await statuses()).toMatchObject([{ configured: true, retired: false }]);
+    approvalId = second;
+    expect((await change(first, value)).status).toBe(412);
+    expect(await statuses()).toMatchObject([
+      { approvalId: second, configured: false },
+      { approvalId: first, configured: true, retired: true },
+    ]);
+    expect((await change(first)).status).toBe(412);
+    vi.spyOn(os, 'delete').mockResolvedValueOnce();
+    expect((await change(first, undefined, true)).status).toBe(503);
+    expect(trust.read().providerSecrets).toHaveLength(1);
+    expect((await statuses()).find((s) => s.retired)).toMatchObject({
+      configured: false,
+      receipt: true,
+    });
+    const removeFile = vi.spyOn(file, 'delete');
+    expect((await change(first, undefined, true)).status).toBe(200);
+    expect(removeFile).not.toHaveBeenCalled();
+    expect(trust.read().providerSecrets).toHaveLength(0);
+    expect(await statuses()).toMatchObject([{ approvalId: second, configured: false }]);
   });
 
   it('serves one usage shape for the providers that report usage', async () => {

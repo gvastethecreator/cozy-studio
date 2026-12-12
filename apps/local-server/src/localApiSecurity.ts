@@ -10,7 +10,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 ];
 
 const CORS_METHODS = 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS';
-const CORS_HEADERS = 'Content-Type, Authorization, X-Requested-With';
+const CORS_HEADERS = 'Content-Type, Authorization, X-Requested-With, If-Match';
 
 export interface LocalApiSecurityOptions {
   allowedOrigins?: Iterable<string>;

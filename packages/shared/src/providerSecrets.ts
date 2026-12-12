@@ -12,6 +12,12 @@ export const PROVIDER_API_KEY_SLOT = 'api_key';
 export interface ProviderSecretStatus {
   providerId: string;
   slot: string;
+  /** For provider extensions, quote this opaque policy identifier in If-Match on every write. */
+  approvalId?: string;
+  /** An inactive or superseded policy. Its receipt allows removal only. */
+  retired?: boolean;
+  /** Also show Remove after a write that could not be verified. */
+  receipt?: true;
   /** Field label, such as "API key". */
   label: string;
   configured: boolean;

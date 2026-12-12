@@ -14,7 +14,7 @@ export function OrganizationItemLabel({
   if (color) {
     return (
       <span className="min-w-0 flex-1">
-        <span className="tag-chip" {...tagChipProps(color)}>
+        <span className="tag-chip" data-slot="badge" {...tagChipProps(color)}>
           {name}
         </span>
       </span>

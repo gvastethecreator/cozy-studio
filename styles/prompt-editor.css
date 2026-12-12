@@ -21,28 +21,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   vertical-align: bottom;
-  padding: 1px 6px;
   margin: 0 1px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
-  color: var(--wb-ink);
-  font-size: 0.92em;
-  font-weight: 500;
-  line-height: 1.5;
-  white-space: nowrap;
+  line-height: 20px;
   cursor: pointer;
   user-select: all;
   -webkit-user-select: all;
 }
 .prompt-chip:hover {
-  background: color-mix(in srgb, var(--wb-accent) 24%, transparent);
+  background: color-mix(in oklab, var(--wb-ink) 12%, transparent);
 }
 .prompt-chip[data-pinned='true'] {
-  background: color-mix(in srgb, var(--wb-accent) 22%, transparent);
+  background: var(--accent-tint);
 }
 .prompt-chip[data-state='unknown'] {
-  background: color-mix(in srgb, var(--wb-danger) 16%, transparent);
-  color: var(--wb-danger);
+  background: color-mix(in oklab, var(--wb-danger) 12%, transparent);
+  text-decoration: underline wavy var(--wb-danger);
+}
+.prompt-chip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .wildcard-menu,

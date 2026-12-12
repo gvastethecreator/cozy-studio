@@ -1722,7 +1722,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
+  min-height: var(--control-height-lg);
   padding: 2px 4px 2px var(--space-3);
   border-bottom: var(--wb-border-width) solid var(--wb-line);
   background: var(--wb-panel);
@@ -1751,7 +1751,7 @@
 }
 .create-option-group > h4 {
   color: var(--wb-muted);
-  font-size: 11px;
+  font-size: var(--type-xs);
   font-weight: 600;
 }
 .create-option-row {
@@ -1759,7 +1759,7 @@
   grid-template-columns: minmax(76px, 36%) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
-  min-height: 30px;
+  min-height: var(--control-height-lg);
   min-width: 0;
 }
 .create-option-row-stack {
@@ -1813,35 +1813,16 @@
 .create-execution-options,
 .create-execution-model-list {
   display: grid;
-  gap: 6px;
+  gap: 3px;
 }
 .create-execution-model-list {
   max-height: 200px;
   overflow-y: auto;
 }
 .create-execution-choice {
-  min-width: 0;
-  min-height: var(--control-height);
-  justify-content: flex-start;
-  gap: var(--space-2);
-  padding: 6px var(--space-3);
-  text-align: left;
-  color: var(--wb-ink);
-  font-size: 12px;
+  height: auto;
+  white-space: normal;
   cursor: pointer;
-}
-.create-execution-choice svg,
-.create-execution-badge {
-  flex-shrink: 0;
-}
-.create-execution-choice[aria-pressed='true'] {
-  box-shadow: none;
-  background: var(--accent-tint);
-  font-weight: 600;
-}
-.create-execution-choice:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 .create-execution-copy {
   display: grid;
@@ -1853,16 +1834,10 @@
 .create-execution-copy strong {
   font-weight: 500;
 }
-.create-execution-copy small,
-.create-execution-badge {
+.create-execution-copy small {
   color: var(--wb-muted);
-  font-size: var(--wbp-label, 12px);
+  font-size: var(--type-xs);
   line-height: 1.4;
-}
-.create-execution-badge {
-  padding: 2px 5px;
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
 }
 .create-execution-managed {
   display: flex;
@@ -3400,15 +3375,6 @@ html[data-theme='paper'] .cozy-mark {
   border: var(--wb-border-width) solid var(--wb-border);
   border-radius: var(--wb-radius);
 }
-.library-image-menu button,
-.library-image-menu a[role='menuitem'] {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  justify-content: flex-start;
-  padding: var(--space-2);
-}
 .library-image-menu .is-danger {
   color: var(--wb-danger);
 }
@@ -3849,28 +3815,10 @@ html[data-theme='paper'] .cozy-mark {
 
 /* Small calm chips shared by Cards and Rows: provider, workflow, origin, tags, collections. */
 .library-chip {
-  display: inline-flex;
   flex: 0 1 auto;
-  align-items: center;
-  gap: 4px;
   min-width: 0;
-  max-width: 100%;
-  height: 18px;
-  padding: 0 6px;
   overflow: hidden;
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: 999px;
-  color: var(--wb-muted);
-  font-size: var(--type-2xs);
-  font-weight: 550;
-  line-height: 1;
-  white-space: nowrap;
   text-overflow: ellipsis;
-}
-.library-chip[data-tone='accent'] {
-  border-color: transparent;
-  background: var(--accent-tint);
-  color: var(--wb-ink);
 }
 .library-chip-dot {
   flex: none;

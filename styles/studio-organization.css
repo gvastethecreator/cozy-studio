@@ -46,21 +46,6 @@
   overflow-x: hidden;
   overscroll-behavior: contain;
 }
-:is(.organization-picker, .organization-toolbar-menu) button[role^='menuitem'] {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 34px;
-  padding: 7px 9px;
-  text-align: left;
-  border-radius: var(--wb-radius);
-  font-size: 12px;
-}
-:is(.organization-picker, .organization-toolbar-menu)
-  button[role^='menuitem']:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-}
 .organization-mark {
   display: inline-flex;
   align-items: center;
@@ -73,15 +58,9 @@
 /* Tag chips: the tag's color is the surface; lib/tagColor.ts picks black or white for the label. */
 .tag-chip {
   display: inline-block;
-  max-width: 100%;
   overflow: hidden;
-  padding: 2px 9px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 12px;
-  line-height: 16px;
+  line-height: 20px;
   text-overflow: ellipsis;
-  white-space: nowrap;
   vertical-align: middle;
 }
 :root [data-tag-color][style] {
@@ -685,13 +664,7 @@
   scrollbar-width: auto;
   scrollbar-color: var(--wb-border) transparent;
 }
-.organization-toolbar-menu button[role^='menuitem'] {
-  min-height: var(--control-height);
-  font-size: var(--wbp-label);
-}
+
 .organization-toolbar-menu > section:not(:has(time, [role='alert'])) {
   display: none;
-}
-.organization-toolbar-menu button[aria-checked='true'] {
-  background: var(--wb-segment-selected);
 }

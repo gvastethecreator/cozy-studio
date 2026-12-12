@@ -57,16 +57,16 @@ export const floatingInstantPanelClass =
   'origin-(--transform-origin) transition-none data-starting-style:opacity-100 data-ending-style:opacity-100';
 
 const itemBase =
-  "relative flex min-h-8 cursor-default items-center gap-2 rounded-md text-sm outline-hidden select-none transition-[background-color,color] duration-(--motion-duration-fast) ease-(--motion-ease-out) data-highlighted:bg-foreground/8 data-highlighted:text-foreground active:bg-foreground/12 data-disabled:pointer-events-none data-disabled:opacity-(--disabled-opacity) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "studio-menu-row relative cursor-default outline-hidden select-none transition-[background-color,color] duration-(--motion-duration-fast) ease-(--motion-ease-out) motion-reduce:transition-none data-disabled:pointer-events-none data-disabled:opacity-(--disabled-opacity) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
-export const floatingMenuItemClass = `${itemBase} px-2 py-1 data-inset:pl-8 [&_svg:not([class*='text-'])]:text-muted-foreground`;
+export const floatingMenuItemClass = `${itemBase} [&_svg:not([class*='text-'])]:text-muted-foreground`;
 
 export const floatingDestructiveItemClass =
-  'data-[variant=destructive]:text-destructive-text data-[variant=destructive]:data-highlighted:bg-destructive/12 data-[variant=destructive]:data-highlighted:text-destructive-text data-[variant=destructive]:*:[svg]:text-destructive-text!';
+  'data-[variant=destructive]:*:[svg]:text-destructive-text!';
 
-export const floatingSelectableItemClass = `${itemBase} py-1 pr-2 pl-8`;
+export const floatingSelectableItemClass = itemBase;
 
-export const floatingSubTriggerClass = `${itemBase} px-2 py-1 data-inset:pl-8 data-open:bg-foreground/8 [&_svg:not([class*='text-'])]:text-muted-foreground`;
+export const floatingSubTriggerClass = floatingMenuItemClass;
 
 /** A group head: a sentence-case caption, like CommandGroup's, not a mono readout label. */
 export const floatingLabelClass =

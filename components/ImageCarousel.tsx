@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Tooltip from '@/components/StudioTooltip';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -451,7 +452,7 @@ function ViewerHeader({
             {t('viewer.retry')}
           </Button>
         )}
-        {image.deletedAt ? <span className="viewer-badge">{t('viewer.inTrash')}</span> : null}
+        {image.deletedAt ? <Badge tone="danger">{t('viewer.inTrash')}</Badge> : null}
         <h2 title={image.config.prompt || undefined}>{libraryCardTitle(image)}</h2>
       </div>
       <div className="viewer-header-actions">

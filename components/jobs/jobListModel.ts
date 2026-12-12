@@ -24,21 +24,6 @@ export function formatWaitReason(wait: WorkerStatus['waiting'][number]) {
   }
 }
 
-export function getServerStatusColor(status: StudioJob['status']) {
-  switch (status) {
-    case 'completed':
-      return 'text-[color:var(--wb-success)]';
-    case 'failed':
-      return 'text-[color:var(--wb-danger)]';
-    case 'cancelled':
-      return 'text-[color:var(--wb-muted)]';
-    case 'needs_review':
-      return 'text-[color:var(--wb-warning)]';
-    default:
-      return 'text-accent-ink';
-  }
-}
-
 export function formatJobStatusLabel(status: StudioJob['status']): string {
   switch (status) {
     case 'queued':

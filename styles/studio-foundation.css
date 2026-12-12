@@ -1,3 +1,90 @@
+@layer components {
+  [data-slot='badge'] {
+    --badge-tone: var(--wb-muted);
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    min-height: 20px;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-control);
+    background: color-mix(in oklab, var(--badge-tone) 12%, transparent);
+    color: var(--wb-ink);
+    font-size: max(12px, var(--type-2xs));
+    font-weight: 550;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  [data-slot='badge'][data-tone='accent'] {
+    background: var(--accent-tint);
+  }
+  [data-slot='badge'][data-tone='info'] {
+    --badge-tone: var(--wb-ink);
+  }
+  [data-slot='badge'][data-tone='success'] {
+    --badge-tone: var(--wb-success);
+  }
+  [data-slot='badge'][data-tone='warning'] {
+    --badge-tone: var(--wb-warning);
+  }
+  [data-slot='badge'][data-tone='danger'] {
+    --badge-tone: var(--wb-danger);
+  }
+  [data-slot='badge'] > svg {
+    flex: none;
+    color: var(--badge-tone);
+  }
+}
+
+/* SDK menu items, popover actions and choice controls keep their own keyboard behavior. */
+:is(
+  .studio-menu-row,
+  .organization-picker button[role^='menuitem'],
+  .organization-toolbar-menu button[role^='menuitem']
+) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height-lg);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control-sm);
+  text-align: left;
+  font-size: var(--type-ui);
+  line-height: var(--type-ui-leading);
+  color: var(--wb-ink);
+  background: transparent;
+  box-shadow: none;
+  &:where(:not(:disabled, [data-disabled], [aria-disabled='true'])):is(
+      :hover,
+      [data-highlighted],
+      [data-open]
+    ) {
+    background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+  }
+  &:is([aria-checked='true'], [aria-pressed='true'], [data-checked]) {
+    background: var(--accent-tint);
+    font-weight: 550;
+  }
+  &[data-inset] {
+    padding-inline-start: 2rem;
+  }
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    --focus-ring-offset: calc(-1 * var(--focus-ring-width));
+    outline-offset: var(--focus-ring-offset);
+  }
+  &[data-variant='destructive'] {
+    color: var(--wb-danger);
+    &:is(:hover, [data-highlighted]) {
+      background: color-mix(in oklab, var(--wb-danger) 10%, transparent);
+    }
+  }
+}
+
 @layer base {
   :where(
     input:not(
@@ -363,7 +450,7 @@ react-scan-overlay,
   [role='menuitemradio']:focus-visible,
   [role='option']:focus-visible {
     outline: 2px solid var(--wb-ink) !important;
-    outline-offset: 2px !important;
+    outline-offset: var(--focus-ring-offset) !important;
   }
 
   .studio-mobile-popover,

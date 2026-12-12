@@ -1,3 +1,4 @@
+import { JobStatusBadge } from './JobStatusBadge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -36,9 +37,7 @@ import { EmptyState, openStudioView } from '../EmptyState';
 import { QueueReviewBulkBar } from '../QueueReviewBulkBar';
 import { formatDateTime, formatTime, useT } from '../../lib/i18n';
 import {
-  formatJobStatusLabel,
   formatWaitReason,
-  getServerStatusColor,
   groupJobsForList,
   jobNameForLabel,
   jobTimeLabel,
@@ -870,9 +869,7 @@ function JobsListRow({
           className="min-w-0 flex-1 rounded-[var(--wb-radius)] text-left outline-hidden focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-solid focus-visible:outline-focus-ring"
         >
           <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
-            <span className={cn('font-medium', getServerStatusColor(job.status))}>
-              {formatJobStatusLabel(job.status)}
-            </span>
+            <JobStatusBadge status={job.status} />
             <time
               dateTime={job.createdAt}
               title={formatDateTime(job.createdAt)}

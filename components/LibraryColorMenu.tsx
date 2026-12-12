@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconPalette as Palette } from '@tabler/icons-react';
+import { IconCheck, IconPalette as Palette } from '@tabler/icons-react';
 import Tooltip from './StudioTooltip';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -72,7 +72,7 @@ export function LibraryColorMenu({
             >
               <span aria-hidden="true" className="library-color-swatch" data-all="true" />
               <span className="min-w-0 flex-1 truncate">{t('library.color.all')}</span>
-              {color === null && <span aria-hidden="true">✓</span>}
+              {color === null && <IconCheck aria-hidden="true" className="size-4 shrink-0" />}
             </button>
             {CATALOG_COLORS.map((name) => (
               <button
@@ -88,7 +88,7 @@ export function LibraryColorMenu({
                   style={{ background: CATALOG_COLOR_SWATCHES[name] }}
                 />
                 <span className="min-w-0 flex-1 truncate">{t(`library.color.name.${name}`)}</span>
-                {color === name && <span aria-hidden="true">✓</span>}
+                {color === name && <IconCheck aria-hidden="true" className="size-4 shrink-0" />}
               </button>
             ))}
           </div>

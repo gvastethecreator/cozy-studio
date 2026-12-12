@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { Toggle } from '@/components/ui/toggle';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -841,11 +842,11 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                     aria-label={t('library.badge.favorite')}
                   />
                 ) : null}
-                {originBadge ? <span className="library-chip">{originBadge}</span> : null}
+                {originBadge ? <Badge className="library-chip">{originBadge}</Badge> : null}
                 {model.isAnalyzed && !model.isTrash ? (
-                  <span className="library-chip" data-tone="accent">
+                  <Badge className="library-chip" tone="accent">
                     {t('library.badge.analyzed')}
-                  </span>
+                  </Badge>
                 ) : null}
               </span>
               {showPrompt ? <span className="library-row-prompt">{promptText}</span> : null}
@@ -892,7 +893,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                 <span className="library-row-secondary">{t('library.row.unorganized')}</span>
               ) : null}
               {tags.slice(0, 3).map((tag) => (
-                <span
+                <Badge
                   key={`tag-${tag}`}
                   className="library-chip"
                   data-kind="tag"
@@ -902,13 +903,13 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                     <span className="library-chip-dot" aria-hidden="true" />
                   )}
                   {tag}
-                </span>
+                </Badge>
               ))}
               {collections.slice(0, 2).map((name) => (
-                <span key={`collection-${name}`} className="library-chip" data-kind="collection">
+                <Badge key={`collection-${name}`} className="library-chip" data-kind="collection">
                   <FolderOutline width={11} height={11} aria-hidden="true" />
                   {name}
-                </span>
+                </Badge>
               ))}
               {hiddenChipCount > 0 ? (
                 <span className="library-row-secondary">+{hiddenChipCount}</span>
@@ -1046,19 +1047,15 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                   />
                 ) : null}
                 {facts.provider ? (
-                  <span
+                  <Badge
                     className="library-chip"
                     title={[facts.provider, facts.model].filter(Boolean).join(' · ')}
                   >
                     {facts.model ? `${facts.provider} · ${facts.model}` : facts.provider}
-                  </span>
+                  </Badge>
                 ) : null}
-                {facts.recipe ? <span className="library-chip">{facts.recipe}</span> : null}
-                {originBadge ? (
-                  <span className="library-chip" data-tone="origin">
-                    {originBadge}
-                  </span>
-                ) : null}
+                {facts.recipe ? <Badge className="library-chip">{facts.recipe}</Badge> : null}
+                {originBadge ? <Badge className="library-chip">{originBadge}</Badge> : null}
               </span>
             </>
           ) : (
@@ -3048,18 +3045,12 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 {IMAGE_GRID_SORT_OPTIONS.filter(
                   (option) => model.isTrash || option.value !== 'deleted_desc',
                 ).map((option) => {
-                  const selected = option.value === sortOrder;
-
                   return (
                     <MenuRadioItem
                       key={option.value}
                       value={option.value}
                       label={t(option.labelKey)}
-                      className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--wb-radius)] py-1.5 pl-8 pr-2.5 text-left transition-[background-color,color,transform] ${
-                        selected
-                          ? 'bg-accent-tint text-[color:var(--wb-ink)]'
-                          : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-                      }`}
+                      className="w-full text-left"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-[length:var(--wbp-label)] font-normal tracking-normal">

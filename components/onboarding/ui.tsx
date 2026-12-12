@@ -68,18 +68,14 @@ export function StepBadge({
 export type Tone = 'neutral' | 'ok' | 'warn' | 'bad' | 'info';
 
 export function Pill({ tone = 'neutral', children }: { tone?: Tone; children: React.ReactNode }) {
-  return (
-    <Badge
-      className={cn('text-2xs text-foreground', {
-        'bg-success-text/10': tone === 'ok',
-        'bg-info-text/10': tone === 'info',
-        'bg-warning-text/10': tone === 'warn',
-        'bg-destructive-text/10': tone === 'bad',
-      })}
-    >
-      {children}
-    </Badge>
-  );
+  const colors = {
+    neutral: 'neutral',
+    ok: 'success',
+    info: 'info',
+    warn: 'warning',
+    bad: 'danger',
+  } as const;
+  return <Badge tone={colors[tone]}>{children}</Badge>;
 }
 
 export function Note({

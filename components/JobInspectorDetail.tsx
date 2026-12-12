@@ -1,3 +1,4 @@
+import { JobStatusBadge } from './jobs/JobStatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import React, { useMemo, useState } from 'react';
@@ -60,21 +61,6 @@ interface JobInspectorDetailProps {
   onCancelJob?: (jobId: string) => void;
   onRetryFailedBatch?: (batchId: string) => void;
   onOpenInLibrary?: (job: { workspaceId: string }) => void;
-}
-
-function toneForStatus(status: StudioJob['status']) {
-  switch (status) {
-    case 'completed':
-      return 'border-[color-mix(in_srgb,var(--wb-success)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)]';
-    case 'cancelled':
-      return 'border-[color:var(--wb-border)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-ink)]';
-    case 'failed':
-      return 'border-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] text-[color:var(--wb-danger)]';
-    case 'needs_review':
-      return 'border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)]';
-    default:
-      return 'border-[color:var(--wb-line)] bg-accent-tint text-[color:var(--wb-ink)]';
-  }
 }
 
 function toneForTimeline(item: JobInspectorTimelineItem) {
@@ -572,14 +558,12 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
             <h4 className="text-sm font-semibold leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
               {item.title}
             </h4>
-            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-muted)]">
+            <Badge>
               {item.sourceType === 'transcript'
                 ? t('inspector.timeline.transcript')
                 : t('inspector.timeline.event')}
             </Badge>
-            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-muted)]">
-              {formatTimestamp(item.timestamp, t)}
-            </Badge>
+            <Badge>{formatTimestamp(item.timestamp, t)}</Badge>
           </div>
 
           <p className="max-w-4xl text-xs leading-5 text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
@@ -599,7 +583,7 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
           </div>
         </div>
 
-        <Badge className="mt-1 border-[color:var(--wb-line)] bg-[color:var(--wb-well)] transition-colors hover:border-[color:var(--wb-border)] hover:text-[color:var(--wb-ink)]">
+        <Badge className="mt-1">
           {isExpanded ? t('inspector.timeline.hide') : t('inspector.timeline.open')}
         </Badge>
       </Button>
@@ -673,9 +657,7 @@ function JobOutputPreview({
             {pending ? t('inspector.output.pending') : t('inspector.output.returnedImage')}
           </span>
         </div>
-        <Badge className={toneForStatus(detail.job.status)}>
-          {formatJobStatusLabel(detail.job.status)}
-        </Badge>
+        <JobStatusBadge status={detail.job.status} />
       </div>
 
       <div className="bg-[color:var(--wb-well)]">
@@ -926,15 +908,9 @@ function JobInspectorHeader({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Badge className={toneForStatus(detail.job.status)}>
-              {formatJobStatusLabel(detail.job.status)}
-            </Badge>
-            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-ink)]">
-              {formatQueueTaskLabel(detail.job.kind)}
-            </Badge>
-            <Badge className="bg-[color:var(--wb-well)] border-[color:var(--wb-line)] text-[color:var(--wb-muted)]">
-              {detail.job.providerId ?? t('inspector.header.providerUnknown')}
-            </Badge>
+            <JobStatusBadge status={detail.job.status} />
+            <Badge>{formatQueueTaskLabel(detail.job.kind)}</Badge>
+            <Badge>{detail.job.providerId ?? t('inspector.header.providerUnknown')}</Badge>
           </div>
 
           <h2 className="max-w-5xl text-xl font-semibold leading-tight text-[color:var(--wb-ink)]">

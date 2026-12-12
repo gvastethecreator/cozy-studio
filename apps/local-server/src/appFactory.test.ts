@@ -838,12 +838,14 @@ describe('createStudioApp', () => {
     expect(presets.status).toBe(200);
     expect(createSpriteAtlasService).toHaveBeenCalledTimes(1);
     expect(createAnimationSequenceService).toHaveBeenCalledTimes(1);
-    expect(createSpriteAtlasRunParticipant).toHaveBeenCalledWith(
-      vi.mocked(createSpriteAtlasService).mock.results[0]!.value,
-    );
-    expect(createAnimationSequenceRunParticipant).toHaveBeenCalledWith(
-      vi.mocked(createAnimationSequenceService).mock.results[0]!.value,
-    );
+    const atlas = vi.mocked(createSpriteAtlasRunParticipant).mock.calls;
+    const sequence = vi.mocked(createAnimationSequenceRunParticipant).mock.calls;
+    for (const [service] of atlas)
+      expect(service).toBe(vi.mocked(createSpriteAtlasService).mock.results[0]!.value);
+    for (const [service] of sequence)
+      expect(service).toBe(vi.mocked(createAnimationSequenceService).mock.results[0]!.value);
+    expect(atlas.some(([, , guard]) => typeof guard === 'function')).toBe(true);
+    expect(sequence.some(([, guard]) => typeof guard === 'function')).toBe(true);
   });
 
   it('stops observing jobs on shutdown and drains run settles after the worker stops', async () => {

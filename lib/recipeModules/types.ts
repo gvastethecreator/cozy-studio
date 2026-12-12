@@ -119,6 +119,12 @@ export interface RecipeDraftBehavior {
   commit(config: ImageGenerationConfig): ImageGenerationConfig;
   /** Loads a saved draft over the stored one. */
   restore(stored: ImageGenerationConfig, loaded: ImageGenerationConfig): ImageGenerationConfig;
+  /** Extension views edit the active controls, including choices excluded from the current action. */
+  actions?: {
+    editorParams(config: ImageGenerationConfig): RecipeParams;
+    edit(config: ImageGenerationConfig, params: RecipeParams): ImageGenerationConfig;
+    project(config: ImageGenerationConfig, actionId: string): ImageGenerationConfig | null;
+  };
 }
 
 /** Recipe-specific behavior. Every hook is optional except the reference instruction. */

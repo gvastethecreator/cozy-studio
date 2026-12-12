@@ -10,6 +10,7 @@ import {
   IconSparklesFilled,
   IconTagsFilled,
   IconTrashFilled,
+  IconX,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,14 +84,53 @@ export const WorkflowSlot = React.createContext<
   | (Omit<React.ComponentProps<typeof RecipeReferencePreview>, 'removeLabel'> & {
       isGenerating: boolean;
       sourceImage?: string;
+      sourceSlots?: number;
       frameSource?: (frameId?: string, thumbnail?: boolean) => string | undefined;
     })
   | null
 >(null);
 
-function SourceImage({ alt, className }: { alt: string; className?: string }) {
-  const src = React.useContext(WorkflowSlot)?.sourceImage;
-  return src ? <img src={src} alt={alt} className={className} draggable={false} /> : null;
+function SourceImage({
+  alt,
+  className,
+  index = 0,
+  removeLabel,
+}: {
+  alt: string;
+  className?: string;
+  index?: number;
+  removeLabel?: string;
+}) {
+  const slot = React.useContext(WorkflowSlot);
+  if (!slot || !Number.isInteger(index) || index < 0 || index >= (slot.sourceSlots ?? 1))
+    return null;
+  const item = slot.attachments[index];
+  const src = index === 0 ? slot.sourceImage : item?.dataUrl || item?.sourceUrl;
+  if (!src) return null;
+  return (
+    <>
+      <img src={src} alt={alt} className={className} draggable={false} />
+      {!!slot.sourceSlots && removeLabel && (
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="secondary"
+          disabled={slot.isGenerating}
+          className="absolute top-1 right-1"
+          aria-label={removeLabel}
+          onClick={(event) => {
+            if (event.isTrusted)
+              slot.updateConfig(
+                'attachments',
+                index === 0 ? [] : slot.attachments.filter((_, i) => i !== index),
+              );
+          }}
+        >
+          <IconX aria-hidden="true" size={14} />
+        </Button>
+      )}
+    </>
+  );
 }
 
 function FrameImage({

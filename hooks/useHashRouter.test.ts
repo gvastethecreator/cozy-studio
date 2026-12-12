@@ -9,6 +9,8 @@ import {
 } from './useHashRouter';
 import { setIsGlobalTransitioning } from '../utils/transitionUtils';
 import { registerDisabledWorkflowModules } from '../lib/workflowModuleState';
+import { setExtensionRecipes } from '../lib/recipeIds';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
 
 const studioRoute = {
   view: 'studio' as const,
@@ -123,6 +125,31 @@ describe('resolveHashRouterState', () => {
     });
   });
 
+    const workflows = [
+      {
+        recipeId: 'character-lab',
+        aliases: CHARACTER_LAB_RECIPE_ALIASES.map((a) => a.id),
+      } as CodeExtensionListWorkflow,
+    ];
+    try {
+      setExtensionRecipes([{ state: 'enabled', workflows }]);
+      for (const alias of CHARACTER_LAB_RECIPE_ALIASES)
+        for (const segment of alias.hashSegments)
+          expect(resolveHashRouterState(studioRoute, '#recipe-' + segment)).toEqual({
+            ...next,
+            activeRecipeAliasId: alias.id,
+          });
+      setExtensionRecipes([{ state: 'disabled', workflows }]);
+      expect(resolveHashRouterState(studioRoute, '#recipe-character-poses').view).toBe('recipes');
+      registerDisabledWorkflowModules([]);
+      expect(resolveHashRouterState(studioRoute, '#recipe-character-lab/spritesheets')).toEqual(
+        next,
+      );
+    } finally {
+      setExtensionRecipes([]);
+      registerDisabledWorkflowModules([]);
+    }
+  });
 
   it('keeps the previous recipe route when opening the modal overlay', () => {
     const next = resolveHashRouterState(

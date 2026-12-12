@@ -9,7 +9,8 @@ import {
 } from '@/components/ui/dialog';
 import { useT } from '../../lib/i18n';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
-import type { WorkflowViewProps } from '../../lib/recipeModules/types';
+import { resolveProviderMaxInputImages } from '../../lib/composerProviderProjection';
+import type { RecipeDraftBehavior, WorkflowViewProps } from '../../lib/recipeModules/types';
 import { readExtensionWorkflowParams } from '../../lib/workflowExtensions';
 import { isCodexHttpImageSizeTier } from '../../packages/shared/src/codexExecutionContract';
 import type {
@@ -25,14 +26,25 @@ import { IMAGE_GEN_RATIO_OPTIONS } from '../../utils/imageGenSizing';
 
 type GenerateItem = NonNullable<ExtensionWorkflowViewProps['generateRunItem']>;
 type Handoff = Parameters<GenerateItem>[0];
+type ReviewActions = NonNullable<ExtensionWorkflowViewProps['reviewActions']>;
 type Options = Pick<WorkflowViewProps, 'config' | 'workspaceId' | 'onGenerate'> & {
   workflow: CodeExtensionListWorkflow;
   loadKey: string;
-  provider: string;
+  provider: WorkflowViewProps['activeProviderId'];
   runId: unknown;
   canRead: boolean;
+  draft?: RecipeDraftBehavior;
+  aliasView?: string;
 };
-type Review = { attachments: Attachment[]; handoff: Handoff; answer: (confirm: boolean) => void };
+type Review = {
+  attachments: Attachment[];
+  prompts: string[];
+  actionLabels?: string[];
+  variants: number;
+  correction?: boolean;
+  sourceFirst?: boolean;
+  answer: (confirm: boolean) => void;
+};
 
 async function readReferences(ids: string[], workspaceId: string) {
   return Promise.all(
@@ -63,12 +75,14 @@ export function useWorkflowRunGeneration({
   config,
   workspaceId,
   canRead,
+  draft,
+  aliasView,
   onGenerate,
 }: Options) {
   const { t } = useT();
   const scope = useMemo(
-    () => ({ workflow, loadKey, runId, provider, config, workspaceId, canRead }),
-    [workflow, loadKey, runId, provider, config, workspaceId, canRead],
+    () => ({ workflow, loadKey, runId, provider, config, workspaceId, canRead, draft, aliasView }),
+    [workflow, loadKey, runId, provider, config, workspaceId, canRead, draft, aliasView],
   );
   const current = useRef<typeof scope | null>(null);
   const pending = useRef<((confirm: boolean) => void) | null>(null);
@@ -81,6 +95,123 @@ export function useWorkflowRunGeneration({
       pending.current?.(false);
     };
   }, [scope]);
+  const confirm = useCallback(
+    async (details: Omit<Review, 'answer'>) => {
+      const accepted = await new Promise<boolean>((answer) => {
+        pending.current = answer;
+        setReview({ ...details, answer });
+      });
+      pending.current = null;
+      if (current.current) setReview(null);
+      return accepted && current.current === scope;
+    },
+    [scope],
+  );
+  const reviewActions = useCallback<ReviewActions>(
+    async (input) => {
+      const { draft, config, workflow, workspaceId } = scope;
+      const projection = draft?.actions;
+      if (!workspaceId || !projection || current.current !== scope || busy.current) return false;
+      busy.current = true;
+      try {
+        if (!Array.isArray(input) || !input.length || input.length > 8) throw new Error();
+        const seen = new Set<string>();
+        const actions = structuredClone(input).map(
+          ({ params: proposed, prompt, outputBackground }) => {
+            const params = readExtensionWorkflowParams(workflow, proposed);
+            const restored =
+              typeof params.actionId === 'string'
+                ? projection.project(config, params.actionId)
+                : null;
+            const effective = restored?.recipeParams;
+            if (
+              typeof prompt !== 'string' ||
+              !prompt.trim() ||
+              prompt.length > MAX_WORKFLOW_PROMPT_CHARS ||
+              typeof params.actionId !== 'string' ||
+              seen.has(params.actionId) ||
+              !restored ||
+              !effective ||
+              effective.actionId !== params.actionId ||
+              effective.mode !== config.recipeParams?.mode ||
+              params.mode !== effective.mode ||
+              effective.capability !== 'ready' ||
+              (outputBackground !== undefined &&
+                outputBackground !== 'workflow' &&
+                outputBackground !== 'transparent')
+            )
+              throw new Error();
+            seen.add(params.actionId);
+            return {
+              prompt,
+              params: effective,
+              aspectRatio: restored.aspectRatio,
+              outputBackground: outputBackground ?? config.outputBackground,
+            };
+          },
+        );
+        if (
+          config.attachments.length >
+          Math.min(
+            workflow.references?.max ?? 0,
+            resolveProviderMaxInputImages(scope.provider, config.googleImageModel),
+          )
+        )
+          throw new Error();
+        const attachments = config.attachments.map((item) => ({
+          ...item,
+          dataUrl: item.dataUrl || item.sourceUrl || '',
+        }));
+        if (attachments.some((item) => item.isProcessing || !item.dataUrl)) throw new Error();
+        const batchCount = actions.length === 1 ? config.batchCount : 1;
+        if (
+          !(await confirm({
+            attachments,
+            prompts: actions.map((action) => action.prompt),
+            actionLabels: actions.map(({ params }) => String(params.actionLabel)),
+            variants: batchCount * actions.length,
+            sourceFirst: workflow.composer?.sourceFirst,
+          }))
+        )
+          return false;
+        for (const { prompt, params, aspectRatio, outputBackground } of actions) {
+          if (
+            current.current !== scope ||
+            config.attachments.length !== attachments.length ||
+            attachments.some((item, i) => {
+              const live = config.attachments[i];
+              return (
+                live.id !== item.id ||
+                (live.dataUrl || live.sourceUrl) !== item.dataUrl ||
+                live.sourceUrl !== item.sourceUrl ||
+                live.isProcessing
+              );
+            })
+          )
+            return false;
+          onGenerate(
+            prompt,
+            {
+              recipeId: workflow.recipeId,
+              recipeParams: params,
+              prompt,
+              batchCount,
+              attachments,
+              aspectRatio,
+              outputBackground,
+            },
+            { preventModal: true },
+          );
+        }
+        return true;
+      } catch {
+        throw new Error(t('extensions.run.failed'));
+      } finally {
+        busy.current = false;
+      }
+    },
+    [scope, confirm, onGenerate, t],
+  );
   const generateRunItem = useCallback<GenerateItem>(
     async (input) => {
       if (!scope.workspaceId || !scope.runId || current.current !== scope || busy.current)
@@ -115,13 +246,15 @@ export function useWorkflowRunGeneration({
         const attachments: Attachment[] = [...references, ...scope.config.attachments]
           .filter((item, i, all) => all.findIndex((other) => other.dataUrl === item.dataUrl) === i)
           .slice(0, max);
-        const accepted = await new Promise<boolean>((answer) => {
-          pending.current = answer;
-          setReview({ attachments, handoff, answer });
-        });
-        pending.current = null;
-        if (current.current) setReview(null);
-        if (!accepted || current.current !== scope) return false;
+        if (
+          !(await confirm({
+            attachments,
+            prompts: [prompt],
+            variants,
+            correction: params.correctionMode === true,
+          }))
+        )
+          return false;
         const live = await readReferences(ids, scope.workspaceId);
         if (current.current !== scope) return false;
         if (live.some((item, i) => item.sourceUrl !== references[i].sourceUrl)) throw new Error();
@@ -144,13 +277,17 @@ export function useWorkflowRunGeneration({
         busy.current = false;
       }
     },
-    [scope, onGenerate, t],
+    [scope, onGenerate, confirm, t],
   );
-  return { generateRunItem, dialog: review && <RunDialog review={review} provider={provider} /> };
+  return {
+    generateRunItem,
+    reviewActions,
+    dialog: review && <RunDialog review={review} provider={provider} />,
+  };
 }
 
 function RunDialog({
-  review: { answer, handoff, attachments },
+  review: { answer, prompts, actionLabels, variants, correction, sourceFirst, attachments },
   provider,
 }: {
   review: Review;
@@ -159,9 +296,9 @@ function RunDialog({
   const { t } = useT();
   const [ready, setReady] = useState(0);
   const [failed, setFailed] = useState(false);
-  const wildcards = hasWildcardSyntax(handoff.prompt);
+  const wildcards = prompts.some((prompt) => hasWildcardSyntax(prompt));
   const count = t(wildcards ? 'extensions.run.variants' : 'create.output.images', {
-    count: handoff.variants,
+    count: variants,
   });
   return (
     <Dialog
@@ -179,12 +316,30 @@ function RunDialog({
           <DialogTitle>{t('extensions.run.review')}</DialogTitle>
           <DialogDescription>
             {providerBrandChipLabel(provider)} · {count} ·{' '}
-            {t('extensions.run.referenceCount', { count: attachments.length })}
+            {sourceFirst && attachments.length > 0 && <>{t('extensions.run.source')} · </>}
+            {t('extensions.run.referenceCount', {
+              count: sourceFirst ? Math.max(0, attachments.length - 1) : attachments.length,
+            })}
           </DialogDescription>
         </div>
-        <p className="max-h-36 overflow-y-auto whitespace-pre-wrap break-words text-sm">
-          {handoff.prompt}
-        </p>
+        {actionLabels && prompts.length > 1 ? (
+          <div className="max-h-[40vh] overflow-y-auto text-sm">
+            {actionLabels.map((label, i) => (
+              <details key={label + i} className="border-b border-[var(--wb-line)] last:border-0">
+                <summary className="cursor-pointer rounded-[var(--wb-radius)] px-2 py-2 font-medium hover:bg-[var(--wb-well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring-color)]">
+                  {i + 1}. {label}
+                </summary>
+                <p className="px-2 pb-3 whitespace-pre-wrap break-words text-[var(--wb-muted)]">
+                  {prompts[i]}
+                </p>
+              </details>
+            ))}
+          </div>
+        ) : (
+          <p className="max-h-36 overflow-y-auto whitespace-pre-wrap break-words text-sm">
+            {prompts[0]}
+          </p>
+        )}
         {wildcards && <p className="text-sm">{t('extensions.run.wildcards')}</p>}
         {!!attachments.length && (
           <div className="flex flex-wrap gap-2">
@@ -205,9 +360,7 @@ function RunDialog({
             {t('extensions.output.unavailable')}
           </p>
         )}
-        {handoff.params.correctionMode === true && (
-          <p className="text-sm">{t('extensions.run.correction')}</p>
-        )}
+        {correction && <p className="text-sm">{t('extensions.run.correction')}</p>}
         <DialogFooter>
           <Button
             type="button"

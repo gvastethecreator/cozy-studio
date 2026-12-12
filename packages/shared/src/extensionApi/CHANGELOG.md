@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.16.0
+
+- Workflows opening existing Studio views may declare their registered navigation IDs in `aliases`. The picker and both hash forms open those views even when the built-in module is off. Studio supplies `aliasView` when an alias was used. The main entry opens the last selected mode. All views share a subject and references within one workspace, with separate actions, controls and prompts per mode. Use `setParams({mode})` from the main entry to switch views, or pass the complete projected parameters to edit.
+- With `composer.sourceFirst`, `replaceSource(file)` replaces the primary image and `addReferences(files)` appends references up to the declared limit. `host.create.SourceImage` can draw the requested `index` (zero is the source) with an optional `removeLabel`. Removing the primary image also clears its references.
+- Use `reviewActions([{params, prompt, outputBackground}])` to ask Studio to review one action or up to eight distinct actions from the current view. A single action uses the Studio image count. A group requests one image per action before wildcard expansion. Only Studio's confirmation submits the requests. Changing provider, draft, references, workspace or view dismisses the review.
+
 ## 1.15.0
 
 - `ctx.images.process({op:'copy', source:{imageId, workspaceId}})` preserves a live catalog image's original bytes and metadata in a new private file. It returns the relative file name, SHA-256, byte length, MIME type and oriented dimensions. It requires `catalog.read`, `storage` and `images.process`. Only static PNG, JPEG or WebP within the existing image limits are accepted. Studio does not register copies for output capture.

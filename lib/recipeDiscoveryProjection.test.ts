@@ -59,11 +59,15 @@ describe('recipeDiscoveryProjection', () => {
   });
 
   it('hides disabled modules and aliases unless an enabled extension owns the workflow', () => {
+    const workflows = [
+    ] as CodeExtensionListWorkflow[];
     try {
       const ids = createRecipesGridProjection().entries.map((entry) => entry.id);
       expect(ids).not.toContain('styles');
 
       setExtensionRecipes([{ state: 'enabled', workflows }]);
+      const active = createRecipesGridProjection().entries.map((entry) => entry.id);
+      expect(active).not.toContain('character-sprites');
       setExtensionRecipes([{ state: 'disabled', workflows }]);
       expect(
       ).toBe(false);

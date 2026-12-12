@@ -6,6 +6,8 @@ import { useT } from '../../lib/i18n';
 import { workflowOutputBackground } from '../../packages/shared/src/extensionApi/workflows';
 import { refreshCodeExtensions } from '../../lib/codeExtensionState';
 import type { WorkflowViewProps } from '../../lib/recipeModules/types';
+import { getRecipeBehavior } from '../../lib/recipeModules';
+import { resolveRecipeAlias } from '../../lib/recipeAliases';
 import {
   readExtensionWorkflowParams,
   type ExtensionWorkflowClaim,
@@ -34,6 +36,8 @@ export function ExtensionWorkflowView({
   claim,
   config,
   updateConfig,
+  setConfig,
+  recipeAliasId,
   onFileSelect,
   onGenerate,
   isGenerating,
@@ -99,16 +103,41 @@ export function ExtensionWorkflowView({
   );
   const source = workflow.references?.max ? config.attachments[0] : undefined;
   const sourceImage = source?.dataUrl || source?.sourceUrl;
-  const run = !!workflow.runs && extension.state === 'enabled' && loaded?.key === loadKey && !!View;
-  const { generateRunItem, dialog: generateDialog } = useWorkflowRunGeneration({
+  const ready = extension.state === 'enabled' && loaded?.key === loadKey && !!View;
+  const run = !!workflow.runs && ready;
+  const draft = ready && workflow.aliases ? getRecipeBehavior(recipeId)?.draft : undefined;
+  const aliasView =
+    recipeAliasId && workflow.aliases?.includes(recipeAliasId)
+      ? resolveRecipeAlias(recipeAliasId)?.view
+      : undefined;
+  const sourceSlots =
+    draft && workflow.composer?.sourceFirst ? workflow.references?.max : undefined;
+  const active = useMemo(
+    () => ({ workspaceId, loadKey, draft, aliasView, config }),
+    [workspaceId, loadKey, draft, aliasView, config],
+  );
+  const session = useRef<typeof active | null>(null);
+  useLayoutEffect(() => {
+    session.current = active;
+    return () => {
+      session.current = null;
+    };
+  }, [active]);
+  const {
+    generateRunItem,
+    reviewActions,
+    dialog: generateDialog,
+  } = useWorkflowRunGeneration({
     workflow,
     loadKey,
-    workspaceId: run && !isGenerating && !generateBlock ? workspaceId : undefined,
+    workspaceId: (run || draft) && !isGenerating && !generateBlock ? workspaceId : undefined,
     provider: activeProviderId,
     config,
     onGenerate,
     runId: params.runId,
     canRead: extension.permissions.includes('catalog.read'),
+    draft,
+    aliasView,
   });
   const canCapture =
     run &&
@@ -124,10 +153,41 @@ export function ExtensionWorkflowView({
 
   const viewProps = useMemo<ExtensionWorkflowViewProps>(
     () => ({
-      params,
-      setParams: (next) => updateConfig('recipeParams', next),
+      params: draft?.actions?.editorParams(config) ?? params,
+      setParams: (next) => {
+        if (!draft) return updateConfig('recipeParams', next);
+        if (session.current !== active) return;
+        setConfig((current) => {
+          if (typeof next.mode === 'string' && next.mode !== current.recipeParams?.mode) {
+            return aliasView ? current : draft.activate(current, next.mode);
+          }
+          return draft.actions?.edit(current, next) ?? current;
+        });
+      },
+      ...(draft && { aliasView, reviewActions }),
+      ...(sourceSlots && {
+        replaceSource: (file: File) => {
+          if (
+            session.current === active &&
+            !isGenerating &&
+            file instanceof File &&
+            file.type.startsWith('image/')
+          )
+            onFileSelect([file], source?.id);
+        },
+        addReferences: (files: File[]) => {
+          if (session.current !== active || isGenerating || !source || !Array.isArray(files))
+            return;
+          const selected = files
+            .filter((file) => file instanceof File && file.type.startsWith('image/'))
+            .slice(0, Math.max(0, sourceSlots - config.attachments.length));
+          if (selected.length) onFileSelect(selected);
+        },
+      }),
       prompt: config.prompt ?? '',
-      setPrompt: (next) => updateConfig('prompt', next),
+      setPrompt: (next) => {
+        if (!draft || session.current === active) updateConfig('prompt', next);
+      },
       references: config.attachments.length,
       ...(registeredMaps && { perception }),
       ...(canCapture && { captureOutput }),
@@ -137,7 +197,7 @@ export function ExtensionWorkflowView({
       isGenerating,
       generateBlock: generateBlock ?? null,
       generate: () => {
-        if (!workflow.runs) onGenerate();
+        if (!workflow.runs && !workflow.aliases) onGenerate();
       },
       workspaceId: workspaceId ?? null,
       providerId: activeProviderId,
@@ -145,6 +205,15 @@ export function ExtensionWorkflowView({
     }),
     [
       params,
+      setConfig,
+      active,
+      draft,
+      aliasView,
+      sourceSlots,
+      source,
+      onFileSelect,
+      reviewActions,
+      workflow.aliases,
       updateConfig,
       config.prompt,
       config.attachments.length,
@@ -246,9 +315,20 @@ export function ExtensionWorkflowView({
           />
         ) : (
           <WorkflowSlot.Provider
-            value={{ isGenerating, attachments: config.attachments, updateConfig, sourceImage }}
+            value={{
+              isGenerating,
+              attachments: config.attachments,
+              updateConfig,
+              sourceImage,
+              sourceSlots,
+            }}
           >
-            {React.createElement(View as React.FC<ExtensionWorkflowViewProps>, viewProps)}
+            {React.createElement(
+              View as React.FC<ExtensionWorkflowViewProps>,
+              draft
+                ? { ...viewProps, key: JSON.stringify([workspaceId, recipeAliasId, params.mode]) }
+                : viewProps,
+            )}
           </WorkflowSlot.Provider>
         )}
       </ExtensionErrorBoundary>

@@ -175,12 +175,13 @@ An External Output Source is a folder another tool writes images to, such as Com
 
 1. Find the source.
    - Call `studio_output_sources`. Use an id from `sources`. A folder under `detected` or a ComfyUI install whose `status` is not `registered` needs the user to register it first.
-   - Call it again with `sourceId` to list the files. `alreadyImported` marks files the Library holds already.
+   - Call it again with `sourceId` to list the files. `alreadyImported` means the bytes at that path match a previous import from this source, even in another workspace or the Trash.
    - Done when you have the `sourceId` and the files to import.
 
 2. Import and file.
    - With Full control, call `studio_import_from_source` with `sourceId`, the `workspaceId`, and `files` or `importAllNew: true`, plus `tags` and `collection` as for a generation (**Organize while generating**).
-   - With `importAllNew`, call again while `remainingCount` is above zero. A repeated call skips files already imported.
+   - With `importAllNew`, call again while `remainingCount` is above zero. It skips unchanged files across workspaces and leaves the Trash alone. A replacement with different bytes counts as new even at the same size.
+   - Use `files` to import a known path into another workspace or restore it from the Trash. By default an unchanged path already linked to a live image in the destination returns `already_imported`.
    - A file whose bytes the workspace already holds is skipped with `already_in_library` and linked to that image (`duplicateOf`); a copy in the workspace Trash comes back (`duplicateIn: "trash"`). A copy in another workspace is imported, and its item names that image. Tell the user how many were already in the Library. These are the defaults of the user's duplicate import policy (`duplicateImports` in `studio_settings`); with other choices a file can be copied anyway (`duplicateOf` on the imported item) or left out because another workspace holds it (`skipped` with `duplicateIn: "other_workspace"`).
    - Done when every file is in `imported` or `skipped` with a reason you reported.
 

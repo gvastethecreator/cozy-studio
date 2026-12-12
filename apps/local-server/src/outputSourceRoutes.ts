@@ -222,9 +222,9 @@ export function createOutputSourceRoutes({
     return c.json(result.source, 201);
   });
 
-  routes.get('/:id/files', (c) => {
+  routes.get('/:id/files', async (c) => {
     const url = new URL(c.req.url);
-    const result = listExternalOutputSourceFiles({
+    const result = await listExternalOutputSourceFiles({
       storage: settingsStorage,
       sourceId: c.req.param('id'),
       limit: Number(url.searchParams.get('limit') || 500),

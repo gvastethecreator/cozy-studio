@@ -25,7 +25,7 @@ import {
   type RegisterExternalOutputSourceInput,
 } from '../../../packages/shared/src/outputSources';
 import { getCatalogImage, restoreCatalogImage } from './catalog';
-import { findContentDuplicate, hashFileContentSync } from './contentIdentity';
+import { findContentDuplicate, hashFileContent } from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
 import { isPathInside } from './pathContainment';
 import { reserveOutputPath } from './outputDestination';
@@ -301,24 +301,47 @@ export function registerExternalOutputSource({
   return { ok: true as const, registry: nextRegistry, source };
 }
 
-function readImportedIndex(
+async function findImportedFile(
   database: Database | undefined,
   sourceId: string,
-): Map<string, number | null> {
-  if (!database) return new Map();
-  try {
-    const rows = database
-      .query(
-        // A purged catalog entry no longer counts as imported, so the file can come back.
-        `SELECT i.relative_path, i.size_bytes FROM external_import_index i
-         JOIN catalog_images c ON c.id = i.catalog_image_id
-         WHERE i.source_id = ?`,
-      )
-      .all(sourceId) as { relative_path: string; size_bytes: number | null }[];
-    return new Map(rows.map((row) => [row.relative_path, row.size_bytes]));
-  } catch {
-    return new Map();
-  }
+  relativePath: string,
+  sizeBytes: number,
+  sourceFile: string,
+  contentSha256?: string,
+) {
+  if (!database) return null;
+  // Only hash indexed candidates of matching size. A purged entry no longer counts.
+  const row = database
+    .query(
+      `SELECT i.source_sha256, i.catalog_image_id, c.content_sha256, c.file_path,
+              COALESCE(c.workspace_id, 'default') AS workspace_id, c.is_deleted
+       FROM external_import_index i JOIN catalog_images c ON c.id = i.catalog_image_id
+       WHERE i.source_id = ? AND i.relative_path = ? AND (i.size_bytes IS NULL OR i.size_bytes = ?)`,
+    )
+    .get(sourceId, relativePath, sizeBytes) as {
+    source_sha256: string | null;
+    catalog_image_id: string;
+    content_sha256: string | null;
+    file_path: string;
+    workspace_id: string;
+    is_deleted: number;
+  } | null;
+  if (!row) return null;
+  const actual = contentSha256 ?? (await hashFileContent(sourceFile));
+  if (!actual) return null;
+  if (row.source_sha256) return actual === row.source_sha256 ? row : null;
+
+  // Before schema 44 the linked copy is the only evidence of the original bytes. Never
+  // adopt a replacement in the external folder as the baseline for a previous import.
+  const original = row.content_sha256 || (await hashFileContent(row.file_path));
+  if (actual !== original) return null;
+  database
+    .query(
+      `UPDATE external_import_index SET source_sha256 = ?
+       WHERE source_id = ? AND relative_path = ? AND catalog_image_id = ? AND source_sha256 IS NULL`,
+    )
+    .run(original, sourceId, relativePath, row.catalog_image_id);
+  return row;
 }
 
 function recordImportedIndex(
@@ -327,33 +350,31 @@ function recordImportedIndex(
     sourceId: string;
     relativePath: string;
     sizeBytes: number;
+    sourceSha256: string;
     modifiedAt: string | null;
     catalogId: string;
     importedAt: string;
   },
 ) {
   if (!database) return;
-  try {
-    database
-      .query(
-        `INSERT OR REPLACE INTO external_import_index
-         (source_id, relative_path, size_bytes, modified_at, catalog_image_id, imported_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        entry.sourceId,
-        entry.relativePath,
-        entry.sizeBytes,
-        entry.modifiedAt,
-        entry.catalogId,
-        entry.importedAt,
-      );
-  } catch {
-    /* Non-fatal if older isolated test harness has no external_import_index table. */
-  }
+  database
+    .query(
+      `INSERT OR REPLACE INTO external_import_index
+       (source_id, relative_path, size_bytes, source_sha256, modified_at, catalog_image_id, imported_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      entry.sourceId,
+      entry.relativePath,
+      entry.sizeBytes,
+      entry.sourceSha256 || null,
+      entry.modifiedAt,
+      entry.catalogId,
+      entry.importedAt,
+    );
 }
 
-export function listExternalOutputSourceFiles({
+export async function listExternalOutputSourceFiles({
   storage,
   sourceId,
   limit = 100,
@@ -365,19 +386,19 @@ export function listExternalOutputSourceFiles({
   const source = findRegisteredSource(storage, sourceId);
   if (!source) return { ok: false as const, reason: 'source_not_found' as const };
   const sourcePath = source.path;
-  const importedIndex = readImportedIndex(database, sourceId);
 
   const files: ExternalOutputSourceFile[] = [];
   let skippedNonImageCount = 0;
   let alreadyImportedCount = 0;
   const maxFiles = clampLimit(limit, 100, 2000);
 
-  function walk(currentPath: string) {
+  async function walk(currentPath: string) {
     if (files.length >= maxFiles) return;
     for (const entry of readDir(currentPath, { withFileTypes: true })) {
       const entryPath = path.join(currentPath, entry.name);
       if (entry.isDirectory()) {
-        walk(entryPath);
+        await walk(entryPath);
+        if (files.length >= maxFiles) return;
         continue;
       }
       if (!entry.isFile()) continue;
@@ -387,9 +408,13 @@ export function listExternalOutputSourceFiles({
       }
       const stat = statPath(entryPath);
       const relativePath = path.relative(sourcePath, entryPath).replaceAll(path.sep, '/');
-      const indexedSize = importedIndex.get(relativePath);
-      const alreadyImported =
-        importedIndex.has(relativePath) && (indexedSize === null || indexedSize === stat.size);
+      const alreadyImported = await findImportedFile(
+        database,
+        sourceId,
+        relativePath,
+        stat.size,
+        entryPath,
+      );
       if (alreadyImported) {
         alreadyImportedCount += 1;
         // In onlyNew mode imported files do not use up the limit, so new files past them are found.
@@ -408,7 +433,7 @@ export function listExternalOutputSourceFiles({
   }
 
   try {
-    walk(sourcePath);
+    await walk(sourcePath);
   } catch {
     return { ok: false as const, reason: 'source_unavailable' as const };
   }
@@ -467,10 +492,10 @@ export async function importExternalOutputSourceFiles({
   const source = findRegisteredSource(storage, sourceId);
   if (!source) return { ok: false as const, reason: 'source_not_found' as const };
 
-  const importedIndex = readImportedIndex(database, sourceId);
   let requestedFiles = Array.isArray(input.files) ? input.files : [];
-  if (input.importAllNew && requestedFiles.length === 0) {
-    const listed = listExternalOutputSourceFiles({
+  const onlyNew = input.importAllNew && requestedFiles.length === 0;
+  if (onlyNew) {
+    const listed = await listExternalOutputSourceFiles({
       storage,
       sourceId,
       limit: 2000,
@@ -517,8 +542,24 @@ export async function importExternalOutputSourceFiles({
         continue;
       }
 
-      const indexedSize = importedIndex.get(normalizedRel);
-      if (importedIndex.has(normalizedRel) && (indexedSize === null || indexedSize === stat.size)) {
+      const contentSha256 = database ? await hashFileContent(sourceFile) : '';
+      const indexed = await findImportedFile(
+        database,
+        sourceId,
+        normalizedRel,
+        stat.size,
+        sourceFile,
+        contentSha256,
+      );
+      // Incremental scans follow the source across workspaces. Explicit selections
+      // honor the destination workspace, Trash and the user's copy policy.
+      if (
+        indexed &&
+        (onlyNew ||
+          (indexed.workspace_id === workspaceId &&
+            !indexed.is_deleted &&
+            duplicatePolicy.sameWorkspace === 'link'))
+      ) {
         alreadyImportedCount += 1;
         skipped.push({ sourceFile: relativePath, reason: 'already_imported' });
         continue;
@@ -527,7 +568,6 @@ export async function importExternalOutputSourceFiles({
       // Content Identity: the duplicate import policy decides what happens to bytes the Library
       // already holds. By default a live entry of the workspace is linked, an archived one comes
       // back from the Trash and one in another workspace is imported with a note.
-      const contentSha256 = database ? hashFileContentSync(sourceFile) : '';
       const duplicate = contentSha256
         ? findContentDuplicate(database!, {
             sha256: contentSha256,
@@ -553,11 +593,11 @@ export async function importExternalOutputSourceFiles({
             sourceId: source.id,
             relativePath: normalizedRel,
             sizeBytes: stat.size,
+            sourceSha256: contentSha256,
             modifiedAt: stat.mtime ? stat.mtime.toISOString() : null,
             catalogId: existing.id,
             importedAt: now,
           });
-          importedIndex.set(normalizedRel, stat.size);
           if (duplicate.kind !== 'trash') {
             alreadyInLibraryCount += 1;
             skipped.push({
@@ -580,7 +620,7 @@ export async function importExternalOutputSourceFiles({
         }
       }
 
-      // First import copies cleanly into managed Library storage; re-imports of edited size keep distinct names.
+      // Replacements keep distinct names even when the size did not change.
       const destination = reserveOutputPath(
         destinationDir,
         path.join(destinationDir, toSafeAssetFileName(source.id, normalizedRel)),
@@ -637,11 +677,11 @@ export async function importExternalOutputSourceFiles({
         sourceId: source.id,
         relativePath: normalizedRel,
         sizeBytes: stat.size,
+        sourceSha256: contentSha256,
         modifiedAt: stat.mtime ? stat.mtime.toISOString() : null,
         catalogId: image.id,
         importedAt: now,
       });
-      importedIndex.set(normalizedRel, stat.size);
       imported.push({
         sourceFile: relativePath,
         catalogId: image.id,

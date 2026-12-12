@@ -482,14 +482,14 @@ export function ToolbarActiveGoogleChips({
         <span
           key={chip.key}
           data-google-active-chip={chip.key}
-          className="inline-flex items-center gap-1 rounded-[var(--wb-radius)] border border-accent-500/30 bg-accent-500/10 px-2 py-0.5 text-[11px] font-medium text-[color:var(--wb-ink)]"
+          className="inline-flex items-center gap-1 rounded-[var(--wb-radius)] bg-accent-tint px-2 py-0.5 text-2xs font-medium text-[color:var(--wb-ink)]"
         >
           <span>{chip.label}</span>
           <button
             type="button"
             onClick={chip.clear}
             aria-label={t('composer.google.clearMode', { mode: chip.label })}
-            className="inline-flex min-h-5 min-w-5 items-center justify-center rounded text-[color:var(--wb-muted)] transition-colors hover:bg-white/10 hover:text-[color:var(--wb-ink)] focus-visible:outline-2 focus-visible:outline-offset-1"
+            className="inline-flex size-6 items-center justify-center rounded text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus-ring focus-visible:outline-offset-1"
           >
             <Xmark width={11} height={11} aria-hidden="true" />
           </button>
@@ -737,7 +737,7 @@ function TuningGroup({
     <section className="create-option-group" aria-label={title}>
       {action ? (
         <div className="flex min-h-6 items-center justify-between gap-2">
-          <h4 className="text-[11px] font-semibold text-[color:var(--wb-muted)]">{title}</h4>
+          <h4 className="text-2xs font-semibold text-[color:var(--wb-muted)]">{title}</h4>
           {action}
         </div>
       ) : (
@@ -894,7 +894,7 @@ function ToolbarWorkflowControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-6 px-1.5 text-[11px]"
+            className="h-6 px-1.5 text-2xs"
             onClick={onReset}
             data-tooltip={t('composer.options.workflowResetInfo')}
           >

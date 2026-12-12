@@ -116,7 +116,11 @@ export function RuntimeStatusPanel({
               aria-hidden="true"
               className={cn(
                 'size-2 shrink-0 rounded-full',
-                serverUp ? 'bg-emerald-400' : backend ? 'bg-rose-400' : 'bg-amber-400',
+                serverUp
+                  ? 'bg-[color:var(--wb-success)]'
+                  : backend
+                    ? 'bg-[color:var(--wb-danger)]'
+                    : 'bg-[color:var(--wb-warning)]',
               )}
             />
             Local server

@@ -73,16 +73,16 @@ export function ReferenceTray({
                     disabled={attachment.isProcessing}
                     aria-label={`Edit ${attachment.name}`}
                     data-tooltip="Edit"
-                    className="h-[22px]! w-[22px]! min-h-[22px]! min-w-[22px]! p-0"
+                    className="p-0"
                   >
                     <Pencil width={13} height={13} />
                   </Button>
-                  <label className="relative inline-flex h-[22px] w-[22px] min-h-[22px] min-w-[22px] cursor-pointer items-center justify-center p-0">
+                  <label className="relative cursor-pointer">
                     <Refresh width={13} height={13} aria-hidden="true" />
                     <FileUploadInput
                       accept="image/*"
                       aria-label={`Replace ${attachment.name}`}
-                      className="absolute inset-0 w-full cursor-pointer opacity-0"
+                      className="absolute inset-0 size-full cursor-pointer opacity-0"
                       onChange={(event) => {
                         const file = event.target.files?.[0];
                         if (!file) return;
@@ -97,7 +97,7 @@ export function ReferenceTray({
                     onClick={() => onRemove(attachment.id)}
                     aria-label={`Remove ${attachment.name}`}
                     data-tooltip="Remove"
-                    className="reference-item-remove h-[22px]! w-[22px]! min-h-[22px]! min-w-[22px]! p-0"
+                    className="reference-item-remove p-0"
                   >
                     <X width={13} height={13} />
                   </Button>
@@ -121,7 +121,7 @@ export function ReferenceTray({
                       disabled={attachment.isProcessing}
                       aria-label={`Edit ${attachment.name}`}
                       data-tooltip="Edit"
-                      className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+                      className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                     >
                       <Pencil width={14} height={14} />
                       {isCompact ? null : <span className="sr-only">Edit</span>}
@@ -135,17 +135,17 @@ export function ReferenceTray({
                           )
                         }
                         disabled={attachment.isProcessing}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+                        className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                       >
                         <Wand width={14} height={14} />
                       </Button>
                     )}
-                    <label className="relative inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]">
+                    <label className="relative inline-flex size-(--control-height-sm) cursor-pointer items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]">
                       <Refresh width={14} height={14} aria-hidden="true" />
                       <FileUploadInput
                         accept="image/*"
                         aria-label={`Replace ${attachment.name}`}
-                        className="absolute inset-0 w-full opacity-0 cursor-pointer"
+                        className="absolute inset-0 size-full opacity-0 cursor-pointer"
                         onChange={(event) => {
                           const file = event.target.files?.[0];
                           if (!file) return;
@@ -160,7 +160,7 @@ export function ReferenceTray({
                       onClick={() => onRemove(attachment.id)}
                       aria-label={`Remove ${attachment.name}`}
                       data-tooltip="Remove"
-                      className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+                      className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                     >
                       <X width={14} height={14} />
                     </Button>

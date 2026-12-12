@@ -75,13 +75,13 @@
   width: 0;
   height: 0;
 }
-/* Every item, button or text: 22 px tall, quiet until hover. */
+/* Keep a 24 px target inside the 26 px bar. */
 .studio-status-bar :is(.studio-status-item, .studio-status-provider) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-  height: 22px;
+  height: 24px;
   min-height: 0;
   max-width: 16rem;
   padding: 0 var(--space-2);
@@ -199,6 +199,9 @@
   align-items: center;
 }
 .studio-status-image-history button {
+  height: 24px;
+  min-height: 0;
+  padding-block: 0;
   color: var(--wb-warning);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1258,11 +1261,13 @@
 }
 .reference-item-actions.is-overlay {
   position: absolute;
-  inset: auto 3px 3px 3px;
+  /* Leave the middle of the 68 px thumbnail available for preview. */
+  inset: 4px;
   z-index: 3;
-  display: flex;
-  justify-content: center;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: repeat(2, 24px);
+  grid-template-rows: repeat(2, 24px);
+  place-content: space-between;
   visibility: hidden;
   translate: 0 4px;
   pointer-events: none;
@@ -1274,15 +1279,14 @@
 .reference-item:focus-within .reference-item-actions.is-overlay {
   visibility: visible;
   translate: 0 0;
-  pointer-events: auto;
 }
 .reference-item-actions.is-overlay > * {
+  pointer-events: auto;
   display: inline-flex;
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  min-height: 22px;
-  flex: 0 0 22px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   align-items: center;
   justify-content: center;
@@ -1293,23 +1297,7 @@
   box-shadow: none;
 }
 .reference-item-remove {
-  position: static;
-  top: auto;
-  right: auto;
-  z-index: 3;
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  min-height: 22px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: var(--wb-border-width) solid color-mix(in oklab, var(--wb-ink) 20%, var(--wb-panel));
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--wb-panel) 94%, transparent);
-  color: var(--wb-ink);
-  box-shadow: none;
+  grid-column: 2;
   cursor: pointer;
 }
 .reference-item-remove:hover,
@@ -4822,6 +4810,8 @@ html[data-theme='paper'] .cozy-mark {
   .library-card-toolbar {
     visibility: visible;
     translate: none;
+  }
+  .library-card-toolbar {
     pointer-events: auto;
   }
 }

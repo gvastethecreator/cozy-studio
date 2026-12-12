@@ -6,14 +6,14 @@ export type WorkspaceMarkSize = 'xs' | 'sm' | 'md';
 
 const DOT_SIZE_CLASS: Record<WorkspaceMarkSize, string> = {
   xs: 'size-1.5',
-  sm: 'size-[7px]',
-  md: 'size-2',
+  sm: 'size-2',
+  md: 'size-2.5',
 };
 
 const EMOJI_SIZE_CLASS: Record<WorkspaceMarkSize, string> = {
-  xs: 'text-[13px] leading-none',
-  sm: 'text-[15px] leading-none',
-  md: 'text-[17px] leading-none',
+  xs: 'text-sm leading-none',
+  sm: 'text-base leading-none',
+  md: 'text-lg leading-none',
 };
 
 export interface WorkspaceMarkProps {

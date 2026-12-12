@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconShieldCheckFilled as Shield } from '@tabler/icons-react';
+import {
+  IconAlertTriangle as Alert,
+  IconCircleCheck as Check,
+  IconDownload as Download,
+  IconFileZip as Archive,
+  IconLoader2 as Loading,
+  IconPackage as Installed,
+  IconRefresh as Refresh,
+  IconShieldCheck as Shield,
+  IconStack2 as Layers,
+  IconWifiOff as Offline,
+} from '@tabler/icons-react';
+import { Badge } from '@/components/ui/badge';
+import '../../styles/workflow-offer.css';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -49,7 +62,10 @@ async function readChoices(retired?: readonly string[]) {
   const other = result.available
     .filter((offer) => !known.has(offer.id) && wanted(offer))
     .map((offer) => ({ ...offer, installed: false }));
-  return { choices: [...local, ...other], offline: result.state === 'offline' };
+  return {
+    choices: [...local, ...other],
+    offline: result.state === 'offline' || result.state === 'failed',
+  };
 }
 
 /** Each selected archive has its own version, source digest and exact permission review. */
@@ -65,24 +81,34 @@ export default function WorkflowOfferDialog({
   const file = useRef<HTMLInputElement>(null);
   const [attempt, retry] = useState(0);
   const [review, setReview] = useState<Awaited<ReturnType<typeof readChoices>> | null>(null);
-  const [excluded, setExcluded] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [imported, setImported] = useState('');
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [open, setOpen] = useState(true);
+  const [progress, setProgress] = useState<{
+    label: string;
+    index?: number;
+    total?: number;
+  } | null>(null);
+  const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  const busy = progress !== null;
+  useEffect(() => {
+    if (notice) feedback.current?.focus();
+  }, [notice]);
+
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const deadline = Date.now() + 10_000;
     const read = async () => {
       try {
-        const { state } = await workflowOffers();
+        const result = await workflowOffers().catch(() => null);
         if (!active) return;
-        if (state === 'installing' && Date.now() < deadline) {
+        if (result?.state === 'installing' && Date.now() < deadline) {
           timer = setTimeout(read, 750);
           return;
         }
-        const result = await readChoices(retired);
-        if (active) setReview(result);
+        const available = await readChoices(retired);
+        if (active) setReview(available);
       } catch {
         if (active) setReview({ choices: [], offline: true });
       }
@@ -93,73 +119,101 @@ export default function WorkflowOfferDialog({
       clearTimeout(timer);
     };
   }, [attempt, retired]);
+
   const choices = review?.choices ?? [];
-  const selected = choices.filter(({ id }) => !excluded.includes(id));
+  const selected = choices.filter(({ id }) => !selection || selection.has(id));
+  const allSelected = selected.length === choices.length;
   const permissions = [...new Set(selected.flatMap((offer) => offer.permissions))];
 
+  function reload() {
+    setReview(null);
+    retry((n) => n + 1);
+  }
+
   async function confirm() {
-    setBusy(true);
-    setError('');
-    const failed: string[] = [];
+    if (busy || !selected.length) return;
+    setNotice(null);
+    const failed: Choice[] = [];
     const enabled: string[] = [];
     try {
-      for (const choice of selected) {
-        // Install and approve in order. An earlier workflow can claim an id the next one needs.
+      for (const [index, choice] of selected.entries()) {
+        // Keep the reviewed version and digest. Each enable may claim an ID needed by the next one.
+        const step = { index: index + 1, total: selected.length };
         try {
-          if (!choice.installed) await installWorkflowOffer(choice);
+          if (!choice.installed) {
+            setProgress({
+              ...step,
+              label: t('workflows.offer.installing', { name: choice.title }),
+            });
+            await installWorkflowOffer(choice);
+          }
+          setProgress({ ...step, label: t('workflows.offer.enabling', { name: choice.title }) });
           await enableCodeExtension(choice, choice.sha256);
           enabled.push(choice.title);
         } catch {
-          failed.push(choice.title);
+          failed.push(choice);
         }
       }
       await refreshCodeExtensions();
-      if (!failed.length) onClose();
+      if (!failed.length) setOpen(false);
       else {
-        setError(
-          [
-            enabled.length ? t('workflows.offer.enabled', { names: enabled.join(', ') }) : '',
-            t('workflows.offer.changed', { names: failed.join(', ') }),
+        setNotice({
+          error: true,
+          message: [
+            enabled.length
+              ? t('workflows.offer.enabled', { count: enabled.length, names: enabled.join(', ') })
+              : '',
+            t('workflows.offer.changed', {
+              names: failed.map((choice) => choice.title).join(', '),
+            }),
           ]
             .join(' ')
             .trim(),
-        );
-        setReview(null);
-        retry((n) => n + 1);
+        });
+        // A retry cannot silently select a new offer or one the user excluded.
+        setSelection(new Set(failed.map(({ id }) => id)));
+        reload();
       }
     } finally {
-      setBusy(false);
+      setProgress(null);
     }
   }
 
   async function importZip(zip: File) {
-    setBusy(true);
-    setError('');
+    if (busy) return;
+    setProgress({ label: t('workflows.offer.installing', { name: zip.name }) });
+    setNotice(null);
     try {
       const { id } = await installWorkflowZip(zip);
       await refreshCodeExtensions();
-      setImported(id);
+      setNotice({ message: t('workflows.offer.zipInstalled', { id }) });
     } catch {
-      setError(t('workflows.offer.zipError'));
+      setNotice({ error: true, message: t('workflows.offer.zipError') });
     } finally {
-      setBusy(false);
+      setProgress(null);
     }
   }
+
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+      open={open}
+      dismissible={!busy}
+      onOpenChange={(next) => {
+        if (!next && !busy) setOpen(false);
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClose();
       }}
     >
-      <DialogContent showCloseButton={false} className="w-full max-w-lg gap-0 overflow-hidden p-0">
-        <div className="flex items-start gap-3 border-b border-[color:var(--wb-line)] p-5">
-          <Shield
-            width={20}
-            height={20}
-            className="mt-0.5 shrink-0 text-[color:var(--wb-muted)]"
-            aria-hidden="true"
-          />
+      <DialogContent
+        showCloseButton={false}
+        initialFocus=".workflow-offer-heading"
+        className="workflow-offer w-full sm:max-w-[38rem] gap-0 overflow-hidden p-0"
+      >
+        <header className="workflow-offer-heading" tabIndex={-1}>
+          <span className="workflow-offer-icon" aria-hidden="true">
+            <Layers size={21} />
+          </span>
           <div>
             <DialogTitle className="text-base font-semibold text-[color:var(--wb-ink)]">
               {t(retired ? 'workflows.offer.upgrade' : 'workflows.offer.title')}
@@ -168,116 +222,189 @@ export default function WorkflowOfferDialog({
               {t(retired ? 'workflows.offer.upgradeHint' : 'workflows.offer.review')}
             </DialogDescription>
           </div>
-        </div>
-        <div className="custom-scrollbar grid max-h-[58dvh] gap-4 overflow-y-auto p-5 text-sm">
-          {!review && <p role="status">{t('workflows.offer.loading')}</p>}
-          {review?.offline && <p role="status">{t('workflows.offer.offline')}</p>}
-          {review && !review.offline && !choices.length && (
-            <p role="status">{t('workflows.offer.none')}</p>
+        </header>
+
+        <div className="workflow-offer-body custom-scrollbar">
+          {notice && (
+            <div
+              ref={feedback}
+              tabIndex={-1}
+              role={notice.error ? 'alert' : 'status'}
+              className="workflow-feedback"
+              data-tone={notice.error ? 'warning' : 'success'}
+            >
+              {notice.error ? (
+                <Alert aria-hidden="true" size={18} />
+              ) : (
+                <Check aria-hidden="true" size={18} />
+              )}
+              <span>{notice.message}</span>
+            </div>
+          )}
+          {!review && (
+            <div role="status" className="workflow-feedback">
+              <Loading className="workflow-spinner" aria-hidden="true" size={18} />
+              {t('workflows.offer.loading')}
+            </div>
+          )}
+          {review?.offline && (
+            <div role="status" className="workflow-feedback">
+              <Offline aria-hidden="true" size={18} />
+              <span>{t('workflows.offer.offline')}</span>
+              <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={reload}>
+                <Refresh aria-hidden="true" size={15} />
+                {t('startup.retry')}
+              </Button>
+            </div>
+          )}
+          {review && !review.offline && !choices.length && !notice && (
+            <div role="status" className="workflow-feedback">
+              <Check aria-hidden="true" size={18} />
+              {t('workflows.offer.none')}
+            </div>
           )}
           {choices.length > 0 && (
-            <div className="grid divide-y divide-[color:var(--wb-line)] rounded-xl border border-[color:var(--wb-line)]">
-              {choices.map((choice) => (
-                <label key={choice.id} className="flex cursor-pointer items-start gap-3 p-3">
-                  <Checkbox
-                    aria-label={choice.title}
-                    disabled={busy}
-                    checked={!excluded.includes(choice.id)}
-                    onCheckedChange={(checked) =>
-                      setExcluded((ids) =>
-                        checked ? ids.filter((id) => id !== choice.id) : [...ids, choice.id],
-                      )
-                    }
-                  />
-                  <span className="grid min-w-0 flex-1 gap-1 break-words text-xs text-[color:var(--wb-muted)]">
-                    <span className="text-sm font-semibold text-[color:var(--wb-ink)]">
-                      {choice.title} · {choice.version}
-                    </span>
-                    <span>
-                      {choice.publisher} · {choice.source}
-                    </span>
-                    <span>
-                      {t(
-                        choice.installed ? 'workflows.offer.installed' : 'workflows.offer.download',
-                      )}
-                    </span>
-                    {choices.length > 1 && (
-                      <span>
-                        {choice.permissions
-                          .map((permission) => t(PERMISSION_KEYS[permission]))
-                          .join(' · ')}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              ))}
-            </div>
-          )}
-          {permissions.length > 0 && (
-            <div className="grid gap-2">
-              <p className="font-semibold">{t('workflows.offer.permissions')}</p>
-              <ul className="grid list-disc gap-1 pl-4 text-[color:var(--wb-muted)]">
-                {permissions.map((permission) => (
-                  <li key={permission}>{t(PERMISSION_KEYS[permission])}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {!retired && (
-            <div className="grid justify-items-start gap-2 border-t border-[color:var(--wb-line)] pt-4">
-              <div className="flex flex-wrap gap-2">
-                <input
-                  hidden
-                  ref={file}
-                  type="file"
-                  accept=".zip,application/zip"
-                  onChange={(event) => {
-                    const zip = event.target.files?.[0];
-                    event.target.value = '';
-                    if (zip) void importZip(zip);
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => file.current?.click()}
-                >
-                  {t('workflows.offer.zip')}
-                </Button>
-                {review?.offline && (
+            <section className="workflow-review">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{t('workflows.offer.extensions')}</h3>
+                {choices.length > 1 && (
                   <Button
                     type="button"
-                    variant="ghost"
                     size="sm"
+                    variant="ghost"
                     disabled={busy}
-                    onClick={() => {
-                      setReview(null);
-                      retry((n) => n + 1);
-                    }}
+                    onClick={() => setSelection(allSelected ? new Set() : null)}
                   >
-                    {t('startup.retry')}
+                    {t(allSelected ? 'workflows.offer.clear' : 'workflows.offer.selectAll')}
                   </Button>
                 )}
               </div>
-              <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-                {t('workflows.offer.zipHint')}
-              </p>
-              {imported && (
-                <p role="status">{t('workflows.offer.zipInstalled', { id: imported })}</p>
-              )}
+              {choices.map((choice) => {
+                const checked = !selection || selection.has(choice.id);
+                return (
+                  <label
+                    key={choice.id}
+                    className="workflow-choice"
+                    data-selected={checked}
+                    data-busy={busy}
+                  >
+                    <Checkbox
+                      aria-label={choice.title}
+                      disabled={busy}
+                      checked={checked}
+                      onCheckedChange={(next) => {
+                        const ids = new Set(selected.map(({ id }) => id));
+                        if (next) ids.add(choice.id);
+                        else ids.delete(choice.id);
+                        setSelection(ids);
+                      }}
+                    />
+                    <span className="grid min-w-0 gap-1">
+                      <span className="flex flex-wrap items-center gap-x-2">
+                        <strong className="text-sm font-semibold">{choice.title}</strong>
+                        <span className="text-xs text-[color:var(--wb-muted)] tabular-nums">
+                          {choice.version}
+                        </span>
+                      </span>
+                      <span className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
+                        {choice.publisher} · {choice.source}
+                      </span>
+                    </span>
+                    <Badge>
+                      {choice.installed ? (
+                        <Installed size={14} aria-hidden="true" />
+                      ) : (
+                        <Download size={14} aria-hidden="true" />
+                      )}
+                      {t(
+                        choice.installed ? 'workflows.offer.installed' : 'workflows.offer.download',
+                      )}
+                    </Badge>
+                  </label>
+                );
+              })}
+              <div className="workflow-permissions">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <Shield size={17} aria-hidden="true" />
+                  {t('workflows.offer.permissions')}
+                </h3>
+                {selected.length > 0 ? (
+                  <>
+                    <ul>
+                      {permissions.map((permission) => {
+                        const owners = selected.filter((choice) =>
+                          choice.permissions.includes(permission),
+                        );
+                        return (
+                          <li key={permission}>
+                            {t(PERMISSION_KEYS[permission])}
+                            {owners.length < selected.length && (
+                              <strong className="block text-xs font-medium text-[color:var(--wb-muted)]">
+                                {owners.map((choice) => choice.title).join(', ')}
+                              </strong>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {!permissions.length && <p>{t('workflows.offer.noPermissions')}</p>}
+                    <p>{t('workflows.offer.trust')}</p>
+                  </>
+                ) : (
+                  <p>{t('workflows.offer.choose')}</p>
+                )}
+              </div>
+            </section>
+          )}
+          {!retired && (
+            <div className="workflow-zip">
+              <input
+                hidden
+                ref={file}
+                type="file"
+                accept=".zip,application/zip"
+                onChange={(event) => {
+                  const zip = event.target.files?.[0];
+                  event.target.value = '';
+                  if (zip) void importZip(zip);
+                }}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => file.current?.click()}
+              >
+                <Archive size={16} aria-hidden="true" />
+                {t('workflows.offer.zip')}
+              </Button>
+              <p>{t('workflows.offer.zipHint')}</p>
             </div>
           )}
-          {error && (
-            <p role="alert" className="text-[color:var(--wb-warning)]">
-              {error}
-            </p>
-          )}
         </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-[color:var(--wb-line)] p-4">
-          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
-            {t('workflows.offer.later')}
+
+        <footer className="workflow-offer-footer">
+          <div role="status" aria-atomic="true" className="workflow-offer-status">
+            {progress ? (
+              <>
+                <Loading className="workflow-spinner" size={16} aria-hidden="true" />
+                {progress.total !== undefined && (
+                  <Badge>
+                    {progress.index} / {progress.total}
+                  </Badge>
+                )}
+                <span>{progress.label}</span>
+              </>
+            ) : (
+              choices.length > 0 && (
+                <span>
+                  {t('workflows.offer.selected', { count: selected.length, total: choices.length })}
+                </span>
+              )
+            )}
+          </div>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>
+            {t(choices.length ? 'workflows.offer.later' : 'workflows.offer.close')}
           </Button>
           {choices.length > 0 && (
             <Button
@@ -286,17 +413,15 @@ export default function WorkflowOfferDialog({
               onClick={() => void confirm()}
             >
               {t(
-                busy
-                  ? 'workflows.offer.working'
-                  : selected.some((item) => !item.installed)
-                    ? 'workflows.offer.installEnable'
-                    : selected.length === choices.length
-                      ? 'workflows.offer.enableAll'
-                      : 'workflows.offer.enableSelected',
+                selected.some((item) => !item.installed)
+                  ? 'workflows.offer.installEnable'
+                  : allSelected
+                    ? 'workflows.offer.enableAll'
+                    : 'workflows.offer.enableSelected',
               )}
             </Button>
           )}
-        </div>
+        </footer>
       </DialogContent>
     </Dialog>
   );

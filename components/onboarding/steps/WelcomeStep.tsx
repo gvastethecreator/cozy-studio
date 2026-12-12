@@ -1,3 +1,4 @@
+import { IconCheck } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -25,15 +26,13 @@ export function WelcomeStep({ controller }: { controller: StudioOnboardingContro
         controller={controller}
         title={t('onboarding.offline.title')}
         lede={t('onboarding.offline.lede')}
+        artwork={<CozyMascot size="clamp(72px, 12vw, 116px)" state="offline" />}
         primary={{
           label: t('onboarding.offline.retry'),
           onClick: () => void controller.refresh(),
           disabled: controller.isChecking,
         }}
       >
-        <div className="ob-welcome-art">
-          <CozyMascot size={150} state="offline" />
-        </div>
         <Disclosure label={t('onboarding.details')}>
           <p className="ob-path">{t('onboarding.offline.detail', { url: controller.apiBase })}</p>
         </Disclosure>
@@ -55,14 +54,12 @@ export function WelcomeStep({ controller }: { controller: StudioOnboardingContro
       controller={controller}
       title={returning ? t('onboarding.welcome.backTitle') : t('onboarding.welcome.title')}
       lede={returning ? t('onboarding.welcome.backLede') : t('onboarding.welcome.lede')}
+      artwork={<CozyMascot size="clamp(76px, 13vw, 132px)" state="hello" />}
       primary={{
         label: returning ? t('onboarding.continue') : t('onboarding.welcome.start'),
         onClick: () => controller.advance('done'),
       }}
     >
-      <div className="ob-welcome-art">
-        <CozyMascot size={150} state="hello" />
-      </div>
       <section className="ob-card" aria-labelledby="ob-yours">
         <h3 id="ob-yours" className="ob-title">
           {t('onboarding.welcome.yours')}
@@ -110,7 +107,11 @@ export function WelcomeStep({ controller }: { controller: StudioOnboardingContro
                 aria-pressed={savedPreferences.accent === palette.name}
                 style={{ background: `rgb(${palette.colors['500']})` }}
                 onClick={() => commitPreferences({ ...savedPreferences, accent: palette.name })}
-              />
+              >
+                {savedPreferences.accent === palette.name ? (
+                  <IconCheck aria-hidden="true" size={16} stroke={3} />
+                ) : null}
+              </button>
             ))}
           </div>
         </div>

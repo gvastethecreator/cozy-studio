@@ -1,10 +1,9 @@
 import { IconChevronDown as ChevronIcon, IconX as CloseIcon } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import type { StudioOnboardingController } from '../../hooks/useStudioOnboarding';
-import { MotionDiv } from '../../lib/gsapMotion';
 import { useT } from '../../lib/i18n';
 import {
   ONBOARDING_SETUP_STEP_IDS,
@@ -41,6 +40,13 @@ function StepList({
               aria-current={current ? 'step' : undefined}
               disabled={controller.isOffline}
               onClick={() => onSelect(id)}
+              onKeyDown={(event) => {
+                const offset = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+                if (!offset) return;
+                event.preventDefault();
+                const buttons = event.currentTarget.closest('ol')?.querySelectorAll('button');
+                if (buttons) buttons[(index + offset + buttons.length) % buttons.length].focus();
+              }}
             >
               <StepBadge index={index + 1} state={step.state} current={current} />
               <span className="ob-step-text">
@@ -68,6 +74,12 @@ export function OnboardingWizard({
 }) {
   const { t } = useT();
   const [isMenuOpen, setMenuOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const progress = (controller.model.doneCount / controller.stepCount) * 100;
+  const completed = t('onboarding.completed', {
+    n: controller.model.doneCount,
+    t: controller.stepCount,
+  });
   // Without the server only the welcome screen can say what is wrong.
   const step = controller.isOffline ? 'welcome' : controller.step;
   const index = (ONBOARDING_SETUP_STEP_IDS as readonly string[]).indexOf(step);
@@ -79,7 +91,8 @@ export function OnboardingWizard({
       : '';
   const select = (next: OnboardingSetupStepId) => {
     setMenuOpen(false);
-    controller.goTo(next);
+    if (step === next) menuTrigger.current?.focus();
+    else controller.goTo(next);
   };
 
   return (
@@ -97,8 +110,9 @@ export function OnboardingWizard({
         className="studio-onboarding gap-0 overflow-hidden p-0"
       >
         <header className="ob-header">
-          <CozyMascot compact size={30} />
+          <CozyMascot compact size={34} progress={progress} />
           <p className="ob-brand ob-grow">{t('onboarding.title')}</p>
+          <span className="ob-count">{completed}</span>
           <Button type="button" variant="ghost" size="sm" onClick={controller.close}>
             {t('onboarding.finishLater')}
           </Button>
@@ -120,6 +134,7 @@ export function OnboardingWizard({
             event.preventDefault();
             event.stopPropagation();
             setMenuOpen(false);
+            menuTrigger.current?.focus();
           }}
         >
           <div className="ob-segments-bar" aria-hidden="true">
@@ -132,6 +147,7 @@ export function OnboardingWizard({
             ))}
           </div>
           <Button
+            ref={menuTrigger}
             type="button"
             variant="ghost"
             size="sm"
@@ -149,24 +165,18 @@ export function OnboardingWizard({
 
         <div className="ob-body">
           <nav className="ob-rail" aria-label={t('onboarding.railHead')}>
-            <p className="ob-rail-head">{t('onboarding.railHead')}</p>
+            <div className="ob-rail-head">
+              <p>{t('onboarding.railHead')}</p>
+              <div className="ob-meter" aria-hidden="true">
+                <i style={{ transform: `scaleX(${progress / 100})` }} />
+              </div>
+            </div>
             <StepList controller={controller} onSelect={select} />
             <div className="ob-rail-foot">
               <p>{t('onboarding.railFoot')}</p>
-              <div className="ob-meter" aria-hidden="true">
-                <i
-                  style={{ width: `${(controller.model.doneCount / controller.stepCount) * 100}%` }}
-                />
-              </div>
             </div>
           </nav>
-          <MotionDiv
-            key={step}
-            className="ob-main"
-            initial={{ opacity: 0, x: 14 * controller.direction }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.2 }}
-          >
+          <div key={step} className="ob-main">
             {step === 'welcome' ? (
               <WelcomeStep controller={controller} />
             ) : step === 'library' ? (
@@ -185,7 +195,7 @@ export function OnboardingWizard({
             ) : (
               <DoneStep controller={controller} onOpenStudioView={onOpenStudioView} />
             )}
-          </MotionDiv>
+          </div>
         </div>
         <p className="sr-only" aria-live="polite">
           {announcement}

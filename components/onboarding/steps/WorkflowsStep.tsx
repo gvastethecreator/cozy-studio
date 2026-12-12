@@ -1,7 +1,7 @@
-import { IconWand as WizardIcon } from '@tabler/icons-react';
+import { IconPlus, IconWand as WizardIcon } from '@tabler/icons-react';
 import { useState } from 'react';
 
-import { Switch } from '@/components/ui/switch';
+import { Switch, SwitchLabel } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import WorkflowOfferDialog from '../../extensions/WorkflowOfferDialog';
 import type { StudioOnboardingController } from '../../../hooks/useStudioOnboarding';
@@ -26,21 +26,25 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
       canSkip={!isDone}
       primary={{ label: t('onboarding.continue'), onClick: () => controller.advance('done') }}
     >
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color:var(--wb-line)] p-3">
-        <div className="min-w-[180px] flex-1">
+      <div className="ob-card ob-offer">
+        <div className="ob-grow">
           <p className="ob-title">{t('workflows.offer.extensions')}</p>
           <p className="ob-sub">{t('workflows.offer.offByDefault')}</p>
         </div>
         <Button type="button" variant="secondary" onClick={() => setAdding(true)}>
+          <IconPlus aria-hidden="true" />
           {t('workflows.offer.title')}
         </Button>
       </div>
       {adding && <WorkflowOfferDialog onClose={() => setAdding(false)} />}
-      <p className="ob-sub" aria-live="polite">
-        {t('onboarding.workflows.count', {
-          on: WORKFLOW_MODULES.length - disabled.length,
-          n: WORKFLOW_MODULES.length,
-        })}
+      <p className="ob-workflow-count" aria-live="polite">
+        <span className="ob-title">{t('onboarding.workflows.builtIn')}</span>
+        <span className="ob-count">
+          {t('onboarding.workflows.count', {
+            on: WORKFLOW_MODULES.length - disabled.length,
+            n: WORKFLOW_MODULES.length,
+          })}
+        </span>
       </p>
       <ul className="ob-workflows">
         {WORKFLOW_MODULES.map((module) => {
@@ -48,20 +52,25 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
           const titleId = `ob-workflow-${module.id}`;
           return (
             <li key={module.id}>
-              <span className="ob-workflow-art">
-                {artId ? <WorkflowCardArt id={artId} /> : <WizardIcon aria-hidden="true" />}
-              </span>
-              <span className="ob-workflow-text">
-                <span id={titleId} className="ob-title">
-                  {module.title}
+              <SwitchLabel
+                className="ob-workflow-card"
+                data-enabled={!disabled.includes(module.id)}
+              >
+                <span className="ob-workflow-art">
+                  {artId ? <WorkflowCardArt id={artId} /> : <WizardIcon aria-hidden="true" />}
                 </span>
-                <span className="ob-sub">{t(`onboarding.workflows.desc.${module.id}`)}</span>
-              </span>
-              <Switch
-                aria-labelledby={titleId}
-                checked={!disabled.includes(module.id)}
-                onCheckedChange={(enabled) => setEnabled(module.id, enabled)}
-              />
+                <span className="ob-workflow-text">
+                  <span id={titleId} className="ob-title">
+                    {module.title}
+                  </span>
+                  <span className="ob-sub">{t(`onboarding.workflows.desc.${module.id}`)}</span>
+                </span>
+                <Switch
+                  aria-labelledby={titleId}
+                  checked={!disabled.includes(module.id)}
+                  onCheckedChange={(enabled) => setEnabled(module.id, enabled)}
+                />
+              </SwitchLabel>
             </li>
           );
         })}

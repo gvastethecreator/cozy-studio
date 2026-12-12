@@ -22,7 +22,7 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 ### Syntax
 
 - **D2. Cozy tokens are the stored form.** `@{path}`, `@{source:path}`, and `@{path=value}` for a pinned value (`\}` and `\\` escape inside it). `\@{` is a literal `@{`. A list id is `<source>:<path>`; ids are lower case with `/` separators, spaces as `-`, no `.txt`.
-- Foreign forms from other tools (`__path__`, `<wildcard:path>`, `<wc:path>`) convert to `@{path}` on paste and at intake, but only when that list exists; other text stays as written.
+- Foreign forms from other tools (`__path__`, `<wildcard:path>`, `<wc:path>`) convert to `@{path}` on paste and at intake, when that list exists. `__path/*__` converts to `@{path/*}` when that folder contains indexed lists. Unknown references stay as written.
 - An entry may hold tokens (nesting), up to 6 levels and 200 tokens, with a cycle check.
 
 ### Editor

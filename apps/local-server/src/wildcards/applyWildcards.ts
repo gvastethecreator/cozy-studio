@@ -33,7 +33,7 @@ export interface WildcardIndexReader {
   lookupFor?: (context?: WildcardRankContext) => WildcardLookup;
   /** The same for `@{folder/*}` tokens. */
   lookupFolderFor?: (context?: WildcardRankContext) => WildcardFolderLookup;
-  isKnownPath: (path: string) => boolean;
+  isKnownPath: (path: string, folder: boolean) => boolean;
   /** The batch mode Settings chose, for requests that do not name one. */
   defaultMode?: () => WildcardDefaultMode;
   /** Rereads pack and extension lists when an extension changed. */

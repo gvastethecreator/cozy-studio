@@ -491,6 +491,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     if (!Object.hasOwn(EXTENSION_CTX_METHODS, method))
       throw invalidArgs(`Unknown ctx method ${String(method)}`);
     const required = EXTENSION_CTX_METHODS[method];
+    // A child can still send IPC while stopping. Never open a new launch request after disable.
+    if (required === 'comfy.launch' && !options.trust.get(id)?.enabled)
+      throw new ComfyLaunchError('launcher_unavailable');
     if (required && !evaluated.granted.includes(required))
       throw new ExtensionHostError(
         'permission_denied',
@@ -1352,9 +1355,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     },
     processPid: (id) => supervisors.get(id)?.supervisor.pid() ?? null,
     async shutdown() {
+      const stopComfy = options.comfy?.shutdown();
       await Promise.allSettled([...supervisors.keys()].map((id) => stopSupervisor(id)));
       await options.runtime?.shutdown();
-      await options.comfy?.shutdown();
+      await stopComfy;
     },
   };
 }

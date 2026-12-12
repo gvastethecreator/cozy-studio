@@ -3,6 +3,7 @@ import { IconPlayerPlay } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 import { useT } from '../lib/i18n';
+import { openStudioSettings } from '../lib/studioSettingsDomains';
 import {
   COMFY_LAUNCHER_EVENT,
   type ComfyLaunchGrantRequest,
@@ -23,7 +24,11 @@ import { ComfyLaunchGrantCard } from './extensions/ComfyLaunchGrantCard';
  * starts it. The first start of an install asks the user in a card here; the notice clears when
  * the server answers.
  */
-export function ComfyStartButton() {
+export function ComfyStartButton({
+  onStarted,
+}: {
+  onStarted: (url: string, handle: string | null) => void;
+}) {
   const { t } = useT();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [launcher, setLauncher] = useState<ComfyLauncherSummary | null>(null);
@@ -54,7 +59,10 @@ export function ComfyStartButton() {
     setNote(null);
     try {
       const { result } = await startComfyLauncher();
-      if (result.state === 'running') return;
+      if (result.state === 'running') {
+        onStarted(result.url, result.handle);
+        return;
+      }
       if (result.reason === 'desktop') {
         setNote(t('create.comfyStartDesktop'));
         return;
@@ -122,5 +130,19 @@ export function ComfyStartButton() {
         </PopoverContent>
       </Popover>
     </>
+  );
+}
+
+export function ComfyProviderSettingsButton() {
+  const { t } = useT();
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      onClick={() => openStudioSettings('providers', 'accounts')}
+    >
+      {t('settings.nav.providers')}
+    </Button>
   );
 }

@@ -2,6 +2,7 @@ import type { RecipeId } from '../types';
 import { extractRecipeIdFromRecipeContext } from '../packages/shared/src/promptTransport';
 import { isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
 import { extensionWorkflowTitle } from './codeExtensionState';
+import { t } from './i18n';
 
 const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   styles: 'Styles',
@@ -24,7 +25,7 @@ const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, string>> = 
   styles: 'Describe the image to create with your style mix…',
 };
 
-export function getRecipeShellTitle(recipeId: string) {
+export function getRecipeShellTitle(recipeId: string, aliasId?: string | null) {
   return isRegisteredRecipeId(recipeId)
     ? RECIPE_SHELL_TITLES[recipeId]
     : (extensionWorkflowTitle(recipeId) ?? recipeId);

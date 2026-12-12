@@ -8,6 +8,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useT } from '../../lib/i18n';
+import characterLabLabelsEs from '../../lib/characterLabLabels.es.json';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { resolveProviderMaxInputImages } from '../../lib/composerProviderProjection';
 import type { RecipeDraftBehavior, WorkflowViewProps } from '../../lib/recipeModules/types';
@@ -39,7 +40,7 @@ type Options = Pick<WorkflowViewProps, 'config' | 'workspaceId' | 'onGenerate'> 
 type Review = {
   attachments: Attachment[];
   prompts: string[];
-  actionLabels?: string[];
+  actionLabels?: { id: string; label: string }[];
   variants: number;
   correction?: boolean;
   sourceFirst?: boolean;
@@ -168,7 +169,10 @@ export function useWorkflowRunGeneration({
           !(await confirm({
             attachments,
             prompts: actions.map((action) => action.prompt),
-            actionLabels: actions.map(({ params }) => String(params.actionLabel)),
+            actionLabels: actions.map(({ params }) => ({
+              id: workflow.recipeId === 'character-lab' ? String(params.actionId) : '',
+              label: String(params.actionLabel),
+            })),
             variants: batchCount * actions.length,
             sourceFirst: workflow.composer?.sourceFirst,
           }))
@@ -293,7 +297,8 @@ function RunDialog({
   review: Review;
   provider: string;
 }) {
-  const { t } = useT();
+  const { t, language } = useT();
+  const labels: Readonly<Record<string, string>> = characterLabLabelsEs;
   const [ready, setReady] = useState(0);
   const [failed, setFailed] = useState(false);
   const wildcards = prompts.some((prompt) => hasWildcardSyntax(prompt));
@@ -324,10 +329,10 @@ function RunDialog({
         </div>
         {actionLabels && prompts.length > 1 ? (
           <div className="max-h-[40vh] overflow-y-auto text-sm">
-            {actionLabels.map((label, i) => (
+            {actionLabels.map(({ id, label }, i) => (
               <details key={label + i} className="border-b border-[var(--wb-line)] last:border-0">
                 <summary className="cursor-pointer rounded-[var(--wb-radius)] px-2 py-2 font-medium hover:bg-[var(--wb-well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring-color)]">
-                  {i + 1}. {label}
+                  {i + 1}. {language === 'es' ? (labels[id] ?? label) : label}
                 </summary>
                 <p className="px-2 pb-3 whitespace-pre-wrap break-words text-[var(--wb-muted)]">
                   {prompts[i]}

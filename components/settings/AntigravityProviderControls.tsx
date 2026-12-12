@@ -16,11 +16,6 @@ import {
 
 export const ANTIGRAVITY_REFRESHED_EVENT = 'cozy:antigravity-refreshed';
 
-const controlBase =
-  'inline-flex h-9 items-center justify-center gap-(--space-2) rounded-[var(--wb-radius)] px-(--space-3) text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
-const controlPrimary = `${controlBase}`;
-const controlGhost = `${controlBase}`;
-
 function summarizeAntigravityUsageLine(usage: AntigravityUsageStatus | null): string | null {
   if (!usage?.available) return null;
   const byWindow = new Map<string, number>();
@@ -159,7 +154,7 @@ export function AntigravityProviderControls({
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleLaunchLogin()}
-            className={controlPrimary}
+            size="sm"
           >
             {busyAction === 'login' ? 'Opening terminal…' : 'Sign in with Antigravity'}
           </Button>
@@ -169,7 +164,7 @@ export function AntigravityProviderControls({
           type="button"
           disabled={busyAction !== null}
           onClick={() => void handleRefresh()}
-          className={controlGhost}
+          size="sm"
         >
           {busyAction === 'refresh' ? 'Refreshing…' : 'Refresh status'}
         </Button>

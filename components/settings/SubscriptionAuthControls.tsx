@@ -26,12 +26,6 @@ import {
   subscriptionAuthStatusLabel,
 } from '../../lib/subscriptionAuthUi';
 
-const controlBase =
-  'inline-flex h-9 items-center justify-center gap-(--space-2) rounded-[var(--wb-radius)] px-(--space-3) text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
-const controlPrimary = `${controlBase}`;
-const controlGhost = `${controlBase}`;
-const controlQuiet = `${controlBase} border border-[color:var(--wb-line)] bg-transparent text-[color:var(--wb-muted)] hover:border-rose-500/2 hover:bg-rose-500/10 hover:text-[color:var(--wb-danger)] `;
-
 export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
   const [status, setStatus] = useState<SubscriptionAuthPublicStatus | null>(null);
   const [isLoadingStatus, setIsLoadingStatus] = useState(true);
@@ -165,14 +159,14 @@ function PendingSubscriptionAuth({
 }) {
   const statusLabel = subscriptionAuthStatusLabel(status.status);
   return (
-    <div className="grid gap-(--space-3) rounded-[var(--wb-radius)] border border-accent-400/2 bg-accent-500/10 p-(--space-3)">
+    <div className="grid gap-(--space-3) rounded-[var(--wb-radius)] bg-accent-tint p-(--space-3)">
       <div className="flex items-start justify-between gap-(--space-2)">
-        <p className="text-[12px] leading-relaxed text-[color:var(--wb-ink)]">
+        <p className="text-xs leading-relaxed text-[color:var(--wb-ink)]">
           {status.userCode
             ? 'Confirm this code in the browser. Studio finishes Sign in automatically.'
             : 'Approve access in the browser. Studio finishes Sign in automatically.'}
         </p>
-        <Badge className={subscriptionAuthPillClass(status.status)}>{statusLabel}</Badge>
+        <Badge className="bg-info-text/10 text-2xs text-foreground">{statusLabel}</Badge>
       </div>
       {status.userCode ? (
         <div className="flex items-center gap-(--space-2)">
@@ -184,23 +178,25 @@ function PendingSubscriptionAuth({
             type="button"
             onClick={() => void copyCode()}
             aria-label="Copy user code"
-            className={`${controlGhost} size-9 shrink-0 px-0`}
+            size="icon-sm"
           >
             {copied ? <Check width={15} height={15} /> : <CopyIcon width={15} height={15} />}
           </Button>
         </div>
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-(--space-2)">
-        <a href={browserUrl} target="_blank" rel="noreferrer" className={controlPrimary}>
-          <OpenNewWindow width={14} height={14} />
-          {subscriptionAuthOpenLabel(providerId)}
-        </a>
+        <Button size="sm" asChild>
+          <a href={browserUrl} target="_blank" rel="noreferrer">
+            <OpenNewWindow width={14} height={14} />
+            {subscriptionAuthOpenLabel(providerId)}
+          </a>
+        </Button>
         <Button
           variant="ghost"
           type="button"
           disabled={busy}
           onClick={() => void run(() => cancelSubscriptionAuth(providerId))}
-          className={controlGhost}
+          size="sm"
         >
           Cancel
         </Button>
@@ -225,11 +221,12 @@ function SubscriptionAccountAction({
     <>
       {status?.status === 'logged_in' ? (
         <Button
-          variant="ghost"
+          variant="outline"
           type="button"
           disabled={busy}
           onClick={() => void run(() => logoutSubscriptionAuth(providerId))}
-          className={controlQuiet}
+          size="sm"
+          className="settings-auth-remove"
         >
           Sign out
         </Button>
@@ -239,7 +236,7 @@ function SubscriptionAccountAction({
           type="button"
           disabled={busy || isLoadingStatus}
           onClick={() => void loadStatus()}
-          className={controlGhost}
+          size="sm"
         >
           {isLoadingStatus ? 'Loading status' : 'Retry status'}
         </Button>
@@ -249,7 +246,7 @@ function SubscriptionAccountAction({
           type="button"
           disabled={signInDisabled}
           onClick={() => void run(() => startSubscriptionAuth(providerId))}
-          className={controlPrimary}
+          size="sm"
         >
           Sign in
         </Button>
@@ -328,7 +325,7 @@ export function SubscriptionAuthControls({
         {copied ? 'User code copied.' : ''}
       </span>
       {error || status?.lastError ? (
-        <p role="alert" className="text-[12px] leading-relaxed text-[color:var(--wb-danger)] ">
+        <p role="alert" className="text-xs leading-relaxed text-[color:var(--wb-danger)] ">
           {error || status?.lastError}
         </p>
       ) : null}

@@ -15,12 +15,6 @@ import { SubscriptionAuthControls } from './SubscriptionAuthControls';
 
 const AI_STUDIO_KEY_URL = 'https://aistudio.google.com/apikey';
 
-const controlBase =
-  'inline-flex h-9 items-center justify-center gap-(--space-2) rounded-[var(--wb-radius)] px-(--space-3) text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
-const controlPrimary = `${controlBase}`;
-const controlGhost = `${controlBase}`;
-const controlQuiet = `${controlBase} border border-[color:var(--wb-line)] bg-transparent text-[color:var(--wb-muted)] hover:border-rose-500/2 hover:bg-rose-500/10 hover:text-[color:var(--wb-danger)]`;
-
 function validateApiKeyInput(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return 'Paste a Gemini API key from Google AI Studio.';
@@ -243,16 +237,17 @@ export function GoogleProviderAuthControls({
                 setApiKeySubmitted(false);
                 setServerError(null);
               }}
-              className={controlGhost}
+              size="sm"
             >
               Replace
             </Button>
             <Button
-              variant="ghost"
+              variant="outline"
               type="button"
               disabled={isBusy}
               onClick={() => void handleRemoveApiKey()}
-              className={controlQuiet}
+              size="sm"
+              className="settings-auth-remove"
             >
               {busyAction === 'clear-key' ? 'Removing…' : 'Remove'}
             </Button>
@@ -437,7 +432,7 @@ function GoogleApiKeyForm({
           aria-pressed={showApiKey}
           aria-label={showApiKey ? 'Hide Gemini API key' : 'Show Gemini API key'}
           onClick={onToggleShow}
-          className={controlGhost}
+          size="sm"
         >
           {showApiKey ? 'Hide' : 'Show'}
         </Button>
@@ -451,17 +446,11 @@ function GoogleApiKeyForm({
         </p>
       ) : null}
       <div className="settings-google-actions">
-        <Button variant="default" type="submit" disabled={isBusy} className={controlPrimary}>
+        <Button variant="default" type="submit" disabled={isBusy} size="sm">
           {isSaving ? 'Verifying…' : 'Save & verify'}
         </Button>
         {editingApiKey ? (
-          <Button
-            variant="ghost"
-            type="button"
-            disabled={isBusy}
-            onClick={onCancelEdit}
-            className={controlGhost}
-          >
+          <Button variant="ghost" type="button" disabled={isBusy} onClick={onCancelEdit} size="sm">
             Cancel
           </Button>
         ) : null}
@@ -547,16 +536,17 @@ function GoogleOAuthAdvancedSection({
                   type="button"
                   disabled={isBusy}
                   onClick={onStartEditOAuth}
-                  className={controlGhost}
+                  size="sm"
                 >
                   Edit OAuth config
                 </Button>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   type="button"
                   disabled={isBusy}
                   onClick={onClearOAuth}
-                  className={controlQuiet}
+                  size="sm"
+                  className="settings-auth-remove"
                 >
                   {busyAction === 'clear-oauth' ? 'Removing…' : 'Clear OAuth config'}
                 </Button>
@@ -632,16 +622,16 @@ function GoogleOAuthAdvancedSection({
             />
 
             <div className="settings-google-actions">
-              <Button variant="ghost" type="submit" disabled={isBusy} className={controlGhost}>
+              <Button variant="ghost" type="submit" disabled={isBusy} size="sm">
                 {busyAction === 'save-oauth' ? 'Saving…' : 'Save OAuth config'}
               </Button>
               {editingOAuth ? (
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   type="button"
                   disabled={isBusy}
                   onClick={onCancelEditOAuth}
-                  className={controlQuiet}
+                  size="sm"
                 >
                   Cancel
                 </Button>

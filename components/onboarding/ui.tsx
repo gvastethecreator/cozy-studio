@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react';
 import React, { useEffect, useRef } from 'react';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { StudioOnboardingController } from '../../hooks/useStudioOnboarding';
@@ -68,9 +69,16 @@ export type Tone = 'neutral' | 'ok' | 'warn' | 'bad' | 'info';
 
 export function Pill({ tone = 'neutral', children }: { tone?: Tone; children: React.ReactNode }) {
   return (
-    <span className="ob-pill" data-tone={tone}>
+    <Badge
+      className={cn('text-2xs text-foreground', {
+        'bg-success-text/10': tone === 'ok',
+        'bg-info-text/10': tone === 'info',
+        'bg-warning-text/10': tone === 'warn',
+        'bg-destructive-text/10': tone === 'bad',
+      })}
+    >
       {children}
-    </span>
+    </Badge>
   );
 }
 

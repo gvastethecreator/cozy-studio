@@ -40,7 +40,7 @@ function ChartCard({
       <figcaption className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-(--space-2) gap-y-0.5">
         <span className="text-xs font-semibold text-[color:var(--wb-ink)]">{title}</span>
         {summary ? (
-          <span className="font-mono text-[11px] text-[color:var(--wb-muted)] tabular-nums">
+          <span className="font-mono text-2xs text-[color:var(--wb-muted)] tabular-nums">
             {summary}
           </span>
         ) : null}
@@ -51,7 +51,7 @@ function ChartCard({
 }
 
 function ChartEmpty({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] leading-snug text-[color:var(--wb-muted)]">{children}</p>;
+  return <p className="text-2xs leading-snug text-[color:var(--wb-muted)]">{children}</p>;
 }
 
 /** Labeled horizontal bars; the value is always printed, so color never carries it alone. */
@@ -73,7 +73,7 @@ function BarList({
             tabIndex={0}
             aria-label={row.tip}
           >
-            <span className="flex min-w-0 items-baseline justify-between gap-(--space-2) text-[11px]">
+            <span className="flex min-w-0 items-baseline justify-between gap-(--space-2) text-2xs">
               <span className="truncate text-[color:var(--wb-ink)]">{row.label}</span>
               <span className="shrink-0 font-mono text-[color:var(--wb-muted)] tabular-nums">
                 {row.valueText}
@@ -231,7 +231,7 @@ export function LibraryGrowthChart({ growth }: { growth: LibraryGrowthReport | n
               );
             })}
           </div>
-          <div className="flex justify-between font-mono text-[10px] text-[color:var(--wb-muted)]">
+          <div className="flex justify-between font-mono text-2xs text-[color:var(--wb-muted)]">
             <span>{weekLabel(weeks[0]!.weekStart)}</span>
             <span>{weekLabel(weeks[weeks.length - 1]!.weekStart)}</span>
           </div>
@@ -269,14 +269,14 @@ export function ThumbnailCoverageChart({ audit }: { audit: StorageMaintenanceAud
               style={{ width: `${percent}%` }}
             />
           </span>
-          <span className="text-[11px] text-[color:var(--wb-muted)]">
+          <span className="text-2xs text-[color:var(--wb-muted)]">
             {t('settings.health.chart.coverageDetail', {
               covered: formatNumber(covered),
               count: rows,
             })}
           </span>
           {missing > 0 ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[color:var(--wb-warning)]">
+            <span className="inline-flex items-center gap-1 text-2xs font-medium text-[color:var(--wb-warning)]">
               <AlertTriangle width={12} height={12} aria-hidden="true" />
               {t('settings.health.chart.coverageMissing', { count: missing })}
             </span>

@@ -49,16 +49,18 @@ export function SupportProjectPage({
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           {SUPPORT_LINKS.map((link) => (
-            <a
+            <Button
               key={link.href}
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${link.tone === 'primary' ? 'studio-primary-control' : 'studio-ghost-control'} inline-flex h-10 items-center justify-center rounded-[var(--wb-radius)] px-4 text-sm font-semibold`}
+              asChild
+              size="lg"
+              variant={link.tone === 'primary' ? 'default' : 'ghost'}
+              className="px-4 text-sm font-semibold"
             >
-              {link.label}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+              <a href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.label}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </Button>
           ))}
         </div>
         <p className="mt-4 text-sm leading-6 text-[color:var(--wb-muted)]">
@@ -77,7 +79,8 @@ export function SupportProjectPage({
           variant="secondary"
           type="button"
           onClick={onClose}
-          className=" mt-5 inline-flex h-10 items-center rounded-[var(--wb-radius)] px-4 text-sm font-semibold"
+          size="lg"
+          className="mt-5 px-4 text-sm font-semibold"
         >
           Back
         </Button>

@@ -9,7 +9,7 @@ import {
   IconSparklesFilled as Sparkles,
   IconX as X,
 } from '@tabler/icons-react';
-import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isImageEditorApplyDisabled } from '../lib/grokImagineUiPolicy';
 import { useT } from '../lib/i18n';
 import type { Attachment } from '../types';
@@ -95,7 +95,7 @@ function ImageEditorControlsPanel({
         <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
           <p
             role="status"
-            className="text-[11px] font-medium leading-relaxed text-[color:var(--wb-muted)]"
+            className="text-2xs font-medium leading-relaxed text-[color:var(--wb-muted)]"
           >
             {notice}
           </p>
@@ -104,7 +104,7 @@ function ImageEditorControlsPanel({
               variant="secondary"
               type="button"
               onClick={onSwitchToNanoBanana3}
-              className="h-8 w-full justify-center text-[11px]"
+              className="w-full text-2xs"
             >
               {t('editor.switchToNb3')}
             </Button>
@@ -125,7 +125,7 @@ function ImageEditorControlsPanel({
           onChange={(e) => onEditPromptChange(e.target.value)}
           placeholder="Describe the changes..."
           aria-label="Edit prompt"
-          className="w-full min-h-24 max-h-44 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] p-4 text-[13px] font-bold leading-relaxed focus:bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] transition-colors outline-none resize-none placeholder:text-[color:var(--wb-dim)] custom-scrollbar sm:min-h-40 sm:max-h-75 sm:p-5"
+          className="w-full min-h-24 max-h-44 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] p-4 text-ui leading-relaxed resize-none placeholder:text-[color:var(--wb-dim)] custom-scrollbar sm:min-h-40 sm:max-h-75 sm:p-5"
         />
       </div>
 
@@ -190,7 +190,8 @@ function ImageEditorControlsPanel({
               variant="ghost"
               type="button"
               onClick={onInvert}
-              className="h-9 justify-center bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+              size="lg"
+              className="bg-well text-xs font-semibold"
             >
               {t('editor.invertMask')}
             </Button>
@@ -198,7 +199,8 @@ function ImageEditorControlsPanel({
               variant="ghost"
               type="button"
               onClick={onFill}
-              className="h-9 justify-center bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+              size="lg"
+              className="bg-well text-xs font-semibold"
             >
               {t('editor.fillMask')}
             </Button>
@@ -207,7 +209,8 @@ function ImageEditorControlsPanel({
               type="button"
               onClick={onUndo}
               disabled={historyIndex < 0}
-              className="h-9 justify-center bg-white/3 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+              size="lg"
+              className="bg-well text-xs font-semibold"
             >
               Undo
             </Button>
@@ -215,7 +218,8 @@ function ImageEditorControlsPanel({
               variant="ghost"
               type="button"
               onClick={onReset}
-              className="h-9 justify-center bg-red-500/5 rounded-[var(--wb-radius)] text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-danger)] hover:text-[color:var(--wb-danger)] hover:bg-red-500/10"
+              size="lg"
+              className="bg-destructive-text/5 text-xs font-semibold text-foreground hover:bg-destructive-text/10"
             >
               Reset
             </Button>
@@ -247,7 +251,8 @@ function ImageEditorControlsPanel({
             historyIndex,
             requireMask,
           })}
-          className=" w-full h-10  disabled:cursor-not-allowed"
+          size="lg"
+          className="w-full text-sm"
         >
           {isGenerating ? <CozyLoader size={18} /> : <Sparkles width={18} height={18} />}
           {!isGenerating && <span>Generate edit</span>}
@@ -411,17 +416,26 @@ function useImageEditor({
     [historyIndex, saveDraft],
   );
 
-  const moveBrushCursor = useCallback((clientX: number, clientY: number) => {
-    if (!brushCursorRef.current) return;
-    brushCursorRef.current.style.left = `${clientX}px`;
-    brushCursorRef.current.style.top = `${clientY}px`;
-  }, []);
+  function moveBrushCursor({
+    currentTarget,
+    clientX,
+    clientY,
+  }: React.PointerEvent<HTMLCanvasElement>) {
+    const cursor = brushCursorRef.current;
+    if (!cursor) return;
+    // Pointer capture keeps sending moves beyond the canvas until the stroke ends.
+    const rect = currentTarget.getBoundingClientRect();
+    cursor.hidden =
+      clientX < rect.left || clientX >= rect.right || clientY < rect.top || clientY >= rect.bottom;
+    cursor.style.left = `${clientX}px`;
+    cursor.style.top = `${clientY}px`;
+  }
 
   const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!requireMask) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    moveBrushCursor(e.clientX, e.clientY);
+    moveBrushCursor(e);
     isDrawingRef.current = true;
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
@@ -445,7 +459,7 @@ function useImageEditor({
   };
 
   const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    moveBrushCursor(e.clientX, e.clientY);
+    moveBrushCursor(e);
     if (!isDrawingRef.current || !requireMask) return;
     e.preventDefault();
     const ctx = canvasRef.current?.getContext('2d');
@@ -465,6 +479,7 @@ function useImageEditor({
   };
 
   const stopDrawing = (e?: React.PointerEvent<HTMLCanvasElement>) => {
+    if (brushCursorRef.current && e?.type !== 'pointerup') brushCursorRef.current.hidden = true;
     if (e?.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
@@ -538,18 +553,6 @@ function useImageEditor({
 
     onGenerate(image, tempCanvas.toDataURL('image/png'), editPrompt);
   };
-
-  const handleWindowPointerMove = useEffectEvent((event: PointerEvent) => {
-    moveBrushCursor(event.clientX, event.clientY);
-  });
-
-  useEffect(() => {
-    const handlePointerMove = (e: PointerEvent) => {
-      handleWindowPointerMove(e);
-    };
-    if (isOpen) window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', handlePointerMove);
-  }, [isOpen]);
 
   const handleReset = useCallback(() => {
     const ctx = canvasRef.current?.getContext('2d');
@@ -684,14 +687,14 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
       >
         <div className="studio-bar flex shrink-0 min-h-16 w-full items-center justify-between gap-3 border-b border-[color:var(--wb-line)] px-4 py-3 sm:h-20 sm:px-10 sm:py-0">
           <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-            <div className="rounded-[var(--wb-radius)] bg-accent-500/10 p-2 sm:p-2.5">
-              <Sparkles width={18} height={18} className="text-accent-400 sm:size-5" />
+            <div className="rounded-[var(--wb-radius)] bg-accent-tint p-2 sm:p-2.5">
+              <Sparkles width={18} height={18} className="text-signal-text sm:size-5" />
             </div>
             <div className="min-w-0">
               <h2 className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)] sm:text-sm">
                 {requireMask ? 'Precision Inpaint' : 'Prompt Edit'}
               </h2>
-              <p className="hidden text-[length:var(--wbp-label)] text-[color:var(--wb-dim)] font-bold tracking-tight sm:block">
+              <p className="hidden text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-semibold tracking-tight sm:block">
                 {requireMask
                   ? 'Edit masked area and regenerate'
                   : 'Describe the change, then apply'}
@@ -710,7 +713,8 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               type="button"
               aria-label="Close image editor"
               onClick={handleClose}
-              className="rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-dim)] shadow-xl transition-[background-color,color] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]"
+              size="icon-lg"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X width={24} height={24} />
             </Button>
@@ -740,16 +744,18 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               onPointerUp={stopDrawing}
               onPointerCancel={stopDrawing}
               onPointerLeave={stopDrawing}
-              className={`relative z-10 shadow-[0_0_100px_rgba(255,255,255,0.05)] ${requireMask ? 'cursor-none touch-none' : 'pointer-events-none opacity-0'}`}
+              className={`relative z-10 shadow-(--shadow-overlay) ${requireMask ? 'cursor-none touch-none' : 'pointer-events-none opacity-0'}`}
               style={requireMask ? { opacity: maskOpacity / 100 } : undefined}
             />
             {requireMask ? (
               <div
                 ref={brushCursorRef}
+                hidden
+                aria-hidden="true"
                 className={`fixed pointer-events-none rounded-full mix-blend-difference z-110 border ${
                   toolMode === 'eraser'
                     ? 'border-dashed border-white'
-                    : 'border-[color:var(--wb-line)] shadow-2xl'
+                    : 'border-[color:var(--wb-line)] shadow-(--shadow-overlay)'
                 }`}
                 style={{
                   width: brushSize,

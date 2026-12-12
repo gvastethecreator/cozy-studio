@@ -249,8 +249,11 @@
   gap: var(--space-2);
   min-width: 0;
 }
-:is(.organization-edit-row, .organization-create-popover, .organization-emoji-picker)
-  input:not([type='color']) {
+.organization-emoji-picker input {
+  min-height: var(--control-height-lg);
+  padding: var(--space-1) var(--space-3);
+}
+:is(.organization-edit-row, .organization-create-popover) input:not([type='color']) {
   min-height: var(--wb-control-height, 36px);
   padding: 6px var(--space-3);
 }

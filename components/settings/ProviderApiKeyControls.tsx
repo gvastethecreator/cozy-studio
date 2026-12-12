@@ -10,10 +10,6 @@ import { t, useT } from '../../lib/i18n';
 import { removeProviderSecret, saveProviderSecret } from '../../services/studio-api/providers';
 import { SettingsInfo } from './SettingsLayout';
 
-const controlBase =
-  'inline-flex h-9 items-center justify-center gap-(--space-2) rounded-[var(--wb-radius)] px-(--space-3) text-[11px] font-semibold transition-[color,background-color,border-color,scale] studio-pressable disabled:cursor-not-allowed disabled:opacity-60';
-const controlQuiet = `${controlBase} border border-[color:var(--wb-line)] bg-transparent text-[color:var(--wb-muted)] hover:border-rose-500/2 hover:bg-rose-500/10 hover:text-[color:var(--wb-danger)]`;
-
 function sourceText(status: ProviderSecretStatus) {
   if (status.source === 'env')
     return status.envName ?? status.envNames[0] ?? t('settings.apiKey.sourceEnv');
@@ -131,16 +127,17 @@ export function ProviderApiKeyControls({
                 setSubmitted(false);
                 setServerError(null);
               }}
-              className={controlBase}
+              size="sm"
             >
               {t('settings.apiKey.replace')}
             </Button>
             <Button
-              variant="ghost"
+              variant="outline"
               type="button"
               disabled={busy !== null}
               onClick={() => void handleRemove()}
-              className={controlQuiet}
+              size="sm"
+              className="settings-auth-remove"
             >
               {busy === 'remove' ? t('settings.apiKey.removing') : t('settings.apiKey.remove')}
             </Button>
@@ -183,7 +180,7 @@ export function ProviderApiKeyControls({
                   : t('settings.apiKey.showLabel', { label: status.label })
               }
               onClick={() => setShow((visible) => !visible)}
-              className={controlBase}
+              size="sm"
             >
               {show ? t('settings.apiKey.hide') : t('settings.apiKey.show')}
             </Button>
@@ -197,16 +194,11 @@ export function ProviderApiKeyControls({
             </p>
           ) : null}
           <div className="settings-google-actions">
-            <Button
-              variant="default"
-              type="submit"
-              disabled={busy !== null}
-              className={controlBase}
-            >
+            <Button variant="default" type="submit" disabled={busy !== null} size="sm">
               {busy === 'save' ? t('settings.apiKey.saving') : t('settings.apiKey.save')}
             </Button>
             {editing ? (
-              <Button variant="ghost" type="button" onClick={reset} className={controlBase}>
+              <Button variant="ghost" type="button" onClick={reset} size="sm">
                 {t('settings.apiKey.cancel')}
               </Button>
             ) : null}

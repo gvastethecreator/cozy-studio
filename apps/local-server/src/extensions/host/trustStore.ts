@@ -16,6 +16,8 @@ export interface ExtensionTrustDecision {
   filesHash: string | null;
   origin: 'installed' | 'dev';
   approvedAt: string;
+  /** The exact provider declarations the user reviewed, including every destination. */
+  providerPolicySha256?: string;
   /** Set only after Studio verifies the corresponding run handover. */
   animationLibraryId?: string;
   spriteAtlasLibraryId?: string;
@@ -38,6 +40,8 @@ export interface ExtensionInstallRecord {
   /** Hash of the installed file list right after the install. */
   filesHash: string;
   installedAt: string;
+  /** Present only for a verified provider package with valid descriptors. */
+  providerPolicySha256?: string;
 }
 
 /** The user allowed one extension to start ComfyUI at one detected install (API 1.6.0). */
@@ -158,7 +162,10 @@ export function createExtensionTrustStore(
           !sameSource ||
           decision.origin !== 'installed' ||
           previous.version !== decision.version ||
-          previous.filesHash !== decision.filesHash
+          previous.filesHash !== decision.filesHash ||
+          previous.providerPolicySha256 !== decision.providerPolicySha256 ||
+          record.providerPolicySha256 !== decision.providerPolicySha256 ||
+          (permissions.includes('providers.contribute') && !record.providerPolicySha256)
         ) {
           file.extensions[id] = { ...decision, enabled: false };
           delete file.comfyGrants[id];

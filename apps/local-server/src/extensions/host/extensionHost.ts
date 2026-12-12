@@ -42,6 +42,7 @@ import {
 import type { ExtensionStore, InstalledCodeExtension } from '../../extensionStore';
 import type { ExtensionCatalogBackend } from './catalogBackend';
 import { createExtensionImageProcessor } from './imageProcessor';
+import { readProviderPolicy } from './providerPolicy';
 import {
   COMFY_START_TIMEOUT_SECONDS,
   type ComfyLauncherSummary,
@@ -404,6 +405,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   };
 
   function compatibility(manifest: CodeExtensionManifest): string | null {
+    // API 1.17.0 is review-only, including direct calls to enable and old trust decisions.
+    if (manifest.code.contributes?.providers)
+      return 'requires extension provider execution support';
     const workflows = manifest.code.contributes?.workflows ?? [];
     for (const transfer of transfers) {
       const workflow = workflows.find(({ recipeId }) => recipeId === transfer.recipeId);
@@ -433,6 +437,15 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return null;
   }
 
+  function officialProviderSource(id: string, record: { source: string; archiveSha256: string }) {
+    return (
+      record.source !== 'local' &&
+      options.official.sources.includes(record.source) &&
+      extensionPublisher(id) === options.official.publisher &&
+      /^[a-f0-9]{64}$/.test(record.archiveSha256)
+    );
+  }
+
   /**
    * Official: installed from an official source after Studio checked the archive's sha256 against
    * that source's release index, under the official publisher, with the files unchanged since.
@@ -457,7 +470,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const base = {
       installed,
       origin,
-      official: await isOfficial(installed, origin),
+      // Provider packages stay blocked. Verify their complete policy only for Settings.
+      official: !manifest.code.contributes?.providers && (await isOfficial(installed, origin)),
       newPermissions: [] as CodeExtensionPermission[],
       granted: [] as CodeExtensionPermission[],
     };
@@ -994,7 +1008,26 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const { manifest, source } = evaluated.installed;
     const entry = supervisors.get(manifest.id)?.supervisor;
     const rail = manifest.code.contributes?.rail;
-    const record = evaluated.official ? options.trust.install(manifest.id) : null;
+    const record = evaluated.origin === 'installed' ? options.trust.install(manifest.id) : null;
+    let providerReview: CodeExtensionListItem['providerReview'];
+    if (manifest.code.contributes?.providers) {
+      providerReview = { status: 'unverified' };
+      if (
+        record &&
+        record.version === manifest.version &&
+        officialProviderSource(manifest.id, record)
+      ) {
+        const policy = await readProviderPolicy(evaluated.installed);
+        if (!policy) providerReview = { status: 'invalid' };
+        else if (
+          policy.sha256 === record.providerPolicySha256 &&
+          record.filesHash ===
+            (await hashExtensionFiles(evaluated.installed.root).catch(() => null))
+        ) {
+          providerReview = { status: 'review', providers: policy.providers };
+        }
+      }
+    }
     return {
       id: manifest.id,
       title: manifest.title,
@@ -1002,10 +1035,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       publisher: extensionPublisher(manifest.id),
       version: manifest.version,
       origin: evaluated.origin,
-      official: evaluated.official,
-      ...(record?.verifiedWorkflowOffer && {
-        workflowOffer: { source: record.source, sha256: record.archiveSha256 },
-      }),
+      official: providerReview ? providerReview.status === 'review' : evaluated.official,
+      ...(providerReview && { providerReview }),
+      ...(evaluated.official &&
+        record?.verifiedWorkflowOffer && {
+          workflowOffer: { source: record.source, sha256: record.archiveSha256 },
+        }),
       sourceLabel: path.basename(source),
       state: evaluated.state,
       reason: evaluated.reason,
@@ -1752,10 +1787,15 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       workflowSchemaCache.clear();
       await stopSupervisor(id);
       if (!installed || originOf(installed.root) !== 'installed') return;
+      const policy =
+        installed.manifest.code.contributes?.providers && officialProviderSource(id, provenance)
+          ? await readProviderPolicy(installed)
+          : null;
       options.trust.recordInstall(
         id,
         {
           ...provenance,
+          ...(policy && { providerPolicySha256: policy.sha256 }),
           version: installed.manifest.version,
           filesHash: await filesHash(installed),
           installedAt: new Date().toISOString(),

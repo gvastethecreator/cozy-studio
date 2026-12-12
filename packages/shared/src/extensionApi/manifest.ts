@@ -7,13 +7,14 @@ import { PROVIDER_FEATURES, type WorkflowProviderRequirements } from '../provide
 import { HELPER_ID_PATTERN, HELPER_MAX_IDS } from '../helpers/limits';
 import { isRecord } from '../types';
 import { findWorkflowModuleForRecipe } from '../workflowModules';
+import { parseProviderContributions, type CodeExtensionProvider } from './providers';
 
 // Code extensions (ADR 0016): the `code` block of an `extension.json` with kind `code`, and its
 // parser. The manifest is read without starting a process, so tools, permissions and the rail
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.16.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.17.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -27,6 +28,8 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'workflows.runs',
   'outputs.capture',
   'providers.presets',
+  'providers.contribute',
+  'credentials.broker',
   'wildcards.read',
   'helpers.read',
   'comfy.launch',
@@ -112,6 +115,8 @@ export interface CodeExtensionContributions {
    * `.cozy-provider.json` with a `preset` block. Needs `providers.presets`.
    */
   providerPresets?: CodeExtensionProviderPreset[];
+  /** API 1.17.0: review only. No execution or credential access. */
+  providers?: CodeExtensionProvider[];
   /** API 1.4.0: the path of the model catalog the presets resolve their files from. */
   modelSets?: string;
   /** API 1.5.0: wildcard lists in the compiled format of ADR 0021, read without a process. */
@@ -716,6 +721,28 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   }
   parseWorkflows(extensionId, code, issues);
   parseProviderPresets(code, issues);
+  const providers = isRecord(code.contributes) ? code.contributes.providers : undefined;
+  const contributes = Array.isArray(permissions) && permissions.includes('providers.contribute');
+  const broker = Array.isArray(permissions) && permissions.includes('credentials.broker');
+  if (providers !== undefined || contributes || broker) {
+    if (!contributes || !broker || !server)
+      issues.push(
+        'code.contributes.providers needs a server, providers.contribute and credentials.broker',
+      );
+    if (
+      (Array.isArray(permissions) && permissions.length !== 2) ||
+      ui !== undefined ||
+      runtime !== undefined ||
+      code.tools !== undefined ||
+      (isRecord(code.contributes) &&
+        Object.keys(code.contributes).some((key) => key !== 'providers'))
+    )
+      issues.push('code.contributes.providers needs a dedicated server extension');
+    if (!parseProviderContributions(extensionId, providers))
+      issues.push(
+        'code.contributes.providers needs scoped providers and valid credential destinations',
+      );
+  }
   if (isRecord(code.contributes) && code.contributes.comfyLauncher === true) {
     if (server === undefined) issues.push('code.contributes.comfyLauncher needs a server');
     if (!Array.isArray(permissions) || !permissions.includes('comfy.launch'))

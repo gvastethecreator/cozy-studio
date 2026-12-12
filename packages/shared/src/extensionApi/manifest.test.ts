@@ -36,10 +36,35 @@ const withCode = (patch: Record<string, unknown>, base: Manifest = fixture) => (
 });
 const withWorkflow = (patch: Record<string, unknown>, code: Record<string, unknown> = {}) =>
   withCode({ ...code, contributes: { workflows: [{ ...poster, ...patch }] } }, workflowFixture);
+const providerSlot = {
+  slot: 'apiKey',
+  labelKey: 'ext.example-fixture.apiKey',
+  hosts: ['api.vendor.example'],
+  methods: ['POST'],
+  pathPrefixes: ['/v1/images/'],
+  inject: { header: 'Authorization', format: 'Bearer {secret}' },
+};
+const withProvider = (patch: Record<string, unknown>, credential = providerSlot) =>
+  withCode({
+    permissions: ['providers.contribute', 'credentials.broker'],
+    ui: undefined,
+    tools: undefined,
+    contributes: {
+      providers: [
+        {
+          id: 'example.fixture-ext/image',
+          manifest: 'providers/image.json',
+          credentials: [credential],
+          ...patch,
+        },
+      ],
+    },
+  });
 
 describe('parseCodeExtensionManifest', () => {
   it('accepts the fixture extensions', () => {
     expect(parseCodeExtensionManifest(fixture)).toMatchObject({ ok: true });
+    expect(parseCodeExtensionManifest(withProvider({}))).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(workflowFixture)).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(readFixture('example.fixture-prompts'))).toMatchObject({
       ok: true,
@@ -48,6 +73,41 @@ describe('parseCodeExtensionManifest', () => {
 
   it.each([
     ['an unknown permission', withCode({ permissions: ['storage', 'secrets'] }), 'subset'],
+    [
+      'a provider outside its namespace',
+      withProvider({ id: 'other.ext/image' }),
+      'scoped providers',
+    ],
+    [
+      'a duplicate credential',
+      withProvider({ credentials: [providerSlot, providerSlot] }),
+      'credential destinations',
+    ],
+    [
+      'a wildcard host',
+      withProvider({}, { ...providerSlot, hosts: ['*.vendor.example'] }),
+      'credential destinations',
+    ],
+    [
+      'a numeric address',
+      withProvider({}, { ...providerSlot, hosts: ['127.0.0.1'] }),
+      'credential destinations',
+    ],
+    [
+      'a path traversal',
+      withProvider({}, { ...providerSlot, pathPrefixes: ['/v1/%2e%2e/'] }),
+      'credential destinations',
+    ],
+    [
+      'a custom injection',
+      withProvider({}, { ...providerSlot, inject: { header: 'Cookie', format: '{secret}' } }),
+      'credential destinations',
+    ],
+    [
+      'a provider without the broker grant',
+      withCode({ permissions: ['providers.contribute'] }, withProvider({})),
+      'credentials.broker',
+    ],
     ['aliases of another workflow', withWorkflow({ aliases: ['character-scenes'] }), 'aliases'],
     ['image processing without storage', withCode({ permissions: ['images.process'] }), 'storage'],
     [

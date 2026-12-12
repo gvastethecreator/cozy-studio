@@ -33,17 +33,24 @@ import {
   renderPrompt,
   serializePrompt,
   serializeRange,
+  wildcardOptionId,
   type ChipView,
 } from './promptDom';
 import { createPromptHistory } from './promptHistory';
 import { registerPromptInsertTarget } from './promptInsertBridge';
-import { WildcardChipPopover } from './WildcardChipPopover';
-import { WildcardMenu, wildcardOptionId, type WildcardMenuItem } from './WildcardMenu';
+import type { WildcardMenuItem } from './WildcardMenu';
 
-/** `@` followed by a letter, digit, `/` or `$`, at the start or after a space or `(,;`. */
+const loadWildcardMenu = () => import('./WildcardMenu');
+const WildcardChipPopover = React.lazy(() =>
+  import('./WildcardChipPopover').then((m) => ({ default: m.WildcardChipPopover })),
+);
+const WildcardMenu = React.lazy(() =>
+  loadWildcardMenu().then((m) => ({ default: m.WildcardMenu })),
+);
 const WildcardBrowserSheet = React.lazy(() =>
   import('./WildcardBrowserSheet').then((m) => ({ default: m.WildcardBrowserSheet })),
 );
+/** `@` followed by a letter, digit, `/` or `$`, at the start or after a space or `(,;`. */
 const TRIGGER = /(?:^|[\s(,;])@([\p{L}\p{N}/$][\p{L}\p{N}_\-./$]*)$/u;
 const MENU_LIMIT = 8;
 
@@ -152,6 +159,21 @@ export function PromptEditor({
   const [results, setResults] = useState<WildcardSearchResult | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [chip, setChip] = useState<ChipTarget | null>(null);
+  // Dismissal works even while the first chip's action panel is loading.
+  useEffect(() => {
+    if (!chip) return;
+    const close = (event: Event) => {
+      const target = event.target as Element | null;
+      if (!target?.closest?.('[data-wildcard-chip-popover]')) setChip(null);
+    };
+    const escape = (event: KeyboardEvent) => event.key === 'Escape' && setChip(null);
+    document.addEventListener('pointerdown', close, true);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', close, true);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [chip]);
   // The browser sheet replaces this range (the `@query` or a chip), or inserts at the caret.
   const [browse, setBrowse] = useState<{
     start: number;
@@ -292,6 +314,8 @@ export function PromptEditor({
   const query = menu?.query ?? null;
   useEffect(() => {
     if (query === null) return;
+    // Fetch the panel during the search debounce. The editable and its caret stay mounted.
+    void loadWildcardMenu().catch(() => undefined);
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       searchWildcards(query.replace(/^\$/, ''), {
@@ -574,38 +598,41 @@ export function PromptEditor({
         onDragOver={onDragOver}
       />
       {menuOpen && menu ? (
-        <WildcardMenu
-          id={menuId}
-          rect={menu.rect}
-          items={items}
-          activeIndex={activeIndex}
-          empty={noLists}
-          onPick={pick}
-          onHover={setActiveIndex}
-          onOpenFolder={() => {
-            closeMenu();
-            void revealWildcardsFolder().catch(() => {});
-          }}
-        />
+        <React.Suspense fallback={null}>
+          <WildcardMenu
+            id={menuId}
+            rect={menu.rect}
+            items={items}
+            activeIndex={activeIndex}
+            empty={noLists}
+            onPick={pick}
+            onHover={setActiveIndex}
+            onOpenFolder={() => {
+              closeMenu();
+              void revealWildcardsFolder().catch(() => {});
+            }}
+          />
+        </React.Suspense>
       ) : null}
       {chip ? (
-        <WildcardChipPopover
-          token={chip.token}
-          list={chipList}
-          rect={chip.rect}
-          onPin={(pinned) => replaceChip(serializeToken({ ...chip.token, value: pinned }))}
-          onRandom={() => replaceChip(serializeToken({ ...chip.token, value: null }))}
-          onText={() => replaceChip(chip.token.value ?? chip.token.path)}
-          onOpenList={
-            chipList
-              ? () => {
-                  setBrowse({ start: chip.start, end: chip.end, focusListId: chipList.id });
-                  setChip(null);
-                }
-              : undefined
-          }
-          onClose={() => setChip(null)}
-        />
+        <React.Suspense fallback={null}>
+          <WildcardChipPopover
+            token={chip.token}
+            list={chipList}
+            rect={chip.rect}
+            onPin={(pinned) => replaceChip(serializeToken({ ...chip.token, value: pinned }))}
+            onRandom={() => replaceChip(serializeToken({ ...chip.token, value: null }))}
+            onText={() => replaceChip(chip.token.value ?? chip.token.path)}
+            onOpenList={
+              chipList
+                ? () => {
+                    setBrowse({ start: chip.start, end: chip.end, focusListId: chipList.id });
+                    setChip(null);
+                  }
+                : undefined
+            }
+          />
+        </React.Suspense>
       ) : null}
       {sheetSeen ? (
         <React.Suspense fallback={null}>

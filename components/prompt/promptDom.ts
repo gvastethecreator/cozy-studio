@@ -6,6 +6,11 @@ import type { WildcardToken } from '../../packages/shared/src/wildcards/types';
 
 export type ChipState = 'known' | 'unknown' | 'pending';
 
+/** The editor and the menu use the same id for the active descendant. */
+export function wildcardOptionId(menuId: string, index: number) {
+  return `${menuId}-option-${index}`;
+}
+
 export interface ChipView {
   label: string;
   ariaLabel: string;

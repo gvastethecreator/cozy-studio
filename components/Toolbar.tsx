@@ -179,7 +179,13 @@ const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
 import { ComfySetUpButton, ComfySetupDialogSlot } from './ComfySetUpButton';
-import { ComfyProviderSettingsButton, ComfyStartButton } from './ComfyStartButton';
+
+const ComfyStartButton = React.lazy(() =>
+  import('./ComfyStartButton').then((m) => ({ default: m.ComfyStartButton })),
+);
+const ComfyProviderSettingsButton = React.lazy(() =>
+  import('./ComfyStartButton').then((m) => ({ default: m.ComfyProviderSettingsButton })),
+);
 
 export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
   const model = useToolbarController(props);
@@ -1004,18 +1010,7 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
             className="order-first mt-0 flex max-w-xl flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium leading-relaxed text-[color:var(--wb-warning)] sm:order-none sm:mt-2"
           >
             {generateBlock.message}
-            {generateBlock.code === 'comfy_models_missing' ? (
-              <ComfySetUpButton
-                providerId={model.activeProviderId}
-                onOpen={model.setComfySetupFor}
-              />
-            ) : null}
-            {generateBlock.code === 'comfy_not_running' ? (
-              <ComfyStartButton onStarted={model.onComfyStarted} />
-            ) : null}
-            {generateBlock.code === 'comfy_address_mismatch' ? (
-              <ComfyProviderSettingsButton />
-            ) : null}
+            <ComfyBlockAction model={model} />
           </p>
         ) : null}
       </div>
@@ -1295,6 +1290,22 @@ function ToolbarGenerateAction({ model }: { model: ToolbarModel }) {
   );
 }
 
+function ComfyBlockAction({ model }: { model: ToolbarModel }) {
+  const code = model.generateBlock?.code;
+  if (code === 'comfy_models_missing')
+    return <ComfySetUpButton providerId={model.activeProviderId} onOpen={model.setComfySetupFor} />;
+  if (code !== 'comfy_not_running' && code !== 'comfy_address_mismatch') return null;
+  return (
+    <React.Suspense fallback={null}>
+      {code === 'comfy_not_running' ? (
+        <ComfyStartButton onStarted={model.onComfyStarted} />
+      ) : (
+        <ComfyProviderSettingsButton />
+      )}
+    </React.Suspense>
+  );
+}
+
 function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   const {
     generateBlock,
@@ -1339,13 +1350,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
           {statusMessage}
         </span>
       </span>
-      {generateBlock?.code === 'comfy_models_missing' ? (
-        <ComfySetUpButton providerId={model.activeProviderId} onOpen={model.setComfySetupFor} />
-      ) : null}
-      {generateBlock?.code === 'comfy_not_running' ? (
-        <ComfyStartButton onStarted={model.onComfyStarted} />
-      ) : null}
-      {generateBlock?.code === 'comfy_address_mismatch' ? <ComfyProviderSettingsButton /> : null}
+      <ComfyBlockAction model={model} />
       {isGenerating ? null : <kbd className="create-shortcut-hint">{shortcutHint}</kbd>}
     </div>
   );

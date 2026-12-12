@@ -111,6 +111,10 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
         invalid('Wrong RGBA length.');
       return { ...source, rgba: Buffer.from(source.rgba) };
     }
+    return (await load(source)).pixels;
+  }
+
+  async function load(source: ExtensionImageSource) {
     let root = dataDir;
     let file: string;
     if ('imageId' in source) {
@@ -142,7 +146,8 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
     if (!sniffImageExtension(bytes)) invalid('Use a static PNG, JPEG or WebP.');
     const decoder = authoringSharp(bytes, { limitInputPixels: MAX_PIXELS });
     const meta = await decoder.metadata();
-    if ((meta.pages ?? 1) !== 1 || !['png', 'jpeg', 'webp'].includes(meta.format))
+    const format = meta.format;
+    if ((meta.pages ?? 1) !== 1 || (format !== 'png' && format !== 'jpeg' && format !== 'webp'))
       invalid('Use a static PNG, JPEG or WebP.');
     checkArea(meta, remainingPixels);
     remainingPixels -= meta.width * meta.height;
@@ -155,7 +160,22 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
       .toBuffer({ resolveWithObject: true });
     if (info.channels !== 4 || rgba.length !== info.width * info.height * 4)
       invalid('Invalid RGBA image.');
-    return { width: info.width, height: info.height, rgba };
+    return { pixels: { width: info.width, height: info.height, rgba }, bytes, format } as const;
+  }
+
+  if (request.op === 'copy') {
+    checkGrant();
+    const { pixels, bytes, format } = await load(request.source);
+    // An original is evidence for this run. Only a new processed output can enter capture review.
+    const copy = await saveImageFile(
+      dataDir,
+      bytes,
+      pixels.width,
+      pixels.height,
+      format,
+      checkGrant,
+    );
+    return { ...copy, sha256: sha256Hex(bytes) };
   }
 
   async function save(

@@ -80,10 +80,8 @@ async function comboOptions(
 }
 
 /**
- * Checks a `comfy-workflow` provider against its server, spending nothing: `GET /models/{folder}`
- * for each models folder (by file name, ignoring subfolders; `/object_info` lists when the server
- * has no `/models` route), `/object_info` for declared custom nodes, `/system_stats` for the
- * version. It never queues a prompt.
+ * A choice loader's COMBO is authoritative. Other inputs use the models folder, or their own
+ * COMBO when the server has no models route. A folder can serve loaders with disjoint formats.
  */
 export async function checkComfyProvider(
   descriptor: Pick<
@@ -122,24 +120,31 @@ export async function checkComfyProvider(
         ),
       ),
     );
-    const listed = new Map<string, string[]>();
-    for (const directory of new Set(requirements.map((requirement) => requirement.directory))) {
-      const { status, body } = await getJson(
-        fetch,
-        comfyEndpoint(base, `models/${encodeURIComponent(directory)}`),
-        signal,
-      );
-      if (Array.isArray(body)) {
-        listed.set(directory, body.filter(isComfyChoice));
-      } else if (status === 404) {
-        const names = new Set<string>();
-        for (const requirement of requirements.filter((entry) => entry.directory === directory))
-          for (const name of await comboOptions(definitionFor, workflow, requirement.ref))
-            names.add(name);
-        listed.set(directory, [...names]);
+    const listedByRef = new Map<string, string[]>();
+    const folders = new Map<string, string[] | null>();
+    for (const { ref, directory } of requirements) {
+      const choice = controls.find((entry) => entry.ref === ref);
+      if (choice) {
+        listedByRef.set(ref, choices[choice.key]!);
+        continue;
       }
+      if (!folders.has(directory)) {
+        const { status, body } = await getJson(
+          fetch,
+          comfyEndpoint(base, `models/${encodeURIComponent(directory)}`),
+          signal,
+        );
+        folders.set(
+          directory,
+          status === 404 ? null : Array.isArray(body) ? body.filter(isComfyChoice) : [],
+        );
+      }
+      listedByRef.set(
+        ref,
+        folders.get(directory) ?? (await comboOptions(definitionFor, workflow, ref)),
+      );
     }
-    const models = checkComfyModelRequirements(requirements, listed);
+    const models = checkComfyModelRequirements(requirements, listedByRef);
     for (const model of models) {
       const choice = controls.find((entry) => entry.ref === model.ref);
       if (choice) model.choiceKey = choice.key;

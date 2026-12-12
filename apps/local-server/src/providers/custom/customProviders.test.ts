@@ -235,14 +235,15 @@ describe('custom providers', () => {
     const uploads: string[] = [];
     let temporaryImage: string | null = null;
     const alternative = 'fine-tunes/example.safetensors';
-    let checkpoints = ['fixture.safetensors', alternative];
+    let checkpoints = ['linked/fixture.safetensors', alternative];
     const executor = createCustomComfyWorkflowExecutor({
       readImage: () => PNG_BYTES,
       fetch: async (input, init) => {
         const url = input as string;
         authorization.add(new Headers(init?.headers).get('authorization'));
         if (url.endsWith('/api/system_stats')) return Response.json({ system: {} });
-        if (url.endsWith('/api/models/checkpoints')) return Response.json(checkpoints);
+        // Some loaders see files the general models folder omits, e.g. a GGUF loader.
+        if (url.endsWith('/api/models/checkpoints')) return Response.json([alternative]);
         if (url.includes('/api/object_info/')) {
           const name = decodeURIComponent(url.split('/').pop()!);
           if (name === 'CheckpointLoaderSimple')
@@ -316,7 +317,7 @@ describe('custom providers', () => {
     expect(submitted['3']!.inputs).toMatchObject({ seed: 42, steps: 30 });
     expect(viewed).toEqual(['out.png']);
     expect(submitted['5']!.inputs).toEqual({ width: 1024, height: 576, batch_size: 1 });
-    expect(submitted['4']!.inputs).toEqual({ ckpt_name: 'fixture.safetensors' });
+    expect(submitted['4']!.inputs).toEqual({ ckpt_name: 'linked/fixture.safetensors' });
     // The saved workflow is not changed by a run.
     expect(workflow['6'].inputs.text).toBe('saved text');
     expect([...authorization]).toEqual(['Bearer fixture-comfy-key']);

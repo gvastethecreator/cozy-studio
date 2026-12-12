@@ -125,7 +125,7 @@ describe('parseCodeExtensionManifest', () => {
     expect(
       checkComfyModelRequirements(
         [requirement!],
-        new Map([['checkpoints', ['starters\\example-fixture-model.safetensors']]]),
+        new Map([[requirement!.ref, ['starters\\example-fixture-model.safetensors']]]),
       )[0],
     ).toMatchObject({
       state: 'present',

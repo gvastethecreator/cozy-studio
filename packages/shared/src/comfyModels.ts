@@ -254,15 +254,14 @@ export interface ComfyModelCheckEntry {
 
 /**
  * Matches each requirement against the server's lists, by file name and ignoring subfolders.
- * `listed` maps a models folder to the names the server returns; a folder Studio could not read
- * counts as empty.
+ * Listings are scoped to a loader input. Two loaders can see different files in the same folder.
  */
 export function checkComfyModelRequirements(
   requirements: readonly ComfyModelRequirement[],
-  listed: ReadonlyMap<string, readonly string[]>,
+  listedByRef: ReadonlyMap<string, readonly string[]>,
 ): ComfyModelCheckEntry[] {
   return requirements.map((requirement) => {
-    const names = listed.get(requirement.directory) ?? [];
+    const names = listedByRef.get(requirement.ref) ?? [];
     for (const file of requirement.files) {
       const wanted = file.name.toLowerCase();
       const listedName = names.find((name) => comfyModelBaseName(name).toLowerCase() === wanted);

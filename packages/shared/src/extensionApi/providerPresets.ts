@@ -29,7 +29,7 @@ export interface ProviderPresetMeta {
   version: number;
   task: CustomProviderTask;
   profile: ProviderPresetProfile;
-  /** Smallest GPU memory, in GB, the preset was measured to run in. */
+  /** Smallest GPU memory, in GB, the preset was measured to run in. Zero means unmeasured. */
   minVramGb: number;
   /** The main model's license, and whether it allows commercial use. */
   license: string;

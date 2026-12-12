@@ -1,7 +1,7 @@
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
 import { getRecipeStringParam } from '../../lib/recipeIdentity';
-import React, { useState, useEffect, useRef, useMemo, useCallback, useContext } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   IconClockFilled as Clock,
   IconPlayerSkipBack as StepBack,
@@ -20,27 +20,27 @@ import {
   IconSunFilled as Sun,
 } from '@tabler/icons-react';
 import { AnimatePresence } from '../../lib/gsapMotion';
-import type { Attachment, ImageGenerationConfig, GeneratedImageWithConfig } from '../../types';
-import type { CatalogImage } from '../../packages/shared/src';
+import type { Attachment, ImageGenerationConfig } from '../../types';
+import { focusFramePrompt, useFrameSequence, type TimelineItem } from './useFrameSequence';
 import { RATIO_MAP } from '../../constants';
 import { RecipeLayout } from './RecipeLayout';
-import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
+
 import { ControlDropdown } from './RecipeUI';
 import { QuickStartText } from './QuickStartText';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import { buildGeneratedImageContextAttachment } from '../../hooks/useGenerationConfig';
+
 import { useLazyRef } from '../../hooks/useLazyRef';
 import { useLatestRef } from '../../hooks/useLatestRef';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { createTimelineRecipeParams } from '../../lib/recipeModules/timeline';
-import { getRecipeNumberParam, hasRecipeIdentity } from '../../lib/recipeIdentity';
-import { materializeCatalogEntryImageWithConfig } from '../../lib/studioCatalogImageAdapter';
+
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
 import { getRecipeModuleUiModel, getRecipeStringDefault } from './recipeModuleUi';
 import { useT } from '../../lib/i18n';
 import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
 
 interface TimelineRecipeProps {
+  workspaceId?: string;
   config: ImageGenerationConfig;
   updateConfig: <K extends keyof ImageGenerationConfig>(
     key: K,
@@ -74,75 +74,6 @@ const MOTION_OPTIONS = getRecipeParameterOptions(TIMELINE_MODULE, 'motionAmount'
 const LIGHTING_OPTIONS = getRecipeParameterOptions(TIMELINE_MODULE, 'lightingMode');
 const EVOLVING_LIGHTING_MODE = 'Evolving';
 const LIGHTING_SHIFT_INTERVALS = new Set(['Hours', 'Years']);
-
-function useTimelineCatalogFrames() {
-  const { history } = useContext(RecipeWorkbenchContext);
-  const entries = history?.entries;
-  const scopeKey = history?.scopeKey;
-  const hydrateDetail = history?.hydrateDetail;
-  const [failedDetail, setFailedDetail] = useState<{ id: string; scopeKey?: string } | null>(null);
-  // A catalog refresh resets entries to summaries. Frame details do not change, so keep them
-  // and the frame indices stay known across refreshes.
-  const detailCache = useLazyRef(() => new Map<string, CatalogImage>());
-  const timelineEntries = useMemo(
-    () =>
-      (entries ?? []).flatMap((entry) => {
-        if (entry.recipeId !== 'timeline') return [];
-        if (entry.detailLevel === 'detail') {
-          detailCache.current.set(entry.id, entry);
-          return [entry];
-        }
-        return [detailCache.current.get(entry.id) ?? entry];
-      }),
-    [detailCache, entries],
-  );
-  const pendingId = timelineEntries.find((entry) => entry.detailLevel !== 'detail')?.id;
-  const detailFailed =
-    !!pendingId && failedDetail?.id === pendingId && failedDetail.scopeKey === scopeKey;
-
-  // Entries are a dependency because a refresh discards an in-flight detail without changing
-  // pendingId; running again on the new entries keeps hydration from stalling.
-  useEffect(() => {
-    if (!pendingId || !hydrateDetail || detailFailed) return;
-    let active = true;
-    void hydrateDetail(pendingId).catch(() => {
-      if (active) setFailedDetail({ id: pendingId, scopeKey });
-    });
-    return () => {
-      active = false;
-    };
-  }, [detailFailed, entries, hydrateDetail, pendingId, scopeKey]);
-
-  const images = useMemo(
-    () =>
-      timelineEntries
-        .filter((entry) => entry.detailLevel === 'detail')
-        .map(materializeCatalogEntryImageWithConfig),
-    [timelineEntries],
-  );
-
-  return {
-    images,
-    isLoading: Boolean(history?.isLoading || pendingId),
-    hasError: Boolean(history?.error || detailFailed),
-    hasMore: history?.hasMore ?? false,
-    loadMore: () => void history?.loadMore().catch(() => undefined),
-    retry: () => {
-      setFailedDetail(null);
-      if (history?.error) void history.refresh().catch(() => undefined);
-    },
-  };
-}
-
-type TimelineItem = {
-  id: string;
-  src: string;
-  thumbnail: string;
-  index: number;
-  isOrigin: boolean;
-  isGenerated: boolean;
-  originalObj: GeneratedImageWithConfig | null;
-};
 
 function useTimelineKeyboard(
   timelineItems: TimelineItem[],
@@ -503,16 +434,7 @@ function TimelineCanvas({
               <Button
                 variant="secondary"
                 type="button"
-                onClick={() => {
-                  document
-                    .querySelector<HTMLButtonElement>('[role="tab"][data-configure-tab]')
-                    ?.click();
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]')
-                      ?.focus(),
-                  );
-                }}
+                onClick={focusFramePrompt}
                 className="shrink-0 px-4 py-2"
               >
                 {t('recipe.timeline.createFromPrompt')}
@@ -630,22 +552,16 @@ function TimelineCanvas({
 }
 
 // File-scope utility: extracts temporal sequence index from image config
-function getSequenceIndex(imageConfig?: ImageGenerationConfig): number {
-  return imageConfig ? getRecipeNumberParam(imageConfig, 'nextIndex', 0) : 0;
-}
-
 function useTimelineRecipeController({
   config,
   updateConfig,
-  updateAttachment,
+  workspaceId,
   onFileSelect,
-  images,
 }: {
   config: ImageGenerationConfig;
   updateConfig: TimelineRecipeProps['updateConfig'];
-  updateAttachment: TimelineRecipeProps['updateAttachment'];
+  workspaceId?: string;
   onFileSelect: TimelineRecipeProps['onFileSelect'];
-  images: GeneratedImageWithConfig[];
 }) {
   // --- Persistent UI State ---
   const [direction, setDirection] = useState<'forward' | 'backward'>(() =>
@@ -694,114 +610,20 @@ function useTimelineRecipeController({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useLazyRef(() => new Map<string, HTMLButtonElement>());
   // react-doctor-disable-next-line react-doctor/no-event-handler
-  const activeImage = useMemo(() => config.attachments[0], [config.attachments]);
-
-  // react-doctor-disable-next-line react-doctor/no-event-handler
   const ratioValue = useMemo(() => RATIO_MAP[config.aspectRatio] || 1.777, [config.aspectRatio]);
 
-  const [originId, setOriginId] = useState<string | null>(null);
-  const sessionOrigin = useMemo(() => {
-    return (
-      config.attachments.find((attachment) => attachment.id === originId) ??
-      config.attachments.find((attachment) => attachment.name.includes('(Anchor)')) ??
-      config.attachments[0] ??
-      null
-    );
-  }, [originId, config.attachments]);
-
-  // The origin attachment names the sequence; only frames generated from it belong to the strip.
-  const sequenceId = sessionOrigin?.id ?? null;
-  const sequenceFrames = useMemo(
-    () =>
-      sequenceId
-        ? images.filter(
-            (img) =>
-              hasRecipeIdentity(img.config, 'timeline') &&
-              getRecipeStringParam(img.config, 'sequenceId') === sequenceId,
-          )
-        : [],
-    [images, sequenceId],
-  );
-
-  // 1. Calculate Logical Index of Active Frame (null while its frame is not loaded yet)
-  const activeFrame = useMemo(() => {
-    if (!activeImage) return { index: 0, sourceFrameId: null };
-    if (activeImage.id === sessionOrigin?.id) return { index: 0, sourceFrameId: sessionOrigin.id };
-    const matchedGen = sequenceFrames.find((img) => img.src === activeImage.dataUrl);
-    return matchedGen
-      ? { index: getSequenceIndex(matchedGen.config), sourceFrameId: matchedGen.id }
-      : { index: null, sourceFrameId: null };
-  }, [activeImage, sequenceFrames, sessionOrigin]);
-  const currentRefIndex = activeFrame.index;
-
-  // 2. Build the Unified Timeline Strip
-  const timelineItems = useMemo(() => {
-    const itemsMap = new Map();
-
-    sequenceFrames.forEach((img) => {
-      itemsMap.set(img.src, {
-        id: img.id,
-        src: img.src,
-        thumbnail: img.thumbnail || img.src,
-        index: getSequenceIndex(img.config),
-        isOrigin: false,
-        isGenerated: true,
-        originalObj: img,
-      });
-    });
-
-    if (sessionOrigin) {
-      if (!itemsMap.has(sessionOrigin.dataUrl)) {
-        itemsMap.set(sessionOrigin.dataUrl, {
-          id: sessionOrigin.id,
-          src: sessionOrigin.dataUrl,
-          thumbnail: sessionOrigin.dataUrl,
-          index: 0,
-          isOrigin: true,
-          isGenerated: false,
-          originalObj: null,
-        });
-      }
-    }
-    return Array.from(itemsMap.values()).sort((a, b) => a.index - b.index);
-  }, [sequenceFrames, sessionOrigin]);
-
-  // 3. Local File Upload Handler: the shared attachment pipeline converts and persists the file.
-  // The name of the file the shared pipeline could not read.
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const pendingUploadRef = useRef<{ name: string; id: string | null } | null>(null);
-  const handleLocalUpload = useCallback(
-    (files: File[]) => {
-      const file = files[0];
-      if (!file) return;
-      setUploadError(null);
-      setOriginId(null);
-      pendingUploadRef.current = { name: file.name, id: null };
-      if (!activeImage) {
-        onFileSelect([file], undefined, { strength: 1 });
-        return;
-      }
-      // A new keyframe starts a new sequence: drop the Ref/Anchor pair, then replace in place.
-      if (config.attachments.length > 1) updateConfig('attachments', [activeImage]);
-      onFileSelect([file], activeImage.id, { strength: 1 });
-    },
-    [activeImage, config.attachments.length, onFileSelect, updateConfig],
-  );
-
-  useEffect(() => {
-    const pending = pendingUploadRef.current;
-    if (!pending) return;
-    if (pending.id === null) {
-      if (!activeImage?.isProcessing) return;
-      pending.id = activeImage.id;
-      return;
-    }
-    const attachment = config.attachments.find((item) => item.id === pending.id);
-    if (attachment?.isProcessing) return;
-    pendingUploadRef.current = null;
-    // The shared pipeline drops an attachment it could not read.
-    if (!attachment) setUploadError(pending.name);
-  }, [activeImage, config.attachments]);
+  const {
+    activeImage,
+    sessionOrigin,
+    sequenceId,
+    activeFrame,
+    currentRefIndex,
+    timelineItems,
+    uploadError,
+    handleLocalUpload,
+    select,
+    frames,
+  } = useFrameSequence({ config, updateConfig, onFileSelect, workspaceId, recipeId: 'timeline' });
 
   // 4. Robust Center Scroll Logic
   const scrollToItem = useCallback(
@@ -829,26 +651,7 @@ function useTimelineRecipeController({
       // Immediate feedback scroll
       scrollToItem(item.id);
 
-      const isSelectingOrigin = sessionOrigin && item.src === sessionOrigin.dataUrl;
-      const reference = isSelectingOrigin
-        ? sessionOrigin
-        : item.originalObj && buildGeneratedImageContextAttachment(item.originalObj);
-      if (!reference) return;
-
-      const newAttachments: Attachment[] = [
-        { ...reference, name: `Frame ${item.index} (Ref)`, strength: 1 },
-      ];
-
-      if (sessionOrigin && !isSelectingOrigin) {
-        newAttachments.push({
-          ...sessionOrigin,
-          name: `Frame 0 (Anchor)`,
-          strength: 0.3,
-        });
-      }
-
-      setOriginId(sessionOrigin?.id ?? null);
-      updateConfig('attachments', newAttachments);
+      select(item.id);
 
       // Update direction based on navigation
       if (activeImage) {
@@ -859,7 +662,7 @@ function useTimelineRecipeController({
         }
       }
     },
-    [updateConfig, sessionOrigin, scrollToItem, activeImage, timelineItems, setDirection],
+    [select, scrollToItem, activeImage, timelineItems, setDirection],
   );
 
   const scrollToItemRef = useLatestRef(scrollToItem);
@@ -954,6 +757,7 @@ function useTimelineRecipeController({
   return {
     activeImage,
     bottomDock,
+    frames,
     currentRefIndex,
     direction,
     handleItemClick,
@@ -971,19 +775,18 @@ function useTimelineRecipeController({
 export const TimelineRecipe: React.FC<TimelineRecipeProps> = ({
   config,
   updateConfig,
-  updateAttachment,
+  workspaceId,
   onFileSelect,
   isGenerating,
 }) => {
   const { t } = useT();
-  const frames = useTimelineCatalogFrames();
   const timelineController = useTimelineRecipeController({
     config,
     updateConfig,
-    updateAttachment,
+    workspaceId,
     onFileSelect,
-    images: frames.images,
   });
+  const { frames } = timelineController;
 
   return (
     <RecipeLayout

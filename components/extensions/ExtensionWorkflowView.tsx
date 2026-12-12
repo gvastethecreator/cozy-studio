@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
@@ -18,8 +18,8 @@ import {
   disableCodeExtension,
   reloadCodeExtension,
 } from '../../services/studio-api/codeExtensions';
-import type { RecipeId } from '../../types';
 import { RecipeWorkbenchContext } from '../recipes/recipeWorkbenchContextState';
+import { focusFramePrompt, useFrameSequence } from '../recipes/useFrameSequence';
 import { ExtensionCard, ExtensionErrorBoundary } from './ExtensionView';
 import { forgetExtensionUi, loadExtensionUi, WorkflowSlot } from './hostRuntime';
 
@@ -31,6 +31,7 @@ export function ExtensionWorkflowView({
   claim,
   config,
   updateConfig,
+  onFileSelect,
   onGenerate,
   isGenerating,
   workspaceId,
@@ -176,13 +177,92 @@ export function ExtensionWorkflowView({
           </ExtensionCard>
         )}
       >
-        <WorkflowSlot.Provider
-          value={{ isGenerating, attachments: config.attachments, updateConfig }}
-        >
-          {React.createElement(View as React.FC<ExtensionWorkflowViewProps>, viewProps)}
-        </WorkflowSlot.Provider>
+        {workflow.composer?.sequence &&
+        workspaceId &&
+        extension.state === 'enabled' &&
+        extension.permissions.includes('workflows.contribute') &&
+        extension.permissions.includes('catalog.read') ? (
+          <SequenceView
+            key={JSON.stringify([recipeId, workspaceId])}
+            View={View as React.FC<ExtensionWorkflowViewProps>}
+            viewProps={viewProps}
+            recipeId={recipeId}
+            workspaceId={workspaceId}
+            config={config}
+            updateConfig={updateConfig}
+            onFileSelect={onFileSelect}
+          />
+        ) : (
+          <WorkflowSlot.Provider
+            value={{ isGenerating, attachments: config.attachments, updateConfig }}
+          >
+            {React.createElement(View as React.FC<ExtensionWorkflowViewProps>, viewProps)}
+          </WorkflowSlot.Provider>
+        )}
       </ExtensionErrorBoundary>
     </div>
+  );
+}
+
+function SequenceView({
+  View,
+  viewProps,
+  ...props
+}: Pick<WorkflowViewProps, 'config' | 'updateConfig' | 'onFileSelect'> & {
+  View: React.FC<ExtensionWorkflowViewProps>;
+  viewProps: ExtensionWorkflowViewProps;
+  recipeId: string;
+  workspaceId: string;
+}) {
+  const state = useFrameSequence(props);
+  // The keyed view owns these callbacks. A retained callback can use only a still-loaded
+  // frame of this origin, and loses its target on a workspace change, reload or disable.
+  const current = useRef<typeof state | null>(null);
+  useLayoutEffect(() => {
+    current.current = state;
+    return () => {
+      current.current = null;
+    };
+  }, [state]);
+  const { sequenceId, currentRefIndex, activeFrame, frames, timelineItems } = state;
+  const live = () => (current.current?.sequenceId === sequenceId ? current.current : null);
+  const frameSource = (id?: string, thumbnail?: boolean) => {
+    if (id === undefined) return state.activeImage?.dataUrl;
+    const item = timelineItems.find((frame) => frame.id === id);
+    return thumbnail ? item?.thumbnail : item?.src;
+  };
+  return (
+    <WorkflowSlot.Provider
+      value={{
+        isGenerating: viewProps.isGenerating,
+        attachments: props.config.attachments,
+        updateConfig: props.updateConfig,
+        frameSource,
+      }}
+    >
+      <View
+        {...viewProps}
+        sequence={{
+          frames: timelineItems.map(({ id, index, isOrigin }) => ({ id, index, isOrigin })),
+          sequenceId,
+          currentRefIndex,
+          sourceFrameId: activeFrame.sourceFrameId,
+          isLoading: frames.isLoading,
+          hasError: frames.hasError,
+          hasMore: frames.hasMore,
+          uploadFailed: !!state.uploadError,
+          retry: () => live()?.frames.retry(),
+          loadMore: () => live()?.frames.loadMore(),
+          select: (id) => live()?.select(id),
+          upload: (file) => {
+            if (file instanceof File) live()?.handleLocalUpload([file]);
+          },
+          focusPrompt: () => {
+            if (live()) focusFramePrompt();
+          },
+        }}
+      />
+    </WorkflowSlot.Provider>
   );
 }
 

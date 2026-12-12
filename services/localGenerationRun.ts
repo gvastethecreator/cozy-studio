@@ -384,7 +384,7 @@ async function buildLocalJobRequest({
     await applyExtensionWorkflowSpec(requestSpec, claim, {
       prompt: taskPrompt,
       params: requestConfig.recipeParams,
-      referenceIds: config.attachments.map((attachment) => attachment.id),
+      attachments: config.attachments,
     });
   return {
     workspaceId,

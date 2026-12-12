@@ -108,7 +108,14 @@ function TimelineWithCatalog({
 
 it('hydrates timeline indices, retries failures, and keeps later history pages navigable', async () => {
   HTMLElement.prototype.scrollTo = vi.fn();
-  const second = { ...summary, id: 'frame-2', filePath: 'frame-2.svg', publicUrl: '/frame-2.svg' };
+  // Older entries in the default workspace have a null workspace id.
+  const second = {
+    ...summary,
+    workspaceId: null,
+    id: 'frame-2',
+    filePath: 'frame-2.svg',
+    publicUrl: '/frame-2.svg',
+  };
   const unrelated = { ...summary, id: 'style-image', recipeId: 'styles' };
   const otherStory = { ...summary, id: 'story-b', filePath: 'b.svg', publicUrl: '/b.svg' };
   api.query.mockImplementation(async ({ offset = 0 }) => ({

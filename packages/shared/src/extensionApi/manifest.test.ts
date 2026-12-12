@@ -76,6 +76,11 @@ describe('parseCodeExtensionManifest', () => {
       'runtime permission',
     ],
     ['workflows without their permission', withWorkflow({}, { permissions: [] }), 'permission'],
+    [
+      'a frame sequence without catalog access',
+      withWorkflow({ composer: { sequence: true }, references: { max: 2 } }),
+      'catalog.read',
+    ],
     ['a string composer flag', withWorkflow({ composer: { sourceFirst: 'false' } }), 'composer'],
     ['a string sheet flag', withWorkflow({ output: { sheetFill: 'false' } }), 'sheetFill'],
     [

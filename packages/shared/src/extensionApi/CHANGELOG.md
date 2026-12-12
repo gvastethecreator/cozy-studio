@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.9.0
+
+- A workflow with `composer.sequence: true` declares `"studioApi": "^1.9.0"`, `workflows.contribute`, `catalog.read` and at least two reference slots. Create supplies `sequence` for the active workspace, workflow and origin.
+- `sequence.frames` lists loaded frame ids, indices and the origin flag. Use `sequence.select(id)` to replace the reference and keep the origin as an anchor. `sequence.upload(file)` starts a new sequence. `sequence.focusPrompt()` opens the prompt editor. The view can retry or load more history.
+- `host.create.FrameImage` renders a loaded frame by id or the current reference while its index is unknown. Studio keeps image locations private. For sequence workflows, `buildSpec` receives `anchor: true` on references marked as anchors.
+
 ## 1.8.0
 
 - A workflow can set `composer.sourceFirst` to label its source and `composer.aspectFromSource` to match the canvas to a new source. Studio keeps the draft by workspace and recipe id.

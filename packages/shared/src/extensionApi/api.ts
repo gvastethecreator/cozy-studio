@@ -21,6 +21,7 @@ export type ExtensionRequest = typeof globalThis extends { Request: { prototype:
 export type ExtensionResponse = typeof globalThis extends { Response: { prototype: infer R } }
   ? R
   : { readonly status: number; readonly ok: boolean };
+type ExtensionUploadFile = typeof globalThis extends { File: { prototype: infer F } } ? F : never;
 export type ExtensionRequestInit = typeof globalThis extends {
   Request: new (input: never, init?: infer I) => unknown;
 }
@@ -254,8 +255,8 @@ export interface WorkflowBuildInput {
   outputBackground?: GenerationOutputContract['background'];
   /** `recipeParams` with the schema defaults filled in. */
   params: Record<string, unknown>;
-  /** Library images the job uses, in order: ids only, never paths or bytes. */
-  references: { id: string }[];
+  /** Ordered ids. API 1.9.0 marks a sequence's anchor without sharing file names or paths. */
+  references: { id: string; anchor?: boolean }[];
 }
 
 /**
@@ -360,6 +361,24 @@ export interface ExtensionUiPrimitives {
   ControlDropdown: ExtensionComponent<ExtensionControlDropdownProps>;
 }
 
+/** API 1.9.0: the active workspace, workflow and origin only. Studio owns the images. */
+export interface ExtensionFrameSequence {
+  frames: { id: string; index: number; isOrigin: boolean }[];
+  sequenceId: string | null;
+  sourceFrameId: string | null;
+  /** Null until Studio locates the current reference in the loaded frames. */
+  currentRefIndex: number | null;
+  isLoading: boolean;
+  hasError: boolean;
+  hasMore: boolean;
+  uploadFailed: boolean;
+  retry(): void;
+  loadMore(): void;
+  select(id: string): void;
+  upload(file: ExtensionUploadFile): void;
+  focusPrompt(): void;
+}
+
 /**
  * API 1.3.1: what Create hands a workflow's `View` (ADR 0019 → D-c). Studio keeps the Create state;
  * the view reads it and asks for changes.
@@ -372,6 +391,8 @@ export interface ExtensionWorkflowViewProps {
   setPrompt: (next: string) => void;
   /** How many reference images Create holds. */
   references: number;
+  /** API 1.9.0: available only with composer.sequence and catalog.read. */
+  sequence?: ExtensionFrameSequence;
   /** API 1.8.0: the current canvas and effective output background, read only. */
   aspectRatio: string;
   outputBackground: GenerationOutputContract['background'];
@@ -392,6 +413,13 @@ export interface ExtensionCreateKit {
   Layout: ExtensionComponent<{ controls?: unknown; children?: unknown; editorLabel?: string }>;
   /** API 1.8.0: first reference and its remove button. The image stays with Studio. */
   ReferencePreview: ExtensionComponent<{ removeLabel: string }>;
+  /** API 1.9.0: a loaded frame, or the active reference when frameId is omitted. */
+  FrameImage: ExtensionComponent<{
+    frameId?: string;
+    alt: string;
+    className?: string;
+    thumbnail?: boolean;
+  }>;
   /** Create's results for the current workspace. */
   Results: ExtensionComponent;
 }

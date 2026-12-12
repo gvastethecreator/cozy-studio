@@ -96,6 +96,7 @@ import {
   checkWorkflowContribution,
   checkWorkflowParams,
   workflowOutputBackground,
+  workflowReferences,
 } from '../../../packages/shared/src/extensionApi/workflows';
 import type { ExtensionHost, ExtensionWorkflowListing } from './extensions/host/extensionHost';
 import { ExtensionHostError } from './extensions/host/supervisor';
@@ -200,7 +201,7 @@ async function buildExtensionContribution(
     negativePrompt: input.negativePrompt ?? null,
     outputBackground: input.outputBackground ?? workflowOutputBackground(workflow),
     params: params.value,
-    references: attachments.map((attachment) => ({ id: attachment.id })),
+    references: workflowReferences(workflow, attachments),
   };
   let answer: unknown;
   try {

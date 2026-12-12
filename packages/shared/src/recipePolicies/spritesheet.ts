@@ -1,9 +1,4 @@
-import {
-  countOutputCells,
-  formatOutputFileCount,
-  hasRecipeSource,
-  type RecipePolicy,
-} from './types';
+import { hasRecipeSource, type RecipePolicy } from './types';
 
 export const spritesheetPolicy: RecipePolicy = {
   requirement(input) {
@@ -17,8 +12,5 @@ export const spritesheetPolicy: RecipePolicy = {
     }
     return null;
   },
-  outputSummary(params, count) {
-    const cells = countOutputCells(params);
-    return `${count} ${count === 1 ? 'sheet' : 'sheets'}${cells ? ` · ${cells} cells each` : ''} · ${formatOutputFileCount(count)}`;
-  },
+  outputKind: 'sheets',
 };

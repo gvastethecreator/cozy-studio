@@ -10,15 +10,12 @@ export interface RecipePolicy {
   requirement?(input: GenerationRequirementInput, prompt: string): GenerationRequirement | null;
   /** The generic prompt-or-image rule does not apply. */
   promptOptional?: boolean;
-  outputSummary?(params: RecipePolicyParams, count: number): string;
+  /** Output units the composer labels in the user's language. */
+  outputKind?: 'characterSheets' | 'storyboards' | 'sheets';
 }
 
 export function hasRecipeSource(input: GenerationRequirementInput) {
   return input.referenceCount > 0;
-}
-
-export function formatOutputFileCount(count: number) {
-  return `${count} ${count === 1 ? 'file' : 'files'}`;
 }
 
 /** Cells per output from a grid label ("4x2", "1x6 Strip") or from rows and columns. */

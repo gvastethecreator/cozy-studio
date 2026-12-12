@@ -187,6 +187,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
 });
 
 function useToolbarController(props: ToolbarProps) {
+  const { t } = useT();
   const draftPersistence = useGenerationDraft();
   const workbench = React.useContext(RecipeWorkbenchContext);
   const {
@@ -622,16 +623,36 @@ function useToolbarController(props: ToolbarProps) {
   const isRail = layout === 'rail';
   const currentBatch = Math.min(generationConfig.batchCount || 1, maxOutputCount);
   const batchCounts = BATCH_COUNTS.filter((count) => count <= maxOutputCount);
-  const outputSummary = isGoogleUpscale
-    ? generationConfig.googleImageOptions?.previousInteractionId?.trim()
-      ? 'upscaled previous outputs'
-      : `${generationConfig.attachments.length} upscaled image${generationConfig.attachments.length === 1 ? '' : 's'}`
-    : selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
-        generationConfig.googleImageOptions?.operation === 'svg_layering'
-      ? 'layered SVG · with PNG preview'
-      : outputMimeType === 'image/gif'
-        ? `${currentBatch} animated GIF${currentBatch === 1 ? '' : 's'}`
-        : getGenerationOutputSummary(activeRecipe, generationConfig.recipeParams, currentBatch);
+  let outputLabel: string;
+  const outputDetails: string[] = [];
+  if (isGoogleUpscale) {
+    outputLabel = generationConfig.googleImageOptions?.previousInteractionId?.trim()
+      ? t('create.output.upscaledPrevious')
+      : t('create.output.upscaled', { count: generationConfig.attachments.length });
+  } else if (
+    selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
+    generationConfig.googleImageOptions?.operation === 'svg_layering'
+  ) {
+    outputLabel = t('create.output.layeredSvg');
+    outputDetails.push(t('create.output.pngPreview'));
+  } else if (outputMimeType === 'image/gif') {
+    outputLabel = t('create.output.animatedGif', { count: currentBatch });
+  } else {
+    const { kind, count, cells } = getGenerationOutputSummary(
+      activeRecipe,
+      generationConfig.recipeParams,
+      currentBatch,
+    );
+    outputLabel = t(`create.output.${kind}`, { count });
+    if (cells)
+      outputDetails.push(
+        t(kind === 'storyboards' ? 'create.output.scenes' : 'create.output.cells', {
+          count: cells,
+        }),
+      );
+    if (kind !== 'images') outputDetails.push(t('create.output.files', { count }));
+  }
+  const outputSummary = [outputLabel, ...outputDetails].join(' · ');
   const formatOrientation =
     RATIO_ORIENTATION_LABELS[getRatioOrientation(generationConfig.aspectRatio)];
   const shortcutHint =
@@ -906,6 +927,7 @@ function useToolbarController(props: ToolbarProps) {
     handleTriggerGenerate,
     isGenerating,
     generationStartTime,
+    outputLabel,
     outputSummary,
     shortcutHint,
     usageNotice,
@@ -1252,14 +1274,13 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
 }
 
 function ToolbarGenerateAction({ model }: { model: ToolbarModel }) {
-  const { generateBlock, isRail, outputSummary } = model;
-  const summaryNote = outputSummary.includes(' · ') ? outputSummary : null;
+  const { generateBlock, isRail, outputLabel, outputSummary } = model;
   return (
     <Tooltip
-      content={generateBlock?.message || summaryNote || 'Generate images'}
+      content={generateBlock?.message || outputSummary}
       position="top"
       className={isRail ? 'flex-1 min-w-0' : undefined}
-      hidden={isRail && !generateBlock && !summaryNote}
+      hidden={isRail && !generateBlock && outputLabel === outputSummary}
     >
       <ToolbarGenerateButton model={model} />
     </Tooltip>
@@ -1289,6 +1310,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
     <div className="create-footer-meta">
       <span
         className={`create-local-status${showsUsageNotice || generateBlock ? ' is-warning' : ''}`}
+        data-show-address={generateBlock?.code === 'comfy_address_mismatch' || undefined}
         data-tooltip={statusMessage || undefined}
       >
         <span className="create-status-dot" aria-hidden="true" />
@@ -2495,6 +2517,7 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
     isGenerating,
     isRail,
     generationStartTime,
+    outputLabel,
     outputSummary,
   } = model;
   return (
@@ -2506,10 +2529,13 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
       disabled={Boolean(generateBlock)}
       data-tooltip={generateBlock?.message ?? requirement?.message}
       aria-describedby={
-        requirement ? 'generation-requirement' : generateBlock ? 'grok-generate-block' : undefined
+        generateBlock ? 'grok-generate-block' : requirement ? 'generation-requirement' : undefined
       }
       data-studio-generate-button
-      aria-label={isGenerating ? `Add to queue ${outputSummary}` : undefined}
+      aria-label={translate(
+        isGenerating ? 'create.live.addToQueue' : 'create.live.generateOutput',
+        { outputSummary },
+      )}
       data-generate-active={isGenerating ? 'true' : 'false'}
       className={
         isRail
@@ -2522,12 +2548,12 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
       ) : isRail ? (
         <>
           <Sparkles width={17} height={17} aria-hidden="true" />
-          <span>{`Generate ${outputSummary.split(' · ')[0]}`}</span>
+          <span>{translate('create.live.generateOutput', { outputSummary: outputLabel })}</span>
         </>
       ) : (
         <>
           <Wand2 width={14} height={14} aria-hidden="true" />
-          <span>Generate</span>
+          <span>{translate('create.live.generate')}</span>
         </>
       )}
     </Button>

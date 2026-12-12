@@ -27,6 +27,8 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
   - Antigravity runs in an editable sandbox. Its temporary inputs request copy-on-write cloning where supported and stay independent of the originals. Hard links would allow an edit in the sandbox to alter the Library.
 
 
+- **D14. Visual similarity only in Duplicate Review.** New Catalog Entries cache a 256-bit dHash of the stored image before registration. Studio reuses decoded images, file bytes or a cached dHash for identical bytes when available. A failed fingerprint can be retried in the bounded review of older entries. Only Content Identity affects imports and restores. Images with the same pixels but different metadata, such as a ComfyUI output and a Studio copy with an embedded recipe, can appear together in Duplicate Review without any warning at import.
+
 ### Agent surface
 
 `studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. MCP and WebMCP also return `storage.catalog.knownExactDuplicates` and `storage.inputStoreReview` with counts and `cleanupBlockedBy: "untracked_browser_drafts"`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
@@ -36,7 +38,7 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
 - One file per image and role, whichever caller stored it; masks keep exact edges.
 - MCP imports now use the Create encoder (quality 82 instead of 90, lossy for small or transparent images). Their receipts keep `sha256` of the source and `storedSha256` of the stored file, so callers see no shape change.
 - The store can grow. A lack of known server references does not establish that storage is recoverable.
-- Content Identity is exact: a Studio output whose metadata was embedded at finalization has other bytes than the file the provider wrote, so importing that provider file again (for example from a ComfyUI output folder) is not caught. Near duplicates stay with the dHash scan.
+- The visual fingerprint adds a small decode at registration when an existing decode cannot be reused. Look-alike groups are calculated only on request.
 - A database restored from before the move names the old paths, and `input_store_moves` serves their files.
 
 ## Alternatives considered

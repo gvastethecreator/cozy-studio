@@ -20,6 +20,7 @@ import { STUDIO_REFERENCE_IMPORT_MAX_PIXELS } from '../../../packages/shared/src
 import { normalizeWorkspaceStyleScope } from '../../../packages/shared/src/workspaceContracts';
 import { getCatalogImage, listCatalogImageIds, registerCatalogImage } from './catalog';
 import { createCatalogCollection, listCatalogCollections } from './catalogCollections';
+import { computeImageDHash } from './catalogDHash';
 import { findContentDuplicate, prepareContentHashes, sha256Hex } from './contentIdentity';
 import { getDb } from './db/connection';
 import { createWorkspaceInDb, getWorkspaceFromDb, updateWorkspaceInDb } from './db/workspaces';
@@ -362,6 +363,7 @@ export async function importLibraryArchive(
     height: number;
     size: number;
     contentSha256: string;
+    dhash: string;
   }[] = [];
   const skipped: LibraryArchiveImportResult['skipped'] = [];
   const duplicates: NonNullable<LibraryArchiveImportResult['duplicates']> = [];
@@ -389,6 +391,7 @@ export async function importLibraryArchive(
       }
       let width: number;
       let height: number;
+      let dhash: string;
       try {
         if (mimeFromSignature(bytes) !== image.mimeType)
           throw new Error('Not an image of the declared type.');
@@ -398,7 +401,8 @@ export async function importLibraryArchive(
         });
         const metadata = await decoder.metadata();
         if (!metadata.width || !metadata.height) throw new Error('Invalid image dimensions.');
-        await decoder.resize(1, 1).raw().toBuffer();
+        // Decode once for validation and Duplicate Review, under the same pixel limit.
+        dhash = await computeImageDHash(decoder);
         width = metadata.width;
         height = metadata.height;
       } catch {
@@ -435,6 +439,7 @@ export async function importLibraryArchive(
         height,
         size: bytes.length,
         contentSha256,
+        dhash,
       });
       keptByEntry.set(key, image.id);
     }
@@ -497,6 +502,7 @@ export async function importLibraryArchive(
               providerId: image.providerId,
             }),
             contentSha256: item.contentSha256,
+            dhash: item.dhash,
           },
           database,
         );

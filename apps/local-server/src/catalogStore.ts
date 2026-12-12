@@ -47,6 +47,7 @@ export interface RegisterCatalogImageInput {
   origin?: CatalogOrigin;
   /** SHA-256 of the file's bytes (Content Identity); hashed from the file when absent. */
   contentSha256?: string | null;
+  dhash?: string | null;
 }
 
 export interface QueryCatalogFilters {

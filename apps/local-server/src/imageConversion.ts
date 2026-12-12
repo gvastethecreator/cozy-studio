@@ -10,6 +10,7 @@ import type {
 import { cleanOutputPathPart } from '../../../packages/shared/src/outputLayout';
 import type { StudioCatalogStore } from './catalogStore';
 import { sha256Hex } from './contentIdentity';
+import { prepareImageDHash } from './catalogDHash';
 import type { StudioLibrary } from './libraries';
 import { catalogImageMetadata, jobImageMetadata } from './providers/jobImageMetadata';
 import { embedMetadata, extractMetadata, type CozyRecipeInput } from './metadataEmbedder';
@@ -197,6 +198,7 @@ export function createImageConversion({
           mimeType,
           fileSizeBytes: bytes.length,
           contentSha256: sha256Hex(bytes),
+          dhash: await prepareImageDHash(bytes),
           width: encoded.width,
           height: encoded.height,
           prompt: source.prompt,

@@ -18,7 +18,7 @@ import { ensureThumbnailVariant } from './libraryAssetVariants';
 import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
 import { backfillContentHashes } from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
-import { authoringSharp } from './sharpAuthoringAdapter';
+import { computeImageDHash } from './catalogDHash';
 import {
   PAYLOAD_FIELDS,
   formatBytes,
@@ -30,6 +30,7 @@ import {
 import type { VacuumCheckpoint } from './storageVacuum';
 
 export { readReferenceDedupeStats } from './storageAudit';
+export { computeImageDHash } from './catalogDHash';
 
 /** Another compaction with VACUUM is already running; the route answers 409. */
 export class StorageMaintenanceBusyError extends Error {}
@@ -78,27 +79,6 @@ export const CATALOG_DUPLICATE_MAX_DISTANCE = 16;
 
 export interface CatalogDuplicateScanOptions extends CatalogDuplicateScanRequest {
   maxDistance?: number;
-}
-
-export async function computeImageDHash(filePath: string): Promise<string> {
-  const pixels = await authoringSharp(filePath)
-    .flatten({ background: '#ffffff' })
-    .greyscale()
-    .resize(17, 16, { fit: 'fill' })
-    .raw()
-    .toBuffer();
-  let hash = '';
-  for (let y = 0; y < 16; y += 1) {
-    for (let x = 0; x < 16; x += 4) {
-      let nibble = 0;
-      for (let bit = 0; bit < 4; bit += 1) {
-        const offset = y * 17 + x + bit;
-        nibble = (nibble << 1) | Number(pixels[offset]! < pixels[offset + 1]!);
-      }
-      hash += nibble.toString(16);
-    }
-  }
-  return hash;
 }
 
 function hashWords(hash: string) {

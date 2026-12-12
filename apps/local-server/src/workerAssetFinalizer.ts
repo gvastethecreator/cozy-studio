@@ -1,6 +1,9 @@
 import { Effect, Result } from 'effect';
 import { providerOperation, providerPromise } from './providers/providerEffect';
 import { readFileSync, statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { prepareImageDHash } from './catalogDHash';
+import { sha256Hex } from './contentIdentity';
 import { authoringSharp } from './sharpAuthoringAdapter';
 import path from 'node:path';
 import type {
@@ -271,9 +274,16 @@ export function createWorkerAssetFinalizer({
               const updated = updateCatalogImageFileSize(existingCatalogImage.id, fileSizeBytes);
               if (updated) publishEvent('catalog.updated', updated);
             }
+            const hashes = existingCatalogImage
+              ? null
+              : yield* providerPromise(async () => {
+                  const bytes = await readFile(asset.filePath);
+                  return { contentSha256: sha256Hex(bytes), dhash: await prepareImageDHash(bytes) };
+                });
             const catalogImage =
               existingCatalogImage ??
               registerCatalogImage({
+                ...hashes,
                 libraryId: assetLibrary?.libraryId ?? null,
                 filePath: asset.filePath,
                 thumbnailPath: asset.thumbnailPath,

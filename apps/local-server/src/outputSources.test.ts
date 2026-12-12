@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -19,6 +20,8 @@ import {
 } from '../../../packages/shared/src/studioSettings';
 import { getCatalogImage, registerCatalogImage, softDeleteCatalogImage } from './catalog';
 import { hashFileContentSync } from './contentIdentity';
+import { authoringSharp } from './sharpAuthoringAdapter';
+import { findCatalogDuplicates } from './storageMaintenance';
 import { openTestDatabase } from './db/testDatabase';
 import { resolveLibraryPathFromRoot } from './library';
 import {
@@ -555,6 +558,43 @@ describe('outputSources', () => {
         )
         .get(),
     ).toEqual({ pending: 0 });
+
+    // The ComfyUI output and Studio's metadata-bearing copy have different bytes. The import
+    // keeps both without a warning, and the first review needs no further image decodes.
+    const pixels = Buffer.from(Array.from({ length: 256 }, (_, index) => index));
+    const provider = await authoringSharp(pixels, { raw: { width: 16, height: 16, channels: 1 } })
+      .png()
+      .toBuffer();
+    const embedded = await authoringSharp(provider).withMetadata({ density: 144 }).png().toBuffer();
+    writeFileSync(path.join(sourceDir, 'studio.png'), embedded);
+    writeFileSync(path.join(sourceDir, 'provider.png'), provider);
+    const variants = await importFiles(['studio.png', 'provider.png'], 'comfy-output');
+    if (!variants.ok) throw new Error(variants.reason);
+    expect(variants.result.imported.map((entry) => entry.duplicateOf)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    const review = await findCatalogDuplicates(database, { workspaceId: 'comfy-output' });
+    expect(review).toMatchObject({ hashedNow: 0, pending: 0, exactGroups: [], skipped: 0 });
+    expect(review.groups[0]?.images.map((image) => image.id).sort()).toEqual(
+      variants.result.imported.map((entry) => entry.catalogId).sort(),
+    );
+
+    const destination = path.dirname(variants.result.imported[0]!.filePath);
+    const initial = readdirSync(destination);
+    writeFileSync(path.join(sourceDir, 'concurrent.png'), provider);
+    const pair = await Promise.all([
+      importFiles(['provider.png'], 'concurrent'),
+      importFiles(['concurrent.png'], 'concurrent'),
+    ]);
+    const entries = pair.flatMap((result) => (result.ok ? result.result.imported : []));
+    expect(entries).toHaveLength(1);
+    expect(pair.flatMap((result) => (result.ok ? result.result.skipped : []))).toEqual([
+      expect.objectContaining({ reason: 'already_in_library', duplicateOf: entries[0]!.catalogId }),
+    ]);
+    expect(readdirSync(destination).sort()).toEqual(
+      [...initial, path.basename(entries[0]!.filePath)].sort(),
+    );
   });
 
   it('keeps same-name nested imports from overwriting each other', async () => {

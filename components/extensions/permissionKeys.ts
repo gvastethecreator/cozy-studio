@@ -12,4 +12,5 @@ export const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = 
   'wildcards.read': 'extensions.permission.wildcardsRead',
   'helpers.read': 'extensions.permission.helpersRead',
   'comfy.launch': 'extensions.permission.comfyLaunch',
+  'images.process': 'extensions.permission.imagesProcess',
 };

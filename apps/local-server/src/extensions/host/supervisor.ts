@@ -49,7 +49,11 @@ export interface SupervisorOptions {
   dataDir: string | null;
   permissions: readonly string[];
   /** Runs a `ctx` call in Studio; the host checks permissions before it does anything. */
-  handleCtx(method: ExtensionCtxMethod, args: unknown[]): Promise<unknown>;
+  handleCtx(
+    method: ExtensionCtxMethod,
+    args: unknown[],
+    isCurrent: () => boolean,
+  ): Promise<unknown>;
   /** Forwards Studio events of one family; returns an unsubscribe, or throws without permission. */
   subscribe(
     pattern: ExtensionEventSubscription,
@@ -288,32 +292,39 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
                 );
               return;
             }
-            case 'ctx':
+            case 'ctx': {
               // A long run (tagging hundreds of images) works through ctx calls, not routes.
               touch();
-              options.handleCtx(message.method, message.args ?? []).then(
-                (value) =>
-                  sendToChild({ type: 'ctx-result', callId: message.callId, ok: true, value }),
-                (error: unknown) =>
-                  sendToChild({
-                    type: 'ctx-result',
-                    callId: message.callId,
-                    ok: false,
-                    error: {
-                      code: error instanceof ExtensionHostError ? error.code : 'tool_failed',
-                      message: error instanceof Error ? error.message : String(error),
-                      // A newer organize change blocks an undo: the extension can say so.
-                      ...(error instanceof CatalogOrganizeConflict
-                        ? { reason: 'newer_change', status: 409 as const }
-                        : {}),
-                      // `not_installed`, `gpu_busy`: the extension can tell the user what to do.
-                      ...(error instanceof RuntimeError || error instanceof ComfyLaunchError
-                        ? { reason: error.code, status: 409 as const }
-                        : {}),
-                    },
-                  }),
-              );
+              // A new child starts numbering its calls from one again. Never deliver a previous
+              // process's pixels or errors to a later call that happens to have the same id.
+              const reply = (answer: HostToChildMessage) => {
+                if (child === proc) sendToChild(answer);
+              };
+              options
+                .handleCtx(message.method, message.args ?? [], () => child === proc && !stopping)
+                .then(
+                  (value) => reply({ type: 'ctx-result', callId: message.callId, ok: true, value }),
+                  (error: unknown) =>
+                    reply({
+                      type: 'ctx-result',
+                      callId: message.callId,
+                      ok: false,
+                      error: {
+                        code: error instanceof ExtensionHostError ? error.code : 'tool_failed',
+                        message: error instanceof Error ? error.message : String(error),
+                        // A newer organize change blocks an undo: the extension can say so.
+                        ...(error instanceof CatalogOrganizeConflict
+                          ? { reason: 'newer_change', status: 409 as const }
+                          : {}),
+                        // `not_installed`, `gpu_busy`: the extension can tell the user what to do.
+                        ...(error instanceof RuntimeError || error instanceof ComfyLaunchError
+                          ? { reason: error.code, status: 409 as const }
+                          : {}),
+                      },
+                    }),
+                );
               return;
+            }
             case 'subscribe':
               try {
                 unsubscribes.push(

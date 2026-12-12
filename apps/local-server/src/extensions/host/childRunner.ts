@@ -82,6 +82,9 @@ const ctx: ExtensionServerContext = {
       return resolved;
     },
   },
+  images: {
+    process: (input) => callHost('images.process', input) as never,
+  },
   settings: {
     get: () => callHost('settings.get') as never,
     set: async (value) => {

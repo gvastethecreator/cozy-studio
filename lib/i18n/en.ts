@@ -3002,6 +3002,16 @@ export const en = {
   'settings.health.tile.logs': 'Logs',
   'settings.health.tile.inputs': 'Input Store',
   'settings.health.detail.inputsStored': '{size}, all in one folder.',
+  'settings.health.detail.inputsReview': {
+    one: '{count} file ({size}) older than {days} days has no known server reference. A browser draft may still use it, so Studio keeps it.',
+    other:
+      '{count} files ({size}) older than {days} days have no known server reference. Browser drafts may still use them, so Studio keeps them.',
+  },
+  'settings.health.detail.inputsUnavailable': 'Studio could not check for unused inputs.',
+  'settings.health.detail.knownExactDuplicates': {
+    one: '{count} known exact copy within a workspace.',
+    other: '{count} known exact copies within workspaces.',
+  },
   'settings.health.detail.inputsLegacy': {
     one: '{count} still in an old folder.',
     other: '{count} still in old folders.',
@@ -3049,7 +3059,7 @@ export const en = {
   'settings.inputNotice.dismiss': 'Dismiss',
   'settings.inputNotice.dismissHint': 'Hide this message',
   'settings.maintenance.inputsChecks':
-    'Counts the input images in the Input Store and the ones still in the old reference folders.',
+    'Counts stored and legacy inputs. The review checks indexed files against the Library, Trash, recipes, jobs and past attempts. The server cannot check drafts saved in a browser.',
   'settings.maintenance.inputsWhen':
     'Move the old files once after updating Studio. Every new input already goes to the Input Store.',
   'settings.maintenance.inputsSafety':
@@ -3819,7 +3829,7 @@ export const en = {
   'settings.maintenance.safetyPreviewFirst': 'Preview first · Safe',
   'settings.maintenance.safetyKeepsImages': 'Safe · Keeps images',
   'settings.maintenance.auditChecks':
-    'Measures SQLite size, redundant inline payloads, missing thumbnails, and diagnostic log disk usage.',
+    'Measures SQLite size, redundant inline payloads, missing thumbnails, and diagnostic log disk usage. Adds up exact copies found within each workspace. Only images with a known hash outside the Trash count.',
   'settings.maintenance.auditWhen':
     'Run this first whenever the Library feels slow, storage grows unexpectedly, or before any repair.',
   'settings.maintenance.auditSafety':

@@ -554,11 +554,14 @@ export function SettingsMaintenancePanel({
     : invalidExtensions.length > 0
       ? 'attention'
       : 'ok';
+  const inputReview = audit?.inputStoreReview;
   const inputStatus: HealthStatus = !inputStore
     ? 'unknown'
     : inputStore.moveRecommended
       ? 'attention'
-      : 'ok';
+      : inputReview
+        ? 'ok'
+        : 'unknown';
   const logStatus: HealthStatus = !audit
     ? 'unknown'
     : (audit.directories.toolingLogs?.bytes ?? 0) > LOGS_ATTENTION_BYTES
@@ -755,12 +758,21 @@ export function SettingsMaintenancePanel({
                 : '—'
             }
             detail={
-              audit && audit.references.duplicateFiles > 0
-                ? t('settings.health.detail.duplicates', {
-                    count: audit.references.duplicateFiles,
-                    size: audit.references.formattedDuplicateBytes,
-                  })
-                : null
+              audit && (
+                <>
+                  {audit.references.duplicateFiles > 0 && (
+                    <div>
+                      {t('settings.health.detail.duplicates', {
+                        count: audit.references.duplicateFiles,
+                        size: audit.references.formattedDuplicateBytes,
+                      })}
+                    </div>
+                  )}
+                  {t('settings.health.detail.knownExactDuplicates', {
+                    count: audit.catalog.knownExactDuplicates,
+                  })}
+                </>
+              )
             }
             checkedAt={auditAt}
             about={{
@@ -785,13 +797,25 @@ export function SettingsMaintenancePanel({
                 : '—'
             }
             detail={
-              inputStore
-                ? inputStore.moveRecommended
-                  ? t('settings.health.detail.inputsLegacy', { count: inputStore.legacy.files })
-                  : t('settings.health.detail.inputsStored', {
-                      size: formatBytes(inputStore.store.bytes),
-                    })
-                : null
+              <>
+                {inputStore
+                  ? inputStore.moveRecommended
+                    ? t('settings.health.detail.inputsLegacy', { count: inputStore.legacy.files })
+                    : t('settings.health.detail.inputsStored', {
+                        size: formatBytes(inputStore.store.bytes),
+                      })
+                  : null}
+                {inputReview && (
+                  <div>
+                    {t('settings.health.detail.inputsReview', {
+                      count: inputReview.withoutKnownServerReference.files,
+                      size: formatBytes(inputReview.withoutKnownServerReference.bytes),
+                      days: inputReview.olderThanDays,
+                    })}
+                  </div>
+                )}
+                {inputReview === null && <div>{t('settings.health.detail.inputsUnavailable')}</div>}
+              </>
             }
             checkedAt={inputsAt}
             about={{

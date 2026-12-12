@@ -83,6 +83,8 @@ Done when your inventory has as many images as the `total` of the last page.
 
 ### 3. Look and compare
 
+`studio_library_health` reports `storage.catalog.knownExactDuplicates`, the total number of extra live entries with the same known bytes as another image in their workspace. Older images may still lack a hash. Use `studio_find_duplicates` in the chosen workspace to review the groups.
+
 - Work one page (100 rows) at a time: open its images, write each image's planned change into the working file, then go to the next page. The working file, not your context, holds the decisions.
 - Open images as **Look through thumbnails** says. If `filePath` does not open either, mark the image as missing.
 - Group the images by prompt and tags, then inspect each image's thumbnail before proposing its tags or collection. A large group still needs per-image review; sampling does not cover unseen images.

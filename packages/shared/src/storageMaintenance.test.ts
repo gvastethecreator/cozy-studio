@@ -35,7 +35,9 @@ function createAudit(
     catalog: {
       rows: 10,
       missingThumbnails: 3,
+      knownExactDuplicates: 0,
     },
+    inputStoreReview: null,
     references: {
       files: 4,
       bytes: 400,

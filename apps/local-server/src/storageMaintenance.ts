@@ -566,6 +566,7 @@ function resolveStorageAuditPaths(options: StorageMaintenanceOptions): StorageAu
   const studioDir = resolveLibraryPathFromRoot(resolvedOptions.libraryDir, '.studio');
   return {
     ...resolvedOptions,
+    inputStoreDir: resolveLibraryPathFromRoot(resolvedOptions.libraryDir, 'inputs'),
     directories: {
       transcripts: path.join(studioDir, 'transcripts'),
       logs: path.join(studioDir, 'logs'),

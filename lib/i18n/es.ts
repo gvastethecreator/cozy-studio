@@ -3068,6 +3068,17 @@ export const es: Dictionary = {
   'settings.health.tile.logs': 'Registros',
   'settings.health.tile.inputs': 'Input Store',
   'settings.health.detail.inputsStored': '{size}, todo en una carpeta.',
+  'settings.health.detail.inputsReview': {
+    one: '{count} archivo ({size}) de más de {days} días sin referencias conocidas en el servidor. Studio lo conserva porque un borrador del navegador podría usarlo.',
+    other:
+      '{count} archivos ({size}) de más de {days} días sin referencias conocidas en el servidor. Studio los conserva porque un borrador del navegador podría usarlos.',
+  },
+  'settings.health.detail.inputsUnavailable':
+    'Studio no pudo comprobar qué archivos siguen en uso.',
+  'settings.health.detail.knownExactDuplicates': {
+    one: 'Se detectó {count} copia exacta.',
+    other: 'Se detectaron {count} copias exactas.',
+  },
   'settings.health.detail.inputsLegacy': {
     one: '{count} sigue en una carpeta antigua.',
     other: '{count} siguen en carpetas antiguas.',
@@ -3115,7 +3126,7 @@ export const es: Dictionary = {
   'settings.inputNotice.dismiss': 'Cerrar',
   'settings.inputNotice.dismissHint': 'Ocultar este mensaje',
   'settings.maintenance.inputsChecks':
-    'Cuenta las imágenes de entrada del Input Store y las que siguen en las carpetas de referencias antiguas.',
+    'Cuenta las entradas actuales y antiguas. Revisa los archivos indexados en la Biblioteca, la Papelera, las recetas, los trabajos y los intentos anteriores. El servidor no puede revisar los borradores guardados en el navegador.',
   'settings.maintenance.inputsWhen':
     'Mueve los archivos antiguos una vez tras actualizar Studio. Cada entrada nueva ya va al Input Store.',
   'settings.maintenance.inputsSafety':
@@ -3900,7 +3911,7 @@ export const es: Dictionary = {
   'settings.maintenance.safetyPreviewFirst': 'Vista previa · Seguro',
   'settings.maintenance.safetyKeepsImages': 'Seguro · Conserva imágenes',
   'settings.maintenance.auditChecks':
-    'Mide el tamaño de SQLite, datos redundantes en línea, miniaturas faltantes y el espacio de registros de diagnóstico.',
+    'Mide el tamaño de SQLite, datos redundantes en línea, miniaturas faltantes y el espacio de registros de diagnóstico. Suma las copias exactas detectadas en cada espacio. Solo compara imágenes fuera de la Papelera con una huella digital conocida.',
   'settings.maintenance.auditWhen':
     'Ejecútalo primero si la Biblioteca va lenta, el espacio crece inesperadamente o antes de cualquier reparación.',
   'settings.maintenance.auditSafety':

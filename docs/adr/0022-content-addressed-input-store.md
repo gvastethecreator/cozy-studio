@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-11). Slice 1 has shipped: the store folder and index, one write path for Create, job intake, MCP imports and the Prompt Wizard, encoding by role, job links, Parallax and Layers sending saved files, and the user's move of older input files. Slice 3 has shipped: an exact content identity for Catalog Entries with checks at every import path and at Trash restore (D10). Slice 4 has shipped: exact groups in Duplicate Review and the duplicate import policy setting (D11). Slice 2 adds process-local reuse of Provider Input Uploads (D12). A later slice adds a user-run prune of unused store files.
+Accepted (2026-12-11). Slice 1 has shipped: the store folder and index, one write path for Create, job intake, MCP imports and the Prompt Wizard, encoding by role, job links, Parallax and Layers sending saved files, and the user's move of older input files. Slice 3 has shipped: an exact content identity for Catalog Entries with checks at every import path and at Trash restore (D10). Slice 4 has shipped: exact groups in Duplicate Review and the duplicate import policy setting (D11). Slice 2 adds process-local reuse of Provider Input Uploads (D12). Slice 5 adds the read-only Input Store review (D13).
 
 ## Context
 
@@ -16,7 +16,7 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
 - **D2. One write path.** `storeDecodedInput` in `referenceManager.ts` is the only writer. Create handoffs, job intake (`processReferences`), `studio_import_reference(_file)` and Prompt Wizard uploads call it. Create sends the original file bytes; its browser WebP is only the fallback when the handoff fails.
 - **D3. Encoding by role.** References and inputs: WebP, fit inside 2048 × 2048, orientation applied, quality 82 and lower steps until the file is at most 4 MiB (`reference-webp-v1`). Masks and control guides: lossless PNG at full size (`lossless-png-v1`). The original bytes when the provider needs them (Nano Banana 3 references, `preservePng`). The same image through any caller with the same role gives the same file.
 - **D4. Index.** `input_blobs` (sha256, type, size, dimensions, created and last used) indexes the files. `input_blob_aliases(source_sha256, encoding)` names the stored file the source bytes became, so a repeat skips the encoder, also after an encoder upgrade changes the output bytes. The encoding name changes when the encoder does.
-- **D5. Job links.** `job_inputs(job_id, position, role, sha256)` links each Persistent Job to the store files its assets read, written in the job insert transaction. A later prune reads it.
+- **D5. Job links.** `job_inputs(job_id, position, role, sha256)` links each Persistent Job to the store files its assets read, written in the job insert transaction. The storage audit checks these links.
 - **D6. Shared files.** An Input entry whose file is in the store (or the old Create reference folder) is archived, restored and purged without moving or deleting the file. A workspace keeps one Input entry per store file; an import of an image the workspace already has returns that entry.
 - **D7. Saved files instead of copies.** Parallax and Layers send the Catalog Entry or store file of an unedited source; only edited pixels (painted holes, masks, highlights) travel as new images. A call with a mask sends the working-size pixels so the mask matches.
 - **D8. Older files move only when the user asks.** Files in `.studio/references/content/` and `.studio/references/imports/` keep working where they are. Settings > Maintenance > Input Store recommends **Move inputs into the Input Store**, and only the user starts it (Library data rule). For each chunk of 50 files: copy each file into the store and verify it, then one transaction records the move in `input_store_moves`, indexes the file and repoints every row that names it (Catalog Entry path and URL, generation config, job spec, prompts and execution, job attempts), then the old file goes. A crash at any step leaves every row naming a file that exists, and running the move again finishes the work; a run with nothing left changes nothing. The move waits while a job runs or is queued.
@@ -30,15 +30,17 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
   - Gemini Files stores the validated resource name only. It verifies that the file is still ACTIVE, with matching identity and type, before each reuse. The earlier of the provider's expiration and 48 hours applies, with a five-minute margin. Inline requests use no upload.
   - Antigravity runs in an editable sandbox. Its temporary inputs request copy-on-write cloning where supported and stay independent of the originals. Hard links would allow an edit in the sandbox to alter the Library.
 
+- **D13. Read-only Input Store review.** The audit counts indexed, regular store files with one link whose creation, last recorded use and file modification are all more than 30 days old. It excludes known references in the Catalog (including Trash and recipes), assets, jobs, previous attempts, moves and import receipts. Prompt Wizard links to Catalog Entries or stores its own bytes. Browsers can keep attachment paths in IndexedDB even when no Catalog Entry exists. The server has no complete record of those handoffs or offline drafts. Before any user-confirmed cleanup, Studio would need durable records of every attachment in every client, including existing drafts, and a way to recheck all references and file identity at execution. No route moves, quarantines or deletes files on the strength of this report.
+
 ### Agent surface
 
-`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
+`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. MCP and WebMCP also return `storage.catalog.knownExactDuplicates` and `storage.inputStoreReview` with counts and `cleanupBlockedBy: "untracked_browser_drafts"`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
 
 ## Consequences
 
 - One file per image and role, whichever caller stored it; masks keep exact edges.
 - MCP imports now use the Create encoder (quality 82 instead of 90, lossy for small or transparent images). Their receipts keep `sha256` of the source and `storedSha256` of the stored file, so callers see no shape change.
-- The store grows until the prune slice lands; nothing deletes store files yet.
+- The store can grow. A lack of known server references does not establish that storage is recoverable.
 - Content Identity is exact: a Studio output whose metadata was embedded at finalization has other bytes than the file the provider wrote, so importing that provider file again (for example from a ComfyUI output folder) is not caught. Near duplicates stay with the dHash scan.
 - A database restored from before the move names the old paths, and `input_store_moves` serves their files.
 

@@ -1128,8 +1128,10 @@ describe('comfy launcher (API 1.6.0)', () => {
   const spawned: { argv: string[]; pid: number }[] = [];
   const killed: number[] = [];
   const exits = new Map<number, () => void>();
+  let stopFailure: 'refused' | 'still_alive' | undefined;
   let portCheck: (port: number) => Promise<boolean> = async () => true;
   let beforeHealth: (() => Promise<void>) | undefined;
+  let externalScript: string | undefined;
 
   /** A git checkout with `main.py`; its venv is a folder, or a junction to `venvTarget`. */
   function fakeInstall(name: string, venvTarget?: string): ComfyInstallCandidate {
@@ -1169,6 +1171,7 @@ describe('comfy launcher (API 1.6.0)', () => {
       publishEvent: () => undefined,
       log: () => undefined,
       isPortFree: (port) => portCheck(port),
+      stopTimeoutMs: 20,
       spawn(argv) {
         const pid = 40_000 + spawned.length;
         spawned.push({ argv, pid });
@@ -1177,12 +1180,15 @@ describe('comfy launcher (API 1.6.0)', () => {
       },
       killTree(pid) {
         killed.push(pid);
+        if (stopFailure === 'refused') throw new Error('taskkill failed');
+        if (stopFailure === 'still_alive') return;
         live.delete(pid);
         exits.get(pid)?.();
       },
-      // Only a process this test "started" answers, on the port the host gave it.
-      // The launcher fetches plain URL strings.
+      // External answers have no handle, even when they match a detected install.
       fetch: (async (url: string) => {
+        if (externalScript && url.includes(':8188/'))
+          return Response.json({ system: { argv: [externalScript] } });
         const started = spawned.find(
           ({ argv, pid }) => live.has(pid) && url.includes(`:${argv[argv.indexOf('--port') + 1]}/`),
         );
@@ -1242,6 +1248,24 @@ describe('comfy launcher (API 1.6.0)', () => {
     const owner = { id: LAUNCHER_ID, title: 'Fixture Launcher' };
     const other = { id: 'example.other-launcher', title: 'Other' };
     const id = await installId('ComfyUI (inside)');
+    const launches = spawned.length;
+    try {
+      externalScript = path.join(root, 'comfy', 'inside', 'unrelated', 'main.py');
+      expect(
+        (await launcher.installs(owner)).find((item) => item.installId === id)?.running,
+      ).toBeNull();
+      externalScript = 'main.py';
+      expect(await launchCode(launcher.start(owner, id, {}))).toBe('start_failed');
+      externalScript = path.join(root, 'comfy', 'inside', 'main.py');
+      expect(await launcher.start(owner, id, {})).toMatchObject({
+        attached: true,
+        handle: null,
+        url: 'http://127.0.0.1:8188',
+      });
+      expect(spawned).toHaveLength(launches);
+    } finally {
+      externalScript = undefined;
+    }
     const started = await launcher.start(owner, id, {});
     if (started.state !== 'running' || !started.handle) throw new Error('did not start');
     const pid = spawned.at(-1)!.pid;
@@ -1250,8 +1274,21 @@ describe('comfy launcher (API 1.6.0)', () => {
     expect(await launchCode(launcher.stop(owner, String(pid)))).toBe('not_owned');
     expect(killed).not.toContain(pid);
     expect(launcher.servers(owner.id)).toHaveLength(1);
+    // Neither a failed tree kill nor a signal without an exit releases ownership.
+    for (const failure of ['refused', 'still_alive'] as const) {
+      stopFailure = failure;
+      const result = await Promise.allSettled([
+        launcher.stop(owner, started.handle),
+        launcher.stop(owner, started.handle),
+      ]);
+      expect(result.map((attempt) => attempt.status)).toEqual(['rejected', 'rejected']);
+      expect(launcher.status(owner, started.handle)?.handle).toBe(started.handle);
+      expect(await launchCode(launcher.stop(other, started.handle))).toBe('not_owned');
+    }
+    stopFailure = undefined;
     await launcher.stop(owner, started.handle);
-    expect(killed).toContain(pid);
+    expect(killed.filter((target) => target === pid)).toHaveLength(3);
+    expect(launcher.status(owner, started.handle)).toBeNull();
   });
 
   test('turning the extension off stops the ComfyUI it started and revokes its grants', async () => {
@@ -1339,6 +1376,7 @@ describe('comfy launcher (API 1.6.0)', () => {
     beforeHealth = async () => {
       duringHealth.visible = launcher.servers(ext.id).length;
       duringHealth.concurrent = await launchCode(launcher.start(ext, id, {}));
+      stopFailure = 'refused';
       await launcher.revoke(ext.id, id);
     };
     expect(await launchCode(launcher.start(ext, id, {}))).toBe('launcher_unavailable');
@@ -1349,6 +1387,10 @@ describe('comfy launcher (API 1.6.0)', () => {
 
     beforeHealth = undefined;
     grant();
+    // A cancelled start pending cleanup must neither appear healthy nor allow a second process.
+    expect(await launchCode(launcher.start(ext, id, {}))).toBe('busy');
+    stopFailure = undefined;
+    await launcher.stopAll(ext.id);
     const ready = await launcher.start(ext, id, {});
     expect(ready).toMatchObject({ state: 'running', url: 'http://127.0.0.1:8189' });
     await launcher.stopAll(ext.id);

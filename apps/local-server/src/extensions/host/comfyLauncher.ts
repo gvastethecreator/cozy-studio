@@ -98,6 +98,8 @@ const LOG_TAIL_BYTES = 2000;
 export interface LaunchedProcess {
   pid: number;
   exited: Promise<unknown>;
+  readonly exitCode?: number | null;
+  readonly signalCode?: NodeJS.Signals | number | null;
 }
 
 export interface LaunchExtension {
@@ -131,14 +133,16 @@ export interface ComfyLauncherOptions {
   openApp?: (app: string) => void;
   healthTimeoutMs?: number;
   healthIntervalMs?: number;
+  stopTimeoutMs?: number;
   idleCheckMs?: number;
 }
 
 interface Running extends ExtensionComfyServer {
   extensionId: string;
-  pid: number;
   process: LaunchedProcess;
   lastActive: number;
+  stopping?: Promise<boolean>;
+  cleanupOnly?: boolean;
 }
 
 interface LaunchPlan {
@@ -192,34 +196,35 @@ function defaultSpawn(
 ): LaunchedProcess {
   const fd = openSync(options.logFile, 'w');
   try {
-    const child = Bun.spawn(argv, {
+    return Bun.spawn(argv, {
       cwd: options.cwd,
       env: options.env,
       stdin: 'ignore',
       stdout: fd,
       stderr: fd,
       windowsHide: true,
+      detached: process.platform !== 'win32',
     });
-    return { pid: child.pid, exited: child.exited };
   } finally {
     closeSync(fd);
   }
 }
 
 function defaultKillTree(pid: number) {
+  if (!Number.isSafeInteger(pid) || pid <= 1) throw new Error('Invalid ComfyUI process id.');
   if (process.platform === 'win32') {
-    Bun.spawnSync(['taskkill', '/PID', String(pid), '/T', '/F'], {
+    const taskkill = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe');
+    const result = Bun.spawnSync([taskkill, '/PID', String(pid), '/T', '/F'], {
       stdout: 'ignore',
       stderr: 'ignore',
       windowsHide: true,
+      timeout: 5_000,
     });
+    if (!result.success) throw new Error('taskkill failed');
     return;
   }
-  try {
-    process.kill(pid, 'SIGTERM');
-  } catch {
-    /* Already gone. */
-  }
+  // defaultSpawn starts a private POSIX session. Only signal that child's group.
+  process.kill(-pid, 'SIGKILL');
 }
 
 function defaultIsPortFree(port: number) {
@@ -251,14 +256,18 @@ function defaultOpenApp(app: string) {
 }
 
 /** Where a detected install keeps its Python and `main.py`, checked against the install folder. */
+function scriptOf(root: string) {
+  const nested = path.join(root, 'ComfyUI', 'main.py');
+  return isFile(nested) ? nested : path.join(root, 'main.py');
+}
+
 function planOf(install: ComfyInstallCandidate, platform: NodeJS.Platform): LaunchPlan {
   const root = path.resolve(install.root);
   const python = platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python'];
   let executable: string | null = null;
-  let script: string;
-  if (isFile(path.join(root, 'ComfyUI', 'main.py'))) {
+  const script = scriptOf(root);
+  if (path.dirname(script) !== root) {
     // Portable: python_embeded next to the ComfyUI folder.
-    script = path.join(root, 'ComfyUI', 'main.py');
     const embedded = path.join(
       root,
       'python_embeded',
@@ -267,7 +276,6 @@ function planOf(install: ComfyInstallCandidate, platform: NodeJS.Platform): Laun
     if (isFile(embedded)) executable = embedded;
   } else {
     // Git: a venv inside the checkout. Studio never falls back to a Python on PATH.
-    script = path.join(root, 'main.py');
     executable =
       ['venv', '.venv']
         .map((folder) => path.join(root, folder, ...python))
@@ -333,32 +341,36 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     return entry;
   }
 
-  /** A ComfyUI started from this install's own `main.py`, by the `argv` it reports. */
+  async function serverScript(url: string, signal: AbortSignal) {
+    try {
+      const response = await fetchFn(`${url}/system_stats`, { signal, redirect: 'error' });
+      if (!response.ok) return null;
+      const body = (await response.json()) as { system?: { argv?: unknown } } | null;
+      const script = Array.isArray(body?.system?.argv) ? body.system.argv[0] : null;
+      return typeof script === 'string' ? script : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Never infer a server's working directory from Studio's directory or a shared port. */
   async function answering(install: ComfyInstallCandidate, signal?: AbortSignal) {
     const ports = [...new Set([...(install.portHints ?? []), ...PREFERRED_PORTS])];
+    const expected = scriptOf(install.root);
+    let ambiguous = false;
     for (const port of ports) {
       signal?.throwIfAborted();
       const url = `http://127.0.0.1:${port}`;
-      try {
-        const response = await fetchFn(`${url}/system_stats`, {
-          signal: AbortSignal.timeout(400),
-        });
-        if (!response.ok) continue;
-        const body = (await response.json().catch(() => null)) as {
-          system?: { argv?: unknown };
-        } | null;
-        const script = Array.isArray(body?.system?.argv) ? body.system.argv[0] : null;
-        if (
-          typeof script === 'string' &&
-          path.isAbsolute(script) &&
-          isPathInside(install.root, script)
-        )
-          return url;
-      } catch {
-        // Nothing answers as ComfyUI on this port.
+      const timeout = AbortSignal.timeout(400);
+      const script = await serverScript(url, signal ? AbortSignal.any([signal, timeout]) : timeout);
+      if (!script) continue;
+      if (!path.isAbsolute(script)) {
+        if (path.basename(script).toLowerCase() === 'main.py') ambiguous = true;
+      } else if (path.relative(expected, script) === '' && isPathInside(install.root, script)) {
+        return { url, ambiguous: false };
       }
     }
-    return null;
+    return { url: null, ambiguous };
   }
 
   async function pickPort() {
@@ -433,7 +445,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     }
   };
 
-  // Reserve the launch before even looking up the install. Only healthy servers enter running.
+  // Reserve the launch before even looking up the install.
   async function withStart<T>(
     ext: LaunchExtension,
     installId: unknown,
@@ -464,13 +476,42 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     if (attempt.server) await stopServer(attempt.server, why);
   }
 
-  async function stopServer(server: Running, why: string) {
-    if (starting?.server === server) delete starting.server;
-    else if (!running.delete(server.handle)) return;
-    killTree(server.pid);
-    await Promise.race([server.process.exited, Bun.sleep(5_000)]);
-    options.log('info', `[${server.extensionId}] stopped the ComfyUI it started (${why})`);
-    changed(server.extensionId);
+  async function requestExit(child: LaunchedProcess): Promise<boolean> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // The exit callback may still be queued. Never retry a signal against an exited PID.
+      if (child.exitCode == null && child.signalCode == null) killTree(child.pid);
+      return await Promise.race([
+        child.exited.then(() => true),
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), options.stopTimeoutMs ?? 5_000);
+        }),
+      ]);
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function stopServer(server: Running, why: string): Promise<boolean> {
+    if (server.stopping) return server.stopping;
+    if (starting?.server === server) {
+      // A cancelled launch still needs an owner after withStart releases its reservation.
+      delete starting.server;
+      server.cleanupOnly = true;
+      running.set(server.handle, server);
+    } else if (running.get(server.handle) !== server) return true;
+    server.stopping = requestExit(server.process);
+    const stopped = await server.stopping;
+    delete server.stopping;
+    if (stopped) {
+      options.log('info', `[${server.extensionId}] stopped the ComfyUI it started (${why})`);
+    } else {
+      options.log('error', `[${server.extensionId}] could not confirm ComfyUI stopped (${why})`);
+      changed(server.extensionId);
+    }
+    return stopped;
   }
 
   async function launch(
@@ -514,7 +555,6 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       startedAt: new Date().toISOString(),
       idleMinutes,
       extensionId: ext.id,
-      pid: child.pid,
       process: child,
       lastActive: Date.now(),
     };
@@ -524,7 +564,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       exited = true;
       if (attempt.server === server) delete attempt.server;
       if (running.delete(server.handle)) {
-        options.log('warn', `[${ext.id}] the ComfyUI it started exited`);
+        if (!server.stopping) options.log('warn', `[${ext.id}] the ComfyUI it started exited`);
         changed(ext.id);
       }
     });
@@ -536,19 +576,13 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     while (Date.now() < deadline) {
       signal.throwIfAborted();
       if (exited) break;
-      try {
-        const response = await fetchFn(`${url}/system_stats`, {
-          signal: AbortSignal.any([signal, AbortSignal.timeout(1_000)]),
-        });
-        if (response.ok && !signal.aborted && !exited) {
-          delete attempt.server;
-          server.lastActive = Date.now();
-          running.set(server.handle, server);
-          changed(ext.id);
-          return { state: 'running', handle: server.handle, url, attached: false };
-        }
-      } catch {
-        // Not listening yet.
+      const script = await serverScript(url, AbortSignal.any([signal, AbortSignal.timeout(1_000)]));
+      if (script === plan.script && !signal.aborted && !exited) {
+        delete attempt.server;
+        server.lastActive = Date.now();
+        running.set(server.handle, server);
+        changed(ext.id);
+        return { state: 'running', handle: server.handle, url, attached: false };
       }
       signal.throwIfAborted();
       await Bun.sleep(healthIntervalMs);
@@ -567,7 +601,8 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     const busy = options.activeJobs() > 0;
     const now = Date.now();
     for (const server of running.values()) {
-      if (busy) server.lastActive = now;
+      if (server.cleanupOnly) void stopServer(server, 'cancelled launch');
+      else if (busy) server.lastActive = now;
       else if (now - server.lastActive >= server.idleMinutes * 60_000)
         void stopServer(server, `idle ${server.idleMinutes} min`);
     }
@@ -579,6 +614,11 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     if (!server || server.extensionId !== ext.id) throw new ComfyLaunchError('not_owned');
     return server;
   };
+
+  const servers = (extensionId: string) =>
+    [...running.values()]
+      .filter((server) => !server.cleanupOnly && server.extensionId === extensionId)
+      .map(summary);
 
   async function stopAll(extensionId: string) {
     for (const [id, request] of requests)
@@ -606,10 +646,12 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
               startable = false;
             }
           const url = own
-            ? own.url
+            ? own.cleanupOnly
+              ? null
+              : own.url
             : starting?.installId === installId
               ? null
-              : await answering(install);
+              : (await answering(install)).url;
           return {
             installId,
             label: install.label,
@@ -646,6 +688,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
         }
         const own = [...running.values()].find((server) => server.installId === entry.installId);
         if (own) {
+          if (own.stopping || own.cleanupOnly) throw new ComfyLaunchError('busy');
           if (own.extensionId === ext.id) own.lastActive = Date.now();
           return {
             state: 'running',
@@ -655,9 +698,14 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
           };
         }
         const { signal } = attempt.controller;
-        const url = await answering(entry.install, signal);
+        const { url, ambiguous } = await answering(entry.install, signal);
         signal.throwIfAborted();
         if (url) return { state: 'running', handle: null, url, attached: true };
+        if (ambiguous)
+          throw new ComfyLaunchError(
+            'start_failed',
+            'A running ComfyUI reported a relative path. Check its URL before starting another server.',
+          );
         return launch(ext, entry, attempt, profile, idleMinutes);
       });
     },
@@ -688,11 +736,13 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       }
     },
     async stop(ext, handle) {
-      await stopServer(owned(ext, handle), 'stop');
+      if (!(await stopServer(owned(ext, handle), 'stop')))
+        throw new Error(
+          'Studio could not confirm that ComfyUI stopped. Check its status and retry.',
+        );
     },
     stopAll,
-    servers: (extensionId) =>
-      [...running.values()].filter((server) => server.extensionId === extensionId).map(summary),
+    servers,
     async state(titles) {
       const byInstall = new Map((await detected()).map((entry) => [entry.installId, entry]));
       const ids = new Set([
@@ -712,9 +762,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
               grantedAt: grant.grantedAt,
             }),
           ),
-          servers: [...running.values()]
-            .filter((server) => server.extensionId === extensionId)
-            .map(summary),
+          servers: servers(extensionId),
         })),
       };
     },

@@ -10,7 +10,12 @@ project:
   license: MIT
   sponsor: https://github.com/sponsors/gvastethecreator
   stack: Bun · React · local API
-  ogImage: https://gvastethecreator.github.io/cozy-studio/assets/social.jpg
+  ogImage: https://gvastethecreator.github.io/cozy-studio/assets/cozy-studio-prints.png
+  ogImageMeta:
+    type: image/png
+    width: 1200
+    height: 630
+    alt: "Cozy Studio, your local AI image studio. Three overlapping prints show a city and a giant black cat in different styles."
 
 brand:
   initials: CS

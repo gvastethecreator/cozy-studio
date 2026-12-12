@@ -110,6 +110,7 @@ export function createWildcardIndex({
   let user: {
     dir: string;
     signature: string;
+    cache: ReturnType<typeof scanUserCollections>['cache'];
     sources: WildcardSourceScan[];
     skipped: WildcardSkip[];
   } | null = null;
@@ -123,10 +124,14 @@ export function createWildcardIndex({
 
   const folder = () => path.join(readDataFolder(), WILDCARDS_FOLDER_NAME);
 
-  function scanUser(dir: string) {
-    const { sources, skipped } = scanUserCollections(dir);
+  function scanUser(dir: string, reset = false) {
+    const { sources, skipped, cache } = scanUserCollections(
+      dir,
+      !reset && user?.dir === dir ? user.cache : undefined,
+    );
     user = {
       dir,
+      cache,
       signature: wildcardFolderSignature(dir),
       sources: [...sources].sort((a, b) => b.changedAt - a.changedAt),
       skipped,
@@ -135,10 +140,10 @@ export function createWildcardIndex({
     lastCheck = now();
   }
 
-  function userPart() {
+  function userPart(checkNow = false) {
     const dir = folder();
     if (!user || user.dir !== dir) scanUser(dir);
-    else if (now() - lastCheck >= STAT_INTERVAL_MS) {
+    else if (checkNow || now() - lastCheck >= STAT_INTERVAL_MS) {
       lastCheck = now();
       if (wildcardFolderSignature(dir) !== user.signature) scanUser(dir);
     }
@@ -298,8 +303,15 @@ export function createWildcardIndex({
     folder,
     refresh,
     revision: currentRevision,
-    async rescan() {
+    /** Include disabled collections and notice external edits before checking write limits. */
+    userListsForSave(source: string) {
+      return userPart(true).sources.find((item) => item.id === source)?.lists ?? [];
+    },
+    refreshUserFiles() {
       scanUser(folder());
+    },
+    async rescan() {
+      scanUser(folder(), true);
       await refresh(true);
       return currentRevision();
     },

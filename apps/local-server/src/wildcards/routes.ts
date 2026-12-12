@@ -14,6 +14,18 @@ import { convertForeignTokens } from '../../../../packages/shared/src/wildcards/
 import type { WildcardRankContext } from '../../../../packages/shared/src/wildcards/types';
 import { listInfo, type WildcardIndex } from './index';
 import { saveTemplateEntry } from './savedTemplates';
+import { exportWildcards, importWildcards } from './transfer';
+import { readUserList, saveUserList, WildcardFileError } from './userLists';
+
+/** Do not put a filesystem exception (which can contain an absolute path) on the wire. */
+function fileError(error: unknown) {
+  return error instanceof WildcardFileError
+    ? Response.json({ error: error.message, code: error.code }, { status: error.status })
+    : Response.json(
+        { error: 'Studio could not access the wildcard files.', code: 'wildcard_io' },
+        { status: 500 },
+      );
+}
 
 const MAX_SEARCH_LIMIT = 50;
 const MAX_PAGE = 500;
@@ -147,8 +159,10 @@ export async function rollWildcards(
 export function createWildcardRoutes({
   index,
   openFolder,
+  readImportRoots,
 }: {
   index: WildcardIndex;
+  readImportRoots: () => string[];
   /** Opens a folder in the OS file manager (UI only). */
   openFolder: (folderPath: string) => Promise<void>;
 }) {
@@ -211,7 +225,51 @@ export function createWildcardRoutes({
     );
   });
 
-  // Save prompt as template: the one write to a user collection (an appended line).
+  routes.get('/text', (c) => {
+    try {
+      return c.json(readUserList(index.folder(), c.req.query('id') ?? ''));
+    } catch (error) {
+      return fileError(error);
+    }
+  });
+
+  routes.post('/save', async (c) => {
+    try {
+      const body: unknown = await c.req.json().catch(() => null);
+      const saved = saveUserList(index, body);
+      return c.json(saved, saved.created ? 201 : 200);
+    } catch (error) {
+      return fileError(error);
+    }
+  });
+
+  routes.post('/import', async (c) => {
+    try {
+      const body: unknown = await c.req.json().catch(() => null);
+      return c.json(await importWildcards(index, body, readImportRoots()), 201);
+    } catch (error) {
+      return fileError(error);
+    }
+  });
+
+  routes.get('/export', async (c) => {
+    try {
+      const source = c.req.query('source') ?? '';
+      const zip = await exportWildcards(index.folder(), source);
+      return new Response(zip, {
+        headers: {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': `attachment; filename="${source}.zip"`,
+          'Access-Control-Expose-Headers': 'Content-Disposition',
+          'Cache-Control': 'no-store',
+        },
+      });
+    } catch (error) {
+      return fileError(error);
+    }
+  });
+
+  // Save prompt as template appends one line to a user collection.
   routes.post('/templates', async (c) => {
     const body: unknown = await c.req.json().catch(() => null);
     if (

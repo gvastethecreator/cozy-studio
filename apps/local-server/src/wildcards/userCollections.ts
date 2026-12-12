@@ -1,9 +1,8 @@
 // User Wildcard Collections (ADR 0021): plain `.txt` lists under `<Studio Data Folder>/Wildcards/`.
 // Each first-level folder is one collection; its folders are categories; each `.txt` is one list.
-// Studio only reads here, except `savedTemplates.ts`, which appends to one template list. It never
-// moves or deletes these files.
+// Editing and transfer validate the physical files separately from this read-only index.
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync, type Stats } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync, type Stats } from 'node:fs';
 import path from 'node:path';
 import {
   WILDCARD_MAX_ENTRIES_PER_SOURCE,
@@ -72,7 +71,7 @@ export function listHash(entries: readonly WildcardEntry[]): string {
 
 function safeStat(target: string): Stats | null {
   try {
-    return statSync(target);
+    return lstatSync(target);
   } catch {
     return null;
   }
@@ -123,7 +122,11 @@ function readCollectionOptions(folder: string, skipped: WildcardSkip[], label: s
 }
 
 /** `.txt` files below a folder, at most 8 levels deep, sorted for a stable order. */
-function listFiles(root: string, depth = 0, prefix = ''): { relative: string; stat: Stats }[] {
+export function listFiles(
+  root: string,
+  depth = 0,
+  prefix = '',
+): { relative: string; stat: Stats }[] {
   if (depth > WILDCARD_MAX_FOLDER_DEPTH) return [];
   const result: { relative: string; stat: Stats }[] = [];
   const children = safeReadDir(root).sort((a, b) => a.name.localeCompare(b.name));
@@ -134,11 +137,22 @@ function listFiles(root: string, depth = 0, prefix = ''): { relative: string; st
     if (child.isDirectory()) result.push(...listFiles(full, depth + 1, relative));
     else if (child.isFile() && child.name.toLowerCase().endsWith('.txt')) {
       const stat = safeStat(full);
-      if (stat) result.push({ relative, stat });
+      if (stat?.isFile()) result.push({ relative, stat });
     }
   }
   return result;
 }
+
+function fingerprint(stat: Stats) {
+  return [stat.ino, stat.ctimeMs, stat.mtimeMs, stat.size].join('|');
+}
+
+type CachedList = {
+  signature: string;
+  entries: WildcardEntry[];
+  truncated: boolean;
+  hash: string;
+};
 
 /** One line per collection folder and list file; it changes when any of them changes. */
 export function wildcardFolderSignature(wildcardsDir: string): string {
@@ -149,16 +163,21 @@ export function wildcardFolderSignature(wildcardsDir: string): string {
     const options = safeStat(path.join(root, 'collection.json'));
     parts.push(`${folder.name}|${options?.mtimeMs ?? 0}`);
     for (const { relative, stat } of listFiles(root))
-      parts.push(`${folder.name}/${relative}|${stat.mtimeMs}|${stat.size}`);
+      parts.push(`${folder.name}/${relative}|${fingerprint(stat)}`);
   }
   return parts.join('\n');
 }
 
 /** Reads every collection. A file or collection over a limit is skipped with its reason. */
-export function scanUserCollections(wildcardsDir: string): {
+export function scanUserCollections(
+  wildcardsDir: string,
+  previous?: ReadonlyMap<string, CachedList>,
+): {
   sources: WildcardSourceScan[];
   skipped: WildcardSkip[];
+  cache: Map<string, CachedList>;
 } {
+  const cache = new Map<string, CachedList>();
   const sources: WildcardSourceScan[] = [];
   const skipped: WildcardSkip[] = [];
   const folders = safeReadDir(wildcardsDir)
@@ -202,14 +221,19 @@ export function scanUserCollections(wildcardsDir: string): {
         });
         continue;
       }
-      let text: string;
-      try {
-        text = readFileSync(path.join(root, ...relative.split('/')), 'utf8');
-      } catch {
-        sourceSkips.push({ path: label, reason: 'The file could not be read.' });
-        continue;
+      const signature = fingerprint(stat);
+      let parsed = previous?.get(label);
+      if (parsed?.signature !== signature) {
+        try {
+          const { entries, truncated } = parseListText(
+            readFileSync(path.join(root, relative), 'utf8'),
+          );
+          parsed = { signature, entries, truncated, hash: listHash(entries) };
+        } catch {
+          sourceSkips.push({ path: label, reason: 'The file could not be read.' });
+          continue;
+        }
       }
-      const parsed = parseListText(text);
       if (entryTotal + parsed.entries.length > WILDCARD_MAX_ENTRIES_PER_SOURCE) {
         sourceSkips.push({ path: label, reason: 'The collection has more than 200,000 entries.' });
         continue;
@@ -217,6 +241,7 @@ export function scanUserCollections(wildcardsDir: string): {
       if (parsed.truncated)
         sourceSkips.push({ path: label, reason: 'Only the first 10,000 entries are used.' });
       entryTotal += parsed.entries.length;
+      cache.set(label, parsed);
       const listOptions = options.lists[listPath] ?? {};
       lists.push({
         id: wildcardListId(id, listPath),
@@ -227,7 +252,7 @@ export function scanUserCollections(wildcardsDir: string): {
         kind: listOptions.kind ?? 'list',
         tags: listOptions.tags === true,
         entryCount: parsed.entries.length,
-        listHash: listHash(parsed.entries),
+        listHash: parsed.hash,
         sourceVersion: null,
         entries: parsed.entries,
       });
@@ -245,5 +270,5 @@ export function scanUserCollections(wildcardsDir: string): {
       skipped: sourceSkips,
     });
   }
-  return { sources, skipped };
+  return { sources, skipped, cache };
 }

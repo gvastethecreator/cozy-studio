@@ -1,6 +1,6 @@
 // The wildcard browser (ADR 0021): every list of every source, by source and category, with search,
 // favorites, prompt templates and the entries of one list.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconBookmarkPlus as SaveTemplate,
   IconFolderOpen as FolderOpen,
@@ -22,6 +22,8 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useT } from '../../lib/i18n';
+import { downloadBlob } from '../../utils/fileUtils';
+import { WildcardListDialog, type WildcardListAction } from './WildcardListDialog';
 import { rankByMatch, wildcardStyleBoost } from '../../packages/shared/src/wildcards/rank';
 import { serializeToken } from '../../packages/shared/src/wildcards/syntax';
 import type {
@@ -32,6 +34,7 @@ import type {
 import { useToastUi } from '../../contexts/GlobalContext';
 import { refreshWildcardLists, useWildcardLists } from '../../hooks/useWildcardLists';
 import {
+  exportWildcardCollection,
   getWildcardList,
   revealWildcardsFolder,
   rescanWildcards,
@@ -76,7 +79,7 @@ export function WildcardBrowserSheet({
   /** The prompt Save prompt as template keeps. */
   prompt?: string;
   /** Inserts a token or an editable template at the editor's caret. */
-  onInsert: (token: string) => void;
+  onInsert?: (token: string) => void;
 }) {
   const { t } = useT();
   const lists = useWildcardLists();
@@ -88,12 +91,19 @@ export function WildcardBrowserSheet({
     null,
   );
   const entries = page?.id === selectedId ? page : null;
+  const indexedId = selectedId && lists?.byId.has(selectedId) ? selectedId : null;
   const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<WildcardListAction | null>(null);
 
-  const loadInfo = () =>
-    searchWildcards('', { limit: 1, context })
-      .then(setInfo)
+  const infoRequest = useRef(0);
+  const loadInfo = () => {
+    const request = ++infoRequest.current;
+    return searchWildcards('', { limit: 1, context })
+      .then((result) => {
+        if (request === infoRequest.current) setInfo(result);
+      })
       .catch(() => {});
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -117,21 +127,21 @@ export function WildcardBrowserSheet({
   }, [open, focusListId]);
 
   useEffect(() => {
-    if (!open || !selectedId) {
+    if (!open || !indexedId) {
       setPage(null);
       return;
     }
     let live = true;
-    getWildcardList(selectedId, { limit: ENTRY_PAGE })
+    getWildcardList(indexedId, { limit: ENTRY_PAGE })
       .then(
         (result) =>
-          live && setPage({ id: selectedId, total: result.total, entries: result.entries }),
+          live && setPage({ id: indexedId, total: result.total, entries: result.entries }),
       )
       .catch(() => live && setPage(null));
     return () => {
       live = false;
     };
-  }, [open, selectedId, lists?.revision]);
+  }, [open, indexedId, lists?.revision]);
 
   const sources = info?.sources ?? [];
   const sourceById = useMemo(
@@ -168,6 +178,10 @@ export function WildcardBrowserSheet({
     (info?.skipped.length ?? 0) + sources.reduce((sum, source) => sum + source.skipped.length, 0);
 
   const insert = (list: WildcardListIndexEntry, value: string | null = null) => {
+    if (!onInsert) {
+      setSelectedId(list.id);
+      return;
+    }
     onInsert(
       list.kind === 'template' && value !== null
         ? value
@@ -182,6 +196,18 @@ export function WildcardBrowserSheet({
   };
 
   const { addToast } = useToastUi();
+  const download = async (source: string) => {
+    setBusy(true);
+    try {
+      const { blob, filename } = await exportWildcardCollection(source);
+      downloadBlob(blob, filename);
+    } catch {
+      addToast(t('wildcards.manage.exportFailed'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const saveTemplate = async () => {
     setBusy(true);
     try {
@@ -238,7 +264,7 @@ export function WildcardBrowserSheet({
         <SheetHeader className="wildcard-browser-head">
           <SheetTitle>{t('wildcards.browser.title')}</SheetTitle>
           <SheetDescription className="sr-only">
-            {t('wildcards.browser.description')}
+            {t(onInsert ? 'wildcards.browser.description' : 'wildcards.manage.description')}
           </SheetDescription>
           <div className="wildcard-browser-tools">
             <Input
@@ -251,15 +277,39 @@ export function WildcardBrowserSheet({
             />
             <Button
               type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('wildcards.template.save')}
-              data-tooltip={t('wildcards.template.saveTooltip')}
-              disabled={busy || !prompt.trim()}
-              onClick={() => void saveTemplate()}
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                const source = nav.type === 'source' ? sourceById.get(nav.id) : undefined;
+                setAction({ kind: 'create', collection: source?.kind === 'user' ? source.id : '' });
+              }}
             >
-              <SaveTemplate width={15} height={15} aria-hidden="true" />
+              <Plus width={13} height={13} aria-hidden="true" />
+              {t('wildcards.manage.new')}
             </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => setAction({ kind: 'import' })}
+            >
+              {t('wildcards.manage.import')}
+            </Button>
+            {onInsert ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('wildcards.template.save')}
+                data-tooltip={t('wildcards.template.saveTooltip')}
+                disabled={busy || !prompt.trim()}
+                onClick={() => void saveTemplate()}
+              >
+                <SaveTemplate width={15} height={15} aria-hidden="true" />
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
@@ -410,47 +460,83 @@ export function WildcardBrowserSheet({
                 <div className="wildcard-browser-meta">
                   {sourceById.get(selected.source)?.title ?? selected.source} · {selected.path}
                 </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="xs"
-                  className="wildcard-browser-insert"
-                  data-tooltip={t(
-                    selected.kind === 'template'
-                      ? 'wildcards.browser.randomTemplateTooltip'
-                      : 'wildcards.browser.insertTooltip',
-                  )}
-                  onClick={() => insert(selected)}
-                >
-                  <Plus width={12} height={12} aria-hidden="true" />
-                  {t(
-                    selected.kind === 'template'
-                      ? 'wildcards.browser.randomTemplate'
-                      : 'wildcards.browser.insert',
-                  )}
-                </Button>
-                {selected.kind === 'template' && entries?.entries.length ? (
+                {selected.sourceKind === 'user' ? (
+                  <div className="my-2 flex flex-wrap gap-1">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => setAction({ kind: 'edit', list: selected })}
+                    >
+                      {t('wildcards.manage.edit')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      disabled={busy}
+                      data-tooltip={t('wildcards.manage.exportHint', {
+                        name: sourceById.get(selected.source)?.title ?? selected.source,
+                      })}
+                      onClick={() => void download(selected.source)}
+                    >
+                      {t('wildcards.manage.export')}
+                    </Button>
+                  </div>
+                ) : null}
+                {onInsert ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    className="wildcard-browser-insert"
+                    data-tooltip={t(
+                      selected.kind === 'template'
+                        ? 'wildcards.browser.randomTemplateTooltip'
+                        : 'wildcards.browser.insertTooltip',
+                    )}
+                    onClick={() => insert(selected)}
+                  >
+                    <Plus width={12} height={12} aria-hidden="true" />
+                    {t(
+                      selected.kind === 'template'
+                        ? 'wildcards.browser.randomTemplate'
+                        : 'wildcards.browser.insert',
+                    )}
+                  </Button>
+                ) : null}
+                {onInsert && selected.kind === 'template' && entries?.entries.length ? (
                   <p className="wildcard-browser-note">{t('wildcards.browser.editTemplate')}</p>
                 ) : null}
                 <div className="wildcard-browser-entry-list" data-kind={selected.kind}>
-                  {entries?.entries.map((entry, index) => (
-                    <button
-                      key={`${index}:${entry.text}`}
-                      type="button"
-                      className="wildcard-menu-option"
-                      data-tooltip={t(
-                        selected.kind === 'template'
-                          ? 'wildcards.menu.templateTooltip'
-                          : 'wildcards.browser.pinTooltip',
-                      )}
-                      onClick={() => insert(selected, entry.text)}
-                    >
-                      <span className="wildcard-menu-main">{entry.text}</span>
-                      {entry.weight !== 1 ? (
-                        <span className="wildcard-menu-meta">×{entry.weight}</span>
-                      ) : null}
-                    </button>
-                  ))}
+                  {entries?.entries.map((entry, index) =>
+                    onInsert ? (
+                      <button
+                        key={`${index}:${entry.text}`}
+                        type="button"
+                        className="wildcard-menu-option"
+                        data-tooltip={t(
+                          selected.kind === 'template'
+                            ? 'wildcards.menu.templateTooltip'
+                            : 'wildcards.browser.pinTooltip',
+                        )}
+                        onClick={() => insert(selected, entry.text)}
+                      >
+                        <span className="wildcard-menu-main">{entry.text}</span>
+                        {entry.weight !== 1 ? (
+                          <span className="wildcard-menu-meta">×{entry.weight}</span>
+                        ) : null}
+                      </button>
+                    ) : (
+                      <p key={index} className="break-words py-1">
+                        {entry.text}
+                        {entry.weight !== 1 && (
+                          <span className="wildcard-menu-meta"> ×{entry.weight}</span>
+                        )}
+                      </p>
+                    ),
+                  )}
                   {entries && entries.total > entries.entries.length ? (
                     <p className="wildcard-browser-note">
                       {t('wildcards.browser.more', {
@@ -465,6 +551,26 @@ export function WildcardBrowserSheet({
             )}
           </section>
         </div>
+        {action && (
+          <WildcardListDialog
+            action={action}
+            sources={sources}
+            onClose={() => setAction(null)}
+            onSaved={(result) => {
+              setQuery('');
+              setNav({ type: 'source', id: result.source, category: null });
+              setSelectedId('id' in result ? result.id : null);
+              addToast(
+                'id' in result
+                  ? t('wildcards.manage.saved', { name: result.path })
+                  : t('wildcards.manage.imported', { count: String(result.listCount) }),
+                'info',
+              );
+              void refreshWildcardLists(true);
+              void loadInfo();
+            }}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

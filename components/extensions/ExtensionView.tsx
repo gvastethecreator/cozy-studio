@@ -10,6 +10,7 @@ import {
 } from '../../lib/codeExtensionState';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import type {
+  CodeExtensionListItem,
   ExtensionComponent,
   ExtensionUiParts,
   ExtensionViewProps,
@@ -75,11 +76,7 @@ export class ExtensionErrorBoundary extends Component<
   }
 }
 
-export function ExtensionView({ extensionId, active }: { extensionId: string; active: boolean }) {
-  const { t } = useT();
-  const extensions = useCodeExtensions();
-  const handoff = useExtensionHandoff(extensionId);
-  const extension = extensions.find((item) => item.id === extensionId);
+function useExtensionUi(extension: CodeExtensionListItem | undefined) {
   const enabled = extension?.state === 'enabled' && extension.ui !== null;
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
@@ -108,14 +105,49 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
     return () => {
       cancelled = true;
     };
-  }, [loadKey, enabled]);
+  }, [loadKey, enabled, extension]);
 
-  const reload = async () => {
-    forgetExtensionUi(extensionId);
-    await reloadCodeExtension(extensionId).catch(() => undefined);
-    await refreshCodeExtensions();
+  const retry = () => {
+    if (extension) forgetExtensionUi(extension.id);
     setLoaded(null);
     setAttempt((value) => value + 1);
+  };
+  return { loaded: loaded?.key === loadKey ? loaded : null, enabled, loadKey, retry };
+}
+
+export function ExtensionSettingsPanel({ extension }: { extension: CodeExtensionListItem }) {
+  const { t } = useT();
+  const { loaded, loadKey, retry } = useExtensionUi(extension);
+  const name = extension.title;
+  if (!loaded) return <p role="status">{t('extensions.view.loading', { name })}</p>;
+  const Panel = loaded.parts?.settingsPanel as React.FC | undefined;
+  const failed = () => (
+    <div role="alert" className="flex flex-wrap items-center gap-(--space-2)">
+      {t('extensions.view.loadFailed', { name })}
+      <Button type="button" variant="secondary" size="sm" onClick={retry}>
+        {t('extensions.view.reload')}
+      </Button>
+    </div>
+  );
+  return Panel ? (
+    <ExtensionErrorBoundary key={loadKey} renderError={failed}>
+      <Panel />
+    </ExtensionErrorBoundary>
+  ) : (
+    failed()
+  );
+}
+
+export function ExtensionView({ extensionId, active }: { extensionId: string; active: boolean }) {
+  const { t } = useT();
+  const extensions = useCodeExtensions();
+  const handoff = useExtensionHandoff(extensionId);
+  const extension = extensions.find((item) => item.id === extensionId);
+  const { loaded, enabled, loadKey, retry } = useExtensionUi(extension);
+  const reload = async () => {
+    await reloadCodeExtension(extensionId).catch(() => undefined);
+    await refreshCodeExtensions();
+    retry();
   };
   const disable = async () => {
     await disableCodeExtension(extensionId).catch(() => undefined);
@@ -153,7 +185,7 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
         </Button>
       </ExtensionCard>
     );
-  if (!loaded || loaded.key !== loadKey)
+  if (!loaded)
     return (
       <div className="grid h-full place-items-center">
         <CozyLoader

@@ -10,6 +10,9 @@ import type { ProviderPresetSource } from './customProviderRoutes';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { ComfyLauncherSummary } from '../../../packages/shared/src/extensionApi/comfyLauncher';
 
+/** Bun sets an idle deadline on this request only, after Studio identifies a launcher start. */
+export type ComfyStartEnv = { Bindings: { waitForComfyStart?: () => void } };
+
 /** The enabled launcher extension (API 1.6.0), through the extension host. */
 export interface ComfyLauncherSource {
   comfyLauncher(): Promise<ComfyLauncherSummary | null>;
@@ -90,7 +93,7 @@ export function createComfyStatusRoutes({
   openFolder?: (folder: string) => Promise<void>;
   fetch?: ComfyServerFetch;
 }) {
-  const routes = new Hono();
+  const routes = new Hono<ComfyStartEnv>();
   routes.get('/status', async (c) => {
     c.header('Cache-Control', 'no-store');
     const [{ comfyInstalls, comfy }, presetListings, setupRequest, launcherSummary] =
@@ -189,6 +192,7 @@ export function createComfyStatusRoutes({
     if (!launcher)
       return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);
     try {
+      c.env?.waitForComfyStart?.();
       return c.json({ result: await launcher.startComfyLauncher({}) });
     } catch (error) {
       return answer(c, error);

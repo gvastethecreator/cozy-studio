@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { IconX as Revoke } from '@tabler/icons-react';
+import { IconChevronDown, IconX as Revoke } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SettingsInfo } from '../settings/SettingsLayout';
@@ -32,11 +32,18 @@ const CHIP_RUNNING =
   'border-transparent bg-[color:color-mix(in_oklab,var(--wb-success)_18%,transparent)] text-[color:var(--wb-ink)]';
 const CHIP_IDLE = 'border-transparent bg-[color:var(--wb-line)] text-[color:var(--wb-muted)]';
 
-export function ExtensionComfySection({ extensionId }: { extensionId: string }) {
+export function ExtensionComfySection({
+  extensionId,
+  grantsOnly = false,
+}: {
+  extensionId: string;
+  grantsOnly?: boolean;
+}) {
   const { t } = useT();
   const headingId = useId();
   const [state, setState] = useState<ComfyLaunchStateResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -76,7 +83,8 @@ export function ExtensionComfySection({ extensionId }: { extensionId: string }) 
   const request = state.requests.find((entry) => entry.extensionId === extensionId) ?? null;
   const grants = mine?.grants ?? [];
   const servers = mine?.servers ?? [];
-  const title = t('comfyLaunch.section.title');
+  const title = t(grantsOnly ? 'comfyLaunch.section.allowed' : 'comfyLaunch.section.title');
+  if (grantsOnly && !request && !grants.length && !error) return null;
 
   return (
     <section
@@ -84,28 +92,43 @@ export function ExtensionComfySection({ extensionId }: { extensionId: string }) 
       aria-labelledby={headingId}
       className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)"
     >
-      <header className="flex min-w-0 flex-wrap items-center gap-(--space-2)">
-        <h4 id={headingId} className={`text-sm font-semibold ${INK}`}>
-          {title}
-        </h4>
-        <SettingsInfo label={title} text={t('comfyLaunch.section.info')} />
-        <Badge className={servers.length ? CHIP_RUNNING : CHIP_IDLE}>
-          {servers.length
-            ? t('comfyLaunch.section.running', { count: servers.length })
-            : t('comfyLaunch.section.stopped')}
-        </Badge>
-      </header>
+      {grantsOnly ? (
+        <Button
+          id={headingId}
+          type="button"
+          variant="secondary"
+          size="xs"
+          className="justify-self-start"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {title} ({grants.length})
+          <IconChevronDown aria-hidden="true" className={expanded ? 'rotate-180' : undefined} />
+        </Button>
+      ) : (
+        <header className="flex min-w-0 flex-wrap items-center gap-(--space-2)">
+          <h4 id={headingId} className={`text-sm font-semibold ${INK}`}>
+            {title}
+          </h4>
+          <SettingsInfo label={title} text={t('comfyLaunch.section.info')} />
+          <Badge className={servers.length ? CHIP_RUNNING : CHIP_IDLE}>
+            {servers.length
+              ? t('comfyLaunch.section.running', { count: servers.length })
+              : t('comfyLaunch.section.stopped')}
+          </Badge>
+        </header>
+      )}
 
       <ComfyLaunchGrantCard request={request} busy={busy} onAnswer={answer} />
 
-      {grants.length ? (
+      {grantsOnly && !expanded ? null : grants.length ? (
         <ul className={LIST} aria-label={t('comfyLaunch.section.allowed')}>
           {grants.map((grant) => {
             const server = servers.find((entry) => entry.installId === grant.installId);
             return (
               <li key={grant.installId} className={ROW} data-comfy-grant-install={grant.installId}>
                 <span className={`min-w-0 text-xs font-medium ${INK}`}>{grant.label}</span>
-                {server ? (
+                {server && !grantsOnly ? (
                   <Badge className={CHIP_RUNNING} data-tooltip={server.url}>
                     {t('comfyLaunch.section.runningAt', { url: server.url.replace('http://', '') })}
                   </Badge>

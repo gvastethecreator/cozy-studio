@@ -31,6 +31,7 @@ import {
 } from '../../services/studio-api/codeExtensions';
 import { ExtensionRuntimeSection } from './ExtensionRuntimeSection';
 import { ExtensionComfySection } from './ExtensionComfySection';
+import { ExtensionSettingsPanel } from './ExtensionView';
 import Tooltip from '../StudioTooltip';
 import { forgetExtensionUi } from './hostRuntime';
 
@@ -351,7 +352,13 @@ function ExtensionRow({
         <ExtensionRuntimeSection extensionId={extension.id} extensionTitle={extension.title} />
       ) : null}
       {enabled && extension.permissions.includes('comfy.launch') ? (
-        <ExtensionComfySection extensionId={extension.id} />
+        <ExtensionComfySection
+          extensionId={extension.id}
+          grantsOnly={Boolean(extension.settingsPanel && extension.ui)}
+        />
+      ) : null}
+      {enabled && extension.settingsPanel && extension.ui ? (
+        <ExtensionSettingsPanel extension={extension} />
       ) : null}
       <div className="flex flex-wrap gap-(--space-2)">
         {inlineSwitch ? null : enabled ? (

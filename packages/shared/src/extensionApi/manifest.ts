@@ -585,6 +585,8 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   }
   parseTools(code, issues);
   parseContributes(code.contributes, issues);
+  if (isRecord(code.contributes) && code.contributes.settingsPanel === true && !ui)
+    issues.push('code.contributes.settingsPanel needs a UI entry');
   const imageNames = isRecord(code.contributes) ? code.contributes.imageNames : undefined;
   if (imageNames !== undefined) {
     const tool = Array.isArray(code.tools)

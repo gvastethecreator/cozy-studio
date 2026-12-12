@@ -15,6 +15,7 @@ import {
   type StudioEventForExtension,
 } from '../../../../../packages/shared/src/extensionApi/protocol';
 import { ComfyLaunchError } from './comfyLauncher';
+import { COMFY_START_TIMEOUT_SECONDS } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
 import { RuntimeError } from './runtime/errors';
 
 // One code extension's child process (ADR 0016 → Isolation): lazy start, idle stop, a restart
@@ -421,7 +422,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       callChild(name, timeoutMs, (callId) => ({ type: 'tool', callId, name, args })),
     buildWorkflowSpec: (recipeId, input, timeoutMs = 10_000) =>
       callChild(recipeId, timeoutMs, (callId) => ({ type: 'workflow', callId, recipeId, input })),
-    callLauncher: (input, timeoutMs = 180_000) =>
+    callLauncher: (input, timeoutMs = COMFY_START_TIMEOUT_SECONDS * 1000) =>
       callChild('comfyLauncher.start', timeoutMs, (callId) => ({
         type: 'launcher',
         callId,

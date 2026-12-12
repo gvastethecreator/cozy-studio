@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-11). Slice 1 has shipped: the store folder and index, one write path for Create, job intake, MCP imports and the Prompt Wizard, encoding by role, job links, Parallax and Layers sending saved files, and the user's move of older input files. Slice 3 has shipped: an exact content identity for Catalog Entries with checks at every import path and at Trash restore (D10). Slice 4 has shipped: exact groups in Duplicate Review and the duplicate import policy setting (D11). Slice 2 adds process-local reuse of Provider Input Uploads (D12). Slice 5 adds the read-only Input Store review (D13).
+Accepted (2026-12-11). Slice 1 has shipped: the store folder and index, one write path for Create, job intake, MCP imports and the Prompt Wizard, encoding by role, job links, Parallax and Layers sending saved files, and the user's move of older input files. Slice 3 has shipped: an exact content identity for Catalog Entries with checks at every import path and at Trash restore (D10). Slice 4 has shipped: exact groups in Duplicate Review and the duplicate import policy setting (D11). Slice 2 adds process-local reuse of Provider Input Uploads (D12). Slice 5 adds the read-only Input Store review (D13). Slice 6 computes visual similarity hashes when saving (D14).
 
 ## Context
 
@@ -32,6 +32,8 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
 
 - **D13. Read-only Input Store review.** The audit counts indexed, regular store files with one link whose creation, last recorded use and file modification are all more than 30 days old. It excludes known references in the Catalog (including Trash and recipes), assets, jobs, previous attempts, moves and import receipts. Prompt Wizard links to Catalog Entries or stores its own bytes. Browsers can keep attachment paths in IndexedDB even when no Catalog Entry exists. The server has no complete record of those handoffs or offline drafts. Before any user-confirmed cleanup, Studio would need durable records of every attachment in every client, including existing drafts, and a way to recheck all references and file identity at execution. No route moves, quarantines or deletes files on the strength of this report.
 
+- **D14. Visual similarity only in Duplicate Review.** New Catalog Entries cache a 256-bit dHash of the stored image before registration. Studio reuses decoded images, file bytes or a cached dHash for identical bytes when available. A failed fingerprint can be retried in the bounded review of older entries. Only Content Identity affects imports and restores. Images with the same pixels but different metadata, such as a ComfyUI output and a Studio copy with an embedded recipe, can appear together in Duplicate Review without any warning at import.
+
 ### Agent surface
 
 `studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. MCP and WebMCP also return `storage.catalog.knownExactDuplicates` and `storage.inputStoreReview` with counts and `cleanupBlockedBy: "untracked_browser_drafts"`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
@@ -41,7 +43,7 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
 - One file per image and role, whichever caller stored it; masks keep exact edges.
 - MCP imports now use the Create encoder (quality 82 instead of 90, lossy for small or transparent images). Their receipts keep `sha256` of the source and `storedSha256` of the stored file, so callers see no shape change.
 - The store can grow. A lack of known server references does not establish that storage is recoverable.
-- Content Identity is exact: a Studio output whose metadata was embedded at finalization has other bytes than the file the provider wrote, so importing that provider file again (for example from a ComfyUI output folder) is not caught. Near duplicates stay with the dHash scan.
+- The visual fingerprint adds a small decode at registration when an existing decode cannot be reused. Look-alike groups are calculated only on request.
 - A database restored from before the move names the old paths, and `input_store_moves` serves their files.
 
 ## Alternatives considered

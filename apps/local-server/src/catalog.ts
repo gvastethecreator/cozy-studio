@@ -7,6 +7,7 @@ import { getDb } from './db/connection';
 import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { isSharedInputPath } from './inputStore';
+import { prepareImageDHash } from './catalogDHash';
 import {
   findContentDuplicate,
   hashFileContentSync,
@@ -243,6 +244,7 @@ export function registerCatalogImage(
     origin?: CatalogOrigin;
     /** SHA-256 of the file's bytes (Content Identity); hashed from the file when absent. */
     contentSha256?: string | null;
+    dhash?: string | null;
   },
   db?: Database,
 ) {
@@ -275,8 +277,8 @@ export function registerCatalogImage(
           id, library_id, file_path, thumbnail_path, public_url, thumbnail_url,
           prompt, negative_prompt, aspect_ratio, image_size, width, height, mime_type,
           file_size_bytes, job_id, workspace_id, batch_id, recipe_id, tags, generation_config, created_at, is_favorite,
-          origin, content_sha256
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          origin, content_sha256, dhash
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         id,
@@ -305,6 +307,7 @@ export function registerCatalogImage(
         input.isFavorite ? 1 : 0,
         input.origin ?? inferCatalogOrigin(input),
         contentSha256,
+        input.dhash ?? null,
       );
     recordCatalogTagUse(workspaceId, input.tags ?? [], database);
     if (input.collectionName) {
@@ -346,13 +349,15 @@ export async function registerReferenceInput(
 ): Promise<(CatalogImage & ContentDuplicateNote) | null> {
   const database = getDb(db);
   await prepareContentHashes(database, [input.fileSizeBytes, input.sourceByteLength ?? 0]);
+  const dhash = await prepareImageDHash(input.filePath, database, input.contentSha256);
   // The duplicate check and the insert share one transaction (one entry per workspace and image).
-  return database.transaction(() => registerReferenceInputUnsafe(input, database))();
+  return database.transaction(() => registerReferenceInputUnsafe(input, database, dhash))();
 }
 
 function registerReferenceInputUnsafe(
   input: Parameters<typeof registerReferenceInput>[0],
   database: Database,
+  dhash: string | null,
 ): (CatalogImage & ContentDuplicateNote) | null {
   if (!database.query('SELECT 1 FROM workspaces WHERE id = ?').get(input.workspaceId)) return null;
   const existing = database
@@ -394,6 +399,7 @@ function registerReferenceInputUnsafe(
       tags: [IMPORTED_REFERENCE_TAG],
       generationConfig: { source: 'create reference' },
       contentSha256,
+      dhash,
     },
     database,
   );

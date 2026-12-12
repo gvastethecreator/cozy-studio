@@ -16,6 +16,7 @@ import {
 import { ALREADY_IN_LIBRARY } from '../../../packages/shared/src';
 import { getCatalogImage, registerCatalogImage, restoreCatalogImage } from './catalog';
 import { findContentDuplicate, prepareContentHashes } from './contentIdentity';
+import { prepareImageDHash } from './catalogDHash';
 import { getDb } from './db/connection';
 import { placeManagedFile } from './managedFile';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
@@ -426,6 +427,11 @@ async function persistReference(
   const workspaceId = deps.workspaceId ?? 'default';
 
   await prepareContentHashes(database, [stored.byteLength, validated.bytes.length]);
+  const dhash = await prepareImageDHash(
+    stored.sha256 === validated.sha256 ? validated.bytes : stored.path,
+    database,
+    stored.sha256,
+  );
   return database.transaction(() => {
     const raced = readReceipt(database, requestId);
     if (raced) {
@@ -453,6 +459,7 @@ async function persistReference(
             storedSha256: stored.sha256,
           },
           contentSha256: stored.sha256,
+          dhash,
         },
         database,
       ).id;

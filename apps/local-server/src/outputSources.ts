@@ -25,6 +25,7 @@ import {
   type RegisterExternalOutputSourceInput,
 } from '../../../packages/shared/src/outputSources';
 import { getCatalogImage, restoreCatalogImage } from './catalog';
+import { prepareImageDHash } from './catalogDHash';
 import {
   findContentDuplicate,
   hashFileContent,
@@ -85,6 +86,7 @@ export interface ImportExternalOutputSourceFilesDependencies {
     generationConfig?: Record<string, unknown> | null;
     origin: 'imported';
     contentSha256?: string;
+    dhash?: string | null;
   }) => CatalogImage;
   copyFile?: typeof copyFileSync;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
@@ -479,6 +481,26 @@ export function resolveExternalOutputSourceFile({
   return { ok: false as const, reason: 'not_a_file' as const };
 }
 
+// Two requests can overlap while a thumbnail or a dHash is being prepared. Wait before
+// checking the index so only one import of the same bytes needs to reserve and copy a file.
+const activeImports = new WeakMap<Database, Map<string, Promise<void>>>();
+
+async function acquireImport(database: Database, sha256: string) {
+  const importingByHash = activeImports.get(database) ?? new Map<string, Promise<void>>();
+  activeImports.set(database, importingByHash);
+  const previous = importingByHash.get(sha256);
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  importingByHash.set(sha256, current);
+  if (previous) await previous;
+  return () => {
+    if (importingByHash.get(sha256) === current) importingByHash.delete(sha256);
+    release();
+  };
+}
+
 export async function importExternalOutputSourceFiles({
   storage,
   sourceId,
@@ -540,6 +562,7 @@ export async function importExternalOutputSourceFiles({
       continue;
     }
 
+    let releaseImport: (() => void) | undefined;
     try {
       const stat = statPath(sourceFile);
       if (!stat.isFile()) {
@@ -549,6 +572,7 @@ export async function importExternalOutputSourceFiles({
 
       const before = database ? statPath(sourceFile, { bigint: true }) : null;
       const contentSha256 = database ? await hashFileContent(sourceFile) : '';
+      if (database && contentSha256) releaseImport = await acquireImport(database, contentSha256);
       const indexed = await findImportedFile(
         database,
         sourceId,
@@ -669,6 +693,7 @@ export async function importExternalOutputSourceFiles({
         workspaceId: input.workspaceId ?? null,
         origin: 'imported',
         ...(contentSha256 && { contentSha256 }),
+        dhash: await prepareImageDHash(destination, database, contentSha256),
         tags,
         generationConfig: {
           ...(importedMeta?.model ? { executionModel: importedMeta.model } : {}),
@@ -709,6 +734,8 @@ export async function importExternalOutputSourceFiles({
         sourceFile: relativePath,
         reason: error instanceof Error ? error.message : String(error),
       });
+    } finally {
+      releaseImport?.();
     }
   }
 

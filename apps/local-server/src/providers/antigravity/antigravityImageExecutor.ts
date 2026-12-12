@@ -181,7 +181,13 @@ function stageManagedSources(
       inputDirectory,
       `${String(index + 1).padStart(2, '0')}-${sanitizeFilePart(path.basename(sourcePath, extension))}${extension}`,
     );
-    copyFileSync(realSourcePath, stagedPath, fsConstants.COPYFILE_EXCL);
+    // The CLI can edit staged files. Prefer copy-on-write cloning where supported and keep
+    // an independent file everywhere, so a sandbox write can never alter the Library.
+    copyFileSync(
+      realSourcePath,
+      stagedPath,
+      fsConstants.COPYFILE_EXCL | fsConstants.COPYFILE_FICLONE,
+    );
     return { ...asset, localPath: stagedPath };
   });
 }

@@ -370,6 +370,10 @@ describe('Antigravity image executor', () => {
       runCli: ({ cwd, stdin }) =>
         providerSync(() => {
           expect(stdin).toContain('ImagePaths:');
+          const staged = path.join(cwd, 'inputs', '01-generated-mug.png');
+          expect(readFileSync(staged)).toEqual(PNG);
+          writeFileSync(staged, 'sandbox edit');
+          expect(readFileSync(outputSource)).toEqual(PNG);
           const artifact = path.join(antigravityHome, 'brain', CONVERSATION_ID);
           mkdirSync(artifact, { recursive: true });
           writeFileSync(path.join(artifact, 'edited.png'), PNG);

@@ -10,6 +10,7 @@ import {
   readResponseTextLimited,
   type ExternalProviderFetch,
 } from '../externalProviderResults';
+import { providerInputUpload } from '../providerInputUploads';
 import { isAbortError } from '../subscriptionHttpError';
 
 const MAX_FILE_METADATA_BYTES = 128 * 1024;
@@ -104,6 +105,8 @@ function filesRequest(
               ),
         ),
       );
+      if (stage === 'metadata' && (response.status === 404 || response.status === 410))
+        return response;
       if (!response.ok) {
         if (authenticated && response.status === 401) context.onUnauthorized?.();
         throw new Error(`Google Files API ${stage} failed (HTTP ${response.status}).`);
@@ -113,12 +116,76 @@ function filesRequest(
   );
 }
 
-/** Start and finalize a provider-managed upload. Keep it for Google's documented 48-hour expiry. */
+const GOOGLE_FILE_LIFETIME_MS = 48 * 60 * 60 * 1000;
+const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
+
+function fileExpiry(file: Record<string, unknown>, upperBound: number) {
+  if (file.expirationTime === undefined) return upperBound;
+  const expiry = typeof file.expirationTime === 'string' ? Date.parse(file.expirationTime) : NaN;
+  return Number.isFinite(expiry) ? Math.min(expiry, upperBound) : 0;
+}
+
+function readGoogleFile(context: GoogleFilesContext, name: string, mimeType: string) {
+  return Effect.scoped(
+    Effect.gen(function* () {
+      const response = yield* filesRequest(
+        context,
+        `${context.apiBase}/${name}`,
+        { method: 'GET', headers: context.authHeaders },
+        'metadata',
+        true,
+      );
+      if (!response.ok) return null;
+      const metadata = JSON.parse(
+        yield* readResponseTextLimited(response, MAX_FILE_METADATA_BYTES),
+      ) as unknown;
+      return getFile(metadata, mimeType, name);
+    }),
+  );
+}
+
+/** A cached file must still be ACTIVE on this account before a billable request. */
 export function uploadGoogleInteractionFile(
   context: GoogleFilesContext,
   mimeType: string,
   bytes: Uint8Array,
 ) {
+  const slot = providerInputUpload({
+    providerId: 'google',
+    endpoint: context.apiBase,
+    credentials: [
+      context.authHeaders['x-goog-api-key'],
+      context.authHeaders.Authorization,
+      context.authHeaders['x-goog-user-project'],
+    ],
+    mimeType,
+    bytes,
+  });
+  return slot.lock.withPermits(1)(
+    providerOperation(
+      Effect.gen(function* () {
+        const now = Date.now();
+        const cached = slot.cached;
+        if (cached && cached.expiresAt > now + EXPIRY_MARGIN_MS) {
+          const file = yield* readGoogleFile(context, cached.ref, mimeType);
+          if (
+            file?.state === 'ACTIVE' &&
+            fileExpiry(file, cached.expiresAt) > now + EXPIRY_MARGIN_MS
+          )
+            return fileUri(file, context.apiBase);
+        }
+        delete slot.cached;
+        const file = yield* uploadFile(context, mimeType, bytes);
+        const uri = fileUri(file, context.apiBase);
+        const expiresAt = fileExpiry(file, now + GOOGLE_FILE_LIFETIME_MS);
+        if (expiresAt > Date.now() + EXPIRY_MARGIN_MS) slot.cached = { ref: file.name, expiresAt };
+        return uri;
+      }),
+    ),
+  );
+}
+
+function uploadFile(context: GoogleFilesContext, mimeType: string, bytes: Uint8Array) {
   return providerOperation(
     Effect.gen(function* () {
       const endpoint = uploadEndpoint(context.apiBase);
@@ -173,28 +240,14 @@ export function uploadGoogleInteractionFile(
       // Images normally become ACTIVE immediately. When Google is still processing, poll the known file resource only.
       for (let poll = 0; file.state === 'PROCESSING' && poll < FILE_STATUS_POLL_LIMIT; poll++) {
         yield* context.sleep(FILE_STATUS_POLL_INTERVAL_MS);
-        const metadata = yield* Effect.scoped(
-          Effect.gen(function* () {
-            const response = yield* filesRequest(
-              context,
-              `${context.apiBase}/${name}`,
-              {
-                method: 'GET',
-                headers: context.authHeaders,
-              },
-              'metadata',
-              true,
-            );
-            return JSON.parse(
-              yield* readResponseTextLimited(response, MAX_FILE_METADATA_BYTES),
-            ) as unknown;
-          }),
-        );
-        file = getFile(metadata, mimeType, name);
+        const metadata = yield* readGoogleFile(context, name, mimeType);
+        if (!metadata)
+          throw new Error('Google Files API lost the uploaded image during processing.');
+        file = metadata;
       }
       if (file.state !== 'ACTIVE')
         throw new Error('Google Files API did not make the uploaded image ACTIVE.');
-      return fileUri(file, context.apiBase);
+      return file;
     }),
   );
 }

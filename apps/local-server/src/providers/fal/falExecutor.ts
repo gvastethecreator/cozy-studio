@@ -146,7 +146,8 @@ export function createFalImageExecutor({
         const apiBase = trimTrailingSlash(env.FAL_API_BASE?.trim() || DEFAULT_FAL_API_BASE);
         const endpoint = `${apiBase}/${model.replace(/^\/+/, '')}`;
         const requestBody = yield* createFalRequestBody(payload, {
-          uploadLocalAsset: uploadLocalAsset ?? createFalLocalAssetUploader({ apiKey }),
+          uploadLocalAsset:
+            uploadLocalAsset ?? createFalLocalAssetUploader({ apiKey, apiBase, fetch: fetchFn }),
         });
         assertFalRequestBodySupportsTask(compiledInput.task, requestBody);
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
@@ -170,8 +171,13 @@ export function createFalImageExecutor({
 
         if (!response.ok) {
           const body = yield* providerBody(() => response.text().catch(() => ''));
+          const assetUrls = Object.values(requestBody)
+            .flat()
+            .filter(
+              (value): value is string => typeof value === 'string' && /^https?:\/\//i.test(value),
+            );
           throw new Error(
-            `fal.ai request failed after ${requestAttempts} attempt(s): ${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey])}` : ''}`,
+            `fal.ai request failed after ${requestAttempts} attempt(s): ${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey, ...assetUrls])}` : ''}`,
           );
         }
 

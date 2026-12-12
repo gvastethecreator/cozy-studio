@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
+import { setExtensionRecipes } from './recipeIds';
 
 import {
   createRecipeDiscoveryProjection,
@@ -56,11 +58,17 @@ describe('recipeDiscoveryProjection', () => {
       searchRecipeDiscoveryProjection({ query: 'Camera & Story' }).map((entry) => entry.id),
   });
 
-  it('hides every workflow of a turned-off module, aliases included', () => {
+  it('hides disabled modules and aliases unless an enabled extension owns the workflow', () => {
     try {
       const ids = createRecipesGridProjection().entries.map((entry) => entry.id);
       expect(ids).not.toContain('styles');
+
+      setExtensionRecipes([{ state: 'enabled', workflows }]);
+      setExtensionRecipes([{ state: 'disabled', workflows }]);
+      expect(
+      ).toBe(false);
     } finally {
+      setExtensionRecipes([]);
       registerDisabledWorkflowModules([]);
     }
   });

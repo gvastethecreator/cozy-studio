@@ -3,6 +3,7 @@ import type { PreferredWorkflow } from '../packages/shared/src/workflowCatalog';
 import { resolveRecipeAlias, type RecipeAliasId } from '../lib/recipeAliases';
 import type { RecipeId } from '../types';
 import { isWorkflowEnabled } from '../lib/workflowModuleState';
+import { currentCodeExtensions } from '../lib/codeExtensionState';
 
 export function usePreferredWorkflow(
   preferred: PreferredWorkflow | undefined,
@@ -25,7 +26,7 @@ export function usePreferredWorkflow(
       return;
     }
     waiting.current = false;
-    // A preferred workflow whose module is turned off falls back to Create.
+    // A preferred workflow with no active owner falls back to Create.
     if (id === 'default' || !isWorkflowEnabled(id)) navigateToDefault();
     else {
       const alias = resolveRecipeAlias(id);
@@ -40,8 +41,19 @@ export function usePreferredWorkflow(
     return () => window.removeEventListener('studio-navigation', cancel);
   }, []);
   useEffect(() => {
-    // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent -- one-time startup restoration writes the external URL hash; user navigation cancels it
-    if (preferred && waiting.current && window.location.hash === initialHash.current) open();
+    if (!preferred || !waiting.current || window.location.hash !== initialHash.current) return;
+    if (isWorkflowEnabled(preferred)) {
+      open();
+      return;
+    }
+    // A disabled module can have an extension owner that is still loading at startup.
+    let cancelled = false;
+    void currentCodeExtensions().then(() => {
+      if (!cancelled && waiting.current && window.location.hash === initialHash.current) open();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [preferred, open]);
   return open;
 }

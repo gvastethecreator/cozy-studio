@@ -619,16 +619,15 @@ describe('comfy launcher (API 1.6.0)', () => {
     await host.enable(ext.id, { version: '1.0.0', permissions: ['comfy.launch'] });
     grant();
     portCheck = async (port) => port !== 8188;
-    let concurrent: string | null = null;
-    let visible = -1;
+    const duringHealth: { concurrent?: string | null; visible?: number } = {};
     beforeHealth = async () => {
-      visible = launcher.servers(ext.id).length;
-      concurrent = await launchCode(launcher.start(ext, id, {}));
+      duringHealth.visible = launcher.servers(ext.id).length;
+      duringHealth.concurrent = await launchCode(launcher.start(ext, id, {}));
       await launcher.revoke(ext.id, id);
     };
     expect(await launchCode(launcher.start(ext, id, {}))).toBe('launcher_unavailable');
-    expect(concurrent).toBe('busy');
-    expect(visible).toBe(0);
+    expect(duringHealth.concurrent).toBe('busy');
+    expect(duringHealth.visible).toBe(0);
     expect(killed).toContain(spawned.at(-1)!.pid);
     expect(launcher.servers(ext.id)).toEqual([]);
 

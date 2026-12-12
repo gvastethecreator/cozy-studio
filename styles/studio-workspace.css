@@ -1747,6 +1747,27 @@
 .create-local-status.is-warning .create-status-dot {
   background: var(--wb-warning);
 }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .create-local-status {
+    transition: color var(--dur-fast) var(--ease-ui);
+  }
+  :root:not([data-motion='reduced']) .create-status-dot {
+    transition: background-color var(--dur-fast) var(--ease-ui);
+  }
+  :root:not([data-motion='reduced']) .create-shortcut-hint {
+    transition:
+      opacity var(--dur-fast) var(--ease-ui),
+      display var(--dur-fast) allow-discrete;
+  }
+  :root:not([data-motion='reduced']) .create-shortcut-hint[hidden] {
+    opacity: 0;
+  }
+  @starting-style {
+    :root:not([data-motion='reduced']) .create-shortcut-hint {
+      opacity: 0;
+    }
+  }
+}
 .create-shortcut-hint {
   font-family: inherit;
   font-size: var(--wbp-label, 12px);

@@ -987,7 +987,7 @@ function JobsInspectorPane({
   return (
     <div
       className={cn(
-        'flex min-h-0 flex-1 flex-col overflow-hidden',
+        'jobs-inspector flex min-h-0 flex-1 flex-col overflow-hidden',
         mobileHidden && 'max-lg:hidden',
       )}
     >
@@ -1025,6 +1025,7 @@ function JobsInspectorPane({
             type="button"
             role="tab"
             aria-selected={activeTab === 'log'}
+            aria-label={`${t('jobs.tab.log')} ${visibleLogs.length}`}
             onClick={() => setActiveTab('log')}
             className={cn(
               'min-h-8 rounded-[var(--wb-radius)] px-3 text-xs font-medium transition-colors',
@@ -1072,7 +1073,7 @@ function JobsInspectorPane({
 
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         {activeTab === 'log' ? (
-          <section aria-label={t('jobs.log.title')} className="space-y-2">
+          <section aria-label={t('jobs.log.title')} className="jobs-log space-y-2">
             {visibleLogs.length === 0 ? (
               <EmptyState
                 size="compact"

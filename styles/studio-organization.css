@@ -445,6 +445,18 @@
   background: var(--wb-panel);
   border-bottom: 1px solid var(--wb-line);
 }
+/* Presence keeps a dismissed notice inert until its fade finishes. */
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    :root:not([data-motion='reduced']) .studio-presence[data-state='open'] > .library-job-summary {
+      opacity: 0;
+    }
+  }
+}
+:root[data-motion='reduced'] .studio-presence > .library-job-summary,
+.library-main .studio-presence[data-reduced-motion='true'] > .library-job-summary {
+  transition: none;
+}
 .library-catalog-error {
   color: var(--wb-danger);
   justify-content: space-between;

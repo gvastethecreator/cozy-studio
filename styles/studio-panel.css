@@ -252,6 +252,31 @@
   min-width: 0;
 }
 
+/* Swap the inspector content without moving its controls or replaying individual log entries. */
+.jobs-inspector [role='tabpanel'][data-inspector-tab] {
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .jobs-inspector:not(:has(:focus-visible)) {
+    &
+      :is(
+        .jobs-log,
+        [data-inspector-tab]:not([data-inspector-tab='execution']),
+        [data-inspector-tab='execution'] > div > section
+      ) {
+      transition: opacity var(--dur-fast) var(--ease-ui);
+      @starting-style {
+        opacity: 0.6;
+      }
+    }
+    & [data-inspector-tab='execution'] > div > section:nth-child(2) {
+      transition-delay: calc(var(--dur-fast) * 0.3);
+    }
+    & [data-inspector-tab='execution'] > div > section:nth-child(3) {
+      transition-delay: calc(var(--dur-fast) * 0.5);
+    }
+  }
+}
 /* Jobs rail: docked on either side; the shadow falls toward the content. */
 .jobs-rail-panel {
   min-height: 0;

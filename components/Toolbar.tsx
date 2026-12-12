@@ -1349,7 +1349,13 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
         </span>
       </span>
       <ComfyBlockAction model={model} />
-      {isGenerating ? null : <kbd className="create-shortcut-hint">{shortcutHint}</kbd>}
+      <kbd
+        className="create-shortcut-hint"
+        hidden={isGenerating}
+        aria-hidden={isGenerating || undefined}
+      >
+        {shortcutHint}
+      </kbd>
     </div>
   );
 }

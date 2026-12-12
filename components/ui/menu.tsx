@@ -843,6 +843,10 @@ function MenuItem({
   );
 }
 
+function MenuCheck() {
+  return <AppIcon name="check" aria-hidden="true" className="ml-auto size-4 text-foreground" />;
+}
+
 function MenuCheckboxItem({
   className,
   children,
@@ -863,15 +867,9 @@ function MenuCheckboxItem({
         data-unchecked={checked ? undefined : ''}
         className={cn(floatingSelectableItemClass, staticClass(className))}
       >
-        <span className="pointer-events-none absolute left-2.5 flex size-4 items-center justify-center">
-          {checked ? (
-            <span data-checked="">
-              <AppIcon name="check" className="size-3.5 text-signal" />
-            </span>
-          ) : null}
-        </span>
         {children as React.ReactNode}
         {shortcut ? <MenuShortcut>{shortcut}</MenuShortcut> : null}
+        {checked && <MenuCheck />}
       </div>
     );
   }
@@ -882,13 +880,11 @@ function MenuCheckboxItem({
       className={cn(floatingSelectableItemClass, className)}
       {...props}
     >
-      <span className="pointer-events-none absolute left-2.5 flex size-4 items-center justify-center">
-        <MenuPrimitive.MenuItemIndicator>
-          <AppIcon name="check" className="size-3.5 text-signal" />
-        </MenuPrimitive.MenuItemIndicator>
-      </span>
       {children}
       {shortcut ? <MenuShortcut>{shortcut}</MenuShortcut> : null}
+      <MenuPrimitive.MenuItemIndicator className="ml-auto flex shrink-0">
+        <MenuCheck />
+      </MenuPrimitive.MenuItemIndicator>
     </MenuPrimitive.MenuCheckboxItem>
   );
 }
@@ -923,24 +919,17 @@ function MenuRadioItem({
         data-unchecked={checked ? undefined : ''}
         className={cn(floatingSelectableItemClass, staticClass(className))}
       >
-        <span className="pointer-events-none absolute left-2.5 flex size-4 items-center justify-center">
-          {checked ? (
-            <span
-              data-checked=""
-              className="size-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--signal-glow)]"
-            />
-          ) : null}
-        </span>
         {children as React.ReactNode}
+        {checked && <MenuCheck />}
       </div>
     );
   }
   return (
     <MenuPrimitive.MenuRadioItem className={cn(floatingSelectableItemClass, className)} {...props}>
-      <span className="pointer-events-none absolute left-2.5 flex size-4 items-center justify-center">
-        <MenuPrimitive.MenuItemIndicator className="size-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--signal-glow)]" />
-      </span>
       {children}
+      <MenuPrimitive.MenuItemIndicator className="ml-auto flex shrink-0">
+        <MenuCheck />
+      </MenuPrimitive.MenuItemIndicator>
     </MenuPrimitive.MenuRadioItem>
   );
 }

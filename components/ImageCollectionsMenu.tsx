@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
-import { IconFolderFilled as Folder, IconHash as Hashtag } from '@tabler/icons-react';
+import { IconCheck, IconFolderFilled as Folder, IconHash as Hashtag } from '@tabler/icons-react';
 import {
   useCatalogOrganization,
   summarizeOrganizeCounts,
@@ -509,7 +509,7 @@ function OrganizationMenuList({
               <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
             )}
             <span className="text-[var(--wb-dim)]">{item.count}</span>
-            {item.selected && <span aria-hidden="true">✓</span>}
+            {item.selected && <IconCheck aria-hidden="true" className="size-4 shrink-0" />}
           </button>
         ))}
         {!loading && !error && items.length === 0 && (

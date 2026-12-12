@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import React from 'react';
 import {
   IconCheck as Check,
@@ -45,6 +46,7 @@ import {
 import type { ToolbarModel } from './Toolbar';
 
 function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
+  const { t } = useT();
   const {
     googleImageModels,
     selectedGoogleImageModel,
@@ -57,16 +59,16 @@ function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
   return (
     <div className="create-execution-body min-w-0">
       <section className="min-w-0" aria-labelledby="google-image-model-label">
-        <h4 id="google-image-model-label">Image model</h4>
+        <h4 id="google-image-model-label">{t('composer.options.imageModel')}</h4>
         <div className="create-execution-options">
           <Toggle
-            variant="default"
+            variant="ghost"
             pressed={!generationConfig.googleImageModel}
             onClick={() => updateConfig('googleImageModel', undefined)}
-            className="create-execution-choice"
+            className="studio-menu-row create-execution-choice"
           >
             <span className="create-execution-copy">
-              <strong>Account default</strong>
+              <strong>{t('composer.options.accountDefault')}</strong>
             </span>
             {!generationConfig.googleImageModel && (
               <Check width={14} height={14} aria-hidden="true" />
@@ -76,13 +78,13 @@ function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
             const isSelected = imageModel.id === generationConfig.googleImageModel;
             return (
               <Toggle
-                variant="default"
+                variant="ghost"
                 key={imageModel.id}
                 data-google-image-model={imageModel.id}
                 pressed={isSelected}
                 aria-label={imageModel.displayName}
                 onClick={() => handleSelectGoogleImageModel(imageModel)}
-                className="create-execution-choice"
+                className="studio-menu-row create-execution-choice"
               >
                 <span className="create-execution-copy">
                   <strong>{imageModel.displayName}</strong>
@@ -107,11 +109,11 @@ function ToolbarAntigravityModelOptions({ model }: { model: ToolbarModel }) {
   } = model;
   const selectedModelId = generationConfig.antigravityModel?.trim() || '';
   const defaultLabel = antigravityDefaultModel
-    ? `CLI default (${formatAntigravityModelLabel(
+    ? `${t('composer.options.cliDefault')} (${formatAntigravityModelLabel(
         antigravityDefaultModel,
         antigravityModels.find((entry) => entry.id === antigravityDefaultModel)?.label,
       )})`
-    : 'CLI default';
+    : t('composer.options.cliDefault');
 
   return (
     <div className="create-execution-body min-w-0">
@@ -119,10 +121,10 @@ function ToolbarAntigravityModelOptions({ model }: { model: ToolbarModel }) {
         <h4 id="antigravity-model-label">{t('composer.antigravity.modelLabel')}</h4>
         <div className="create-execution-model-list">
           <Toggle
-            variant="default"
+            variant="ghost"
             pressed={!selectedModelId}
             onClick={() => handleSelectAntigravityModel(undefined)}
-            className="create-execution-choice"
+            className="studio-menu-row create-execution-choice"
           >
             <span className="create-execution-copy">
               <strong>{defaultLabel}</strong>
@@ -134,22 +136,18 @@ function ToolbarAntigravityModelOptions({ model }: { model: ToolbarModel }) {
             const isRecommended = entry.id === antigravityDefaultModel;
             return (
               <Toggle
-                variant="default"
+                variant="ghost"
                 key={entry.id}
                 data-antigravity-model={entry.id}
                 pressed={isSelected}
                 aria-label={entry.label}
                 onClick={() => handleSelectAntigravityModel(entry.id)}
-                className="create-execution-choice"
+                className="studio-menu-row create-execution-choice"
               >
                 <span className="create-execution-copy">
                   <strong>{entry.label}</strong>
                 </span>
-                {isRecommended ? (
-                  <span className="create-execution-badge">
-                    {t('composer.antigravity.recommended')}
-                  </span>
-                ) : null}
+                {isRecommended ? <Badge>{t('composer.antigravity.recommended')}</Badge> : null}
                 {isSelected && <Check width={14} height={14} aria-hidden="true" />}
               </Toggle>
             );
@@ -195,7 +193,7 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
           variant="ghost"
           size="icon-xs"
           type="button"
-          aria-label="Close generation settings"
+          aria-label={t('composer.options.closeGeneration')}
           onClick={() => setIsExecutionOpen(false)}
         >
           <Xmark width={13} height={13} />
@@ -210,10 +208,11 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
 }
 
 function ToolbarCodexModels({ model }: { model: ToolbarModel }) {
+  const { t } = useT();
   const { selectedExecutionModel, codexModels, handleSelectExecutionModel } = model;
   return (
     <section className="min-w-0" aria-labelledby="codex-execution-model-label">
-      <h4 id="codex-execution-model-label">Codex model</h4>
+      <h4 id="codex-execution-model-label">{t('composer.options.codexModel')}</h4>
       <div className="create-execution-model-list">
         {codexModels.map((entry) => (
           <ToolbarTextModelOption
@@ -229,20 +228,21 @@ function ToolbarCodexModels({ model }: { model: ToolbarModel }) {
 }
 
 function ToolbarImageModels({ model }: { model: ToolbarModel }) {
+  const { t } = useT();
   const { executionImageModels, handleSelectExecutionImageModel, generationConfig, updateConfig } =
     model;
   return (
     <section className="min-w-0" aria-labelledby="codex-image-model-label">
-      <h4 id="codex-image-model-label">Image model</h4>
+      <h4 id="codex-image-model-label">{t('composer.options.imageModel')}</h4>
       <div className="create-execution-options">
         <Toggle
-          variant="default"
+          variant="ghost"
           pressed={!generationConfig.codexImageModel}
           onClick={() => updateConfig('codexImageModel', undefined)}
-          className="create-execution-choice"
+          className="studio-menu-row create-execution-choice"
         >
           <span className="create-execution-copy">
-            <strong>Account default</strong>
+            <strong>{t('composer.options.accountDefault')}</strong>
           </span>
           {!generationConfig.codexImageModel && <Check width={14} height={14} aria-hidden="true" />}
         </Toggle>
@@ -250,19 +250,19 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
           const isSelected = imageModel.id === generationConfig.codexImageModel;
           return (
             <Toggle
-              variant="default"
+              variant="ghost"
               key={imageModel.id}
               data-codex-image-model={imageModel.id}
               pressed={isSelected}
               aria-label={imageModel.displayName}
               onClick={() => handleSelectExecutionImageModel(imageModel)}
-              className="create-execution-choice"
+              className="studio-menu-row create-execution-choice"
             >
               <span className="create-execution-copy">
                 <strong>{imageModel.displayName}</strong>
               </span>
               {imageModel.lifecycle === 'previous' && (
-                <span className="create-execution-badge">Previous</span>
+                <Badge>{t('composer.options.previous')}</Badge>
               )}
               {isSelected && <Check width={14} height={14} aria-hidden="true" />}
             </Toggle>
@@ -282,24 +282,23 @@ const ToolbarTextModelOption = React.memo(function ToolbarTextModelOption({
   isSelected: boolean;
   onSelect: (model: CodexModel) => void;
 }) {
+  const { t } = useT();
   const modelLabel = formatCodexModelLabel(model.id, model.displayName);
   return (
     <Toggle
-      variant="default"
+      variant="ghost"
       data-codex-model={model.id}
       pressed={isSelected}
       aria-label={modelLabel}
       data-tooltip={model.description || modelLabel}
       onClick={() => onSelect(model)}
-      className="create-execution-choice"
+      className="studio-menu-row create-execution-choice"
     >
       <span className="create-execution-copy">
         <strong>{model.displayName || modelLabel}</strong>
       </span>
-      {model.isDefault && <span className="create-execution-badge">Default</span>}
-      {getCodexSpeedOptions(model).includes('fast') && (
-        <span className="create-execution-badge">Fast</span>
-      )}
+      {model.isDefault && <Badge>{t('settings.providers.defaultPill')}</Badge>}
+      {getCodexSpeedOptions(model).includes('fast') && <Badge>{t('composer.options.fast')}</Badge>}
       {isSelected && <Check width={14} height={14} aria-hidden="true" />}
     </Toggle>
   );
@@ -1054,7 +1053,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
           variant="ghost"
           size="icon-xs"
           type="button"
-          aria-label="Close provider options"
+          aria-label={t('composer.options.closeProvider')}
           onClick={() => setIsTuningOpen(false)}
         >
           <Xmark width={13} height={13} />

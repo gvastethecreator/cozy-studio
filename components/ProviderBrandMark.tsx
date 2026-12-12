@@ -124,11 +124,8 @@ export function ProviderUntestedBadge({
   if (status === 'not_configured') return <Badge>{t('settings.providers.notConfigured')}</Badge>;
   if (!isUntestedGenerationProvider(providerId)) return null;
   return (
-    <Badge
-      title="This adapter has not been tested against the live service."
-      className="border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]"
-    >
-      Untested
+    <Badge title={t('providers.untestedHint')} tone="warning">
+      {t('providers.untested')}
     </Badge>
   );
 }

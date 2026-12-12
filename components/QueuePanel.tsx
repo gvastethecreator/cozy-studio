@@ -1,3 +1,4 @@
+import { JobStatusBadge } from './jobs/JobStatusBadge';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -8,14 +9,10 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CozyLoader as Loader2 } from './CozyMascot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  IconAlertTriangleFilled as AlertTriangle,
-  IconCircleCheckFilled as CheckCircle2,
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
-  IconClockFilled as Clock,
   IconStack2Filled as Layers,
   IconArrowsMaximize as Maximize2,
   IconRefresh as RotateCcw,
@@ -48,9 +45,7 @@ import { formatDateTime, useT } from '../lib/i18n';
 import { EmptyState } from './EmptyState';
 import {
   formatDurationMs,
-  formatJobStatusLabel,
   formatWaitReason,
-  getServerStatusColor,
   jobNameForLabel,
   jobTimeLabel,
   resolveQueueRecipeLabel,
@@ -1029,18 +1024,6 @@ function JobItemActions({
   );
 }
 
-function JobStatusIcon({ status }: { status: StudioJob['status'] }) {
-  return status === 'running' ? (
-    <Loader2 size={14} className="motion-safe:animate-spin" />
-  ) : status === 'completed' ? (
-    <CheckCircle2 width={14} height={14} />
-  ) : status === 'needs_review' || status === 'failed' ? (
-    <AlertTriangle width={14} height={14} />
-  ) : (
-    <Clock width={14} height={14} />
-  );
-}
-
 const ServerJobItem: React.FC<{
   job: StudioJob;
   showBatch?: boolean;
@@ -1074,7 +1057,6 @@ const ServerJobItem: React.FC<{
   const [batchOpen, setBatchOpen] = useState(false);
   const recipeLabel = resolveQueueRecipeLabel(job.recipeId, job.kind);
   const createdAtMs = toEpochMs(job.createdAt);
-  const statusLabel = formatJobStatusLabel(job.status);
   const errorText = readableJobError(job);
   const needsReview = job.status === 'needs_review';
   const isActive = job.status === 'queued' || job.status === 'running';
@@ -1112,10 +1094,7 @@ const ServerJobItem: React.FC<{
           className="block h-auto min-h-(--control-height) min-w-0 flex-1 whitespace-normal rounded px-2 py-1.5 text-left"
         >
           <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-            <span className={cn('flex items-center gap-1.5', getServerStatusColor(job.status))}>
-              <JobStatusIcon status={job.status} />
-              {statusLabel}
-            </span>
+            <JobStatusBadge status={job.status} />
             <time
               dateTime={job.createdAt}
               title={formatDateTime(job.createdAt)}

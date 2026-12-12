@@ -5,30 +5,19 @@
   gap: 4px;
 }
 .library-rename-token {
-  display: inline-flex;
-  align-items: center;
   min-height: var(--control-height-sm);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-control-sm);
-  border: var(--wb-border-width) solid var(--wb-line);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--wbp-label);
-  color: var(--wb-muted);
-  background: transparent;
   cursor: pointer;
 }
-.library-rename-token:hover,
-.library-rename-token:focus-visible {
-  color: var(--wb-ink);
-  border-color: color-mix(in oklab, var(--wb-ink) 35%, transparent);
+.library-rename-token:hover {
+  background: color-mix(in oklab, var(--wb-ink) 10%, transparent);
 }
 .library-rename-token:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }
 .library-rename-token[data-active] {
-  color: var(--wb-ink);
-  background: color-mix(in oklab, var(--wb-ink) 8%, transparent);
+  background: var(--accent-tint);
 }
 .library-rename-rows {
   display: flex;

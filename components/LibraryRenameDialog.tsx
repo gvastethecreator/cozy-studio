@@ -302,6 +302,7 @@ export default function LibraryRenameDialog({
                   key={token}
                   type="button"
                   className="library-rename-token"
+                  data-slot="badge"
                   data-active={tokenUsed(token) || undefined}
                   data-tooltip={t(`library.rename.token.${token}` as TranslationKey)}
                   onClick={() => insertToken(token)}

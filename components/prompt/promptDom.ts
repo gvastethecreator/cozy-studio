@@ -35,6 +35,7 @@ export function createChip(token: WildcardToken, view: ChipView): HTMLSpanElemen
   chip.contentEditable = 'false';
   chip.tabIndex = 0;
   chip.className = 'prompt-chip';
+  chip.dataset.slot = 'badge';
   chip.dataset.token = token.raw;
   chip.dataset.state = view.state;
   if (token.value !== null) chip.dataset.pinned = 'true';

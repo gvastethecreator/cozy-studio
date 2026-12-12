@@ -29,6 +29,7 @@ function RecipeText({ text }: { text: string }) {
           <span
             key={segment.start}
             className="prompt-chip"
+            data-slot="badge"
             data-pinned={segment.token.value !== null || undefined}
           >
             {tokenLabel(segment.token)}

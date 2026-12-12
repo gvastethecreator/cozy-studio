@@ -166,7 +166,7 @@ function PendingSubscriptionAuth({
             ? 'Confirm this code in the browser. Studio finishes Sign in automatically.'
             : 'Approve access in the browser. Studio finishes Sign in automatically.'}
         </p>
-        <Badge className="bg-info-text/10 text-2xs text-foreground">{statusLabel}</Badge>
+        <Badge tone="info">{statusLabel}</Badge>
       </div>
       {status.userCode ? (
         <div className="flex items-center gap-(--space-2)">

@@ -1,3 +1,4 @@
+import { IconCheck } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { MenuItem } from '@/components/ui/menu';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
@@ -185,7 +186,13 @@ export function ImageOrganizationPicker({
                 mark={item.emoji ?? (kind === 'tag' ? '' : '📁')}
               />
               <span aria-hidden="true">
-                {item.count === images.length ? '✓' : item.count > 0 ? '−' : ''}
+                {item.count === images.length ? (
+                  <IconCheck className="size-4" />
+                ) : item.count > 0 ? (
+                  '−'
+                ) : (
+                  ''
+                )}
               </span>
             </Entry>
           );

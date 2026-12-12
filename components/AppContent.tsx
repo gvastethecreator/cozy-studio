@@ -23,7 +23,6 @@ import ToastContainer from './ToastContainer';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import { ControlTooltips } from './StudioTooltip';
 import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
-import { resolveRecipeAlias } from '../lib/recipeAliases';
 import { extensionViewId, isExtensionView, useCodeExtensions } from '../lib/codeExtensionState';
 import { StudioStatusBar } from './shell/StudioStatusBar';
 import {
@@ -262,6 +261,7 @@ function useAppWorkbench() {
 }
 type AppWorkbenchModel = ReturnType<typeof useAppWorkbench>;
 function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
+  useT();
   const {
     controlsTarget,
     actionTarget,
@@ -319,7 +319,11 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       <Suspense fallback={<LazySurfaceFallback label="Loading results" />}>
         <CreateResults
           key={`${activeWorkspaceId}:${activeRecipe ?? 'default'}`}
-          title={activeRecipe ? getRecipeShellTitle(activeRecipe) : undefined}
+          title={
+            activeRecipe
+              ? getRecipeShellTitle(activeRecipe, shell.viewport.activeRecipeAliasId)
+              : undefined
+          }
           recipePageProps={recipePageProps}
           images={stageImages}
           history={history}
@@ -491,6 +495,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
 }
 
 function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
+  useT();
   const {
     isRecipe,
     isCreate,
@@ -556,8 +561,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
             onSidePanelTarget={setSidePanelTarget}
             workflowName={
               isRecipe && activeRecipe && activeRecipe !== 'styles'
-                ? (resolveRecipeAlias(shell.viewport.activeRecipeAliasId)?.title ??
-                  getRecipeShellTitle(activeRecipe))
+                ? getRecipeShellTitle(activeRecipe, shell.viewport.activeRecipeAliasId)
                 : undefined
             }
             workflowControls={<div ref={setControlsTarget} className="create-recipe-controls" />}

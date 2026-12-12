@@ -9,7 +9,7 @@ import {
 import Tooltip from './StudioTooltip';
 import { TopToolbar } from './ui/TopToolbar';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
-import { resolveRecipeAlias, type RecipeAliasId } from '../lib/recipeAliases';
+import type { RecipeAliasId } from '../lib/recipeAliases';
 import type { StudioUsageSummary } from '../lib/studioDiagnostics';
 import type { RecipeId } from '../types';
 import type { WorkspaceWithThumbs } from '../lib/workspaceCatalogProjection';
@@ -101,9 +101,8 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
     const extension = codeExtensions.find((item) => extensionViewId(item.id) === view);
     return extension ? (extension.rail?.labels[getLanguage()] ?? extension.title) : null;
   };
-  const activeRecipeAlias = resolveRecipeAlias(activeRecipeAliasId);
   const activeRecipeData = activeRecipe
-    ? { name: activeRecipeAlias?.title ?? getRecipeShellTitle(activeRecipe) }
+    ? { name: getRecipeShellTitle(activeRecipe, activeRecipeAliasId) }
     : null;
   const isRecipeView = routeView === 'recipe' && Boolean(activeRecipeData);
 

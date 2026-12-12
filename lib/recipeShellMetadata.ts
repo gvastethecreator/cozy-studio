@@ -2,6 +2,8 @@ import type { RecipeId } from '../types';
 import { extractRecipeIdFromRecipeContext } from '../packages/shared/src/promptTransport';
 import { isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
 import { extensionWorkflowTitle } from './codeExtensionState';
+import { resolveRecipeAlias } from './recipeAliases';
+import { t } from './i18n';
 
 const RECIPE_SHELL_TITLES: Record<RegisteredRecipeId, string> = {
   'animation-sequence': 'Animation Sequence',
@@ -36,7 +38,11 @@ const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, string>> = 
   styles: 'Describe the image to create with your style mix…',
 };
 
-export function getRecipeShellTitle(recipeId: string) {
+export function getRecipeShellTitle(recipeId: string, aliasId?: string | null) {
+  if (recipeId === 'character-lab') {
+    const alias = resolveRecipeAlias(aliasId);
+    return alias ? t(`recipe.characterLab.title.${alias.view}`) : t('recipe.characterLab.title');
+  }
   return isRegisteredRecipeId(recipeId)
     ? RECIPE_SHELL_TITLES[recipeId]
     : (extensionWorkflowTitle(recipeId) ?? recipeId);

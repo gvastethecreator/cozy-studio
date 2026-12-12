@@ -65,8 +65,8 @@ import {
 } from './RecipeWorkbenchContext';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { RecipeLayout } from './RecipeLayout';
-import { t, useT, type TranslationKey } from '../../lib/i18n';
-import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
+import { getLanguage, t, useT, type TranslationKey } from '../../lib/i18n';
+import spanishLabels from '../../lib/characterLabLabels.es.json';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 
 interface CharacterLabRecipeProps {
@@ -188,16 +188,32 @@ function CharacterLabOptionIcon({
   );
 }
 
+const labels: Readonly<Record<string, string>> = spanishLabels;
+
 function normalizeSearch(value: string) {
-  return value.trim().toLowerCase();
+  return value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
-function actionMatches(action: CharacterLabAction, query: string) {
+function display(id: string, original: string) {
+  return getLanguage() === 'es' ? (labels[id] ?? original) : original;
+}
+function actionName(action: CharacterLabAction) {
+  return display(action.id, action.label);
+}
+
+function actionMatches(action: CharacterLabAction, categoryId: string, query: string) {
   if (!query) return true;
-  return [action.label, action.category, action.prompt, action.mode, action.sourceId]
-    .join(' ')
-    .toLowerCase()
-    .includes(query);
+  return normalizeSearch(
+    [
+      action.label,
+      action.category,
+      action.prompt,
+      action.mode,
+      action.sourceId,
+      labels[action.id],
+      labels['category:' + categoryId],
+    ].join(' '),
+  ).includes(query);
 }
 
 async function readAttachments(files: File[]) {
@@ -258,82 +274,8 @@ function slugifyOption(value: string) {
 }
 
 function getOptionIconId(kind: SelectFieldKind, option: string) {
-  const optionText = getDropdownOptionText(kind, option);
-  const slugSource = kind === 'style' ? optionText.primary : option;
+  const slugSource = kind === 'style' ? option.split(': ')[0] : option;
   return `option:${OPTION_FIELD_BY_KIND[kind]}:${slugifyOption(slugSource)}`;
-}
-
-function getDropdownOptionIcon(kind: SelectFieldKind, option: string) {
-  const value = option.toLowerCase();
-
-  if (kind === 'expression') {
-    if (value.includes('happy') || value.includes('joyful')) return 'poses:cheering';
-    if (value.includes('sad') || value.includes('worried')) return 'poses:reaction_scared';
-    if (value.includes('angry') || value.includes('annoyed')) return 'poses:action_fighting';
-    if (value.includes('surprised') || value.includes('scared')) return 'spritesheets:shocked';
-    if (value.includes('determined') || value.includes('confident')) return 'poses:victory_pose';
-    if (value.includes('sarcastic') || value.includes('smug')) return 'poses:smirking';
-    if (value.includes('shy') || value.includes('timid')) return 'poses:thinking';
-    if (value.includes('exhausted')) return 'spritesheets:tired';
-    if (value.includes('flirty')) return 'poses:interaction_waving';
-    return 'poses:front';
-  }
-
-  if (kind === 'ratio') {
-    if (option === '1:1') return 'effects:bg_grid';
-    if (['21:9', '16:9', '4:3', '3:2'].includes(option)) return 'effects:cinematic_wide';
-    if (['9:16', '3:4', '2:3', '4:5'].includes(option)) return 'special:tarot_card';
-    return 'effects:zoom_out_fill';
-  }
-
-  if (kind === 'body') {
-    if (value.includes('preserve')) return 'poses:front';
-    if (value.includes('thin')) return 'poses:left';
-    if (value.includes('skeletal') || value.includes('emaciated')) return 'special:skeleton_sheet';
-    if (value.includes('heavier') || value.includes('obese')) return 'poses:blocking';
-    if (value.includes('athletic') || value.includes('lean')) return 'poses:action_running';
-    if (value.includes('stocky') || value.includes('burly')) return 'poses:action_fighting';
-    if (value.includes('muscle')) return 'special:anatomy_sheet';
-    return 'poses:front';
-  }
-
-  if (kind === 'clothing') {
-    if (value.includes('preserve')) return 'control:source';
-    if (value.includes('armor') || value.includes('knight') || value.includes('plate')) {
-      return 'special:weapon_sheet';
-    }
-    if (value.includes('wizard') || value.includes('robe') || value.includes('sage')) {
-      return 'poses:action_spellcasting';
-    }
-    if (value.includes('rogue') || value.includes('leather')) return 'poses:action_sneaking';
-    if (value.includes('bard') || value.includes('jester')) return 'poses:cheering';
-    if (value.includes('cyber') || value.includes('android')) return 'special:transform_cybernetic';
-    if (value.includes('space') || value.includes('galactic') || value.includes('starship')) {
-      return 'scenes:space_station';
-    }
-    if (value.includes('steampunk')) return 'scenes:steampunk_workshop';
-    if (value.includes('royal') || value.includes('king')) return 'scenes:throne_room';
-    if (value.includes('vampire') || value.includes('necromancer')) return 'special:transform_evil';
-    if (value.includes('desert') || value.includes('nomad')) return 'scenes:desert_oasis';
-    return 'special:outfit_variations';
-  }
-
-  if (value.includes('preserve')) return 'control:source';
-  if (value.includes('anime') || value.includes('manga')) return 'special:sticker_sheet';
-  if (value.includes('horror') || value.includes('noir')) return 'effects:day_night';
-  if (value.includes('comic') || value.includes('graphic novel')) return 'special:rpg_card';
-  if (value.includes('chibi')) return 'special:plastic_toy';
-  if (value.includes('pixel')) return 'special:pixel_art_portrait';
-  if (value.includes('voxel')) return 'special:collectible_figurine';
-  if (value.includes('vector') || value.includes('flat')) return 'effects:bg_pattern';
-  if (value.includes('watercolor') || value.includes('painterly') || value.includes('oil')) {
-    return 'scenes:art_museum';
-  }
-  if (value.includes('cyber') || value.includes('sci-fi') || value.includes('mecha')) {
-    return 'special:transform_cybernetic';
-  }
-  if (value.includes('fantasy') || value.includes('ghibli')) return 'scenes:world_tree';
-  return FIELD_ICON_IDS.style;
 }
 
 function getDropdownOptionText(kind: SelectFieldKind, option: string) {
@@ -349,10 +291,11 @@ function getDropdownOptionText(kind: SelectFieldKind, option: string) {
     };
   }
 
-  const separator = option.indexOf(': ');
+  const text = display(getOptionIconId(kind, option), option);
+  const separator = text.indexOf(': ');
   if (separator === -1) {
     return {
-      primary: option,
+      primary: text,
       detail:
         kind === 'body' || kind === 'expression'
           ? t('recipe.characterLab.characterControl')
@@ -361,8 +304,8 @@ function getDropdownOptionText(kind: SelectFieldKind, option: string) {
   }
 
   return {
-    primary: option.slice(0, separator),
-    detail: option.slice(separator + 2),
+    primary: text.slice(0, separator),
+    detail: text.slice(separator + 2),
   };
 }
 
@@ -644,10 +587,12 @@ function SourcePreviewCard({ source }: { source: Attachment | null }) {
 
 const CharacterLabActionCard = memo(function CharacterLabActionCard({
   action,
+  categoryName,
   selected,
   onSelect,
 }: {
   action: CharacterLabAction;
+  categoryName: string;
   selected: boolean;
   onSelect: (action: CharacterLabAction) => void;
 }) {
@@ -660,7 +605,7 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
       variant="ghost"
       type="button"
       onClick={() => onSelect(action)}
-      data-tooltip={action.label}
+      data-tooltip={actionName(action)}
       className={`character-lab-action-card group relative flex aspect-[5/6] min-h-[132px] w-full min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border p-1.5 text-left shadow-[0_10px_22px_rgba(0,0,0,0.22)] transition-[background-color,border-color,color,opacity,transform] duration-150 motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] ${
         selected
           ? 'border-[color:var(--wb-line)] bg-accent-tint text-[color:var(--wb-ink)]'
@@ -679,7 +624,7 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
       </span>
       <span className="min-w-0 shrink-0 px-1 pb-1 pt-1">
         <span className="line-clamp-1 text-[length:var(--wbp-label)] font-semibold leading-tight text-pretty">
-          {action.label}
+          {actionName(action)}
         </span>
         <span
           className={`mt-0.5 line-clamp-2 text-[length:var(--wbp-label)] font-semibold leading-snug text-pretty ${
@@ -688,10 +633,10 @@ const CharacterLabActionCard = memo(function CharacterLabActionCard({
               : 'text-[color:var(--wb-muted)] group-hover:text-[color:var(--wb-muted)]'
           }`}
         >
-          {action.category} ·{' '}
+          {categoryName} ·{' '}
           {action.mediaType === 'image'
             ? t('recipe.characterLab.imageActionDetail')
-            : action.mediaType}
+            : t(`recipe.characterLab.media.${action.mediaType}`)}
         </span>
         <span
           className={`mt-0.5 block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal ${selected ? 'text-[color:var(--wb-ink)]' : 'text-[color:var(--wb-dim)]'}`}
@@ -756,7 +701,7 @@ function useCharacterActionCatalog(selectedMode: CharacterLabModeId) {
           (action) =>
             action.mode === selectedMode &&
             action.category === category.label &&
-            actionMatches(action, query),
+            actionMatches(action, category.id, query),
         ),
       }))
       .filter((group) => group.actions.length > 0);
@@ -904,45 +849,10 @@ function useCharacterLabRecipeSessionController({
     [promptOptions, selectedAction],
   );
 
-  const selectedActionSummary = useMemo(
-    () =>
-      [
-        selectedAction.category,
-        selectedAction.mediaType,
-        selectedAction.frames ? `${selectedAction.frames} frames` : null,
-      ]
-        .filter(Boolean)
-        .join(' / '),
-    [selectedAction],
-  );
-
   const { capabilityLabel, isReady, unavailableMessage } = describeCharacterCapability(
     selectedAction.capability,
     sourceRequired,
     providerBlock,
-  );
-  const previewControlItems = useMemo(
-    () =>
-      (
-        [
-          ['Expression', 'expression', expression],
-          ['Ratio', 'ratio', labAspectRatio],
-          ['Style', 'style', style],
-          ['Clothing', 'clothing', clothing],
-          ['Body', 'body', bodyType],
-        ] as const
-      ).map(([label, kind, option]) => {
-        const optionText = getDropdownOptionText(kind, option);
-        const iconId = getOptionIconId(kind, option);
-        return {
-          label,
-          value: optionText.primary,
-          detail: optionText.detail,
-          iconId,
-          fallbackIconId: getDropdownOptionIcon(kind, option),
-        };
-      }),
-    [bodyType, clothing, expression, labAspectRatio, style],
   );
 
   const setAction = useCallback(
@@ -1206,7 +1116,7 @@ function CharacterActionCatalog({
                     key={mode.id}
                     type="button"
                     aria-pressed={active}
-                    data-tooltip={mode.description}
+                    data-tooltip={t(`recipe.characterLab.hint.${mode.id}`)}
                     onClick={() => {
                       setConfig((current) => activateCharacterLabView(current, mode.id));
                       setSearch('');
@@ -1218,7 +1128,9 @@ function CharacterActionCatalog({
                     }`}
                   >
                     <CharacterLabIcon id={MODE_ICON_IDS[mode.id]} size={18} />
-                    <span className="min-w-0 truncate">{mode.label.replace(' Sheets', '')}</span>
+                    <span className="min-w-0 truncate">
+                      {t(`recipe.characterLab.mode.${mode.id}`)}
+                    </span>
                   </Button>
                 );
               })}
@@ -1257,6 +1169,7 @@ function CharacterActionCatalog({
             const firstAction = actions[0];
             const accentDot = getAccentDot(firstAction?.accent ?? 'zinc');
             const batchCount = actions.filter((action) => action.batchRecommended).length;
+            const categoryName = display('category:' + category.id, category.label);
 
             return (
               <section key={category.id} className="mb-4 last:mb-0">
@@ -1267,8 +1180,8 @@ function CharacterActionCatalog({
                       className={`size-2 shrink-0 rounded-full ${accentDot}`}
                     />
                     {firstAction && <CharacterLabIcon id={firstAction.id} size={22} />}
-                    <span className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-                      {category.label}
+                    <span className="min-w-0 text-[length:var(--wbp-label)] font-semibold wrap-anywhere tracking-normal">
+                      {categoryName}
                     </span>
                     <span className="text-[length:var(--wbp-label)] font-bold tabular-nums text-[color:var(--wb-dim)]">
                       {actions.length}
@@ -1296,6 +1209,7 @@ function CharacterActionCatalog({
                     <CharacterLabActionCard
                       key={action.id}
                       action={action}
+                      categoryName={categoryName}
                       selected={action.id === selectedAction.id}
                       onSelect={selectAction}
                     />
@@ -1321,7 +1235,6 @@ function CharacterSubjectControls({
 }: {
   model: Pick<
     CharacterLabRecipeSessionViewModel,
-    | 'workflow'
     | 'selectedAction'
     | 'sourceLabel'
     | 'capabilityLabel'
@@ -1341,7 +1254,6 @@ function CharacterSubjectControls({
   >;
 }) {
   const {
-    workflow,
     selectedAction,
     sourceLabel,
     capabilityLabel,
@@ -1370,10 +1282,10 @@ function CharacterSubjectControls({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="truncate text-[13px] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                {workflow.title}
+                {t(`recipe.characterLab.title.${selectedAction.mode}`)}
               </h2>
               <p className="mt-0.5 truncate text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-                {selectedAction.label} · {sourceLabel}
+                {actionName(selectedAction)} · {sourceLabel}
               </p>
             </div>
             <span
@@ -1387,13 +1299,13 @@ function CharacterSubjectControls({
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3 custom-scrollbar">
           <p className="mb-3 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-            {workflow.output}
+            {t(`recipe.characterLab.output.${selectedAction.mode}`)}
           </p>
           {selectedAction.frames && (
             <p className="mb-3 text-xs font-semibold">
               {t('recipe.characterLab.framesForAction', {
                 count: selectedAction.frames,
-                action: selectedAction.label,
+                action: actionName(selectedAction),
               })}
             </p>
           )}
@@ -1468,7 +1380,6 @@ function CharacterExecutionControls({
   const {
     isGenerating,
     selectedAction,
-    workflow,
     runAction,
     sourceRequired,
     providerBlock,
@@ -1511,17 +1422,19 @@ function CharacterExecutionControls({
         <span className="min-w-0">
           <span className="block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
             {unavailableMessage
-              ? t('recipe.characterLab.unavailableAction', { action: selectedAction.label })
+              ? t('recipe.characterLab.unavailableAction', { action: actionName(selectedAction) })
               : sourceRequired
-                ? t('recipe.characterLab.needsSourceAction', { action: selectedAction.label })
+                ? t('recipe.characterLab.needsSourceAction', { action: actionName(selectedAction) })
                 : providerBlock
-                  ? t('recipe.characterLab.notReadyAction', { action: selectedAction.label })
+                  ? t('recipe.characterLab.notReadyAction', { action: actionName(selectedAction) })
                   : isGenerating
-                    ? t('recipe.characterLab.queueAction', { action: selectedAction.label })
-                    : t('recipe.characterLab.generateAction', { action: selectedAction.label })}
+                    ? t('recipe.characterLab.queueAction', { action: actionName(selectedAction) })
+                    : t('recipe.characterLab.generateAction', {
+                        action: actionName(selectedAction),
+                      })}
           </span>
           <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold tracking-normal text-current">
-            {workflow.title}
+            {t(`recipe.characterLab.title.${selectedAction.mode}`)}
           </span>
         </span>
       </Button>
@@ -1567,7 +1480,7 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
               key={palette.name}
               type="button"
               aria-label={t('recipe.characterLab.backgroundSwatch', {
-                name: recipeOptionLabel(palette.name),
+                name: display('option:palette:' + slugifyOption(palette.name), palette.name),
               })}
               aria-pressed={value === palette.backgroundColor}
               onClick={() => onChange({ backgroundColor: palette.backgroundColor })}

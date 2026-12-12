@@ -95,7 +95,8 @@ export function getRecipeBackground(
 ): RecipeBackgroundBehavior | undefined {
   if (!recipeId) return undefined;
   const workflow = enabledExtensionWorkflow(recipeId);
-  if (workflow) return workflow.output?.sheetFill ? spritesheetBackground : undefined;
+  if (workflow && !workflow.aliases)
+    return workflow.output?.sheetFill ? spritesheetBackground : undefined;
   const replacement = getWorkflowReplacement(recipeId);
   if (replacement) return replacement.background;
   return Object.hasOwn(RECIPE_BACKGROUNDS, recipeId)

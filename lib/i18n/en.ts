@@ -800,6 +800,7 @@ export const en = {
   'extensions.view.reload': 'Reload',
   'extensions.output.title': 'Save to the Library?',
   'extensions.run.review': 'Review generation',
+  'extensions.run.source': 'First image is the source',
   'extensions.run.variants': {
     one: '{count} variant per combination',
     other: '{count} variants per combination',

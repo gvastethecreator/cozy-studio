@@ -1,5 +1,9 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
-import { isRecipeEnabled, isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import {
+  isRecipeEnabled,
+  isWorkflowEnabled,
+  isWorkflowModuleEnabled,
+} from '../lib/workflowModuleState';
 import {
   isRegisteredRecipeId,
   matchExtensionRecipeId,
@@ -144,7 +148,10 @@ export function resolveHashRouterState(
       alias?.targetRecipeId ?? extensionRecipeId ?? resolveRegisteredRecipeId(routeSegment);
 
     // An unknown or turned-off workflow opens the picker, which lists what is on.
-    if (!recipeId || (!extensionRecipeId && !isRecipeEnabled(recipeId))) {
+    if (
+      !recipeId ||
+      (alias ? !isWorkflowEnabled(alias.id) : !extensionRecipeId && !isRecipeEnabled(recipeId))
+    ) {
       return {
         view: 'recipes',
         activeRecipeId: null,

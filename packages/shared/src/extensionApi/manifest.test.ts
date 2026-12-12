@@ -48,6 +48,7 @@ describe('parseCodeExtensionManifest', () => {
 
   it.each([
     ['an unknown permission', withCode({ permissions: ['storage', 'secrets'] }), 'subset'],
+    ['aliases of another workflow', withWorkflow({ aliases: ['character-scenes'] }), 'aliases'],
     ['image processing without storage', withCode({ permissions: ['images.process'] }), 'storage'],
     [
       'the reserved iframe mode',

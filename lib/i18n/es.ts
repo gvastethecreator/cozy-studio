@@ -820,6 +820,7 @@ export const es: Dictionary = {
   'extensions.view.disable': 'Apagar',
   'extensions.output.title': '¿Guardar en la Biblioteca?',
   'extensions.run.review': 'Revisar generación',
+  'extensions.run.source': 'La primera imagen es el origen',
   'extensions.run.variants': {
     one: '{count} variante por combinación',
     other: '{count} variantes por combinación',

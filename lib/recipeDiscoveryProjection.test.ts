@@ -71,7 +71,10 @@ describe('recipeDiscoveryProjection', () => {
 
   it('hides disabled modules and aliases unless an enabled extension owns the workflow', () => {
     registerDisabledWorkflowModules(['character-lab', 'timeline']);
-    const workflows = [{ recipeId: 'timeline' } as CodeExtensionListWorkflow];
+    const workflows = [
+      { recipeId: 'timeline' },
+      { recipeId: 'character-lab', aliases: ['character-poses'] },
+    ] as CodeExtensionListWorkflow[];
     try {
       const ids = createRecipesGridProjection().entries.map((entry) => entry.id);
       expect(ids).not.toContain('timeline');
@@ -80,6 +83,9 @@ describe('recipeDiscoveryProjection', () => {
       expect(ids).not.toContain('styles');
 
       setExtensionRecipes([{ state: 'enabled', workflows }]);
+      const active = createRecipesGridProjection().entries.map((entry) => entry.id);
+      expect(active).toEqual(expect.arrayContaining(['character-lab', 'character-poses']));
+      expect(active).not.toContain('character-sprites');
       expect(
         createRecipeDiscoveryProjection().entries.filter((entry) => entry.id === 'timeline'),
       ).toEqual([RECIPE_DISCOVERY_CATALOG.find((entry) => entry.id === 'timeline')]);

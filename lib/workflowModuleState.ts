@@ -29,9 +29,12 @@ export function isRecipeEnabled(recipeId: string | null | undefined) {
 /** Navigation can still open an extension that owns the id of a disabled built-in module. */
 export function isWorkflowEnabled(workflowId: string | null | undefined) {
   const workflowModule = findWorkflowModuleForWorkflow(workflowId);
-  return (
-    !workflowModule ||
-    !disabledModules.has(workflowModule.id) ||
-    getExtensionRecipe(workflowId)?.enabled === true
-  );
+  if (!workflowModule || !disabledModules.has(workflowModule.id)) return true;
+  return workflowModule.recipeIds.some((recipeId) => {
+    const entry = getExtensionRecipe(recipeId);
+    return (
+      entry?.enabled &&
+      (recipeId === workflowId || (workflowId && entry.workflow.aliases?.includes(workflowId)))
+    );
+  });
 }

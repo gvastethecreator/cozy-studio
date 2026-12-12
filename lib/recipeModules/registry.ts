@@ -87,7 +87,11 @@ export function getRecipeComposerLayout(recipeId: string | null | undefined): Re
   const workflow = enabledExtensionWorkflow(recipeId);
   if (workflow) {
     const { sourceFirst, aspectFromSource } = workflow.composer ?? {};
-    return { sourceFirst, aspectFromSource, ...(workflow.runs && { ownsGenerate: true }) };
+    return {
+      sourceFirst,
+      aspectFromSource,
+      ...((workflow.runs || workflow.aliases) && { ownsGenerate: true }),
+    };
   }
   return getRecipeBehavior(recipeId)?.module.composer ?? NO_COMPOSER_LAYOUT;
 }

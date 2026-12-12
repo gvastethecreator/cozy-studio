@@ -6,13 +6,14 @@ import {
 import { PROVIDER_FEATURES, type WorkflowProviderRequirements } from '../providers/manifest';
 import { HELPER_ID_PATTERN, HELPER_MAX_IDS } from '../helpers/limits';
 import { isRecord } from '../types';
+import { findWorkflowModuleForRecipe } from '../workflowModules';
 
 // Code extensions (ADR 0016): the `code` block of an `extension.json` with kind `code`, and its
 // parser. The manifest is read without starting a process, so tools, permissions and the rail
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.15.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.16.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -151,6 +152,8 @@ export interface CodeExtensionWorkflow {
    * other extension uses `<extensionId>/<name>`. One enabled extension owns each id.
    */
   recipeId: string;
+  /** API 1.16.0. Open existing navigation aliases of this recipe in the same workflow. */
+  aliases?: string[];
   labels: { en: CodeExtensionWorkflowLabel; es?: CodeExtensionWorkflowLabel };
   /** Version of the `recipeParams` shape, for load recipe. */
   paramsVersion: number;
@@ -330,6 +333,26 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     const { recipeId, labels, paramsVersion, tasks, parameters, references, output, mcp } =
       workflow;
     const { category, icon, card, requires, helpers, composer } = workflow;
+    if (workflow.aliases !== undefined) {
+      const aliases = workflow.aliases;
+      const owner = typeof recipeId === 'string' && findWorkflowModuleForRecipe(recipeId);
+      if (
+        !owner ||
+        workflow.runs ||
+        !Array.isArray(aliases) ||
+        !aliases.length ||
+        aliases.length > owner.workflows.length ||
+        new Set(aliases).size !== aliases.length ||
+        aliases.some(
+          (id) =>
+            typeof id !== 'string' ||
+            (owner.recipeIds as readonly string[]).includes(id) ||
+            !(owner.workflows as readonly string[]).includes(id),
+        )
+      ) {
+        issues.push(`${at}.aliases must list distinct navigation aliases of this recipe`);
+      }
+    }
     if (typeof recipeId !== 'string' || !isWorkflowRecipeIdOf(extensionId, recipeId))
       issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
     else if (ids.has(recipeId)) issues.push(`${at}.recipeId is a duplicate`);

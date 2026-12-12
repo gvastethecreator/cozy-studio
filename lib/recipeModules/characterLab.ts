@@ -1,7 +1,12 @@
 import { buildGenerationBackgroundInstruction } from '../../packages/shared/src/generationContracts';
-import type { CharacterLabAction, CharacterLabModeId } from '../characterLabCatalog.generated';
+import {
+  CHARACTER_LAB_ACTIONS,
+  type CharacterLabAction,
+  type CharacterLabModeId,
+} from '../characterLabCatalog.generated';
 import {
   activateCharacterLabView,
+  getCharacterLabView,
   restoreCharacterLabDraft,
   updateCharacterLabView,
 } from '../characterLabDraft';
@@ -323,6 +328,58 @@ export const characterLabRecipe: RecipeDefinition = {
           })
         : config,
     restore: restoreCharacterLabDraft,
+    actions: {
+      editorParams(config) {
+        const { view } = getCharacterLabView(config);
+        const { style, clothing, bodyType, expression, backgroundColor, labAspectRatio } = view;
+        return {
+          ...config.recipeParams,
+          style,
+          clothing,
+          bodyType,
+          expression,
+          backgroundColor,
+          labAspectRatio,
+        };
+      },
+      edit(config, params) {
+        const { mode, view } = getCharacterLabView(config);
+        const patch: Partial<typeof view> = {};
+        if (
+          CHARACTER_LAB_ACTIONS.some(
+            (action) => action.id === params.actionId && action.mode === mode,
+          )
+        )
+          patch.actionId = String(params.actionId);
+        for (const key of [
+          'style',
+          'clothing',
+          'bodyType',
+          'expression',
+          'backgroundColor',
+          'labAspectRatio',
+        ] as const) {
+          const value = params[key];
+          if (typeof value === 'string') patch[key] = value;
+        }
+        if (typeof params.additionalPrompt === 'string') patch.prompt = params.additionalPrompt;
+        return updateCharacterLabView(
+          config,
+          mode,
+          patch,
+          typeof params.subject === 'string' ? params.subject : undefined,
+        );
+      },
+      project(config, actionId) {
+        const { mode } = getCharacterLabView(config);
+        if (CHARACTER_LAB_WORKFLOWS[mode].requiresSource && !config.attachments.length) return null;
+        const action = CHARACTER_LAB_ACTIONS.find(
+          (item) => item.mode === mode && item.id === actionId,
+        );
+        if (action?.capability !== 'ready') return null;
+        return updateCharacterLabView(config, mode, { actionId });
+      },
+    },
   },
   directives: (params) => buildCharacterLabDirectives(params),
 };

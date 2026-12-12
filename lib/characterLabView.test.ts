@@ -9,7 +9,7 @@ import {
   restoreCharacterLabDraft,
   updateCharacterLabView,
 } from './characterLabDraft';
-import { buildCharacterLabPrompt } from './recipeModules/characterLab';
+import { buildCharacterLabPrompt, characterLabRecipe } from './recipeModules/characterLab';
 import { buildRecipeProviderDirectives, getRecipeModule } from './recipeModules';
 import { CHARACTER_LAB_WORKFLOWS } from './characterLabWorkflows';
 import { RECIPE_DISCOVERY_CATALOG } from './recipeCatalog';
@@ -143,6 +143,16 @@ describe('characterLabView', () => {
       },
     });
     expect(retired.recipeParams?.actionId).toBe(CHARACTER_LAB_WORKFLOWS.poses.actionId);
+    const editor = characterLabRecipe.draft!.actions!;
+    const hidden = editor.edit(retired, { actionId: 'poses:expressions', expression: 'Happy' });
+    expect(hidden.recipeParams?.expression).toBe('');
+    expect(editor.editorParams(hidden).expression).toBe('Happy');
+    expect(editor.project(hidden, 'poses:front')?.recipeParams?.expression).toBe('Happy');
+    const cleared = editor.edit(hidden, { actionId: 'poses:front', expression: '' });
+    expect(editor.editorParams(cleared).expression).toBe('');
+    expect(
+      editor.project(activateCharacterLabView(cleared, 'effects'), 'effects:bg_remove'),
+    ).toBeNull();
   });
 
   it('lists modes and a ready action without exposing generated table imports to the recipe', () => {

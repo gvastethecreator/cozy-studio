@@ -417,6 +417,20 @@ export interface ExtensionFrameSequence {
  * the view reads it and asks for changes.
  */
 export interface ExtensionWorkflowViewProps {
+  /** API 1.16.0. The registered view named by the current alias. Absent on the main route. */
+  aliasView?: string;
+  /** API 1.16.0. Alias workflows with a primary source can use Create's upload pipeline. */
+  replaceSource?(file: ExtensionUploadFile): void;
+  addReferences?(files: ExtensionUploadFile[]): void;
+  /** API 1.16.0. Studio asks before submitting one action or a set of up to eight different
+   * actions in the active view. A set requests one image per action. Only Studio owns references. */
+  reviewActions?(
+    actions: {
+      params: Record<string, unknown>;
+      prompt: string;
+      outputBackground?: 'transparent' | 'workflow';
+    }[],
+  ): Promise<boolean>;
   /** API 1.14.0. Run views ask Studio to review one handoff. Only the user's
    * Generate button sends it to Create. False means dismissed or no longer current. */
   generateRunItem?(input: {
@@ -433,8 +447,10 @@ export interface ExtensionWorkflowViewProps {
     jobId: string;
     file: string;
   }): Promise<{ catalogId: string } | null>;
-  /** `recipeParams` with the schema defaults filled in. */
+  /** `recipeParams` with schema defaults. Alias views edit the active mode's controls,
+   * including choices excluded by the current action. Only effective values reach jobs. */
   params: Record<string, unknown>;
+  /** On the main route of an alias workflow, pass just {mode} to open its saved view. */
   setParams: (next: Record<string, unknown>) => void;
   prompt: string;
   setPrompt: (next: string) => void;
@@ -470,7 +486,12 @@ export interface ExtensionCreateKit {
   /** API 1.8.0: first reference and its remove button. The image stays with Studio. */
   ReferencePreview: ExtensionComponent<{ removeLabel: string }>;
   /** API 1.10.0: first reference at its natural aspect ratio for an annotation overlay. */
-  SourceImage: ExtensionComponent<{ alt: string; className?: string }>;
+  SourceImage: ExtensionComponent<{
+    alt: string;
+    className?: string;
+    index?: number;
+    removeLabel?: string;
+  }>;
   /** API 1.9.0: a loaded frame, or the active reference when frameId is omitted. */
   FrameImage: ExtensionComponent<{
     frameId?: string;

@@ -1,3 +1,4 @@
+import type { WizardMessageKey } from '../../i18n';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   IconCheck as Check,
@@ -75,31 +76,35 @@ interface BreakdownBoardProps {
   onJumpToTab: (tab: 'prompts' | 'pieces' | 'compare') => void;
 }
 
-const JUMP_CHIPS: Array<{ id: BreakdownCardId; label: string }> = [
-  { id: 'palette', label: 'Palette' },
-  { id: 'composition', label: 'Composition' },
-  { id: 'light', label: 'Light' },
-  { id: 'medium', label: 'Medium & crops' },
-  { id: 'closest-styles', label: 'Closest styles' },
-  { id: 'reconstructed', label: 'Prompt links' },
-  { id: 'tags', label: 'Subjects & tags' },
-  { id: 'notan', label: 'Value / Notan' },
-  { id: 'edges', label: 'Edges' },
-  { id: 'facts', label: 'Measured facts' },
-  { id: 'depth', label: 'Depth' },
-  { id: 'perspective', label: 'Perspective' },
-  { id: 'balance', label: 'Visual weight' },
-  { id: 'camera', label: 'Camera' },
-  { id: 'style-dna', label: 'Style DNA' },
-  { id: 'recreate', label: 'Recreate' },
-  { id: 'characters', label: 'Characters & env' },
-  { id: 'quality', label: 'Quality & JSON' },
-  { id: 'evolution', label: 'Evolution' },
+const JUMP_CHIPS: Array<{ id: BreakdownCardId; label: WizardMessageKey }> = [
+  { id: 'palette', label: 'promptWizard.sheet.palette' },
+  { id: 'composition', label: 'promptWizard.sheet.composition' },
+  { id: 'light', label: 'promptWizard.sheet.light' },
+  { id: 'medium', label: 'promptWizard.report.jump.medium' },
+  { id: 'closest-styles', label: 'promptWizard.report.jump.styles' },
+  { id: 'reconstructed', label: 'promptWizard.report.jump.reconstructed' },
+  { id: 'tags', label: 'promptWizard.report.jump.tags' },
+  { id: 'notan', label: 'promptWizard.report.jump.notan' },
+  { id: 'edges', label: 'promptWizard.report.jump.edges' },
+  { id: 'facts', label: 'promptWizard.report.jump.facts' },
+  { id: 'depth', label: 'promptWizard.report.jump.depth' },
+  { id: 'perspective', label: 'promptWizard.report.jump.perspective' },
+  { id: 'balance', label: 'promptWizard.report.jump.balance' },
+  { id: 'camera', label: 'promptWizard.sheet.camera' },
+  { id: 'style-dna', label: 'promptWizard.report.jump.dna' },
+  { id: 'recreate', label: 'promptWizard.report.jump.recreate' },
+  { id: 'characters', label: 'promptWizard.report.jump.characters' },
+  { id: 'quality', label: 'promptWizard.report.jump.quality' },
+  { id: 'evolution', label: 'promptWizard.report.jump.evolution' },
 ];
 
 function AgentSkeleton({ label }: { label: string }) {
+  const { t } = useT();
   return (
-    <div className="space-y-2 py-1" aria-label={`Analyzing ${label}`}>
+    <div
+      className="space-y-2 py-1"
+      aria-label={t('promptWizard.report.analyzingSection', { section: label })}
+    >
       <div className="h-3 w-2/3 animate-pulse rounded bg-app-inset" />
       <div className="h-3 w-full animate-pulse rounded bg-app-inset" />
       <div className="h-3 w-1/2 animate-pulse rounded bg-app-inset" />
@@ -379,16 +384,40 @@ export function BreakdownBoard({
 
   const phraseLinks: Array<{ label: string; card: BreakdownCardId; text?: string }> = [
     ...(dna?.color_and_tone
-      ? [{ label: 'Color & tone', card: 'palette' as const, text: dna.color_and_tone }]
+      ? [
+          {
+            label: t('promptWizard.report.colorTone'),
+            card: 'palette' as const,
+            text: dna.color_and_tone,
+          },
+        ]
       : []),
     ...(dna?.lighting_and_shadow
-      ? [{ label: 'Lighting', card: 'light' as const, text: dna.lighting_and_shadow }]
+      ? [
+          {
+            label: t('promptWizard.report.lighting'),
+            card: 'light' as const,
+            text: dna.lighting_and_shadow,
+          },
+        ]
       : []),
     ...(dna?.camera_and_composition
-      ? [{ label: 'Camera & framing', card: 'camera' as const, text: dna.camera_and_composition }]
+      ? [
+          {
+            label: t('promptWizard.report.cameraFraming'),
+            card: 'camera' as const,
+            text: dna.camera_and_composition,
+          },
+        ]
       : []),
     ...(dna?.texture_and_material
-      ? [{ label: 'Texture & material', card: 'medium' as const, text: dna.texture_and_material }]
+      ? [
+          {
+            label: t('promptWizard.report.textureMaterial'),
+            card: 'medium' as const,
+            text: dna.texture_and_material,
+          },
+        ]
       : []),
   ];
 
@@ -396,7 +425,7 @@ export function BreakdownBoard({
     <div className="space-y-4">
       {/* One row that scrolls sideways: 19 jumps used to wrap into up to five rows. */}
       <nav
-        aria-label="Breakdown sections"
+        aria-label={t('promptWizard.report.sections')}
         className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
       >
         {JUMP_CHIPS.map((chip) => (
@@ -410,7 +439,7 @@ export function BreakdownBoard({
                 : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
             }`}
           >
-            {chip.label}
+            {t(chip.label)}
           </button>
         ))}
       </nav>
@@ -419,8 +448,8 @@ export function BreakdownBoard({
         {/* 1. Color palette + region highlight */}
         <article id="pw-card-palette" className={cardClass('palette')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              1 · Palette & region map
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.palette')}
             </h3>
             <MeasuredBadge kind={measured?.palette.length ? 'measured' : 'estimated'} />
           </header>
@@ -432,24 +461,24 @@ export function BreakdownBoard({
         {/* 2. Composition & lines */}
         <article id="pw-card-composition" className={cardClass('composition')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              2 · Composition & lines
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.composition')}
             </h3>
             <MeasuredBadge kind="estimated" confidence={va?.composition?.confidence} />
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="composition" />
+            <AgentSkeleton label={t('promptWizard.sheet.composition')} />
           ) : (
             <>
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
-                    ['thirds', 'Thirds'],
+                    ['thirds', t('promptWizard.sheet.layers.thirds')],
                     ['golden', t('promptWizard.report.layers.phiGrid')],
-                    ['diagonals', 'Diagonals'],
-                    ['cross', 'Center cross'],
-                    ['focal', 'Focal points'],
-                    ['guides', 'Guide lines'],
+                    ['diagonals', t('promptWizard.report.layers.diagonals')],
+                    ['cross', t('promptWizard.report.layers.cross')],
+                    ['focal', t('promptWizard.sheet.layers.focal')],
+                    ['guides', t('promptWizard.report.layers.guides')],
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -471,19 +500,25 @@ export function BreakdownBoard({
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   {sc.framing && (
                     <div>
-                      <dt className="text-[11px] text-app-muted">Framing</dt>
+                      <dt className="text-[11px] text-app-muted">
+                        {t('promptWizard.sheet.camera.framing')}
+                      </dt>
                       <dd className="text-app-text">{sc.framing}</dd>
                     </div>
                   )}
                   {sc.geometry && (
                     <div>
-                      <dt className="text-[11px] text-app-muted">Geometry</dt>
+                      <dt className="text-[11px] text-app-muted">
+                        {t('promptWizard.report.geometry')}
+                      </dt>
                       <dd className="text-app-text">{sc.geometry}</dd>
                     </div>
                   )}
                   {va?.composition?.rule && (
                     <div>
-                      <dt className="text-[11px] text-app-muted">Rule</dt>
+                      <dt className="text-[11px] text-app-muted">
+                        {t('promptWizard.report.rule')}
+                      </dt>
                       <dd className="capitalize text-app-text">
                         {va.composition.rule.replace(/_/g, ' ')}
                       </dd>
@@ -492,7 +527,7 @@ export function BreakdownBoard({
                 </dl>
               ) : (
                 <p className="text-xs text-app-muted">
-                  Toggle composition overlays on the hero to inspect lines and framing.
+                  {t('promptWizard.report.inspectComposition')}
                 </p>
               )}
             </>
@@ -502,8 +537,8 @@ export function BreakdownBoard({
         {/* 3. Light & shadow */}
         <article id="pw-card-light" className={cardClass('light')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              3 · Light & shadow
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.lighting')}
             </h3>
             {/* The histogram (measured) and the light diagram (estimated) carry their own badge. */}
             {!measured?.histogram?.length && !hasLightAngles ? (
@@ -512,7 +547,7 @@ export function BreakdownBoard({
           </header>
           {measured?.histogram?.length ? <LightHistogram histogram={measured.histogram} /> : null}
           {waitingAgent ? (
-            <AgentSkeleton label="lighting" />
+            <AgentSkeleton label={t('promptWizard.sheet.light')} />
           ) : lighting ? (
             <div className="space-y-2 text-xs">
               {hasLightAngles ? (
@@ -526,25 +561,33 @@ export function BreakdownBoard({
               <dl className="grid grid-cols-2 gap-1.5 rounded-lg bg-app-inset p-2">
                 {lighting.contrast && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">Contrast</dt>
+                    <dt className="text-[10px] text-app-muted">
+                      {t('promptWizard.report.contrast')}
+                    </dt>
                     <dd className="font-medium text-app-text">{lighting.contrast}</dd>
                   </div>
                 )}
                 {lighting.falloff && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">Falloff / softness</dt>
+                    <dt className="text-[10px] text-app-muted">
+                      {t('promptWizard.report.falloff')}
+                    </dt>
                     <dd className="font-medium text-app-text">{lighting.falloff}</dd>
                   </div>
                 )}
                 {lighting.global_illumination && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">Global illumination</dt>
+                    <dt className="text-[10px] text-app-muted">
+                      {t('promptWizard.report.illumination')}
+                    </dt>
                     <dd className="font-medium text-app-text">{lighting.global_illumination}</dd>
                   </div>
                 )}
                 {typeof lighting.temperature_k === 'number' && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">Temperature</dt>
+                    <dt className="text-[10px] text-app-muted">
+                      {t('promptWizard.report.temperature')}
+                    </dt>
                     <dd className="font-mono font-medium text-app-text">
                       {lighting.temperature_k}K
                     </dd>
@@ -558,13 +601,13 @@ export function BreakdownBoard({
         {/* 4. Medium, technique, surfaces & crops */}
         <article id="pw-card-medium" className={cardClass('medium')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              4 · Medium, surfaces & crops
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.medium')}
             </h3>
             <MeasuredBadge kind="estimated" />
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="medium" />
+            <AgentSkeleton label={t('promptWizard.report.jump.medium')} />
           ) : (
             <div className="space-y-3 text-xs">
               {va?.aesthetic && (
@@ -609,7 +652,9 @@ export function BreakdownBoard({
               )}
               {crops.length > 0 && media?.previewUrl && (
                 <div className="space-y-1.5 border-t border-app-line pt-2">
-                  <div className="text-[11px] font-medium text-app-muted">Texture crops</div>
+                  <div className="text-[11px] font-medium text-app-muted">
+                    {t('promptWizard.report.textureCrops')}
+                  </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {crops.slice(0, 4).map((crop) => (
                       <div
@@ -637,17 +682,17 @@ export function BreakdownBoard({
         {/* 5. Closest installed styles */}
         <article id="pw-card-closest-styles" className={cardClass('closest-styles')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              5 · Closest installed styles
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.styles')}
             </h3>
-            <span className="text-[11px] text-app-muted">{closestStyles.length} matched</span>
+            <span className="text-[11px] text-app-muted">
+              {t('promptWizard.report.matches', { count: closestStyles.length })}
+            </span>
           </header>
           {waitingAgent || stylesLoading ? (
-            <AgentSkeleton label="closest styles" />
+            <AgentSkeleton label={t('promptWizard.report.jump.styles')} />
           ) : closestStyles.length === 0 ? (
-            <p className="text-xs text-app-muted">
-              No matching installed styles found for this analysis yet.
-            </p>
+            <p className="text-xs text-app-muted">{t('promptWizard.report.noMatches')}</p>
           ) : (
             // Columns follow the card's width, not the window's: names stay readable in 3 columns.
             <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
@@ -698,7 +743,7 @@ export function BreakdownBoard({
                       type="button"
                       className="h-7 px-2 text-[11px]"
                       onClick={() => requestStudioOpen({ kind: 'styles', query: preset.name })}
-                      aria-label={`Open ${preset.name} in Styles`}
+                      aria-label={t('promptWizard.report.openStyle', { name: preset.name })}
                     >
                       <ExternalLink className="size-3" />
                     </Button>
@@ -717,8 +762,8 @@ export function BreakdownBoard({
         {/* 6. Reconstructed prompt & phrase links */}
         <article id="pw-card-reconstructed" className={cardClass('reconstructed')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              6 · Reconstructed prompt
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.reconstructed')}
             </h3>
             <Button
               variant="ghost"
@@ -726,11 +771,11 @@ export function BreakdownBoard({
               className="h-7 px-2 text-xs"
               onClick={() => onJumpToTab('prompts')}
             >
-              All prompts
+              {t('promptWizard.report.allPrompts')}
             </Button>
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="reconstructed prompt" />
+            <AgentSkeleton label={t('promptWizard.report.jump.reconstructed')} />
           ) : reconstructedText ? (
             <div className="space-y-2.5">
               <p className="line-clamp-4 text-xs leading-relaxed text-app-text">
@@ -766,7 +811,9 @@ export function BreakdownBoard({
                   }}
                 >
                   {copiedPrompt ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  <span>{copiedPrompt ? 'Copied' : 'Copy'}</span>
+                  <span>
+                    {copiedPrompt ? t('promptWizard.report.copied') : t('promptWizard.report.copy')}
+                  </span>
                 </Button>
                 {promptModeChoice ? (
                   <div className="flex items-center gap-1 rounded border border-app-line bg-app-inset p-0.5">
@@ -776,7 +823,7 @@ export function BreakdownBoard({
                       className="h-7 px-2 text-[11px]"
                       onClick={() => void sendToCreate('replace')}
                     >
-                      Replace
+                      {t('promptWizard.report.replace')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -784,7 +831,7 @@ export function BreakdownBoard({
                       className="h-7 px-2 text-[11px]"
                       onClick={() => void sendToCreate('append')}
                     >
-                      Append
+                      {t('promptWizard.report.append')}
                     </Button>
                   </div>
                 ) : (
@@ -796,28 +843,26 @@ export function BreakdownBoard({
                     onClick={() => setPromptModeChoice(true)}
                   >
                     <PencilLine className="size-3.5" />
-                    <span>Send to Create</span>
+                    <span>{t('promptWizard.report.sendToCreate')}</span>
                   </Button>
                 )}
               </div>
             </div>
           ) : (
-            <p className="text-xs text-app-muted">
-              Analyze to reconstruct prompts for T2I, I2I, and Video.
-            </p>
+            <p className="text-xs text-app-muted">{t('promptWizard.report.analyzeFirst')}</p>
           )}
         </article>
 
         {/* 7. Subjects & objects as tags + apply to Library */}
         <article id="pw-card-tags" className={cardClass('tags')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              7 · Subjects & tags
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.tags')}
             </h3>
             <span className="text-[11px] text-app-muted">{allTags.length}</span>
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="subjects and tags" />
+            <AgentSkeleton label={t('promptWizard.report.jump.tags')} />
           ) : (
             <div className="space-y-2.5">
               <div className="flex flex-wrap gap-1.5">
@@ -929,8 +974,8 @@ export function BreakdownBoard({
         {/* 8. Value / notan map (measured) */}
         <article id="pw-card-notan" className={cardClass('notan')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              8 · Value / notan map
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.notan')}
             </h3>
             <MeasuredBadge kind="measured" />
           </header>
@@ -947,11 +992,11 @@ export function BreakdownBoard({
                 >
                   <img
                     src={maps.notan3Url}
-                    alt="3-level value map"
+                    alt={t('promptWizard.report.threeLevels')}
                     className="h-24 w-full object-contain bg-black"
                   />
                   <div className="px-2 py-1 text-[11px] text-app-muted">
-                    3-tone (click hero toggle)
+                    {t('promptWizard.report.threeTones')}
                   </div>
                 </button>
                 <button
@@ -964,10 +1009,12 @@ export function BreakdownBoard({
                 >
                   <img
                     src={maps.notan5Url}
-                    alt="5-level value map"
+                    alt={t('promptWizard.report.fiveLevels')}
                     className="h-24 w-full object-contain bg-black"
                   />
-                  <div className="px-2 py-1 text-[11px] text-app-muted">5-tone value map</div>
+                  <div className="px-2 py-1 text-[11px] text-app-muted">
+                    {t('promptWizard.report.fiveTones')}
+                  </div>
                 </button>
               </>
             ) : (
@@ -977,13 +1024,13 @@ export function BreakdownBoard({
           {bands && (
             <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
               <div className="rounded bg-app-inset px-2 py-1">
-                Shadows {Math.round(bands.shadows * 100)}%
+                {t('promptWizard.sheet.light.shadows')} {Math.round(bands.shadows * 100)}%
               </div>
               <div className="rounded bg-app-inset px-2 py-1">
-                Midtones {Math.round(bands.midtones * 100)}%
+                {t('promptWizard.sheet.light.midtones')} {Math.round(bands.midtones * 100)}%
               </div>
               <div className="rounded bg-app-inset px-2 py-1">
-                Highlights {Math.round(bands.highlights * 100)}%
+                {t('promptWizard.sheet.light.highlights')} {Math.round(bands.highlights * 100)}%
               </div>
             </div>
           )}
@@ -992,8 +1039,8 @@ export function BreakdownBoard({
         {/* 9. Edge & detail density map (measured) */}
         <article id="pw-card-edges" className={cardClass('edges')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              9 · Edge & detail density
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.edges')}
             </h3>
             <MeasuredBadge kind="measured" />
           </header>
@@ -1006,12 +1053,14 @@ export function BreakdownBoard({
             >
               <img
                 src={maps.edgesUrl}
-                alt="Sobel edge density heatmap"
+                alt={t('promptWizard.report.edgeMap')}
                 className="h-28 w-full object-contain bg-black"
               />
               <div className="flex items-center justify-between px-2 py-1.5 text-[11px] text-app-muted">
-                <span>Strong edge density: {maps.edgeDensityPct}%</span>
-                <span>Overlay on hero</span>
+                <span>
+                  {t('promptWizard.report.strongEdges')} {maps.edgeDensityPct}%
+                </span>
+                <span>{t('promptWizard.report.overlay')}</span>
               </div>
             </button>
           ) : (
@@ -1022,14 +1071,14 @@ export function BreakdownBoard({
         {/* 10. Measured facts strip */}
         <article id="pw-card-facts" className={cardClass('facts')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              10 · Measured facts
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.facts')}
             </h3>
             <MeasuredBadge kind="measured" />
           </header>
           <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">Dimensions</dt>
+              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.dimensions')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {media?.width && media?.height
                   ? `${media.width}×${media.height}`
@@ -1037,29 +1086,33 @@ export function BreakdownBoard({
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">Ratio</dt>
+              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.ratio')}</dt>
               <dd className="font-mono font-semibold text-app-text">{media?.aspectRatio ?? '—'}</dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">Saturation</dt>
+              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.saturation')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts ? `${measured.facts.meanSaturation}%` : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">Brightness</dt>
+              <dt className="text-[10px] text-app-muted">
+                {t('promptWizard.sheet.light.histogram')}
+              </dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts ? `${measured.facts.meanBrightness}%` : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">Colorfulness</dt>
+              <dt className="text-[10px] text-app-muted">
+                {t('promptWizard.report.colorfulness')}
+              </dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts ? `${measured.facts.colorfulness}` : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">Top contrast</dt>
+              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.topContrast')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts?.contrastRatioTopPair
                   ? `${measured.facts.contrastRatioTopPair}:1`
@@ -1072,20 +1125,20 @@ export function BreakdownBoard({
         {/* 11. Depth & planes */}
         <article id="pw-card-depth" className={cardClass('depth')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              11 · Depth & planes
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.depth')}
             </h3>
             <MeasuredBadge kind="estimated" />
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="depth planes" />
+            <AgentSkeleton label={t('promptWizard.report.jump.depth')} />
           ) : (
             <div className="space-y-1.5 text-xs">
               {(
                 [
-                  ['Foreground & subject', depthGroups.foreground],
-                  ['Midground', depthGroups.midground],
-                  ['Background & atmosphere', depthGroups.background],
+                  [t('promptWizard.report.foreground'), depthGroups.foreground],
+                  [t('promptWizard.report.midground'), depthGroups.midground],
+                  [t('promptWizard.report.background'), depthGroups.background],
                 ] as const
               ).map(([band, items]) => (
                 <div key={band} className="rounded bg-app-inset px-2.5 py-1.5">
@@ -1102,20 +1155,22 @@ export function BreakdownBoard({
         {/* 12. Perspective */}
         <article id="pw-card-perspective" className={cardClass('perspective')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              12 · Perspective
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.perspective')}
             </h3>
             <MeasuredBadge kind="estimated" />
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="perspective" />
+            <AgentSkeleton label={t('promptWizard.report.jump.perspective')} />
           ) : (
             <div className="space-y-2 text-xs">
               <p className={sc?.perspective ? 'text-app-text' : 'text-app-muted'}>
                 {sc?.perspective || t('promptWizard.report.notReported')}
               </p>
               {typeof sc?.vanishing_points === 'number' && (
-                <p className="text-app-muted">Vanishing points: {sc.vanishing_points}</p>
+                <p className="text-app-muted">
+                  {t('promptWizard.report.vanishing')} {sc.vanishing_points}
+                </p>
               )}
             </div>
           )}
@@ -1124,8 +1179,8 @@ export function BreakdownBoard({
         {/* 13. Visual weight & balance */}
         <article id="pw-card-balance" className={cardClass('balance')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              13 · Visual weight & balance
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.balance')}
             </h3>
             {typeof va?.aesthetic?.score === 'number' && (
               <span className="font-mono text-xs font-semibold text-app-accent">
@@ -1134,7 +1189,7 @@ export function BreakdownBoard({
             )}
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="visual balance" />
+            <AgentSkeleton label={t('promptWizard.report.jump.balance')} />
           ) : (
             <div className="space-y-2 text-xs">
               {sc?.visual_weight_distribution || va?.aesthetic?.visual_balance ? (
@@ -1154,7 +1209,7 @@ export function BreakdownBoard({
                     : 'border-app-line bg-app-inset text-app-muted hover:text-app-text'
                 }`}
               >
-                Show focal balance markers on hero
+                {t('promptWizard.report.showBalance')}
               </button>
             </div>
           )}
@@ -1163,22 +1218,42 @@ export function BreakdownBoard({
         {/* 14. Camera */}
         <article id="pw-card-camera" className={cardClass('camera')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              14 · Camera & optics
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.camera')}
             </h3>
             <MeasuredBadge kind="estimated" confidence={va?.camera?.confidence} />
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="camera" />
+            <AgentSkeleton label={t('promptWizard.sheet.camera')} />
           ) : va?.camera ? (
             <div className="space-y-2">
               <CameraCard camera={va.camera} />
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-app-muted">
-                {va.camera.focus_type && <span>Focus: {va.camera.focus_type}</span>}
-                {va.camera.depth_of_field && <span>DoF: {va.camera.depth_of_field}</span>}
-                {va.camera.sensor_format && <span>Sensor: {va.camera.sensor_format}</span>}
-                {va.camera.film_stock && <span>Film: {va.camera.film_stock}</span>}
-                {va.camera.shutter_speed && <span>Shutter: {va.camera.shutter_speed}</span>}
+                {va.camera.focus_type && (
+                  <span>
+                    {t('promptWizard.report.focus')} {va.camera.focus_type}
+                  </span>
+                )}
+                {va.camera.depth_of_field && (
+                  <span>
+                    {t('promptWizard.report.dof')} {va.camera.depth_of_field}
+                  </span>
+                )}
+                {va.camera.sensor_format && (
+                  <span>
+                    {t('promptWizard.report.sensor')} {va.camera.sensor_format}
+                  </span>
+                )}
+                {va.camera.film_stock && (
+                  <span>
+                    {t('promptWizard.report.film')} {va.camera.film_stock}
+                  </span>
+                )}
+                {va.camera.shutter_speed && (
+                  <span>
+                    {t('promptWizard.report.shutter')} {va.camera.shutter_speed}
+                  </span>
+                )}
                 {va.camera.iso && <span>ISO: {va.camera.iso}</span>}
               </div>
             </div>
@@ -1188,26 +1263,26 @@ export function BreakdownBoard({
         {/* 15. Style DNA */}
         <article id="pw-card-style-dna" className={cardClass('style-dna')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              15 · Style DNA
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.dna')}
             </h3>
             <SaveAsStyleButton session={session} />
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="style DNA" />
+            <AgentSkeleton label={t('promptWizard.report.jump.dna')} />
           ) : dna ? (
             <div className="space-y-2 text-xs">
               <dl className="grid grid-cols-1 gap-1.5">
                 {(
                   [
-                    ['Aesthetic', dna.aesthetic],
-                    ['Color & tone', dna.color_and_tone],
-                    ['Light & shadow', dna.lighting_and_shadow],
-                    ['Camera & framing', dna.camera_and_composition],
-                    ['Texture & material', dna.texture_and_material],
-                    ['Subject treatment', dna.subject_treatment],
-                    ['Atmosphere', dna.atmosphere_and_mood],
-                    ['Rendering', dna.rendering_and_quality],
+                    [t('promptWizard.report.aesthetic'), dna.aesthetic],
+                    [t('promptWizard.report.colorTone'), dna.color_and_tone],
+                    [t('promptWizard.report.shadow'), dna.lighting_and_shadow],
+                    [t('promptWizard.report.cameraFraming'), dna.camera_and_composition],
+                    [t('promptWizard.report.textureMaterial'), dna.texture_and_material],
+                    [t('promptWizard.report.subject'), dna.subject_treatment],
+                    [t('promptWizard.report.atmosphere'), dna.atmosphere_and_mood],
+                    [t('promptWizard.report.rendering'), dna.rendering_and_quality],
                   ] as const
                 )
                   .filter(([, val]) => Boolean(val))
@@ -1225,8 +1300,8 @@ export function BreakdownBoard({
         {/* 16. How to recreate */}
         <article id="pw-card-recreate" className={cardClass('recreate')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              16 · How to recreate
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.recreate')}
             </h3>
             {va?.editRecipe?.software_suggestions?.length ? (
               <span className="text-[11px] text-app-muted">
@@ -1235,7 +1310,7 @@ export function BreakdownBoard({
             ) : null}
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="recreate recipe" />
+            <AgentSkeleton label={t('promptWizard.report.jump.recreate')} />
           ) : va?.editRecipe?.steps?.length ? (
             <ol className="space-y-1.5 text-xs">
               {va.editRecipe.steps.map((step, index) => (
@@ -1263,12 +1338,12 @@ export function BreakdownBoard({
         {/* 17. Characters & environment */}
         <article id="pw-card-characters" className={cardClass('characters')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              17 · Characters & environment
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.characters')}
             </h3>
           </header>
           {waitingAgent ? (
-            <AgentSkeleton label="characters" />
+            <AgentSkeleton label={t('promptWizard.report.jump.characters')} />
           ) : va?.extractedCharacters?.length ||
             va?.characterDesigns?.length ||
             va?.extractedEnvironment ? (
@@ -1299,7 +1374,7 @@ export function BreakdownBoard({
               className="h-8 px-2.5 text-xs"
               onClick={() => onJumpToTab('pieces')}
             >
-              Inspect extracted pieces ({session.elements?.length ?? 0})
+              {t('promptWizard.report.pieces', { count: session.elements?.length ?? 0 })}
             </Button>
           )}
         </article>
@@ -1307,8 +1382,8 @@ export function BreakdownBoard({
         {/* 18. Prompt quality & JSON */}
         <article id="pw-card-quality" className={cardClass('quality')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              18 · Prompt quality
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.quality')}
             </h3>
             {va?.antiSlop && (
               <span className="font-mono text-xs font-semibold text-app-accent">
@@ -1348,8 +1423,10 @@ export function BreakdownBoard({
         {/* 19. Evolution strip */}
         <article id="pw-card-evolution" className={cardClass('evolution')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <h3 className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-app-muted">
-              19 · Evolution ({formatNumber(evolutionIds.length)})
+            <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
+              {t('promptWizard.report.heading.evolution', {
+                count: formatNumber(evolutionIds.length),
+              })}
             </h3>
             {evolutionIds.length > 0 && (
               <Button
@@ -1358,7 +1435,7 @@ export function BreakdownBoard({
                 className="h-7 px-2 text-xs"
                 onClick={() => onJumpToTab('compare')}
               >
-                Compare ΔE
+                {t('promptWizard.report.compareDelta')}
               </Button>
             )}
           </header>
@@ -1414,10 +1491,7 @@ export function BreakdownBoard({
               })}
             </div>
           ) : (
-            <p className="text-xs text-app-muted">
-              Generated images from this session will appear here to compare ΔE against the
-              reference.
-            </p>
+            <p className="text-xs text-app-muted">{t('promptWizard.report.compareHelp')}</p>
           )}
         </article>
       </div>

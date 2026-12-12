@@ -456,10 +456,10 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {(
             [
-              ['none', 'Original'],
-              ['notan3', 'Notan 3'],
-              ['notan5', 'Notan 5'],
-              ['edges', 'Edges'],
+              ['none', t('promptWizard.report.original')],
+              ['notan3', t('promptWizard.report.notan3')],
+              ['notan5', t('promptWizard.report.notan5')],
+              ['edges', t('promptWizard.report.jump.edges')],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -499,7 +499,10 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                       setHighlightedHex(swatch.hex);
                     }
                   }}
-                  title={`${swatch.hex} (${swatch.area_pct}%) — click to highlight regions`}
+                  title={t('promptWizard.report.highlight', {
+                    hex: swatch.hex,
+                    percent: swatch.area_pct,
+                  })}
                   aria-pressed={active}
                   className={`h-5 flex-1 rounded border transition-transform ${
                     active
@@ -621,15 +624,20 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
         <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-app-line bg-app-surface px-4 py-2.5 sm:px-6">
           <div
             role="tablist"
-            aria-label="Prompt Wizard report sections"
+            aria-label={t('promptWizard.report.navigation')}
             className="flex max-w-full items-center gap-1 overflow-x-auto"
           >
             {(
               [
-                ['breakdown', 'Breakdown'],
-                ['prompts', `Prompts (${results.length})`],
-                ['pieces', `Pieces (${currentSession.elements?.length ?? 0})`],
-                ['compare', 'Compare'],
+                ['breakdown', t('promptWizard.report.breakdown')],
+                ['prompts', t('promptWizard.report.promptCount', { count: results.length })],
+                [
+                  'pieces',
+                  t('promptWizard.report.pieceCount', {
+                    count: currentSession.elements?.length ?? 0,
+                  }),
+                ],
+                ['compare', t('promptWizard.report.compare')],
                 ['chat', t('promptWizard.chat.title')],
               ] as const
             ).map(([tabId, label]) => (
@@ -693,7 +701,9 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
           {activeTab === 'breakdown' && (
-            <Suspense fallback={<ReportFallback label="Loading breakdown" />}>
+            <Suspense
+              fallback={<ReportFallback label={t('promptWizard.report.loadingBreakdown')} />}
+            >
               <BreakdownBoard
                 session={currentSession}
                 maps={maps}
@@ -741,13 +751,15 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           )}
 
           {activeTab === 'pieces' && (
-            <Suspense fallback={<ReportFallback label="Loading pieces" />}>
+            <Suspense fallback={<ReportFallback label={t('promptWizard.report.loadingPieces')} />}>
               <ElementsSection session={currentSession} />
             </Suspense>
           )}
 
           {activeTab === 'compare' && (
-            <Suspense fallback={<ReportFallback label="Loading comparison" />}>
+            <Suspense
+              fallback={<ReportFallback label={t('promptWizard.report.loadingComparison')} />}
+            >
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 {results.map((prompt) => (
                   <CompareWithReference

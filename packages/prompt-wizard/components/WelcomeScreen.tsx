@@ -41,11 +41,11 @@ type SessionStatusFilter = 'all' | 'analyzed' | 'pending' | 'prompts';
 
 const isImageFile = (file: File) => file.type.startsWith('image/');
 
-function formatElapsedDate(timestamp: number): string {
+function formatElapsedDate(timestamp: number, t: ReturnType<typeof useT>['t']): string {
   const days = Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000));
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  return `${days}d ago`;
+  if (days === 0) return t('promptWizard.shell.welcome.today');
+  if (days === 1) return t('promptWizard.shell.welcome.yesterday');
+  return t('promptWizard.shell.welcome.daysAgo', { count: days });
 }
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) => {
@@ -342,24 +342,25 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
             <section aria-labelledby="recent-title" className="min-w-0 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="recent-title" className="wizard-section-title">
-                  Recent analyses ({filteredSessions.length})
+                  {t('promptWizard.shell.welcome.recent', { count: filteredSessions.length })}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="search"
+                    size={30}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter sessions or tags…"
-                    aria-label="Filter sessions"
-                    className="h-9 rounded-lg border border-app-line bg-app-inset px-3 text-xs text-app-text outline-none focus:border-[color:var(--wb-accent)]"
+                    placeholder={t('promptWizard.shell.welcome.search')}
+                    aria-label={t('promptWizard.shell.welcome.filter')}
+                    className="h-9 max-w-full rounded-lg border border-app-line bg-app-inset px-3 text-xs text-app-text outline-none focus:border-[color:var(--wb-accent)]"
                   />
                   <div className="flex rounded-lg border border-app-line bg-app-inset p-0.5 text-xs">
                     {(
                       [
-                        ['all', 'All'],
-                        ['analyzed', 'Analyzed'],
-                        ['pending', 'Pending'],
-                        ['prompts', 'Prompts'],
+                        ['all', t('promptWizard.shell.welcome.all')],
+                        ['analyzed', t('promptWizard.shell.welcome.analyzed')],
+                        ['pending', t('promptWizard.shell.welcome.pending')],
+                        ['prompts', t('promptWizard.shell.bar.prompts')],
                       ] as const
                     ).map(([key, label]) => (
                       <button
@@ -391,7 +392,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                       ))}
                     </div>
                     <div className="text-xs font-semibold text-app-text">
-                      Color palette & pixel regions
+                      {t('promptWizard.shell.welcome.palette')}
                     </div>
                   </div>
                   <div className="studio-surface wizard-card p-4 space-y-3">
@@ -400,7 +401,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                       <span className="absolute inset-y-0 left-1/3 border-l border-dashed border-app-muted/40" />
                     </div>
                     <div className="text-xs font-semibold text-app-text">
-                      Composition, light & camera overlays
+                      {t('promptWizard.shell.welcome.overlays')}
                     </div>
                   </div>
                   <div className="studio-surface wizard-card p-4 space-y-3">
@@ -412,11 +413,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                         I2I
                       </span>
                       <span className="rounded bg-app-inset px-2 py-1 text-[11px] text-app-muted">
-                        Style DNA
+                        {t('promptWizard.report.jump.dna')}
                       </span>
                     </div>
                     <div className="text-xs font-semibold text-app-text">
-                      Prompts ready to send to Create
+                      {t('promptWizard.shell.welcome.ready')}
                     </div>
                   </div>
                 </div>
@@ -425,7 +426,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                   size="compact"
                   className="rounded-[var(--wb-radius)]"
                   icon={<IconBox />}
-                  title="No analyses match your current filter."
+                  title={t('promptWizard.shell.welcome.empty')}
                 />
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[2400px]:grid-cols-6">
@@ -437,10 +438,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                     ).map((s) => s.hex);
                     const isRunning = isAnalyzing && analysisSessionId === session.id;
                     const badge = isRunning
-                      ? 'Analyzing'
+                      ? t('promptWizard.shell.welcome.analyzing')
                       : session.isAnalyzed
-                        ? 'Analyzed'
-                        : 'Pending';
+                        ? t('promptWizard.shell.welcome.done')
+                        : t('promptWizard.shell.welcome.waiting');
 
                     return (
                       <article
@@ -485,7 +486,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                               />
                               <span className="truncate">{workspace.name}</span>
                               <span className="ml-auto shrink-0">
-                                {formatElapsedDate(session.updatedAt)}
+                                {formatElapsedDate(session.updatedAt, t)}
                               </span>
                             </div>
                           </div>
@@ -502,14 +503,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
               <div className="studio-surface wizard-card p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-app-muted">
-                    Projects
+                    {t('promptWizard.shell.bar.projects')}
                   </h3>
                   <button
                     type="button"
                     onClick={() => void createWorkspace()}
                     className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-app-accent hover:bg-app-inset"
                   >
-                    <IconPlus className="size-3.5" /> New
+                    <IconPlus className="size-3.5" /> {t('promptWizard.shell.welcome.new')}
                   </button>
                 </div>
                 <ul className="space-y-1.5">
@@ -563,7 +564,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                 >
                   <span className="inline-flex items-center gap-2">
                     <IconSparkles className="size-3.5 text-app-accent" />
-                    Prompts archive
+                    {t('promptWizard.shell.welcome.archive')}
                   </span>
                   <IconChevronRight className="size-3.5 text-app-muted" />
                 </button>
@@ -573,7 +574,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                 <div className="studio-surface wizard-card p-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-app-muted">
                     <IconPalette className="size-3.5" />
-                    <span>Saved user styles</span>
+                    <span>{t('promptWizard.shell.welcome.styles')}</span>
                   </div>
                   <ul className="space-y-1.5 text-xs">
                     {userStyles.map((style) => (

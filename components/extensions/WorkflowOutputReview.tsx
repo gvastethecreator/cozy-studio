@@ -92,6 +92,7 @@ export function useWorkflowOutputReview(
 function OutputDialog({ review, answer }: Pending) {
   const { t } = useT();
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const format = review.mimeType.split('/')[1].toUpperCase();
   return (
     <Dialog
@@ -116,6 +117,7 @@ function OutputDialog({ review, answer }: Pending) {
             src={review.thumbnail}
             alt={t('extensions.output.preview')}
             onLoad={() => setReady(true)}
+            onError={() => setFailed(true)}
             className="block w-full h-44 object-contain rounded-[var(--radius-surface)] bg-[var(--wb-well)]"
           />
           <figcaption className="text-xs text-[var(--wb-muted)]">
@@ -123,6 +125,11 @@ function OutputDialog({ review, answer }: Pending) {
             {format === 'GIF' && ' · ' + t('extensions.output.firstFrame')}
           </figcaption>
         </figure>
+        {failed && (
+          <p role="alert" className="text-sm text-[var(--wb-danger)]">
+            {t('extensions.output.unavailable')}
+          </p>
+        )}
         <div className="flex gap-2 text-xs">
           <span className="text-[var(--wb-muted)]">{t('extensions.output.job')}</span>
           <span className="font-mono break-all">{review.jobId}</span>
@@ -138,7 +145,7 @@ function OutputDialog({ review, answer }: Pending) {
           </Button>
           <Button
             type="button"
-            disabled={!ready}
+            disabled={!ready || failed}
             onClick={(event) => {
               if (event.isTrusted) answer(true);
             }}

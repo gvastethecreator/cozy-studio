@@ -640,6 +640,11 @@ export function createAnimationSequenceService({
       return result?.changed ? result.run : null;
     },
     async validateDispatch(spec) {
+      if (spec.recipeParams?.runItemId !== undefined || spec.recipeParams?.dispatchId !== undefined)
+        return {
+          code: 'workflow_unavailable',
+          message: 'This dispatch belongs to a workflow extension. Reopen the workflow.',
+        };
       const target = readDispatchTarget(spec);
       if (!target) return null;
       const run = await getRun(target.runId);

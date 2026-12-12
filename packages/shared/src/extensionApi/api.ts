@@ -417,6 +417,15 @@ export interface ExtensionFrameSequence {
  * the view reads it and asks for changes.
  */
 export interface ExtensionWorkflowViewProps {
+  /** API 1.14.0. Run views ask Studio to review one handoff. Only the user's
+   * Generate button sends it to Create. False means dismissed or no longer current. */
+  generateRunItem?(input: {
+    runId: string;
+    params: Record<string, unknown>;
+    prompt: string;
+    referenceImageIds: string[];
+    variants: number;
+  }): Promise<boolean>;
   /** API 1.14.0. Studio previews the registered file and asks before saving it.
    * A dismissal returns null. The workflow must declare an outputs.capture tool. */
   captureOutput?(input: {
@@ -446,7 +455,7 @@ export interface ExtensionWorkflowViewProps {
   isGenerating: boolean;
   /** Why Generate is disabled, or null. */
   generateBlock: string | null;
-  /** Runs Create's Generate with the current state; Studio builds and checks the spec. */
+  /** Generate with the current state. Run views must use generateRunItem instead. */
   generate: () => void;
   workspaceId: string | null;
   /** The selected provider, read only. */

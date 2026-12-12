@@ -23,6 +23,7 @@ import { focusFramePrompt, useFrameSequence } from '../recipes/useFrameSequence'
 import { usePerceptionSetup } from '../recipes/usePerceptionSetup';
 import { ExtensionCard, ExtensionErrorBoundary } from './ExtensionView';
 import { useWorkflowOutputReview } from './WorkflowOutputReview';
+import { useWorkflowRunGeneration } from './WorkflowRunGeneration';
 import { forgetExtensionUi, loadExtensionUi, WorkflowSlot } from './hostRuntime';
 
 // The Create slot (ADR 0019 → D-c): an enabled extension that owns the recipe id draws the
@@ -98,11 +99,19 @@ export function ExtensionWorkflowView({
   );
   const source = workflow.references?.max ? config.attachments[0] : undefined;
   const sourceImage = source?.dataUrl || source?.sourceUrl;
+  const run = !!workflow.runs && extension.state === 'enabled' && loaded?.key === loadKey && !!View;
+  const { generateRunItem, dialog: generateDialog } = useWorkflowRunGeneration({
+    workflow,
+    loadKey,
+    workspaceId: run && !isGenerating && !generateBlock ? workspaceId : undefined,
+    provider: activeProviderId,
+    config,
+    onGenerate,
+    runId: params.runId,
+    canRead: extension.permissions.includes('catalog.read'),
+  });
   const canCapture =
-    !!workflow.runs &&
-    extension.state === 'enabled' &&
-    loaded?.key === loadKey &&
-    !!View &&
+    run &&
     extension.permissions.includes('outputs.capture') &&
     extension.tools.some((tool) => tool.runAction === 'outputs.capture');
   const { captureOutput, dialog } = useWorkflowOutputReview(
@@ -122,11 +131,14 @@ export function ExtensionWorkflowView({
       references: config.attachments.length,
       ...(registeredMaps && { perception }),
       ...(canCapture && { captureOutput }),
+      ...(run && { generateRunItem }),
       aspectRatio: config.aspectRatio,
       outputBackground,
       isGenerating,
       generateBlock: generateBlock ?? null,
-      generate: () => onGenerate(),
+      generate: () => {
+        if (!workflow.runs) onGenerate();
+      },
       workspaceId: workspaceId ?? null,
       providerId: activeProviderId,
       language,
@@ -140,6 +152,9 @@ export function ExtensionWorkflowView({
       perception,
       canCapture,
       captureOutput,
+      workflow.runs,
+      run,
+      generateRunItem,
       config.aspectRatio,
       outputBackground,
       isGenerating,
@@ -238,6 +253,7 @@ export function ExtensionWorkflowView({
         )}
       </ExtensionErrorBoundary>
       {dialog}
+      {generateDialog}
     </div>
   );
 }

@@ -819,6 +819,18 @@ export const es: Dictionary = {
   'extensions.view.reload': 'Recargar',
   'extensions.view.disable': 'Apagar',
   'extensions.output.title': '¿Guardar en la Biblioteca?',
+  'extensions.run.review': 'Revisar generación',
+  'extensions.run.variants': {
+    one: '{count} variante por combinación',
+    other: '{count} variantes por combinación',
+  },
+  'extensions.run.wildcards': 'Los comodines pueden cambiar la cantidad final de imágenes.',
+  'extensions.output.unavailable':
+    'No se pudo cargar la vista previa. Cancela y vuelve a intentarlo.',
+  'extensions.run.referenceCount': { one: '{count} referencia', other: '{count} referencias' },
+  'extensions.run.correction': 'La primera imagen es la que se corregirá.',
+  'extensions.run.failed':
+    'No se pudo preparar esta solicitud. Revisa el fotograma y sus referencias.',
   'extensions.output.description':
     'Se añadirá una imagen a «{workspace}». El original se conserva.',
   'extensions.output.preview': 'Vista previa de la imagen',

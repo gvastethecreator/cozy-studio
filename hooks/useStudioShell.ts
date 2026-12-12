@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState, useDeferredValue } from 'react';
+import type { SemanticQuery } from '../packages/shared/src/catalogSemantic';
+import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src/catalogTags';
 import type { RuntimeStatusDetails } from '../components/shell/RuntimeStatusPanel';
 import { readableJobError } from '../lib/studioJobRetry';
 
@@ -283,6 +285,20 @@ export function useStudioShell(): StudioShellController {
     hasInitialLibraryLink,
   );
   const isTrashScopeActive = route.view === 'studio' && libraryFilters.scope === 'trash';
+  // Concepts stay in memory and belong to the Library where the user submitted them.
+  const [similarity, setSimilarity] = useState<{
+    workspaceId: string;
+    query: SemanticQuery;
+  } | null>(null);
+  const semantic =
+    route.view === 'studio' &&
+    !libraryFilters.scope &&
+    libraryFilters.origin !== 'input' &&
+    similarity?.workspaceId === activeWorkspaceId &&
+    !parseCatalogSearch(catalogQuery).text
+      ? similarity.query
+      : undefined;
+  if (similarity && !semantic) setSimilarity(null);
   const {
     activeCatalog,
     historyCatalog,
@@ -304,7 +320,8 @@ export function useStudioShell(): StudioShellController {
   } = useStudioCatalogController({
     ...(route.view === 'studio'
       ? {
-          query: deferredCatalogQuery,
+          query: semantic ? catalogQuery : deferredCatalogQuery,
+          semantic,
           favorites: libraryFilters.favorites,
           unorganized: libraryFilters.unorganized,
           color: libraryFilters.color,
@@ -637,6 +654,7 @@ export function useStudioShell(): StudioShellController {
     handleClearWorkspace,
   } = useStudioGallery({
     catalogView: activeCatalog.view,
+    restrictSelectionToLoaded: Boolean(semantic),
     activeWorkspaceId: selectionScopeKey,
     deleteImage: deleteCatalogImage,
     deleteImages: deleteCatalogImages,
@@ -975,6 +993,15 @@ export function useStudioShell(): StudioShellController {
   const updateStudioSettings = studioSettings.data.settingsDomain.patch;
   const studioGridProps = useMemo<StudioGridSurfaceProps>(() => {
     return {
+      semantic,
+      onSemanticChange: (query) => {
+        if (query) {
+          const { tags, text } = parseCatalogSearch(libraryFilters.q);
+          if (text) setLibraryFilters({ q: tags.map(formatCatalogSearchTag).join(' ') });
+          clearWorkspaceSelection(activeWorkspaceId);
+        }
+        setSimilarity(query ? { workspaceId: activeWorkspaceId, query } : null);
+      },
       libraryFilters,
       onLibraryFiltersChange: setLibraryFilters,
       onCreate: () => handleViewChange('recipes'),
@@ -1054,6 +1081,8 @@ export function useStudioShell(): StudioShellController {
     };
   }, [
     workspacesWithThumbs,
+    semantic,
+    clearWorkspaceSelection,
     libraryFilters,
     setLibraryFilters,
     handleViewChange,
@@ -1377,6 +1406,7 @@ export function useStudioShell(): StudioShellController {
             name: workspaces.find(({ id }) => id === activeWorkspaceId)?.name ?? null,
           },
       library: {
+        semantic: semantic ? ('text' in semantic ? 'text' : 'image') : null,
         q: libraryFilters.q,
         collectionId: libraryFilters.collection ?? null,
         origin: libraryFilters.origin ?? 'outputs',
@@ -1404,6 +1434,7 @@ export function useStudioShell(): StudioShellController {
     showLibrary: ({ workspaceId, collectionId, ...filters }) => {
       if (workspaceId && !workspaces.some(({ id }) => id === workspaceId))
         return 'Unknown workspaceId. Use studio_workspaces.';
+      setSimilarity(null);
       if (workspaceId && workspaceId !== activeWorkspaceId) setActiveWorkspace(workspaceId);
       setLibraryFilters({
         scope: null,

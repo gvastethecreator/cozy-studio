@@ -4,6 +4,11 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
 import { getDb } from './db/connection';
+import {
+  SEMANTIC_RESULT_LIMIT,
+  type SemanticQuery,
+} from '../../../packages/shared/src/catalogSemantic';
+import type { SemanticSearch } from './semantic';
 import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { isSharedInputPath } from './inputStore';
@@ -786,6 +791,62 @@ function countCatalogRows(database: Database, where: string, params: any[]): num
   );
 }
 
+/** Rank the whole filtered set, even when it exceeds the select-all cap. Inference can
+ * outlive a move, archive or collection edit, so check membership again before projecting. */
+export async function querySemanticCatalog(
+  filters: QueryCatalogFilters & { workspaceId: string },
+  query: SemanticQuery,
+  engine: Pick<SemanticSearch, 'rank'>,
+  db?: Database,
+): Promise<CatalogPage> {
+  const database = getDb(db);
+  const visible: QueryCatalogFilters = {
+    ...filters,
+    scope: 'workspace',
+    isDeleted: false,
+    origin:
+      filters.origin === 'generated' || filters.origin === 'imported' ? filters.origin : 'outputs',
+  };
+  const candidates = buildCatalogQueryWhere(visible, database);
+  const ids = candidates
+    ? database
+        .query<{ id: string }, any[]>(`SELECT id FROM catalog_images ${candidates.where}`)
+        .all(...candidates.params)
+        .map((row) => row.id)
+    : [];
+  const example = 'imageId' in query ? query.imageId : null;
+  if (example && !ids.includes(example)) throw new Error('Unavailable example');
+  const ranked = await engine.rank(filters.workspaceId, query, ids, SEMANTIC_RESULT_LIMIT);
+  const current = buildCatalogQueryWhere(visible, database);
+  if (
+    !current ||
+    (example &&
+      !database
+        .query(`SELECT 1 FROM catalog_images ${current.where} AND id = ?`)
+        .get(...current.params, example))
+  ) {
+    throw new Error('Catalog changed');
+  }
+  const rankedIds = ranked.map(({ id }) => id);
+  const rows = database
+    .query<{ id: string }, any[]>(
+      `SELECT ${catalogColumns(false)} FROM catalog_images ${current.where}
+       AND id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(...current.params, JSON.stringify(rankedIds));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const matches = rankedIds.filter((id) => byId.has(id));
+  const offset = filters.offset ?? 0;
+  const images = matches
+    .slice(offset, offset + (filters.limit ?? 50))
+    .map((id) => mapCatalogImage(byId.get(id), { summary: true }));
+  return { images, total: matches.length, hasMore: offset + images.length < matches.length };
+}
+
+function catalogColumns(includeGenerationConfig = false) {
+  return `${includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS}, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names`;
+}
+
 function queryCatalogInternal(
   filters: QueryCatalogFilters = {},
   options: { includeGenerationConfig?: boolean; summary?: boolean } = {},
@@ -799,9 +860,7 @@ function queryCatalogInternal(
   const limit = Math.min(Math.max(Number(filters.limit ?? 50), 1), 200);
   const offset = Math.max(Number(filters.offset ?? 0), 0);
   const total = countCatalogRows(database, where, params);
-  const selectColumns = `${
-    options.includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS
-  }, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names`;
+  const selectColumns = catalogColumns(options.includeGenerationConfig);
   let images: CatalogImage[];
   let hasMore: boolean;
   if (filters.cursor) {

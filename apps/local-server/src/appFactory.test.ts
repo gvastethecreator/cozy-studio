@@ -207,6 +207,7 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
   const store: StudioCatalogStore = {
     getCatalogImage: vi.fn((id: string) => (id === image.id ? image : null)),
     queryCatalog: vi.fn(() => ({ images: [image], total: 1, hasMore: false })),
+    querySemanticCatalog: vi.fn(async () => ({ images: [image], total: 1, hasMore: false })),
     queryCatalogIds: vi.fn(() => ({ ids: [image.id], total: 1, truncated: false })),
     queryWorkspaceSummaries: vi.fn(() => [
       {

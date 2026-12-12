@@ -77,6 +77,8 @@ import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
 import { LibraryColorMenu } from './LibraryColorMenu';
+import { LibrarySemanticSearch } from './LibrarySemanticSearch';
+import type { SemanticQuery } from '../packages/shared/src/catalogSemantic';
 import {
   clearedLibraryFilters,
   LibraryFilterBar,
@@ -323,6 +325,8 @@ const IMAGE_GRID_VIEW_OPTIONS = [
 type GridItem = { image: GeneratedImageWithConfig };
 
 export interface ImageGridProps {
+  semantic?: SemanticQuery;
+  onSemanticChange?: (query: SemanticQuery | null) => void;
   images: GeneratedImageWithConfig[];
   generationPlaceholders?: StudioGenerationPlaceholder[];
   selectedImageIds: string[];
@@ -1219,6 +1223,8 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
 
 function useImageGrid(props: ImageGridProps) {
   const {
+    semantic,
+    onSemanticChange,
     images,
     selectedImageIds,
     selectedImages,
@@ -1413,6 +1419,7 @@ function useImageGrid(props: ImageGridProps) {
   const [gridMeasuredWidth, setGridMeasuredWidth] = useState(0);
   const catalogScope = JSON.stringify([
     workspaceId,
+    semantic,
     originFilter,
     searchQuery,
     sortOrder,
@@ -1425,6 +1432,7 @@ function useImageGrid(props: ImageGridProps) {
   ]);
   const browsingAnchorRef = useRef<{ scope: string; id: string; offset: number } | null>(null);
   const anchorScopeRef = useRef(catalogScope);
+  const currentScope = useLatestRef(catalogScope);
 
   const sourceImageCount = images.length;
   const imageCount = images.length;
@@ -1733,6 +1741,17 @@ function useImageGrid(props: ImageGridProps) {
 
   const handleSelectAllByQuery = useCallback(async () => {
     try {
+      // Similarity results fit in one page. The literal /ids endpoint would select unrelated images.
+      if (semantic) {
+        if (isCatalogLoading || catalogError) return;
+        setBatchNotice(null);
+        onSelectIds(
+          images.map((image) => image.id),
+          'replace',
+        );
+        selectionAnchorIdRef.current = images[0]?.id ?? null;
+        return;
+      }
       // Trash selects what the trash page lists: trashed rows, optionally of one workspace.
       const page = await queryCatalogIds(
         isTrash
@@ -1756,6 +1775,7 @@ function useImageGrid(props: ImageGridProps) {
               collectionId: isAllWorkspaces ? undefined : collectionId || undefined,
             },
       );
+      if (currentScope.current !== catalogScope) return;
       setBatchNotice(null);
       onSelectIds(page.ids, 'replace');
       selectionAnchorIdRef.current = page.ids[0] ?? null;
@@ -1769,10 +1789,16 @@ function useImageGrid(props: ImageGridProps) {
         );
       }
     } catch {
-      addToast(t('library.selectAllFailed'), 'error');
+      if (currentScope.current === catalogScope) addToast(t('library.selectAllFailed'), 'error');
     }
   }, [
     addToast,
+    catalogError,
+    catalogScope,
+    currentScope,
+    images,
+    isCatalogLoading,
+    semantic,
     collectionId,
     colorFilter,
     isAllWorkspaces,
@@ -2317,6 +2343,8 @@ function useImageGrid(props: ImageGridProps) {
   );
 
   return {
+    semantic,
+    onSemanticChange,
     filterChips,
     viewCounts,
     selectedImageIdSet: effectiveSelectedIdSet,
@@ -2339,7 +2367,10 @@ function useImageGrid(props: ImageGridProps) {
     thumbnailSize,
     imageCount,
     generationPlaceholders,
-    catalogError,
+    catalogError:
+      semantic && catalogError && catalogError !== STUDIO_OFFLINE_MESSAGE
+        ? t('library.similar.searchError')
+        : catalogError,
     onRetryCatalog,
     isCatalogLoading,
     searchQuery,
@@ -2787,10 +2818,33 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
       aria-label={t('library.controls')}
     >
       <div className="library-filter-row">
-        <label className="library-search">
-          <span className="sr-only">{t('library.search')}</span>
-          <LibrarySearchInput query={searchQuery} onCommit={(q) => onLibraryFiltersChange({ q })} />
-        </label>
+        {!model.semantic && (
+          <label className="library-search">
+            <span className="sr-only">{t('library.search')}</span>
+            <LibrarySearchInput
+              query={searchQuery}
+              onCommit={(q) => onLibraryFiltersChange({ q })}
+            />
+          </label>
+        )}
+        {!model.isTrash &&
+          !model.isAllWorkspaces &&
+          model.originFilter !== 'input' &&
+          model.onSemanticChange && (
+            <LibrarySemanticSearch
+              key={model.workspaceId}
+              workspaceId={model.workspaceId}
+              query={model.semantic}
+              onChange={model.onSemanticChange}
+              example={
+                model.selectedImageIds.length === 1
+                  ? model.sortedImages.find(
+                      (image) => image.id === model.selectedImageIds[0] && image.origin !== 'input',
+                    )
+                  : undefined
+              }
+            />
+          )}
         {!model.isTrash ? (
           <>
             <ImageTagsMenu
@@ -3006,70 +3060,76 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             />
           </label>
         </Tooltip>
-        <div className="relative">
-          <Menu open={isSortMenuOpen} onOpenChange={setIsSortMenuOpen} modal={false}>
-            <Tooltip content={t('library.sortTooltip')} position="bottom">
-              <MenuTrigger
-                render={<Button variant="secondary" />}
-                ref={sortButtonRef}
-                type="button"
-                aria-label={t('library.sortActive', { label: t(activeSortOption.labelKey) })}
-                aria-haspopup="menu"
-                aria-expanded={isSortMenuOpen}
-                aria-controls={sortMenuId}
-                className={`  ${
-                  isSortMenuOpen
-                    ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-bar)]/95 text-[color:var(--wb-ink)]'
-                    : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]'
-                }`}
+        {model.semantic ? (
+          <span className="library-sort-label text-xs text-muted-foreground">
+            {t('library.similar.relevance')}
+          </span>
+        ) : (
+          <div className="relative">
+            <Menu open={isSortMenuOpen} onOpenChange={setIsSortMenuOpen} modal={false}>
+              <Tooltip content={t('library.sortTooltip')} position="bottom">
+                <MenuTrigger
+                  render={<Button variant="secondary" />}
+                  ref={sortButtonRef}
+                  type="button"
+                  aria-label={t('library.sortActive', { label: t(activeSortOption.labelKey) })}
+                  aria-haspopup="menu"
+                  aria-expanded={isSortMenuOpen}
+                  aria-controls={sortMenuId}
+                  className={`  ${
+                    isSortMenuOpen
+                      ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-bar)]/95 text-[color:var(--wb-ink)]'
+                      : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]'
+                  }`}
+                >
+                  <ArrowUpDown width={16} height={16} />
+                  <span className="library-sort-label max-w-32 truncate font-normal">
+                    {t(activeSortOption.labelKey)}
+                  </span>
+                </MenuTrigger>
+              </Tooltip>
+              <MenuContent
+                id={sortMenuId}
+                side="bottom"
+                align="end"
+                className="w-64 overflow-hidden p-1.5"
               >
-                <ArrowUpDown width={16} height={16} />
-                <span className="library-sort-label max-w-32 truncate font-normal">
-                  {t(activeSortOption.labelKey)}
-                </span>
-              </MenuTrigger>
-            </Tooltip>
-            <MenuContent
-              id={sortMenuId}
-              side="bottom"
-              align="end"
-              className="w-64 overflow-hidden p-1.5"
-            >
-              <div className="px-2 pb-1 pt-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
-                {t('library.sortHeading')}
-              </div>
-              <MenuRadioGroup
-                value={sortOrder}
-                onValueChange={(value) =>
-                  onLibraryFiltersChange({ sort: value as typeof sortOrder })
-                }
-                className="grid gap-1"
-              >
-                {IMAGE_GRID_SORT_OPTIONS.filter(
-                  (option) => model.isTrash || option.value !== 'deleted_desc',
-                ).map((option) => {
-                  return (
-                    <MenuRadioItem
-                      key={option.value}
-                      value={option.value}
-                      label={t(option.labelKey)}
-                      className="w-full text-left"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-[length:var(--wbp-label)] font-normal tracking-normal">
-                          {t(option.labelKey)}
+                <div className="px-2 pb-1 pt-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
+                  {t('library.sortHeading')}
+                </div>
+                <MenuRadioGroup
+                  value={sortOrder}
+                  onValueChange={(value) =>
+                    onLibraryFiltersChange({ sort: value as typeof sortOrder })
+                  }
+                  className="grid gap-1"
+                >
+                  {IMAGE_GRID_SORT_OPTIONS.filter(
+                    (option) => model.isTrash || option.value !== 'deleted_desc',
+                  ).map((option) => {
+                    return (
+                      <MenuRadioItem
+                        key={option.value}
+                        value={option.value}
+                        label={t(option.labelKey)}
+                        className="w-full text-left"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-[length:var(--wbp-label)] font-normal tracking-normal">
+                            {t(option.labelKey)}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-normal normal-case tracking-normal text-[color:var(--wb-dim)]">
+                            {t(option.descriptionKey)}
+                          </span>
                         </span>
-                        <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-normal normal-case tracking-normal text-[color:var(--wb-dim)]">
-                          {t(option.descriptionKey)}
-                        </span>
-                      </span>
-                    </MenuRadioItem>
-                  );
-                })}
-              </MenuRadioGroup>
-            </MenuContent>
-          </Menu>
-        </div>
+                      </MenuRadioItem>
+                    );
+                  })}
+                </MenuRadioGroup>
+              </MenuContent>
+            </Menu>
+          </div>
+        )}
         {model.onDetailsPanelChange ? (
           <Tooltip
             content={
@@ -3149,7 +3209,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                       : t('library.downloadCount', { count: String(model.imageCount) })}
                   </span>
                 </MenuItem>
-                {!model.isAllWorkspaces && (
+                {!model.isAllWorkspaces && !model.semantic && (
                   <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
                     <Trash2 width={15} height={15} />
                     <span>{t('library.archiveWorkspace')}</span>
@@ -3246,7 +3306,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           </Toggle>
         </Tooltip>
       )}
-      {!model.isAllWorkspaces && showUnorganizedOnly && imageCount > 0 && (
+      {!model.isAllWorkspaces && !model.semantic && showUnorganizedOnly && imageCount > 0 && (
         <Tooltip content={t('library.suggest')} position="bottom">
           <Button
             type="button"
@@ -3298,6 +3358,21 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
       <div className="flex min-h-0 w-full flex-1 items-center justify-center p-(--gutter) text-center">
         <p role="status">{t('library.loadingImages')}</p>
       </div>
+    );
+  if (model.semantic)
+    return (
+      <EmptyState
+        className="min-h-0 flex-1"
+        title={t('library.similar.noResults')}
+        detail={t('library.similar.noResultsHint')}
+        actions={[
+          {
+            label: t('library.similar.literal'),
+            variant: 'secondary',
+            onClick: () => model.onSemanticChange?.(null),
+          },
+        ]}
+      />
     );
   return <ImageGridNoMatches model={model} />;
 }

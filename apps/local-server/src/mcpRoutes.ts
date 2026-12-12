@@ -949,10 +949,8 @@ export function createMcpRoutes({
       readJson(
         `/api/catalog?workspace_id=${encodeURIComponent(workspaceId)}&unorganized=true&limit=1`,
       ).then((page) => (page as { total?: number } | null)?.total ?? 0);
-    const query = (path: string) =>
-      get(
-        `${path}?${new URLSearchParams(Object.fromEntries(Object.entries(args).map(([key, value]) => [key, String(value)]))).toString()}`,
-      );
+    const queryPath = (path: string, params: Record<string, unknown> = args) =>
+      `${path}?${new URLSearchParams(Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)]))).toString()}`;
     /** A helper match context as `/api/helpers` reads it: comma lists and one recipe id. */
     const helperQuery = (context: {
       presetIds?: readonly string[];
@@ -1540,7 +1538,7 @@ export function createMcpRoutes({
       }
       case 'studio_jobs': {
         if (args.summary) return get('/api/jobs/summary');
-        const response = await query('/api/jobs');
+        const response = await get(queryPath('/api/jobs'));
         if (!response.ok) return response;
         // One short row per job; studio_job has the prompt, options and events of one job.
         const page = (await response.json()) as Partial<JobListPage>;
@@ -1614,8 +1612,13 @@ export function createMcpRoutes({
       }
       case 'studio_batch':
         return get(`/api/jobs/batches/${String(args.batchId)}`);
-      case 'studio_catalog':
-        return query('/api/catalog');
+      case 'studio_catalog': {
+        const { semantic, ...filters } = args;
+        if (!semantic) return get(queryPath('/api/catalog', filters));
+        if (semantic === 'status')
+          return get(queryPath('/api/catalog/semantic', { workspace_id: filters.workspace_id }));
+        return post(queryPath('/api/catalog/semantic', filters), semantic);
+      }
       case 'studio_save_smart_collection': {
         const input = studioMcpTools.studio_save_smart_collection.schema.parse(args);
         let name: string;

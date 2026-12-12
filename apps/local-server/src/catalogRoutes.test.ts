@@ -359,6 +359,26 @@ describe('catalog routes', () => {
     expect(created.status).toBe(201);
     const smart = await created.json();
     expect(smart).toMatchObject({ kind: 'smart', rule, imageCount: 2 });
+    // Pagination must not remove candidates before ranking. A selection outside the
+    // filtered workspace must never be usable as the reference image.
+    const semanticFilters = { workspaceId: 'default', collectionId: smart.id, offset: 1, limit: 1 };
+    const rank = vi.fn(async (_workspace: string, _query: unknown, ids: readonly string[]) =>
+      [...ids].sort().map((id, index) => ({ id, score: 1 - index })),
+    );
+    expect(
+      await store.querySemanticCatalog(semanticFilters, { text: 'castle' }, { rank }),
+    ).toMatchObject({
+      images: [{ id: 'beta', detailLevel: 'summary' }],
+      total: 2,
+      hasMore: false,
+    });
+    expect([...rank.mock.calls[0][2]].sort()).toEqual(['alpha', 'beta']);
+    await expect(
+      store.querySemanticCatalog(semanticFilters, { imageId: 'outside' }, { rank }),
+    ).rejects.toThrow();
+    expect(
+      (await send('POST', '/semantic/action?workspace_id=default', { action: 'activate' })).status,
+    ).toBe(403);
     const page = async (query = '') =>
       (await routes.request(`/?workspace_id=default&collection_id=${smart.id}${query}`)).json();
     expect((await page('&q=Alpha')).images.map((image: CatalogImage) => image.id)).toEqual([

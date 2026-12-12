@@ -557,7 +557,7 @@
     transform: none;
   }
 }
-@container (max-width: 1180px) {
+@container (max-width: 1650px) {
   /* Keep one row: Tags and Collections become icon buttons, and the search and size slider narrow. */
   .library-toolbar.library-toolbar-stable {
     grid-template-columns: minmax(150px, 1fr) auto;
@@ -574,22 +574,19 @@
     min-width: 0;
   }
 }
-@container (max-width: 880px) {
+@container (max-width: 1120px) {
   /* Filters and actions no longer fit on one row: stack them instead of overlapping. */
   .library-toolbar.library-toolbar-stable {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@container (max-width: 1000px) {
+@container (max-width: 1300px) {
   .library-filter-row > .relative > button > span,
   .library-toolbar-stable .library-sort-label {
     display: none;
   }
 }
 @container (max-width: 760px) {
-  .library-toolbar.library-toolbar-stable {
-    grid-template-columns: minmax(120px, 1fr) minmax(0, 1.5fr);
-  }
   .library-toolbar-stable .library-toolbar-actions {
     overflow-x: auto;
     padding: 4px 2px;
@@ -600,7 +597,7 @@
     padding: 6px var(--space-2) 6px var(--space-3);
   }
 }
-@container (max-width: 520px) {
+@container (max-width: 680px) {
   /* Phone width: the origin filter and the actions need their own rows, or they overlap. */
   .library-toolbar.library-toolbar-stable {
     grid-template-columns: minmax(0, 1fr);

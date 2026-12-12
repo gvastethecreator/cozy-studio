@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../../hooks/useLibraryUrlState';
+import type { SemanticQuery } from '../../packages/shared/src/catalogSemantic';
 import React, { useCallback, useRef, useState } from 'react';
 
 import type { CatalogTrashSummaryFacet } from '../../packages/shared/src';
@@ -14,6 +15,8 @@ import { ImageGrid } from '../ImageGrid';
 import { COMPARE_MAX_IMAGES, ImageComparison } from '../ImageComparison';
 
 export interface StudioGridSurfaceProps {
+  semantic?: SemanticQuery;
+  onSemanticChange?: (query: SemanticQuery | null) => void;
   libraryFilters: LibraryFilters;
   onLibraryFiltersChange: (filters: Partial<LibraryFilters>) => void;
   onCreate?: () => void;
@@ -77,6 +80,8 @@ export interface StudioGridSurfaceProps {
 const EMPTY_WORKSPACES: Workspace[] = [];
 
 export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
+  semantic,
+  onSemanticChange,
   libraryFilters,
   onLibraryFiltersChange,
   onCreate,
@@ -264,6 +269,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
       <div className="flex-1 relative min-h-0">
         <ErrorBoundary fallbackMessage="Failed to render the image grid.">
           <ImageGrid
+            semantic={semantic}
+            onSemanticChange={onSemanticChange}
             libraryFilters={libraryFilters}
             onLibraryFiltersChange={onLibraryFiltersChange}
             workspaceId={libraryScopeKey}

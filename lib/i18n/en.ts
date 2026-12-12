@@ -78,6 +78,56 @@ export const en = {
   'library.controls': 'Library controls',
   'library.search': 'Search library',
   'library.searchPlaceholder': 'Search or #tag',
+  'library.similar.title': 'Search by similarity',
+  'library.similar.intro':
+    'Find images by describing a scene or choosing one example. Studio indexes outputs in this workspace on this computer. Images and queries stay here.',
+  'library.similar.cost':
+    'First activation downloads up to {download} MB. The shared engine and model use about {installed} MB on disk, plus a separate index per workspace.',
+  'library.similar.manage': 'Manage index',
+  'library.similar.limit':
+    'Up to {count} closest matches from indexed outputs. Review your selection before organizing.',
+  'library.similar.relevance': 'By relevance',
+  'library.similar.example': 'Similar to your example',
+  'library.similar.prompt': 'Describe the images to find',
+  'library.similar.placeholder': 'A cabin by a frozen lake',
+  'library.similar.submit': 'Find similar images',
+  'library.similar.useExample': 'Find images like this one',
+  'library.similar.selectExample':
+    'To search by image, select one output in the grid and reopen this panel.',
+  'library.similar.literal': 'Return to literal search',
+  'library.similar.confirm':
+    'Remove this workspace’s index and turn off similarity search? Your images and the shared download will stay on disk.',
+  'library.similar.indexed': 'Indexed {indexed} of {total}.',
+  'library.similar.failed': 'Could not index {count}.',
+  'library.similar.transfer': '{current} of {total} MB',
+  'library.similar.actionError': 'Could not update similarity search. Reopen the panel to retry.',
+  'library.similar.searchError':
+    'Check the local index and make sure your example still matches the filters.',
+  'library.similar.noResults': 'No similar images here',
+  'library.similar.noResultsHint':
+    'Try another example or check the filters and indexing progress.',
+  'library.similar.action.activate': 'Enable and download if needed',
+  'library.similar.action.pause': 'Pause indexing',
+  'library.similar.action.resume': 'Resume indexing',
+  'library.similar.action.rebuild': 'Rebuild index',
+  'library.similar.action.disable': 'Turn off',
+  'library.similar.action.purge': 'Delete index',
+  'library.similar.phase.unavailable': 'Unavailable',
+  'library.similar.phase.off': 'Off',
+  'library.similar.phase.downloading': 'Downloading',
+  'library.similar.phase.checking': 'Checking files',
+  'library.similar.phase.indexing': 'Indexing',
+  'library.similar.phase.paused': 'Index paused',
+  'library.similar.phase.ready': 'Ready',
+  'library.similar.phase.error': 'Needs attention',
+  'library.similar.error.network':
+    'Download interrupted. Check your connection and activate again.',
+  'library.similar.error.integrity':
+    'File verification failed. Activate again to download a verified copy.',
+  'library.similar.error.runtime':
+    'The local engine could not start. Check disk space and activate again.',
+  'library.similar.error.index':
+    'Could not update the index. Check file access and activate again.',
   'library.searchHint':
     'Search the whole workspace. Use #tag for exact tags; multiple hashtags must all match.',
   'library.actions': 'Library actions',

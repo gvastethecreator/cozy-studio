@@ -1,4 +1,9 @@
-import { Hono } from 'hono';
+import { Hono, type HonoRequest } from 'hono';
+import {
+  SEMANTIC_ACTIONS,
+  semanticQuerySchema,
+} from '../../../packages/shared/src/catalogSemantic';
+import type { SemanticSearch } from './semantic';
 import {
   CATALOG_ORIGIN_FILTERS,
   ALREADY_IN_LIBRARY,
@@ -20,6 +25,7 @@ import {
   validateCollectionEmoji,
   isCatalogColorName,
   parseCatalogRenameInput,
+  parseCatalogSearch,
   MAX_CATALOG_NAME_SUGGESTIONS,
 } from '../../../packages/shared/src';
 
@@ -76,6 +82,7 @@ interface CatalogCommandsBoundary {
 }
 
 export interface CreateCatalogRoutesDependencies {
+  semanticSearch?: () => Pick<SemanticSearch, 'status' | 'act' | 'rank'>;
   catalogStore: StudioCatalogStore;
   catalogCommands: CatalogCommandsBoundary;
   checkRestoreDuplicates?: () => boolean;
@@ -138,6 +145,20 @@ function collectionError(error: unknown) {
 
 function jsonNotFound(c: { json: (payload: unknown, status: 404) => Response }) {
   return c.json({ error: 'Catalog image not found' }, 404);
+}
+
+function isLocalStudioAction(request: HonoRequest) {
+  try {
+    const origin = new URL(request.header('Origin') ?? '');
+    return (
+      request.header('X-Requested-With') === 'CozyStudio' &&
+      (origin.protocol === 'http:' || origin.protocol === 'https:') &&
+      isLoopbackHostname(origin.hostname) &&
+      isLoopbackHostname(new URL(request.url).hostname)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function catalogFiltersFromUrl(url: string) {
@@ -241,6 +262,7 @@ async function readCatalogCommandFilter(
 }
 
 export function createCatalogRoutes({
+  semanticSearch,
   catalogStore,
   catalogCommands,
   checkRestoreDuplicates = () => true,
@@ -325,6 +347,76 @@ export function createCatalogRoutes({
       return c.json(updated);
     } catch (error) {
       return c.json(collectionError(error), 400);
+    }
+  });
+
+  routes.get('/semantic', (c) => {
+    const workspace = c.req.query('workspace_id');
+    if (!workspace || !getWorkspace(workspace)) return c.json({ error: 'Unknown workspace.' }, 400);
+    if (!semanticSearch) return c.json({ error: 'Semantic search unavailable.' }, 409);
+    return c.json(semanticSearch().status(workspace));
+  });
+
+  routes.post('/semantic/action', async (c) => {
+    if (!isLocalStudioAction(c.req))
+      return c.json({ error: 'Use the local Library controls.' }, 403);
+    const body = await readJsonRecord(c.req).catch(() => null);
+    const workspace = c.req.query('workspace_id');
+    const action = SEMANTIC_ACTIONS.find((item) => item === body?.action);
+    if (!workspace || !getWorkspace(workspace) || !action)
+      return c.json({ error: 'Invalid workspace or action.' }, 400);
+    if (action === 'purge' && body?.confirm !== 'purge-index') {
+      return c.json(
+        { error: 'Confirm removal of the workspace index.', code: 'confirmation_required' },
+        400,
+      );
+    }
+    if (!semanticSearch) return c.json({ error: 'Semantic search unavailable.' }, 409);
+    try {
+      return c.json(await semanticSearch().act(workspace, action));
+    } catch {
+      return c.json({ error: 'Semantic search action unavailable.' }, 409);
+    }
+  });
+
+  routes.post('/semantic', async (c) => {
+    const filters = catalogFiltersFromUrl(c.req.url);
+    const error = validateCatalogQueryParams(c.req.url, filters);
+    if (error) return c.json({ error }, 400);
+    const workspaceId = filters.workspaceId;
+    const query = semanticQuerySchema.safeParse(await c.req.json().catch(() => null));
+    if (
+      !query.success ||
+      !workspaceId ||
+      !getWorkspace(workspaceId) ||
+      (filters.scope && filters.scope !== 'workspace') ||
+      filters.isDeleted ||
+      filters.origin === 'input' ||
+      filters.cursor ||
+      filters.sort ||
+      parseCatalogSearch(filters.q ?? '').text ||
+      !Number.isSafeInteger(filters.offset) ||
+      filters.offset < 0 ||
+      !Number.isSafeInteger(filters.limit) ||
+      filters.limit < 1
+    ) {
+      return c.json({ error: 'Invalid workspace, filters or semantic query.' }, 400);
+    }
+    if (!semanticSearch) return c.json({ error: 'Semantic search unavailable.' }, 409);
+    try {
+      const page = await catalogStore.querySemanticCatalog(
+        { ...filters, workspaceId },
+        query.data,
+        semanticSearch(),
+      );
+      if (catalogStore.queryUsesColor?.(filters))
+        return c.json({ ...page, colorPending: scheduleColorAnalysis(workspaceId) });
+      return c.json(page);
+    } catch {
+      return c.json(
+        { error: 'Semantic search is unavailable for this workspace or example.' },
+        409,
+      );
     }
   });
 
@@ -777,17 +869,7 @@ export function createCatalogRoutes({
   });
 
   routes.post('/:id/open-folder', async (c) => {
-    let localOrigin = false;
-    try {
-      const origin = new URL(c.req.header('Origin') ?? '');
-      localOrigin =
-        (origin.protocol === 'http:' || origin.protocol === 'https:') &&
-        isLoopbackHostname(origin.hostname) &&
-        isLoopbackHostname(new URL(c.req.url).hostname);
-    } catch {
-      localOrigin = false;
-    }
-    if (!localOrigin || c.req.header('X-Requested-With') !== 'CozyStudio') {
+    if (!isLocalStudioAction(c.req)) {
       return c.json(
         {
           error: 'Open this image from Studio on this computer.',

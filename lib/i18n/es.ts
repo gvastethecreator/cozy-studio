@@ -82,6 +82,57 @@ export const es: Dictionary = {
   'library.controls': 'Controles de Biblioteca',
   'library.search': 'Buscar en Biblioteca',
   'library.searchPlaceholder': 'Buscar o #etiqueta',
+  'library.similar.title': 'Buscar por similitud',
+  'library.similar.intro':
+    'Describe una escena o elige una imagen de ejemplo. Studio crea un índice de este espacio en tu equipo. Las imágenes y consultas se quedan aquí.',
+  'library.similar.cost':
+    'La primera activación descarga hasta {download} MB. El motor y el modelo compartidos ocupan unos {installed} MB en disco, más un índice por espacio.',
+  'library.similar.manage': 'Administrar índice',
+  'library.similar.limit':
+    'Hasta {count} resultados por similitud entre las imágenes indexadas. Revisa la selección antes de organizar.',
+  'library.similar.relevance': 'Por relevancia',
+  'library.similar.example': 'Similares al ejemplo',
+  'library.similar.prompt': 'Describe las imágenes que buscas',
+  'library.similar.placeholder': 'Una cabaña junto a un lago helado',
+  'library.similar.submit': 'Buscar imágenes similares',
+  'library.similar.useExample': 'Buscar imágenes como esta',
+  'library.similar.selectExample':
+    'Para buscar por imagen, selecciona un resultado en la cuadrícula y vuelve a abrir este panel.',
+  'library.similar.literal': 'Volver a la búsqueda literal',
+  'library.similar.confirm':
+    '¿Borrar el índice de este espacio y desactivar la búsqueda por similitud? Se conservan las imágenes y la descarga compartida.',
+  'library.similar.indexed': 'Imágenes indexadas: {indexed} de {total}.',
+  'library.similar.failed': 'No se pudieron indexar {count}.',
+  'library.similar.transfer': '{current} de {total} MB',
+  'library.similar.actionError':
+    'No se pudo actualizar la búsqueda por similitud. Vuelve a abrir el panel para reintentar.',
+  'library.similar.searchError':
+    'Revisa el índice local y comprueba si el ejemplo sigue incluido en los filtros.',
+  'library.similar.noResults': 'No hay imágenes similares',
+  'library.similar.noResultsHint':
+    'Prueba con otro ejemplo o revisa los filtros y el progreso del índice.',
+  'library.similar.action.activate': 'Activar y descargar si hace falta',
+  'library.similar.action.pause': 'Pausar índice',
+  'library.similar.action.resume': 'Reanudar índice',
+  'library.similar.action.rebuild': 'Reconstruir índice',
+  'library.similar.action.disable': 'Desactivar',
+  'library.similar.action.purge': 'Borrar índice',
+  'library.similar.phase.unavailable': 'No disponible',
+  'library.similar.phase.off': 'Desactivada',
+  'library.similar.phase.downloading': 'Descargando',
+  'library.similar.phase.checking': 'Verificando archivos',
+  'library.similar.phase.indexing': 'Indexando',
+  'library.similar.phase.paused': 'Índice en pausa',
+  'library.similar.phase.ready': 'Lista',
+  'library.similar.phase.error': 'Requiere atención',
+  'library.similar.error.network':
+    'Se interrumpió la descarga. Revisa la conexión y vuelve a activar.',
+  'library.similar.error.integrity':
+    'Falló la verificación. Vuelve a activar para descargar una copia verificada.',
+  'library.similar.error.runtime':
+    'El motor local no pudo iniciar. Revisa el espacio en disco y vuelve a activar.',
+  'library.similar.error.index':
+    'No se pudo actualizar el índice. Revisa el acceso a los archivos y vuelve a activar.',
   'library.searchHint':
     'Busca en todo el espacio. Usa #etiqueta para etiquetas exactas; deben coincidir todas las etiquetas indicadas.',
   'library.actions': 'Acciones de Biblioteca',

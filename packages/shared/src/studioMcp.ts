@@ -3,6 +3,7 @@ import { ANTIGRAVITY_REASONING_EFFORTS } from './antigravityUsage';
 import { MAX_CATALOG_MOVE_IMAGES, validateCatalogCollectionName } from './catalogCollections';
 import { CATALOG_COLORS } from './catalogColors';
 import { CATALOG_ORIGINS } from './catalogOrigin';
+import { semanticQuerySchema } from './catalogSemantic';
 import {
   CATALOG_RENAME_CASES,
   CATALOG_RENAME_SEPARATORS,
@@ -629,6 +630,13 @@ export const studioMcpTools = {
       offset: z.number().int().min(0).default(0),
       q: z.string().max(2000).optional(),
       workspace_id: id,
+      semantic: z
+        .union([z.literal('status'), semanticQuerySchema])
+        .optional()
+        .describe(
+          'Read status with "status". Only the user can enable local similarity search in the Library. When indexed, pass { text } or { imageId } for up to 100 nearest live outputs by relevance. The example must match all filters and is excluded. Use offset and limit, no sort, Trash, inputs or literal text in q. #tags can narrow results.',
+        ),
+      favorite: z.boolean().optional(),
       scope: z.enum(['trash']).optional(),
       origin: z.enum(CATALOG_ORIGINS).optional(),
       collection_id: id.optional(),

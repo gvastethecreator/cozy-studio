@@ -67,6 +67,7 @@ import {
   createJob,
   getJob,
   getJobStatus,
+  listRunJobs,
   listJobSummaries,
   markReviewJobFailed,
   readJobsSummary,
@@ -239,6 +240,7 @@ export interface StudioJobStore {
   markReviewJobFailed: typeof markReviewJobFailed;
   getJob: typeof getJob;
   getJobStatus: typeof getJobStatus;
+  listRunJobs?: typeof listRunJobs;
   listJobSummaries: typeof listJobSummaries;
   readJobsSummary: typeof readJobsSummary;
 }
@@ -258,6 +260,7 @@ const defaultJobStore: StudioJobStore = {
   markReviewJobFailed,
   getJob,
   getJobStatus,
+  listRunJobs,
   listJobSummaries,
   readJobsSummary,
 };
@@ -411,6 +414,7 @@ export async function createStudioApp(
     comfy: comfyLauncher,
     trust: extensionTrust,
     official: OFFICIAL_CODE_EXTENSIONS,
+    listRunJobs: jobStore.listRunJobs,
     catalog: createExtensionCatalogBackend({
       getCatalogImage: (id) => catalogStore.getCatalogImage(id),
       // Defined below with the folder layout; called only after startup.
@@ -860,6 +864,7 @@ export async function createStudioApp(
   };
 
   const workflowRuns = createWorkflowRunReconciler({
+    extension: extensionHost.runs.participant,
     participants: [
     ],
     getJob: (jobId) => jobStore.getJob(jobId),
@@ -980,7 +985,9 @@ export async function createStudioApp(
       logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
       enqueueJob: (job) => workerController.enqueueJob(job),
       validateDispatch: (spec) => workflowRuns.validateDispatch(spec),
-      checkExtensionWorkflow: (spec) => checkExtensionWorkflowIntake(extensionHost, spec),
+      checkExtensionWorkflow: (spec, workspaceId) =>
+        checkExtensionWorkflowIntake(extensionHost, spec, workspaceId),
+      runRetryGuard: extensionHost.runs.retryGuard,
       onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
       wildcards: wildcardIndex,
     }),

@@ -21,6 +21,7 @@ import { createJobBatchRoutes } from './jobBatchRoutes';
 import type { JobBatchStore } from './db/jobBatches';
 import {
   createPersistentJobIntake,
+  RUN_UNAVAILABLE,
   type PersistentJobIntakeDependencies,
 } from './persistentJobIntake';
 
@@ -82,6 +83,7 @@ export function createJobRoutes({
   enqueueJob,
   validateDispatch,
   checkExtensionWorkflow,
+  runRetryGuard,
   onJobsAccepted,
   wildcards,
 }: JobRoutesDependencies) {
@@ -109,6 +111,7 @@ export function createJobRoutes({
     enqueueJob,
     validateDispatch,
     checkExtensionWorkflow,
+    runRetryGuard,
     onJobsAccepted,
     wildcards,
   });
@@ -291,6 +294,8 @@ export function createJobRoutes({
       if (retryIssue) return c.json(retryIssue.body, retryIssue.status);
     }
 
+    const canRetry = await persistentJobIntake.prepareRetry([job]);
+    if (!canRetry()) return c.json(RUN_UNAVAILABLE, 409);
     const updatedJob = requeueJob?.(jobId, {
       attempt: expectedAttempt ?? job.attempt ?? 1,
       status: job.status,
@@ -299,6 +304,7 @@ export function createJobRoutes({
       return c.json({ error: 'Job retry is unavailable' }, 409);
     }
 
+    if (updatedJob.sourceSpec?.metadata.extensionRun) await onJobsAccepted?.([updatedJob]);
     publishEvent('job.progress', updatedJob);
     enqueueJob(updatedJob);
     return c.json(updatedJob);

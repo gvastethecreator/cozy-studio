@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { atomicWrite, resolveSubscriptionAuthFilePath } from '../../auth/store';
 import type { CodeExtensionPermission } from '../../../../../packages/shared/src/extensionApi/manifest';
@@ -22,6 +23,8 @@ export interface ExtensionTrustDecision {
  * decides whether the copy counts as official (ADR 0016 → Trust and signing).
  */
 export interface ExtensionInstallRecord {
+  /** Opaque lineage. Updates from the same verified source retain it, reinstalls do not. */
+  runOwnerKey?: string;
   /** A verified workflow release available for grouped review (ADR 0019). */
   verifiedWorkflowOffer?: boolean;
   /** The remote source id (`owner/repo`), or `local` for a file the user picked. */
@@ -57,6 +60,7 @@ export interface ExtensionTrustStore {
   /** Turns an extension off and keeps its approval history. */
   disable(id: string): void;
   install(id: string): ExtensionInstallRecord | null;
+  forgetInstall(id: string): void;
   recordInstall(
     id: string,
     record: ExtensionInstallRecord,
@@ -130,23 +134,29 @@ export function createExtensionTrustStore(
       write(file);
     },
     install: (id) => read().installs[id] ?? null,
+    forgetInstall(id) {
+      const file = read();
+      delete file.installs[id];
+      write(file);
+    },
     recordInstall(id, record, permissions) {
       // Read after the async install and update both records in one write. A disable while
       // Studio was checking the new files must win over the previous approval.
       const file = read();
       const previous = file.installs[id];
       const decision = file.extensions[id];
+      // A local archive has no repository identity.
+      const sameSource =
+        !!previous?.source &&
+        previous.source === record.source &&
+        (record.source !== 'local' || previous.archiveSha256 === record.archiveSha256);
       if (decision?.enabled) {
-        const sameSource =
-          decision.origin === 'installed' &&
-          !!previous &&
-          previous.version === decision.version &&
-          previous.filesHash === decision.filesHash &&
-          !!previous.source &&
-          previous.source === record.source &&
-          // A local archive has no repository identity.
-          (record.source !== 'local' || previous.archiveSha256 === record.archiveSha256);
-        if (!sameSource) {
+        if (
+          !sameSource ||
+          decision.origin !== 'installed' ||
+          previous.version !== decision.version ||
+          previous.filesHash !== decision.filesHash
+        ) {
           file.extensions[id] = { ...decision, enabled: false };
           delete file.comfyGrants[id];
         } else if (permissions.every((permission) => decision.permissions.includes(permission))) {
@@ -157,7 +167,10 @@ export function createExtensionTrustStore(
           };
         }
       }
-      file.installs[id] = record;
+      file.installs[id] = {
+        ...record,
+        runOwnerKey: (sameSource && previous.runOwnerKey) || randomUUID(),
+      };
       write(file);
     },
     comfyGrants: (id) => ({ ...read().comfyGrants[id] }),

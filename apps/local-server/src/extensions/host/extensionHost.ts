@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createExtensionRuns, validRunId, type RunJobList } from './workflowRuns';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -118,6 +120,7 @@ export interface ExtensionHostOptions {
    */
   official: { sources: readonly string[]; publisher: string };
   catalog: ExtensionCatalogBackend;
+  listRunJobs?: RunJobList;
   studioVersion: string;
   publishEvent(type: string, payload: unknown): void;
   subscribeEvents(listener: (event: StudioEventForExtension) => void): () => void;
@@ -230,6 +233,7 @@ export interface ExtensionHost {
   listWorkflows(): Promise<ExtensionWorkflowListing[]>;
   /** The enabled owner of a recipe id, else its first claimant; null when no extension claims it. */
   findWorkflow(recipeId: string): Promise<ExtensionWorkflowListing | null>;
+  runs: ReturnType<typeof createExtensionRuns>;
   /** The workflow's params schema; null when it is missing or not an object schema. */
   workflowSchema(listing: ExtensionWorkflowListing): Promise<ExtensionWorkflowSchema | null>;
   /**
@@ -316,6 +320,7 @@ export function rewriteExtensionUiImports(source: string) {
 
 export function createExtensionHost(options: ExtensionHostOptions): ExtensionHost {
   const processImage = createExtensionImageProcessor(options.catalog);
+  let closed = false;
   const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
   const hashCache = new Map<string, string>();
   const schemaCache = new Map<string, Record<string, unknown>>();
@@ -336,6 +341,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   };
 
   function compatibility(manifest: CodeExtensionManifest): string | null {
+    if (
+      manifest.code.contributes?.workflows?.some(
+        ({ recipeId }) => recipeId === 'animation-sequence' || recipeId === 'sprite-atlas',
+      )
+    )
+      return 'claims a run workflow still managed by Studio';
     const checks: [string, string][] = [
       [STUDIO_EXTENSION_API_VERSION, manifest.code.studioApi],
       [options.studioVersion, manifest.studio],
@@ -472,6 +483,51 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
 
   const invalidArgs = (message: string) =>
     new ExtensionHostError('invalid_arguments', message, 400);
+
+  function runOwnerKey(item: Evaluated, recipeId: string) {
+    const { root, manifest } = item.installed;
+    if (
+      !item.granted.includes('workflows.runs') ||
+      !manifest.code.contributes?.workflows?.some((w) => w.recipeId === recipeId && w.runs)
+    )
+      return null;
+    const trust = options.trust.read();
+    const decision = trust.extensions[manifest.id];
+    if (
+      !decision?.enabled ||
+      decision.origin !== item.origin ||
+      !decision.permissions.includes('workflows.runs')
+    )
+      return null;
+    if (item.origin === 'dev') {
+      // A dev rebuild preserves the folder. A different checkout must not inherit its jobs.
+      const folder = statSync(root, { bigint: true, throwIfNoEntry: false });
+      if (!folder?.isDirectory()) return null;
+      return createHash('sha256')
+        .update(`dev:${root}:${folder.dev}:${folder.ino}:${folder.birthtimeNs}`)
+        .digest('hex');
+    }
+    const record = trust.installs[manifest.id];
+    return record?.filesHash === decision.filesHash && record?.version === manifest.version
+      ? (record.runOwnerKey ?? null)
+      : null;
+  }
+
+  const runs = createExtensionRuns(async (id, recipeId) => {
+    const installed = await findInstalled(id);
+    if (!installed) return null;
+    const item = await evaluate(installed);
+    if (closed || item.state !== 'enabled') return null;
+    const ownerKey = runOwnerKey(item, recipeId);
+    if (!ownerKey) return null;
+    const supervisor = supervisorFor(item);
+    return {
+      ownerKey,
+      supervisor,
+      isCurrent: () =>
+        supervisors.get(id)?.supervisor === supervisor && runOwnerKey(item, recipeId) === ownerKey,
+    };
+  });
   const asString = (value: unknown, label: string) => {
     if (typeof value !== 'string' || value === '') throw invalidArgs(`${label} must be a string`);
     return value;
@@ -542,6 +598,26 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       );
     const { catalog } = options;
     switch (method) {
+      case 'jobs.list': {
+        const query = asObject(args[0], 'query');
+        const recipeId = asString(query.recipeId, 'recipeId');
+        const workspaceId = asString(query.workspaceId, 'workspaceId');
+        const { runId } = query;
+        const after = query.after === undefined ? undefined : asString(query.after, 'after');
+        if (!validRunId(runId) || workspaceId.length > 200 || (after && after.length > 200))
+          throw invalidArgs('Invalid run query.');
+        const ownerKey = isCurrent() && runOwnerKey(evaluated, recipeId);
+        if (!ownerKey || !options.listRunJobs)
+          throw new ExtensionHostError(
+            'permission_denied',
+            'This workflow has no active run access.',
+            403,
+          );
+        return options.listRunJobs(
+          { extensionId: id, ownerKey, workspaceId, recipeId, runId },
+          after,
+        );
+      }
       case 'images.process': {
         const isEnabled = () => isCurrent() && options.trust.get(id)?.enabled === true;
         if (!isEnabled())
@@ -736,6 +812,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   }
 
   function supervisorFor(evaluated: Evaluated) {
+    if (closed)
+      throw new ExtensionHostError('extension_unavailable', 'The extension host has stopped.', 503);
     const { manifest, root } = evaluated.installed;
     const key = `${root}@${manifest.version}@${evaluated.granted.join(',')}`;
     const existing = supervisors.get(manifest.id);
@@ -748,6 +826,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const dataDir = evaluated.granted.includes('storage') ? dataDirOf(manifest.id) : null;
     const supervisor: ExtensionSupervisor = createExtensionSupervisor({
       ...options.supervisor,
+      isEnabled: () =>
+        supervisors.get(manifest.id)?.supervisor === supervisor &&
+        options.trust.get(manifest.id)?.enabled === true,
       ...(migration && dataDir
         ? {
             async beforeStart() {
@@ -1077,6 +1158,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   }
 
   return {
+    runs,
     wildcardFiles,
     helperFiles,
     async listProviderPresets() {
@@ -1220,6 +1302,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       await stopComfyFor(id, true);
       await stopSupervisor(id);
       await rm(installed.root, { recursive: true, force: true });
+      options.trust.forgetInstall(id);
       await options.store.list({ refresh: true });
       options.log('info', `[${id}] removed; its data folder stays`);
     },
@@ -1434,6 +1517,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     },
     processPid: (id) => supervisors.get(id)?.supervisor.pid() ?? null,
     async shutdown() {
+      closed = true;
       const stopComfy = options.comfy?.shutdown();
       await Promise.allSettled([...supervisors.keys()].map((id) => stopSupervisor(id)));
       await options.runtime?.shutdown();

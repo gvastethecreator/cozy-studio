@@ -35,10 +35,31 @@ function buildPosterSpec(input) {
   return contribution;
 }
 
-export default function defineFixtureWorkflowServer() {
+export default function defineFixtureWorkflowServer(ctx) {
+  const accepted = [];
+  const settled = [];
+  const runs = {
+    validateDispatch: ({ runId }) => (runId === 'closed' ? 'Run closed.' : null),
+    onJobsAccepted: (jobs) => accepted.push(...jobs),
+    onJobSettled(job) {
+      settled.push(job);
+      return true;
+    },
+  };
   return {
+    routes: {
+      async fetch(request) {
+        const workspaceId = new URL(request.url).searchParams.get('space') ?? 'default';
+        const page = await ctx.jobs.list({
+          workspaceId,
+          recipeId: 'example.fixture-workflow/poster',
+          runId: 'sample',
+        });
+        return Response.json({ accepted, settled, page });
+      },
+    },
     workflows: {
-      'example.fixture-workflow/poster': { buildSpec: buildPosterSpec },
+      'example.fixture-workflow/poster': { buildSpec: buildPosterSpec, runs },
     },
   };
 }

@@ -85,6 +85,9 @@ const ctx: ExtensionServerContext = {
   images: {
     process: (input) => callHost('images.process', input) as never,
   },
+  jobs: {
+    list: (query) => callHost('jobs.list', query) as never,
+  },
   settings: {
     get: () => callHost('settings.get') as never,
     set: async (value) => {
@@ -188,6 +191,35 @@ process.on('message', (raw: unknown) => {
       pendingCtx.delete(message.callId);
       if (message.ok) pending.resolve(message.value);
       else pending.reject(new ExtensionCallError(message.error));
+      return;
+    }
+    case 'run': {
+      const runs = parts.workflows?.[message.recipeId]?.runs;
+      const { call, callId } = message;
+      Promise.resolve()
+        .then(async () => {
+          if (
+            !runs ||
+            typeof runs.validateDispatch !== 'function' ||
+            typeof runs.onJobsAccepted !== 'function' ||
+            typeof runs.onJobSettled !== 'function'
+          )
+            throw new Error('This workflow has no run participant.');
+          switch (call.method) {
+            case 'validateDispatch':
+              return await runs.validateDispatch(call.input);
+            case 'onJobsAccepted':
+              await runs.onJobsAccepted(call.input);
+              return null;
+            case 'onJobSettled':
+              return await runs.onJobSettled(call.input);
+          }
+        })
+        .then(
+          (value) => send({ type: 'tool-result', callId, ok: true, value }),
+          (error: unknown) =>
+            send({ type: 'tool-result', callId, ok: false, error: errorOf(error) }),
+        );
       return;
     }
     case 'tool':

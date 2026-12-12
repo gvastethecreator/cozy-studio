@@ -1,4 +1,5 @@
 import type { CodeExtensionPermission } from './manifest';
+import type { ExtensionRunDispatch, ExtensionRunJob } from './api';
 
 // The control channel between Studio and an extension's child process (ADR 0016 → Isolation).
 // HTTP routes travel over the child's loopback server; lifecycle, tools, events and `ctx` calls
@@ -9,6 +10,7 @@ export const EXTENSION_CTX_METHODS = {
   'settings.get': null,
   'settings.set': null,
   'images.process': 'images.process',
+  'jobs.list': 'workflows.runs',
   'catalog.workspaces': 'catalog.read',
   'catalog.page': 'catalog.read',
   'catalog.image': 'catalog.read',
@@ -85,7 +87,13 @@ export interface StudioEventForExtension {
   createdAt: string;
 }
 
+export type ExtensionRunCall =
+  | { method: 'validateDispatch'; input: ExtensionRunDispatch }
+  | { method: 'onJobsAccepted'; input: ExtensionRunJob[] }
+  | { method: 'onJobSettled'; input: ExtensionRunJob };
+
 export type HostToChildMessage =
+  | { type: 'run'; callId: string; recipeId: string; call: ExtensionRunCall }
   | { type: 'tool'; callId: string; name: string; args: unknown }
   /** API 1.3.0: runs `workflows[recipeId].buildSpec(input)`; the child answers with `tool-result`. */
   | { type: 'workflow'; callId: string; recipeId: string; input: unknown }

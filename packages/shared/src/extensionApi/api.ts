@@ -165,6 +165,12 @@ export interface ExtensionServerContext {
   };
   /** API 1.11.0. Local processing in Studio. Needs images.process and storage. */
   readonly images: ExtensionImagesApi;
+  /** API 1.12.0. Only jobs of this installation's declared runs. Needs workflows.runs. */
+  readonly jobs: {
+    list(
+      query: ExtensionRunScope & { after?: string },
+    ): Promise<{ jobs: ExtensionRunJob[]; next: string | null }>;
+  };
   /** The extension's own settings, stored by Studio outside Studio Settings. */
   readonly settings: {
     get<T extends Record<string, unknown>>(): Promise<T>;
@@ -284,7 +290,35 @@ export interface WorkflowSpecContribution {
   references?: { role: 'input' | 'reference'; instruction: string }[];
 }
 
+export interface ExtensionRunScope {
+  recipeId: string;
+  workspaceId: string;
+  runId: string;
+}
+export interface ExtensionRunJob extends ExtensionRunScope {
+  id: string;
+  attempt: number;
+  status: import('../types').JobStatus;
+  providerId: string | null;
+  catalogId: string | null;
+}
+export interface ExtensionRunDispatch extends ExtensionRunScope {
+  task: GenerationTaskKind;
+  params: Record<string, unknown>;
+  providerId: string | null;
+}
+export interface ExtensionRunParticipant {
+  /** Read only. Return null to accept, or a short explanation for the user. */
+  validateDispatch(input: ExtensionRunDispatch): string | null | Promise<string | null>;
+  /** Idempotent by job id and attempt. Also receives open jobs during recovery. */
+  onJobsAccepted(jobs: ExtensionRunJob[]): void | Promise<void>;
+  /** Return true when the run changed. */
+  onJobSettled(job: ExtensionRunJob): boolean | Promise<boolean>;
+}
+
 export interface ExtensionWorkflowDefinition {
+  /** Required when the workflow manifest declares runs. */
+  runs?: ExtensionRunParticipant;
   /** A pure function of its input: no I/O, no clock, no randomness. */
   buildSpec(
     input: WorkflowBuildInput,

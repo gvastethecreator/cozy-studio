@@ -9,6 +9,7 @@ import {
   EXTENSION_CHILD_ENV,
   type ChildToHostMessage,
   type ExtensionCtxMethod,
+  type ExtensionRunCall,
   type ExtensionErrorCode,
   type ExtensionEventSubscription,
   type HostToChildMessage,
@@ -48,6 +49,8 @@ export interface SupervisorOptions {
   /** The extension's data folder, passed only with the `storage` permission. */
   dataDir: string | null;
   permissions: readonly string[];
+  /** Still owned by the same enabled host entry after an async start or backoff. */
+  isEnabled?: () => boolean;
   /** Runs a `ctx` call in Studio; the host checks permissions before it does anything. */
   handleCtx(
     method: ExtensionCtxMethod,
@@ -84,6 +87,8 @@ export interface ExtensionSupervisor {
   callTool(name: string, args: unknown, timeoutMs?: number): Promise<unknown>;
   /** Runs a workflow's `buildSpec` in the child (API 1.3.0). */
   buildWorkflowSpec(recipeId: string, input: unknown, timeoutMs?: number): Promise<unknown>;
+  runCallback(recipeId: string, call: ExtensionRunCall): Promise<unknown>;
+  setRunJobActive(jobId: string, active: boolean): void;
   /** Runs `comfyLauncher.start` in the child (API 1.6.0); it may wait for ComfyUI's first answer. */
   callLauncher(input: { installId?: string }, timeoutMs?: number): Promise<unknown>;
   /** Marks a crash seen by the proxy, such as a refused connection. */
@@ -127,6 +132,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let crashes: number[] = [];
   let nextCallId = 0;
+  const activeRunJobs = new Set<string>();
   const pendingTools = new Map<
     string,
     { resolve: (value: unknown) => void; reject: (error: Error) => void }
@@ -143,8 +149,10 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
 
   const touch = () => {
     if (idleTimer) clearTimeout(idleTimer);
+    if (activeRunJobs.size) return;
     idleTimer = setTimeout(() => {
       if (processState === 'running') {
+        if (pendingTools.size) return touch();
         options.log('info', 'idle; stopping');
         void stop();
       }
@@ -168,6 +176,8 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
     message: (callId: string) => HostToChildMessage,
   ) {
     await ensureReady();
+    if (stopping || !child || options.isEnabled?.() === false)
+      throw unavailable('Extension stopped.');
     const callId = `t${++nextCallId}`;
     return new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -379,13 +389,16 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
     if (!ready) {
       const count = recentCrashes();
       // Backoff after a crash: 0.5 s, 1 s, 2 s.
-      if (count > 0) await Bun.sleep(Math.min(500 * 2 ** (count - 1), 4000));
-      ready = Promise.resolve(options.beforeStart?.())
-        .then(start)
-        .catch((error: unknown) => {
-          ready = null;
-          throw error;
-        });
+      ready = (async () => {
+        if (count > 0) await Bun.sleep(Math.min(500 * 2 ** (count - 1), 4000));
+        if (options.isEnabled?.() === false) throw unavailable('Extension stopped.');
+        await options.beforeStart?.();
+        if (options.isEnabled?.() === false) throw unavailable('Extension stopped.');
+        return start();
+      })().catch((error: unknown) => {
+        ready = null;
+        throw error;
+      });
     }
     const value = await ready;
     touch();
@@ -433,6 +446,13 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
       callChild(name, timeoutMs, (callId) => ({ type: 'tool', callId, name, args })),
     buildWorkflowSpec: (recipeId, input, timeoutMs = 10_000) =>
       callChild(recipeId, timeoutMs, (callId) => ({ type: 'workflow', callId, recipeId, input })),
+    runCallback: (recipeId, call) =>
+      callChild(recipeId, 10_000, (callId) => ({ type: 'run', callId, recipeId, call })),
+    setRunJobActive(jobId, active) {
+      if (active) activeRunJobs.add(jobId);
+      else activeRunJobs.delete(jobId);
+      touch();
+    },
     callLauncher: (input, timeoutMs = COMFY_START_TIMEOUT_SECONDS * 1000) =>
       callChild('comfyLauncher.start', timeoutMs, (callId) => ({
         type: 'launcher',

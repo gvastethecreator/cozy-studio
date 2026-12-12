@@ -29,6 +29,53 @@ import {
 } from '../../services/studio-api/comfy';
 import { createStudioEventStream } from '../../services/studioEventSource';
 import { useT, type TranslationKey } from '../../lib/i18n';
+import { isAllowedModelUrl } from '../../packages/shared/src/comfyModels';
+
+/** Display the repository, never the download query or an opaque CDN path. */
+function modelSource(value: string | null) {
+  if (!isAllowedModelUrl(value)) return null;
+  const { host, pathname } = new URL(value);
+  const repo = /^\/([\w.-]+\/[\w.-]+)\/resolve\//.exec(pathname);
+  return repo ? `${host}/${repo[1]}` : host;
+}
+
+export function ModelLicense({
+  name,
+  url,
+  restricted,
+}: {
+  name?: string | null;
+  url?: string | null;
+  restricted: boolean;
+}) {
+  const { t } = useT();
+  const text = restricted
+    ? t('settings.providerPresets.nonCommercial', { license: name ?? '—' })
+    : name || t('comfySetup.col.license');
+  const note = t(
+    restricted
+      ? 'settings.providerPresets.nonCommercialNote'
+      : 'settings.providerPresets.licenseNote',
+  );
+  return (
+    <span
+      className="min-w-0 [overflow-wrap:anywhere] data-attention:font-medium data-attention:text-[color:var(--wb-warning)]"
+      data-attention={restricted ? '' : undefined}
+      data-tooltip={note}
+    >
+      {restricted && <IconAlertTriangle className="mr-1 inline size-3" aria-hidden="true" />}
+      {url?.startsWith('https://') ? (
+        <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+          {text}
+        </a>
+      ) : restricted || name ? (
+        text
+      ) : (
+        '—'
+      )}
+    </span>
+  );
+}
 
 /** The server's event for model downloads and setup requests (`comfyModelDownloads.ts`). */
 export const COMFY_MODELS_EVENT = 'comfy.models';
@@ -339,33 +386,19 @@ export function ComfyModelSetupDialog({
                                 <span className="block text-[color:var(--wb-muted)]">
                                   {file.directory}
                                 </span>
+                                <span className="block [overflow-wrap:anywhere] text-[color:var(--wb-muted)]">
+                                  {modelSource(file.url)}
+                                </span>
                               </td>
                               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
                                 {file.size ? formatBytes(file.size) : '—'}
                               </td>
                               <td className="px-3 py-2">
-                                {file.commercial === false ? (
-                                  <span
-                                    className="inline-flex items-center gap-1 font-medium text-[color:var(--wb-warning)]"
-                                    data-tooltip={t('settings.providerPresets.nonCommercialNote')}
-                                  >
-                                    <IconAlertTriangle className="size-3" aria-hidden="true" />
-                                    {t('settings.providerPresets.nonCommercial', {
-                                      license: file.license ?? '',
-                                    })}
-                                  </span>
-                                ) : file.licenseUrl ? (
-                                  <a
-                                    href={file.licenseUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="underline-offset-2 hover:underline"
-                                  >
-                                    {file.license}
-                                  </a>
-                                ) : (
-                                  (file.license ?? '—')
-                                )}
+                                <ModelLicense
+                                  name={file.license}
+                                  url={file.licenseUrl}
+                                  restricted={file.commercial === false}
+                                />
                               </td>
                               <td className="px-3 py-2 text-[color:var(--wb-muted)]">
                                 {progress?.state === 'done'

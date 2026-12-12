@@ -29,7 +29,7 @@ interface ReferenceRoutesDependencies {
     contentSha256?: string;
     sourceSha256?: string;
     sourceByteLength?: number;
-  }) => ({ id: string } & ContentDuplicateNote) | null;
+  }) => Promise<({ id: string } & ContentDuplicateNote) | null>;
 }
 
 const ReferenceHandoffRequestSchema = Schema.Struct({
@@ -97,40 +97,41 @@ export function createReferenceRoutes({
       const { workspaceId } = decodedBody.value;
       const response: ReferenceHandoffResponse = {
         handoffId,
-        references: processed.persistedRefs.map((reference) => {
-          // The entry points at the same stored file that jobs read, so nothing is copied. Bytes
-          // the workspace already holds link to that entry instead (`duplicateOf`).
-          const entry = workspaceId
-            ? registerReferenceInput({
-                filePath: reference.path,
-                name: reference.name,
-                mimeType: reference.mimeType,
-                fileSizeBytes: reference.fileSizeBytes,
-                width: reference.width,
-                height: reference.height,
-                workspaceId,
-                contentSha256: reference.sha256,
-                sourceSha256: reference.sourceSha256,
-                sourceByteLength: reference.sourceByteLength,
-              })
-            : null;
-          return {
-            name: reference.name,
-            localPath: reference.path,
-            publicUrl: toPublicAssetUrl(reference.path),
-            strength: reference.strength,
-            mimeType: reference.mimeType,
-            fileSizeBytes: reference.fileSizeBytes,
-            width: reference.width,
-            height: reference.height,
-            ...(entry && { catalogImageId: entry.id }),
-            ...(entry?.duplicateOf && {
-              duplicateOf: entry.duplicateOf,
-              duplicateIn: entry.duplicateIn,
-            }),
-          };
-        }),
+        references: [],
       };
+      for (const reference of processed.persistedRefs) {
+        // The entry points at the same stored file that jobs read, so nothing is copied. Bytes
+        // the workspace already holds link to that entry instead (`duplicateOf`).
+        const entry = workspaceId
+          ? await registerReferenceInput({
+              filePath: reference.path,
+              name: reference.name,
+              mimeType: reference.mimeType,
+              fileSizeBytes: reference.fileSizeBytes,
+              width: reference.width,
+              height: reference.height,
+              workspaceId,
+              contentSha256: reference.sha256,
+              sourceSha256: reference.sourceSha256,
+              sourceByteLength: reference.sourceByteLength,
+            })
+          : null;
+        response.references.push({
+          name: reference.name,
+          localPath: reference.path,
+          publicUrl: toPublicAssetUrl(reference.path),
+          strength: reference.strength,
+          mimeType: reference.mimeType,
+          fileSizeBytes: reference.fileSizeBytes,
+          width: reference.width,
+          height: reference.height,
+          ...(entry && { catalogImageId: entry.id }),
+          ...(entry?.duplicateOf && {
+            duplicateOf: entry.duplicateOf,
+            duplicateIn: entry.duplicateIn,
+          }),
+        });
+      }
 
       return c.json(response, 201);
     } catch (error) {

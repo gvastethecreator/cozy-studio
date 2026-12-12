@@ -10,6 +10,8 @@ import { isSharedInputPath } from './inputStore';
 import {
   findContentDuplicate,
   hashFileContentSync,
+  prepareContentHashes,
+  prepareRestoreHashes,
   readContentSha256,
   type ContentDuplicate,
 } from './contentIdentity';
@@ -324,7 +326,7 @@ export function registerCatalogImage(
  * of bytes the workspace already holds (Content Identity), returns that live entry or brings an
  * archived one back, with `duplicateOf`. Returns null for an unknown workspace.
  */
-export function registerReferenceInput(
+export async function registerReferenceInput(
   input: {
     libraryId?: string | null;
     filePath: string;
@@ -341,8 +343,9 @@ export function registerReferenceInput(
     sourceByteLength?: number | null;
   },
   db?: Database,
-): (CatalogImage & ContentDuplicateNote) | null {
+): Promise<(CatalogImage & ContentDuplicateNote) | null> {
   const database = getDb(db);
+  await prepareContentHashes(database, [input.fileSizeBytes, input.sourceByteLength ?? 0]);
   // The duplicate check and the insert share one transaction (one entry per workspace and image).
   return database.transaction(() => registerReferenceInputUnsafe(input, database))();
 }
@@ -368,7 +371,6 @@ function registerReferenceInputUnsafe(
       }
     : findContentDuplicate(database, {
         sha256: [contentSha256, input.sourceSha256 ?? ''],
-        fileSizeBytes: [input.fileSizeBytes, input.sourceByteLength ?? 0],
         workspaceId: input.workspaceId,
       });
   if (duplicate && duplicate.kind !== 'other_workspace') {
@@ -1165,6 +1167,12 @@ function resolveRestoreWorkspaceId(image: CatalogImage, database: Database) {
     : 'default';
 }
 
+export async function prepareCatalogRestore(filters: CatalogCommandFilter, db?: Database) {
+  const database = getDb(db);
+  const ids = listCatalogImageIds({ ...filters, isDeleted: true }, database);
+  await prepareRestoreHashes(database, ids);
+}
+
 /**
  * The live entry of the workspace an archived image would return to that already holds its bytes
  * (Content Identity), or null. Outputs compare with outputs; Input entries with every entry.
@@ -1177,7 +1185,6 @@ export function findRestoreDuplicate(id: string, db?: Database) {
   if (!sha256) return null;
   const duplicate = findContentDuplicate(database, {
     sha256,
-    fileSizeBytes: image.fileSizeBytes ?? 0,
     workspaceId: resolveRestoreWorkspaceId(image, database),
     outputsOnly: image.origin !== 'input',
     excludeId: id,

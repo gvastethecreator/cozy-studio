@@ -153,6 +153,7 @@ function createRoutes(
       updateCatalogImage: updateImage,
       softDeleteCatalogImage: (...args) => store.softDeleteCatalogImage(...args),
       restoreCatalogImage: (...args) => store.restoreCatalogImage(...args),
+      findRestoreDuplicate: (id) => store.findRestoreDuplicate(id),
       purgeCatalogImage: (...args) => store.purgeCatalogImage(...args),
       publishEvent: () => {},
     }),

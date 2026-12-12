@@ -25,7 +25,12 @@ import {
   type RegisterExternalOutputSourceInput,
 } from '../../../packages/shared/src/outputSources';
 import { getCatalogImage, restoreCatalogImage } from './catalog';
-import { findContentDuplicate, hashFileContent } from './contentIdentity';
+import {
+  findContentDuplicate,
+  hashFileContent,
+  prepareContentHashes,
+  sameFileVersion,
+} from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
 import { isPathInside } from './pathContainment';
 import { reserveOutputPath } from './outputDestination';
@@ -542,6 +547,7 @@ export async function importExternalOutputSourceFiles({
         continue;
       }
 
+      const before = database ? statPath(sourceFile, { bigint: true }) : null;
       const contentSha256 = database ? await hashFileContent(sourceFile) : '';
       const indexed = await findImportedFile(
         database,
@@ -568,10 +574,15 @@ export async function importExternalOutputSourceFiles({
       // Content Identity: the duplicate import policy decides what happens to bytes the Library
       // already holds. By default a live entry of the workspace is linked, an archived one comes
       // back from the Trash and one in another workspace is imported with a note.
+      if (database && before) {
+        await prepareContentHashes(database, [stat.size], { outputsOnly: true });
+        const after = statPath(sourceFile, { bigint: true });
+        if (!contentSha256 || before.size !== BigInt(stat.size) || !sameFileVersion(before, after))
+          throw new Error('The source image changed or could not be read. Try again.');
+      }
       const duplicate = contentSha256
         ? findContentDuplicate(database!, {
             sha256: contentSha256,
-            fileSizeBytes: stat.size,
             workspaceId,
             outputsOnly: true,
           })

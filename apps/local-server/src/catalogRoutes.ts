@@ -77,6 +77,7 @@ interface CatalogCommandsBoundary {
 export interface CreateCatalogRoutesDependencies {
   catalogStore: StudioCatalogStore;
   catalogCommands: CatalogCommandsBoundary;
+  checkRestoreDuplicates?: () => boolean;
   embedMetadata: typeof embedMetadataFn;
   getJob: typeof getJobFn;
   updateCatalogImageFileSize: typeof updateCatalogImageFileSizeFn;
@@ -237,6 +238,7 @@ async function readCatalogCommandFilter(
 export function createCatalogRoutes({
   catalogStore,
   catalogCommands,
+  checkRestoreDuplicates = () => true,
   embedMetadata,
   getJob,
   updateCatalogImageFileSize,
@@ -492,6 +494,8 @@ export function createCatalogRoutes({
     routes.post(`/commands/${action}`, async (c) => {
       try {
         const { filter, keepDuplicates } = await readCatalogCommandFilter(c.req, action);
+        if (action === 'restore' && !keepDuplicates && checkRestoreDuplicates())
+          await catalogStore.prepareRestoreHashes(filter);
         return c.json(
           action === 'restore'
             ? catalogCommands.restoreByFilter(filter, { keepDuplicates })
@@ -865,7 +869,9 @@ export function createCatalogRoutes({
     return c.json(result.image);
   });
 
-  routes.post('/:id/restore', (c) => {
+  routes.post('/:id/restore', async (c) => {
+    if (checkRestoreDuplicates())
+      await catalogStore.prepareRestoreHashes({ ids: [c.req.param('id')] });
     const result = catalogCommands.restore(c.req.param('id'));
     if (!result.ok && result.reason === ALREADY_IN_LIBRARY) {
       return c.json(

@@ -1064,7 +1064,7 @@ describe('catalog image origin migration', () => {
     }
   });
 
-  it('preserves shared reference files on trash/purge and restores normal files to deleted_from_path', () => {
+  it('preserves shared reference files on trash/purge and restores normal files to deleted_from_path', async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'studio-origin-trash-'));
     const database = new Database(path.join(root, 'studio.sqlite'));
     try {
@@ -1085,7 +1085,7 @@ describe('catalog image origin migration', () => {
       const refPath = path.join(refDir, 'deadbeef.webp');
       writeFileSync(refPath, 'ref-bytes');
 
-      const inputEntry = registerReferenceInput(
+      const inputEntry = (await registerReferenceInput(
         {
           libraryId: 'lib-1',
           filePath: refPath,
@@ -1097,7 +1097,7 @@ describe('catalog image origin migration', () => {
           workspaceId: 'ws-1',
         },
         database,
-      )!;
+      ))!;
       expect(inputEntry.origin).toBe('input');
       // Inputs are excluded from Unorganized counts even before any tag check.
       expect(countUnorganizedCatalogImages(database)).toEqual([]);
@@ -1108,7 +1108,7 @@ describe('catalog image origin migration', () => {
       expect(existsSync(refPath)).toBe(true);
 
       // Re-uploading the same file restores the archived Input instead of creating a duplicate.
-      const reuploaded = registerReferenceInput(
+      const reuploaded = (await registerReferenceInput(
         {
           libraryId: 'lib-1',
           filePath: refPath,
@@ -1120,7 +1120,7 @@ describe('catalog image origin migration', () => {
           workspaceId: 'ws-1',
         },
         database,
-      )!;
+      ))!;
       expect(reuploaded.id).toBe(inputEntry.id);
       expect(reuploaded.isDeleted).toBe(false);
 
@@ -1197,7 +1197,7 @@ describe('catalog image origin migration', () => {
 });
 
 describe('Input Store move', () => {
-  it('moves legacy input files on request, repoints rows, survives a crash midway and re-runs as a no-op', () => {
+  it('moves legacy input files on request, repoints rows, survives a crash midway and re-runs as a no-op', async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'studio-input-move-'));
     const database = new Database(path.join(root, 'studio.sqlite'));
     try {
@@ -1221,7 +1221,7 @@ describe('Input Store move', () => {
       };
       const created = legacy('content', Buffer.from('create-reference-bytes'));
       const imported = legacy('imports', Buffer.from('mcp-import-bytes'));
-      const createEntry = registerReferenceInput(
+      const createEntry = (await registerReferenceInput(
         {
           libraryId: 'lib-1',
           filePath: created.filePath,
@@ -1233,7 +1233,7 @@ describe('Input Store move', () => {
           workspaceId: 'ws-1',
         },
         database,
-      )!;
+      ))!;
       const importEntry = registerCatalogImage(
         {
           libraryId: 'lib-1',

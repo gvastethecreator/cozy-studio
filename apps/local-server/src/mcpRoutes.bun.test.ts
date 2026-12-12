@@ -330,18 +330,20 @@ describe('studio_import_reference', () => {
       expect(handoff.persistedRefs[0]?.path).toBe(image!.filePath);
       expect(importFileNames(libraryDir)).toEqual([path.basename(image!.filePath)]);
       expect(
-        registerReferenceInput(
-          {
-            libraryId: LIBRARY_ID,
-            filePath: handoff.persistedRefs[0]!.path,
-            name: 'forest.webp',
-            mimeType: 'image/webp',
-            fileSizeBytes: handoff.persistedRefs[0]!.fileSizeBytes,
-            width: 1,
-            height: 1,
-            workspaceId: 'default',
-          },
-          database,
+        (
+          await registerReferenceInput(
+            {
+              libraryId: LIBRARY_ID,
+              filePath: handoff.persistedRefs[0]!.path,
+              name: 'forest.webp',
+              mimeType: 'image/webp',
+              fileSizeBytes: handoff.persistedRefs[0]!.fileSizeBytes,
+              width: 1,
+              height: 1,
+              workspaceId: 'default',
+            },
+            database,
+          )
         )?.id,
       ).toBe(createdBody.catalogImageId);
       expect(countRows(database, 'catalog_images')).toBe(1);

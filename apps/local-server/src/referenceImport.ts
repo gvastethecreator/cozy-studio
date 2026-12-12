@@ -15,7 +15,7 @@ import {
 } from '../../../packages/shared/src/studioMcp';
 import { ALREADY_IN_LIBRARY } from '../../../packages/shared/src';
 import { getCatalogImage, registerCatalogImage, restoreCatalogImage } from './catalog';
-import { findContentDuplicate } from './contentIdentity';
+import { findContentDuplicate, prepareContentHashes } from './contentIdentity';
 import { getDb } from './db/connection';
 import { placeManagedFile } from './managedFile';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
@@ -287,7 +287,6 @@ function reusableCatalogEntry(
 ): { catalogImageId: string | null; note: ReferenceDuplicateNote } {
   const duplicate = findContentDuplicate(database, {
     sha256: [stored.sha256, validated.sha256],
-    fileSizeBytes: [stored.byteLength, validated.bytes.length],
     workspaceId,
   });
   if (!duplicate) return { catalogImageId: null, note: {} };
@@ -426,6 +425,7 @@ async function persistReference(
   }
   const workspaceId = deps.workspaceId ?? 'default';
 
+  await prepareContentHashes(database, [stored.byteLength, validated.bytes.length]);
   return database.transaction(() => {
     const raced = readReceipt(database, requestId);
     if (raced) {

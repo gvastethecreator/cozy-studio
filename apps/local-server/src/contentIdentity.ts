@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { createReadStream, existsSync, readFileSync, type BigIntStats } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import type { SqliteDatabase } from './storageAudit';
 import type { ContentDuplicateKind } from '../../../packages/shared/src';
 
@@ -13,8 +13,8 @@ import type { ContentDuplicateKind } from '../../../packages/shared/src';
 /** Only queries: the Studio database and the storage maintenance script's handle both fit. */
 type ContentDatabase = Pick<SqliteDatabase, 'query'>;
 
-/** Old rows hashed on demand per check: candidates of the same byte size, never the whole Library. */
-const LAZY_CANDIDATE_LIMIT = 32;
+/** Bound each read, not the number of older entries eligible for a duplicate check. */
+const CANDIDATE_BATCH = 32;
 /** Rows one backfill step hashes, like the dHash scan. */
 export const CONTENT_BACKFILL_LIMIT = 50;
 
@@ -33,10 +33,100 @@ export function hashFileContentSync(filePath: string) {
 
 export async function hashFileContent(filePath: string) {
   try {
-    return existsSync(filePath) ? sha256Hex(await readFile(filePath)) : '';
+    const hash = createHash('sha256');
+    for await (const chunk of createReadStream(filePath)) hash.update(chunk);
+    return hash.digest('hex');
   } catch {
     return '';
   }
+}
+
+interface ContentCandidate {
+  id: string;
+  file_path: string;
+  file_size_bytes: number | null;
+}
+
+export function sameFileVersion(before: BigIntStats | null, after: BigIntStats | null) {
+  return (
+    before?.dev === after?.dev &&
+    before?.ino === after?.ino &&
+    before?.size === after?.size &&
+    before?.mtimeNs === after?.mtimeNs &&
+    before?.ctimeNs === after?.ctimeNs
+  );
+}
+
+async function hashCandidate(database: ContentDatabase, row: ContentCandidate) {
+  const snapshot = () => stat(row.file_path, { bigint: true }).catch(() => null);
+  const before = await snapshot();
+  const hash = before?.isFile() ? await hashFileContent(row.file_path) : '';
+  const after = await snapshot();
+  if (!sameFileVersion(before, after))
+    throw new Error('A Library image changed during the duplicate check. Try again.');
+  database
+    .query(`UPDATE catalog_images SET content_sha256 = ?
+    WHERE id = ? AND file_path = ? AND file_size_bytes IS ? AND content_sha256 IS NULL`)
+    .run(hash, row.id, row.file_path, row.file_size_bytes);
+}
+
+/**
+ * Finish same-size candidates before the synchronous duplicate decision. No transaction spans
+ * file I/O. The final lookup sees entries that arrived while these older rows were being read.
+ */
+export async function prepareContentHashes(
+  database: ContentDatabase,
+  fileSizes: number[],
+  { outputsOnly = false, liveOnly = false } = {},
+) {
+  const sizes = [...new Set(fileSizes.filter((size) => size > 0))];
+  if (
+    !sizes.length ||
+    !database.query('SELECT 1 FROM catalog_images WHERE content_sha256 IS NULL LIMIT 1').get()
+  )
+    return;
+  const { last } = database.query('SELECT max(rowid) AS last FROM catalog_images').get() as {
+    last: number;
+  };
+  for (let start = 0; start < sizes.length; start += 500) {
+    const batch = sizes.slice(start, start + 500);
+    const scope = `content_sha256 IS NULL AND file_size_bytes IN (${batch.map(() => '?').join(', ')})
+        ${outputsOnly ? "AND origin <> 'input'" : ''}
+        ${liveOnly ? 'AND is_deleted = 0' : ''}`;
+    const pending = database.query(`SELECT rowid, id, file_path, file_size_bytes FROM catalog_images
+      WHERE rowid > ? AND rowid <= ? AND ${scope} ORDER BY rowid LIMIT ?`);
+    let cursor = 0;
+    while (cursor < last) {
+      const rows = pending.all(cursor, last, ...batch, CANDIDATE_BATCH) as (ContentCandidate & {
+        rowid: number;
+      })[];
+      if (!rows.length) break;
+      for (const row of rows) await hashCandidate(database, row);
+      cursor = rows[rows.length - 1]!.rowid;
+    }
+    if (
+      cursor &&
+      database.query(`SELECT 1 FROM catalog_images WHERE ${scope} LIMIT 1`).get(...batch)
+    )
+      throw new Error('The Library changed during the duplicate check. Try again.');
+  }
+}
+
+/** Hash the selected Trash entries and their possible live matches before the restore command. */
+export async function prepareRestoreHashes(database: ContentDatabase, ids: string[]) {
+  const sizes = new Set<number>();
+  for (let start = 0; start < ids.length; start += CANDIDATE_BATCH) {
+    const batch = ids.slice(start, start + CANDIDATE_BATCH);
+    const rows = database
+      .query(`SELECT id, file_path, file_size_bytes, content_sha256 FROM catalog_images
+      WHERE is_deleted = 1 AND id IN (${batch.map(() => '?').join(', ')})`)
+      .all(...batch) as (ContentCandidate & { content_sha256: string | null })[];
+    for (const row of rows) {
+      if (row.content_sha256 === null) await hashCandidate(database, row);
+      if (row.file_size_bytes) sizes.add(row.file_size_bytes);
+    }
+  }
+  await prepareContentHashes(database, [...sizes], { liveOnly: true });
 }
 
 export interface ContentDuplicate {
@@ -55,15 +145,12 @@ export function findContentDuplicate(
   database: ContentDatabase,
   {
     sha256,
-    fileSizeBytes,
     workspaceId,
     outputsOnly = false,
     excludeId = null,
   }: {
     /** One or more hashes of the same image (a reference's source bytes and its stored file). */
     sha256: string | string[];
-    /** Sizes of those bytes, so old rows of the same size are hashed first. */
-    fileSizeBytes: number | number[];
     workspaceId: string;
     outputsOnly?: boolean;
     excludeId?: string | null;
@@ -71,21 +158,7 @@ export function findContentDuplicate(
 ): ContentDuplicate | null {
   const hashes = [...new Set([sha256].flat().filter(Boolean))];
   if (hashes.length === 0) return null;
-  const sizes = [...new Set([fileSizeBytes].flat().filter((size) => size > 0))];
   const originClause = outputsOnly ? "AND origin <> 'input'" : '';
-  if (sizes.length > 0) {
-    const unhashed = database
-      .query(
-        `SELECT id, file_path FROM catalog_images
-         WHERE content_sha256 IS NULL AND file_size_bytes IN (${sizes.map(() => '?').join(', ')})
-           ${originClause}
-         ORDER BY COALESCE(workspace_id, 'default') = ? DESC, is_deleted ASC, created_at ASC
-         LIMIT ?`,
-      )
-      .all(...sizes, workspaceId, LAZY_CANDIDATE_LIMIT) as Array<{ id: string; file_path: string }>;
-    for (const row of unhashed)
-      setContentSha256(database, row.id, hashFileContentSync(row.file_path));
-  }
   const row = database
     .query(
       `SELECT id, COALESCE(workspace_id, 'default') AS workspace_id, is_deleted
@@ -136,14 +209,14 @@ export async function backfillContentHashes(
   const scope = "COALESCE(workspace_id, 'default') = ?";
   const rows = database
     .query(
-      `SELECT id, file_path FROM catalog_images WHERE ${scope} AND content_sha256 IS NULL
+      `SELECT id, file_path, file_size_bytes FROM catalog_images WHERE ${scope} AND content_sha256 IS NULL
        ORDER BY is_deleted ASC, created_at DESC, id ASC LIMIT ?`,
     )
-    .all(workspaceId, Math.min(CONTENT_BACKFILL_LIMIT, Math.max(1, Math.floor(limit)))) as Array<{
-    id: string;
-    file_path: string;
-  }>;
-  for (const row of rows) setContentSha256(database, row.id, await hashFileContent(row.file_path));
+    .all(
+      workspaceId,
+      Math.min(CONTENT_BACKFILL_LIMIT, Math.max(1, Math.floor(limit))),
+    ) as ContentCandidate[];
+  for (const row of rows) await hashCandidate(database, row);
   const { pending } = database
     .query(
       `SELECT COUNT(*) AS pending FROM catalog_images WHERE ${scope} AND content_sha256 IS NULL`,

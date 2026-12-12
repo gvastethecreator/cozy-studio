@@ -20,7 +20,7 @@ import { STUDIO_REFERENCE_IMPORT_MAX_PIXELS } from '../../../packages/shared/src
 import { normalizeWorkspaceStyleScope } from '../../../packages/shared/src/workspaceContracts';
 import { getCatalogImage, listCatalogImageIds, registerCatalogImage } from './catalog';
 import { createCatalogCollection, listCatalogCollections } from './catalogCollections';
-import { findContentDuplicate, sha256Hex } from './contentIdentity';
+import { findContentDuplicate, prepareContentHashes, sha256Hex } from './contentIdentity';
 import { getDb } from './db/connection';
 import { createWorkspaceInDb, getWorkspaceFromDb, updateWorkspaceInDb } from './db/workspaces';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
@@ -438,6 +438,11 @@ export async function importLibraryArchive(
       });
       keptByEntry.set(key, image.id);
     }
+    await prepareContentHashes(
+      database,
+      imported.map((item) => item.size),
+      { liveOnly: true },
+    );
     const workspace = database.transaction(() => {
       let importedName = name;
       let collision = 0;
@@ -471,7 +476,6 @@ export async function importLibraryArchive(
             item.contentSha256,
             findContentDuplicate(database, {
               sha256: item.contentSha256,
-              fileSizeBytes: item.size,
               workspaceId,
             }),
           );

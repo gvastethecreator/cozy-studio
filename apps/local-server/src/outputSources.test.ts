@@ -530,6 +530,31 @@ describe('outputSources', () => {
       ok: true,
       result: { imported: [], skipped: [{ reason: 'already_in_library', duplicateOf: keptId }] },
     });
+
+    // A pre-hash Library can have more same-size candidates than one read batch.
+    const last = 'candidate-33';
+    writeFileSync(path.join(sourceDir, 'last.webp'), last);
+    for (let n = 1; n <= 33; n++) {
+      const id = `candidate-${String(n).padStart(2, '0')}`;
+      const file = path.join(libraryDir, `${id}.webp`);
+      writeFileSync(file, id);
+      database
+        .query(`INSERT INTO catalog_images
+        (id, library_id, workspace_id, file_path, public_url, file_size_bytes, mime_type, created_at)
+        VALUES (?, 'library-1', 'default', ?, '', ?, 'image/webp', ?)`)
+        .run(id, file, id.length, id);
+    }
+    expect(await importFiles(['last.webp'], 'default')).toMatchObject({
+      ok: true,
+      result: { imported: [], skipped: [{ reason: 'already_in_library', duplicateOf: last }] },
+    });
+    expect(
+      database
+        .query(
+          "SELECT COUNT(*) AS pending FROM catalog_images WHERE id LIKE 'candidate-%' AND content_sha256 IS NULL",
+        )
+        .get(),
+    ).toEqual({ pending: 0 });
   });
 
   it('keeps same-name nested imports from overwriting each other', async () => {

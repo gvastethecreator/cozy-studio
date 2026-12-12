@@ -1,3 +1,7 @@
+import type {
+  CodeExtensionListItem,
+  CodeExtensionListWorkflow,
+} from '../packages/shared/src/extensionApi/api';
 import { isWorkflowRecipeId } from '../packages/shared/src/extensionApi/manifest';
 import type { BuiltInRecipeId } from '../types';
 
@@ -34,10 +38,27 @@ export function isRegisteredRecipeId(value: unknown): value is RegisteredRecipeI
 
 // Recipe ids that installed workflow extensions declare (ADR 0019), on or off. The extension list
 // fills it in the browser; it stays empty where no list loads.
-let extensionRecipeIds: ReadonlySet<string> = new Set();
+const extensionRecipes = new Map<
+  string,
+  { workflow: CodeExtensionListWorkflow; enabled: boolean }
+>();
 
-export function setExtensionRecipeIds(ids: Iterable<string>) {
-  extensionRecipeIds = new Set(ids);
+export function setExtensionRecipes(
+  extensions: readonly Pick<CodeExtensionListItem, 'state' | 'workflows'>[],
+) {
+  extensionRecipes.clear();
+  for (const extension of extensions) {
+    const enabled = extension.state === 'enabled';
+    for (const workflow of extension.workflows) {
+      // Prefer the enabled owner, but keep disabled workflows for routing and labels.
+      if (enabled || !extensionRecipes.has(workflow.recipeId))
+        extensionRecipes.set(workflow.recipeId, { workflow, enabled });
+    }
+  }
+}
+
+export function getExtensionRecipe(id: unknown) {
+  return typeof id === 'string' ? extensionRecipes.get(id) : undefined;
 }
 
 /**
@@ -46,7 +67,7 @@ export function setExtensionRecipeIds(ids: Iterable<string>) {
  */
 export function matchExtensionRecipeId(segment: string): string | null {
   let match: string | null = null;
-  for (const id of extensionRecipeIds)
+  for (const id of extensionRecipes.keys())
     if ((segment === id || segment.startsWith(`${id}/`)) && id.length > (match?.length ?? 0))
       match = id;
   return match;
@@ -62,7 +83,5 @@ export function isStoredRecipeId(value: unknown): value is string {
 
 /** A built-in workflow id, or one an installed workflow extension declares. */
 export function isKnownRecipeId(value: unknown): value is string {
-  return (
-    isRegisteredRecipeId(value) || (typeof value === 'string' && extensionRecipeIds.has(value))
-  );
+  return isRegisteredRecipeId(value) || getExtensionRecipe(value) !== undefined;
 }

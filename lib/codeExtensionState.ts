@@ -7,13 +7,12 @@ import type {
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import { listCodeExtensions } from '../services/studio-api/codeExtensions';
 import { getLanguage } from './i18n';
-import { setExtensionRecipeIds } from './recipeIds';
+import { getExtensionRecipe, setExtensionRecipes } from './recipeIds';
 
 // The code extensions Studio knows about (ADR 0016), shared by the rail, the extension view and
 // Settings → Extensions. It loads once on first use and again after each change.
 
 let extensions: readonly CodeExtensionListItem[] = [];
-let workflowLabels = new Map<string, CodeExtensionListItem['workflows'][number]['labels']>();
 let keptData: CodeExtensionsResponse['keptData'] = [];
 let loading: Promise<void> | null = null;
 let loadedOnce = false;
@@ -25,15 +24,7 @@ export function refreshCodeExtensions() {
       extensions = response.extensions;
       keptData = response.keptData;
       loadedOnce = true;
-      // The enabled owner of a recipe id names it.
-      workflowLabels = new Map();
-      for (const extension of [...extensions].sort(
-        (a, b) => Number(b.state === 'enabled') - Number(a.state === 'enabled'),
-      ))
-        for (const workflow of extension.workflows)
-          if (!workflowLabels.has(workflow.recipeId))
-            workflowLabels.set(workflow.recipeId, workflow.labels);
-      setExtensionRecipeIds(workflowLabels.keys());
+      setExtensionRecipes(extensions);
       for (const listener of listeners) listener();
     })
     .catch(() => undefined)
@@ -64,19 +55,14 @@ export async function currentCodeExtensions() {
  * (ADR 0019); null when no installed extension declares it.
  */
 export function extensionWorkflowTitle(recipeId: unknown): string | null {
-  const labels = typeof recipeId === 'string' ? workflowLabels.get(recipeId) : undefined;
-  return labels ? extensionWorkflowLabel({ labels }, getLanguage()).title : null;
+  const entry = getExtensionRecipe(recipeId);
+  return entry ? extensionWorkflowLabel(entry.workflow, getLanguage()).title : null;
 }
 
 /** The workflow an enabled extension declares for a recipe id, from the loaded list. */
 export function enabledExtensionWorkflow(recipeId: string | null | undefined) {
-  if (!recipeId) return null;
-  for (const extension of extensions)
-    if (extension.state === 'enabled') {
-      const workflow = extension.workflows.find((item) => item.recipeId === recipeId);
-      if (workflow) return workflow;
-    }
-  return null;
+  const entry = getExtensionRecipe(recipeId);
+  return entry?.enabled ? entry.workflow : null;
 }
 
 /** Data folders of code extensions that are no longer installed. */

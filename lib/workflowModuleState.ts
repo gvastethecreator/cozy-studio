@@ -6,6 +6,7 @@ import {
   findWorkflowModuleForWorkflow,
   type WorkflowModuleId,
 } from '../packages/shared/src/workflowModules';
+import { getExtensionRecipe } from './recipeIds';
 
 const disabledModules = new Set<WorkflowModuleId>();
 
@@ -25,8 +26,12 @@ export function isRecipeEnabled(recipeId: string | null | undefined) {
   return !workflowModule || !disabledModules.has(workflowModule.id);
 }
 
-/** Same check for navigation workflow ids, including recipe aliases. */
+/** Navigation can still open an extension that owns the id of a disabled built-in module. */
 export function isWorkflowEnabled(workflowId: string | null | undefined) {
   const workflowModule = findWorkflowModuleForWorkflow(workflowId);
-  return !workflowModule || !disabledModules.has(workflowModule.id);
+  return (
+    !workflowModule ||
+    !disabledModules.has(workflowModule.id) ||
+    getExtensionRecipe(workflowId)?.enabled === true
+  );
 }

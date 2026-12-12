@@ -6,11 +6,10 @@ import {
   resolveCreateTabAction,
 } from '../lib/lastCreateRoute';
 import { preloadStudioViewportRoute } from '../lib/studioViewportRouteSurfaces';
-import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { useLatestRef } from './useLatestRef';
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import type { Attachment, GeneratedImageWithConfig, RecipeId } from '../types';
-import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { isWorkflowEnabled, isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { isExtensionView } from '../lib/codeExtensionState';
 import type { HashRouterState, StudioModuleView, StudioSectionView } from './useHashRouter';
 
@@ -249,15 +248,12 @@ export function useStudioNavigation({
     aliasId: RecipeAliasId | null;
     instruction: string;
   } | null>(null);
-  const styleTarget = useMemo(() => {
+  const styleRoute = useMemo(() => {
     if (route.view !== 'styles') return null;
     const action = resolveCreateTabAction(route, 'recipes', readLastCreateRoute());
-    return action.kind === 'recipe' &&
-      action.recipeId !== 'styles' &&
-      isRecipeEnabled(action.recipeId)
-      ? action
-      : null;
+    return action.kind === 'recipe' && action.recipeId !== 'styles' ? action : null;
   }, [route]);
+  const styleTarget = styleRoute && isWorkflowEnabled(styleRoute.recipeId) ? styleRoute : null;
 
   useLayoutEffect(() => {
     if (route.view !== 'styles' && route.view !== 'recipe') pendingWorkflowStyle.current = null;

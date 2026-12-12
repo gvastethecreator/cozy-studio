@@ -12,7 +12,7 @@ import { isRecord } from '../types';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.7.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.8.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -155,7 +155,16 @@ export interface CodeExtensionWorkflow {
   parameters: string;
   /** At most this many catalog references per job. Default 0. */
   references?: { max: number };
-  output?: { fidelity?: GenerationOutputFidelity };
+  /** API 1.8.0: label the first image as the source and follow a new source's aspect ratio. */
+  composer?: { sourceFirst?: boolean; aspectFromSource?: boolean };
+  /** API 1.8.0: how far a batch can vary, and the prompt for a reference-only draft. */
+  variation?: 'open' | 'details' | 'none';
+  referencePromptFallback?: string;
+  output?: {
+    fidelity?: GenerationOutputFidelity;
+    /** API 1.8.0: use the sheet's own fill, even with references, unless transparent. */
+    sheetFill?: boolean;
+  };
   /** `generate`: studio_generate builds its spec through the server. `ui-only`: Create only. */
   mcp: 'generate' | 'ui-only';
   /**
@@ -308,7 +317,7 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     }
     const { recipeId, labels, paramsVersion, tasks, parameters, references, output, mcp } =
       workflow;
-    const { category, icon, card, requires, helpers } = workflow;
+    const { category, icon, card, requires, helpers, composer } = workflow;
     if (typeof recipeId !== 'string' || !isWorkflowRecipeIdOf(extensionId, recipeId))
       issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
     else if (ids.has(recipeId)) issues.push(`${at}.recipeId is a duplicate`);
@@ -343,6 +352,13 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     )
       issues.push(`${at}.references.max must be 0 to ${MAX_WORKFLOW_REFERENCES}`);
     if (
+      composer !== undefined &&
+      (!isRecord(composer) ||
+        (composer.sourceFirst !== undefined && typeof composer.sourceFirst !== 'boolean') ||
+        (composer.aspectFromSource !== undefined && typeof composer.aspectFromSource !== 'boolean'))
+    )
+      issues.push(`${at}.composer needs boolean sourceFirst and aspectFromSource when present`);
+    if (
       output !== undefined &&
       !(
         isRecord(output) &&
@@ -351,6 +367,23 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       )
     )
       issues.push(`${at}.output.fidelity must be ${WORKFLOW_FIDELITIES.join(', ')}`);
+    if (isRecord(output) && output.sheetFill !== undefined && typeof output.sheetFill !== 'boolean')
+      issues.push(`${at}.output.sheetFill must be a boolean`);
+    const { variation, referencePromptFallback } = workflow;
+    if (
+      variation !== undefined &&
+      variation !== 'open' &&
+      variation !== 'details' &&
+      variation !== 'none'
+    )
+      issues.push(`${at}.variation must be open, details or none`);
+    if (
+      referencePromptFallback !== undefined &&
+      (typeof referencePromptFallback !== 'string' ||
+        !referencePromptFallback.trim() ||
+        referencePromptFallback.length > 2000)
+    )
+      issues.push(`${at}.referencePromptFallback must be text of 1 to 2000 characters`);
     if (mcp !== 'generate' && mcp !== 'ui-only')
       issues.push(`${at}.mcp must be generate or ui-only`);
     // MCP builds a spec through the server; without one the workflow runs only in Create.

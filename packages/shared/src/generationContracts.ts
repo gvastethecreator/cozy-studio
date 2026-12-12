@@ -55,6 +55,19 @@ const GENERATION_QUALITY_PRESET_IDS = [
 
 export type GenerationQualityPresetId = (typeof GENERATION_QUALITY_PRESET_IDS)[number];
 
+/** Resolve after the workflow has chosen the task, including edits of a supplied image. */
+export function resolveQualityPresetId(
+  task: GenerationTaskKind,
+  recipePreset?: GenerationQualityPresetId,
+): GenerationQualityPresetId {
+  if (task === 'image_edit') return 'image_edit';
+  if (task === 'sprite_sheet') return 'sprite_sheet';
+  if (task === 'texture_generate') return 'texture';
+  if (recipePreset) return recipePreset;
+  if (task === 'style_preset_card') return 'product_or_ui_asset';
+  return 'image_general';
+}
+
 export interface GenerationTaskAssetRef {
   role: 'input' | 'reference' | 'mask' | 'control' | 'external_output';
   name: string;

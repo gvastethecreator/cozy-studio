@@ -1,5 +1,9 @@
 import type { BuiltInGenerationProvider } from '../generationContracts';
-import type { ProviderManifest } from './manifest';
+import {
+  providerMeetsRequirements,
+  type ProviderManifest,
+  type WorkflowProviderRequirements,
+} from './manifest';
 import { antigravityProviderManifest } from './antigravity';
 import { chatgptProviderManifest } from './chatgpt';
 import { codexProviderManifest } from './codex';
@@ -31,6 +35,13 @@ export const BUILT_IN_PROVIDER_MANIFESTS: readonly ProviderManifest[] = [
 const MANIFEST_BY_ID: ReadonlyMap<string, ProviderManifest> = new Map(
   BUILT_IN_PROVIDER_MANIFESTS.map((manifest) => [manifest.id, manifest]),
 );
+
+/** Built-in providers that meet a workflow's requirements, in provider order. */
+export function builtInProvidersFor(requires?: WorkflowProviderRequirements) {
+  return BUILT_IN_PROVIDER_MANIFESTS.filter((manifest) =>
+    providerMeetsRequirements(manifest, requires),
+  ).map((manifest) => manifest.id);
+}
 
 let customManifests: ReadonlyMap<string, ProviderManifest> = new Map();
 

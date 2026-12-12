@@ -9,8 +9,8 @@ export type {
   RecipeParameterKind,
   WorkflowViewProps,
 } from './types';
+export { builtInProvidersFor } from '../../packages/shared/src/providers/registry';
 export {
-  builtInProvidersFor,
   createRecipeDefaultParams,
   getRecipeParameter,
   getRecipeParameterOptions,

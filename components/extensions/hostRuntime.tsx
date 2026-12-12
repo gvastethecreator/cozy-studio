@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CozyLoader } from '../CozyMascot';
 import { RecipeLayout } from '../recipes/RecipeLayout';
+import { RecipeReferencePreview } from '../recipes/RecipeReferencePreview';
 import { RecipeResults } from '../recipes/RecipeWorkbenchContext';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { getLanguage } from '../../lib/i18n';
@@ -77,19 +78,42 @@ function Loader({ label }: { label?: string }) {
   return <CozyLoader size={20} role="status" aria-label={label ?? 'Loading'} />;
 }
 
-/** Whether Create is generating, for the workflow slot's kit (API 1.3.1). */
-export const WorkflowSlotGenerating = React.createContext(false);
+/** Private to the host kit. Extension views receive only the public view props. */
+export const WorkflowSlot = React.createContext<
+  | (Omit<React.ComponentProps<typeof RecipeReferencePreview>, 'removeLabel'> & {
+      isGenerating: boolean;
+    })
+  | null
+>(null);
+
+function ReferencePreview({ removeLabel }: { removeLabel: string }) {
+  const slot = React.useContext(WorkflowSlot);
+  if (!slot) return null;
+  return (
+    <RecipeReferencePreview
+      attachments={slot.attachments}
+      updateConfig={slot.updateConfig}
+      removeLabel={removeLabel}
+    />
+  );
+}
 
 function CreateLayout({
   controls,
   children,
+  editorLabel,
 }: {
   controls?: React.ReactNode;
   children?: React.ReactNode;
+  editorLabel?: string;
 }) {
-  const isGenerating = React.useContext(WorkflowSlotGenerating);
+  const slot = React.useContext(WorkflowSlot);
   return (
-    <RecipeLayout isGenerating={isGenerating} bottomDock={controls}>
+    <RecipeLayout
+      isGenerating={!!slot?.isGenerating}
+      bottomDock={controls}
+      editorLabel={editorLabel}
+    >
       {children}
     </RecipeLayout>
   );
@@ -232,6 +256,7 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
     },
     create: {
       Layout: CreateLayout as never,
+      ReferencePreview,
       Results: RecipeResults as never,
     },
     icons: ICONS as never,

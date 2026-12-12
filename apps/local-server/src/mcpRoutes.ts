@@ -6,7 +6,6 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
 import { getRecipeOutputFidelity, isRecipeUiOnly } from '../../../lib/recipeModules/registry';
-import { builtInProvidersFor } from '../../../lib/recipeModules/params';
 import {
   buildFiledSourceSpec,
   filedBatchItems,
@@ -31,6 +30,7 @@ import type {
 } from '../../../packages/shared/src/providerUsage';
 import {
   BUILT_IN_PROVIDER_MANIFESTS,
+  builtInProvidersFor,
   getProviderManifest,
 } from '../../../packages/shared/src/providers/registry';
 import { providerMeetsRequirements } from '../../../packages/shared/src/providers/manifest';
@@ -95,6 +95,7 @@ import {
   applyWorkflowContribution,
   checkWorkflowContribution,
   checkWorkflowParams,
+  workflowOutputBackground,
 } from '../../../packages/shared/src/extensionApi/workflows';
 import type { ExtensionHost, ExtensionWorkflowListing } from './extensions/host/extensionHost';
 import { ExtensionHostError } from './extensions/host/supervisor';
@@ -197,7 +198,7 @@ async function buildExtensionContribution(
     task: input.task ?? null,
     prompt: input.prompt,
     negativePrompt: input.negativePrompt ?? null,
-    outputBackground: input.outputBackground ?? 'auto',
+    outputBackground: input.outputBackground ?? workflowOutputBackground(workflow),
     params: params.value,
     references: attachments.map((attachment) => ({ id: attachment.id })),
   };

@@ -5,7 +5,6 @@ import {
   IconVideoFilled as Video,
   IconAperture as Aperture,
   IconMovieFilled as Film,
-  IconX as X,
   IconSunFilled as Sun,
   IconLayoutGridFilled as Grid3X3,
   IconClockFilled as Clock,
@@ -18,6 +17,7 @@ import type { Attachment, ImageGenerationConfig } from '../../types';
 import { RATIO_MAP } from '../../constants';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { RecipeLayout } from './RecipeLayout';
+import { RecipeReferencePreview } from './RecipeReferencePreview';
 import { ControlDropdown } from './RecipeUI';
 import { QuickStartText } from './QuickStartText';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
@@ -114,7 +114,6 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
   const activeFrame = Math.min(selectedFrame, params.frames - 1);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const activeImage = config.attachments[0];
   const ratioValue = useMemo(() => RATIO_MAP[config.aspectRatio] || 1.777, [config.aspectRatio]);
 
   const handleFrameChange = useCallback((count: number) => {
@@ -295,13 +294,11 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
           maxHeight: 'calc(100dvh - var(--studio-chrome-block))',
         }}
       >
-        {activeImage && (
-          <img
-            src={activeImage.dataUrl}
-            alt=""
-            className="pointer-events-none absolute inset-0 size-full object-cover opacity-20 blur-sm grayscale motion-safe:transition-[filter,opacity] motion-safe:duration-700 group-hover:grayscale-0"
-          />
-        )}
+        <RecipeReferencePreview
+          attachments={config.attachments}
+          updateConfig={updateConfig}
+          removeLabel={t('recipe.cinematic.removeReference')}
+        />
 
         <div
           className="pointer-events-none absolute inset-0 grid gap-px transition-colors duration-500"
@@ -333,23 +330,6 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
             </Button>
           ))}
         </div>
-
-        {activeImage && (
-          <Button
-            variant="ghost"
-            type="button"
-            aria-label={t('recipe.cinematic.removeReference')}
-            onClick={() =>
-              updateConfig(
-                'attachments',
-                config.attachments.filter((attachment) => attachment.id !== activeImage.id),
-              )
-            }
-            className="pointer-events-auto absolute right-2 top-2 z-20 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-popover)] p-1.5 text-[color:var(--wb-ink)] transition-[background-color,color] hover:text-[color:var(--wb-danger)]"
-          >
-            <X width={14} height={14} />
-          </Button>
-        )}
       </div>
     </RecipeLayout>
   );

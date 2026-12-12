@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_GENERATION_CONFIG } from '../../constants';
+import { applyWorkflowContribution } from '../../packages/shared/src/extensionApi/workflows';
 import {
   providerMeetsRequirements,
   type ProviderFeature,
 } from '../../packages/shared/src/providers/manifest';
 import {
   buildGenerationTaskSpecFromRecipe,
+  buildRecipeProviderDirectives,
   createRecipeDefaultParams,
   getRecipeModule,
   getRecipeParameterOptions,
@@ -551,6 +553,34 @@ describe('recipeModules', () => {
     expect(spec.task).toBe('sprite_sheet');
     expect(spec.providerId).toBe('codex');
     expect(spec.quality?.qualityPresetId).toBe('sprite_sheet');
+
+    // Create starts with Default. A checked contribution must change its quality and fill too.
+    const module = getRecipeModule('spritesheet')!;
+    const base = buildGenerationTaskSpecFromRecipe({
+      id: spec.id,
+      providerId: spec.providerId,
+      config: { ...DEFAULT_GENERATION_CONFIG, prompt: spec.prompt, recipeId: null },
+    });
+    const contributed = applyWorkflowContribution(
+      base,
+      {
+        recipeId: module.id,
+        labels: { en: { title: module.title, description: module.description } },
+        paramsVersion: 1,
+        parameters: 'schemas/sheet.json',
+        tasks: { default: module.defaultTask, supported: module.supportedTasks },
+        requires: module.requires,
+        output: { fidelity: 'source', sheetFill: true },
+        mcp: 'generate',
+      },
+      spec.recipeParams!,
+      {
+        task: 'sprite_sheet',
+        prompt: spec.prompt,
+        directives: buildRecipeProviderDirectives(module, spec.recipeParams)!,
+      },
+    );
+    expect(contributed).toEqual(spec);
   });
 
   it('builds Sprite Atlas specs with normalized atlas metadata and directives', () => {

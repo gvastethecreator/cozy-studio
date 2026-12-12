@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { useT } from '../../lib/i18n';
+import { workflowOutputBackground } from '../../packages/shared/src/extensionApi/workflows';
 import { refreshCodeExtensions } from '../../lib/codeExtensionState';
 import type { WorkflowViewProps } from '../../lib/recipeModules/types';
 import {
@@ -20,7 +21,7 @@ import {
 import type { RecipeId } from '../../types';
 import { RecipeWorkbenchContext } from '../recipes/recipeWorkbenchContextState';
 import { ExtensionCard, ExtensionErrorBoundary } from './ExtensionView';
-import { forgetExtensionUi, loadExtensionUi, WorkflowSlotGenerating } from './hostRuntime';
+import { forgetExtensionUi, loadExtensionUi, WorkflowSlot } from './hostRuntime';
 
 // The Create slot (ADR 0019 → D-c): an enabled extension that owns the recipe id draws the
 // workflow here. Studio keeps the Create state and hands the view a small bridge; a crash shows
@@ -75,6 +76,10 @@ export function ExtensionWorkflowView({
     [workflow, savedKey],
   );
   useRecipeContextRegistration(updateConfig, recipeId, params);
+  const outputBackground = workflowOutputBackground(
+    workflow,
+    config.outputBackground === 'transparent' ? 'transparent' : 'auto',
+  );
 
   const viewProps = useMemo<ExtensionWorkflowViewProps>(
     () => ({
@@ -83,6 +88,8 @@ export function ExtensionWorkflowView({
       prompt: config.prompt ?? '',
       setPrompt: (next) => updateConfig('prompt', next),
       references: config.attachments.length,
+      aspectRatio: config.aspectRatio,
+      outputBackground,
       isGenerating,
       generateBlock: generateBlock ?? null,
       generate: () => onGenerate(),
@@ -95,6 +102,8 @@ export function ExtensionWorkflowView({
       updateConfig,
       config.prompt,
       config.attachments.length,
+      config.aspectRatio,
+      outputBackground,
       isGenerating,
       generateBlock,
       onGenerate,
@@ -167,9 +176,11 @@ export function ExtensionWorkflowView({
           </ExtensionCard>
         )}
       >
-        <WorkflowSlotGenerating.Provider value={isGenerating}>
+        <WorkflowSlot.Provider
+          value={{ isGenerating, attachments: config.attachments, updateConfig }}
+        >
           {React.createElement(View as React.FC<ExtensionWorkflowViewProps>, viewProps)}
-        </WorkflowSlotGenerating.Provider>
+        </WorkflowSlot.Provider>
       </ExtensionErrorBoundary>
     </div>
   );

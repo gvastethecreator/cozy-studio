@@ -61,6 +61,12 @@ export function getExtensionRecipe(id: unknown) {
   return typeof id === 'string' ? extensionRecipes.get(id) : undefined;
 }
 
+/** The workflow an enabled extension declares for a recipe id, from the loaded list. */
+export function enabledExtensionWorkflow(recipeId: string | null | undefined) {
+  const entry = getExtensionRecipe(recipeId);
+  return entry?.enabled ? entry.workflow : null;
+}
+
 /**
  * The extension recipe id a route segment names: the id itself, or the id followed by `/` and a
  * sub-path. Extension ids may hold `/` (`<extensionId>/<name>`), so the longest match wins.

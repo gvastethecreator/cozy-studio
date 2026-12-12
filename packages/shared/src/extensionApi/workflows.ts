@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import type { GenerationTaskSpec } from '../generationContracts';
+import {
+  buildGenerationBackgroundInstruction,
+  resolveQualityPresetId,
+  type GenerationOutputContract,
+  type GenerationTaskSpec,
+} from '../generationContracts';
+import { builtInProvidersFor } from '../providers/registry';
 import {
   createRecipeProviderDirectives,
   isRecipeProviderDirectives,
@@ -145,6 +151,14 @@ export function checkWorkflowContribution(
   };
 }
 
+/** A reference sets identity. The sheet supplies its own backdrop unless the user asks for alpha. */
+export function workflowOutputBackground(
+  workflow: CodeExtensionWorkflow,
+  background: GenerationOutputContract['background'] = 'auto',
+) {
+  return workflow.output?.sheetFill && background === 'auto' ? 'opaque' : background;
+}
+
 /**
  * Applies a checked contribution to a spec Studio built for the same request without a workflow:
  * the workflow's task, texts, directives and reference roles; Studio's provider, size and output.
@@ -161,9 +175,18 @@ export function applyWorkflowContribution(
   spec.recipeId = workflow.recipeId;
   spec.recipeParams = params;
   spec.output.fidelity = workflow.output?.fidelity ?? 'standard';
+  spec.output.background = workflowOutputBackground(workflow, spec.output.background);
+  if (spec.quality) {
+    spec.quality.qualityPresetId = resolveQualityPresetId(spec.task);
+    spec.quality.constraints[0] = buildGenerationBackgroundInstruction(
+      spec.output.background,
+      spec.task === 'image_edit' || spec.assets.length > 0,
+    );
+  }
   contribution.references?.forEach((entry, index) => {
     const asset = spec.assets[index];
-    if (asset) asset.role = entry.role;
+    // Studio may already require this image as an input, for example for direct upscaling.
+    if (asset && asset.role !== 'input') asset.role = entry.role;
     const role = spec.quality?.referenceRoles[index];
     if (role) {
       role.role = entry.role;
@@ -181,7 +204,13 @@ export function applyWorkflowContribution(
   spec.metadata = {
     ...spec.metadata,
     recipeProviderDirectives: contribution.directives,
-    recipeModule: null,
+    recipeModule: {
+      id: workflow.recipeId,
+      title: workflow.labels.en.title,
+      defaultTask: workflow.tasks.default,
+      supportedTasks: workflow.tasks.supported,
+      supportedProviders: builtInProvidersFor(workflow.requires),
+    },
   };
   return spec;
 }

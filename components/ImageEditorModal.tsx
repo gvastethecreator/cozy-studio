@@ -240,7 +240,6 @@ function ImageEditorControlsPanel({
         ) : null}
         <Button
           variant="default"
-          size="icon"
           type="button"
           aria-label="Generate image edit"
           aria-describedby={missingStep ? 'image-editor-next-step' : undefined}

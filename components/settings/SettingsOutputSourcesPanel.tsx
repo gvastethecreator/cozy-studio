@@ -322,7 +322,14 @@ function ComfyInstallsCard({
 
   const first = comfyInstalls[0] ?? null;
   const urlNoAnswer = server?.state === 'not_found' && server.source === 'manual';
-  const status = !report
+  const offerDesktop =
+    !first &&
+    server?.state === 'not_found' &&
+    !urlNoAnswer &&
+    !report?.folderProblem &&
+    !isLoadingOutputSources;
+  const checking = !report || (!first && server?.state === 'not_checked');
+  const status = checking
     ? { tone: 'muted', text: t('settings.comfy.status.checking') }
     : server?.state === 'running' && server.url
       ? {
@@ -405,6 +412,17 @@ function ComfyInstallsCard({
           </span>
         ) : null}
       </p>
+
+      {offerDesktop ? (
+        <a
+          className="studio-help-link"
+          href="https://comfy.org/download"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('settings.comfy.getDesktop')}
+        </a>
+      ) : null}
 
       {comfyInstalls.length > 0 ? (
         <div className="space-y-(--space-2)">

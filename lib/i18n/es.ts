@@ -2139,7 +2139,9 @@ export const es: Dictionary = {
   'settings.comfy.status.runningVersion': 'ComfyUI {version} está en marcha en {url}.',
   'settings.comfy.status.found': 'Se encontró {name}.',
   'settings.comfy.status.foundNotRunning': 'Se encontró {name}. Su servidor no está en marcha.',
-  'settings.comfy.status.notFound': 'No se encontró ComfyUI. Indica tú mismo su carpeta o su URL.',
+  'settings.comfy.status.notFound':
+    'No se encontró ComfyUI. Si ya lo tienes, indica su carpeta o URL.',
+  'settings.comfy.getDesktop': 'Obtener ComfyUI Desktop',
   'settings.comfy.status.urlNoAnswer': 'Tu URL {url} no responde. Abre ComfyUI o corrige la URL.',
   'settings.comfy.status.checking': 'Buscando ComfyUI…',
   'settings.comfy.detectAgain': 'Detectar de nuevo',
@@ -4797,7 +4799,8 @@ export const es: Dictionary = {
     one: '{count} archivo · {size}',
     other: '{count} archivos · {size}',
   },
-  'settings.providerPresets.licenseNote': 'La licencia del modelo permite uso comercial.',
+  'settings.providerPresets.licenseNote':
+    'Consultá las condiciones de la licencia antes del uso comercial.',
   'settings.providerPresets.nonCommercial': 'No comercial · {license}',
   'settings.providerPresets.nonCommercialNote':
     'La licencia del modelo no permite el uso comercial del modelo.',
@@ -4858,7 +4861,7 @@ export const es: Dictionary = {
     'ComfyUI no responde. Ábrelo para que Studio vea qué archivos tiene y comprueba de nuevo.',
   'comfySetup.allThere': 'ComfyUI tiene todos los archivos de modelo que necesita este proveedor.',
   'comfySetup.files': 'Archivos que se añaden',
-  'comfySetup.col.file': 'Archivo y carpeta',
+  'comfySetup.col.file': 'Archivo, carpeta y origen',
   'comfySetup.col.size': 'Tamaño',
   'comfySetup.col.license': 'Licencia',
   'comfySetup.col.state': 'Estado',

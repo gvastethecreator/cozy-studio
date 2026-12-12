@@ -15,7 +15,7 @@ import {
 } from '../../services/studio-api/providers';
 import { useT } from '../../lib/i18n';
 import { issuesFromError } from './CustomProviderPage';
-import { ComfyModelSetupDialog, useComfyModelsEvents } from './ComfyModelSetupDialog';
+import { ComfyModelSetupDialog, ModelLicense, useComfyModelsEvents } from './ComfyModelSetupDialog';
 
 /** The files a preset offers when ComfyUI has none of them: one per loader input. */
 function offeredFiles(listing: ProviderPresetListing) {
@@ -146,17 +146,12 @@ export function ProviderPresetGallery({
                         size: formatBytes(bytes),
                       })}
                     </li>
-                    <li
-                      data-tooltip={
-                        nonCommercial
-                          ? t('settings.providerPresets.nonCommercialNote')
-                          : t('settings.providerPresets.licenseNote')
-                      }
-                      data-attention={nonCommercial ? '' : undefined}
-                    >
-                      {nonCommercial
-                        ? t('settings.providerPresets.nonCommercial', { license: meta.license })
-                        : meta.license}
+                    <li data-attention={nonCommercial ? '' : undefined}>
+                      <ModelLicense
+                        name={meta.license}
+                        url={meta.licenseUrl}
+                        restricted={nonCommercial}
+                      />
                     </li>
                   </ul>
                 ) : null}
@@ -317,20 +312,11 @@ export function ComfyModelStatus({
               <code>{entry.file.name}</code>
               <span>{entry.directory}</span>
               <span>{entry.file.size ? formatBytes(entry.file.size) : ''}</span>
-              <span
-                data-attention={entry.file.commercial === false ? '' : undefined}
-                data-tooltip={
-                  entry.file.commercial === false
-                    ? t('settings.providerPresets.nonCommercialNote')
-                    : undefined
-                }
-              >
-                {entry.file.commercial === false
-                  ? t('settings.providerPresets.nonCommercial', {
-                      license: entry.file.license ?? '',
-                    })
-                  : (entry.file.license ?? '')}
-              </span>
+              <ModelLicense
+                name={entry.file.license}
+                url={entry.file.licenseUrl}
+                restricted={entry.file.commercial === false}
+              />
             </li>
           ))}
         </ul>

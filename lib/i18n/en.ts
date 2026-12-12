@@ -2083,7 +2083,9 @@ export const en = {
   'settings.comfy.status.runningVersion': 'ComfyUI {version} is running at {url}.',
   'settings.comfy.status.found': 'Found {name}.',
   'settings.comfy.status.foundNotRunning': 'Found {name}. Its server is not running.',
-  'settings.comfy.status.notFound': 'ComfyUI was not found. Set its folder or URL yourself.',
+  'settings.comfy.status.notFound':
+    'ComfyUI was not found. If you have it, enter its folder or URL.',
+  'settings.comfy.getDesktop': 'Get ComfyUI Desktop',
   'settings.comfy.status.urlNoAnswer':
     'Your URL {url} does not answer. Start ComfyUI or fix the URL.',
   'settings.comfy.status.checking': 'Looking for ComfyUI…',
@@ -4688,7 +4690,7 @@ export const en = {
     one: '{count} file · {size}',
     other: '{count} files · {size}',
   },
-  'settings.providerPresets.licenseNote': 'The model license allows commercial use.',
+  'settings.providerPresets.licenseNote': 'Check the license terms before commercial use.',
   'settings.providerPresets.nonCommercial': 'Non-commercial · {license}',
   'settings.providerPresets.nonCommercialNote':
     'The model license does not allow commercial use of the model.',
@@ -4748,7 +4750,7 @@ export const en = {
     'ComfyUI does not answer. Open it so Studio can see which files it has, then check again.',
   'comfySetup.allThere': 'ComfyUI has every model file this provider needs.',
   'comfySetup.files': 'Files to add',
-  'comfySetup.col.file': 'File and folder',
+  'comfySetup.col.file': 'File, folder and source',
   'comfySetup.col.size': 'Size',
   'comfySetup.col.license': 'License',
   'comfySetup.col.state': 'State',

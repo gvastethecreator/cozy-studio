@@ -1401,6 +1401,7 @@ ul.settings-provider-preset-facts {
   min-width: 0;
 }
 .settings-provider-preset-facts li {
+  min-width: 0;
   padding: 2px var(--space-2);
   border-radius: 999px;
   background: var(--wb-panel);
@@ -1446,7 +1447,7 @@ ul.settings-comfy-models-list {
 }
 .settings-comfy-models-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto fit-content(38%);
   gap: var(--space-3);
   align-items: baseline;
   color: var(--wb-muted);

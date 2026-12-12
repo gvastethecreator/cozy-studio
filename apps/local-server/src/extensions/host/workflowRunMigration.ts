@@ -27,7 +27,7 @@ interface Migration {
   dataDir: string;
   backupDir: string;
   /** Host checks official origin, effective ownership and current grants before any access. */
-  isAuthorized(): boolean;
+  isAuthorized: () => boolean;
   /** Match an authorized, live Catalog Entry. A missing resolver never approves a reference. */
   hasCatalogReference?(reference: { id: string } | { publicUrl: string }): boolean;
 }
@@ -110,7 +110,12 @@ async function inventory(root: string) {
 // Pin the checked file for both hashing and copying. Never load full images into memory.
 async function readChecked(file: string, destination?: string, json = false) {
   const before = await inspect(file);
-  check(before?.isFile() && before.nlink === 1n && (!json || before.size <= 16n * 1024n * 1024n));
+  check(
+    before &&
+      before.isFile() &&
+      before.nlink === 1n &&
+      (!json || before.size <= 16n * 1024n * 1024n),
+  );
   const input = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const info = await input.stat({ bigint: true });
@@ -216,10 +221,10 @@ function portableRun(
     if (!paths[key]) pending.missingAssets++;
     requiredFiles.push(key);
   }
-  function local(value: string) {
+  const local = (value: string) => {
     const relative = api.relative(origin, value).split(api.sep).join('/');
     return api.isAbsolute(value) && isSafeExtensionPath(relative) ? runId + '/' + relative : null;
-  }
+  };
   check(
     typeof paths.statusPath === 'string' &&
       local(paths.statusPath) === runId + '/' + statusFiles[options.recipeId],

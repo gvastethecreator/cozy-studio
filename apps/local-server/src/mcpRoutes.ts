@@ -1377,6 +1377,8 @@ export function createMcpRoutes({
         const trashFacets = (
           trash as { trash?: { totalCount?: number; totalFileSizeBytes?: number } } | null
         )?.trash;
+        const reviewUnavailable =
+          (storage as { inputStoreReview?: unknown } | null)?.inputStoreReview === null;
         return c.json({
           growth,
           storage,
@@ -1387,10 +1389,11 @@ export function createMcpRoutes({
               }
             : null,
           inputStore,
-          ...((!growth || !storage || !trash || !inputStore) && {
+          ...((!growth || !storage || !trash || !inputStore || reviewUnavailable) && {
             unavailable: [
               !growth && 'growth',
               !storage && 'storage',
+              reviewUnavailable && 'storage.inputStoreReview',
               !trash && 'trash',
               !inputStore && 'inputStore',
             ].filter(Boolean),

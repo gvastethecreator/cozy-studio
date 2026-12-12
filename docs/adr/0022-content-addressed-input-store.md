@@ -13,7 +13,7 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
 - **D1. One store.** Input images live in `.studio/inputs/<sha256>.<ext>` in the Studio Data Folder, named by the SHA-256 of the stored bytes. A file is written once (temporary file, fsync, rename) and never rewritten. The store is a managed asset root and a public Library root.
 - **D3. Encoding by role.** References and inputs: WebP, fit inside 2048 × 2048, orientation applied, quality 82 and lower steps until the file is at most 4 MiB (`reference-webp-v1`). Masks and control guides: lossless PNG at full size (`lossless-png-v1`). The original bytes when the provider needs them (Nano Banana 3 references, `preservePng`). The same image through any caller with the same role gives the same file.
 - **D4. Index.** `input_blobs` (sha256, type, size, dimensions, created and last used) indexes the files. `input_blob_aliases(source_sha256, encoding)` names the stored file the source bytes became, so a repeat skips the encoder, also after an encoder upgrade changes the output bytes. The encoding name changes when the encoder does.
-- **D5. Job links.** `job_inputs(job_id, position, role, sha256)` links each Persistent Job to the store files its assets read, written in the job insert transaction. A later prune reads it.
+- **D5. Job links.** `job_inputs(job_id, position, role, sha256)` links each Persistent Job to the store files its assets read, written in the job insert transaction. The storage audit checks these links.
 - **D6. Shared files.** An Input entry whose file is in the store (or the old Create reference folder) is archived, restored and purged without moving or deleting the file. A workspace keeps one Input entry per store file; an import of an image the workspace already has returns that entry.
 - **D8. Older files move only when the user asks.** Files in `.studio/references/content/` and `.studio/references/imports/` keep working where they are. Settings > Maintenance > Input Store recommends **Move inputs into the Input Store**, and only the user starts it (Library data rule). For each chunk of 50 files: copy each file into the store and verify it, then one transaction records the move in `input_store_moves`, indexes the file and repoints every row that names it (Catalog Entry path and URL, generation config, job spec, prompts and execution, job attempts), then the old file goes. A crash at any step leaves every row naming a file that exists, and running the move again finishes the work; a run with nothing left changes nothing. The move waits while a job runs or is queued.
 - **D9. Old links keep working.** A Library URL or job asset that names a moved file opens its store file through `input_store_moves`. Job inserts forward such paths inside their transaction, so a job sent during a move reads the store file.
@@ -26,15 +26,16 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
   - Gemini Files stores the validated resource name only. It verifies that the file is still ACTIVE, with matching identity and type, before each reuse. The earlier of the provider's expiration and 48 hours applies, with a five-minute margin. Inline requests use no upload.
   - Antigravity runs in an editable sandbox. Its temporary inputs request copy-on-write cloning where supported and stay independent of the originals. Hard links would allow an edit in the sandbox to alter the Library.
 
+
 ### Agent surface
 
-`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
+`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. MCP and WebMCP also return `storage.catalog.knownExactDuplicates` and `storage.inputStoreReview` with counts and `cleanupBlockedBy: "untracked_browser_drafts"`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
 
 ## Consequences
 
 - One file per image and role, whichever caller stored it; masks keep exact edges.
 - MCP imports now use the Create encoder (quality 82 instead of 90, lossy for small or transparent images). Their receipts keep `sha256` of the source and `storedSha256` of the stored file, so callers see no shape change.
-- The store grows until the prune slice lands; nothing deletes store files yet.
+- The store can grow. A lack of known server references does not establish that storage is recoverable.
 - Content Identity is exact: a Studio output whose metadata was embedded at finalization has other bytes than the file the provider wrote, so importing that provider file again (for example from a ComfyUI output folder) is not caught. Near duplicates stay with the dHash scan.
 - A database restored from before the move names the old paths, and `input_store_moves` serves their files.
 

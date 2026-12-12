@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { linkSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { linkSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -12,6 +13,10 @@ import {
 } from './studio-storage-maintenance';
 import { resolveLibraryPathFromRoot } from '../apps/local-server/src/library';
 import { openTestDatabase } from '../apps/local-server/src/db/testDatabase';
+import {
+  readCatalogMaintenanceStats,
+  readInputStoreReview,
+} from '../apps/local-server/src/storageAudit';
 import { authoringSharp } from '../apps/local-server/src/sharpAuthoringAdapter';
 
 describe('catalog duplicate review', () => {
@@ -127,6 +132,7 @@ describe('catalog duplicate review', () => {
     db.query(
       "UPDATE catalog_images SET content_sha256 = ? WHERE id IN ('organized', 'near', 'archived', 'otherWorkspace')",
     ).run('a'.repeat(64));
+    expect(readCatalogMaintenanceStats(db).knownExactDuplicates).toBe(1);
     const exact = await findCatalogDuplicates(db, { workspaceId: 'default' }, dependencies);
     expect(
       exact.exactGroups.map((group) => ({
@@ -254,7 +260,7 @@ describe('compactInlineImagePayloads', () => {
 });
 
 describe('readReferenceDedupeStats', () => {
-  it('counts duplicate reference bytes without exposing content', () => {
+  it('counts duplicate references and old inputs without exposing content or treating them as safe to delete', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'codex-reference-dedupe-'));
     try {
       writeFileSync(path.join(dir, 'a.bin'), 'same');
@@ -269,6 +275,56 @@ describe('readReferenceDedupeStats', () => {
         uniqueHashes: 3,
         duplicateFiles: 1,
         duplicateBytes: 4,
+      });
+
+      const db = openTestDatabase();
+      const store = resolveLibraryPathFromRoot(dir, 'inputs');
+      mkdirSync(store, { recursive: true });
+      const old = '2026-01-01T00:00:00Z';
+      const cutoff = '2026-01-02T00:00:00Z';
+      const now = Date.parse('2026-02-01T00:00:00Z');
+      const input = (data: string, lastUsed = old) => {
+        const hash = createHash('sha256').update(data).digest('hex');
+        const file = path.join(store, `${hash}.png`);
+        writeFileSync(file, data);
+        utimesSync(file, new Date(old), new Date(old));
+        db.query(`INSERT INTO input_blobs (sha256, mime_type, byte_length, created_at, last_used_at)
+          VALUES (?, 'image/png', ?, ?, ?)`).run(hash, data.length, old, lastUsed);
+        return hash;
+      };
+      input('alone');
+      input('at cutoff', cutoff);
+      linkSync(path.join(store, `${input('linked')}.png`), path.join(dir, 'link.png'));
+      db.query("INSERT INTO job_inputs VALUES ('queued', 0, 'reference', ?)").run(input('in use'));
+      db.query("INSERT INTO input_store_moves VALUES ('legacy', ?, 'image/png', ?)").run(
+        input('moved'),
+        old,
+      );
+      db.query("INSERT INTO libraries (id, name, path, created_at) VALUES ('a', 'A', ?, ?)").run(
+        dir,
+        old,
+      );
+      db.query(`INSERT INTO catalog_images
+        (id, library_id, file_path, public_url, mime_type, created_at, is_deleted, generation_config)
+        VALUES ('archived', 'a', ?, '', 'image/png', ?, 1, ?)`).run(
+        `${input('trash')}.png`,
+        old,
+        JSON.stringify({ assets: [{ localPath: path.join(store, `${input('recipe')}.png`) }] }),
+      );
+      db.query(`INSERT INTO jobs (id, kind, status, original_prompt, final_prompt_used, created_at, updated_at, source_spec_json)
+        VALUES ('failed', 'image_generate', 'failed', '', '', ?, ?, ?)`).run(
+        old,
+        old,
+        JSON.stringify({ localPath: `${input('retry')}.png` }),
+      );
+      db.query("INSERT INTO job_attempts VALUES ('failed', 1, NULL, ?, 0, ?)").run(
+        old,
+        JSON.stringify({ localPath: `${input('attempt')}.png` }),
+      );
+      expect(readInputStoreReview(db, store, now)).toEqual({
+        olderThanDays: 30,
+        withoutKnownServerReference: { files: 1, bytes: 5 },
+        cleanupBlockedBy: 'untracked_browser_drafts',
       });
     } finally {
       rmSync(dir, { force: true, recursive: true });

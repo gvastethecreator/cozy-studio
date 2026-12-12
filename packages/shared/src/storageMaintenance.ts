@@ -84,6 +84,15 @@ export interface StorageMaintenancePayloadFieldStats {
 export interface StorageMaintenanceCatalogStats {
   rows: number;
   missingThumbnails: number;
+  /** Extra live Catalog Entries with the same known Content Identity in one Workspace. */
+  knownExactDuplicates: number;
+}
+
+/** A read-only estimate. Deletion requires a complete inventory of draft attachments across clients. */
+export interface InputStoreReview {
+  olderThanDays: 30;
+  withoutKnownServerReference: { files: number; bytes: number };
+  cleanupBlockedBy: 'untracked_browser_drafts';
 }
 
 export interface StorageMaintenanceReferenceDedupeStats {
@@ -102,6 +111,7 @@ export interface StorageMaintenanceAuditReport {
   counts: Record<string, number>;
   payloadFields: StorageMaintenancePayloadFieldStats[];
   catalog: StorageMaintenanceCatalogStats;
+  inputStoreReview: InputStoreReview | null;
   references: StorageMaintenanceReferenceDedupeStats;
   directories: Record<string, StorageMaintenanceDirectoryStats>;
 }

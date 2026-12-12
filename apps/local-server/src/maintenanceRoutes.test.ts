@@ -80,7 +80,8 @@ describe('maintenanceRoutes', () => {
       database: { bytes: 1, formattedBytes: '1 B', walBytes: 0, shmBytes: 0 },
       counts: {},
       payloadFields: [],
-      catalog: { rows: 0, missingThumbnails: 0 },
+      catalog: { rows: 0, missingThumbnails: 0, knownExactDuplicates: 0 },
+      inputStoreReview: null,
       references: {
         files: 0,
         bytes: 0,

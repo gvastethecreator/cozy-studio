@@ -164,6 +164,7 @@ export const es: Dictionary = {
   'workspaces.toast.removeFailed': 'No se pudo quitar el espacio',
   'workspaces.toast.renamed': 'Espacio renombrado',
   'library.retry': 'Reintentar',
+  'library.activeJobs': { one: '{count} trabajo activo', other: '{count} trabajos activos' },
   'library.loadingImages': 'Cargando imágenes…',
   'library.createImage': 'Crear una imagen',
   'library.deselectAll': 'Deseleccionar todo',

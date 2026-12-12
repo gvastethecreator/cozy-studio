@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
 import { formatDate, formatNumber, formatTime, t, useT } from '../lib/i18n';
+import { AnimatePresence } from '../lib/gsapMotion';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { EmptyState, openStudioView, type EmptyStateAction } from './EmptyState';
@@ -2494,27 +2495,29 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
             }
           />
-          {generationPlaceholders.length > 0 && (
-            <div className="library-job-summary" role="status">
-              <Loader2 size={18} />
-              <span>{generationPlaceholders.length} jobs in progress</span>
-              {model.onOpenJobs && (
-                <Button variant="ghost" type="button" onClick={model.onOpenJobs}>
-                  Open Jobs
-                </Button>
-              )}
-            </div>
-          )}
-          {catalogError && imageCount > 0 && (
-            <div className="library-job-summary library-catalog-error" role="alert">
-              <span>{catalogError}</span>
-              {model.onRetryCatalog && (
-                <Button variant="secondary" onClick={model.onRetryCatalog}>
-                  {t('library.retry')}
-                </Button>
-              )}
-            </div>
-          )}
+          <AnimatePresence>
+            {generationPlaceholders.length > 0 && (
+              <div key="generating" className="library-job-summary" role="status">
+                <Loader2 size={18} />
+                <span>{t('library.activeJobs', { count: generationPlaceholders.length })}</span>
+                {model.onOpenJobs && (
+                  <Button variant="ghost" type="button" onClick={model.onOpenJobs}>
+                    {t('activityPanel.openJobs')}
+                  </Button>
+                )}
+              </div>
+            )}
+            {catalogError && imageCount > 0 && (
+              <div key="error" className="library-job-summary library-catalog-error" role="alert">
+                <span>{catalogError}</span>
+                {model.onRetryCatalog && (
+                  <Button variant="secondary" onClick={model.onRetryCatalog}>
+                    {t('library.retry')}
+                  </Button>
+                )}
+              </div>
+            )}
+          </AnimatePresence>
           {model.organizationImages && (
             <ImageOrganizationDialog
               images={model.organizationImages}

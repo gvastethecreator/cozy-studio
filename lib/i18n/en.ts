@@ -160,6 +160,7 @@ export const en = {
   'workspaces.toast.removeFailed': 'Unable to remove workspace',
   'workspaces.toast.renamed': 'Workspace renamed',
   'library.retry': 'Retry',
+  'library.activeJobs': { one: '{count} active job', other: '{count} active jobs' },
   'library.loadingImages': 'Loading images…',
   'library.createImage': 'Create an image',
   'library.deselectAll': 'Deselect all',

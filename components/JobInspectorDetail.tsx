@@ -1182,7 +1182,12 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
         ))}
       </div>
 
-      <div role="tabpanel" className="space-y-5 p-5 sm:p-6">
+      <div
+        key={activeTab}
+        role="tabpanel"
+        data-inspector-tab={activeTab}
+        className="space-y-5 p-5 sm:p-6"
+      >
         {activeTab === 'outputs' ? (
           <>
             <JobStatusBanner

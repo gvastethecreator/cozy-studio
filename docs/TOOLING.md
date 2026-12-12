@@ -45,6 +45,8 @@ For documentation-only changes, run `bun run docs:check` and validate changed sk
 
 Use one validation level per integration. Each broader gate includes the narrower checks it needs; do not rerun its components separately. For one test file, use `bun run test -- path/to/test.ts`.
 
+Run `bun run check` or `bun run validate` after staging to see warnings for new or changed binaries over 1 MB (1,000,000 bytes). The warning checks staged content and local edits separately, including untracked files that Git does not ignore. It identifies binaries by Git's `binary` attribute or a NUL byte in the first 8,000 bytes. It does not block the gate or run a commit hook.
+
 In VS Code, **Test file** runs the active `.test.ts` or `.test.tsx` file. **Test** runs the full Vitest suite; **Bun tests** runs the native cases.
 
 | Script                               | Purpose                                                                                                              |

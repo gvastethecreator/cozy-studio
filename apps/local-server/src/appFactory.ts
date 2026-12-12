@@ -191,6 +191,10 @@ import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubS
 import { createExtensionRoutes } from './extensionRoutes';
 import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
 import { createExtensionHost } from './extensions/host/extensionHost';
+import { createCredentialBroker } from './extensions/host/credentialBroker';
+import { createExtensionProviderRegistry } from './providers/extension';
+import { withExtensionProviders } from './providers/registry';
+import { createExternalGenerationProvider } from './providers/externalProvider';
 import { createExtensionPromptBackends } from './extensions/host/promptBackends';
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
 import { createExtensionHostRoutes } from './extensions/host/routes';
@@ -410,6 +414,11 @@ export async function createStudioApp(
     publishEvent,
     log: (level, message) => appLogger(level, 'extensions', message),
   });
+  const extensionCatalog = createExtensionCatalogBackend({
+    getCatalogImage: (id) => catalogStore.getCatalogImage(id),
+    // Defined below with the folder layout; called only after startup.
+    syncCollectionFolders: (imageIds) => syncCollectionFolders(imageIds),
+  });
   const extensionHost = createExtensionHost({
     store: extensionStore,
     installDir: resolveExtensionInstallDir(),
@@ -450,11 +459,7 @@ export async function createStudioApp(
           .get(ensureDefaultLibrary().id, workspaceId, byId ? reference.id : reference.publicUrl);
       },
     },
-    catalog: createExtensionCatalogBackend({
-      getCatalogImage: (id) => catalogStore.getCatalogImage(id),
-      // Defined below with the folder layout; called only after startup.
-      syncCollectionFolders: (imageIds) => syncCollectionFolders(imageIds),
-    }),
+    catalog: extensionCatalog,
     studioVersion: studioPackage.version,
     publishEvent,
     subscribeEvents,
@@ -468,6 +473,17 @@ export async function createStudioApp(
     getProviderSecretStore(),
   );
   await extensionSecrets.load();
+  const extensionProviders = createExtensionProviderRegistry({
+    host: extensionHost,
+    secrets: extensionSecrets,
+    catalog: extensionCatalog,
+    getJob: jobStore.getJob,
+    broker: createCredentialBroker({
+      store: extensionSecrets,
+      audit: (event) => appLogger('info', 'extensions', JSON.stringify(event)),
+    }),
+  });
+  await extensionProviders.refresh();
   const settingsStorage = options.dependencies?.settingsStorage ?? {
     getSetting: getSettingValue,
     setSetting: setSettingValue,
@@ -478,7 +494,10 @@ export async function createStudioApp(
       logger: appLogger,
       readEditableStudioSettings,
       resolveJobCatalogContext,
-      resolveWorkerRuntimeTarget,
+      resolveWorkerRuntimeTarget: (job) =>
+        withExtensionProviders(extensionProviders.list, () => resolveWorkerRuntimeTarget(job)),
+      createExternalProvider: () =>
+        createExternalGenerationProvider({ extensions: extensionProviders.list }),
       resolveRecipeContext: createRecipeContextResolver({
         getWorkspaceName: (id) => getWorkspace(id)?.name ?? null,
         listStylePackVersions: async () =>
@@ -593,6 +612,25 @@ export async function createStudioApp(
     createLocalApiSecurityMiddleware({ allowedOrigins: options.dependencies?.allowedOrigins }),
   );
 
+  app.use('/api/*', async (c, next) =>
+    withExtensionProviders(extensionProviders.list, async () => {
+      if (c.req.method === 'GET' && c.req.path === '/api/providers')
+        await extensionProviders.refresh();
+      try {
+        await next();
+      } finally {
+        if (
+          c.req.method !== 'GET' &&
+          (/^\/api\/ext-host\/extensions\/[^/]+(?:\/(?:enable|disable|reload))?$/.test(
+            c.req.path,
+          ) ||
+            c.req.path.startsWith('/api/extensions/') ||
+            /^\/api\/providers\/[^/]+\/secrets\/[^/]+$/.test(c.req.path))
+        )
+          await extensionProviders.refresh();
+      }
+    }),
+  );
   let activeMutations = 0;
   const standardBodyLimit = bodyLimit({ maxSize: LOCAL_EXTENSION_BODY_LIMIT });
   app.use('/api/*', (c, next) =>
@@ -1276,6 +1314,7 @@ export async function createStudioApp(
     shutdown() {
       if (!shutdownPromise) {
         shutdownPromise = (async () => {
+          extensionProviders.close();
           readiness.dispose();
           unsubscribeWorkflowRuns();
           const results = await Promise.allSettled([

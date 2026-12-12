@@ -13,6 +13,8 @@ import { MODELS } from './constants';
 
 export interface Attachment {
   id: string;
+  /** Original catalog entry. Drop this identity when replacing the image bytes. */
+  catalogImageId?: string;
   name: string;
   dataUrl: string; // Inline data URL or browser-renderable reference URL.
   localPath?: string;

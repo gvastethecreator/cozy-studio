@@ -1091,7 +1091,7 @@ function ToolbarRailOutput({ model }: { model: ToolbarModel }) {
   const { controls } = model;
   return (
     <div className="create-output-grid">
-      <ToolbarRailRatioField model={model} />
+      {controls.includes('ratio') ? <ToolbarRailRatioField model={model} /> : null}
       {controls.includes('count') ? <ToolbarRailCountField model={model} /> : null}
       {model.hasWildcardTokens ? (
         <WildcardPicksSelect
@@ -1404,7 +1404,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
   } = model;
   return (
     <div className="grid grid-cols-2 gap-2 sm:contents">
-      {isRail || isContextOnly ? null : (
+      {isRail || isContextOnly || !controls.includes('ratio') ? null : (
         <RatioPicker
           ratios={currentRatios}
           value={generationConfig.aspectRatio}

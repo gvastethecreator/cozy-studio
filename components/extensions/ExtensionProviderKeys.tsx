@@ -18,11 +18,15 @@ function identity(key: ExtensionKey) {
 export function useExtensionKeys(
   extensions: readonly CodeExtensionListItem[],
   onStale: () => void,
+  onProviderChanged: () => void,
 ) {
   const [keys, setKeys] = useState<ExtensionKey[]>([]);
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
-  const refresh = () => setRevision((current) => current + 1);
+  const refresh = () => {
+    setRevision((current) => current + 1);
+    onProviderChanged();
+  };
   useEffect(() => {
     let live = true;
     getProviderSecretStatus()
@@ -43,7 +47,7 @@ export function useExtensionKeys(
   const invalidate = () => {
     setKeys([]);
     onStale();
-    refresh();
+    setRevision((current) => current + 1);
   };
   return { keys, failed, refresh, invalidate };
 }

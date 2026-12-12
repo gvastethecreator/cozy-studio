@@ -19,6 +19,7 @@ import type { GoogleImageExecutionOptions } from '../../../../packages/shared/sr
 
 /** Built-in hosted image providers, and `custom.<slug>` providers of kind `openai-images`. */
 export type HostedImageApiProviderId =
+  | `${string}/${string}`
   | 'google'
   | 'fal'
   | 'openai'
@@ -36,7 +37,7 @@ export interface ProviderAssetInputRef {
 }
 
 export interface HostedImageApiCompiledPayload {
-  apiFamily: 'google_image' | 'fal_image' | 'openai_image' | 'replicate_image';
+  apiFamily: 'google_image' | 'fal_image' | 'openai_image' | 'replicate_image' | 'extension';
   model: string | null;
   googleOptions?: GoogleImageExecutionOptions;
   prompt: string;
@@ -172,6 +173,24 @@ const CUSTOM_OPENAI_IMAGES_SESSION_CONTRACT = createProviderSessionContract({
   ],
   outputRules: ['Return imported Local Assets and Catalog Entries through the standard job flow.'],
 });
+
+export function compileExtensionProviderInput(
+  job: GenerationProviderJob,
+): HostedImageApiCompiledInput {
+  const providerId = job.providerId ?? job.sourceSpec?.providerId;
+  if (!providerId?.includes('/')) throw new Error('Expected an extension provider.');
+  return compileHostedImageApiInput({
+    job,
+    providerId: providerId as `${string}/${string}`,
+    apiFamily: 'extension',
+    contract: createProviderSessionContract({
+      id: 'extension-image-v1',
+      providerId,
+      stableInstructions: ['Only use the approved provider and its credential broker.'],
+      outputRules: ['Return one static image to Studio.'],
+    }),
+  });
+}
 
 /** Compiles a job for a custom `openai-images` provider (ADR 0017, level 2). */
 export function compileCustomOpenaiImagesInput(

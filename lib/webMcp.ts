@@ -227,6 +227,7 @@ function invalid(error: z.ZodError) {
 interface GenerationPlan {
   ready?: boolean;
   providerId?: string;
+  providerApprovalId?: string;
   model?: string;
   jobCount?: number;
   workspace?: { name?: string; willCreate?: boolean };
@@ -245,7 +246,13 @@ async function generateWithConfirmation(
 ): Promise<unknown> {
   const parsed = studioMcpTools.studio_generate.schema.safeParse(input ?? {});
   if (!parsed.success) return invalid(parsed.error);
-  const { requestId, ...planInput } = parsed.data;
+  const { requestId, expectedProviderApprovalId, imageSize, aspectRatio, ...rest } = parsed.data;
+  // Keep omitted controls absent. Studio selects the extension's own defaults.
+  const planInput = {
+    ...rest,
+    ...(input?.imageSize !== undefined && { imageSize }),
+    ...(input?.aspectRatio !== undefined && { aspectRatio }),
+  };
   const plan = (await callStudioMcpTool(
     'studio_plan_generation',
     {
@@ -258,6 +265,8 @@ async function generateWithConfirmation(
     signal,
   )) as GenerationPlan;
   if (plan.ready !== true) return plan;
+  if (expectedProviderApprovalId && expectedProviderApprovalId !== plan.providerApprovalId)
+    return { ready: false, code: 'provider_approval_changed' };
   const confirmed = await page.confirm({
     title: 'Start this generation?',
     description:
@@ -280,7 +289,9 @@ async function generateWithConfirmation(
   if (!confirmed)
     return { cancelled: true, reason: 'The user declined in Studio. Nothing was sent.' };
   const approved = {
-    ...parsed.data,
+    ...planInput,
+    requestId,
+    ...(plan.providerApprovalId && { expectedProviderApprovalId: plan.providerApprovalId }),
     ...(plan.providerId === 'chatgpt' && plan.model && { model: plan.model }),
     ...(plan.wildcards && {
       wildcards: {

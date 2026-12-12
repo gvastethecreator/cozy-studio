@@ -115,7 +115,7 @@ export interface CodeExtensionContributions {
    * `.cozy-provider.json` with a `preset` block. Needs `providers.presets`.
    */
   providerPresets?: CodeExtensionProviderPreset[];
-  /** API 1.17.0: review only. No execution or credential access. */
+  /** API 1.17.0 added review. Execution requires a minimum API of 1.18.0. */
   providers?: CodeExtensionProvider[];
   /** API 1.4.0: the path of the model catalog the presets resolve their files from. */
   modelSets?: string;

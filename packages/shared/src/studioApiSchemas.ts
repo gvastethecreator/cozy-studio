@@ -56,6 +56,7 @@ export const ReorderStudioWorkspacesRequestSchema = Schema.Struct({
 });
 
 export const CreateJobRequestBoundarySchema = Schema.Struct({
+  expectedProviderApprovalId: Schema.optional(Schema.String),
   workspaceId: Schema.optional(Schema.String),
   kind: Schema.Union([
     Schema.Literal('dry_run'),

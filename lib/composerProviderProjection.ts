@@ -63,7 +63,7 @@ import {
   resolveProviderTuningControls,
   type ComposerControlId,
 } from '../packages/shared/src/providerCapabilities';
-import type { ProviderReadiness } from './providerReadiness';
+import { resolveExtensionProviderBlock, type ProviderReadiness } from './providerReadiness';
 import type { ProviderComposerKind } from '../packages/shared/src/providers/manifest';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 
@@ -78,6 +78,8 @@ function factsFor(providerId: GenerationProviderId | null | undefined) {
 }
 
 export function resolveProviderMaxOutputCount(providerId: GenerationProviderId): number {
+  const manifest = getProviderManifest(providerId);
+  if (manifest?.origin === 'extension' && !manifest.facts.controls.includes('count')) return 1;
   return factsFor(providerId).maxOutputCount;
 }
 
@@ -94,10 +96,13 @@ export function resolveProviderSupportsTransparentBackground(
   googleModel?: string | null,
 ) {
   if (providerId === 'google') return supportsGoogleTransparentBackground(googleModel);
-  return getProviderFacts(providerId)?.supportsTransparentBackground ?? false;
+  const manifest = getProviderManifest(providerId);
+  if (manifest?.origin === 'extension' && !manifest.facts.controls.includes('background'))
+    return false;
+  return manifest?.facts.supportsTransparentBackground ?? false;
 }
 
-/** A size the provider does not honor runs at 1K. */
+/** An extension must not silently replace a size from a draft or another provider. */
 export function resolveProviderImageSize(
   providerId: GenerationProviderId,
   imageSize: ImageSize | undefined,
@@ -107,6 +112,13 @@ export function resolveProviderImageSize(
     return !imageSize || getGoogleImageModelOption(googleModel).sizes.includes(imageSize)
       ? imageSize
       : '1K';
+  }
+  const manifest = getProviderManifest(providerId);
+  if (manifest?.origin === 'extension') {
+    const { imageSizes, controls } = manifest.facts;
+    if (!controls.includes('size')) return undefined;
+    if (!imageSize) return imageSizes[0];
+    return imageSizes.includes(imageSize) ? imageSize : undefined;
   }
   if (!imageSize || factsFor(providerId).imageSizes.includes(imageSize)) return imageSize;
   return '1K';
@@ -477,6 +489,8 @@ export function buildComposerProviderProjection({
     showAntigravityModelChrome: isAntigravity && controls.includes('model'),
     maxOutputCount: resolveProviderMaxOutputCount(providerId),
     generateBlock:
+      providerReadiness.selectionBlock ??
+      resolveExtensionProviderBlock(providerId, providerReadiness, attachments.length, imageSize) ??
       codexBlock ??
       googleBlock ??
       antigravityBlock ??

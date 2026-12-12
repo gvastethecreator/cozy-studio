@@ -77,7 +77,7 @@ export interface StoreInlineImageResultInput {
   job: { id: string };
   compiledInput: Pick<CompiledProviderInput, 'sourceSpecId' | 'task'>;
   responseJson: unknown;
-  image: InlineImageData;
+  image: InlineImageData | Uint8Array;
   requireAnimation?: boolean;
   requestAttempts: number;
   startedAt: number;
@@ -523,8 +523,10 @@ export function storeInlineImageResult({
 }: StoreInlineImageResultInput): ProviderEffect<TurnResult> {
   return providerOperation(
     Effect.gen(function* () {
-      const responseMime = image.mimeType?.split(';')[0]?.trim() ?? null;
-      const validated = decodeAndValidateInlineImage(image.data, responseMime);
+      const validated =
+        image instanceof Uint8Array
+          ? validateImageBuffer(Buffer.from(image.buffer, image.byteOffset, image.byteLength), null)
+          : decodeAndValidateInlineImage(image.data, image.mimeType?.split(';')[0]?.trim() ?? null);
       if (requireAnimation) {
         const { pages } = yield* providerPromise(async () => {
           const { authoringSharp } = await import('../sharpAuthoringAdapter');

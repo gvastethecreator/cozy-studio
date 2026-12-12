@@ -7,7 +7,7 @@ import type {
   GenerationExecutionOutcome,
   RecipeId,
 } from '../types';
-import type { Job as StudioJob } from '../packages/shared/src';
+import type { GenerationProviderId, Job as StudioJob } from '../packages/shared/src';
 import type {
   LocalGenerationLifecycleOutcome,
   LocalGenerationRunResult,
@@ -23,7 +23,12 @@ async function runLocalGeneration(
   return runLocalGenerationWithLifecycle(input);
 }
 
-interface GenerationOptions {
+export interface GenerationProviderSelection {
+  providerId: GenerationProviderId;
+  expectedProviderApprovalId?: string;
+}
+
+export interface GenerationOptions extends GenerationProviderSelection {
   preventModal?: boolean;
   workspaceId?: string;
   signal?: AbortSignal;
@@ -213,7 +218,7 @@ export const useGenerationPipeline = ({
   const executeGeneration = useCallback(
     async (
       configOverrides: Partial<ImageGenerationConfig>,
-      options?: GenerationOptions,
+      options: GenerationOptions,
     ): Promise<GenerationExecutionOutcome> => {
       const configToUse = resolveActiveRecipeGenerationConfig(
         { ...generationConfigRef.current, ...configOverrides },
@@ -222,7 +227,7 @@ export const useGenerationPipeline = ({
       const runId = beginRun(configToUse);
       const workspaceId = resolveGenerationWorkspaceId(
         activeWorkspaceIdRef.current,
-        options?.workspaceId,
+        options.workspaceId,
       );
 
       try {
@@ -236,8 +241,10 @@ export const useGenerationPipeline = ({
         const outcome = await runLocalGeneration({
           config: configToUse,
           workspaceId,
-          signal: options?.signal,
-          onJobCreated: options?.onJobCreated,
+          providerId: options.providerId,
+          expectedProviderApprovalId: options.expectedProviderApprovalId,
+          signal: options.signal,
+          onJobCreated: options.onJobCreated,
           onProgress: logRef.current,
         });
 
@@ -269,7 +276,7 @@ export const useGenerationPipeline = ({
 
         appendLocalGenerationResultRef.current?.(result);
 
-        if (images.length > 0 && !options?.preventModal) {
+        if (images.length > 0 && !options.preventModal) {
           const resultImage = {
             ...images[0],
             config: configToUse,
@@ -315,7 +322,12 @@ export const useGenerationPipeline = ({
   );
 
   const executeEdit = useCallback(
-    async (original: Attachment, mask: string, prompt: string) => {
+    async (
+      original: Attachment,
+      mask: string,
+      prompt: string,
+      provider: GenerationProviderSelection,
+    ) => {
       const configToUse = buildEditGenerationConfig({
         generationConfig: generationConfigRef.current,
         original,
@@ -327,6 +339,7 @@ export const useGenerationPipeline = ({
 
       try {
         const outcome = await runLocalGeneration({
+          ...provider,
           workspaceId: activeWorkspaceIdRef.current,
           config: configToUse,
           inputImage: {
@@ -334,6 +347,7 @@ export const useGenerationPipeline = ({
             prompt: configToUse.prompt,
             name: original.name,
             localPath: original.localPath,
+            catalogImageId: original.catalogImageId,
           },
         });
 

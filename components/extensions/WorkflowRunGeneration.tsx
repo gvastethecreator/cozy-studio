@@ -10,6 +10,7 @@ import {
 import { useT } from '../../lib/i18n';
 import characterLabLabelsEs from '../../lib/characterLabLabels.es.json';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
+import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 import { resolveProviderMaxInputImages } from '../../lib/composerProviderProjection';
 import type { RecipeDraftBehavior, WorkflowViewProps } from '../../lib/recipeModules/types';
 import { readExtensionWorkflowParams } from '../../lib/workflowExtensions';
@@ -61,7 +62,14 @@ async function readReferences(ids: string[], workspaceId: string) {
       )
         throw new Error();
       const url = toStudioAssetUrl(image.publicUrl);
-      return { id: 'run-image-' + id, name: id, sourceUrl: url, dataUrl: url, strength: 1 };
+      return {
+        id: 'run-image-' + id,
+        catalogImageId: id,
+        name: id,
+        sourceUrl: url,
+        dataUrl: url,
+        strength: 1,
+      };
     }),
   );
 }
@@ -81,9 +89,32 @@ export function useWorkflowRunGeneration({
   onGenerate,
 }: Options) {
   const { t } = useT();
+  const approvalId = getProviderManifest(provider)?.approvalId;
   const scope = useMemo(
-    () => ({ workflow, loadKey, runId, provider, config, workspaceId, canRead, draft, aliasView }),
-    [workflow, loadKey, runId, provider, config, workspaceId, canRead, draft, aliasView],
+    () => ({
+      workflow,
+      loadKey,
+      runId,
+      provider,
+      approvalId,
+      config,
+      workspaceId,
+      canRead,
+      draft,
+      aliasView,
+    }),
+    [
+      workflow,
+      loadKey,
+      runId,
+      provider,
+      approvalId,
+      config,
+      workspaceId,
+      canRead,
+      draft,
+      aliasView,
+    ],
   );
   const current = useRef<typeof scope | null>(null);
   const pending = useRef<((confirm: boolean) => void) | null>(null);

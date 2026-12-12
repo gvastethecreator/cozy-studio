@@ -294,6 +294,8 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     handleUseAsSource,
   } = shell.viewport.studioGridProps;
   const { recipePageProps } = shell.viewport;
+  // Step-based workflows can submit directly before the lazy toolbar mounts.
+  const selectionBlock = recipePageProps.activeProviderReadiness?.selectionBlock;
   const history = shell.history;
   const { id: selectedHistoryId, setId: setSelectedHistoryId } = shell.historySelection;
   const latestResultId = workflowImages.find(
@@ -364,7 +366,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       promptStore,
       primaryAction,
       setPrimaryAction,
-      generateBlock,
+      generateBlock: selectionBlock?.message ?? generateBlock,
       setGenerateBlock,
       compare,
       setCompare,
@@ -377,6 +379,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       compare,
       controlsTarget,
       generateBlock,
+      selectionBlock,
       history,
       imageActions,
       isWorkspace,

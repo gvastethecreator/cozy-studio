@@ -332,7 +332,7 @@ function SettingsDomainContent({
           </SettingsGroup>
           <SettingsGroup id="extensions.code">
             <SettingsRow id="codeExtensions" layout="stack">
-              <CodeExtensionsPanel />
+              <CodeExtensionsPanel onRefreshProviders={onRefresh} />
             </SettingsRow>
           </SettingsGroup>
         </div>
@@ -826,6 +826,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     () =>
       [
         ...BUILT_IN_GENERATION_PROVIDERS,
+        ...(providerCapabilities?.extensionProviders ?? []).map(({ id }) => id),
         // Custom providers register their manifests when provider status loads (ADR 0017).
         ...(providerCapabilities?.providers ?? [])
           .map(({ providerId }) => providerId)

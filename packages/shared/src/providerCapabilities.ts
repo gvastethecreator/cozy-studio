@@ -9,6 +9,7 @@ import {
   BUILT_IN_PROVIDER_MANIFESTS,
   getProviderManifest,
   listCustomProviderManifests,
+  listExtensionProviderManifests,
 } from './providers/registry';
 
 export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured';
@@ -38,6 +39,7 @@ export interface GenerationProviderCapabilitiesResponse {
   providers: GenerationProviderCapability[];
   /** Manifests of the custom providers, which clients register (ADR 0017). */
   customProviders?: ProviderManifest[];
+  extensionProviders?: ProviderManifest[];
 }
 
 export interface GenerationProviderRuntimePreflight {
@@ -219,6 +221,7 @@ export function listProviderCapabilityDefinitions(): ProviderCapabilityDefinitio
   return [
     ...BUILT_IN_PROVIDER_CAPABILITIES,
     ...listCustomProviderManifests().map(projectProviderCapability),
+    ...listExtensionProviderManifests().map(projectProviderCapability),
   ];
 }
 

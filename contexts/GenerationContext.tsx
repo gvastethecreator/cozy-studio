@@ -1,5 +1,5 @@
 import React, { createContext, use, ReactNode, useMemo, useState } from 'react';
-import type { CodexModelCatalogResponse, Job as StudioJob } from '../packages/shared/src';
+import type { CodexModelCatalogResponse } from '../packages/shared/src';
 import {
   ImageGenerationConfig,
   Attachment,
@@ -8,7 +8,11 @@ import {
   RecipeId,
 } from '../types';
 import { useGenerationConfig } from '../hooks/useGenerationConfig';
-import { useGenerationPipeline } from '../hooks/useGenerationPipeline';
+import {
+  useGenerationPipeline,
+  type GenerationOptions,
+  type GenerationProviderSelection,
+} from '../hooks/useGenerationPipeline';
 import { useRuntimeLogActions, useToastUi, useWorkspaceState } from './GlobalContext';
 import { useModalManager } from '../hooks/useModalManager';
 import { useLatestRef } from '../hooks/useLatestRef';
@@ -53,14 +57,14 @@ interface GenerationContextType {
     generationStartTime: number | null;
     executeGeneration: (
       configOverrides: Partial<ImageGenerationConfig>,
-      options?: {
-        preventModal?: boolean;
-        workspaceId?: string;
-        signal?: AbortSignal;
-        onJobCreated?: (job: StudioJob) => void;
-      },
+      options: GenerationOptions,
     ) => Promise<GenerationExecutionOutcome>;
-    executeEdit: (original: Attachment, mask: string, prompt: string) => Promise<void>;
+    executeEdit: (
+      original: Attachment,
+      mask: string,
+      prompt: string,
+      provider: GenerationProviderSelection,
+    ) => Promise<void>;
     activeGenerationConfig: ImageGenerationConfig | null;
   };
   recipe: {

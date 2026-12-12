@@ -62,12 +62,37 @@ export function listCustomProviderManifests(): ProviderManifest[] {
   return [...customManifests.values()];
 }
 
+// The page owns its current snapshot. The server supplies a reader bound to its request,
+// so neither this module nor another Studio instance can retain an extension's authority.
+export function isExtensionProviderId(id: string | null | undefined): id is `${string}/${string}` {
+  return typeof id === 'string' && id.includes('/');
+}
+let extensions: () => readonly ProviderManifest[] = () => [];
+export function setExtensionProviderManifests(
+  source: readonly ProviderManifest[] | (() => readonly ProviderManifest[]),
+) {
+  if (typeof source === 'function') {
+    extensions = source;
+    return;
+  }
+  const snapshot = source.filter((m) => m.origin === 'extension' && m.id.includes('/'));
+  extensions = () => snapshot;
+}
+export function listExtensionProviderManifests() {
+  return [...extensions()];
+}
+
 /** The manifest of a provider, or null for an unknown id such as one from an old record. */
 export function getProviderManifest(
   providerId: string | null | undefined,
 ): ProviderManifest | null {
   if (!providerId) return null;
-  return MANIFEST_BY_ID.get(providerId) ?? customManifests.get(providerId) ?? null;
+  return (
+    MANIFEST_BY_ID.get(providerId) ??
+    customManifests.get(providerId) ??
+    extensions().find((m) => m.id === providerId) ??
+    null
+  );
 }
 
 export function getBuiltInProviderManifest(

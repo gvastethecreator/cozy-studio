@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { ConfirmationModal } from '../ConfirmationModal';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
+import { invalidateGenerationProviderReads } from '../../services/studio-api/providers';
 import {
   refreshCodeExtensions,
   useCodeExtensionKeptData,
@@ -631,22 +632,31 @@ function AvailableCodeExtensions({ onChanged }: { onChanged: (error?: string) =>
   );
 }
 
-export function CodeExtensionsPanel() {
+export function CodeExtensionsPanel({
+  onRefreshProviders,
+}: {
+  onRefreshProviders?: () => void | Promise<void>;
+}) {
   const { t } = useT();
   const extensions = useCodeExtensions();
   const keptData = useCodeExtensionKeptData();
   const [erasing, setErasing] = useState<string | null>(null);
   const [trusting, setTrusting] = useState<CodeExtensionListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const refreshProviders = () => {
+    invalidateGenerationProviderReads();
+    void onRefreshProviders?.();
+  };
   const changed = (message?: string) => {
     setError(message ?? null);
     void refreshCodeExtensions();
+    if (extensions.some((item) => item.providerReview)) refreshProviders();
   };
   const stale = () => {
     setTrusting(null);
     changed(t('extensions.provider.changed'));
   };
-  const keys = useExtensionKeys(extensions, stale);
+  const keys = useExtensionKeys(extensions, stale, refreshProviders);
   // Do not silently substitute a new approval under an open consent dialog.
   if (
     trusting?.providerReview &&

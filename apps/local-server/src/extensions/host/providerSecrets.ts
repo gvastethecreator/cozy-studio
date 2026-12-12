@@ -18,6 +18,7 @@ export function createExtensionProviderSecrets(
   store: ProviderSecretStore,
 ) {
   let queue = Promise.resolve();
+  let changing: string | null = null;
   function exclusive<T>(operation: () => Promise<T>) {
     const next = queue.then(operation);
     queue = next.then(
@@ -59,6 +60,20 @@ export function createExtensionProviderSecrets(
     };
   };
   return {
+    executionId(providerId: string, policyId: string) {
+      if (changing === providerId) return null;
+      const decision = trust.get(providerId.split('/')[0]);
+      return decision?.enabled && decision.providerApprovalId === policyId
+        ? (decision.providerExecutionIds?.[providerId] ?? null)
+        : null;
+    },
+    read(providerId: string, slot: string, approvalId?: string) {
+      if (!approvalId || changing === providerId) return null;
+      const receipt = trust
+        .read()
+        .providerSecrets.find((r) => sameSecret(r, { providerId, slot, approvalId }));
+      return receipt ? read(receipt) : null;
+    },
     load: () =>
       exclusive(async () => {
         const names = trust
@@ -98,16 +113,21 @@ export function createExtensionProviderSecrets(
         if (value === null) {
           if (current === retired) return false;
           if (!receipt) return current;
-          await store.remove(namespace(entry), slot, receipt.source);
-          trust.forgetSecret(receipt);
-          return true;
+        } else if (!current) return false;
+        const target = receipt ?? { ...entry, source: store.preferredSource };
+        if (current) changing = providerId;
+        try {
+          if (current) trust.beginSecretChange(target);
+          if (value === null) {
+            await store.remove(namespace(entry), slot, target.source);
+            trust.forgetSecret(target);
+            return true;
+          }
+          await store.save(namespace(entry), slot, value, target.source);
+          return (await active()).some((s) => sameSecret(s, entry));
+        } finally {
+          changing = null;
         }
-        if (!current) return false;
-        const source = receipt?.source ?? store.preferredSource;
-        // Write intent first. A crash or a failed keychain never strands an undiscoverable key.
-        if (!receipt) trust.recordSecret({ ...entry, source });
-        await store.save(namespace(entry), slot, value, source);
-        return (await active()).some((s) => sameSecret(s, entry));
       }),
   };
 }

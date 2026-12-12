@@ -38,7 +38,12 @@ import {
   BatchSubmissionUncertainError,
 } from './studio-api/jobs';
 import { getEditableStudioSettings } from './studio-api/settings';
-import { listCustomProviders } from './studio-api/providers';
+import { getGenerationProviderCapabilities, listCustomProviders } from './studio-api/providers';
+import {
+  getProviderManifest,
+  isExtensionProviderId,
+} from '../packages/shared/src/providers/registry';
+import { t } from '../lib/i18n';
 import { withCreditSpendConfirmation } from './creditSpendConfirmation';
 import { withWildcardConfirmation } from './wildcardConfirmation';
 import { resolveWildcardPrompt } from './studio-api/wildcards';
@@ -61,11 +66,13 @@ interface RunLocalGenerationOptions {
   config: ImageGenerationConfig;
   workspaceId: string;
   providerId?: GenerationProviderId | null;
+  expectedProviderApprovalId?: string;
   inputImage?: {
     src: string;
     prompt?: string;
     name?: string;
     localPath?: string | null;
+    catalogImageId?: string;
   };
   signal?: AbortSignal;
   onJobCreated?: (job: StudioJob) => void;
@@ -204,6 +211,22 @@ export function listQueuedGenerationAttachments({
   return config.attachments.filter((attachment) => attachment.id.startsWith('mask-'));
 }
 
+// The host resolves an entry in the job's workspace. Never derive a catalog id
+// from a file name or turn an old path into a browser upload.
+function extensionReference(
+  catalogId: string | undefined,
+  src: string,
+  strength: number,
+  role: GenerationTaskAssetRef['role'],
+) {
+  // 0.5 is Studio's default for an unweighted upload, 1 for an original source.
+  if ((role !== 'input' && role !== 'reference') || (strength !== 0.5 && strength !== 1))
+    throw new Error(t('extensions.provider.referenceUnsupported'));
+  if (catalogId) return { catalogId, strength: 1 };
+  if (isInlineAttachmentDataUrl(src)) return { dataUrl: src, strength: 1 };
+  throw new Error(t('extensions.provider.reattach'));
+}
+
 export async function buildJobAssets({
   config,
   inputImage,
@@ -220,8 +243,12 @@ export async function buildJobAssets({
     assets.push({
       role: 'input',
       name: inputImage.name?.trim() || 'input-image.png',
-      ...(localPath ? { localPath } : { dataUrl: await toGenerationDataUrl(inputImage.src) }),
-      strength: 1,
+      ...(isExtensionProviderId(providerId)
+        ? extensionReference(inputImage.catalogImageId, inputImage.src, 1, 'input')
+        : {
+            ...(localPath ? { localPath } : { dataUrl: await toGenerationDataUrl(inputImage.src) }),
+            strength: 1,
+          }),
     });
   }
 
@@ -235,14 +262,21 @@ export async function buildJobAssets({
     if (attachment.isProcessing) {
       throw new Error('Wait for reference images to finish loading before generating.');
     }
+    const role =
+      providerId === 'google' && config.googleImageOptions?.operation === 'upscale'
+        ? 'input'
+        : getQueuedAttachmentAssetRole({ config, attachment, index });
     assets.push({
-      role:
-        providerId === 'google' && config.googleImageOptions?.operation === 'upscale'
-          ? 'input'
-          : getQueuedAttachmentAssetRole({ config, attachment, index }),
+      role,
       name: attachment.name,
-      ...resolveAttachmentAssetLocation(attachment),
-      strength: attachment.strength,
+      ...(isExtensionProviderId(providerId)
+        ? extensionReference(
+            attachment.catalogImageId,
+            attachment.dataUrl,
+            attachment.strength,
+            role,
+          )
+        : { ...resolveAttachmentAssetLocation(attachment), strength: attachment.strength }),
     });
   }
 
@@ -483,6 +517,7 @@ export async function runLocalGeneration({
   config,
   workspaceId,
   providerId: requestedProviderId,
+  expectedProviderApprovalId,
   inputImage,
   signal,
   onJobCreated,
@@ -541,12 +576,28 @@ export async function runLocalGeneration({
           }),
         ),
       );
-      return withCreditSpendConfirmation((confirmCreditSpend) => {
+      return withCreditSpendConfirmation(async (confirmCreditSpend) => {
         throwIfGenerationAborted(signal);
+        // A wildcard preview or spend confirmation can outlive an approval or key.
+        // Keep the reviewed identity. A fresh status may veto it, never replace it.
+        if (isExtensionProviderId(providerId)) {
+          const matches = () =>
+            expectedProviderApprovalId &&
+            getProviderManifest(providerId)?.approvalId === expectedProviderApprovalId;
+          if (!matches()) throw new Error(t('extensions.provider.changed'));
+          const status = await getGenerationProviderCapabilities();
+          if (
+            !matches() ||
+            !status.providers.some((p) => p.providerId === providerId && p.canExecute)
+          )
+            throw new Error(t('extensions.provider.notReady'));
+          throwIfGenerationAborted(signal);
+        }
         return createStudioJobBatch({
           requestId: batchId,
           items: items.map((item) => ({
             ...item,
+            ...(expectedProviderApprovalId && { expectedProviderApprovalId }),
             ...(confirmCreditSpend && { confirmCreditSpend }),
             ...(plan && {
               wildcards: { ...item.wildcards, seed: plan.seed, confirmJobs: batchCount },

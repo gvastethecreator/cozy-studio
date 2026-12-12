@@ -53,7 +53,9 @@ import { CustomProviderPage } from './CustomProviderPage';
 import {
   compareGenerationProviderPresentation,
   getProviderManifest,
+  isExtensionProviderId,
 } from '../../packages/shared/src/providers/registry';
+import { selectProviderReadiness } from '../../lib/providerReadiness';
 import {
   CHATGPT_CREDIT_SPEND_POLICIES,
   CHATGPT_CREDIT_SPEND_POLICY_LABELS,
@@ -118,16 +120,27 @@ export function SettingsProvidersPanel({
   );
   const defaultCapability = capabilityByProvider.get(defaultProviderId);
   const defaultLabel = providerBrandChipLabel(defaultProviderId);
-  // Until status loads, every option stays choosable. The default always stays in the list.
+  // Keep the current choice visible if revoked. New extension choices require a live preflight.
+  const extensionReady = (id: GenerationProviderId) =>
+    selectProviderReadiness(
+      { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight },
+      id,
+    ).canExecute;
+  const extensionSelected = isExtensionProviderId(defaultProviderId);
   const isChoosable = (providerId: GenerationProviderId) =>
-    providerId === defaultProviderId || capabilityByProvider.get(providerId)?.canExecute !== false;
+    providerId === defaultProviderId ||
+    (isExtensionProviderId(providerId)
+      ? extensionReady(providerId)
+      : capabilityByProvider.get(providerId)?.canExecute !== false);
   const choosable = providerOptions.filter(isChoosable);
   // Custom providers have their own group below the built-ins (ADR 0017).
   const isCustom = (providerId: GenerationProviderId) =>
     getProviderManifest(providerId)?.origin === 'custom';
   const sortedProviders =
     providerCapabilities?.providers
-      .filter((provider) => !isCustom(provider.providerId))
+      .filter(
+        (provider) => !isCustom(provider.providerId) && !isExtensionProviderId(provider.providerId),
+      )
       .toSorted((left, right) =>
         compareGenerationProviderPresentation(left.providerId, right.providerId),
       ) ?? [];
@@ -223,7 +236,11 @@ export function SettingsProvidersPanel({
           id="defaultProvider"
           layout="stack"
           status={
-            defaultCapability && !defaultCapability.canExecute ? (
+            (
+              extensionSelected
+                ? !extensionReady(defaultProviderId)
+                : defaultCapability && !defaultCapability.canExecute
+            ) ? (
               <p className="settings-provider-attention" role="status">
                 {t('settings.providers.defaultNotReady', { provider: defaultLabel })}
               </p>
@@ -236,7 +253,7 @@ export function SettingsProvidersPanel({
             aria-label={t('settings.row.defaultProvider')}
             value={defaultProviderId}
             onValueChange={(providerId) => {
-              if (providerOptions.includes(providerId as GenerationProviderId))
+              if (choosable.includes(providerId as GenerationProviderId))
                 setFormState((prev) => ({
                   ...prev,
                   defaultProviderId: providerId as GenerationProviderId,
@@ -274,7 +291,13 @@ export function SettingsProvidersPanel({
                     </Badge>
                   ) : null}
                   <span className="settings-provider-option-meta">
-                    {meta && capability ? (
+                    {isExtensionProviderId(providerId) ? (
+                      t(
+                        extensionReady(providerId)
+                          ? 'extensions.provider.ready'
+                          : 'settings.providers.notConfigured',
+                      )
+                    ) : meta && capability ? (
                       <>
                         <span
                           aria-hidden="true"
@@ -296,7 +319,11 @@ export function SettingsProvidersPanel({
             data-provider={defaultCapability ? defaultProviderId : undefined}
           >
             <h4>{t('settings.providers.optionsFor', { provider: defaultLabel })}</h4>
-            {defaultCapability ? (
+            {extensionSelected ? (
+              <p className="text-xs text-[color:var(--wb-muted)]">
+                {t('extensions.provider.options')}
+              </p>
+            ) : defaultCapability ? (
               <ProviderAccountBody
                 provider={defaultCapability}
                 preflight={preflightByProvider.get(defaultProviderId)}
@@ -306,18 +333,20 @@ export function SettingsProvidersPanel({
                 {...apiKeyProps(defaultProviderId)}
               />
             ) : null}
-            <div className="settings-provider-model">
-              <ProviderExecutionDefaultsFields
-                value={selectedProviderDefaults}
-                onChange={updateSelectedProviderDefaults}
-                availableModels={preflightByProvider.get(defaultProviderId)?.availableModels}
-                availableModelOptions={
-                  preflightByProvider.get(defaultProviderId)?.availableModelOptions
-                }
-                providerDefaultModel={preflightByProvider.get(defaultProviderId)?.defaultModel}
-              />
-            </div>
-            {defaultCapability ? (
+            {!extensionSelected && (
+              <div className="settings-provider-model">
+                <ProviderExecutionDefaultsFields
+                  value={selectedProviderDefaults}
+                  onChange={updateSelectedProviderDefaults}
+                  availableModels={preflightByProvider.get(defaultProviderId)?.availableModels}
+                  availableModelOptions={
+                    preflightByProvider.get(defaultProviderId)?.availableModelOptions
+                  }
+                  providerDefaultModel={preflightByProvider.get(defaultProviderId)?.defaultModel}
+                />
+              </div>
+            )}
+            {defaultCapability && !extensionSelected ? (
               <ProviderConnectionDetails
                 provider={defaultCapability}
                 preflight={preflightByProvider.get(defaultProviderId)}

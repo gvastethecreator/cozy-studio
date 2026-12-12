@@ -41,6 +41,7 @@ import { getProviderAdapter, listProviderAdapters } from './registry';
  * the custom providers.
  */
 export type ExternalExecutableProviderId =
+  | `${string}/${string}`
   | Exclude<BuiltInGenerationProvider, 'codex' | 'dry_run'>
   | `custom.${string}`;
 
@@ -112,15 +113,21 @@ function createPreflight(
   definition: ExternalProviderRuntimeDefinition,
   env: Record<string, string | undefined>,
 ): ProviderRuntimePreflight {
-  const secret = resolveProviderSecret(
-    definition.providerId,
-    PROVIDER_API_KEY_SLOT,
-    definition.secretEnvNames,
-    env,
-  );
-  const secretSource = secret
-    ? (secret.envName ?? (secret.source === 'file' ? 'Studio private file' : 'Studio'))
-    : null;
+  const secret = definition.approvedKeysReady
+    ? null
+    : resolveProviderSecret(
+        definition.providerId,
+        PROVIDER_API_KEY_SLOT,
+        definition.secretEnvNames,
+        env,
+      );
+  const secretSource = definition.approvedKeysReady
+    ? definition.approvedKeysReady()
+      ? 'Studio'
+      : null
+    : secret
+      ? (secret.envName ?? (secret.source === 'file' ? 'Studio private file' : 'Studio'))
+      : null;
   // An endpoint variable wins over the endpoint saved in Studio Settings.
   const localRuntimeEnvName = firstConfiguredEnvName(env, definition.localRuntimeEnvNames);
   const savedLocalRuntimeUrl = localRuntimeEnvName

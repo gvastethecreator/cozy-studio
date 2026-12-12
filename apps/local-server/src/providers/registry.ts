@@ -3,6 +3,11 @@ import type {
   GenerationProviderId,
 } from '../../../../packages/shared/src/generationContracts';
 import type { ProviderAdapter } from './adapter';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import {
+  isExtensionProviderId,
+  setExtensionProviderManifests,
+} from '../../../../packages/shared/src/providers/registry';
 import { antigravityProviderAdapter } from './antigravity';
 import { chatgptProviderAdapter } from './chatgpt';
 import { codexProviderAdapter } from './codex';
@@ -35,6 +40,15 @@ export const PROVIDER_ADAPTERS = {
 
 const customAdapters = new WeakMap<object, ProviderAdapter>();
 
+const context = new AsyncLocalStorage<() => readonly ProviderAdapter[]>();
+export function withExtensionProviders<T>(list: () => readonly ProviderAdapter[], fn: () => T) {
+  return context.run(list, fn);
+}
+function extensionAdapters() {
+  return context.getStore()?.() ?? [];
+}
+setExtensionProviderManifests(() => extensionAdapters().map((adapter) => adapter.manifest));
+
 /** Custom provider adapters, rebuilt only when their saved record changes. */
 function listCustomProviderAdapters(): ProviderAdapter[] {
   return listCustomProviderRecords().map((record) => {
@@ -52,6 +66,8 @@ export function getProviderAdapter(
   providerId: GenerationProviderId | null | undefined,
 ): ProviderAdapter | null {
   if (!providerId) return null;
+  if (isExtensionProviderId(providerId))
+    return extensionAdapters().find((adapter) => adapter.manifest.id === providerId) ?? null;
   if (Object.hasOwn(PROVIDER_ADAPTERS, providerId))
     return PROVIDER_ADAPTERS[providerId as BuiltInGenerationProvider];
   return listCustomProviderAdapters().find((adapter) => adapter.manifest.id === providerId) ?? null;
@@ -59,5 +75,9 @@ export function getProviderAdapter(
 
 /** Adapters in `BUILT_IN_GENERATION_PROVIDERS` order, then the custom providers. */
 export function listProviderAdapters(): ProviderAdapter[] {
-  return [...Object.values(PROVIDER_ADAPTERS), ...listCustomProviderAdapters()];
+  return [
+    ...Object.values(PROVIDER_ADAPTERS),
+    ...listCustomProviderAdapters(),
+    ...extensionAdapters(),
+  ];
 }

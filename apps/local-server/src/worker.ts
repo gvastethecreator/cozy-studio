@@ -51,7 +51,10 @@ import { SubscriptionHttpError, isAbortError } from './providers/subscriptionHtt
 import { subscriptionHttpFailureMetadata } from './providers/subscriptionHttpDiagnostic';
 import { resolveWorkerRuntimeTarget } from './workerRouting';
 import { getProviderAdapter } from './providers/registry';
-import { getProviderManifest } from '../../../packages/shared/src/providers/registry';
+import {
+  getProviderManifest,
+  isExtensionProviderId,
+} from '../../../packages/shared/src/providers/registry';
 import { createWorkerAssetPathing, inferGeneratedAssetMimeType } from './workerAssetPathing';
 import { createWorkerAssetFinalizer } from './workerAssetFinalizer';
 import {
@@ -110,6 +113,9 @@ export interface CreateWorkerControllerDependencies {
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
   resolveRecipeContext?: ResolveRecipeContext;
 }
+
+const EXTENSION_SUBMISSION_REVIEW =
+  'The extension may already have submitted this job. Review the result before creating a new request.';
 
 /** The sign-in a provider's HTTP jobs use, or null when Studio has no sign-in to wait for. */
 function sessionProviderFor(providerId: string): SubscriptionProviderId | null {
@@ -468,6 +474,7 @@ export function createWorkerController({
         const { external } = yield* WorkerProviders;
         const result = yield* external.run({
           id: job.id,
+          attempt: job.attempt ?? 1,
           workspaceId: job.workspaceId,
           libraryContext: job.libraryContext,
           prompt: job.finalPromptUsed,
@@ -548,6 +555,8 @@ export function createWorkerController({
           });
           return;
         }
+        if (isExtensionProviderId(job.remoteExecution?.providerId))
+          throw new ProviderExecutionUncertainError(EXTENSION_SUBMISSION_REVIEW);
         const runtimeTarget = resolveWorkerRuntimeTargetFn(job);
 
         if (runtimeTarget === 'dry_run') {
@@ -601,6 +610,7 @@ export function createWorkerController({
     }
     if (
       error instanceof ProviderExecutionUncertainError ||
+      isExtensionProviderId(job.remoteExecution?.providerId) ||
       (!isAbortError(error) &&
         job.remoteExecution &&
         ['submitting', 'accepted', 'completed'].includes(job.remoteExecution.phase))
@@ -785,8 +795,9 @@ export function createWorkerController({
         const [queuedJob] = jobQueue.splice(queuedIndex, 1);
         runningJobs.delete(jobId);
         if (queuedJob?.remoteExecution) {
-          const message =
-            'Local observation stopped; the remote Comfy job may still be running. Resume to inspect its result.';
+          const message = isExtensionProviderId(queuedJob.remoteExecution.providerId)
+            ? EXTENSION_SUBMISSION_REVIEW
+            : 'Local observation stopped; the remote Comfy job may still be running. Resume to inspect its result.';
           recordJobEvent(jobId, 'job.needs_review', message);
           const job = updateJobStatusFn(jobId, 'needs_review', message);
           publishEventFn('job.progress', job);
@@ -817,8 +828,9 @@ export function createWorkerController({
         (untracked.status === 'queued' || untracked.status === 'running')
       ) {
         if (untracked.remoteExecution && untracked.remoteExecution.phase !== 'cancelled') {
-          const message =
-            'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.';
+          const message = isExtensionProviderId(untracked.remoteExecution.providerId)
+            ? EXTENSION_SUBMISSION_REVIEW
+            : 'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.';
           recordJobEvent(jobId, 'job.needs_review', message);
           const job = updateJobStatusFn(jobId, 'needs_review', message);
           publishEventFn('job.progress', job);
@@ -865,8 +877,9 @@ export function createWorkerController({
       for (const queuedJob of queuedJobs) {
         runningJobs.delete(queuedJob.id);
         if (queuedJob.remoteExecution) {
-          const message =
-            'Studio reset stopped local observation. Resume to reconcile the existing remote execution.';
+          const message = isExtensionProviderId(queuedJob.remoteExecution.providerId)
+            ? EXTENSION_SUBMISSION_REVIEW
+            : 'Studio reset stopped local observation. Resume to reconcile the existing remote execution.';
           updateJobStatusFn(queuedJob.id, 'needs_review', message);
           publishEventFn('job.progress', getJobFn(queuedJob.id));
           recordJobEvent(queuedJob.id, 'job.needs_review', message);

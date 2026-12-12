@@ -462,8 +462,9 @@ export function useStudioShell(): StudioShellController {
   });
 
 
-  const activeProviderId =
-    studioSettings.data.settingsDomain.settings?.defaultProviderId ?? 'chatgpt';
+  const selectedProviderId = studioSettings.data.settingsDomain.settings?.defaultProviderId;
+  // The initial label is not a selection. Never submit until Settings has supplied the id.
+  const activeProviderId = selectedProviderId ?? 'chatgpt';
   const { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight } =
     studioSettings.data.providerDomain;
   const defaultGoogleImageModel =
@@ -503,7 +504,7 @@ export function useStudioShell(): StudioShellController {
     () => ({
       ...selectProviderReadiness(
         { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight },
-        activeProviderId,
+        selectedProviderId ?? null,
       ),
       usage: activeProviderId === 'chatgpt' ? chatgptUsageCopy : null,
       antigravityExhausted:
@@ -514,6 +515,7 @@ export function useStudioShell(): StudioShellController {
     [
       providerCapabilities,
       providerRuntimePreflight,
+      selectedProviderId,
       activeProviderId,
       chatgptUsageCopy,
       providerUsage.antigravity,

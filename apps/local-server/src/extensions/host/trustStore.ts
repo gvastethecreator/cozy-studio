@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { atomicWrite, resolveSubscriptionAuthFilePath } from '../../auth/store';
 import type { CodeExtensionPermission } from '../../../../../packages/shared/src/extensionApi/manifest';
@@ -20,6 +20,8 @@ export interface ExtensionTrustDecision {
   providerPolicySha256?: string;
   /** The user confirmed this execution-capable policy for this installation. */
   providerApprovalId?: string;
+  /** Execution revisions change on each activation or key mutation, independently per provider. */
+  providerExecutionIds?: Record<string, string>;
   /** Set only after Studio verifies the corresponding run handover. */
   animationLibraryId?: string;
   spriteAtlasLibraryId?: string;
@@ -85,7 +87,7 @@ export interface ExtensionTrustStore {
   disable(id: string): void;
   install(id: string): ExtensionInstallRecord | null;
   forgetInstall(id: string): void;
-  recordSecret(receipt: ExtensionSecretReceipt): void;
+  beginSecretChange(receipt: ExtensionSecretReceipt): void;
   forgetSecret(receipt: ExtensionSecretReceipt): void;
   recordInstall(
     id: string,
@@ -175,12 +177,20 @@ export function createExtensionTrustStore(
       write(file);
     },
     install: (id) => read().installs[id] ?? null,
-    recordSecret(receipt) {
+    beginSecretChange(receipt) {
       const file = read();
-      if (!file.providerSecrets.some((r) => sameSecret(r, receipt))) {
+      // Invalidate queued work in the same durable write that records the key intent.
+      // Even a crash between this write and the OS operation cannot transfer a job.
+      const decision = file.extensions[receipt.providerId.split('/')[0]];
+      if (
+        decision?.enabled &&
+        decision.providerApprovalId === receipt.approvalId &&
+        decision.providerExecutionIds
+      )
+        decision.providerExecutionIds[receipt.providerId] = randomBytes(32).toString('hex');
+      if (!file.providerSecrets.some((r) => sameSecret(r, receipt)))
         file.providerSecrets.push(receipt);
-        write(file);
-      }
+      write(file);
     },
     forgetSecret(receipt) {
       const file = read();
@@ -212,7 +222,9 @@ export function createExtensionTrustStore(
           previous.providerPolicySha256 !== decision.providerPolicySha256 ||
           record.providerPolicySha256 !== decision.providerPolicySha256 ||
           (permissions.includes('providers.contribute') &&
-            (!record.providerPolicySha256 || !decision.providerApprovalId))
+            (!record.providerPolicySha256 ||
+              !decision.providerApprovalId ||
+              !decision.providerExecutionIds))
         ) {
           file.extensions[id] = { ...decision, enabled: false };
           delete file.comfyGrants[id];

@@ -612,7 +612,15 @@ export function validateGenerationTaskSpec(
         field: `${field}.name`,
       });
     }
-    if (!hasAssetLocation(asset)) {
+    // At intake a provider extension can name a Library entry without sending a file path.
+    // Only Studio resolves it, and the second validation still requires a hydrated asset.
+    const catalogOnly =
+      !options.requireHydratedAssets &&
+      typeof spec.providerId === 'string' &&
+      spec.providerId.includes('/') &&
+      typeof asset.catalogId === 'string' &&
+      !!asset.catalogId.trim();
+    if (!catalogOnly && !hasAssetLocation(asset)) {
       issues.push({
         code: 'invalid_asset',
         message: 'Generation Task asset requires dataUrl, localPath, or sourceUrl.',

@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { resolveGrokImagineGenerateBlock } from '../lib/grokImagineUiPolicy';
-import type { ProviderReadiness } from '../lib/providerReadiness';
+import { resolveExtensionProviderBlock, type ProviderReadiness } from '../lib/providerReadiness';
+import type { GenerationOptions, GenerationProviderSelection } from './useGenerationPipeline';
 import {
   prepareStudioGenerationRequest,
   resolveStudioGenerateRecipeId,
@@ -63,14 +64,15 @@ interface UseStudioGenerationActionsProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
-  executeEdit: (original: Attachment, mask: string, prompt: string) => Promise<unknown>;
+  executeEdit: (
+    original: Attachment,
+    mask: string,
+    prompt: string,
+    provider: GenerationProviderSelection,
+  ) => Promise<unknown>;
   executeGeneration: (
     config: Partial<ImageGenerationConfig>,
-    options?: {
-      preventModal?: boolean;
-      workspaceId?: string;
-      onJobCreated?: (job: StudioJob) => void;
-    },
+    options: GenerationOptions,
   ) => Promise<unknown>;
   addToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
   closeModal: () => void;
@@ -120,6 +122,10 @@ export function useStudioGenerationActions({
       configOverrides?: Partial<ImageGenerationConfig>,
       options?: GenerateOptions,
     ) => {
+      if (activeProviderReadiness.selectionBlock) {
+        addToast(activeProviderReadiness.selectionBlock.message, 'info');
+        return;
+      }
       if (isModalOpen && !options?.preventModal) {
         closeModal();
       }
@@ -150,6 +156,8 @@ export function useStudioGenerationActions({
       }
 
       void executeGeneration(request.finalConfig, {
+        providerId: activeProviderId,
+        expectedProviderApprovalId: activeProviderReadiness.approvalId,
         preventModal: options?.preventModal,
         workspaceId: activeWorkspaceId,
         onJobCreated: options?.onJobCreated,
@@ -180,21 +188,32 @@ export function useStudioGenerationActions({
 
   const handleExecuteEdit = useCallback(
     async (original: Attachment, mask: string, prompt: string) => {
-      const grokBlock = resolveGrokImagineGenerateBlock({
-        providerId: activeProviderId,
-        recipeId: activeRecipe,
-        aspectRatio: generationConfigRef.current.aspectRatio,
-        attachments: [original],
-        ...activeProviderReadiness,
-      });
-      if (grokBlock) {
-        addToast(grokBlock.message, 'info');
+      const block =
+        activeProviderReadiness.selectionBlock ??
+        resolveExtensionProviderBlock(
+          activeProviderId,
+          activeProviderReadiness,
+          1,
+          generationConfigRef.current.imageSize,
+        ) ??
+        resolveGrokImagineGenerateBlock({
+          providerId: activeProviderId,
+          recipeId: activeRecipe,
+          aspectRatio: generationConfigRef.current.aspectRatio,
+          attachments: [original],
+          ...activeProviderReadiness,
+        });
+      if (block) {
+        addToast(block.message, 'info');
         return;
       }
 
       setIsEditingImage(true);
       try {
-        await executeEdit(original, mask, prompt);
+        await executeEdit(original, mask, prompt, {
+          providerId: activeProviderId,
+          expectedProviderApprovalId: activeProviderReadiness.approvalId,
+        });
         closeOverlay();
       } catch {
         // The generation pipeline already reports failures.

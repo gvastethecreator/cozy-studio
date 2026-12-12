@@ -5,7 +5,8 @@ The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version 
 ## 1.18.0
 
 - Dedicated first-party servers may declare `providers[providerId].execute(input, signal)`. Studio sends one projected request and only the references that job authorized. Return one static PNG, JPEG or WebP as a `Uint8Array` within 120 seconds. Studio checks its size, dimensions and decoding.
-- `ctx.credentials.status(slot)` and `ctx.credentials.fetch(slot, request)` are bound to the active worker call. Fetch any result through the same approved broker. See [ADR 0017](../../../../docs/adr/0017-modular-providers.md#level-3-provider-extensions-and-the-credential-broker) for limits. Installed provider activation stays blocked during integration.
+- `ctx.credentials.status(slot)` and `ctx.credentials.fetch(slot, request)` are bound to the active worker call. Fetch any result through the same approved broker. See [ADR 0017](../../../../docs/adr/0017-modular-providers.md#level-3-provider-extensions-and-the-credential-broker) for limits.
+- Require API 1.18.0 or newer in the provider manifest. Only verified first-party packages can be enabled after destination review. Studio lists approved providers without loading their code and allows Default jobs once every approved key is configured.
 
 ## 1.17.0
 

@@ -9,6 +9,7 @@ import {
 import { resolveCodexHttpImageSize } from '../../packages/shared/src/codexExecutionContract';
 import { normalizeGoogleImageSizeTier } from '../../packages/shared/src/googleImageContract';
 import { isCustomProviderId } from '../../packages/shared/src/customProviders';
+import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 import type { Attachment, ImageGenerationConfig } from '../../types';
 import {
   projectGenerationBackgroundParams,
@@ -164,9 +165,14 @@ export function buildGenerationTaskSpecFromRecipe({
   const taskKind =
     task ??
     (recipeTaskKind === 'image_edit' && referenceCount === 0 ? 'image_generate' : recipeTaskKind);
-  // Google and custom providers size the image from the tier; the others take ChatGPT pixel sizes.
-  const resolvedImageSize =
-    providerId === 'google'
+  // Extension controls are opt-in. Keep hidden defaults out of the request.
+  const provider = getProviderManifest(providerId);
+  const extension = provider?.origin === 'extension' ? provider.facts : null;
+  const resolvedImageSize = extension
+    ? extension.controls.includes('size')
+      ? (config.imageSize ?? extension.imageSizes[0])
+      : null
+    : providerId === 'google'
       ? (normalizeGoogleImageSizeTier(config.imageSize) ?? '1K')
       : isCustomProviderId(providerId)
         ? (config.imageSize ?? '1K')
@@ -176,7 +182,10 @@ export function buildGenerationTaskSpecFromRecipe({
               imageSize: config.imageSize ?? '1K',
             })
           : (config.imageSize ?? null);
-  const negativePrompt = plan.negativePrompt || config.negativePrompt || null;
+  const negativePrompt =
+    plan.negativePrompt ||
+    (extension && !extension.controls.includes('negative') ? null : config.negativePrompt) ||
+    null;
 
   const workflowIssue = validateWorkflowSpec({
     recipeId: config.recipeId ?? null,
@@ -201,7 +210,9 @@ export function buildGenerationTaskSpecFromRecipe({
     assets: config.attachments.map((attachment, index) => ({
       role: resolveRecipeAttachmentRole(config, index),
       name: attachment.name,
-      ...resolveRecipeAttachmentAssetLocation(attachment),
+      ...(extension && attachment.catalogImageId
+        ? { catalogId: attachment.catalogImageId }
+        : resolveRecipeAttachmentAssetLocation(attachment)),
       strength: attachment.strength,
     })),
     quality: {
@@ -235,7 +246,7 @@ export function buildGenerationTaskSpecFromRecipe({
     output: {
       background: resolveGenerationBackground(config),
       count: config.batchCount,
-      aspectRatio: config.aspectRatio,
+      aspectRatio: extension && !extension.controls.includes('ratio') ? null : config.aspectRatio,
       imageSize: mimeType === 'image/gif' ? null : resolvedImageSize,
       mimeType,
       requiresCatalogEntry: true,
@@ -256,11 +267,13 @@ export function buildGenerationTaskSpecFromRecipe({
             supportedProviders: module.supportedProviders,
           }
         : null,
-      execution: {
-        model: config.executionModel,
-        reasoningEffort: config.executionReasoningEffort,
-        serviceTier: config.executionSpeed,
-      },
+      execution: extension
+        ? { model: 'default' }
+        : {
+            model: config.executionModel,
+            reasoningEffort: config.executionReasoningEffort,
+            serviceTier: config.executionSpeed,
+          },
     },
   });
 }

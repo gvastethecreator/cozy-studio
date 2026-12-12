@@ -13,7 +13,10 @@ import type {
   ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
 import { request } from './http';
-import { setCustomProviderManifests } from '../../packages/shared/src/providers/registry';
+import {
+  setCustomProviderManifests,
+  setExtensionProviderManifests,
+} from '../../packages/shared/src/providers/registry';
 import type {
   ComfyWorkflowChoices,
   CustomProviderDescriptor,
@@ -36,8 +39,11 @@ export function getGenerationProviderCapabilities() {
   if (capabilitiesInFlight) return capabilitiesInFlight;
   const promise = request<GenerationProviderCapabilitiesResponse>('/api/providers')
     .then((response) => {
-      // Custom providers come with the status, so every reader knows their labels and limits.
-      setCustomProviderManifests(response.customProviders ?? []);
+      // An older read must not restore a revoked provider after a settings change.
+      if (capabilitiesInFlight === promise) {
+        setCustomProviderManifests(response.customProviders ?? []);
+        setExtensionProviderManifests(response.extensionProviders ?? []);
+      }
       return response;
     })
     .finally(() => {

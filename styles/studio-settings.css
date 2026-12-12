@@ -392,7 +392,7 @@
 }
 
 /* Disclosures use a chevron that turns 90 degrees instead of the native triangle. */
-.studio-settings-dialog details:not(.organization-appearance-popover) > summary {
+.studio-settings-dialog details > summary {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -400,12 +400,10 @@
   list-style: none;
   cursor: pointer;
 }
-.studio-settings-dialog
-  details:not(.organization-appearance-popover)
-  > summary::-webkit-details-marker {
+.studio-settings-dialog details > summary::-webkit-details-marker {
   display: none;
 }
-.studio-settings-dialog details:not(.organization-appearance-popover) > summary::before {
+.studio-settings-dialog details > summary::before {
   content: '';
   flex: 0 0 14px;
   width: 14px;
@@ -415,7 +413,7 @@
     center / 14px no-repeat;
   transition: rotate 150ms ease-out;
 }
-.studio-settings-dialog details[open]:not(.organization-appearance-popover) > summary::before {
+.studio-settings-dialog details[open] > summary::before {
   rotate: 90deg;
 }
 .settings-disclosure {
@@ -975,11 +973,6 @@
   line-height: 1.45;
   color: var(--wb-muted);
   overflow-wrap: anywhere;
-}
-.settings-google-hint {
-  font-size: var(--type-xs);
-  line-height: 1.45;
-  color: var(--wb-muted);
 }
 .settings-google-status {
   font-size: var(--type-xs);

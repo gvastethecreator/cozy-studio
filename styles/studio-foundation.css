@@ -279,8 +279,7 @@ react-scan-overlay,
   }
 
   button,
-  a,
-  .ghost-btn {
+  a {
     transition-property: color, background-color, opacity, transform, border-color;
     transition-timing-function: var(--ease-in-out-smooth);
     transition-duration: var(--motion-duration);
@@ -297,14 +296,6 @@ react-scan-overlay,
 }
 
 @layer utilities {
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-
   .custom-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -389,7 +380,6 @@ react-scan-overlay,
     background: var(--studio-chrome) !important;
   }
 
-  .vt-top-toolbar .studio-command-group,
   .vt-top-toolbar .studio-command-surface {
     border: var(--wb-border-width) solid var(--wb-border) !important;
     box-shadow: none !important;
@@ -409,7 +399,6 @@ react-scan-overlay,
       .create-select-field,
       .create-tool-chip,
       .create-composer,
-      .create-stepper,
       .create-reference-area,
       .cs-add,
       .cs-empty
@@ -432,18 +421,6 @@ react-scan-overlay,
     border-color: transparent;
   }
 
-  .vt-top-toolbar .studio-command-active {
-    border: var(--wb-border-width) solid var(--wb-border) !important;
-    box-shadow: none !important;
-    background: var(--accent-tint);
-    font-weight: 600;
-  }
-
-  .vt-top-toolbar .studio-command-danger {
-    border: 1px solid var(--wb-danger) !important;
-    box-shadow: none !important;
-  }
-
   button:focus-visible,
   a:focus-visible,
   [role='button']:focus-visible,
@@ -453,7 +430,6 @@ react-scan-overlay,
     outline-offset: var(--focus-ring-offset) !important;
   }
 
-  .studio-mobile-popover,
   .recipe-control-popover {
     max-width: calc(100vw - 1rem);
   }
@@ -529,26 +505,6 @@ react-scan-overlay,
     }
   }
 
-  .input-groove {
-    box-shadow:
-      inset 0 2px 4px rgba(0, 0, 0, 0.3),
-      0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-
-  .ghost-btn {
-    background: transparent;
-    transition:
-      color 0.2s var(--ease-out-expo),
-      background-color 0.2s var(--ease-out-expo),
-      opacity 0.2s var(--ease-out-expo),
-      transform 0.2s var(--ease-out-expo),
-      border-color 0.2s var(--ease-out-expo),
-      box-shadow 0.2s var(--ease-out-expo);
-  }
-  .ghost-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.05);
-  }
-
   .style-preset-thumbnail {
     display: block;
     image-rendering: auto;
@@ -608,12 +564,6 @@ react-scan-overlay,
     }
   }
 
-  [data-ui-chrome-suppressed='true'] .recipe-module-bottom-dock {
-    opacity: 0;
-    transform: translateY(16px);
-    pointer-events: none;
-  }
-
   @media (max-width: 639px) {
     :root {
       --studio-mobile-header-height: 104px;
@@ -629,7 +579,6 @@ react-scan-overlay,
       height: 44px;
     }
 
-    .studio-mobile-popover,
     .recipe-control-popover {
       position: fixed !important;
       left: 0.75rem !important;
@@ -645,16 +594,6 @@ react-scan-overlay,
 
     .recipe-control-popover {
       bottom: calc(var(--studio-mobile-dock-height) + 0.75rem) !important;
-    }
-
-    .recipe-module-bottom-dock > div {
-      justify-content: flex-start;
-      gap: 0.5rem;
-      max-height: min(42vh, 19rem);
-      overflow-x: auto;
-      overflow-y: auto;
-      padding-bottom: calc(0.75rem + var(--studio-mobile-safe-bottom));
-      scroll-padding-inline: 0.75rem;
     }
   }
 
@@ -682,55 +621,6 @@ react-scan-overlay,
     ::view-transition-new(studio-route) {
       animation: none !important;
     }
-  }
-
-  .tooltip-content {
-    position: absolute;
-    background: var(--popover);
-    backdrop-filter: blur(12px);
-    color: var(--popover-foreground);
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: var(--wbp-label, 12px);
-    white-space: nowrap;
-    z-index: var(--layer-tooltip);
-    pointer-events: none;
-    opacity: 0;
-    transform: scale(0.95);
-    transition:
-      opacity 150ms var(--ease-out-expo),
-      transform 150ms var(--ease-out-expo);
-    transition-delay: 0ms;
-    border: var(--border-size) solid var(--border);
-    box-shadow: var(--floating-shadow);
-  }
-  .tooltip:hover .tooltip-content,
-  .tooltip:has(:focus-visible) .tooltip-content {
-    opacity: 1;
-    transform: scale(1);
-    transition-delay: 80ms;
-  }
-
-  .tooltip-content.top {
-    bottom: calc(100% + 12px);
-    left: 50%;
-    transform: translateX(-50%) scale(0.95);
-  }
-  .tooltip:hover .tooltip-content.top,
-  .tooltip:has(:focus-visible) .tooltip-content.top {
-    transform: translateX(-50%) scale(1);
-    transition-delay: 80ms;
-  }
-
-  .tooltip-content.bottom {
-    top: calc(100% + 12px);
-    left: 50%;
-    transform: translateX(-50%) scale(0.95);
-  }
-  .tooltip:hover .tooltip-content.bottom,
-  .tooltip:has(:focus-visible) .tooltip-content.bottom {
-    transform: translateX(-50%) scale(1);
-    transition-delay: 80ms;
   }
 
   ::view-transition-group(master-canvas),
@@ -768,20 +658,7 @@ react-scan-overlay,
   ::view-transition-group(bottom-toolbar) {
     z-index: 120;
   }
-
-  .vt-nav-studio {
-    view-transition-name: none;
-  }
-  .vt-nav-recipes {
-    view-transition-name: none;
-  }
-  .vt-dashboard-modal {
-    view-transition-name: none;
-  }
   .vt-recipe-tabs {
-    view-transition-name: none;
-  }
-  .vt-workspace-list {
     view-transition-name: none;
   }
   .vt-top-toolbar,
@@ -803,35 +680,21 @@ react-scan-overlay,
   .vt-style-tabs {
     view-transition-name: style-tabs;
   }
-  .vt-style-pack-title {
-    view-transition-name: style-pack-title;
-  }
 
   ::view-transition-group(style-browser-surface),
-  ::view-transition-group(style-tabs),
-  ::view-transition-group(style-pack-title) {
+  ::view-transition-group(style-tabs) {
     animation-duration: 0.24s;
     animation-timing-function: var(--ease-out-expo);
   }
   ::view-transition-old(style-browser-surface),
   ::view-transition-new(style-browser-surface),
   ::view-transition-old(style-tabs),
-  ::view-transition-new(style-tabs),
-  ::view-transition-old(style-pack-title),
-  ::view-transition-new(style-pack-title) {
+  ::view-transition-new(style-tabs) {
     mix-blend-mode: normal;
   }
 
-  ::view-transition-group(nav-studio),
-  ::view-transition-group(nav-recipes),
-  ::view-transition-group(dashboard-modal),
-  ::view-transition-group(recipe-tabs),
-  ::view-transition-group(workspace-list) {
+  ::view-transition-group(recipe-tabs) {
     animation-duration: 0.4s;
     animation-timing-function: var(--ease-out-expo);
-  }
-
-  .masonry-item {
-    break-inside: avoid;
   }
 }

@@ -1,31 +1,3 @@
-.image-actions-cascade {
-  overflow: visible !important;
-}
-.image-actions-submenu {
-  position: absolute;
-  width: 270px;
-  max-width: calc(100vw - 16px);
-  padding: 6px;
-  z-index: 1;
-}
-.image-actions-submenu.is-right {
-  left: calc(100% - 2px);
-}
-.image-actions-submenu.is-left {
-  right: calc(100% - 2px);
-}
-.image-actions-submenu.is-compact {
-  left: 0;
-  width: 100%;
-}
-.organization-submenu-back {
-  width: 100%;
-  min-height: 34px;
-  padding: 7px 9px;
-  text-align: left;
-  border-bottom: 1px solid var(--wb-line);
-  margin-bottom: 5px;
-}
 .organization-toolbar-menu {
   width: 280px;
   padding: 6px;
@@ -254,27 +226,6 @@
   color: var(--wb-muted);
   font-size: 12px;
   text-align: right;
-}
-.organization-appearance-popover {
-  position: relative;
-}
-.organization-appearance-popover > summary {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  cursor: pointer;
-  list-style: none;
-  background: var(--wb-well);
-  border-radius: var(--wb-radius);
-}
-.organization-appearance-popover > div {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 5;
-  width: 256px;
-  padding: var(--space-4);
 }
 .create-workflow-quiet-select[data-workflow-accent] {
   --workflow-color: #a78bfa;

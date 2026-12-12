@@ -172,9 +172,7 @@
 .create-workspace .create-tool-footer .create-field {
   min-width: 0;
 }
-.create-workspace
-  .create-tool-footer
-  :is(.create-select-field, .create-tool-chip, .create-stepper) {
+.create-workspace .create-tool-footer :is(.create-select-field, .create-tool-chip) {
   height: var(--studio-compact-control-height, 34px);
   min-height: var(--studio-compact-control-height, 34px);
 }

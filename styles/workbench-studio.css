@@ -12,7 +12,6 @@
   color: var(--wb-ink);
 }
 
-.vt-top-toolbar .studio-command-group,
 .vt-top-toolbar .studio-command-surface,
 .vt-top-toolbar .studio-control {
   border: var(--wb-border-width) solid var(--wb-border) !important;
@@ -32,41 +31,6 @@
   height: 32px;
   min-height: 32px;
   padding: 0;
-}
-
-.studio-toolbar-shell .studio-nav-tab {
-  display: inline-flex;
-  flex-shrink: 0;
-  height: 32px;
-  min-height: 32px;
-  align-items: center;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--wb-radius);
-  background: transparent;
-  color: var(--wb-muted);
-  font-size: var(--wb-font-size);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-@media (max-width: 639px) {
-  .studio-toolbar-shell .studio-nav-tab {
-    padding-inline: 5px;
-  }
-}
-
-.studio-toolbar-shell .studio-nav-tab:hover {
-  color: var(--wb-ink);
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-}
-
-.studio-toolbar-shell .studio-nav-tab[aria-current='page'] {
-  --amb-albedo: var(--accent-tint);
-  color: var(--wb-ink);
-  background: var(--accent-tint);
-  box-shadow: none !important;
-  font-weight: 600;
 }
 
 .workbench-tabs {
@@ -125,7 +89,6 @@
 }
 
 .studio-experience .create-select-field,
-.studio-experience .create-stepper,
 .studio-experience .create-tool-chip,
 .studio-experience .create-workflow-quiet-select {
   min-height: var(--wb-control-height);
@@ -134,17 +97,9 @@
   font-size: var(--wb-font-size);
 }
 
-.studio-experience .create-select-field,
-.studio-experience .create-stepper {
+.studio-experience .create-select-field {
   height: var(--control-height);
   min-height: var(--control-height);
-}
-
-.studio-experience .create-step-button {
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  border-radius: var(--wb-radius);
 }
 
 .studio-experience .create-tool-footer .create-generate-button {
@@ -169,10 +124,8 @@
   box-shadow: var(--well-shadow);
 }
 
-.studio-experience .create-format-popover,
 .wb-ambient.studio-popover,
-.studio-experience .recipe-control-popover,
-.studio-experience .studio-mobile-popover {
+.studio-experience .recipe-control-popover {
   border: var(--wb-border-width) solid var(--wb-border);
   border-radius: var(--radius-popup);
   background: var(--wb-popover);
@@ -221,17 +174,13 @@
     .studio-status-bar,
     .studio-toolbar-shell,
     .create-select-field,
-    .create-stepper,
     .create-tool-chip,
     .create-generate-button,
     .create-workflow-quiet-select,
     .create-composer,
-    .create-format-popover,
     .studio-dialog,
     .studio-list-row,
-    .studio-primary-control,
-    .wbp-dial-face,
-    .wbp-thumb
+    .studio-primary-control
   ) {
   background-color: var(--amb-albedo);
   background-image: none;
@@ -240,7 +189,6 @@
 
 .wb-ambient[data-ambient-enabled='true']
   :is(
-    .wb-button,
     .create-generate-button,
     .studio-primary-control,
     .studio-ghost-control,
@@ -254,8 +202,7 @@
 
 /* Floating menus need a distinct surface even when Ambient lighting is enabled. */
 .wb-ambient:is(.studio-popover),
-.wb-ambient[data-ambient-enabled]
-  :is(.studio-popover, .create-format-popover, .recipe-control-popover, .studio-mobile-popover) {
+.wb-ambient[data-ambient-enabled] :is(.studio-popover, .recipe-control-popover) {
   --amb-albedo: var(--wb-popover);
   background: var(--wb-popover);
   border-color: var(--wb-border);
@@ -309,10 +256,6 @@
 
 .studio-muted {
   color: var(--wb-muted);
-}
-
-.studio-dim {
-  color: var(--wb-dim);
 }
 
 .studio-scrim {
@@ -507,11 +450,7 @@
   background-position: right 10px center;
   background-size: 14px 14px;
 }
-.output-background-control small {
-  display: block;
-}
-.settings-output-preview small,
-.output-background-control small {
+.settings-output-preview small {
   color: var(--wb-muted);
   font-size: 11px;
   line-height: 1.6;
@@ -528,18 +467,6 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-.output-background-control {
-  min-width: 0;
-}
-.output-background-control select {
-  width: 100%;
-  min-height: 36px;
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-well);
-  padding: 6px var(--space-2);
-  font-size: 12px;
 }
 :root[data-motion='reduced'] *,
 :root[data-motion='reduced'] *::before,
@@ -610,50 +537,7 @@
   background: var(--accent-tint);
   font-weight: 600;
 }
-.wb .studio-icon-action.is-danger {
-  color: var(--wb-danger);
-}
 .wb .studio-icon-action:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.wb .studio-range {
-  appearance: none;
-  width: 100%;
-  min-width: 0;
-  height: var(--wb-control-height);
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.wb .studio-range::-webkit-slider-runnable-track {
-  height: 3px;
-  background: var(--wb-border);
-  border-radius: 1px;
-}
-.wb .studio-range::-moz-range-track {
-  height: 3px;
-  background: var(--wb-border);
-  border-radius: 1px;
-}
-.wb .studio-range::-webkit-slider-thumb {
-  appearance: none;
-  width: var(--wbp-thumb);
-  height: calc(var(--wbp-thumb) + 4px);
-  margin-top: calc((3px - var(--wbp-thumb) - 4px) / 2);
-  border: var(--wb-border-width) solid var(--wb-border);
-  border-radius: 2px;
-  background: var(--wb-ink);
-}
-.wb .studio-range::-moz-range-thumb {
-  width: var(--wbp-thumb);
-  height: calc(var(--wbp-thumb) + 4px);
-  border: var(--wb-border-width) solid var(--wb-border);
-  border-radius: 2px;
-  background: var(--wb-ink);
-}
-.wb .studio-range:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -808,13 +692,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(
-    .studio-dialog,
-    .create-prompt-dialog,
-    .create-side-panel-dialog,
-    .style-detail-dialog,
-    .studio-operations-rail
-  ):not([data-motion-surface]) {
+  :is(.studio-dialog, .create-side-panel-dialog, .style-detail-dialog, .studio-operations-rail):not(
+    [data-motion-surface]
+  ) {
     opacity: 1;
     translate: 0 0;
     transition:
@@ -825,7 +705,6 @@
   @starting-style {
     :is(
       .studio-dialog,
-      .create-prompt-dialog,
       .create-side-panel-dialog,
       .style-detail-dialog[open],
       .studio-operations-rail
@@ -833,9 +712,7 @@
       opacity: 0;
       translate: 0 -4px;
     }
-    :is(.studio-scrim, .create-dialog-backdrop, [role='tabpanel']:not([hidden])):not(
-      [data-motion-surface]
-    ) {
+    :is(.studio-scrim, [role='tabpanel']:not([hidden])):not([data-motion-surface]) {
       opacity: 0;
     }
     .studio-operations-rail:not([data-motion-surface]) {
@@ -853,9 +730,7 @@
     transition-duration: var(--dropdown-close-dur);
   }
 
-  :is(.studio-scrim, .create-dialog-backdrop, [role='tabpanel']):not([data-motion-surface]):not(
-      [data-gsap-dropdown]
-    ) {
+  :is(.studio-scrim, [role='tabpanel']):not([data-motion-surface]):not([data-gsap-dropdown]) {
     transition: opacity var(--dropdown-open-dur) var(--dropdown-ease);
   }
 
@@ -903,19 +778,6 @@
   }
 }
 
-.tooltip:has(:focus-visible) .tooltip-content {
-  opacity: 1;
-}
-.tooltip:has(:focus-visible) .tooltip-content:is(.top, .bottom) {
-  transform: translateX(-50%) scale(1);
-}
-.tooltip-content.top {
-  transform-origin: bottom center;
-}
-.tooltip-content.bottom {
-  transform-origin: top center;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   :is(.studio-toast, .studio-image-editor, .studio-style-editor, [data-motion-panel]):not(
     [data-motion-surface]
@@ -932,7 +794,7 @@
   }
 }
 
-:where(.style-preset-tile, [data-studio-image-id], .recipe-card, .studio-field) {
+:where(.style-preset-tile, [data-studio-image-id], .studio-field) {
   transition:
     border-color var(--dropdown-close-dur) ease,
     background-color var(--dropdown-close-dur) ease,
@@ -941,8 +803,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .studio-presence > *,
-  :where(button, a[href], summary, input, select, textarea, [role='tab'], [role='option']),
-  .tooltip-content {
+  :where(button, a[href], summary, input, select, textarea, [role='tab'], [role='option']) {
     transition: none !important;
   }
 }

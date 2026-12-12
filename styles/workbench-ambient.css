@@ -14,18 +14,6 @@ Full text: third-party/ambientcss/LICENSE
 @scope (.wb-ambient[data-ambient-enabled='true']) {
   :where(
     [data-wba-surface],
-    .wb-button:not([data-variant='ghost']),
-    .wb-select-trigger,
-    .wb-knob,
-    .wb-panel,
-    .wb-channel-strip,
-    .wb-input,
-    .wb-popover,
-    .wb-toolbar,
-    .wb-transport,
-    .wb-timecode,
-    .wb-fader-input,
-    .wb-range,
     .studio-surface,
     .studio-control,
     .studio-well,
@@ -37,19 +25,15 @@ Full text: third-party/ambientcss/LICENSE
     .studio-status-bar,
     .studio-toolbar-shell,
     .create-select-field,
-    .create-stepper,
     .create-tool-chip,
     .create-generate-button,
     .create-workflow-quiet-select,
     .create-composer,
-    .create-format-popover,
     .studio-dialog,
     .studio-field,
     .studio-list-row,
     .studio-ghost-control,
-    .studio-primary-control,
-    .wbp-dial-face,
-    .wbp-thumb
+    .studio-primary-control
   ) {
     --amb-albedo: var(--wba-control-albedo);
   }
@@ -60,16 +44,6 @@ Full text: third-party/ambientcss/LICENSE
   @scope (.wb-ambient[data-ambient-enabled='true']) {
     :is(
       [data-wba-surface],
-      .wb-button,
-      .wb-select-trigger,
-      .wb-knob,
-      .wb-panel,
-      .wb-channel-strip,
-      .wb-toolbar,
-      .wb-transport,
-      .wb-input,
-      .wb-timecode,
-      .wb-popover,
       .studio-surface,
       .studio-control,
       .studio-well,
@@ -81,24 +55,19 @@ Full text: third-party/ambientcss/LICENSE
       .studio-status-bar,
       .studio-toolbar-shell,
       .create-select-field,
-      .create-stepper,
       .create-tool-chip,
       .create-generate-button,
       .create-workflow-quiet-select,
       .create-composer,
-      .create-format-popover,
       .studio-dialog,
       .studio-list-row,
-      .studio-primary-control,
-      .wbp-dial-face,
-      .wbp-thumb
+      .studio-primary-control
     ) {
       background-color: var(--amb-albedo);
       background-image: none;
       box-shadow: var(--control-shadow);
     }
     :is(
-      .wb-button,
       .create-generate-button,
       .studio-primary-control,
       .studio-ghost-control,
@@ -108,15 +77,7 @@ Full text: third-party/ambientcss/LICENSE
     ) {
       box-shadow: none;
     }
-    :is(.wbp-dial-face, .wbp-thumb) {
-      --amb-albedo: var(--wba-knob-albedo);
-    }
     :is(
-      .wb-panel,
-      .wb-channel-strip,
-      .wb-toolbar,
-      .wb-transport,
-      .wb-popover,
       .studio-surface,
       .studio-bar,
       .studio-popover,
@@ -125,19 +86,17 @@ Full text: third-party/ambientcss/LICENSE
       .create-stage,
       .workbench-config,
       .studio-status-bar,
-      .studio-toolbar-shell,
-      .create-format-popover
+      .studio-toolbar-shell
     ) {
       --amb-albedo: var(--wba-panel-albedo);
       border-color: var(--border);
     }
     .create-generate-button,
-    .studio-primary-control,
-    .wb-button[data-variant='primary'] {
+    .studio-primary-control {
       --amb-albedo: var(--primary);
       color: var(--primary-foreground);
     }
-    :is(.create-composer, .studio-well, .studio-list-row, .wb-input) {
+    :is(.create-composer, .studio-well, .studio-list-row) {
       --amb-albedo: var(--wba-well-albedo);
       background: var(--well);
       box-shadow: var(--well-shadow);
@@ -154,8 +113,6 @@ Full text: third-party/ambientcss/LICENSE
   .wb-ambient
     :is(
       [data-wba-surface],
-      .wb-button,
-      .wb-input,
       .studio-surface,
       .studio-control,
       .studio-well,

@@ -548,6 +548,8 @@ export async function createStudioApp(
         .run(before.folder_collection_id, imageId);
     return result;
   };
+  const checkRestoreDuplicates = () =>
+    readEditableStudioSettings(settingsStorage).duplicateImports.sameWorkspace !== 'import';
   const catalogCommands = createCatalogCommands({
     listCatalogImageIds: (...args) => catalogStore.listCatalogImageIds(...args),
     getCatalogImage: (id) => catalogStore.getCatalogImage(id),
@@ -571,9 +573,7 @@ export async function createStudioApp(
     publishEvent,
     // With the duplicate import policy set to import anyway, a restore never waits on a live copy.
     findRestoreDuplicate: (id) =>
-      readEditableStudioSettings(settingsStorage).duplicateImports.sameWorkspace === 'import'
-        ? null
-        : (catalogStore.findRestoreDuplicate?.(id) ?? null),
+      checkRestoreDuplicates() ? catalogStore.findRestoreDuplicate(id) : null,
   });
 
   app.use(
@@ -1146,8 +1146,8 @@ export async function createStudioApp(
       },
       isReferenceProcessingError: (error): error is ReferenceProcessingError =>
         error instanceof ReferenceProcessingError,
-      registerReferenceInput: (input) => {
-        const image = registerReferenceInput(input);
+      registerReferenceInput: async (input) => {
+        const image = await registerReferenceInput(input);
         // A refresh, not a new-output notice: Inputs are not new work of the workspace.
         if (image) publishEvent('catalog.updated', image);
         return image;
@@ -1174,6 +1174,7 @@ export async function createStudioApp(
     createCatalogRoutes({
       catalogStore,
       catalogCommands,
+      checkRestoreDuplicates,
       embedMetadata,
       getJob,
       updateCatalogImageFileSize,

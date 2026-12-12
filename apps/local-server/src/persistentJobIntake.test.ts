@@ -729,6 +729,7 @@ describe('persistentJobIntake', () => {
 
     const result = await intake.createJob({
       kind: 'image_generate',
+      workspaceId: 'fixture-space',
       prompt: 'draw',
       sourceSpec: createGenerationTaskSpec({
         id: 'timeline-frame',
@@ -748,6 +749,7 @@ describe('persistentJobIntake', () => {
     });
     expect(validateDispatch).toHaveBeenCalledWith(
       expect.objectContaining({ recipeParams: { runId: 'run-1' } }),
+      'fixture-space',
     );
 
     // A caller that skips the UI gets the workflow's own provider check.

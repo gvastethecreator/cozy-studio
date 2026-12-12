@@ -16,8 +16,9 @@ export interface ExtensionTrustDecision {
   filesHash: string | null;
   origin: 'installed' | 'dev';
   approvedAt: string;
-  /** Set only after Studio verifies the Animation Sequence run handover. */
+  /** Set only after Studio verifies the corresponding run handover. */
   animationLibraryId?: string;
+  spriteAtlasLibraryId?: string;
 }
 
 /**

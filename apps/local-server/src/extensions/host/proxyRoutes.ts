@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
+import type { ComfyStartEnv } from '../../comfyStatusRoutes';
 import type { ExtensionHost } from './extensionHost';
 import { answerError, EXTENSION_ID } from './routes';
 
 /** `/api/ext/<id>/*`: static UI and asset files without a process, everything else to the child. */
 export function createExtensionProxyRoutes(host: ExtensionHost) {
-  const app = new Hono();
+  const app = new Hono<ComfyStartEnv>();
   app.all('/:id/*', async (c) => {
     const id = c.req.param('id');
     if (!EXTENSION_ID.test(id))
@@ -21,7 +22,7 @@ export function createExtensionProxyRoutes(host: ExtensionHost) {
           'Cache-Control': 'no-cache',
         });
       }
-      return await host.proxy(id, c.req.raw, rest);
+      return await host.proxy(id, c.req.raw, rest, c.env?.waitForComfyStart);
     } catch (error) {
       return answerError(c, error);
     }

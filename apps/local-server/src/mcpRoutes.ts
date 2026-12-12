@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { PromptWizardServer } from '../../../packages/prompt-wizard/server/index';
 import { Hono } from 'hono';
+import type { ComfyStartEnv } from './comfyStatusRoutes';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
@@ -703,7 +704,7 @@ export function createMcpRoutes({
   publishEvent,
   extensionHost,
 }: Dependencies) {
-  const routes = new Hono();
+  const routes = new Hono<ComfyStartEnv>();
   const MCP_WINDOW_MS = 10 * 60_000;
   const recentCalls: Array<{ at: number; denied: boolean }> = [];
   let lastCallAt: string | null = null;
@@ -819,6 +820,7 @@ export function createMcpRoutes({
       if (!args || typeof args !== 'object' || Array.isArray(args))
         return c.json({ error: 'Invalid tool arguments' }, 400);
       try {
+        if (extensionTool.comfyStart) c.env?.waitForComfyStart?.();
         const value = await extensionHost.callTool(name, args as Record<string, unknown>);
         recordMcpCall({ tool: name, result: 'ok', client: clientHeader });
         return c.json(value ?? null);

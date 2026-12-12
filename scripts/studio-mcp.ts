@@ -6,6 +6,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { studioMcpTools } from '../packages/shared/src/studioMcp';
+import { COMFY_START_TIMEOUT_SECONDS } from '../packages/shared/src/extensionApi/comfyLauncher';
 import {
   DEFAULT_OFF_WORKFLOW_MODULES,
   findWorkflowModuleForMcpTool,
@@ -110,6 +111,7 @@ const readDisabledModules = async (): Promise<ReadonlySet<string>> => {
 // Tools of enabled code extensions (ADR 0016), from their manifests. None while Studio is offline.
 interface ExtensionToolListing {
   name: string;
+  comfyStart?: boolean;
   access: 'read' | 'organize' | 'write';
   description: string;
   inputSchema: { type: 'object' };
@@ -187,7 +189,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
     ],
   };
 });
-server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
   const { name } = params;
   if (name === 'studio_guide') {
     const topic = params.arguments?.topic ?? 'overview';
@@ -206,9 +208,31 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
       ],
     };
   }
-  const seconds = slowTools.has(name) ? 120 : 30;
+  // A client can call a tool without listing it first. Check the active manifest, not the name alone.
+  const launching =
+    name.endsWith('_start') &&
+    !Object.hasOwn(studioMcpTools, name) &&
+    (await readExtensionTools()).some((tool) => tool.name === name && tool.comfyStart);
+  const seconds = launching ? COMFY_START_TIMEOUT_SECONDS : slowTools.has(name) ? 120 : 30;
   const base = studioBase();
   const clientName = server.getClientVersion()?.name;
+  const progressToken = extra._meta?.progressToken;
+  const started = Date.now();
+  const progress =
+    launching && progressToken !== undefined
+      ? setInterval(() => {
+          void extra
+            .sendNotification({
+              method: 'notifications/progress',
+              params: {
+                progressToken,
+                progress: Math.floor((Date.now() - started) / 1000),
+                message: 'Waiting for ComfyUI to answer…',
+              },
+            })
+            .catch(() => undefined);
+        }, 20_000)
+      : undefined;
   try {
     const response = await fetch(new URL('/api/mcp/call', base), {
       method: 'POST',
@@ -217,7 +241,9 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
         ...(clientName ? { 'X-Cozy-Mcp-Client': clientName.slice(0, 80) } : {}),
       },
       body: JSON.stringify({ name, arguments: params.arguments ?? {} }),
-      signal: AbortSignal.timeout(seconds * 1000),
+      signal: launching
+        ? AbortSignal.any([extra.signal, AbortSignal.timeout(seconds * 1000)])
+        : AbortSignal.timeout(seconds * 1000),
       redirect: 'error',
     });
     const text = await response.text();
@@ -230,6 +256,8 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
         : `Something other than this Studio answered at ${base.origin}, found from ${base.source} (HTTP ${response.status}). Restart Studio from the updated checkout, or check COZY_STUDIO_API_URL.`,
     );
   } catch (error) {
+    if (launching)
+      return failure('ComfyUI start was interrupted. Check studio_comfy before starting again.');
     if (!(error instanceof Error && error.name === 'TimeoutError')) {
       return failure(
         `Cozy Studio is not running at ${base.origin}, found from ${base.source}. Ask the user to open Cozy Studio, or run \`bun run dev\` in ${checkout}, then call studio_status. studio_guide works while Studio is offline.`,
@@ -243,6 +271,8 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
           ? `${name} did not answer within ${seconds}s. Studio may have accepted it: retry with the same requestId and identical input; Studio returns the accepted result instead of a duplicate.`
           : `Studio did not answer ${name} within ${seconds}s. Call studio_status, then retry.`,
     );
+  } finally {
+    clearInterval(progress);
   }
 });
 await server.connect(new StdioServerTransport());

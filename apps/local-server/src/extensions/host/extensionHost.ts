@@ -32,7 +32,10 @@ import {
 } from '../../../../../packages/shared/src/extensionApi/protocol';
 import type { ExtensionStore, InstalledCodeExtension } from '../../extensionStore';
 import type { ExtensionCatalogBackend } from './catalogBackend';
-import type { ComfyLauncherSummary } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
+import {
+  COMFY_START_TIMEOUT_SECONDS,
+  type ComfyLauncherSummary,
+} from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
 import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
 import { folderBytes, hashExtensionFiles, insideRoot, listFiles } from './files';
 import { RuntimeError } from './runtime/errors';
@@ -142,6 +145,7 @@ export interface ExtensionHostOptions {
 
 export interface ExtensionToolListing {
   extensionId: string;
+  comfyStart?: boolean;
   name: string;
   access: CodeExtensionToolAccess;
   description: string;
@@ -175,6 +179,22 @@ interface Evaluated {
   granted: CodeExtensionPermission[];
 }
 
+function canLaunchComfy(item: Evaluated) {
+  return (
+    item.state === 'enabled' &&
+    item.installed.manifest.code.contributes?.comfyLauncher === true &&
+    item.granted.includes('comfy.launch')
+  );
+}
+
+function isComfyStart(item: Evaluated, name: string, access: CodeExtensionToolAccess) {
+  return (
+    access === 'write' &&
+    canLaunchComfy(item) &&
+    name === `${item.installed.manifest.code.mcpToolPrefix}start`
+  );
+}
+
 export interface ExtensionHost {
   list(): Promise<CodeExtensionsResponse>;
   enable(
@@ -186,7 +206,12 @@ export interface ExtensionHost {
   remove(id: string): Promise<void>;
   eraseData(id: string): Promise<{ backup: string; files: number }>;
   /** Proxies `/api/ext/<id>/<rest>` to the child, starting it when needed. */
-  proxy(id: string, request: Request, rest: string): Promise<Response>;
+  proxy(
+    id: string,
+    request: Request,
+    rest: string,
+    waitForComfyStart?: () => void,
+  ): Promise<Response>;
   /** Serves a static file of an enabled extension (`ui/*`, `assets/*`) without a process. */
   staticFile(id: string, rest: string): Promise<{ body: Uint8Array; contentType: string } | null>;
   /** Tools of enabled extensions, from their manifests: listing never starts a process. */
@@ -197,6 +222,7 @@ export interface ExtensionHost {
     title: string;
     access: CodeExtensionToolAccess;
     enabled: boolean;
+    comfyStart?: boolean;
   } | null>;
   callTool(name: string, args: Record<string, unknown>): Promise<unknown>;
   /** Workflows of every installed code extension, from manifests: never starts a process. */
@@ -662,14 +688,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
 
   async function findComfyLauncher() {
     const { evaluated } = await listEvaluated();
-    return (
-      evaluated.find(
-        (item) =>
-          item.state === 'enabled' &&
-          item.installed.manifest.code.contributes?.comfyLauncher === true &&
-          item.granted.includes('comfy.launch'),
-      ) ?? null
-    );
+    return evaluated.find(canLaunchComfy) ?? null;
   }
 
   function runtimeManager() {
@@ -776,6 +795,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       hasServer: Boolean(manifest.code.server),
       hasRuntime: Boolean(manifest.code.runtime),
       comfyLauncher: manifest.code.contributes?.comfyLauncher === true,
+      ...(manifest.code.contributes?.settingsPanel ? { settingsPanel: true } : {}),
       ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
       libraryActions: manifest.code.contributes?.libraryActions ?? [],
@@ -810,6 +830,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           title: item.installed.manifest.title,
           access: tool.access,
           enabled: item.state === 'enabled',
+          ...(isComfyStart(item, name, tool.access) ? { comfyStart: true } : {}),
         };
     }
     return null;
@@ -1180,8 +1201,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         files: sourceFiles.length,
       };
     },
-    async proxy(id, request, rest) {
+    async proxy(id, request, rest, waitForComfyStart) {
       const evaluated = await resolveActive(id);
+      const start = request.method === 'POST' && rest === 'start' && canLaunchComfy(evaluated);
+      if (start) waitForComfyStart?.();
       const supervisor = supervisorFor(evaluated);
       const { port, token } = await supervisor.ensureReady();
       const target = new URL(request.url);
@@ -1199,7 +1222,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           headers,
           body: hasBody ? request.body : undefined,
           redirect: 'manual',
-          signal: request.signal,
+          signal: start
+            ? AbortSignal.any([
+                request.signal,
+                AbortSignal.timeout(COMFY_START_TIMEOUT_SECONDS * 1000),
+              ])
+            : request.signal,
           // Half duplex streams the request body instead of buffering it.
           duplex: 'half',
         } as RequestInit);
@@ -1252,6 +1280,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           tools.push({
             extensionId: item.installed.manifest.id,
             name: tool.name,
+            ...(isComfyStart(item, tool.name, tool.access) ? { comfyStart: true } : {}),
             access: tool.access,
             description: tool.description,
             // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Schemas are cached after the first read.
@@ -1266,7 +1295,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       const found = await findTool(name);
       if (!found) throw new ExtensionHostError('extension_not_found', `Unknown tool ${name}.`, 404);
       const evaluated = await resolveActive(found.extensionId);
-      return supervisorFor(evaluated).callTool(name, args);
+      return supervisorFor(evaluated).callTool(
+        name,
+        args,
+        found.comfyStart && canLaunchComfy(evaluated)
+          ? COMFY_START_TIMEOUT_SECONDS * 1000
+          : undefined,
+      );
     },
     listWorkflows,
     findWorkflow,

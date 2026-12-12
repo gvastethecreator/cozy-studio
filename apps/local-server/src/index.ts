@@ -10,6 +10,7 @@ import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatc
 import { log } from './logger';
 import { startEventLoopMonitor, trackRequest } from './eventLoopMonitor';
 import { serveWithPortFallback } from './portUtils';
+import { COMFY_START_TIMEOUT_SECONDS } from '../../../packages/shared/src/extensionApi/comfyLauncher';
 import { getPromptWizardRequestIdleTimeout } from '../../../packages/prompt-wizard/domain/analysis/limits';
 import { beginSignalShutdown, shutdownStudioServer } from './serverShutdown';
 import { STUDIO_RESTART_EXIT_CODE } from '../../../packages/shared/src/repositoryUpdates';
@@ -93,7 +94,11 @@ if (import.meta.main) {
       }
 
       const finished = trackRequest(`${req.method} ${pathname.slice(0, 120)}`);
-      return Promise.resolve(studio.app.fetch(req)).finally(finished);
+      return Promise.resolve(
+        studio.app.fetch(req, {
+          waitForComfyStart: () => server.timeout(req, COMFY_START_TIMEOUT_SECONDS),
+        }),
+      ).finally(finished);
     },
   });
 

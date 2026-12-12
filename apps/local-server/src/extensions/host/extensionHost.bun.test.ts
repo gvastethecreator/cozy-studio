@@ -565,7 +565,22 @@ describe('comfy launcher (API 1.6.0)', () => {
   });
 
   test('turning the extension off stops the ComfyUI it started and revokes its grants', async () => {
-    cpSync(LAUNCHER_FIXTURE, path.join(root, 'launcher', 'dev', LAUNCHER_ID), { recursive: true });
+    const folder = path.join(root, 'launcher', 'dev', LAUNCHER_ID);
+    cpSync(LAUNCHER_FIXTURE, folder, { recursive: true });
+    const file = path.join(folder, 'extension.json');
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    manifest.code.ui = { entry: 'ui.js', mode: 'module' };
+    manifest.code.contributes.settingsPanel = true;
+    manifest.code.mcpToolPrefix = 'fixture_';
+    manifest.code.tools = ['fixture_start', 'fixture_stop'].map((name) => ({
+      name,
+      access: 'write',
+      description: name,
+      input: 'input.json',
+    }));
+    writeFileSync(file, JSON.stringify(manifest));
+    writeFileSync(path.join(folder, 'ui.js'), 'export default () => ({})');
+    writeFileSync(path.join(folder, 'input.json'), '{"type":"object"}');
     const host = createExtensionHost({
       store: createExtensionStore([
         path.join(root, 'launcher', 'installed'),
@@ -584,7 +599,17 @@ describe('comfy launcher (API 1.6.0)', () => {
       log: () => undefined,
     });
     hosts.push(host);
-    await host.enable(LAUNCHER_ID, { version: '1.0.0', permissions: ['comfy.launch'] });
+    const enabled = await host.enable(LAUNCHER_ID, {
+      version: '1.0.0',
+      permissions: ['comfy.launch'],
+    });
+    expect(enabled.settingsPanel).toBe(true);
+    expect(enabled.rail).toBeNull();
+    expect(
+      (await host.listTools()).filter((tool) => tool.comfyStart).map((tool) => tool.name),
+    ).toEqual(['fixture_start']);
+    expect((await host.findTool('fixture_start'))?.comfyStart).toBe(true);
+    expect((await host.findTool('fixture_stop'))?.comfyStart).toBeUndefined();
     trust.revokeComfy(LAUNCHER_ID);
     // First start: no grant yet, so the host asks the user and starts nothing.
     const asked = (await host.startComfyLauncher({})) as { state: string; requestId: string };
@@ -596,6 +621,7 @@ describe('comfy launcher (API 1.6.0)', () => {
     expect(launcher.servers(LAUNCHER_ID)).toHaveLength(1);
 
     await host.disable(LAUNCHER_ID);
+    expect((await host.findTool('fixture_start'))?.comfyStart).toBeUndefined();
     expect(killed).toContain(pid);
     expect(launcher.servers(LAUNCHER_ID)).toEqual([]);
     expect(trust.comfyGrants(LAUNCHER_ID)).toEqual({});

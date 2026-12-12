@@ -243,7 +243,7 @@ Generation Tasks and Generation Providers stay separate:
 
 `providers/providerInputUploads.ts` coordinates reuse of the same image across jobs for custom ComfyUI workflows, fal.ai and Gemini Files. Each adapter verifies the remote copy before use. The index lives in memory for the server process and uses opaque keys scoped to the provider, endpoint and credentials. Antigravity stages independent copies with copy-on-write cloning where available ([ADR 0022 D12](adr/0022-content-addressed-input-store.md)).
 
-ComfyUI uses one configured API workflow template, and Studio does not start ComfyUI. ComfyUI support stays in core (ADR 0017): `providers/comfy/` holds the executor, install and port detection, the connection settings and the PNG metadata parser. External Output Sources reach the detection and the parser through two seams in `outputSourceAdapters.ts`, an output folder detector and an image metadata reader.
+The built-in ComfyUI provider uses one configured API workflow template. Starting a detected installation requires an enabled launcher extension and the user's grant (ADR 0016). The extension can offer Start and Stop in its Settings panel. ComfyUI support stays in core (ADR 0017): `providers/comfy/` holds the executor, install and port detection, the connection settings and the PNG metadata parser. External Output Sources reach the detection and the parser through two seams in `outputSourceAdapters.ts`, an output folder detector and an image metadata reader.
 
 - Studio checks the template against the runtime's node definitions and rejects partner nodes (`api_node`).
 - It stores a runtime fingerprint and the client prompt ID before it submits once.

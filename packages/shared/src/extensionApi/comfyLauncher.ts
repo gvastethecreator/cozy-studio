@@ -14,6 +14,9 @@ export type ComfyLaunchProfile = keyof typeof COMFY_LAUNCH_PROFILES;
 /** Idle minutes before the host stops a server it started, when no Studio job runs. */
 export const COMFY_LAUNCH_IDLE_MINUTES = { default: 15, min: 1, max: 240 } as const;
 
+/** A cold start waits for the first health check, including on CPU. */
+export const COMFY_START_TIMEOUT_SECONDS = 180;
+
 /** Install ids are opaque: a hash of core detection's id, so no path reaches the extension. */
 export const COMFY_INSTALL_ID_PATTERN = /^ci_[a-f0-9]{16}$/;
 

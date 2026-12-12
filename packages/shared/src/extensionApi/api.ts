@@ -493,6 +493,8 @@ export interface CodeExtensionListItem {
   hasRuntime: boolean;
   /** API 1.6.0: it answers Create's Start ComfyUI (`contributes.comfyLauncher`). */
   comfyLauncher: boolean;
+  /** The enabled extension has a Settings contribution, independent of its rail view. */
+  settingsPanel?: boolean;
   ui: { entry: string } | null;
   rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
   /** Action ids that open the view from a Library selection or a workspace menu. */

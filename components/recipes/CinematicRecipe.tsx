@@ -6,11 +6,8 @@ import {
   IconAperture as Aperture,
   IconMovieFilled as Film,
   IconSunFilled as Sun,
-  IconLayoutGridFilled as Grid3X3,
   IconClockFilled as Clock,
   IconCloudRain as CloudRain,
-  IconLayoutColumns as LayoutTemplate,
-  IconSquare as RectangleHorizontal,
   IconUpload as Upload,
 } from '@tabler/icons-react';
 import type { Attachment, ImageGenerationConfig } from '../../types';
@@ -188,16 +185,13 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
                 key={count}
                 aria-pressed={params.frames === count}
                 onClick={() => handleFrameChange(count)}
-                className={`h-9 min-w-0 justify-center px-2 rounded-[var(--wb-radius)] flex items-center gap-1.5 transition-[background-color,color,box-shadow,transform] ${
+                className={`min-h-9 min-w-0 justify-center whitespace-normal px-1 rounded-[var(--wb-radius)] flex items-center gap-1.5 transition-[background-color,color,box-shadow,transform] ${
                   params.frames === count
                     ? 'bg-[color:var(--wb-segment-selected)] text-[color:var(--wb-accent-ink)] ring-1 ring-[color:var(--control-edge)]'
                     : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'
                 }`}
               >
-                {count === 3 && <LayoutTemplate width={14} height={14} className="shrink-0" />}
-                {count === 6 && <RectangleHorizontal width={14} height={14} className="shrink-0" />}
-                {count === 9 && <Grid3X3 width={14} height={14} className="shrink-0" />}
-                <span className="truncate text-[length:var(--wbp-label)] font-semibold">
+                <span className="text-[length:var(--wbp-label)] font-semibold">
                   {t('recipe.cinematic.sceneCount', { count })}
                 </span>
               </Button>
@@ -286,49 +280,55 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
       className="flex min-h-0 flex-col"
     >
       <div
-        className="relative overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-2xl transition-[background-color,border-color,box-shadow,transform] duration-500 ease-out-expo group"
+        className="grid h-full min-h-0 place-items-center"
         style={{
-          aspectRatio: ratioValue,
-          width: `min(90vw, 74vh, calc((100dvh - var(--studio-chrome-block)) * ${ratioValue}))`,
-          maxWidth: '100%',
-          maxHeight: 'calc(100dvh - var(--studio-chrome-block))',
+          containerType: 'size',
+          paddingTop: config.attachments.length ? 'calc(var(--control-height-sm) + 8px)' : 0,
         }}
       >
-        <RecipeReferencePreview
-          attachments={config.attachments}
-          updateConfig={updateConfig}
-          removeLabel={t('recipe.cinematic.removeReference')}
-        />
-
         <div
-          className="pointer-events-none absolute inset-0 grid gap-px transition-colors duration-500"
+          className="relative rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-2xl transition-[background-color,border-color,box-shadow,transform] duration-500 ease-out-expo group"
           style={{
-            gridTemplateColumns: `repeat(${gridLayout.cols}, 1fr)`,
-            gridTemplateRows: `repeat(${gridLayout.rows}, 1fr)`,
+            aspectRatio: ratioValue,
+            width: `min(100cqw, 74vh, ${ratioValue * 100}cqh)`,
           }}
         >
-          {Array.from({ length: params.frames }).map((_, i) => (
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={t('recipe.cinematic.selectScene', { index: i + 1 })}
-              aria-pressed={activeFrame === i}
-              onClick={() => setSelectedFrame(i)}
-              key={i}
-              className="relative min-w-0 bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)] backdrop-blur-[1px] flex flex-col items-center justify-center border border-[color:var(--wb-line)] group/cell pointer-events-auto aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[color:var(--control-edge)] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
-            >
-              <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] group-hover/cell:text-[color:var(--wb-ink)] tracking-normal transition-colors group-aria-pressed/cell:text-[color:var(--wb-accent-ink)] mb-1">
-                {i === 0
-                  ? t('recipe.cinematic.start')
-                  : i === params.frames - 1
-                    ? t('recipe.cinematic.end')
-                    : t('recipe.cinematic.scene', { index: i + 1 })}
-              </span>
-              <span className="text-xs text-[color:var(--wb-muted)]">
-                {recipeOptionLabel(frameShots[i] || 'Auto')}
-              </span>
-            </Button>
-          ))}
+          <RecipeReferencePreview
+            attachments={config.attachments}
+            updateConfig={updateConfig}
+            removeLabel={t('recipe.cinematic.removeReference')}
+          />
+
+          <div
+            className="pointer-events-none absolute inset-0 grid gap-px overflow-hidden rounded-[var(--wb-radius)] transition-colors duration-500"
+            style={{
+              gridTemplateColumns: `repeat(${gridLayout.cols}, 1fr)`,
+              gridTemplateRows: `repeat(${gridLayout.rows}, 1fr)`,
+            }}
+          >
+            {Array.from({ length: params.frames }).map((_, i) => (
+              <Button
+                variant="ghost"
+                type="button"
+                aria-label={t('recipe.cinematic.selectScene', { index: i + 1 })}
+                aria-pressed={activeFrame === i}
+                onClick={() => setSelectedFrame(i)}
+                key={i}
+                className="relative min-w-0 bg-[color:color-mix(in_srgb,var(--wb-ink)_3%,transparent)] backdrop-blur-[1px] flex flex-col items-center justify-center border border-[color:var(--wb-line)] group/cell pointer-events-auto aria-pressed:bg-[color:var(--wb-segment-selected)] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[color:var(--control-edge)] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
+              >
+                <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] group-hover/cell:text-[color:var(--wb-ink)] tracking-normal transition-colors group-aria-pressed/cell:text-[color:var(--wb-accent-ink)] mb-1">
+                  {i === 0
+                    ? t('recipe.cinematic.start')
+                    : i === params.frames - 1
+                      ? t('recipe.cinematic.end')
+                      : t('recipe.cinematic.scene', { index: i + 1 })}
+                </span>
+                <span className="text-xs text-[color:var(--wb-muted)]">
+                  {recipeOptionLabel(frameShots[i] || 'Auto')}
+                </span>
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
     </RecipeLayout>

@@ -2502,6 +2502,8 @@ export const en = {
   'recipe.option.evolving': 'Evolving',
   'recipe.option.flickering': 'Flickering',
   // Workflow panel texts
+  'recipe.stage.view': 'Workflow view',
+  'recipe.stage.results': 'Results',
   'recipe.cinematic.editor': 'Storyboard',
   'recipe.cinematic.layout': 'Layout',
   'recipe.cinematic.sceneCount': '{count} scenes',

@@ -2553,6 +2553,8 @@ export const es: Dictionary = {
   'recipe.option.evolving': 'Cambiante',
   'recipe.option.flickering': 'Parpadeante',
   // Workflow panel texts
+  'recipe.stage.view': 'Vista del flujo',
+  'recipe.stage.results': 'Resultados',
   'recipe.cinematic.editor': 'Guion gráfico',
   'recipe.cinematic.layout': 'Distribución',
   'recipe.cinematic.sceneCount': '{count} escenas',

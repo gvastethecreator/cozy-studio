@@ -13,6 +13,8 @@ import {
   LIBRARY_ARCHIVE_IMAGE_PATH,
   libraryArchiveManifest,
   portableGenerationConfig,
+  portableImageMetadata,
+  portableMetadataKey,
   type LibraryArchiveImportResult,
   type LibraryArchiveManifest,
 } from '../../../packages/shared/src/libraryArchive';
@@ -232,22 +234,10 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
     sources.push(source);
     zip.file(file, source, { createFolders: false });
     images.push({
+      ...portableImageMetadata(row),
       id,
       file,
       mimeType,
-      width: row.width,
-      height: row.height,
-      prompt: row.prompt,
-      negativePrompt: row.negativePrompt,
-      aspectRatio: row.aspectRatio,
-      imageSize: row.imageSize,
-      recipeId: row.recipeId,
-      batchId: row.batchId,
-      tags: row.tags,
-      isFavorite: row.isFavorite,
-      createdAt: row.createdAt,
-      providerId: row.providerId ?? null,
-      generationConfig: portableGenerationConfig(row.generationConfig),
     });
   }
   const manifest = libraryArchiveManifest.parse({
@@ -308,15 +298,7 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
 /** Only the manifest id and ZIP path change on restore. Object key order is immaterial. */
 function archiveImageKey(image: LibraryArchiveManifest['images'][number], sha256: string) {
   const { id: _id, file: _file, ...metadata } = image;
-  return JSON.stringify([sha256, metadata], (_, value) =>
-    value && typeof value === 'object' && !Array.isArray(value)
-      ? Object.fromEntries(
-          Object.keys(value)
-            .sort()
-            .map((key) => [key, value[key]]),
-        )
-      : value,
-  );
+  return sha256 + portableMetadataKey(metadata);
 }
 
 export async function importLibraryArchive(

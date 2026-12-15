@@ -413,7 +413,9 @@ async function persistReference(
       : existing.stored_sha256 === validated.sha256
         ? validated.bytes
         : readFileSync((await store()).path);
-    if (createHash('sha256').update(bytes).digest('hex') !== existing.stored_sha256) {
+    // A reused entry may hold the sent bytes rather than the re-encoded file.
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (digest !== existing.stored_sha256 && digest !== existing.sha256) {
       throw new Error('Reference image changed on disk and was left unchanged.');
     }
     restoreIfMissing(image.filePath, bytes, originalLibrary.path);

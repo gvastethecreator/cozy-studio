@@ -853,10 +853,10 @@ export const es: Dictionary = {
   'settings.group.codeExtensions': 'Extensiones con código',
   'settings.row.codeExtensions': 'Extensiones con código',
   'settings.tip.codeExtensions':
-    'Extensiones que ejecutan su propio código en este equipo. Se instalan apagadas; apruebas lo que puede hacer cada una antes de que se ejecute.',
+    'Extensiones que ejecutan su propio código en este equipo. Se instalan desactivadas; apruebas lo que puede hacer cada una antes de que se ejecute.',
   'nav.extensionOpen': 'Abrir {name}',
   'extensions.view.reload': 'Recargar',
-  'extensions.view.disable': 'Apagar',
+  'extensions.view.disable': 'Desactivar',
   'extensions.output.title': '¿Guardar en la Biblioteca?',
   'extensions.run.review': 'Revisar generación',
   'extensions.run.source': 'La primera imagen es el origen',
@@ -878,7 +878,7 @@ export const es: Dictionary = {
   'extensions.output.job': 'Trabajo',
   'extensions.output.save': 'Guardar imagen',
   'extensions.output.failed': 'No se pudo guardar la imagen. Vuelve a preparar la exportación.',
-  'extensions.view.off': '{name} está apagada',
+  'extensions.view.off': '{name} está desactivada',
   'extensions.view.missing': 'Esta extensión no está instalada',
   'extensions.view.offDetail': 'Enciéndela en Ajustes → Extensiones para usarla aquí.',
   'extensions.view.openSettings': 'Abrir Ajustes',
@@ -886,11 +886,11 @@ export const es: Dictionary = {
   'extensions.view.loadFailed': '{name} no pudo cargar',
   'extensions.view.noView': 'Esta extensión no tiene vista principal.',
   'extensions.view.crashed': '{name} se detuvo con un error',
-  'extensions.view.noWorkflowView': 'Esta extensión no tiene vista en Crear para este workflow.',
-  'extensions.view.workflowOff': '{name} está apagado',
-  'extensions.view.workflowMissing': 'El workflow {name} no está disponible',
+  'extensions.view.noWorkflowView': 'Esta extensión no tiene vista en Crear para este flujo.',
+  'extensions.view.workflowOff': '{name} está desactivado',
+  'extensions.view.workflowMissing': 'El flujo {name} no está disponible',
   'extensions.view.workflowOffHint':
-    'Enciende {extension} en Ajustes › Extensiones. Sus trabajos e imágenes siguen en tu Biblioteca.',
+    'Activa {extension} en Ajustes › Extensiones. Sus trabajos e imágenes siguen en tu Biblioteca.',
   'extensions.permission.storage': 'Guardar sus propios archivos y ajustes',
   'extensions.permission.imagesProcess':
     'Leer píxeles y guardar las imágenes procesadas en la carpeta de la extensión',
@@ -914,11 +914,11 @@ export const es: Dictionary = {
     'Solicitar a Studio que envíe peticiones autenticadas durante una generación',
   'extensions.provider.review': 'Revisar el acceso de {name}',
   'extensions.provider.destinations': 'Adónde enviaría Studio tu clave',
-  'extensions.provider.slot': 'Clave',
+  'extensions.provider.slot': 'Ranura de clave',
   'extensions.provider.header': 'Cabecera de autenticación',
   'extensions.provider.paths': 'Prefijos de ruta permitidos',
   'extensions.provider.consent':
-    'Revisa los destinos y permisos antes de encender este proveedor. Studio solo añade tu clave a las solicitudes aprobadas.',
+    'Revisa los destinos y permisos antes de activar este proveedor. Studio solo añade tu clave a las solicitudes aprobadas.',
   'extensions.provider.approved': 'Destinos y claves aprobados',
   'extensions.provider.keyFormat':
     'Introduce una clave de hasta {max} caracteres ASCII imprimibles, sin espacios.',
@@ -987,21 +987,21 @@ export const es: Dictionary = {
     'Revocar: detiene el ComfyUI que inició Studio y la extensión vuelve a preguntar antes de iniciarlo',
   'comfyLaunch.section.none':
     'Aún no hay instalaciones permitidas. Studio te pregunta la primera vez que esta extensión inicie una.',
-  'extensions.state.disabled': 'Apagada',
+  'extensions.state.disabled': 'Desactivada',
   'extensions.state.needsApproval': 'Requiere aprobación',
   'extensions.state.blocked': 'No compatible',
-  'extensions.state.enabled': 'Encendida',
+  'extensions.state.enabled': 'Activada',
   'extensions.origin.devFolder': 'Carpeta de desarrollo: {folder}',
   'extensions.origin.installed': 'Instalada',
   'extensions.origin.official': 'Versión oficial',
   'extensions.official.badge': 'Oficial',
-  'extensions.official.toggle': 'Encender o apagar {name}',
+  'extensions.official.toggle': 'Activar o desactivar {name}',
   'extensions.official.can': 'Puede: {list}.',
   'workflows.offer.title': 'Añadir flujos',
   'workflows.offer.permissions': 'Permisos de la selección',
   'workflows.offer.extensions': 'Extensiones de flujos',
   'workflows.offer.offByDefault':
-    'Los flujos descargados quedan apagados hasta que revises sus permisos y los actives.',
+    'Los flujos descargados quedan desactivados hasta que revises sus permisos y los actives.',
   'workflows.offer.review':
     'Elige qué flujos añadir a Crear. Revisa los permisos antes de activarlos.',
   'workflows.offer.upgrade': 'Conserva tus flujos',
@@ -1090,7 +1090,7 @@ export const es: Dictionary = {
   'create.workflow.keys':
     'Flechas para explorar · Intro para elegir · / para buscar · Esc para cerrar',
   'create.workflow.loading': 'Cargando flujos…',
-  'extensions.trust.title': '¿Encender {name}?',
+  'extensions.trust.title': '¿Activar {name}?',
   'extensions.trust.lead': 'Revisa lo que puede hacer esta extensión antes de que se ejecute.',
   'extensions.trust.publisher': 'Publicador',
   'extensions.trust.version': 'Versión',
@@ -1104,9 +1104,9 @@ export const es: Dictionary = {
   'extensions.trust.permissions': 'Puede',
   'extensions.trust.noPermissions': 'Nada más que mostrar su vista',
   'extensions.trust.warning':
-    'Las extensiones no están aisladas. Su código se ejecuta con tu cuenta de usuario en este equipo. Enciende solo extensiones en las que confíes.',
+    'Las extensiones no están aisladas. Su código se ejecuta con tu cuenta de usuario en este equipo. Activa solo extensiones en las que confíes.',
   'extensions.trust.cancel': 'Cancelar',
-  'extensions.trust.enable': 'Encender',
+  'extensions.trust.enable': 'Activar',
   'extensions.row.permissions': 'Permisos',
   'extensions.row.process': 'Proceso',
   'extensions.process.none': 'Ninguno',
@@ -1117,7 +1117,7 @@ export const es: Dictionary = {
   'extensions.row.uiOnly': 'Solo interfaz',
   'extensions.row.filesOnly': 'Solo archivos',
   'extensions.row.data': 'Datos',
-  'extensions.row.workflows': 'Workflows',
+  'extensions.row.workflows': 'Flujos',
   'extensions.runtime.title': 'Modelo de IA local',
   'extensions.runtime.info':
     '{name} puede usar un modelo de IA pequeño en este equipo para mirar tus imágenes. Las imágenes no salen del equipo y no se descarga nada hasta que pulses Descargar.',
@@ -1215,8 +1215,8 @@ export const es: Dictionary = {
   'extensions.runtime.error.requestGone': 'Esa petición ya no está abierta.',
   'extensions.runtime.error.generic': 'Algo salió mal.',
   'extensions.row.lastError': 'Último error',
-  'extensions.action.disable': 'Apagar',
-  'extensions.action.enable': 'Encender',
+  'extensions.action.disable': 'Desactivar',
+  'extensions.action.enable': 'Activar',
   'extensions.action.review': 'Revisar',
   'extensions.action.reload': 'Recargar',
   'extensions.action.erase': 'Borrar datos',
@@ -1234,7 +1234,7 @@ export const es: Dictionary = {
   'extensions.available.install': 'Instalar',
   'extensions.available.update': 'Actualizar a {version}',
   'extensions.available.note':
-    'Instalar solo copia los archivos. La extensión sigue apagada hasta que la enciendas.',
+    'Instalar solo copia los archivos. La extensión sigue desactivada hasta que la actives.',
   'extensions.kept.title': 'Datos guardados de extensiones quitadas',
   'settings.row.storage': 'Mantenimiento del almacenamiento',
   'settings.tip.storage': 'Revisa el almacenamiento antes de planear reparaciones.',
@@ -1302,8 +1302,8 @@ export const es: Dictionary = {
   'create.output.pngPreview': 'con vista previa en PNG',
   'create.output.animatedGif': { one: '{count} GIF animado', other: '{count} GIF animados' },
   'create.output.characterSheets': {
-    one: '{count} ficha de personaje',
-    other: '{count} fichas de personaje',
+    one: '{count} hoja de personaje',
+    other: '{count} hojas de personaje',
   },
   'create.output.storyboards': { one: '{count} guion gráfico', other: '{count} guiones gráficos' },
   'create.output.sheets': { one: '{count} hoja', other: '{count} hojas' },
@@ -1671,11 +1671,11 @@ export const es: Dictionary = {
   'settings.duplicates.favorite': 'Favorita',
   'settings.duplicates.unknownDimensions': 'Dimensiones no disponibles',
   'settings.duplicates.unknownSize': 'Tamaño de archivo no disponible',
-  'settings.duplicates.workflow': 'Workflow: {name}',
+  'settings.duplicates.workflow': 'Flujo: {name}',
   'settings.duplicates.keepOne': 'Conserva al menos una imagen de cada grupo.',
   'settings.duplicates.move': 'Mover {count} a la Papelera',
   'settings.duplicates.confirm':
-    'Podrás restaurar estas imágenes desde la Papelera. Revisa la selección: las imágenes similares pueden incluir distintos fotogramas de un Workflow o variaciones.',
+    'Podrás restaurar estas imágenes desde la Papelera. Revisa la selección: las imágenes similares pueden incluir distintos fotogramas de un flujo o variaciones.',
   'settings.duplicates.cancel': 'Cancelar',
   'settings.duplicates.archiving': 'Moviendo imágenes…',
   'settings.duplicates.archived': 'Se movieron {count} a la Papelera.',
@@ -2001,7 +2001,7 @@ export const es: Dictionary = {
   'onboarding.workflows.title': 'Elige tus flujos',
   'onboarding.workflows.builtIn': 'Flujos integrados',
   'onboarding.workflows.today': 'Elige qué aparece en Crear. Puedes cambiarlo después en Ajustes.',
-  'onboarding.workflows.count': '{on} de {n} encendidos',
+  'onboarding.workflows.count': '{on} de {n} activados',
   'onboarding.workflows.reload':
     'Studio se recarga una vez al cerrar esto para aplicar los cambios.',
   'onboarding.workflows.reloadToast': 'Aplicando cambios de flujos…',
@@ -2310,7 +2310,7 @@ export const es: Dictionary = {
   'promptWizard.settings.erase.body':
     'Borra todos los proyectos, sesiones, informes, la papelera y las preferencias de Prompt Wizard. Antes guarda una copia junto a la biblioteca. Las imágenes de la Library de Cozy se quedan.',
   'promptWizard.settings.erase.offBody':
-    'Prompt Wizard está apagado. Su biblioteca se queda en este equipo hasta que la borres. Antes de borrar se guarda una copia junto a la biblioteca.',
+    'Prompt Wizard está desactivado. Su biblioteca se queda en este equipo hasta que la borres. Antes de borrar se guarda una copia junto a la biblioteca.',
   'promptWizard.settings.erase.confirmTitle': '¿Borrar la biblioteca del Wizard?',
   'promptWizard.settings.erase.confirm': 'Borrar biblioteca',
   'promptWizard.settings.erase.cancel': 'Cancelar',
@@ -2322,9 +2322,9 @@ export const es: Dictionary = {
     'No se pudo borrar la biblioteca{detail}. La copia de seguridad está en {path}.',
   'promptWizard.library.error.backupWriteFailed':
     'No se pudo escribir la copia de seguridad {path}{detail}. La biblioteca no se borró.',
-  'promptWizard.moduleOff.title': 'Prompt Wizard está apagado',
+  'promptWizard.moduleOff.title': 'Prompt Wizard está desactivado',
   'promptWizard.moduleOff.body':
-    'Abre Studio, ve a Ajustes → Extensiones → Módulos de flujos, enciende Prompt Wizard y recarga esta página.',
+    'Abre Studio, ve a Ajustes → Extensiones → Módulos de flujos, activa Prompt Wizard y recarga esta página.',
   'promptWizard.moduleOff.open': 'Abrir Studio',
   'promptWizard.generate.imageMissing': 'Esta imagen ya no está en la Biblioteca.',
   'promptWizard.report.styleEditor.imageAlt': 'Imagen de la que sale el estilo',
@@ -2565,7 +2565,7 @@ export const es: Dictionary = {
   'composer.ui.sourceError': 'No se pudo añadir la imagen como origen.',
   'composer.ui.transparent': 'Fondo transparente',
   'composer.ui.reasoningValue': 'Razonamiento · {level}',
-  'composer.ui.thinkingValue': 'Reflexión · {level}',
+  'composer.ui.thinkingValue': 'Razonamiento · {level}',
   'composer.ui.chain': 'Interacción encadenada',
   'composer.ui.providerDetail': 'Opciones del proveedor · {notes}',
   'composer.ui.providerOptions': 'Opciones del proveedor',
@@ -2766,12 +2766,12 @@ export const es: Dictionary = {
   'composer.options.perception': 'Percepción visual · 2K · Alto · PNG',
   'settings.modules.openSettings': 'Ajustes de {name}',
   'settings.modules.offSettings':
-    'Este módulo está apagado. Actívalo y recarga Studio para ver todos sus ajustes. Su biblioteca sigue en el disco.',
+    'Este módulo está desactivado. Actívalo y recarga Studio para ver todos sus ajustes. Su biblioteca sigue en el disco.',
   'settings.modules.optionalAddOn': 'Complemento opcional',
   'settings.modules.tipDefaultOff':
-    'Empieza apagado. Actívalo y recarga Studio para usar su espacio y sus ajustes.',
+    'Empieza desactivado. Actívalo y recarga Studio para usar su espacio y sus ajustes.',
   'settings.modules.tipOff':
-    'Al apagarlo se ocultan sus flujos. Los trabajos y las imágenes de la Biblioteca se quedan.',
+    'Al desactivarlo se ocultan sus flujos. Los trabajos y las imágenes de la Biblioteca se quedan.',
   'settings.modules.switch': '{name} activado',
   'settings.packs.invalid': {
     one: 'No se pudo leer {count} carpeta como paquete',
@@ -2798,10 +2798,11 @@ export const es: Dictionary = {
   'settings.packs.folderHint':
     'Studio lee los paquetes directamente de {folder}. Modifícalos o elimínalos en esa carpeta.',
   'settings.packs.emptyInstalled': 'Ningún paquete instalado coincide con tu búsqueda.',
-  'settings.packs.local': 'Biblioteca local:',
+  'settings.packs.local': 'Almacenamiento local:',
   'settings.packs.saved': 'Guardada en disco',
   'settings.packs.retained': 'Guardada en disco · se conserva al desactivar',
-  'settings.packs.backup': 'Primero se guarda una copia de seguridad junto a la biblioteca.',
+  'settings.packs.backup':
+    'Primero se guarda una copia de seguridad junto al almacenamiento local.',
   'settings.packs.private': 'Paquetes privados',
   'settings.packs.privateHint':
     'Introduce el enlace y la contraseña del catálogo privado para ver aquí sus paquetes.',
@@ -2885,7 +2886,7 @@ export const es: Dictionary = {
   'settings.modules.filter': 'Filtrar módulos',
   'settings.modules.filterAll': 'Todos ({count})',
   'settings.modules.filterOn': 'Activados ({count})',
-  'settings.modules.filterOff': 'Apagados ({count})',
+  'settings.modules.filterOff': 'Desactivados ({count})',
   'settings.modules.reloadHint': 'Recarga Studio para aplicar los cambios de módulos.',
   'settings.modules.reloadNow': 'Recargar ahora',
   'settings.modules.noneOn': 'No hay módulos activados.',
@@ -3833,7 +3834,7 @@ export const es: Dictionary = {
     other: 'Mueve {count} imágenes de entrada antiguas al Input Store',
   },
   'settings.inputNotice.what':
-    'El Input Store es una carpeta de tu Biblioteca donde Studio guarda una sola vez cada imagen que añades a un prompt o workflow.',
+    'El Input Store es una carpeta de tu Biblioteca donde Studio guarda una sola vez cada imagen que añades a un prompt o flujo.',
   'settings.inputNotice.why': {
     one: 'Cada entrada nueva ya va ahí. Esta imagen ({size}) sigue en una carpeta antigua.',
     other:
@@ -4361,9 +4362,9 @@ export const es: Dictionary = {
   'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',
   'imageRecipe.missingWorkflow': 'flujo "{id}"',
   'imageRecipe.disabledWorkflow':
-    'flujo "{id}", que está apagado en Ajustes → Extensiones → Módulos de flujos',
+    'flujo "{id}", que está desactivado en Ajustes → Extensiones → Módulos de flujos',
   'imageRecipe.workflowOff':
-    'flujo "{name}", que está apagado: enciende {extension} en Ajustes → Extensiones',
+    'flujo "{name}", que está desactivado: activa {extension} en Ajustes → Extensiones',
   'imageRecipe.workflowGet': 'flujo "{name}": instala {extension} en Ajustes → Extensiones',
   'imageRecipe.workflowOlder':
     '{name} cambió desde que se hizo esta imagen; revisa sus ajustes antes de generar.',
@@ -4446,21 +4447,21 @@ export const es: Dictionary = {
     'La lista cambió desde que la abriste. Guarda una copia para conservar tus cambios o vuelve a abrir la lista para ver la versión actual.',
   'wildcards.manage.exists': 'Ya existe una lista con ese nombre. Elige otro nombre.',
   'wildcards.manage.collectionExists': 'Esa colección ya existe. Elige otro nombre.',
+  'wildcards.manage.badLine':
+    'La línea {line} no se puede guardar: una entrada tiene de 1 a {max} caracteres y un peso mayor que 0.',
   'wildcards.manage.failed': 'No se pudieron guardar las listas. Vuelve a intentarlo.',
   'wildcards.manage.saved': 'Se guardó {name}.',
   'wildcards.manage.imported': 'Listas importadas: {count}.',
+  'wildcards.manage.importedUnresolved':
+    'Las llamadas a listas que no se encontraron quedan como texto: {count}.',
   'wildcards.browser.title': 'Comodines',
   'wildcards.browser.description':
-  'wildcards.manage.badLine':
-    'La línea {line} no se puede guardar: una entrada tiene de 1 a {max} caracteres y un peso mayor que 0.',
     'Explora las listas de comodines por fuente y categoría, e inserta una en el prompt.',
   'wildcards.browser.search': 'Buscar listas',
   'wildcards.browser.rescan': 'Volver a leer las listas',
   'wildcards.browser.rescanTooltip': 'Lee otra vez la carpeta Wildcards y los packs instalados',
   'wildcards.browser.openFolder': 'Abrir la carpeta Wildcards',
   'wildcards.browser.openFolderTooltip':
-  'wildcards.manage.importedUnresolved':
-    'Las llamadas a listas que no se encontraron quedan como texto: {count}.',
     'Tus listas son archivos .txt en Wildcards/<colección>/<categoría>/',
   'wildcards.browser.sources': 'Fuentes',
   'wildcards.browser.all': 'Todas las listas',
@@ -4516,11 +4517,6 @@ export const es: Dictionary = {
     one: 'Crear 1 imagen',
     other: 'Crear {count} imágenes',
   },
-  'wildcards.template.save': 'Guardar prompt como plantilla',
-  'wildcards.template.saveTooltip':
-    'Añade este prompt a tus plantillas guardadas, una lista de tu carpeta Wildcards. Elígela luego desde el menú @.',
-  'wildcards.template.saved': 'Guardado como plantilla en {list}',
-  'wildcards.template.exists': 'Este prompt ya es una plantilla guardada ({list})',
   'wildcards.combinations.tooMany':
     'Este prompt genera {count} combinaciones y un lote admite como máximo {limit} trabajos. Fija un valor o usa menos opciones.',
   'wildcards.reason.tokens': 'El prompt usa más de {limit} tokens de comodín.',
@@ -4530,19 +4526,40 @@ export const es: Dictionary = {
   'wildcards.reason.cycle': 'Las listas de comodines se llaman entre sí: {chain}.',
   'wildcards.reason.unknown': 'Lista de comodines desconocida: {list}.',
   'wildcards.reason.long': 'El prompt resuelto supera los {limit} caracteres.',
+  'errorBoundary.title': 'Error del sistema',
+  'errorBoundary.default':
+    'Ocurrió un error crítico al mostrar este componente. Revisa los registros de la sesión o la salida de las herramientas de desarrollo para ver los detalles.',
+  'errorBoundary.reload': 'Recargar Studio',
+  'errorBoundary.retry': 'Reintentar',
+  'errorBoundary.close': 'Cerrar y volver a Studio',
+  'errorBoundary.highlights': 'No se pudieron cargar las novedades de Studio.',
+  'errorBoundary.setup': 'No se pudo cargar la configuración inicial.',
+  'errorBoundary.settings': 'No se pudieron cargar los ajustes de Studio.',
+  'errorBoundary.wizard': 'No se pudo cargar Prompt Wizard.',
+  'errorBoundary.overlays':
+    'No se pudieron cargar las capas de Studio. Tu espacio de trabajo sigue disponible.',
+  'errorBoundary.workflow': 'Ocurrió un error crítico al mostrar este flujo.',
+  'errorBoundary.view': 'No se pudo cargar esta vista de Studio.',
+  'errorBoundary.grid': 'No se pudo mostrar la cuadrícula de imágenes.',
+  'commandCenter.providerLoading': 'Todavía se está cargando el estado del proveedor.',
+  'wildcards.template.save': 'Guardar prompt como plantilla',
+  'wildcards.template.saveTooltip':
+    'Añade este prompt a tus plantillas guardadas, una lista de tu carpeta Wildcards. Elígela luego desde el menú @.',
+  'wildcards.template.saved': 'Guardado como plantilla en {list}',
+  'wildcards.template.exists': 'Este prompt ya es una plantilla guardada ({list})',
   'wildcards.template.failed': 'No se pudo guardar la plantilla.',
   'settings.nav.wildcards': 'Comodines',
   'settings.group.wildcardPrompts': 'Prompts',
   'settings.group.wildcardSources': 'Fuentes',
   'settings.row.wildcardMenu': 'Menú @',
   'settings.tip.wildcardMenu':
-    'Al escribir @ en un prompt se sugieren listas y palabras. Apagado, los tokens siguen funcionando.',
+    'Al escribir @ en un prompt se sugieren listas y palabras. Desactivado, los tokens siguen funcionando.',
   'settings.row.wildcardBatchMode': 'Elección en lotes',
   'settings.tip.wildcardBatchMode':
     'Cada imagen elige sus propias entradas, o todo el lote comparte una elección. Un trabajo puede elegir la suya.',
   'settings.row.wildcardSources': 'Listas de',
   'settings.tip.wildcardSources':
-    'Tus colecciones, los packs de estilos instalados y las extensiones. Una fuente apagada queda fuera de los menús y los prompts.',
+    'Tus colecciones, los packs de estilos instalados y las extensiones. Una fuente desactivada queda fuera de los menús y los prompts.',
   'settings.wildcards.perImage': 'Por imagen',
   'settings.wildcards.perImageTip': 'Cada imagen del lote elige de nuevo',
   'settings.wildcards.perBatch': 'Por lote',
@@ -4573,18 +4590,18 @@ export const es: Dictionary = {
   'helpers.unpinTooltip': 'Dejar de mantener esta guía activa',
   'helpers.reason.pinned': 'Fijada',
   'helpers.reason.requested': 'Pedida',
-  'helpers.reason.workflowDefault': 'Workflow',
+  'helpers.reason.workflowDefault': 'Flujo',
   'helpers.reason.preset': 'Este estilo',
   'helpers.reason.category': 'Esta categoría',
   'helpers.reason.pack': 'Este pack',
-  'helpers.reason.workflow': 'Workflow',
+  'helpers.reason.workflow': 'Flujo',
   'helpers.reason.list': 'Lista del prompt',
   'helpers.reason.generic': 'General',
   'settings.nav.helpers': 'Guías',
   'settings.group.helpers': 'Guías',
   'settings.row.helperList': 'Guías por origen',
   'settings.tip.helperList':
-    'Guías para escribir prompts. Crear sugiere las que encajan con tus estilos. Una guía apagada nunca se sugiere y los agentes no pueden leerla.',
+    'Guías para escribir prompts. Crear sugiere las que encajan con tus estilos. Una guía desactivada nunca se sugiere y los agentes no pueden leerla.',
   'settings.helpers.rescan': 'Volver a leer guías',
   'settings.helpers.rescanTooltip': 'Leer otra vez la carpeta Helpers y las extensiones instaladas',
   'settings.helpers.openFolder': 'Abrir carpeta Helpers',
@@ -4819,7 +4836,7 @@ export const es: Dictionary = {
     other: '{count} archivos · {size}',
   },
   'settings.providerPresets.licenseNote':
-    'Consultá las condiciones de la licencia antes del uso comercial.',
+    'Consulta las condiciones de la licencia antes del uso comercial.',
   'settings.providerPresets.nonCommercial': 'No comercial · {license}',
   'settings.providerPresets.nonCommercialNote':
     'La licencia del modelo no permite el uso comercial del modelo.',
@@ -5024,9 +5041,9 @@ export const es: Dictionary = {
   'settings.customProviders.form.urlResponse':
     'El servidor responde con direcciones de imagen, no con los datos de la imagen',
   'settings.customProviders.form.maxInputImages': 'Imágenes de entrada por trabajo',
-  'settings.customProviders.form.features': 'Workflows',
+  'settings.customProviders.form.features': 'Flujos',
   'settings.customProviders.form.featuresInfo':
-    'Los workflows que necesitan una de estas funciones ofrecen este proveedor solo si está activada aquí, y solo después de su primer trabajo terminado. Activa solo lo que hace bien.',
+    'Los flujos que necesitan una de estas funciones ofrecen este proveedor solo si está activada aquí, y solo después de su primer trabajo terminado. Activa solo lo que hace bien.',
   'settings.customProviders.feature.multiReference': 'Referencias',
   'settings.customProviders.feature.multiReferenceInfo':
     'Mantiene igual un personaje u objeto en varias imágenes de referencia.',

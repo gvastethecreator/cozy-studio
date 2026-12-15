@@ -145,7 +145,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   const stylesKey = standaloneCatalog ? 'standalone' : catalogOnly ? 'catalog' : 'styles';
 
   return (
-    <ErrorBoundary fallbackMessage="A critical error occurred while rendering this workflow.">
+    <ErrorBoundary fallbackMessage={t('errorBoundary.workflow')}>
       <React.Suspense
         fallback={
           <LazySurfaceFallback

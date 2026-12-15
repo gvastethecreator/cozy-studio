@@ -6,6 +6,7 @@ import type { RecipeId } from '../../types';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import { useGenerationChrome, useGenerationDraft } from '../../contexts/GenerationContext';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { t } from '../../lib/i18n';
 import type { RecipePageProps, RecipePageRuntimeProps } from '../RecipePage';
 import type { StudioGridSurfaceProps } from '../studio/StudioGridSurface';
 import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
@@ -173,7 +174,7 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
   }, []);
 
   return (
-    <ErrorBoundary fallbackMessage="Could not load this studio view.">
+    <ErrorBoundary fallbackMessage={t('errorBoundary.view')}>
       <div
         key={surfaceKey}
         className={surfaceClassName}

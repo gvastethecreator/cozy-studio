@@ -2,6 +2,7 @@ import { AnimatePresence } from '../../lib/gsapMotion';
 import React, { Suspense } from 'react';
 
 import { ErrorBoundary } from '../ErrorBoundary';
+import { t } from '../../lib/i18n';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
 import type { StudioSystemOverlaysProps } from './types';
 import { getMountedSystemSurfaceKeys } from './studioSystemOverlaysUtils';
@@ -94,7 +95,7 @@ export const StudioSystemOverlays: React.FC<
   return (
     <AnimatePresence>
       {guide.isOpen ? (
-        <ErrorBoundary fallbackMessage="Could not load Studio highlights." onDismiss={guide.close}>
+        <ErrorBoundary fallbackMessage={t('errorBoundary.highlights')} onDismiss={guide.close}>
           <Suspense fallback={null}>
             <StudioUpdateGuide
               onClose={guide.close}
@@ -108,9 +109,9 @@ export const StudioSystemOverlays: React.FC<
                     ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' } : {}),
                   });
                   setSimilarityRequest(activeWorkspaceId);
-                  openStudioView('studio');
                   // A request nobody consumed must not open the panel later by itself.
                   window.setTimeout(() => setSimilarityRequest(null), 15_000);
+                  openStudioView('studio');
                   return;
                 }
                 if (target === 'workflows')
@@ -123,7 +124,7 @@ export const StudioSystemOverlays: React.FC<
         </ErrorBoundary>
       ) : null}
       {presentSurfaces.includes('onboarding') ? (
-        <ErrorBoundary fallbackMessage="Could not load setup." onDismiss={onboarding.close}>
+        <ErrorBoundary fallbackMessage={t('errorBoundary.setup')} onDismiss={onboarding.close}>
           <Suspense
             fallback={
               <LazySurfaceFallback
@@ -146,7 +147,7 @@ export const StudioSystemOverlays: React.FC<
         </ErrorBoundary>
       ) : null}
       {presentSurfaces.includes('settings') ? (
-        <ErrorBoundary fallbackMessage="Could not load studio settings." onDismiss={closeSettings}>
+        <ErrorBoundary fallbackMessage={t('errorBoundary.settings')} onDismiss={closeSettings}>
           <Suspense
             fallback={
               <LazySurfaceFallback

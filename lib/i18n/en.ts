@@ -2726,10 +2726,10 @@ export const en = {
   'settings.packs.folderHint':
     'Read in place from {folder}. Change or remove these packs in that folder.',
   'settings.packs.emptyInstalled': 'No installed packs match your search.',
-  'settings.packs.local': 'Local library:',
+  'settings.packs.local': 'Local storage:',
   'settings.packs.saved': 'Saved on disk',
   'settings.packs.retained': 'Saved on disk · kept while off',
-  'settings.packs.backup': 'A backup copy is saved next to the library first.',
+  'settings.packs.backup': 'A backup copy is saved next to the local storage first.',
   'settings.packs.private': 'Private packs',
   'settings.packs.privateHint':
     'Have a link and password for a private pack hub? Enter both to see its packs here.',
@@ -4340,20 +4340,20 @@ export const en = {
     'The list changed since you opened it. Save a copy to keep your changes, or reopen the list to see the current version.',
   'wildcards.manage.exists': 'A list with that name already exists. Choose another name.',
   'wildcards.manage.collectionExists': 'That collection already exists. Choose a new name.',
+  'wildcards.manage.badLine':
+    'Line {line} cannot be saved: an entry holds 1 to {max} characters and a weight above 0.',
   'wildcards.manage.failed': 'Could not save the lists. Try again.',
   'wildcards.manage.saved': 'Saved {name}.',
   'wildcards.manage.imported': 'Lists imported: {count}.',
+  'wildcards.manage.importedUnresolved':
+    'Calls to lists that were not found stay as text: {count}.',
   'wildcards.browser.title': 'Wildcards',
-  'wildcards.manage.badLine':
-    'Line {line} cannot be saved: an entry holds 1 to {max} characters and a weight above 0.',
   'wildcards.browser.description':
     'Browse wildcard lists by source and category, and insert one into the prompt.',
   'wildcards.browser.search': 'Search lists',
   'wildcards.browser.rescan': 'Rescan lists',
   'wildcards.browser.rescanTooltip': 'Read the Wildcards folder and installed packs again',
   'wildcards.browser.openFolder': 'Open the Wildcards folder',
-  'wildcards.manage.importedUnresolved':
-    'Calls to lists that were not found stay as text: {count}.',
   'wildcards.browser.openFolderTooltip':
     'Your lists are .txt files in Wildcards/<collection>/<category>/',
   'wildcards.browser.sources': 'Sources',
@@ -4410,10 +4410,6 @@ export const en = {
     one: 'Make 1 image',
     other: 'Make {count} images',
   },
-  'wildcards.template.save': 'Save prompt as template',
-  'wildcards.template.saveTooltip':
-    'Add this prompt to your saved templates, a list in your Wildcards folder. Pick it later from the @ menu.',
-  'wildcards.template.saved': 'Saved as a template in {list}',
   'wildcards.combinations.tooMany':
     'This prompt has {count} combinations and a batch holds at most {limit} jobs. Pin a value or use fewer choices.',
   'wildcards.reason.tokens': 'The prompt uses more than {limit} wildcard tokens.',
@@ -4423,6 +4419,25 @@ export const en = {
   'wildcards.reason.cycle': 'Wildcard lists call each other: {chain}.',
   'wildcards.reason.unknown': 'Unknown wildcard list: {list}.',
   'wildcards.reason.long': 'The resolved prompt is longer than {limit} characters.',
+  'errorBoundary.title': 'System error',
+  'errorBoundary.default':
+    'A critical error occurred while rendering this component. Review the session logs or devtools output for details.',
+  'errorBoundary.reload': 'Reload Studio',
+  'errorBoundary.retry': 'Retry',
+  'errorBoundary.close': 'Close and return to Studio',
+  'errorBoundary.highlights': 'Could not load Studio highlights.',
+  'errorBoundary.setup': 'Could not load setup.',
+  'errorBoundary.settings': 'Could not load Studio settings.',
+  'errorBoundary.wizard': 'Could not load Prompt Wizard.',
+  'errorBoundary.overlays': 'Could not load Studio overlays. Your workspace is still available.',
+  'errorBoundary.workflow': 'A critical error occurred while rendering this workflow.',
+  'errorBoundary.view': 'Could not load this Studio view.',
+  'errorBoundary.grid': 'Failed to render the image grid.',
+  'commandCenter.providerLoading': 'Provider capability status is still loading.',
+  'wildcards.template.save': 'Save prompt as template',
+  'wildcards.template.saveTooltip':
+    'Add this prompt to your saved templates, a list in your Wildcards folder. Pick it later from the @ menu.',
+  'wildcards.template.saved': 'Saved as a template in {list}',
   'wildcards.template.exists': 'This prompt is already a saved template ({list})',
   'wildcards.template.failed': 'The template could not be saved.',
   'settings.nav.wildcards': 'Wildcards',

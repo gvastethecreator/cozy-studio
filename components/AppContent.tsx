@@ -498,7 +498,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
 }
 
 function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
-  useT();
+  const { t } = useT();
   const {
     isRecipe,
     isCreate,
@@ -589,7 +589,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
           className="workbench-canvas relative min-w-0 flex-1 overflow-hidden"
           hidden={!isPromptWizard}
         >
-          <ErrorBoundary fallbackMessage="Could not load Prompt Wizard.">
+          <ErrorBoundary fallbackMessage={t('errorBoundary.wizard')}>
             <Suspense fallback={<LazySurfaceFallback label="Loading Prompt Wizard" />}>
               <PromptWizardPage active={isPromptWizard} />
             </Suspense>
@@ -607,10 +607,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
 }
 
 function AppOverlayBoundary({ model }: { model: AppWorkbenchModel }) {
+  const { t } = useT();
   const { shell } = model;
   return (
     <ErrorBoundary
-      fallbackMessage="Could not load studio overlays. Your workspace is still available."
+      fallbackMessage={t('errorBoundary.overlays')}
       onDismiss={() => {
         const { imageOverlays, systemOverlays, confirmationOverlay } = shell.overlays;
         imageOverlays.closeModal();

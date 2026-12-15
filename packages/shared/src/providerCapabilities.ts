@@ -11,6 +11,7 @@ import {
   listCustomProviderManifests,
   listExtensionProviderManifests,
 } from './providers/registry';
+import { builtInReadinessTexts, type ReadinessTexts, type ServerText } from './serverMessages';
 
 export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured';
 export type ProviderSecretState = 'not_required' | 'configured' | 'missing';
@@ -33,6 +34,7 @@ export interface GenerationProviderCapability {
   secretState: ProviderSecretState;
   subscriptionAuthState: ProviderSubscriptionAuthState;
   detail: string;
+  detailText?: ServerText;
 }
 
 export interface GenerationProviderCapabilitiesResponse {
@@ -55,6 +57,8 @@ export interface GenerationProviderRuntimePreflight {
   localRuntimeSource: string | null;
   canAttemptExecution: boolean;
   diagnostics: string[];
+  /** Parts of each diagnostic, aligned with `diagnostics`; empty when it has no code. */
+  diagnosticTexts?: ServerText[][];
   availableModels?: string[];
   /** Human-readable model labels aligned with `availableModels`, when the runtime provides them. */
   availableModelOptions?: Array<{ id: string; label: string }>;
@@ -193,6 +197,7 @@ export interface ProviderCapabilityDefinition {
   subscriptionReadyDetail?: string;
   plannedDetail: string;
   missingDetail: string;
+  texts?: ReadinessTexts;
 }
 
 function projectProviderCapability(manifest: ProviderManifest): ProviderCapabilityDefinition {
@@ -209,6 +214,7 @@ function projectProviderCapability(manifest: ProviderManifest): ProviderCapabili
     ...(subscriptionReadyDetail ? { subscriptionReadyDetail } : {}),
     plannedDetail,
     missingDetail,
+    texts: manifest.readiness.texts ?? builtInReadinessTexts(manifest.id),
   };
 }
 
@@ -271,6 +277,15 @@ export function createGenerationProviderCapabilities({
           ? provider.subscriptionReadyDetail
           : provider.activeDetail;
 
+      const variant =
+        status === 'planned'
+          ? 'planned'
+          : status !== 'active'
+            ? 'missing'
+            : activeDetail === provider.subscriptionReadyDetail
+              ? 'subscription'
+              : 'active';
+
       return {
         providerId: provider.providerId,
         label: provider.label,
@@ -290,6 +305,7 @@ export function createGenerationProviderCapabilities({
             : status === 'planned'
               ? provider.plannedDetail
               : provider.missingDetail,
+        ...(provider.texts?.[variant] ? { detailText: provider.texts[variant] } : {}),
       };
     }),
   };

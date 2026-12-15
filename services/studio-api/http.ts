@@ -1,5 +1,7 @@
 import { resolveStudioApiBase } from '../studioRuntime';
 import { t } from '../../lib/i18n';
+import { localizedServerText } from '../../lib/serverText';
+import { type ServerText } from '../../packages/shared/src/serverMessages';
 
 export class StudioApiError extends Error {
   readonly status: number;
@@ -49,6 +51,7 @@ function decodeLocalStudioError(text: string, status: number) {
       if (typeof payload.error === 'string' && payload.error.trim()) message = payload.error.trim();
       else if (typeof payload.message === 'string' && payload.message.trim())
         message = payload.message.trim();
+      message = localizedServerText(payload.errorText as ServerText | undefined, message);
       code = typeof payload.code === 'string' ? payload.code : null;
       reason = typeof payload.reason === 'string' ? payload.reason : null;
     } else if (value === null) {

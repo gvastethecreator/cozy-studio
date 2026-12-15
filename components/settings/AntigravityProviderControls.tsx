@@ -28,10 +28,11 @@ function summarizeAntigravityUsageLine(usage: AntigravityUsageStatus | null): st
     }
   }
   const parts = Array.from(byWindow.entries()).map(
-    ([label, remaining]) => `${label}: ${Math.round(remaining)}% left`,
+    ([label, remaining]) =>
+      `${label}: ${t('statusBar.provider.percentLeft', { percent: Math.round(remaining) })}`,
   );
   if (usage.remainingCredits !== null) {
-    parts.push(`${usage.remainingCredits} G1 credits`);
+    parts.push(t('diag.g1Credits', { credits: usage.remainingCredits }));
   }
   return parts.length > 0 ? parts.join(' · ') : null;
 }

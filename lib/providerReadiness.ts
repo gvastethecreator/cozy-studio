@@ -10,6 +10,7 @@ import {
   isExtensionProviderId,
 } from '../packages/shared/src/providers/registry';
 import { t } from './i18n';
+import { type ServerText } from '../packages/shared/src/serverMessages';
 
 /** Whether a provider can run a job now, with the facts that explain a block. */
 export interface ProviderReadiness {
@@ -19,6 +20,7 @@ export interface ProviderReadiness {
   /** Identifies the reviewed activation and key revision. It grants no access on its own. */
   approvalId?: string;
   diagnostics?: string[];
+  diagnosticTexts?: ServerText[][];
   /** ChatGPT only: the usage state in the wording every surface shares. */
   usage?: ChatgptUsageCopy | null;
   /** Antigravity only: true when live quota reports 0% remaining. */
@@ -92,5 +94,6 @@ export function selectProviderReadiness(
         Boolean(approvalId && approvalId === getProviderManifest(providerId)?.approvalId)),
     status: capability?.status,
     diagnostics: preflight?.diagnostics,
+    diagnosticTexts: preflight?.diagnosticTexts,
   };
 }

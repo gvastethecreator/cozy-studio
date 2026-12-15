@@ -26,6 +26,7 @@ import type {
 import type { ProviderManifest } from '../../packages/shared/src/providers/manifest';
 import type { ComfyModelCheckEntry } from '../../packages/shared/src/comfyModels';
 import type { ProviderPresetListing } from '../../packages/shared/src/extensionApi/providerPresets';
+import { type ServerText } from '../../packages/shared/src/serverMessages';
 
 let capabilitiesInFlight: Promise<GenerationProviderCapabilitiesResponse> | null = null;
 let preflightInFlight: Promise<GenerationProviderRuntimePreflightResponse> | null = null;
@@ -212,6 +213,7 @@ export interface ComfyProviderCheckView {
     | 'comfy_too_old'
     | 'comfy_not_running';
   message: string;
+  messageText?: ServerText;
   models: ComfyModelCheckEntry[];
   missingNodes: string[];
   comfyVersion: string | null;
@@ -230,6 +232,7 @@ export function testCustomProvider(providerId: string) {
   return request<{
     ok: boolean;
     message: string;
+    messageText?: ServerText;
     code: string;
     models?: string[];
     modelFiles?: ComfyModelCheckEntry[];

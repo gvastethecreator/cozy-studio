@@ -6,6 +6,7 @@ import {
 } from './grokExecutable';
 import { runCliProbe, type CliProbeResult, type CliProbeRunner } from '../../cliProbe';
 import { createRuntimeDoctorCache } from '../../runtimeDoctorCache';
+import { serverText, type ServerText } from '../../../../../packages/shared/src/serverMessages';
 
 export type GrokRuntimeDoctorIssueCode =
   | 'grok_cli_unavailable'
@@ -19,6 +20,8 @@ export interface GrokRuntimeDoctorIssue {
   code: GrokRuntimeDoctorIssueCode;
   message: string;
   action: string;
+  messageText?: ServerText;
+  actionText?: ServerText;
 }
 
 export interface GrokRuntimeDoctorReport {
@@ -33,6 +36,7 @@ export interface GrokRuntimeDoctorReport {
   headlessSupported: boolean;
   imagineAvailable: boolean;
   recommendedAction: string;
+  recommendedActionText?: ServerText;
   issues: GrokRuntimeDoctorIssue[];
   candidates: Array<GrokExecutableCandidate & { exists: boolean; selected: boolean }>;
 }
@@ -161,12 +165,18 @@ async function inspectCandidate({
     issues.push({
       code: 'grok_cli_unavailable',
       message: 'Grok Build CLI is not available from the selected executable.',
+      messageText: serverText('grok.unavailable'),
+      actionText: serverText('grok.unavailableAction'),
       action: 'Install Grok Build or configure STUDIO_GROK_CLI_PATH, then restart Studio.',
     });
   } else if (!selectedVersionNumber || isVersionAtLeast(selectedVersionNumber, '2.0.0')) {
     issues.push({
       code: 'grok_imagine_unavailable',
       message: `Studio has not verified ${selectedVersionNumber ? `Grok Build ${selectedVersionNumber}` : 'this Grok Build version'} for Imagine generation and editing.`,
+      messageText: selectedVersionNumber
+        ? serverText('grok.unverified', { version: selectedVersionNumber })
+        : undefined,
+      actionText: serverText('grok.unverifiedAction'),
       action:
         'Sign in with xAI in Studio Settings or configure XAI_API_KEY to use Grok Imagine over HTTP. For CLI use, set STUDIO_GROK_CLI_PATH to a compatible Grok Build release before 2.0.',
     });
@@ -174,6 +184,11 @@ async function inspectCandidate({
     issues.push({
       code: 'grok_cli_outdated',
       message: `Grok Build ${selectedVersionNumber ?? 'unknown'} is older than the verified ${MINIMUM_GROK_VERSION} media contract.`,
+      messageText: serverText('grok.outdated', {
+        version: selectedVersionNumber ?? '?',
+        minimum: MINIMUM_GROK_VERSION,
+      }),
+      actionText: serverText('grok.outdatedAction'),
       action: 'Update Grok Build, then restart Studio.',
     });
   }
@@ -195,6 +210,8 @@ async function inspectCandidate({
       issues.push({
         code: 'grok_headless_unsupported',
         message: 'Grok Build does not expose the required bounded headless controls.',
+        messageText: serverText('grok.headless'),
+        actionText: serverText('grok.headlessAction'),
         action: 'Update Grok Build to a release with headless prompt, tool, and session controls.',
       });
     }
@@ -208,6 +225,8 @@ async function inspectCandidate({
     if (modelsResult.status !== 0 || loginBlocked || availableModels.length === 0) {
       issues.push({
         code: loginBlocked ? 'grok_login_required' : 'grok_model_unavailable',
+        messageText: serverText(loginBlocked ? 'grok.loginRequired' : 'grok.noModel'),
+        actionText: serverText(loginBlocked ? 'grok.loginRequiredAction' : 'grok.noModelAction'),
         message: loginBlocked
           ? 'Grok Build does not have a usable local login.'
           : 'Grok Build did not report an available model.',
@@ -225,6 +244,8 @@ async function inspectCandidate({
       issues.push({
         code: 'grok_imagine_unavailable',
         message: 'The installed Grok Build runtime does not expose the bundled Imagine capability.',
+        messageText: serverText('grok.imagineMissing'),
+        actionText: serverText('grok.imagineMissingAction'),
         action: 'Update or repair Grok Build, then retry provider preflight.',
       });
     }
@@ -293,6 +314,11 @@ async function inspectGrokRuntimeSelection({
     recommendedAction: selected.canRunJobs
       ? 'Grok Imagine is ready through the local Grok Build login.'
       : (selected.issues[0]?.action ?? 'Install Grok Build and run `grok login`.'),
+    recommendedActionText: selected.canRunJobs
+      ? serverText('grok.ready')
+      : selected.issues[0]
+        ? selected.issues[0].actionText
+        : serverText('grok.installAndLogin'),
     issues: selected.issues,
     candidates: candidates.map((candidate) => ({
       ...candidate,
@@ -331,6 +357,7 @@ function createCheckingGrokRuntimeReport(): GrokRuntimeDoctorReport {
     headlessSupported: false,
     imagineAvailable: false,
     recommendedAction: 'Grok Build readiness is still being checked.',
+    recommendedActionText: serverText('grok.checking'),
     issues: [],
     candidates: [],
   };

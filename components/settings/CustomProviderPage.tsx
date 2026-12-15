@@ -63,6 +63,8 @@ import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
 import { t, useT, type TranslationKey } from '../../lib/i18n';
 import { ProviderApiKeyControls } from './ProviderApiKeyControls';
 import { SettingsInfo, useSettingsSubpage } from './SettingsLayout';
+import type { ServerText } from '../../packages/shared/src/serverMessages';
+import { localizedServerText } from '../../lib/serverText';
 
 type Capability = GenerationProviderCapabilitiesResponse['providers'][number];
 
@@ -482,7 +484,11 @@ export function CustomProviderPage({
   const goBack = () => leave(onBack);
   const [issues, setIssues] = useState<CustomProviderIssue[]>([]);
   const [busy, setBusy] = useState(false);
-  const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
+  const [test, setTest] = useState<{
+    ok: boolean;
+    message: string;
+    messageText?: ServerText;
+  } | null>(null);
   const [testing, setTesting] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const top = useRef<HTMLDivElement>(null);
@@ -757,7 +763,7 @@ export function CustomProviderPage({
               role="status"
               className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}
             >
-              {test.message}
+              {localizedServerText(test.messageText, test.message)}
             </p>
           ) : null}
           {confirmRemove && descriptor ? (

@@ -1,3 +1,4 @@
+import { serverText, type ServerMessageCode, type ServerText } from './serverMessages';
 import type { StudioOutputOrganizationSettings } from './studioSettings';
 
 export const OUTPUT_FOLDER_TOKENS = [
@@ -110,17 +111,38 @@ export function collectionFolderName(name: string, taken: Iterable<string> = [])
 }
 
 export function validateOutputTemplate(template: string): string | null {
-  if (!template.trim()) return 'Enter an output filename template.';
-  if (template.length > 120) return 'Use at most 120 characters in the filename template.';
+  return outputTemplateProblem(template)?.[0] ?? null;
+}
+
+/** The same problem as a text the client can show in the UI language. */
+export function outputTemplateText(template: string): ServerText {
+  const problem = outputTemplateProblem(template);
+  return problem ? serverText(problem[1], problem[2]) : serverText('settings.saveFailed');
+}
+
+function outputTemplateProblem(
+  template: string,
+): [string, ServerMessageCode, Record<string, string>?] | null {
+  if (!template.trim()) return ['Enter an output filename template.', 'settings.templateEmpty'];
+  if (template.length > 120)
+    return ['Use at most 120 characters in the filename template.', 'settings.templateTooLong'];
   if (/[<>:"/\\|?*\x00-\x1f]/.test(template))
-    return 'Use a filename without folder separators or reserved characters.';
+    return [
+      'Use a filename without folder separators or reserved characters.',
+      'settings.templateCharacters',
+    ];
   const tokens = [...template.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1]);
   const unknown = tokens.find(
     (token) => !(OUTPUT_NAME_TOKENS as readonly string[]).includes(token),
   );
-  if (unknown !== undefined) return `Unknown filename token: {${unknown}}.`;
+  if (unknown !== undefined)
+    return [
+      `Unknown filename token: {${unknown}}.`,
+      'settings.templateUnknownToken',
+      { token: unknown },
+    ];
   if (/[{}]/.test(template.replace(/\{[^{}]*\}/g, '')))
-    return 'Close each filename token with matching braces.';
+    return ['Close each filename token with matching braces.', 'settings.templateBraces'];
   return null;
 }
 

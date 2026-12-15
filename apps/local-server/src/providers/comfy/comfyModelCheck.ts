@@ -12,6 +12,7 @@ import {
 } from '../../../../../packages/shared/src/customProviders';
 import { isRecord, type ExternalProviderFetch } from '../externalProviderResults';
 import { comfyComboValues, comfyEndpoint } from './comfyRuntime';
+import { serverText, type ServerText } from '../../../../../packages/shared/src/serverMessages';
 
 const semver = createRequire(import.meta.url)('semver') as {
   lt: (a: string, b: string) => boolean;
@@ -31,6 +32,7 @@ export interface ComfyProviderCheck {
     | 'comfy_too_old'
     | 'comfy_not_running';
   message: string;
+  messageText?: ServerText;
   models: ComfyModelCheckEntry[];
   choices?: ComfyWorkflowChoices;
   missingNodes: string[];
@@ -162,6 +164,7 @@ export async function checkComfyProvider(
         ...result,
         code: 'comfy_nodes_missing',
         message: `ComfyUI is missing the custom nodes ${missingNodes.join(', ')}. Install their node pack in ComfyUI.`,
+        messageText: serverText('custom.comfyMissingNodes', { nodes: missingNodes.join(', ') }),
       };
     const min = descriptor.requires?.comfyMin;
     const current = comfyVersion ? semver.coerce(comfyVersion)?.version : null;
@@ -170,16 +173,37 @@ export async function checkComfyProvider(
         ...result,
         code: 'comfy_too_old',
         message: `This workflow needs ComfyUI ${min} or newer; the server runs ${comfyVersion}.`,
+        messageText: serverText('custom.comfyTooOld', {
+          minimum: min,
+          version: String(comfyVersion),
+        }),
       };
     // A valid per-run choice can cover a missing default, never a missing node or outdated server.
     const missingModels = describeMissingComfyModels(models);
-    if (missingModels) return { ...result, code: 'comfy_models_missing', message: missingModels };
-    return { ...result, code: 'ready', message: 'ComfyUI has every model file and node.' };
+    if (missingModels)
+      return {
+        ...result,
+        code: 'comfy_models_missing',
+        message: missingModels,
+        messageText: serverText('custom.comfyMissingModels', {
+          files: models
+            .filter((model) => model.state === 'missing')
+            .map((model) => `${model.file.name} (${model.directory})`)
+            .join(', '),
+        }),
+      };
+    return {
+      ...result,
+      code: 'ready',
+      message: 'ComfyUI has every model file and node.',
+      messageText: serverText('custom.comfyReady'),
+    };
   } catch (error) {
     if (!(error instanceof Unreachable)) throw error;
     return {
       code: 'comfy_not_running',
       message: `ComfyUI does not answer at ${base}. Open ComfyUI, then try again.`,
+      messageText: serverText('custom.comfyNotRunning', { url: base }),
       models: [],
       missingNodes: [],
       comfyVersion: null,

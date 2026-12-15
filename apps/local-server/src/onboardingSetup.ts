@@ -17,6 +17,7 @@ import {
 } from './config';
 import { initStudio } from './init';
 import { isAbsolutePlatformPath } from './platformHome';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 
 export class OnboardingSetupError extends Error {
   readonly status: 400 | 409;
@@ -89,6 +90,7 @@ function resolveRequestedLibraryPath(
   if (!isAbsolutePath(libraryPath)) {
     throw new OnboardingSetupError(400, {
       error: 'Studio data folder path must be absolute.',
+      errorText: serverText('setup.pathNotAbsolute'),
       code: 'invalid_library_path',
     });
   }
@@ -103,6 +105,7 @@ export function applyOnboardingSetup(
   if (!request.consent) {
     throw new OnboardingSetupError(400, {
       error: 'Setup requires explicit consent.',
+      errorText: serverText('setup.consentRequired'),
       code: 'consent_required',
     });
   }
@@ -125,6 +128,7 @@ export function applyOnboardingSetup(
   if (cloudSyncProvider && !request.confirmCloudSync) {
     throw new OnboardingSetupError(409, {
       error: `This folder looks like it syncs through ${cloudSyncProvider}. Confirm to continue.`,
+      errorText: serverText('setup.cloudSync', { service: cloudSyncProvider }),
       code: 'cloud_sync_confirm_required',
       cloudSyncProvider,
     });
@@ -148,19 +152,29 @@ export function applyOnboardingSetup(
       kind: 'stage',
       stage: 'write_bootstrap',
       message: 'Writing Bootstrap Configuration.',
+      messageText: serverText('setup.writingBootstrap'),
     });
     writeFile(envPath, upsertStudioLibraryDir(readFile(envPath), libraryPath));
     setProcessEnv('STUDIO_LIBRARY_DIR', libraryPath);
     wroteEnv = true;
-    report?.({ kind: 'log', message: 'Wrote STUDIO_LIBRARY_DIR into .env.local.' });
+    report?.({
+      kind: 'log',
+      message: 'Wrote STUDIO_LIBRARY_DIR into .env.local.',
+      messageText: serverText('setup.wroteEnv'),
+    });
     report?.({
       kind: 'stage',
       stage: 'init_library',
       message: 'Initializing the Studio Library.',
+      messageText: serverText('setup.initializing'),
     });
     (dependencies.initLibrary ?? initStudio)();
     initializedLibrary = true;
-    report?.({ kind: 'log', message: 'Studio Library is initialized.' });
+    report?.({
+      kind: 'log',
+      message: 'Studio Library is initialized.',
+      messageText: serverText('setup.initialized'),
+    });
   }
 
   if (request.installDeps) {
@@ -171,13 +185,22 @@ export function applyOnboardingSetup(
         kind: 'stage',
         stage: 'install_deps',
         message: 'Installing repo dependencies.',
+        messageText: serverText('setup.installing'),
       });
       (dependencies.installRepoDeps ?? installRepoDeps)(repoRoot);
       installedDeps = true;
-      report?.({ kind: 'log', message: 'bun install finished.' });
+      report?.({
+        kind: 'log',
+        message: 'bun install finished.',
+        messageText: serverText('setup.installed'),
+      });
     } else {
       skippedDepInstall = true;
-      report?.({ kind: 'log', message: 'Dependencies already present; skipped bun install.' });
+      report?.({
+        kind: 'log',
+        message: 'Dependencies already present; skipped bun install.',
+        messageText: serverText('setup.depsPresent'),
+      });
     }
   }
 

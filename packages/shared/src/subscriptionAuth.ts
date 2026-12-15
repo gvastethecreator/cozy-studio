@@ -1,3 +1,5 @@
+import type { ServerText } from './serverMessages';
+
 export const SUBSCRIPTION_PROVIDER_IDS = ['codex', 'xai', 'google'] as const;
 
 export type SubscriptionProviderId = (typeof SUBSCRIPTION_PROVIDER_IDS)[number];
@@ -10,6 +12,7 @@ export interface SubscriptionAuthPublicStatus {
   accountLabel: string | null;
   expiresAt: string | null;
   lastError: string | null;
+  lastErrorText?: ServerText;
   verificationUrl: string | null;
   authorizationUrl: string | null;
   userCode: string | null;

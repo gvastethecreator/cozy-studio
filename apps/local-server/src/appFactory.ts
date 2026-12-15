@@ -246,6 +246,8 @@ import type {
   Job,
   LocalCodexSessionResponse,
 } from '../../../packages/shared/src';
+import { withServerText } from '../../../packages/shared/src/serverMessages';
+import { outputTemplateText } from '../../../packages/shared/src/outputLayout';
 
 export interface StudioAppInstance {
   app: Hono;
@@ -837,7 +839,7 @@ export async function createStudioApp(
           .outputOrganization?.fileNameTemplate;
         if (rawTemplate !== undefined) {
           const error = validateOutputTemplate(rawTemplate);
-          if (error) throw new Error(error);
+          if (error) throw withServerText(new Error(error), outputTemplateText(rawTemplate));
         }
         const destination =
           input.outputDirectory === undefined

@@ -13,6 +13,7 @@ import {
 } from './codexExecutable';
 import { listPlatformPathCandidates } from '../../platformPaths';
 import { createRuntimeDoctorCache } from '../../runtimeDoctorCache';
+import { serverText } from '../../../../../packages/shared/src/serverMessages';
 
 export interface CodexRuntimeDoctorDependencies {
   now?: () => Date;
@@ -64,7 +65,10 @@ function appServerHelpSupported(result: CliProbeResult) {
 }
 
 function buildIssue(
-  issue: Pick<CodexRuntimeDoctorIssue, 'code' | 'message' | 'action'>,
+  issue: Pick<
+    CodexRuntimeDoctorIssue,
+    'code' | 'message' | 'action' | 'messageText' | 'actionText'
+  >,
 ): CodexRuntimeDoctorIssue {
   return {
     ...issue,
@@ -97,6 +101,8 @@ function readKnownLegacyNpmShimIssue(executable: string): CodexRuntimeDoctorIssu
 
     return buildIssue({
       code: 'codex_cli_legacy',
+      messageText: serverText('codex.legacy', { version: manifest.version ?? '?' }),
+      actionText: serverText('codex.legacyAction'),
       message: `Selected Codex CLI shim points to legacy npm package codex ${manifest.version ?? 'unknown version'}.`,
       action:
         'Remove the old global `codex` npm package, install `@openai/codex`, then restart the local backend.',
@@ -211,6 +217,10 @@ async function inspectCandidate({
     issues.push(
       buildIssue({
         code: 'codex_cli_unavailable',
+        messageText: errorText
+          ? serverText('codex.unavailableDetail', { detail: errorText })
+          : serverText('codex.unavailable'),
+        actionText: serverText('codex.unavailableAction'),
         message: errorText
           ? `Codex CLI is not available: ${errorText}`
           : 'Codex CLI is not available from the selected command.',
@@ -230,6 +240,8 @@ async function inspectCandidate({
     issues.push(
       buildIssue({
         code: 'codex_cli_legacy',
+        messageText: serverText('codex.legacy', { version: selectedVersion ?? '?' }),
+        actionText: serverText('codex.legacyAction'),
         message: `Selected Codex CLI looks legacy (${selectedVersion ?? 'unknown version'}).`,
         action:
           'Use the OpenAI Codex desktop CLI binary or update/remove the old npm shim, then restart the local backend.',
@@ -245,6 +257,8 @@ async function inspectCandidate({
       issues.push(
         buildIssue({
           code: 'codex_app_server_unsupported',
+          messageText: serverText('codex.unsupported'),
+          actionText: serverText('codex.unsupportedAction'),
           message: 'Selected Codex CLI does not expose `codex app-server`.',
           action:
             'Update Codex CLI to a build with app-server support, then restart the local backend.',
@@ -290,6 +304,8 @@ function buildDoctorReport({
       : [
           buildIssue({
             code: 'codex_cli_unavailable',
+            messageText: serverText('codex.unavailable'),
+            actionText: serverText('codex.unavailableAction'),
             message: 'Codex CLI is not available from any known command.',
             action: 'Install Codex CLI or fix PATH, then restart the local backend.',
           }),
@@ -307,6 +323,7 @@ function buildDoctorReport({
     selectedVersionNumber: selectedProbe?.selectedVersionNumber ?? null,
     appServerSupported: selectedProbe?.appServerSupported ?? false,
     recommendedAction: canRunJobs ? 'Codex Product Runtime is ready.' : issues[0].action,
+    recommendedActionText: canRunJobs ? serverText('codex.ready') : issues[0].actionText,
     issues,
     candidates: rawCandidates.map((candidate) => ({
       executable: candidate.path,
@@ -372,6 +389,7 @@ export function createCheckingCodexRuntimeReport(): CodexRuntimeDoctorReport {
     selectedVersionNumber: null,
     appServerSupported: false,
     recommendedAction: 'Codex Product Runtime readiness is still being checked.',
+    recommendedActionText: serverText('codex.checking'),
     issues: [],
     candidates: [],
   };

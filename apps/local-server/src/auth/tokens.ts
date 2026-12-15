@@ -33,6 +33,12 @@ import {
   getSubscriptionAuthStore,
   isSubscriptionLoggedIn,
 } from './store';
+import {
+  serverText,
+  withServerText,
+  type ServerMessageCode,
+} from '../../../../packages/shared/src/serverMessages';
+import { rememberAuthError } from './authErrorText';
 
 export type AuthFetch = typeof fetch;
 
@@ -105,6 +111,10 @@ function oauthErrorMessage(payload: Record<string, unknown>, fallback: string) {
   return fallback;
 }
 
+function withFallbackText(error: Error, fallback: string, code: ServerMessageCode) {
+  return error.message === fallback ? withServerText(error, serverText(code)) : error;
+}
+
 function asOAuthToken(value: unknown) {
   if (typeof value !== 'string') return '';
   const token = value.trim();
@@ -115,13 +125,13 @@ async function readRefreshPayload(response: Response, providerLabel: string) {
   try {
     return await readOAuthJson(response);
   } catch {
-    throw new SubscriptionHttpError(
-      `${providerLabel} token refresh returned an invalid response.`,
-      {
+    throw withServerText(
+      new SubscriptionHttpError(`${providerLabel} token refresh returned an invalid response.`, {
         code: 'refresh_failed',
         fallbackAllowed: true,
         httpStatus: response.status,
-      },
+      }),
+      serverText('auth.refreshInvalid', { provider: providerLabel }),
     );
   }
 }
@@ -133,17 +143,23 @@ export function tokensFromOAuthPayload(
 ): StoredSubscriptionTokens {
   const accessToken = asOAuthToken(payload.access_token);
   if (!accessToken) {
-    throw new SubscriptionHttpError('Token response did not include an access token.', {
-      code: 'invalid_grant',
-      fallbackAllowed: false,
-    });
+    throw withServerText(
+      new SubscriptionHttpError('Token response did not include an access token.', {
+        code: 'invalid_grant',
+        fallbackAllowed: false,
+      }),
+      serverText('auth.noAccessToken'),
+    );
   }
   const tokenType = safeOAuthText(payload.token_type, 32);
   if (tokenType && tokenType.toLowerCase() !== 'bearer') {
-    throw new SubscriptionHttpError('Token response returned an unsupported token type.', {
-      code: 'invalid_grant',
-      fallbackAllowed: false,
-    });
+    throw withServerText(
+      new SubscriptionHttpError('Token response returned an unsupported token type.', {
+        code: 'invalid_grant',
+        fallbackAllowed: false,
+      }),
+      serverText('auth.unsupportedTokenType'),
+    );
   }
   let nextRefresh = previous.refreshToken;
   if (payload.refresh_token !== undefined && payload.refresh_token !== null) {
@@ -152,10 +168,13 @@ export function tokensFromOAuthPayload(
       typeof payload.refresh_token !== 'string' ||
       (payload.refresh_token.trim() && !suppliedRefresh)
     ) {
-      throw new SubscriptionHttpError('Token response returned an invalid refresh token.', {
-        code: 'invalid_grant',
-        fallbackAllowed: false,
-      });
+      throw withServerText(
+        new SubscriptionHttpError('Token response returned an invalid refresh token.', {
+          code: 'invalid_grant',
+          fallbackAllowed: false,
+        }),
+        serverText('auth.invalidRefreshToken'),
+      );
     }
     if (suppliedRefresh) nextRefresh = suppliedRefresh;
   }
@@ -177,15 +196,21 @@ function throwRefreshTransportError(error: unknown): never {
   if (error instanceof SubscriptionHttpError) throw error;
   const name = error instanceof Error ? error.name : '';
   if (name === 'TimeoutError' || name === 'AbortError') {
-    throw new SubscriptionHttpError('Token refresh timed out.', {
-      code: 'timeout',
-      fallbackAllowed: true,
-    });
+    throw withServerText(
+      new SubscriptionHttpError('Token refresh timed out.', {
+        code: 'timeout',
+        fallbackAllowed: true,
+      }),
+      serverText('auth.refreshTimeout'),
+    );
   }
-  throw new SubscriptionHttpError('Token refresh could not reach the provider.', {
-    code: 'refresh_failed',
-    fallbackAllowed: true,
-  });
+  throw withServerText(
+    new SubscriptionHttpError('Token refresh could not reach the provider.', {
+      code: 'refresh_failed',
+      fallbackAllowed: true,
+    }),
+    serverText('auth.refreshUnreachable'),
+  );
 }
 
 function isTransientRefreshStatus(status: number) {
@@ -218,23 +243,30 @@ async function refreshCodexToken(
   }
   const payload = await readRefreshPayload(response, 'Codex');
   if (response.status === 429) {
-    throw new SubscriptionHttpError(
-      'Codex token refresh is rate-limited. Credentials are still valid.',
-      {
-        code: 'http_error',
-        fallbackAllowed: true,
-        httpStatus: 429,
-      },
+    throw withServerText(
+      new SubscriptionHttpError(
+        'Codex token refresh is rate-limited. Credentials are still valid.',
+        {
+          code: 'http_error',
+          fallbackAllowed: true,
+          httpStatus: 429,
+        },
+      ),
+      serverText('auth.codexRefreshRateLimited'),
     );
   }
   if (!response.ok) {
     const code = oauthErrorCode(payload);
     const relogin = code === 'invalid_grant' || code === 'invalid_token' || response.status === 401;
-    throw new SubscriptionHttpError(oauthErrorMessage(payload, 'Codex token refresh failed.'), {
-      code: relogin ? 'invalid_grant' : 'refresh_failed',
-      fallbackAllowed: !relogin && isTransientRefreshStatus(response.status),
-      httpStatus: response.status,
-    });
+    throw withFallbackText(
+      new SubscriptionHttpError(oauthErrorMessage(payload, 'Codex token refresh failed.'), {
+        code: relogin ? 'invalid_grant' : 'refresh_failed',
+        fallbackAllowed: !relogin && isTransientRefreshStatus(response.status),
+        httpStatus: response.status,
+      }),
+      'Codex token refresh failed.',
+      'auth.codexRefreshFailed',
+    );
   }
   return payload;
 }
@@ -269,11 +301,15 @@ async function refreshXaiToken(
   if (!response.ok) {
     const code = oauthErrorCode(payload);
     const relogin = code === 'invalid_grant' || code === 'invalid_token' || response.status === 401;
-    throw new SubscriptionHttpError(oauthErrorMessage(payload, 'xAI token refresh failed.'), {
-      code: relogin ? 'invalid_grant' : 'refresh_failed',
-      fallbackAllowed: !relogin && isTransientRefreshStatus(response.status),
-      httpStatus: response.status,
-    });
+    throw withFallbackText(
+      new SubscriptionHttpError(oauthErrorMessage(payload, 'xAI token refresh failed.'), {
+        code: relogin ? 'invalid_grant' : 'refresh_failed',
+        fallbackAllowed: !relogin && isTransientRefreshStatus(response.status),
+        httpStatus: response.status,
+      }),
+      'xAI token refresh failed.',
+      'auth.xaiRefreshFailed',
+    );
   }
   return payload;
 }
@@ -319,11 +355,15 @@ async function refreshGoogleToken(
   if (!response.ok) {
     const code = oauthErrorCode(payload);
     const relogin = code === 'invalid_grant' || code === 'invalid_token' || response.status === 401;
-    throw new SubscriptionHttpError(oauthErrorMessage(payload, 'Google token refresh failed.'), {
-      code: relogin ? 'invalid_grant' : 'refresh_failed',
-      fallbackAllowed: !relogin && isTransientRefreshStatus(response.status),
-      httpStatus: response.status,
-    });
+    throw withFallbackText(
+      new SubscriptionHttpError(oauthErrorMessage(payload, 'Google token refresh failed.'), {
+        code: relogin ? 'invalid_grant' : 'refresh_failed',
+        fallbackAllowed: !relogin && isTransientRefreshStatus(response.status),
+        httpStatus: response.status,
+      }),
+      'Google token refresh failed.',
+      'auth.googleRefreshFailed',
+    );
   }
   return payload;
 }
@@ -378,12 +418,12 @@ export async function getUsableAccessToken(
       const generation = store.generation(providerId);
       const record = store.readProvider(providerId);
       if (!record.accessToken && !record.refreshToken) {
-        throw new SubscriptionHttpError(
-          'Studio Sign in is required before HTTP image generation.',
-          {
+        throw withServerText(
+          new SubscriptionHttpError('Studio Sign in is required before HTTP image generation.', {
             code: 'not_signed_in',
             fallbackAllowed: true,
-          },
+          }),
+          serverText('auth.signInRequired'),
         );
       }
       const skew =
@@ -402,10 +442,13 @@ export async function getUsableAccessToken(
           status: 'refresh_failed',
           lastError: 'Missing refresh token. Sign in again.',
         });
-        throw new SubscriptionHttpError('Missing refresh token. Sign in again.', {
-          code: 'invalid_grant',
-          fallbackAllowed: false,
-        });
+        throw withServerText(
+          new SubscriptionHttpError('Missing refresh token. Sign in again.', {
+            code: 'invalid_grant',
+            fallbackAllowed: false,
+          }),
+          serverText('auth.missingRefreshToken'),
+        );
       }
       try {
         const payload =
@@ -421,12 +464,15 @@ export async function getUsableAccessToken(
           if (error instanceof SubscriptionHttpError && error.code === 'invalid_grant') {
             const providerLabel =
               providerId === 'codex' ? 'Codex' : providerId === 'xai' ? 'xAI' : 'Google';
-            throw new SubscriptionHttpError(
-              `${providerLabel} token refresh returned an invalid response.`,
-              {
-                code: 'refresh_failed',
-                fallbackAllowed: true,
-              },
+            throw withServerText(
+              new SubscriptionHttpError(
+                `${providerLabel} token refresh returned an invalid response.`,
+                {
+                  code: 'refresh_failed',
+                  fallbackAllowed: true,
+                },
+              ),
+              serverText('auth.refreshInvalid', { provider: providerLabel }),
             );
           }
           throw error;
@@ -437,14 +483,18 @@ export async function getUsableAccessToken(
           } catch {
             // The local generation changed; never restore these newly issued tokens.
           }
-          throw new SubscriptionHttpError('Studio Sign in was cancelled.', {
-            code: 'not_signed_in',
-            fallbackAllowed: true,
-          });
+          throw withServerText(
+            new SubscriptionHttpError('Studio Sign in was cancelled.', {
+              code: 'not_signed_in',
+              fallbackAllowed: true,
+            }),
+            serverText('auth.signInCancelled'),
+          );
         }
         store.writeProvider(providerId, next);
         settle(next.accessToken!);
       } catch (error) {
+        if (error instanceof Error) rememberAuthError(error.message, error);
         if (error instanceof SubscriptionHttpError && error.code === 'invalid_grant') {
           writeIfCurrent(generation, {
             ...record,

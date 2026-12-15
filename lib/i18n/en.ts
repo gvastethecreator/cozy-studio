@@ -6026,6 +6026,294 @@ export const en = {
   'styleEditor.task.styleCard': 'Style cards',
   'styleEditor.task.spriteSheet': 'Sprite sheets',
   'styleEditor.task.texture': 'Textures',
+  'server.detail.chatgpt.active':
+    'ChatGPT session connected. Availability is checked when generating.',
+  'server.detail.chatgpt.planned': 'ChatGPT direct HTTP adapter is available.',
+  'server.detail.chatgpt.missing': 'Sign in with ChatGPT in Studio Settings.',
+  'server.detail.codex.active': 'Codex Product Runtime adapter is available.',
+  'server.detail.codex.planned': 'Codex adapter is available.',
+  'server.detail.codex.missing': 'Start Codex Product Runtime and sign in through Codex.',
+  'server.detail.grok.active':
+    'Grok Imagine is available through the authenticated local Grok Build CLI.',
+  'server.detail.grok.subscription':
+    'xAI HTTP credentials are ready. Grok Build CLI stays as fallback.',
+  'server.detail.grok.planned': 'Grok Imagine adapter is available.',
+  'server.detail.grok.missing':
+    'Sign in with xAI in Studio Settings, set XAI_API_KEY, or install Grok Build.',
+  'server.detail.antigravity.active':
+    'Antigravity image generation is ready through the authenticated local CLI.',
+  'server.detail.antigravity.planned': 'Antigravity adapter is available.',
+  'server.detail.antigravity.missing': 'Install Antigravity CLI and complete its local login.',
+  'server.detail.google.active': 'Nano Banana is ready through the Gemini API.',
+  'server.detail.google.subscription': 'Google OAuth is connected for direct Nano Banana requests.',
+  'server.detail.google.planned': 'Google Nano Banana adapter is available.',
+  'server.detail.google.missing':
+    'Add a Gemini API key or connect Google Cloud OAuth in Studio Settings.',
+  'server.detail.openai.active': 'OpenAI Images API adapter is available.',
+  'server.detail.openai.planned':
+    'OpenAI Images API adapter is available once an OpenAI API key is saved or set.',
+  'server.detail.openai.missing':
+    'Add an OpenAI API key in Studio Settings, or set OPENAI_API_KEY.',
+  'server.detail.fal.active': 'fal.ai adapter is available.',
+  'server.detail.fal.planned': 'fal.ai adapter is available once a fal API key is saved or set.',
+  'server.detail.fal.missing':
+    'Add a fal API key in Studio Settings, or set FAL_KEY or FAL_API_KEY.',
+  'server.detail.replicate.active': 'Replicate adapter is available.',
+  'server.detail.replicate.planned':
+    'Replicate adapter is available once a Replicate API token is saved or set.',
+  'server.detail.replicate.missing':
+    'Add a Replicate API token in Studio Settings, or set REPLICATE_API_TOKEN.',
+  'server.detail.comfy.active': 'ComfyUI adapter is available.',
+  'server.detail.comfy.planned':
+    'Local runtime endpoint detected. Configure the workflow template before enabling this adapter.',
+  'server.detail.comfy.missing':
+    'Configure a backend ComfyUI endpoint and workflow template before enabling this adapter.',
+  'server.detail.dry_run.active': 'Diagnostic local adapter is available.',
+  'server.detail.customComfy.ready': 'ComfyUI workflow at {host}.',
+  'server.detail.custom.ready': 'Custom provider at {host}.',
+  'server.detail.custom.missing': 'Add an API key for {label} in Studio Settings.',
+  'server.detail.extension.active': 'Approved extension provider.',
+  'server.detail.extension.planned': 'Extension unavailable.',
+  'server.detail.extension.missing': 'Set up all approved keys in Settings.',
+  'server.provider.secretMissing': 'Missing Provider Secret: add an API key in Studio Settings.',
+  'server.provider.secretMissingEnv':
+    'Missing Provider Secret: add an API key in Studio Settings or set one of: {names}.',
+  'server.provider.endpointMissing':
+    'Missing local runtime endpoint: set a server URL in Studio Settings or set one of: {names}.',
+  'server.provider.endpointSourceMissing': 'Missing local runtime endpoint source: {names}.',
+  'server.provider.endpointInvalid': 'Invalid local runtime endpoint in {source}.',
+  'server.provider.configMissing': 'Missing provider config source: {names}.',
+  'server.provider.googleKeyInEnv': 'Google API key detected in {source}.',
+  'server.provider.googleKeySaved': 'Google Gemini API key is saved in Studio.',
+  'server.provider.googleOauthReady': 'Google OAuth and Cloud billing project are ready.',
+  'server.provider.googleOauthRefreshFailed':
+    'Google OAuth refresh failed. Sign in to Google again in Studio Settings.',
+  'server.provider.googleOauthDisconnected':
+    'Google OAuth is configured but disconnected. Connect Google in Studio Settings.',
+  'server.provider.googleNeedsKey':
+    'Add a Gemini API key in Studio Settings, or configure Google Cloud OAuth.',
+  'server.provider.codexReadyLive': 'Codex app-server is ready. Live Codex models are available.',
+  'server.provider.notRegistered': 'Provider is not registered.',
+  'server.provider.blocked': 'Provider cannot execute jobs yet.',
+  'server.provider.blockedNotRegisteredDetail':
+    'Add the provider to the backend capability catalog before creating jobs.',
+  'server.provider.noUsage': 'This provider reports no usage.',
+  'server.provider.approvalChanged': 'Review the provider permissions again.',
+  'server.provider.noKeyToSave': 'This provider has no key to save.',
+  'server.provider.noKeyToRemove': 'This provider has no key to remove.',
+  'server.provider.jsonContentType': 'Key updates require Content-Type: application/json.',
+  'server.provider.invalidJson': 'Invalid JSON request body.',
+  'server.provider.keySaveFailed': 'Studio could not save the key.',
+  'server.provider.keyRemoveFailed': 'Studio could not remove the key.',
+  'server.provider.antigravityConsentBody':
+    'Antigravity login requires a JSON request body with consent.',
+  'server.provider.antigravityConsent':
+    'Explicit user consent is required to open the Antigravity login terminal.',
+  'server.provider.antigravityTerminalFailed': 'Could not open a terminal for Antigravity login.',
+  'server.secret.empty': 'Enter a key.',
+  'server.secret.tooLong': 'This key is too long.',
+  'server.secret.spaces': 'A key has no spaces or line breaks.',
+  'server.codex.ready': 'Codex Product Runtime is ready.',
+  'server.codex.checking': 'Codex Product Runtime readiness is still being checked.',
+  'server.codex.legacy': 'Selected Codex CLI is a legacy version ({version}).',
+  'server.codex.legacyAction':
+    'Use the current Codex CLI, or update or remove the old npm package, then restart the local backend.',
+  'server.codex.unavailable': 'Codex CLI is not available.',
+  'server.codex.unavailableDetail': 'Codex CLI is not available: {detail}',
+  'server.codex.unavailableAction':
+    'Install Codex CLI or fix PATH, then restart the local backend.',
+  'server.codex.unsupported': 'Selected Codex CLI does not expose `codex app-server`.',
+  'server.codex.unsupportedAction':
+    'Update Codex CLI to a build with app-server support, then restart the local backend.',
+  'server.grok.ready': 'Grok Imagine is ready through the local Grok Build login.',
+  'server.grok.checking': 'Grok Build readiness is still being checked.',
+  'server.grok.installAndLogin': 'Install Grok Build and run `grok login`.',
+  'server.grok.unavailable': 'Grok Build CLI is not available from the selected executable.',
+  'server.grok.unavailableAction':
+    'Install Grok Build or configure STUDIO_GROK_CLI_PATH, then restart Studio.',
+  'server.grok.unverified':
+    'Studio has not verified Grok Build {version} for Imagine generation and editing.',
+  'server.grok.unverifiedAction':
+    'Sign in with xAI in Studio Settings or configure XAI_API_KEY to use Grok Imagine over HTTP. For CLI use, set STUDIO_GROK_CLI_PATH to a compatible Grok Build release before 2.0.',
+  'server.grok.imagineMissing':
+    'The installed Grok Build runtime does not expose the bundled Imagine capability.',
+  'server.grok.imagineMissingAction': 'Update or repair Grok Build, then retry provider preflight.',
+  'server.grok.outdated': 'Grok Build {version} is older than the verified version {minimum}.',
+  'server.grok.outdatedAction': 'Update Grok Build, then restart Studio.',
+  'server.grok.headless': 'Grok Build does not expose the required bounded headless controls.',
+  'server.grok.headlessAction':
+    'Update Grok Build to a release with headless prompt, tool, and session controls.',
+  'server.grok.loginRequired': 'Grok Build does not have a usable local login.',
+  'server.grok.loginRequiredAction':
+    'Run `grok login`, complete browser authentication, then retry provider preflight.',
+  'server.grok.noModel': 'Grok Build did not report an available model.',
+  'server.grok.noModelAction': 'Open Grok Build and confirm that at least one model is available.',
+  'server.antigravity.ready':
+    'Antigravity image generation is ready through the authenticated local CLI.',
+  'server.antigravity.checking': 'Antigravity CLI readiness is still being checked.',
+  'server.antigravity.installAndLogin': 'Install Antigravity CLI and complete its login.',
+  'server.antigravity.unavailable':
+    'Antigravity CLI is not available from the selected executable.',
+  'server.antigravity.unavailableAction':
+    'Install Antigravity CLI or configure STUDIO_ANTIGRAVITY_CLI_PATH.',
+  'server.antigravity.outdated':
+    'Antigravity CLI {version} is older than the verified version {minimum}.',
+  'server.antigravity.outdatedAction': 'Run `agy update`, then restart Studio.',
+  'server.antigravity.headless':
+    'Antigravity CLI does not expose the required bounded headless controls.',
+  'server.antigravity.headlessAction':
+    'Update Antigravity CLI to a release with stream JSON and sandbox controls.',
+  'server.antigravity.loginRequired': 'Antigravity CLI does not have a usable local login.',
+  'server.antigravity.loginRequiredAction':
+    'Run `agy acp --login` (or open `agy`), complete Google authentication, then refresh status.',
+  'server.antigravity.noModel': 'Antigravity CLI did not report an available reasoning model.',
+  'server.antigravity.noModelAction':
+    'Run `agy models` and confirm that at least one model is available.',
+  'server.custom.missingKey': 'Add the API key first.',
+  'server.custom.unauthorized': 'The server refused the key.',
+  'server.custom.noModelList':
+    'The server answers but has no model list. Generation may still work.',
+  'server.custom.httpError': 'The server answered {status}.',
+  'server.custom.connected': 'Connected.',
+  'server.custom.connectedMissingModel': 'Connected. The server does not list {models}.',
+  'server.custom.comfyConnected':
+    'Connected. ComfyUI has every node of the workflow ({nodes} nodes).',
+  'server.custom.comfyConnectedModels':
+    'Connected. ComfyUI has every node ({nodes}) and model file ({files}) of the workflow.',
+  'server.custom.timeout': 'The server did not answer in 10 seconds.',
+  'server.custom.unreachable': 'Studio could not reach the server.',
+  'server.custom.workflowMissing':
+    'The workflow file is missing. Edit the provider and choose it again.',
+  'server.custom.comfyMissingNodes':
+    'ComfyUI is missing the custom nodes {nodes}. Install their node pack in ComfyUI.',
+  'server.custom.comfyTooOld':
+    'This workflow needs ComfyUI {minimum} or newer; the server runs {version}.',
+  'server.custom.comfyNotRunning':
+    'ComfyUI does not answer at {url}. Open ComfyUI, then try again.',
+  'server.custom.comfyReady': 'ComfyUI has every model file and node.',
+  'server.custom.comfyMissingModels': 'Model files missing on ComfyUI: {files}.',
+  'server.custom.workflowNotExport':
+    'Choose a workflow file exported from ComfyUI with Export (API).',
+  'server.custom.workflowEditorFile':
+    'This is a ComfyUI editor file. In ComfyUI, save it with Export (API) instead.',
+  'server.custom.workflowNodes':
+    'Every node needs class_type and inputs. Export the workflow with Export (API).',
+  'server.custom.comfyApiWorkflow':
+    'Comfy requires an API workflow. Convert the UI workflow with the local Comfy CLI first.',
+  'server.custom.comfyNodeMissing': 'Comfy node is not installed: {node}.',
+  'server.custom.comfyPartnerNode':
+    'Comfy partner node {node} requires a separately authorized paid workflow.',
+  'server.custom.comfyNodeInput': 'Comfy node {node} is missing input {input}.',
+  'server.custom.comfyInputUnavailable':
+    'Comfy input {node}.{input} is unavailable on this runtime.',
+  'server.custom.workflowTooLarge': 'The workflow file is larger than 1 MB.',
+  'server.custom.chooseWorkflow': 'Choose the workflow file.',
+  'server.custom.presetIds': 'Send extensionId and presetId.',
+  'server.custom.presetUnavailable':
+    'This preset is not available. Turn its extension on, or update it.',
+  'server.custom.chooseName': 'Choose another name.',
+  'server.custom.invalid': 'Invalid provider.',
+  'server.custom.sendJson': 'Send the provider as JSON.',
+  'server.custom.exists':
+    'A custom provider with this id already exists. Remove it or edit it instead.',
+  'server.custom.notFound': 'Custom provider not found.',
+  'server.custom.comfyNotFound': 'ComfyUI provider not found.',
+  'server.auth.jsonContentType':
+    'Google credential updates require Content-Type: application/json.',
+  'server.auth.invalidJson': 'Invalid JSON request body.',
+  'server.auth.invalidGooglePayload': 'Invalid Google credentials payload.',
+  'server.auth.unknownProvider': 'Unknown provider.',
+  'server.auth.failed': 'Authentication request failed.',
+  'server.auth.storeNotWritable':
+    'Studio cannot write its private credential store. Repair app-data permissions before Sign in.',
+  'server.auth.alreadySignedIn': 'Already signed in. Sign out first to use a different account.',
+  'server.auth.signInFailed': 'Sign in failed.',
+  'server.auth.chatgptRateLimited':
+    'OpenAI is rate-limiting ChatGPT login requests. Wait a minute and try again.',
+  'server.auth.chatgptCodeFailed': 'ChatGPT device-code request failed ({status}).',
+  'server.auth.chatgptCodeIncomplete': 'ChatGPT device-code response was incomplete.',
+  'server.auth.chatgptPollFailed': 'ChatGPT login poll failed ({status}).',
+  'server.auth.chatgptPollIncomplete':
+    'ChatGPT login poll was missing authorization_code or code_verifier.',
+  'server.auth.chatgptExchangeFailed': 'ChatGPT token exchange failed ({status}).',
+  'server.auth.chatgptTimeout': 'ChatGPT login timed out after 15 minutes.',
+  'server.auth.xaiCodeFailed': 'xAI device-code request failed ({status}).',
+  'server.auth.xaiCodeIncomplete': 'xAI device-code response was incomplete.',
+  'server.auth.xaiTimeout': 'xAI login timed out.',
+  'server.auth.xaiPollFailed': 'xAI login poll failed ({status}).',
+  'server.auth.xaiFailed': 'xAI login failed: {message}',
+  'server.auth.googleTimeout': 'Google login timed out after 15 minutes.',
+  'server.auth.googleCallbackTooLong': 'Google OAuth callback URL was too long.',
+  'server.auth.googleCallbackState': 'Google OAuth callback state did not match.',
+  'server.auth.googleDenied': 'Google OAuth authorization failed: {reason}.',
+  'server.auth.googleCallbackCode': 'Google OAuth callback did not include a valid code.',
+  'server.auth.googleExchangeFailed': 'Google token exchange failed: {message}',
+  'server.auth.googleExchangeStatus': 'Google token exchange failed ({status}).',
+  'server.auth.googleListenerFailed': 'Google OAuth loopback listener failed.',
+  'server.auth.responseTooLarge': 'OAuth provider response exceeded the allowed size.',
+  'server.auth.googleConfigField': 'Google OAuth requires a valid {field}.',
+  'server.auth.googleEndpointInvalid': 'Google OAuth endpoint configuration is invalid.',
+  'server.auth.googleEndpointInsecure':
+    'Google OAuth endpoint must use HTTPS or a credential-free loopback URL.',
+  'server.auth.refreshInvalid': '{provider} token refresh returned an invalid response.',
+  'server.auth.noAccessToken': 'Token response did not include an access token.',
+  'server.auth.unsupportedTokenType': 'Token response returned an unsupported token type.',
+  'server.auth.invalidRefreshToken': 'Token response returned an invalid refresh token.',
+  'server.auth.refreshTimeout': 'Token refresh timed out.',
+  'server.auth.refreshUnreachable': 'Token refresh could not reach the provider.',
+  'server.auth.codexRefreshRateLimited':
+    'Codex token refresh is rate-limited. Credentials are still valid.',
+  'server.auth.codexRefreshFailed': 'Codex token refresh failed.',
+  'server.auth.xaiRefreshFailed': 'xAI token refresh failed.',
+  'server.auth.googleRefreshFailed': 'Google token refresh failed.',
+  'server.auth.signInRequired': 'Studio Sign in is required before HTTP image generation.',
+  'server.auth.missingRefreshToken': 'Missing refresh token. Sign in again.',
+  'server.auth.signInCancelled': 'Studio Sign in was cancelled.',
+  'server.auth.tokenRejected': 'Provider rejected the access token.',
+  'server.auth.storeInvalidField': 'Studio Sign in credential store has an invalid {field} field.',
+  'server.auth.storeInvalidRecord':
+    'Studio Sign in credential store has an invalid provider record.',
+  'server.auth.storeCorrupted':
+    'Studio Sign in credential store is corrupted. Sign in data was not changed.',
+  'server.auth.storeUnsupported': 'Studio Sign in credential store has an unsupported format.',
+  'server.google.fieldNotString': '{field} must be a string.',
+  'server.google.fieldInvalid':
+    '{field} contains invalid characters or exceeds the safe length limit.',
+  'server.google.storeCorrupted':
+    'Google credential store is corrupted. Stored credentials were not changed.',
+  'server.google.storeUnsupported': 'Google credential store has an unsupported format.',
+  'server.google.storeNotWritable':
+    'Studio cannot write its private credential store. Repair app-data permissions before saving credentials.',
+  'server.google.enterKey': 'Enter a Google Gemini API key.',
+  'server.google.unreachable':
+    'Could not reach Google Gemini API to verify this key. Check your internet connection and try again.',
+  'server.google.keyRejected': 'Google rejected this API key: {detail}',
+  'server.google.keyRejectedStatus':
+    'Google rejected this API key ({status}). Check that it is an active Gemini API key.',
+  'server.google.verifyFailed': 'Google API verification failed ({status}){detail}',
+  'server.setup.pathNotAbsolute': 'Studio data folder path must be absolute.',
+  'server.setup.consentRequired': 'Setup requires explicit consent.',
+  'server.setup.cloudSync':
+    'This folder looks like it syncs through {service}. Confirm to continue.',
+  'server.setup.writingBootstrap': 'Writing Bootstrap Configuration.',
+  'server.setup.wroteEnv': 'Wrote STUDIO_LIBRARY_DIR into .env.local.',
+  'server.setup.initializing': 'Initializing the Studio Library.',
+  'server.setup.initialized': 'Studio Library is initialized.',
+  'server.setup.installing': 'Installing repo dependencies.',
+  'server.setup.installed': 'bun install finished.',
+  'server.setup.depsPresent': 'Dependencies already present; skipped bun install.',
+  'server.setup.failed': 'Setup failed.',
+  'server.setup.refreshing': 'Refreshing the checklist.',
+  'server.setup.finished': 'Action finished.',
+  'server.settings.invalidBody': 'Invalid request body',
+  'server.settings.saveFailed': 'Unable to save settings.',
+  'server.settings.outputNotAbsolute': 'Choose an absolute output directory.',
+  'server.settings.templateEmpty': 'Enter an output filename template.',
+  'server.settings.templateTooLong': 'Use at most 120 characters in the filename template.',
+  'server.settings.templateCharacters':
+    'Use a filename without folder separators or reserved characters.',
+  'server.settings.templateUnknownToken': 'Unknown filename token: {{token}}.',
+  'server.settings.templateBraces': 'Close each filename token with matching braces.',
 } as const;
 
 export type MessageKey = keyof typeof en;

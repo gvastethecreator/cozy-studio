@@ -13,12 +13,18 @@ import {
   readResponseTextLimited,
   type ExternalProviderFetch,
 } from '../externalProviderResults';
+import {
+  errorServerText,
+  serverText,
+  type ServerText,
+} from '../../../../../packages/shared/src/serverMessages';
 
 const TEST_TIMEOUT_MS = 10_000;
 
 export interface CustomProviderConnectionTest {
   ok: boolean;
   message: string;
+  messageText?: ServerText;
   code:
     | 'missing_key'
     | 'unauthorized'
@@ -38,6 +44,19 @@ export interface CustomProviderConnectionTest {
   modelFiles?: ComfyModelCheckEntry[];
 }
 
+/** The fixed workflow file problems; a node map problem keeps the server text. */
+function workflowProblemText(problem: string) {
+  if (problem.startsWith('The workflow file is missing.'))
+    return serverText('custom.workflowMissing');
+  if (problem.startsWith('Choose a workflow file exported from ComfyUI'))
+    return serverText('custom.workflowNotExport');
+  if (problem.startsWith('This is a ComfyUI editor file.'))
+    return serverText('custom.workflowEditorFile');
+  if (problem.startsWith('Every node needs class_type and inputs.'))
+    return serverText('custom.workflowNodes');
+  return undefined;
+}
+
 /**
  * A check that spends nothing: `GET {baseUrl}/models` with the provider's key (ADR 0017). It
  * never generates.
@@ -48,7 +67,12 @@ export async function testCustomProviderConnection(
   fetchFn: typeof fetch = fetch,
 ): Promise<CustomProviderConnectionTest> {
   if (descriptor.auth.type !== 'none' && !apiKey)
-    return { ok: false, message: 'Add the API key first.', code: 'missing_key' };
+    return {
+      ok: false,
+      message: 'Add the API key first.',
+      messageText: serverText('custom.missingKey'),
+      code: 'missing_key',
+    };
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (apiKey && descriptor.auth.type === 'bearer') headers.Authorization = `Bearer ${apiKey}`;
   if (apiKey && descriptor.auth.type === 'header') headers[descriptor.auth.headerName] = apiKey;
@@ -63,6 +87,7 @@ export async function testCustomProviderConnection(
         ok: false,
         status: response.status,
         message: 'The server refused the key.',
+        messageText: serverText('custom.unauthorized'),
         code: 'unauthorized',
       };
     if (!response.ok)
@@ -71,12 +96,14 @@ export async function testCustomProviderConnection(
             ok: true,
             status: 404,
             message: 'The server answers but has no model list. Generation may still work.',
+            messageText: serverText('custom.noModelList'),
             code: 'no_model_list',
           }
         : {
             ok: false,
             status: response.status,
             message: `The server answered ${response.status}.`,
+            messageText: serverText('custom.httpError', { status: String(response.status) }),
             code: 'http_error',
           };
     const text = await Effect.runPromise(
@@ -104,6 +131,10 @@ export async function testCustomProviderConnection(
         missing.length > 0
           ? `Connected. The server does not list ${missing.join(', ')}.`
           : 'Connected.',
+      messageText:
+        missing.length > 0
+          ? serverText('custom.connectedMissingModel', { models: missing.join(', ') })
+          : serverText('custom.connected'),
       code: 'connected',
     };
   } catch (error) {
@@ -113,6 +144,7 @@ export async function testCustomProviderConnection(
       message: timedOut
         ? 'The server did not answer in 10 seconds.'
         : 'Studio could not reach the server.',
+      messageText: serverText(timedOut ? 'custom.timeout' : 'custom.unreachable'),
       code: timedOut ? 'timeout' : 'unreachable',
     };
   }
@@ -130,13 +162,24 @@ export async function testCustomComfyWorkflow(
   fetchFn: typeof fetch = fetch,
 ): Promise<CustomProviderConnectionTest> {
   if (descriptor.auth.type !== 'none' && !apiKey)
-    return { ok: false, message: 'Add the API key first.', code: 'missing_key' };
+    return {
+      ok: false,
+      message: 'Add the API key first.',
+      messageText: serverText('custom.missingKey'),
+      code: 'missing_key',
+    };
   const problem =
     workflow === null
       ? 'The workflow file is missing. Edit the provider and choose it again.'
       : (checkComfyWorkflow(workflow) ??
         checkComfyNodeMap(workflow, descriptor.nodeMap)[0]?.message);
-  if (problem) return { ok: false, message: problem, code: 'workflow_problem' };
+  if (problem)
+    return {
+      ok: false,
+      message: problem,
+      messageText: workflowProblemText(problem),
+      code: 'workflow_problem',
+    };
   const signal = AbortSignal.timeout(TEST_TIMEOUT_MS);
   const serverFetch: ExternalProviderFetch = (input, init) => {
     const headers = new Headers(init?.headers);
@@ -152,6 +195,7 @@ export async function testCustomComfyWorkflow(
       return {
         ok: false,
         message: check.message,
+        messageText: check.messageText,
         code: check.code,
         ...(check.models.length ? { modelFiles: check.models } : {}),
       };
@@ -174,6 +218,12 @@ export async function testCustomComfyWorkflow(
       message: modelFiles
         ? `Connected. ComfyUI has every node (${nodes}) and model file (${modelFiles.length}) of the workflow.`
         : `Connected. ComfyUI has every node of the workflow (${nodes} nodes).`,
+      messageText: modelFiles
+        ? serverText('custom.comfyConnectedModels', {
+            nodes: String(nodes),
+            files: String(modelFiles.length),
+          })
+        : serverText('custom.comfyConnected', { nodes: String(nodes) }),
       code: 'connected',
       ...(modelFiles ? { modelFiles } : {}),
     };
@@ -185,19 +235,31 @@ export async function testCustomComfyWorkflow(
         ok: false,
         status: Number(status),
         message: 'The server refused the key.',
+        messageText: serverText('custom.unauthorized'),
         code: 'unauthorized',
       };
     if (signal.aborted)
-      return { ok: false, message: 'The server did not answer in 10 seconds.', code: 'timeout' };
+      return {
+        ok: false,
+        message: 'The server did not answer in 10 seconds.',
+        messageText: serverText('custom.timeout'),
+        code: 'timeout',
+      };
     if (/^Comfy (node|partner node|input|requires|API)/.test(message))
-      return { ok: false, message, code: 'workflow_problem' };
+      return { ok: false, message, messageText: errorServerText(error), code: 'workflow_problem' };
     if (status)
       return {
         ok: false,
         status: Number(status),
         message: `The server answered ${status}.`,
+        messageText: serverText('custom.httpError', { status }),
         code: 'http_error',
       };
-    return { ok: false, message: 'Studio could not reach the server.', code: 'unreachable' };
+    return {
+      ok: false,
+      message: 'Studio could not reach the server.',
+      messageText: serverText('custom.unreachable'),
+      code: 'unreachable',
+    };
   }
 }

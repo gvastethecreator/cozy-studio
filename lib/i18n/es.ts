@@ -6166,4 +6166,307 @@ export const es: Dictionary = {
   'styleEditor.task.styleCard': 'Tarjetas de estilo',
   'styleEditor.task.spriteSheet': 'Hojas de sprites',
   'styleEditor.task.texture': 'Texturas',
+  'server.detail.chatgpt.active':
+    'Sesión de ChatGPT conectada. La disponibilidad se revisa al generar.',
+  'server.detail.chatgpt.planned': 'El adaptador HTTP directo de ChatGPT está disponible.',
+  'server.detail.chatgpt.missing': 'Inicia sesión con ChatGPT en los ajustes de Studio.',
+  'server.detail.codex.active': 'El adaptador de Codex Product Runtime está disponible.',
+  'server.detail.codex.planned': 'El adaptador de Codex está disponible.',
+  'server.detail.codex.missing': 'Arranca Codex Product Runtime e inicia sesión desde Codex.',
+  'server.detail.grok.active':
+    'Grok Imagine está disponible con la CLI local de Grok Build ya autenticada.',
+  'server.detail.grok.subscription':
+    'Las credenciales HTTP de xAI están listas. La CLI de Grok Build queda como respaldo.',
+  'server.detail.grok.planned': 'El adaptador de Grok Imagine está disponible.',
+  'server.detail.grok.missing':
+    'Inicia sesión con xAI en los ajustes de Studio, define XAI_API_KEY o instala Grok Build.',
+  'server.detail.antigravity.active':
+    'La generación de imágenes de Antigravity está lista con la CLI local autenticada.',
+  'server.detail.antigravity.planned': 'El adaptador de Antigravity está disponible.',
+  'server.detail.antigravity.missing':
+    'Instala la CLI de Antigravity y completa su inicio de sesión local.',
+  'server.detail.google.active': 'Nano Banana está listo con la API de Gemini.',
+  'server.detail.google.subscription':
+    'Google OAuth está conectado para pedidos directos a Nano Banana.',
+  'server.detail.google.planned': 'El adaptador de Google Nano Banana está disponible.',
+  'server.detail.google.missing':
+    'Añade una clave de API de Gemini o conecta Google Cloud OAuth en los ajustes de Studio.',
+  'server.detail.openai.active': 'El adaptador de la API de imágenes de OpenAI está disponible.',
+  'server.detail.openai.planned':
+    'El adaptador de la API de imágenes de OpenAI estará disponible cuando guardes o definas una clave de OpenAI.',
+  'server.detail.openai.missing':
+    'Añade una clave de API de OpenAI en los ajustes de Studio o define OPENAI_API_KEY.',
+  'server.detail.fal.active': 'El adaptador de fal.ai está disponible.',
+  'server.detail.fal.planned':
+    'El adaptador de fal.ai estará disponible cuando guardes o definas una clave de fal.',
+  'server.detail.fal.missing':
+    'Añade una clave de API de fal en los ajustes de Studio o define FAL_KEY o FAL_API_KEY.',
+  'server.detail.replicate.active': 'El adaptador de Replicate está disponible.',
+  'server.detail.replicate.planned':
+    'El adaptador de Replicate estará disponible cuando guardes o definas un token de Replicate.',
+  'server.detail.replicate.missing':
+    'Añade un token de API de Replicate en los ajustes de Studio o define REPLICATE_API_TOKEN.',
+  'server.detail.comfy.active': 'El adaptador de ComfyUI está disponible.',
+  'server.detail.comfy.planned':
+    'Se detectó el servidor local. Configura la plantilla de workflow antes de activar este adaptador.',
+  'server.detail.comfy.missing':
+    'Configura un servidor de ComfyUI y una plantilla de workflow antes de activar este adaptador.',
+  'server.detail.dry_run.active': 'El adaptador local de diagnóstico está disponible.',
+  'server.detail.customComfy.ready': 'Workflow de ComfyUI en {host}.',
+  'server.detail.custom.ready': 'Proveedor propio en {host}.',
+  'server.detail.custom.missing': 'Añade una clave de API para {label} en los ajustes de Studio.',
+  'server.detail.extension.active': 'Proveedor de extensión aprobado.',
+  'server.detail.extension.planned': 'Extensión no disponible.',
+  'server.detail.extension.missing': 'Configura en Ajustes todas las claves aprobadas.',
+  'server.provider.secretMissing':
+    'Falta la clave del proveedor: añade una clave de API en los ajustes de Studio.',
+  'server.provider.secretMissingEnv':
+    'Falta la clave del proveedor: añade una clave de API en los ajustes de Studio o define una de: {names}.',
+  'server.provider.endpointMissing':
+    'Falta la dirección del servidor local: ponla en los ajustes de Studio o define una de: {names}.',
+  'server.provider.endpointSourceMissing':
+    'Falta la dirección del servidor local. Variables posibles: {names}.',
+  'server.provider.endpointInvalid': 'La dirección del servidor local en {source} no es válida.',
+  'server.provider.configMissing': 'Falta configuración del proveedor: {names}.',
+  'server.provider.googleKeyInEnv': 'Se detectó una clave de API de Google en {source}.',
+  'server.provider.googleKeySaved': 'La clave de API de Google Gemini está guardada en Studio.',
+  'server.provider.googleOauthReady':
+    'Google OAuth y el proyecto de facturación de Cloud están listos.',
+  'server.provider.googleOauthRefreshFailed':
+    'No se pudo renovar Google OAuth. Vuelve a iniciar sesión en Google desde los ajustes de Studio.',
+  'server.provider.googleOauthDisconnected':
+    'Google OAuth está configurado pero desconectado. Conecta Google en los ajustes de Studio.',
+  'server.provider.googleNeedsKey':
+    'Añade una clave de API de Gemini en los ajustes de Studio o configura Google Cloud OAuth.',
+  'server.provider.codexReadyLive':
+    'Codex app-server está listo. Los modelos de Codex en vivo están disponibles.',
+  'server.provider.notRegistered': 'El proveedor no está registrado.',
+  'server.provider.blocked': 'El proveedor todavía no puede ejecutar trabajos.',
+  'server.provider.blockedNotRegisteredDetail':
+    'Añade el proveedor al catálogo del servidor antes de crear trabajos.',
+  'server.provider.noUsage': 'Este proveedor no informa de su uso.',
+  'server.provider.approvalChanged': 'Vuelve a revisar los permisos del proveedor.',
+  'server.provider.noKeyToSave': 'Este proveedor no tiene ninguna clave que guardar.',
+  'server.provider.noKeyToRemove': 'Este proveedor no tiene ninguna clave que quitar.',
+  'server.provider.jsonContentType':
+    'Los cambios de clave necesitan Content-Type: application/json.',
+  'server.provider.invalidJson': 'El cuerpo JSON de la petición no es válido.',
+  'server.provider.keySaveFailed': 'Studio no pudo guardar la clave.',
+  'server.provider.keyRemoveFailed': 'Studio no pudo quitar la clave.',
+  'server.provider.antigravityConsentBody':
+    'El inicio de sesión de Antigravity necesita un cuerpo JSON con tu consentimiento.',
+  'server.provider.antigravityConsent':
+    'Se necesita tu consentimiento para abrir la terminal de inicio de sesión de Antigravity.',
+  'server.provider.antigravityTerminalFailed':
+    'No se pudo abrir una terminal para iniciar sesión en Antigravity.',
+  'server.secret.empty': 'Escribe una clave.',
+  'server.secret.tooLong': 'Esta clave es demasiado larga.',
+  'server.secret.spaces': 'Una clave no lleva espacios ni saltos de línea.',
+  'server.codex.ready': 'Codex Product Runtime está listo.',
+  'server.codex.checking': 'Todavía se está revisando Codex Product Runtime.',
+  'server.codex.legacy': 'La CLI de Codex elegida es una versión antigua ({version}).',
+  'server.codex.legacyAction':
+    'Usa la CLI actual de Codex, o actualiza o quita el paquete npm antiguo, y reinicia el servidor local.',
+  'server.codex.unavailable': 'La CLI de Codex no está disponible.',
+  'server.codex.unavailableDetail': 'La CLI de Codex no está disponible: {detail}',
+  'server.codex.unavailableAction':
+    'Instala la CLI de Codex o arregla el PATH y reinicia el servidor local.',
+  'server.codex.unsupported': 'La CLI de Codex elegida no ofrece `codex app-server`.',
+  'server.codex.unsupportedAction':
+    'Actualiza la CLI de Codex a una versión con app-server y reinicia el servidor local.',
+  'server.grok.ready': 'Grok Imagine está listo con la sesión local de Grok Build.',
+  'server.grok.checking': 'Todavía se está revisando Grok Build.',
+  'server.grok.installAndLogin': 'Instala Grok Build y ejecuta `grok login`.',
+  'server.grok.unavailable': 'La CLI de Grok Build no está disponible en el ejecutable elegido.',
+  'server.grok.unavailableAction':
+    'Instala Grok Build o configura STUDIO_GROK_CLI_PATH y reinicia Studio.',
+  'server.grok.unverified':
+    'Studio no ha verificado Grok Build {version} para generar y editar con Imagine.',
+  'server.grok.unverifiedAction':
+    'Inicia sesión con xAI en los ajustes de Studio o configura XAI_API_KEY para usar Grok Imagine por HTTP. Para usar la CLI, apunta STUDIO_GROK_CLI_PATH a una versión compatible de Grok Build anterior a la 2.0.',
+  'server.grok.imagineMissing': 'El Grok Build instalado no ofrece la función Imagine incluida.',
+  'server.grok.imagineMissingAction':
+    'Actualiza o repara Grok Build y vuelve a revisar el proveedor.',
+  'server.grok.outdated': 'Grok Build {version} es anterior a la versión verificada {minimum}.',
+  'server.grok.outdatedAction': 'Actualiza Grok Build y reinicia Studio.',
+  'server.grok.headless': 'Grok Build no ofrece los controles sin interfaz que Studio necesita.',
+  'server.grok.headlessAction':
+    'Actualiza Grok Build a una versión con controles sin interfaz de prompt, herramientas y sesión.',
+  'server.grok.loginRequired': 'Grok Build no tiene una sesión local utilizable.',
+  'server.grok.loginRequiredAction':
+    'Ejecuta `grok login`, termina de identificarte en el navegador y vuelve a revisar el proveedor.',
+  'server.grok.noModel': 'Grok Build no informó de ningún modelo disponible.',
+  'server.grok.noModelAction':
+    'Abre Grok Build y comprueba que haya al menos un modelo disponible.',
+  'server.antigravity.ready':
+    'La generación de imágenes de Antigravity está lista con la CLI local autenticada.',
+  'server.antigravity.checking': 'Todavía se está revisando la CLI de Antigravity.',
+  'server.antigravity.installAndLogin':
+    'Instala la CLI de Antigravity y completa su inicio de sesión.',
+  'server.antigravity.unavailable':
+    'La CLI de Antigravity no está disponible en el ejecutable elegido.',
+  'server.antigravity.unavailableAction':
+    'Instala la CLI de Antigravity o configura STUDIO_ANTIGRAVITY_CLI_PATH.',
+  'server.antigravity.outdated':
+    'La CLI de Antigravity {version} es anterior a la versión verificada {minimum}.',
+  'server.antigravity.outdatedAction': 'Ejecuta `agy update` y reinicia Studio.',
+  'server.antigravity.headless':
+    'La CLI de Antigravity no ofrece los controles sin interfaz que Studio necesita.',
+  'server.antigravity.headlessAction':
+    'Actualiza la CLI de Antigravity a una versión con salida JSON continua y sandbox.',
+  'server.antigravity.loginRequired': 'La CLI de Antigravity no tiene una sesión local utilizable.',
+  'server.antigravity.loginRequiredAction':
+    'Ejecuta `agy acp --login` (o abre `agy`), termina de identificarte con Google y actualiza el estado.',
+  'server.antigravity.noModel':
+    'La CLI de Antigravity no informó de ningún modelo de razonamiento disponible.',
+  'server.antigravity.noModelAction':
+    'Ejecuta `agy models` y comprueba que haya al menos un modelo disponible.',
+  'server.custom.missingKey': 'Primero añade la clave de API.',
+  'server.custom.unauthorized': 'El servidor rechazó la clave.',
+  'server.custom.noModelList':
+    'El servidor responde, pero no tiene lista de modelos. La generación puede funcionar igualmente.',
+  'server.custom.httpError': 'El servidor respondió {status}.',
+  'server.custom.connected': 'Conectado.',
+  'server.custom.connectedMissingModel': 'Conectado. El servidor no lista {models}.',
+  'server.custom.comfyConnected':
+    'Conectado. ComfyUI tiene todos los nodos del workflow ({nodes} nodos).',
+  'server.custom.comfyConnectedModels':
+    'Conectado. ComfyUI tiene todos los nodos ({nodes}) y archivos de modelo ({files}) del workflow.',
+  'server.custom.timeout': 'El servidor no respondió en 10 segundos.',
+  'server.custom.unreachable': 'Studio no pudo conectar con el servidor.',
+  'server.custom.workflowMissing':
+    'Falta el archivo de workflow. Edita el proveedor y vuelve a elegirlo.',
+  'server.custom.comfyMissingNodes':
+    'A ComfyUI le faltan los nodos propios {nodes}. Instala su paquete de nodos en ComfyUI.',
+  'server.custom.comfyTooOld':
+    'Este workflow necesita ComfyUI {minimum} o posterior; el servidor usa {version}.',
+  'server.custom.comfyNotRunning':
+    'ComfyUI no responde en {url}. Abre ComfyUI y vuelve a intentarlo.',
+  'server.custom.comfyReady': 'ComfyUI tiene todos los archivos de modelo y nodos.',
+  'server.custom.comfyMissingModels': 'Faltan archivos de modelo en ComfyUI: {files}.',
+  'server.custom.workflowNotExport':
+    'Elige un archivo de workflow exportado desde ComfyUI con Export (API).',
+  'server.custom.workflowEditorFile':
+    'Este es un archivo del editor de ComfyUI. En ComfyUI, guárdalo con Export (API).',
+  'server.custom.workflowNodes':
+    'Cada nodo necesita class_type e inputs. Exporta el workflow con Export (API).',
+  'server.custom.comfyApiWorkflow':
+    'Comfy necesita un workflow en formato API. Convierte antes el workflow de la interfaz con la CLI local de Comfy.',
+  'server.custom.comfyNodeMissing': 'El nodo de Comfy no está instalado: {node}.',
+  'server.custom.comfyPartnerNode':
+    'El nodo de socio de Comfy {node} necesita un workflow de pago autorizado aparte.',
+  'server.custom.comfyNodeInput': 'Al nodo de Comfy {node} le falta la entrada {input}.',
+  'server.custom.comfyInputUnavailable':
+    'La entrada de Comfy {node}.{input} no está disponible en este servidor.',
+  'server.custom.workflowTooLarge': 'El archivo de workflow pesa más de 1 MB.',
+  'server.custom.chooseWorkflow': 'Elige el archivo de workflow.',
+  'server.custom.presetIds': 'Envía extensionId y presetId.',
+  'server.custom.presetUnavailable':
+    'Este preset no está disponible. Activa su extensión o actualízala.',
+  'server.custom.chooseName': 'Elige otro nombre.',
+  'server.custom.invalid': 'Proveedor no válido.',
+  'server.custom.sendJson': 'Envía el proveedor como JSON.',
+  'server.custom.exists': 'Ya existe un proveedor propio con este id. Quítalo o edítalo.',
+  'server.custom.notFound': 'No se encontró el proveedor propio.',
+  'server.custom.comfyNotFound': 'No se encontró el proveedor de ComfyUI.',
+  'server.auth.jsonContentType':
+    'Los cambios de credenciales de Google necesitan Content-Type: application/json.',
+  'server.auth.invalidJson': 'El cuerpo JSON de la petición no es válido.',
+  'server.auth.invalidGooglePayload': 'Las credenciales de Google enviadas no son válidas.',
+  'server.auth.unknownProvider': 'Proveedor desconocido.',
+  'server.auth.failed': 'Falló la petición de inicio de sesión.',
+  'server.auth.storeNotWritable':
+    'Studio no puede escribir en su almacén privado de credenciales. Arregla los permisos de la carpeta de datos antes de iniciar sesión.',
+  'server.auth.alreadySignedIn': 'Ya hay una sesión iniciada. Ciérrala antes de usar otra cuenta.',
+  'server.auth.signInFailed': 'No se pudo iniciar sesión.',
+  'server.auth.chatgptRateLimited':
+    'OpenAI está limitando los inicios de sesión de ChatGPT. Espera un minuto y vuelve a intentarlo.',
+  'server.auth.chatgptCodeFailed': 'Falló la petición del código de ChatGPT ({status}).',
+  'server.auth.chatgptCodeIncomplete': 'La respuesta con el código de ChatGPT llegó incompleta.',
+  'server.auth.chatgptPollFailed':
+    'Falló la comprobación del inicio de sesión de ChatGPT ({status}).',
+  'server.auth.chatgptPollIncomplete':
+    'A la comprobación del inicio de sesión de ChatGPT le faltó authorization_code o code_verifier.',
+  'server.auth.chatgptExchangeFailed': 'Falló el canje del token de ChatGPT ({status}).',
+  'server.auth.chatgptTimeout': 'El inicio de sesión de ChatGPT caducó a los 15 minutos.',
+  'server.auth.xaiCodeFailed': 'Falló la petición del código de xAI ({status}).',
+  'server.auth.xaiCodeIncomplete': 'La respuesta con el código de xAI llegó incompleta.',
+  'server.auth.xaiTimeout': 'El inicio de sesión de xAI caducó.',
+  'server.auth.xaiPollFailed': 'Falló la comprobación del inicio de sesión de xAI ({status}).',
+  'server.auth.xaiFailed': 'Falló el inicio de sesión de xAI: {message}',
+  'server.auth.googleTimeout': 'El inicio de sesión de Google caducó a los 15 minutos.',
+  'server.auth.googleCallbackTooLong': 'La URL de vuelta de Google OAuth era demasiado larga.',
+  'server.auth.googleCallbackState': 'La respuesta de Google OAuth no coincide con la petición.',
+  'server.auth.googleDenied': 'Google OAuth no dio la autorización: {reason}.',
+  'server.auth.googleCallbackCode': 'La respuesta de Google OAuth no traía un código válido.',
+  'server.auth.googleExchangeFailed': 'Falló el canje del token de Google: {message}',
+  'server.auth.googleExchangeStatus': 'Falló el canje del token de Google ({status}).',
+  'server.auth.googleListenerFailed': 'Falló la escucha local de Google OAuth.',
+  'server.auth.responseTooLarge':
+    'La respuesta del proveedor de inicio de sesión superó el tamaño permitido.',
+  'server.auth.googleConfigField': 'Google OAuth necesita un {field} válido.',
+  'server.auth.googleEndpointInvalid': 'La dirección configurada para Google OAuth no es válida.',
+  'server.auth.googleEndpointInsecure':
+    'La dirección de Google OAuth debe usar HTTPS o una URL local sin credenciales.',
+  'server.auth.refreshInvalid':
+    'La renovación del token de {provider} devolvió una respuesta no válida.',
+  'server.auth.noAccessToken': 'La respuesta no traía un token de acceso.',
+  'server.auth.unsupportedTokenType': 'La respuesta trajo un tipo de token no admitido.',
+  'server.auth.invalidRefreshToken': 'La respuesta trajo un token de renovación no válido.',
+  'server.auth.refreshTimeout': 'La renovación del token tardó demasiado.',
+  'server.auth.refreshUnreachable': 'No se pudo conectar con el proveedor para renovar el token.',
+  'server.auth.codexRefreshRateLimited':
+    'La renovación del token de Codex está limitada por frecuencia. Las credenciales siguen siendo válidas.',
+  'server.auth.codexRefreshFailed': 'Falló la renovación del token de Codex.',
+  'server.auth.xaiRefreshFailed': 'Falló la renovación del token de xAI.',
+  'server.auth.googleRefreshFailed': 'Falló la renovación del token de Google.',
+  'server.auth.signInRequired': 'Inicia sesión en Studio antes de generar imágenes por HTTP.',
+  'server.auth.missingRefreshToken': 'Falta el token de renovación. Vuelve a iniciar sesión.',
+  'server.auth.signInCancelled': 'Se canceló el inicio de sesión de Studio.',
+  'server.auth.tokenRejected': 'El proveedor rechazó el token de acceso.',
+  'server.auth.storeInvalidField':
+    'El almacén de sesiones de Studio tiene un campo {field} no válido.',
+  'server.auth.storeInvalidRecord':
+    'El almacén de sesiones de Studio tiene un registro de proveedor no válido.',
+  'server.auth.storeCorrupted':
+    'El almacén de sesiones de Studio está dañado. No se cambió ningún dato de sesión.',
+  'server.auth.storeUnsupported': 'El almacén de sesiones de Studio tiene un formato no admitido.',
+  'server.google.fieldNotString': '{field} debe ser texto.',
+  'server.google.fieldInvalid': '{field} tiene caracteres no válidos o supera el largo permitido.',
+  'server.google.storeCorrupted':
+    'El almacén de credenciales de Google está dañado. No se cambió ninguna credencial.',
+  'server.google.storeUnsupported':
+    'El almacén de credenciales de Google tiene un formato no admitido.',
+  'server.google.storeNotWritable':
+    'Studio no puede escribir en su almacén privado de credenciales. Arregla los permisos de la carpeta de datos antes de guardar.',
+  'server.google.enterKey': 'Escribe una clave de API de Google Gemini.',
+  'server.google.unreachable':
+    'No se pudo conectar con la API de Google Gemini para verificar la clave. Revisa tu conexión y vuelve a intentarlo.',
+  'server.google.keyRejected': 'Google rechazó esta clave de API: {detail}',
+  'server.google.keyRejectedStatus':
+    'Google rechazó esta clave de API ({status}). Comprueba que sea una clave de Gemini activa.',
+  'server.google.verifyFailed': 'Falló la verificación con la API de Google ({status}){detail}',
+  'server.setup.pathNotAbsolute': 'La carpeta de datos de Studio debe ser una ruta completa.',
+  'server.setup.consentRequired': 'La configuración necesita tu consentimiento.',
+  'server.setup.cloudSync':
+    'Parece que esta carpeta se sincroniza con {service}. Confirma para continuar.',
+  'server.setup.writingBootstrap': 'Escribiendo la configuración de arranque.',
+  'server.setup.wroteEnv': 'Se guardó STUDIO_LIBRARY_DIR en .env.local.',
+  'server.setup.initializing': 'Preparando la Biblioteca de Studio.',
+  'server.setup.initialized': 'La Biblioteca de Studio está lista.',
+  'server.setup.installing': 'Instalando las dependencias del repositorio.',
+  'server.setup.installed': 'bun install terminó.',
+  'server.setup.depsPresent': 'Las dependencias ya estaban; se omitió bun install.',
+  'server.setup.failed': 'Falló la configuración.',
+  'server.setup.refreshing': 'Actualizando la lista de comprobación.',
+  'server.setup.finished': 'Acción terminada.',
+  'server.settings.invalidBody': 'El cuerpo de la petición no es válido',
+  'server.settings.saveFailed': 'No se pudieron guardar los ajustes.',
+  'server.settings.outputNotAbsolute': 'Elige una carpeta de salida con ruta completa.',
+  'server.settings.templateEmpty': 'Escribe una plantilla para el nombre de archivo.',
+  'server.settings.templateTooLong': 'Usa como máximo 120 caracteres en la plantilla del nombre.',
+  'server.settings.templateCharacters':
+    'Usa un nombre sin separadores de carpeta ni caracteres reservados.',
+  'server.settings.templateUnknownToken': 'Variable de nombre desconocida: {{token}}.',
+  'server.settings.templateBraces': 'Cierra cada variable del nombre con sus llaves.',
 };

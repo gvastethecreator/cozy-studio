@@ -24,6 +24,7 @@ import {
 } from './externalProviderInputs';
 import { storeInlineImageResult } from './externalProviderResults';
 import { combineProviderSignals, providerOperation, providerPromise } from './providerEffect';
+import { serverText } from '../../../../packages/shared/src/serverMessages';
 
 type Approved = Extract<ExtensionProviderReview, { status: 'review' }>;
 type Dependencies = {
@@ -168,6 +169,11 @@ export function createExtensionProviderRegistry({
           activeDetail: 'Approved extension provider.',
           plannedDetail: 'Extension unavailable.',
           missingDetail: 'Set up all approved keys in Settings.',
+          texts: {
+            active: serverText('detail.extension.active'),
+            planned: serverText('detail.extension.planned'),
+            missing: serverText('detail.extension.missing'),
+          },
         },
         order: null,
         reportsUsage: false,

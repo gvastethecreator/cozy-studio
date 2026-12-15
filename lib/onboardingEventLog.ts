@@ -1,4 +1,5 @@
 import type { OnboardingStagePayload, SystemLog } from '../packages/shared/src';
+import { localizedServerText } from './serverText';
 
 export interface OnboardingLogLine {
   id: string;
@@ -7,11 +8,11 @@ export interface OnboardingLogLine {
 }
 
 export function formatOnboardingStageLine(payload: OnboardingStagePayload) {
-  return `${payload.stage}: ${payload.message}`;
+  return `${payload.stage}: ${localizedServerText(payload.messageText, payload.message)}`;
 }
 
-export function formatOnboardingSystemLog(entry: Pick<SystemLog, 'message'>) {
-  return entry.message;
+export function formatOnboardingSystemLog(entry: Pick<SystemLog, 'message' | 'messageText'>) {
+  return localizedServerText(entry.messageText, entry.message);
 }
 
 export function appendOnboardingLogLine(

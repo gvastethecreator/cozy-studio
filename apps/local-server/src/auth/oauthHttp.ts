@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 const MAX_OAUTH_RESPONSE_BYTES = 64 * 1024;
 const MAX_OAUTH_MESSAGE_LENGTH = 300;
 
@@ -11,7 +12,10 @@ function contentLength(response: Response) {
 async function readTextLimited(response: Response, maxBytes: number) {
   const declaredLength = contentLength(response);
   if (declaredLength !== null && declaredLength > maxBytes) {
-    throw new Error('OAuth provider response exceeded the allowed size.');
+    throw withServerText(
+      new Error('OAuth provider response exceeded the allowed size.'),
+      serverText('auth.responseTooLarge'),
+    );
   }
   if (!response.body) return '';
 
@@ -26,7 +30,10 @@ async function readTextLimited(response: Response, maxBytes: number) {
       total += value.byteLength;
       if (total > maxBytes) {
         await reader.cancel().catch(() => undefined);
-        throw new Error('OAuth provider response exceeded the allowed size.');
+        throw withServerText(
+          new Error('OAuth provider response exceeded the allowed size.'),
+          serverText('auth.responseTooLarge'),
+        );
       }
       chunks.push(value);
     }

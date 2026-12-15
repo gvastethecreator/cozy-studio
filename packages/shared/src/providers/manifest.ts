@@ -4,6 +4,7 @@ import type {
   ProviderRuntimeKind,
 } from '../generationContracts';
 import type { ComposerControlId, StudioImageSize } from '../providerCapabilities';
+import { type ReadinessTexts } from '../serverMessages';
 
 /** Studio sign-in store a provider can use. The ChatGPT store keeps its internal `codex` id. */
 export type ProviderSignInStore = 'codex' | 'xai' | 'google';
@@ -78,6 +79,8 @@ export interface ProviderReadinessCopy {
   missingDetail: string;
   /** Shown instead of `activeDetail` when a Studio sign-in is ready. */
   subscriptionReadyDetail?: string;
+  /** Codes of the details above; built-in providers need none. */
+  texts?: ReadinessTexts;
 }
 
 /** One choice of a provider field, in Settings or the Create composer. */

@@ -14,6 +14,7 @@ import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
 import { summarizeGrokProviderStatusLine } from './grokImagineUiPolicy';
 import { t } from './i18n';
 import type { StudioRuntimeStatusItem, StudioStatusTone } from './studioDiagnostics';
+import { localizedDiagnostics, localizedServerText } from './serverText';
 
 export interface CommandCenterRuntimeProjection {
   label: string;
@@ -159,8 +160,10 @@ function buildProviderProjection({
         : 'warning';
   const detail = extension
     ? t(canExecute ? 'extensions.provider.options' : 'extensions.provider.notReady')
-    : (capability?.detail ?? t('commandCenter.providerLoading'));
-  const extraDiagnostics = preflight?.diagnostics.filter((line) => line !== detail) ?? [];
+    : capability
+      ? localizedServerText(capability.detailText, capability.detail)
+      : t('commandCenter.providerLoading');
+  const extraDiagnostics = localizedDiagnostics(preflight ?? undefined, capability?.detail);
   const diagnostics = extraDiagnostics.length ? ` ${extraDiagnostics.join(' ')}` : '';
   const statusDetail = extension
     ? t(canExecute ? 'extensions.provider.ready' : 'settings.providers.notConfigured')

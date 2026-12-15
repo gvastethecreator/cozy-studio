@@ -8,6 +8,7 @@ import { readOAuthJson, safeOAuthText } from './oauthHttp';
 import type { StoredSubscriptionTokens } from './store';
 import type { AuthFetch } from './tokens';
 import { tokensFromOAuthPayload } from './tokens';
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 
 const CALLBACK_PATH = '/oauth/google/callback';
 const MAX_CALLBACK_URL_CHARS = 8 * 1024;
@@ -133,7 +134,12 @@ async function listenForAuthorizationCode({
     const requestTarget = request.url ?? '';
     if (requestTarget.length > MAX_CALLBACK_URL_CHARS) {
       sendBrowserResponse(response, 414, 'Google Sign in failed', 'The callback URL was too long.');
-      settleError(new Error('Google OAuth callback URL was too long.'));
+      settleError(
+        withServerText(
+          new Error('Google OAuth callback URL was too long.'),
+          serverText('auth.googleCallbackTooLong'),
+        ),
+      );
       return;
     }
     let callback: URL;
@@ -157,7 +163,12 @@ async function listenForAuthorizationCode({
         'Google Sign in failed',
         'The callback state was invalid.',
       );
-      settleError(new Error('Google OAuth callback state did not match.'));
+      settleError(
+        withServerText(
+          new Error('Google OAuth callback state did not match.'),
+          serverText('auth.googleCallbackState'),
+        ),
+      );
       return;
     }
     const providerError = safeOAuthText(callback.searchParams.get('error'), 100);
@@ -168,13 +179,23 @@ async function listenForAuthorizationCode({
         'Google Sign in cancelled',
         'Google did not authorize Studio.',
       );
-      settleError(new Error(`Google OAuth authorization failed: ${providerError}.`));
+      settleError(
+        withServerText(
+          new Error(`Google OAuth authorization failed: ${providerError}.`),
+          serverText('auth.googleDenied', { reason: providerError }),
+        ),
+      );
       return;
     }
     const code = callback.searchParams.get('code')?.trim() ?? '';
     if (!code || code.length > 4096 || /[\u0000-\u001f\u007f\s]/.test(code)) {
       sendBrowserResponse(response, 400, 'Google Sign in failed', 'The callback code was invalid.');
-      settleError(new Error('Google OAuth callback did not include a valid code.'));
+      settleError(
+        withServerText(
+          new Error('Google OAuth callback did not include a valid code.'),
+          serverText('auth.googleCallbackCode'),
+        ),
+      );
       return;
     }
     sendBrowserResponse(response, 200, 'Google Sign in complete', 'Cozy Studio is connected.');
@@ -198,13 +219,29 @@ async function listenForAuthorizationCode({
   const address = server.address() as AddressInfo | null;
   if (!address || typeof address.port !== 'number') {
     server.close();
-    throw new Error('Google OAuth loopback listener did not bind to a local port.');
+    throw withServerText(
+      new Error('Google OAuth loopback listener did not bind to a local port.'),
+      serverText('auth.googleListenerFailed'),
+    );
   }
 
-  server.on('error', () => settleError(new Error('Google OAuth loopback listener failed.')));
+  server.on('error', () =>
+    settleError(
+      withServerText(
+        new Error('Google OAuth loopback listener failed.'),
+        serverText('auth.googleListenerFailed'),
+      ),
+    ),
+  );
   signal?.addEventListener('abort', onLifecycleAbort, { once: true });
   timer = setTimeout(
-    () => settleError(new Error('Google login timed out after 15 minutes.')),
+    () =>
+      settleError(
+        withServerText(
+          new Error('Google login timed out after 15 minutes.'),
+          serverText('auth.googleTimeout'),
+        ),
+      ),
     timeoutMs,
   );
 
@@ -283,10 +320,15 @@ export async function startGoogleAuthorizationCode({
       const payload = await readOAuthJson(response);
       if (!response.ok) {
         const providerMessage = safeOAuthText(payload.error_description);
-        throw new Error(
+        throw withServerText(
+          new Error(
+            providerMessage
+              ? `Google token exchange failed: ${providerMessage}`
+              : `Google token exchange failed (${response.status}).`,
+          ),
           providerMessage
-            ? `Google token exchange failed: ${providerMessage}`
-            : `Google token exchange failed (${response.status}).`,
+            ? serverText('auth.googleExchangeFailed', { message: providerMessage })
+            : serverText('auth.googleExchangeStatus', { status: String(response.status) }),
         );
       }
       return tokensFromOAuthPayload(

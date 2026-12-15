@@ -20,10 +20,17 @@ import {
 } from './googleCredentials';
 import { safeOAuthText } from './oauthHttp';
 import type { AuthFetch } from './tokens';
+import { errorServerText, serverText } from '../../../../packages/shared/src/serverMessages';
 
 function providerFromParam(value: string): SubscriptionProviderId | null {
   return isSubscriptionProviderId(value) ? value : null;
 }
+
+const unknownProvider = {
+  error: 'Unknown provider.',
+  code: 'unknown_provider',
+  errorText: serverText('auth.unknownProvider'),
+};
 
 function parseClearScope(value: string | undefined): GoogleCredentialsClearScope {
   if (value === 'api_key' || value === 'oauth') return value;
@@ -56,21 +63,21 @@ export function createSubscriptionAuthRoutes(
   const handleError = (error: unknown) => {
     if (error instanceof GoogleCredentialsError) {
       return {
-        body: { error: error.message, code: error.code },
+        body: { error: error.message, code: error.code, errorText: errorServerText(error) },
         status: error.status,
       };
     }
     if (error instanceof SubscriptionAuthRouteError) {
       return {
-        body: { error: error.message, code: error.code },
+        body: { error: error.message, code: error.code, errorText: errorServerText(error) },
         status: error.status as 409 | 503,
       };
     }
     const candidate = safeOAuthText(error instanceof Error ? error.message : '');
-    const message = /^(ChatGPT|xAI|Google|Studio Sign in credential store)\b/.test(candidate)
-      ? candidate
-      : 'Authentication request failed.';
-    return { body: { error: message, code: 'auth_failed' }, status: 503 as const };
+    const known = /^(ChatGPT|xAI|Google|Studio Sign in credential store)\b/.test(candidate);
+    const message = known ? candidate : 'Authentication request failed.';
+    const errorText = known ? errorServerText(error) : serverText('auth.failed');
+    return { body: { error: message, code: 'auth_failed', errorText }, status: 503 as const };
   };
 
   routes.get('/google/credentials', (c) => {
@@ -89,6 +96,7 @@ export function createSubscriptionAuthRoutes(
         {
           error: 'Google credential updates require Content-Type: application/json.',
           code: 'unsupported_media_type',
+          errorText: serverText('auth.jsonContentType'),
         },
         415,
       );
@@ -97,10 +105,24 @@ export function createSubscriptionAuthRoutes(
     try {
       body = await c.req.json();
     } catch {
-      return c.json({ error: 'Invalid JSON request body.', code: 'invalid_json' }, 400);
+      return c.json(
+        {
+          error: 'Invalid JSON request body.',
+          code: 'invalid_json',
+          errorText: serverText('auth.invalidJson'),
+        },
+        400,
+      );
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return c.json({ error: 'Invalid Google credentials payload.', code: 'invalid_payload' }, 400);
+      return c.json(
+        {
+          error: 'Invalid Google credentials payload.',
+          code: 'invalid_payload',
+          errorText: serverText('auth.invalidGooglePayload'),
+        },
+        400,
+      );
     }
     try {
       const next = await saveGoogleCredentials(body as SaveGoogleCredentialsInput, {
@@ -142,7 +164,7 @@ export function createSubscriptionAuthRoutes(
 
   routes.get('/:provider', (c) => {
     const providerId = providerFromParam(c.req.param('provider'));
-    if (!providerId) return c.json({ error: 'Unknown provider.', code: 'unknown_provider' }, 404);
+    if (!providerId) return c.json(unknownProvider, 404);
     try {
       return c.json(controller.readPublic(providerId));
     } catch (error) {
@@ -153,7 +175,7 @@ export function createSubscriptionAuthRoutes(
 
   routes.post('/:provider/start', async (c) => {
     const providerId = providerFromParam(c.req.param('provider'));
-    if (!providerId) return c.json({ error: 'Unknown provider.', code: 'unknown_provider' }, 404);
+    if (!providerId) return c.json(unknownProvider, 404);
     try {
       return c.json(await controller.start(providerId));
     } catch (error) {
@@ -164,7 +186,7 @@ export function createSubscriptionAuthRoutes(
 
   routes.post('/:provider/cancel', (c) => {
     const providerId = providerFromParam(c.req.param('provider'));
-    if (!providerId) return c.json({ error: 'Unknown provider.', code: 'unknown_provider' }, 404);
+    if (!providerId) return c.json(unknownProvider, 404);
     try {
       return c.json(controller.cancel(providerId));
     } catch (error) {
@@ -175,7 +197,7 @@ export function createSubscriptionAuthRoutes(
 
   routes.post('/:provider/logout', async (c) => {
     const providerId = providerFromParam(c.req.param('provider'));
-    if (!providerId) return c.json({ error: 'Unknown provider.', code: 'unknown_provider' }, 404);
+    if (!providerId) return c.json(unknownProvider, 404);
     try {
       return c.json(await controller.logout(providerId));
     } catch (error) {

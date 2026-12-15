@@ -3,6 +3,7 @@ import { useLatestRef } from './useLatestRef';
 import { getStudioJobDetail } from '../services/studio-api/jobs';
 import type { JobDetailResponse } from '../packages/shared/src';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
+import { t } from '../lib/i18n';
 
 interface UseStudioJobInspectorProps {
   studioJobs: StudioJob[];
@@ -75,7 +76,7 @@ export function useStudioJobInspector({ studioJobs, addToast }: UseStudioJobInsp
         if (!cancelled) {
           dispatchJobDetail({ type: 'error' });
           addToastRef.current(
-            error instanceof Error ? error.message : 'Unable to load the selected job detail',
+            error instanceof Error ? error.message : t('jobs.detailLoadFailed'),
             'error',
           );
         }

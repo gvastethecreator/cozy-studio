@@ -346,4 +346,6 @@ export const settingsEn = {
   'promptWizard.settings.cap.acpToolsDenied': 'ACP, tools denied',
   'promptWizard.settings.cap.cozyCliReady': 'Cozy CLI ready',
   'promptWizard.settings.cap.cozyCliCheck': 'Cozy CLI not checked',
+  'promptWizard.settings.generate.providers': 'Studio Providers',
+  'promptWizard.settings.data.libraryHeading': 'Library backup & restore',
 } as const;

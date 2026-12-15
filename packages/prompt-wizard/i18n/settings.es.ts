@@ -354,4 +354,6 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.settings.cap.acpToolsDenied': 'ACP, herramientas bloqueadas',
   'promptWizard.settings.cap.cozyCliReady': 'CLI de Cozy lista',
   'promptWizard.settings.cap.cozyCliCheck': 'CLI de Cozy sin comprobar',
+  'promptWizard.settings.generate.providers': 'Proveedores de Studio',
+  'promptWizard.settings.data.libraryHeading': 'Copia y restauración de la Biblioteca',
 };

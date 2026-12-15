@@ -8,6 +8,7 @@ import type { GenerationProviderId } from '../../packages/shared/src';
 import { ProviderBrandMark } from '../ProviderBrandMark';
 import Tooltip from '../StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { t } from '../../lib/i18n';
 
 const ProviderQuickSwitchMenu = React.lazy(() => import('./ProviderQuickSwitchMenu'));
 
@@ -56,7 +57,7 @@ export function ProviderQuickSwitch({
     <div className={cn('relative min-w-0', isRail ? 'flex w-full min-w-0' : null, className)}>
       <Popover open={open} onOpenChange={setOpen}>
         <Tooltip
-          content="Change image generation provider"
+          content={t('header.provider.change')}
           position="top"
           hidden={open || isRail}
           className="flex w-full min-w-0"
@@ -75,7 +76,7 @@ export function ProviderQuickSwitch({
           id="provider-quick-switch"
           side={placement.startsWith('top') ? 'top' : 'bottom'}
           align={placement.endsWith('right') ? 'end' : 'start'}
-          aria-label="Image generation provider"
+          aria-label={t('header.provider.groupLabel')}
           className="w-72 gap-1 p-2"
         >
           {open ? (
@@ -116,7 +117,7 @@ function ProviderTrigger({
     <PopoverTrigger
       render={<Button variant="ghost" />}
       type="button"
-      aria-label={`Image generation provider: ${providerLabel}. Change provider`}
+      aria-label={t('header.provider.triggerLabel', { provider: providerLabel })}
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls="provider-quick-switch"

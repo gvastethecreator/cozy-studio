@@ -18,6 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { MotionPreference } from '@/lib/animation/motion';
 import { withMotionStyle } from '@/lib/animation/motion-style';
+import { t } from '../../lib/i18n';
 
 /**
  * Instrument file upload: a recessed dropzone that lights with the signal while files hover over
@@ -241,7 +242,7 @@ function FileRow({
           size="icon-xs"
           variant="ghost"
           className="shrink-0 text-muted-foreground hover:text-foreground"
-          aria-label={`Remove ${file.name}`}
+          aria-label={t('ui.fileUpload.removeFile', { name: file.name })}
           disabled={!canInteract}
           onClick={onRemove}
         >
@@ -251,7 +252,7 @@ function FileRow({
       {uploading && (
         <span
           role="progressbar"
-          aria-label={`Uploading ${file.name}`}
+          aria-label={t('ui.fileUpload.uploading', { name: file.name })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress)}
@@ -281,11 +282,11 @@ export function FileUpload({
   disabled = false,
   loading = false,
   error,
-  emptyTitle = 'Drop files here',
-  emptyDescription = 'or click to browse from your device',
-  dropTitle = 'Release to add',
+  emptyTitle = t('ui.fileUpload.emptyTitle'),
+  emptyDescription = t('ui.fileUpload.emptyDescription'),
+  dropTitle = t('ui.fileUpload.dropTitle'),
   hint,
-  dropzoneLabel = 'File upload dropzone',
+  dropzoneLabel = t('ui.fileUpload.dropzoneLabel'),
   onReject,
   getFileProgress,
   animationEngine,
@@ -334,10 +335,12 @@ export function FileUpload({
       for (const file of Array.from(incoming)) {
         if (!acceptMatches(file, accept)) {
           rejected.push(file);
-          reason = `File type not allowed${accept ? ` (${accept})` : ''}`;
+          reason = accept
+            ? t('ui.fileUpload.typeNotAllowedAccept', { accept })
+            : t('ui.fileUpload.typeNotAllowed');
         } else if (typeof maxSize === 'number' && file.size > maxSize) {
           rejected.push(file);
-          reason = `File exceeds ${formatBytes(maxSize)}`;
+          reason = t('ui.fileUpload.tooLarge', { size: formatBytes(maxSize) });
         } else {
           accepted.push(file);
         }
@@ -418,7 +421,7 @@ export function FileUpload({
             event.currentTarget.value = '';
           }}
         />
-        <SkeletonBoundary name="file-upload" loading={loading} label="Loading upload area">
+        <SkeletonBoundary name="file-upload" loading={loading} label={t('ui.loading.uploadArea')}>
           <div
             className={cn(
               'flex flex-col items-center gap-3 rounded-lg border border-dashed border-foreground/[calc(12%*var(--border-strength))] px-5 py-6 text-center transition-[border-color] duration-(--motion-duration) ease-(--motion-ease-out) group-hover/drop:border-foreground/[calc(22%*var(--border-strength))] motion-reduce:transition-none',
@@ -485,7 +488,7 @@ export function FileUpload({
         >
           <div className="flex items-center justify-between gap-2 border-b border-border/50 py-2 ps-3 pe-2">
             <span className="text-xs font-medium text-muted-foreground">
-              {files.length} file{files.length === 1 ? '' : 's'}
+              {t('ui.fileUpload.count', { count: files.length })}
             </span>
             <Button
               type="button"
@@ -497,12 +500,12 @@ export function FileUpload({
                 setLocalError(null);
               }}
             >
-              Clear all
+              {t('ui.fileUpload.clearAll')}
             </Button>
           </div>
           <ul
             data-slot="file-upload-list"
-            aria-label="Selected files"
+            aria-label={t('ui.fileUpload.selectedFiles')}
             className="divide-y divide-border/50"
           >
             {files.map((file) => {

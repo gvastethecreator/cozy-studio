@@ -415,7 +415,7 @@ function SheetContent({
               sheet.points?.length ? (
                 <button
                   type="button"
-                  aria-label="Resize sheet"
+                  aria-label={t('ui.sheet.resize')}
                   data-slot="sheet-handle"
                   onClick={(event) => gesture.step('click', event.nativeEvent)}
                   onKeyDown={(event) => {

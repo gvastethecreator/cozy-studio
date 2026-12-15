@@ -3,6 +3,7 @@ import { getStudioJobBatch, getStudioJobDetail } from '../services/studio-api/jo
 import type { ToastMessage } from './useToasts';
 import { useLatestRef } from './useLatestRef';
 import { useStudioOpenRequest } from './useStudioOpenRequest';
+import { t } from '../lib/i18n';
 
 /** What a link asks the Jobs panel to show. */
 export type QueueLink = { kind: 'review' } | { kind: 'batch'; batchId: string };
@@ -68,7 +69,7 @@ export function useJobsDeepLink({
       () => {
         if (cancelled) return;
         actions.current.addToast(
-          `Could not open the ${link.kind} from the link. It may have been removed. Showing the Library.`,
+          link.kind === 'job' ? t('jobs.deepLink.jobMissing') : t('jobs.deepLink.batchMissing'),
           'warning',
         );
       },

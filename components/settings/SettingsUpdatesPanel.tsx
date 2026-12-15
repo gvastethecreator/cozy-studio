@@ -60,19 +60,19 @@ function updateStatusText(status: RepositoryUpdateStatus | null, busy: boolean) 
     ? status.phase === 'updating'
       ? status.source === 'release'
         ? t('updates.staging')
-        : 'Updating Studio and installing dependencies…'
-      : 'Restarting Studio… This page will reconnect automatically.'
+        : t('updates.updatingDeps')
+      : t('updates.restarting')
     : status?.phase === 'checking' || busy
-      ? 'Checking for updates…'
+      ? t('updates.checking')
       : status?.behind
         ? status.channel === 'releases'
           ? t('updates.available', { version: status.latestVersion ?? '' })
-          : `${status.behind} new commit${status.behind === 1 ? '' : 's'} available on main.`
+          : t('updates.commitsBehind', { count: status.behind })
         : status?.checkedAt && !status.error
           ? status.channel === 'releases'
             ? t('updates.current')
-            : 'Studio is up to date with main.'
-          : 'Check for Studio updates.';
+            : t('updates.upToDateMain')
+          : t('updates.checkPrompt');
 }
 
 function UpdateConfirmation({
@@ -83,17 +83,23 @@ function UpdateConfirmation({
   return (
     <ConfirmationModal
       isOpen={confirmation !== null}
-      title={confirmation?.action === 'update' ? 'Update and restart Studio?' : 'Restart Studio?'}
+      title={
+        confirmation?.action === 'update'
+          ? t('updates.confirmUpdateTitle')
+          : t('updates.confirmRestartTitle')
+      }
       description={
         confirmation?.action === 'update'
           ? confirmation.status.source === 'release'
             ? t('updates.confirmRelease', { version: confirmation.status.latestVersion ?? '' })
             : confirmation.status.channel === 'releases'
               ? t('updates.confirmGitRelease', { version: confirmation.status.latestVersion ?? '' })
-              : 'Studio will download the new commits, install dependencies, and restart. This page will reconnect automatically.'
-          : 'Studio will restart and this page will reconnect automatically.'
+              : t('updates.confirmGitCommits')
+          : t('updates.confirmRestartBody')
       }
-      confirmLabel={confirmation?.action === 'update' ? 'Update and restart' : 'Restart Studio'}
+      confirmLabel={
+        confirmation?.action === 'update' ? t('updates.updateRestart') : t('updates.restartStudio')
+      }
       tone="accent"
       onClose={() => setConfirmation(null)}
       onConfirm={confirm}
@@ -116,14 +122,17 @@ function UpdateStatusSummary({
     <>
       {(status?.currentCommit || status?.currentVersion) && (
         <p className="studio-muted text-xs">
-          Installed:{' '}
-          {status.currentVersion
-            ? `v${status.currentVersion.replace(/^v/, '')}`
-            : status.currentCommit?.slice(0, 8)}
+          {t('updates.installed', {
+            version: status.currentVersion
+              ? `v${status.currentVersion.replace(/^v/, '')}`
+              : (status.currentCommit?.slice(0, 8) ?? ''),
+          })}
           {status.currentVersion && status.currentCommit
             ? ` · ${status.currentCommit.slice(0, 8)}`
             : ''}
-          {status.checkedAt ? ` · Last checked: ${formatDateTime(status.checkedAt)}` : ''}
+          {status.checkedAt
+            ? ` · ${t('updates.lastChecked', { date: formatDateTime(status.checkedAt) })}`
+            : ''}
         </p>
       )}
       {!updating && displayedError && (
@@ -164,7 +173,7 @@ export function SettingsUpdatesPanel({
 
   const controlsDisabled = busy || updating || hasUnsavedChanges;
   return (
-    <section className="settings-form-stack" aria-label="Studio updates">
+    <section className="settings-form-stack" aria-label={t('updates.sectionLabel')}>
       <Field className="settings-form-stack">
         <div className="flex items-center gap-1.5">
           <FieldLabel aria-label={t('updates.channel')} className="block min-w-0">
@@ -215,11 +224,11 @@ export function SettingsUpdatesPanel({
           variant="secondary"
           type="button"
           disabled={controlsDisabled || status?.phase === 'checking'}
-          aria-label="Check for updates"
+          aria-label={t('updates.checkNow')}
           onClick={() => void check()}
           className="px-(--space-4)"
         >
-          Check for updates
+          {t('updates.checkNow')}
         </Button>
         <Button
           variant="default"
@@ -227,7 +236,7 @@ export function SettingsUpdatesPanel({
           disabled={controlsDisabled || !status?.canUpdate}
           onClick={() => status && setConfirmation({ action: 'update', status })}
         >
-          Update and restart
+          {t('updates.updateRestart')}
         </Button>
         <Button
           variant="secondary"
@@ -236,12 +245,10 @@ export function SettingsUpdatesPanel({
           onClick={() => status && setConfirmation({ action: 'restart', status })}
           className="px-(--space-4)"
         >
-          Restart Studio
+          {t('updates.restartStudio')}
         </Button>
       </div>
-      {hasUnsavedChanges && (
-        <p className="studio-muted text-sm">Save your settings before updating or restarting.</p>
-      )}
+      {hasUnsavedChanges && <p className="studio-muted text-sm">{t('updates.saveFirst')}</p>}
       <UpdateStatusSummary
         status={status}
         busy={busy}

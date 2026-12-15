@@ -43,7 +43,7 @@ export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
         setStatus(next);
       } catch (loadError) {
         if (signal?.aborted) return;
-        setError(loadError instanceof Error ? loadError.message : 'Unable to load Sign in status.');
+        setError(loadError instanceof Error ? loadError.message : t('settings.account.loadFailed'));
       } finally {
         // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- already in finally; aborted superseded requests must not reset a current provider load
         if (!signal?.aborted) setIsLoadingStatus(false);
@@ -106,7 +106,9 @@ export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
       const next = await work();
       setStatus(next);
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Sign in failed.');
+      setError(
+        actionError instanceof Error ? actionError.message : t('settings.account.signInFailed'),
+      );
     } finally {
       setBusy(false);
     }
@@ -121,7 +123,7 @@ export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       setCopied(false);
-      setError('Unable to copy. Copy the code manually.');
+      setError(t('settings.account.copyFailed'));
     }
   };
 
@@ -163,8 +165,8 @@ function PendingSubscriptionAuth({
       <div className="flex items-start justify-between gap-(--space-2)">
         <p className="text-xs leading-relaxed text-[color:var(--wb-ink)]">
           {status.userCode
-            ? 'Confirm this code in the browser. Studio finishes Sign in automatically.'
-            : 'Approve access in the browser. Studio finishes Sign in automatically.'}
+            ? t('settings.account.confirmCode')
+            : t('settings.account.approveAccess')}
         </p>
         <Badge tone="info">{statusLabel}</Badge>
       </div>
@@ -177,7 +179,7 @@ function PendingSubscriptionAuth({
             variant="ghost"
             type="button"
             onClick={() => void copyCode()}
-            aria-label="Copy user code"
+            aria-label={t('settings.account.copyCodeLabel')}
             size="icon-sm"
           >
             {copied ? <Check width={15} height={15} /> : <CopyIcon width={15} height={15} />}
@@ -198,7 +200,7 @@ function PendingSubscriptionAuth({
           onClick={() => void run(() => cancelSubscriptionAuth(providerId))}
           size="sm"
         >
-          Cancel
+          {t('confirm.cancel')}
         </Button>
       </div>
     </div>
@@ -228,7 +230,7 @@ function SubscriptionAccountAction({
           size="sm"
           className="settings-auth-remove"
         >
-          Sign out
+          {t('settings.account.signOut')}
         </Button>
       ) : status === null ? (
         <Button
@@ -238,7 +240,9 @@ function SubscriptionAccountAction({
           onClick={() => void loadStatus()}
           size="sm"
         >
-          {isLoadingStatus ? 'Loading status' : 'Retry status'}
+          {isLoadingStatus
+            ? t('settings.account.loadingStatus')
+            : t('settings.account.retryStatus')}
         </Button>
       ) : (
         <Button
@@ -248,7 +252,7 @@ function SubscriptionAccountAction({
           onClick={() => void run(() => startSubscriptionAuth(providerId))}
           size="sm"
         >
-          Sign in
+          {t('settings.account.signIn')}
         </Button>
       )}
     </>
@@ -298,7 +302,7 @@ export function SubscriptionAuthControls({
       ) : (
         <div className="settings-account-auth-row">
           <div className="settings-account-identity">
-            <span className="settings-account-label">Web account</span>
+            <span className="settings-account-label">{t('settings.account.webAccount')}</span>
             <Badge
               className={cn('settings-account-status', subscriptionAuthPillClass(status?.status))}
             >
@@ -322,7 +326,7 @@ export function SubscriptionAuthControls({
         </div>
       )}
       <span role="status" aria-live="polite" className="sr-only">
-        {copied ? 'User code copied.' : ''}
+        {copied ? t('settings.account.codeCopied') : ''}
       </span>
       {error || status?.lastError ? (
         <p role="alert" className="text-xs leading-relaxed text-[color:var(--wb-danger)] ">
@@ -330,9 +334,7 @@ export function SubscriptionAuthControls({
         </p>
       ) : null}
       {providerId === 'google' && (
-        <p className="settings-account-note">
-          Uses your Google Cloud project for billing and quota.
-        </p>
+        <p className="settings-account-note">{t('settings.account.googleBilling')}</p>
       )}
     </div>
   );

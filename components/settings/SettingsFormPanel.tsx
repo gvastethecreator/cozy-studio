@@ -58,13 +58,13 @@ export function SettingsFormPanel({
         <SettingsGroup id="library.data">
           <SettingsRow id="dataFolder">
             <output className="settings-path" data-tooltip={libraryDir ?? undefined}>
-              {libraryDir ?? 'Loading data folder…'}
+              {libraryDir ?? t('settings.library.loadingDataFolder')}
             </output>
           </SettingsRow>
           <SettingsRow id="externalFolder">
             <Input
               value={formState.preferredOutputPath}
-              aria-label={EXTERNAL_SCAN_PATH_LABEL}
+              aria-label={t('settings.library.externalScanPath')}
               placeholder="D:/images"
               onChange={(event) =>
                 setFormState((prev) => ({ ...prev, preferredOutputPath: event.target.value }))
@@ -73,7 +73,7 @@ export function SettingsFormPanel({
           </SettingsRow>
           <SettingsRow id="discoverImages">
             <Switch
-              aria-label="Discover external images"
+              aria-label={t('settings.library.discoverExternal')}
               checked={formState.autoDetectOutputSources}
               onCheckedChange={(nextChecked) =>
                 setFormState((prev) => ({ ...prev, autoDetectOutputSources: nextChecked }))

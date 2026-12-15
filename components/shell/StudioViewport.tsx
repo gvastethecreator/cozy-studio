@@ -74,7 +74,7 @@ function ConnectedRecipePage({
   const chrome = useGenerationChrome();
   const { activeWorkspaceId } = useWorkspaceState();
   if (!draft.isDraftReady || chrome.recipe.activeRecipe !== activeRecipe)
-    return <LazySurfaceFallback label="Loading workflow draft" />;
+    return <LazySurfaceFallback label={t('ui.loading.workflowDraft')} />;
 
   return (
     <Component
@@ -183,7 +183,7 @@ export const StudioViewport: React.FC<StudioViewportProps> = ({
         data-active-recipe={activeRecipe ?? undefined}
         data-active-recipe-alias={activeRecipeAliasId ?? undefined}
       >
-        <Suspense fallback={<LazySurfaceFallback label="Loading view" />}>
+        <Suspense fallback={<LazySurfaceFallback label={t('ui.loading.view')} />}>
           <ViewportRouteContent
             routeView={routeView}
             standaloneCatalog={standaloneCatalog}

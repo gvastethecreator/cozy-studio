@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChatgptModelCreditCost } from '../../packages/shared/src/chatgptUsage';
 import { describeChatgptCreditCost } from '../../lib/chatgptCreditCost';
 import { getChatgptUsage } from '../../services/studio-api/providers';
+import { t } from '../../lib/i18n';
 
 /** The measured credits per image, read when a surface that shows it opens. */
 export function useChatgptCreditCost(enabled: boolean) {
@@ -26,16 +27,14 @@ export function ChatgptCreditCost({ className }: { className?: string }) {
   return (
     <div className={className}>
       <p className="my-1 text-sm text-[color:var(--wb-ink)]">
-        {lines.length ? 'Measured credit cost' : 'No credit cost measured yet.'}
+        {lines.length ? t('credit.cost.measured') : t('credit.cost.none')}
       </p>
       {lines.map((line) => (
         <p key={line} className="my-1 text-sm text-[color:var(--wb-muted)]">
           {line}
         </p>
       ))}
-      <p className="my-1 text-xs text-[color:var(--wb-muted)]">
-        Studio reads the credit balance around each ChatGPT job that spends credits.
-      </p>
+      <p className="my-1 text-xs text-[color:var(--wb-muted)]">{t('credit.cost.note')}</p>
     </div>
   );
 }

@@ -409,7 +409,9 @@ function WizardPreferencesSection({
             <span className="settings-row-status">{t('promptWizard.settings.generate.body')}</span>
           </div>
           <div className="settings-row-control">
-            <span className="text-xs text-[color:var(--wb-muted)]">Studio Providers</span>
+            <span className="text-xs text-[color:var(--wb-muted)]">
+              {t('promptWizard.settings.generate.providers')}
+            </span>
           </div>
         </div>
       </div>
@@ -442,7 +444,7 @@ function WizardBackupRow({
   return (
     <div className="settings-row" data-layout="stack">
       <div className="settings-row-label">
-        <span>Library backup &amp; restore</span>
+        <span>{t('promptWizard.settings.data.libraryHeading')}</span>
         <span className="settings-row-status">{t('promptWizard.settings.data.body')}</span>
       </div>
       <div className="settings-row-control space-y-(--space-3)">

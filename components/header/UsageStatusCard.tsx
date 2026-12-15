@@ -5,6 +5,7 @@ import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
 import Tooltip from '../StudioTooltip';
 import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
 import { ChatgptCreditCost } from './ChatgptCreditCost';
+import { t } from '../../lib/i18n';
 
 interface UsageStatusCardProps {
   usage: StudioUsageSummary;
@@ -53,7 +54,12 @@ export function UsageStatusCard({
             aria-expanded={isOpen}
             aria-label={
               label ??
-              `${providerLabel} usage status${usage.usageCopy?.short ? `: ${usage.usageCopy.short}` : ''}`
+              (usage.usageCopy?.short
+                ? t('header.usage.statusLabelWithDetail', {
+                    provider: providerLabel,
+                    detail: usage.usageCopy.short,
+                  })
+                : t('header.usage.statusLabel', { provider: providerLabel }))
             }
             className={className}
           >
@@ -63,20 +69,20 @@ export function UsageStatusCard({
         <PopoverContent
           side={popoverPlacement}
           align="start"
-          aria-label={`${providerLabel} account usage`}
+          aria-label={t('header.usage.accountUsage', { provider: providerLabel })}
           className="studio-status-flyout w-80 gap-1 p-4"
         >
           <div className="flex items-center justify-between">
-            <strong>{providerLabel} account usage</strong>
+            <strong>{t('header.usage.accountUsage', { provider: providerLabel })}</strong>
             <Button
               variant="ghost"
               type="button"
-              aria-label="Close usage"
+              aria-label={t('header.usage.closeLabel')}
               onClick={() => {
                 setIsOpen(false);
               }}
             >
-              Close
+              {t('viewer.closeShort')}
             </Button>
           </div>
           <p className="my-3 text-sm text-[color:var(--wb-ink)]">{usage.tooltip}</p>
@@ -90,10 +96,18 @@ export function UsageStatusCard({
           ) : null}
           {usage.limits.map((limit) => (
             <p key={limit.id} className="my-2 text-sm">
-              {limit.label}: {Math.round(limit.availablePercent)}% available · {limit.resetLabel}
+              {t('header.usage.limitLine', {
+                label: limit.label,
+                percent: Math.round(limit.availablePercent),
+                reset: limit.resetLabel ?? '',
+              })}
             </p>
           ))}
-          {creditBalance ? <p className="my-2 text-sm">Credit balance: {creditBalance}</p> : null}
+          {creditBalance ? (
+            <p className="my-2 text-sm">
+              {t('header.usage.creditBalance', { balance: creditBalance })}
+            </p>
+          ) : null}
           {usage.usageStatus ? <ChatgptCreditCost className="mt-3" /> : null}
         </PopoverContent>
       </Popover>

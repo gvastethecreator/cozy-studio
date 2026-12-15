@@ -120,6 +120,8 @@ export interface ComfyLaunchStateResponse {
     title: string;
     grants: ComfyLaunchGrant[];
     servers: ExtensionComfyServer[];
+    /** A start of this extension is still waiting for ComfyUI to answer. */
+    starting: boolean;
   }[];
 }
 
@@ -128,6 +130,8 @@ export interface ComfyLauncherSummary {
   extensionId: string;
   title: string;
   servers: ExtensionComfyServer[];
+  /** A start is still waiting for ComfyUI to answer; the user can stop it. */
+  starting: boolean;
   /** A pending grant card for this extension, without the folder path. */
   grantRequest: Omit<ComfyLaunchGrantRequest, 'root'> | null;
 }

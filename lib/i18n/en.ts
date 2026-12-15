@@ -992,6 +992,7 @@ export const en = {
   'comfyLaunch.grant.allowNote':
     'Remembered for this install. Revoke it any time in Settings → Extensions.',
   'comfyLaunch.grant.notNow': 'Not now',
+  'comfyLaunch.stopStart': 'Stop start',
   'comfyLaunch.section.title': 'ComfyUI launcher',
   'comfyLaunch.section.info':
     'This extension can ask Studio to start the ComfyUI installs you allow. Studio runs them on this computer only and stops only what it started.',
@@ -4829,7 +4830,7 @@ export const en = {
   'create.comfyStart': 'Start ComfyUI',
   'create.comfyStarting': 'Starting…',
   'create.comfyStartNote':
-    '{extension} starts ComfyUI on this computer. The first start can take a minute.',
+    '{extension} starts ComfyUI on this computer. The first start can take a few minutes.',
   'create.comfyStartDesktop': 'Comfy Desktop starts its own server: open it and click Launch.',
   'create.comfyStartFailed': 'ComfyUI did not start: {reason}',
   'create.comfyAddressMismatch':

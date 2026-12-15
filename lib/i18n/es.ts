@@ -1016,6 +1016,7 @@ export const es: Dictionary = {
   'comfyLaunch.grant.allowNote':
     'Se recuerda para esta instalación. Puedes revocarlo cuando quieras en Ajustes → Extensiones.',
   'comfyLaunch.grant.notNow': 'Ahora no',
+  'comfyLaunch.stopStart': 'Detener arranque',
   'comfyLaunch.section.title': 'Iniciador de ComfyUI',
   'comfyLaunch.section.info':
     'Esta extensión puede pedirle a Studio que inicie las instalaciones de ComfyUI que permitas. Studio las ejecuta solo en este equipo y detiene solo lo que inició.',
@@ -4940,7 +4941,7 @@ export const es: Dictionary = {
   'create.comfyStart': 'Iniciar ComfyUI',
   'create.comfyStarting': 'Iniciando…',
   'create.comfyStartNote':
-    '{extension} inicia ComfyUI en este equipo. El primer inicio puede tardar un minuto.',
+    '{extension} inicia ComfyUI en este equipo. El primer inicio puede tardar unos minutos.',
   'create.comfyStartDesktop': 'Comfy Desktop inicia su propio servidor: ábrelo y pulsa Launch.',
   'create.comfyStartFailed': 'ComfyUI no se inició: {reason}',
   'create.comfyAddressMismatch':

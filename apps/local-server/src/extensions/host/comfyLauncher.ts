@@ -18,6 +18,7 @@ import {
   COMFY_LAUNCH_IDLE_MINUTES,
   COMFY_LAUNCH_PROFILES,
   COMFY_LAUNCHER_EVENT,
+  COMFY_START_TIMEOUT_SECONDS,
   type ComfyLaunchErrorCode,
   type ComfyLaunchGrantRequest,
   type ComfyLaunchProfile,
@@ -182,6 +183,10 @@ export interface ComfyLauncher {
   ): Promise<ExtensionComfyStartResult>;
   openDesktop(ext: LaunchExtension, installId: unknown): Promise<ExtensionComfyOpenResult>;
   status(ext: LaunchExtension, handle: unknown): ExtensionComfyServer | null;
+  /** Whether a ComfyUI that this extension started has not answered yet. */
+  isStarting(extensionId: string): boolean;
+  /** The user's Stop of such a start. */
+  cancelStart(extensionId: string): Promise<void>;
   stop(ext: LaunchExtension, handle: unknown): Promise<void>;
   /** Every server of one extension, as when it is turned off, removed or failed. */
   stopAll(extensionId: string): Promise<void>;
@@ -322,7 +327,9 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   const isPortFree = options.isPortFree ?? defaultIsPortFree;
   const desktopApp = options.desktopApp ?? (() => defaultDesktopApp(platform, env));
   const openApp = options.openApp ?? defaultOpenApp;
-  const healthTimeoutMs = options.healthTimeoutMs ?? 120_000;
+  // Studio gives a start request COMFY_START_TIMEOUT_SECONDS; the margin covers the work around
+  // this wait, so the launcher's own answer arrives first. A cold first start takes over 2 minutes.
+  const healthTimeoutMs = options.healthTimeoutMs ?? (COMFY_START_TIMEOUT_SECONDS - 5) * 1000;
   const healthIntervalMs = options.healthIntervalMs ?? 500;
 
   const running = new Map<string, Running>();
@@ -518,6 +525,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       return await run(entry, attempt);
     } finally {
       starting = null;
+      changed(ext.id);
     }
   }
 
@@ -617,6 +625,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     };
     attempt.server = server;
     recordServer(server.handle, child.pid);
+    changed(ext.id);
     let exited = false;
     void child.exited.then(() => {
       exited = true;
@@ -690,7 +699,12 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     ]);
   }
 
+  const isStarting = (extensionId: string) =>
+    starting?.extensionId === extensionId && Boolean(starting.server);
+
   return {
+    isStarting,
+    cancelStart: (extensionId) => cancelStart('stopped by the user', extensionId),
     async installs(ext) {
       const grants = options.trust.comfyGrants(ext.id);
       return Promise.all(
@@ -822,6 +836,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
             }),
           ),
           servers: servers(extensionId),
+          starting: isStarting(extensionId),
         })),
       };
     },

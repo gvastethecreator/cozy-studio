@@ -32,6 +32,7 @@ import {
   readExternalOutputSourceRegistry,
   registerExternalOutputSource,
 } from './outputSources';
+import { embedMetadata } from './metadataEmbedder';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 
 // Every store call here passes its own database; the Studio default must never open.
@@ -595,12 +596,26 @@ describe('outputSources', () => {
     const embedded = await authoringSharp(provider).withMetadata({ density: 144 }).png().toBuffer();
     writeFileSync(path.join(sourceDir, 'studio.png'), embedded);
     writeFileSync(path.join(sourceDir, 'provider.png'), provider);
+    // A Studio recipe and no ComfyUI metadata.
+    await embedMetadata(path.join(sourceDir, 'studio.png'), {
+      prompt: 'a brass owl',
+      negativePrompt: 'blur',
+      model: 'example-model',
+      seed: 7,
+    });
     const variants = await importFiles(['studio.png', 'provider.png'], 'comfy-output');
     if (!variants.ok) throw new Error(variants.reason);
     expect(variants.result.imported.map((entry) => entry.duplicateOf)).toEqual([
       undefined,
       undefined,
     ]);
+    const withRecipe = getCatalogImage(variants.result.imported[0]!.catalogId, database);
+    expect(withRecipe).toMatchObject({
+      prompt: 'a brass owl',
+      negativePrompt: 'blur',
+      width: 16,
+      height: 16,
+    });
     const review = await findCatalogDuplicates(database, { workspaceId: 'comfy-output' });
     expect(review).toMatchObject({ hashedNow: 0, pending: 0, exactGroups: [], skipped: 0 });
     expect(review.groups[0]?.images.map((image) => image.id).sort()).toEqual(

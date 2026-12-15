@@ -24,12 +24,13 @@ import {
   createPromptWizardCatalog,
   fitImage,
 } from '../../promptWizardCatalog';
+import { readImageSize } from '../../sharpAuthoringAdapter';
 
 /** What `ctx.catalog` may do in Studio. Every Library change goes through organize and undo. */
 export interface ExtensionCatalogBackend {
   workspaces(): { id: string; name: string }[];
-  page(query: ExtensionCatalogPageQuery): ExtensionCatalogPage;
-  image(id: string): ExtensionCatalogImage | null;
+  page(query: ExtensionCatalogPageQuery): Promise<ExtensionCatalogPage>;
+  image(id: string): Promise<ExtensionCatalogImage | null>;
   /** Host-only. Resolve before bounded image processing, never project these paths over IPC. */
   imageSource(id: string, workspaceId: string): { root: string; filePath: string } | null;
   imageBytes(
@@ -91,9 +92,17 @@ export function createExtensionCatalogBackend({
     const image = getCatalogImage(id);
     return image && !image.isDeleted ? image : null;
   };
+  /** A row saved without a size gets it from its file for this answer; the row stays as it is. */
+  const sized = async (image: CatalogImage) => {
+    const projected = toExtensionCatalogImage(image);
+    if (image.width && image.height) return projected;
+    const library = getLibrary(image.libraryId);
+    if (!library || !isPathInside(library.path, image.filePath)) return projected;
+    return { ...projected, ...(await readImageSize(image.filePath)) };
+  };
   return {
     workspaces: () => listWorkspaces().map(({ id, name }) => ({ id, name })),
-    page({ workspaceId, unorganized, cursor, limit }) {
+    async page({ workspaceId, unorganized, cursor, limit }) {
       const page = queryCatalogDetails({
         workspaceId,
         ...(unorganized ? { unorganized: true } : {}),
@@ -101,14 +110,17 @@ export function createExtensionCatalogBackend({
         limit: Math.max(1, Math.min(200, limit ?? 50)),
         ...(cursor ? { cursor } : {}),
       });
+      const images: ExtensionCatalogImage[] = [];
+      // One file at a time: a page can hold 200 rows.
+      for (const image of page.images) images.push(await sized(image));
       return {
-        images: page.images.map(toExtensionCatalogImage),
+        images,
         nextCursor: page.hasMore ? (page.nextCursor ?? null) : null,
       };
     },
-    image: (id) => {
+    image: async (id) => {
       const image = live(id);
-      return image ? toExtensionCatalogImage(image) : null;
+      return image ? sized(image) : null;
     },
     imageSource(id, workspaceId) {
       const image = live(id);

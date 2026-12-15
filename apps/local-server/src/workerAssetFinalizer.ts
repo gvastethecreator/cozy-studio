@@ -4,7 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { prepareImageDHash } from './catalogDHash';
 import { sha256Hex } from './contentIdentity';
-import { authoringSharp } from './sharpAuthoringAdapter';
+import { authoringSharp, readImageSize } from './sharpAuthoringAdapter';
 import path from 'node:path';
 import type {
   getCatalogImageByJobId,
@@ -169,6 +169,11 @@ export function createWorkerAssetFinalizer({
               ) {
                 dimensionNote = `Requested image size ${httpImage.size}; provider returned ${width}x${height}. Original dimensions preserved.`;
               }
+            }
+            if (width === null || height === null) {
+              const size = yield* providerPromise(() => readImageSize(organizedImagePath));
+              width = size?.width ?? null;
+              height = size?.height ?? null;
             }
             if (job.sourceSpec?.output.background === 'transparent') {
               const stats = Result.getOrThrowWith(

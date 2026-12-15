@@ -318,7 +318,11 @@ describe('workerAssetFinalizer', () => {
       writeFileSync(organizedPath, 'png', 'utf8');
       const svgSource = path.join(tempRoot, 'provider.svg');
       const svgTarget = path.join(tempRoot, 'outputs', 'final.svg');
-      writeFileSync(svgSource, '<svg xmlns="http://www.w3.org/2000/svg"/>', 'utf8');
+      writeFileSync(
+        svgSource,
+        '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"/>',
+        'utf8',
+      );
       const existingAsset = {
         id: 'asset-existing',
         workspaceId: 'default',
@@ -477,6 +481,9 @@ describe('workerAssetFinalizer', () => {
           expect(registerCatalogImage).toHaveBeenCalledExactlyOnceWith(
             expect.objectContaining({
               filePath: svgTarget,
+              // No provider size, as for a ComfyUI job: the size comes from the file.
+              width: 8,
+              height: 4,
               generationConfig: { providerOutputIndex: 1, providerOutputCount: 2 },
             }),
           );

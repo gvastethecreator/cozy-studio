@@ -30,6 +30,7 @@ import { getCatalogImage, restoreCatalogImage } from './catalog';
 import { prepareImageDHash } from './catalogDHash';
 import { localWildcardIndex } from './catalogWildcards';
 import { extractImageMetadata } from './metadataEmbedder';
+import { readImageSize } from './sharpAuthoringAdapter';
 import {
   findContentDuplicate,
   hashFileContent,
@@ -84,6 +85,8 @@ export interface ImportExternalOutputSourceFilesDependencies {
     prompt?: string | null;
     negativePrompt?: string | null;
     mimeType: string;
+    width?: number;
+    height?: number;
     fileSizeBytes?: number | null;
     workspaceId?: string | null;
     tags?: string[];
@@ -703,6 +706,12 @@ export async function importExternalOutputSourceFiles({
           : null;
       const recipe = bytes && extractImageMetadata(bytes, path.extname(destination));
 
+      const prompt = importedMeta?.prompt ?? (recipe?.resolvedPrompt || recipe?.prompt || null);
+      const negativePrompt = importedMeta?.negativePrompt ?? recipe?.negativePrompt;
+      const model = importedMeta?.model ?? recipe?.model;
+      const seed = importedMeta?.seed ?? recipe?.seed ?? null;
+      const size = await readImageSize(bytes ?? destination);
+
       const tags = ['external-output-source', source.providerId ?? 'unknown-provider', source.id];
       const subfolder = normalizedRel.includes('/') ? normalizedRel.split('/')[0] : null;
       if (subfolder) {
@@ -716,8 +725,9 @@ export async function importExternalOutputSourceFiles({
       const image = registerCatalogImage({
         filePath: destination,
         thumbnailPath,
-        prompt: importedMeta?.prompt ?? `Imported from ${source.label}: ${normalizedRel}`,
-        ...(importedMeta?.negativePrompt ? { negativePrompt: importedMeta.negativePrompt } : {}),
+        prompt: prompt ?? `Imported from ${source.label}: ${normalizedRel}`,
+        ...(negativePrompt ? { negativePrompt } : {}),
+        ...size,
         mimeType: mimeForPath(destination),
         fileSizeBytes: stat.size,
         workspaceId: input.workspaceId ?? null,
@@ -727,10 +737,8 @@ export async function importExternalOutputSourceFiles({
         tags,
         generationConfig: {
           ...localWildcardIndex(recipe?.wildcards),
-          ...(importedMeta?.model ? { executionModel: importedMeta.model } : {}),
-          ...(importedMeta?.seed !== null && importedMeta?.seed !== undefined
-            ? { seed: importedMeta.seed }
-            : {}),
+          ...(model ? { executionModel: model } : {}),
+          ...(seed !== null ? { seed } : {}),
           importedFromExternalOutputSource: {
             sourceId: source.id,
             sourceLabel: source.label,

@@ -5,6 +5,7 @@ import * as AlertPrimitive from '@ui-sdk/react/alert-dialog';
 import { AppIcon } from '@/components/theme/icon-library';
 import { usePortalContainer } from '@/lib/portal-container';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { modalSurfaceClass } from '@/components/ui/floating-styles';
 import type { AnimationEngine } from '@/lib/animation';
@@ -323,7 +324,7 @@ function OverlayStaticContent({
           {(showCloseButton ?? role === 'dialog') && (
             <button type="button" data-slot="overlay-close" className={CORNER_CLOSE_CLASS}>
               <AppIcon name="x" />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t('settings.chrome.close')}</span>
             </button>
           )}
         </div>
@@ -415,7 +416,7 @@ function OverlayLiveContent({
             {(showCloseButton ?? role === 'dialog') && (
               <OverlayClose className={CORNER_CLOSE_CLASS}>
                 <AppIcon name="x" />
-                <span className="sr-only">Close</span>
+                <span className="sr-only">{t('settings.chrome.close')}</span>
               </OverlayClose>
             )}
           </>
@@ -452,7 +453,11 @@ function OverlayFooter({
       {...props}
     >
       {children}
-      {showCloseButton && <OverlayClose render={<Button variant="outline" />}>Close</OverlayClose>}
+      {showCloseButton && (
+        <OverlayClose render={<Button variant="outline" />}>
+          {t('settings.chrome.close')}
+        </OverlayClose>
+      )}
     </div>
   );
 }

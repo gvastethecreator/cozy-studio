@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { IconAlertTriangleFilled as AlertTriangle } from '@tabler/icons-react';
 import { runtimeLogger } from '../utils/runtimeLogger';
+import { t } from '../lib/i18n';
 
 interface Props {
   children: ReactNode;
@@ -44,11 +45,10 @@ export class ErrorBoundary extends Component<Props, State> {
         >
           <AlertTriangle width={48} height={48} className="text-destructive-text mb-4" />
           <h2 className="text-lg font-semibold text-[color:var(--wb-ink)] tracking-normal mb-2">
-            System Error
+            {t('errorBoundary.title')}
           </h2>
           <p className="text-xs text-[color:var(--wb-muted)] text-center max-w-md">
-            {this.props.fallbackMessage ||
-              'A critical error occurred while rendering this component. Review the session logs or devtools output for details.'}
+            {this.props.fallbackMessage || t('errorBoundary.default')}
           </p>
           <Button
             variant="ghost"
@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
             }
             className="mt-6 bg-destructive-text/10 text-foreground hover:bg-destructive-text/15 text-xs font-semibold"
           >
-            {this.props.onDismiss ? 'Reload Studio' : 'Retry'}
+            {this.props.onDismiss ? t('errorBoundary.reload') : t('errorBoundary.retry')}
           </Button>
           {this.props.onDismiss && (
             <Button
@@ -69,7 +69,7 @@ export class ErrorBoundary extends Component<Props, State> {
               onClick={this.props.onDismiss}
               className=" mt-3"
             >
-              Close and return to Studio
+              {t('errorBoundary.close')}
             </Button>
           )}
         </div>

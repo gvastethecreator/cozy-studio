@@ -486,7 +486,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
 }
 
 function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
-  useT();
+  const { t } = useT();
   const {
     isRecipe,
     isCreate,
@@ -577,10 +577,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
 }
 
 function AppOverlayBoundary({ model }: { model: AppWorkbenchModel }) {
+  const { t } = useT();
   const { shell } = model;
   return (
     <ErrorBoundary
-      fallbackMessage="Could not load studio overlays. Your workspace is still available."
+      fallbackMessage={t('errorBoundary.overlays')}
       onDismiss={() => {
         const { imageOverlays, systemOverlays, confirmationOverlay } = shell.overlays;
         imageOverlays.closeModal();

@@ -10,6 +10,7 @@ import { getCatalogRegenerateIssue } from '../../utils/catalogImageGenerationCon
 import { downloadMultipleImagesAsZip } from '../../utils/fileUtils';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { t } from '../../lib/i18n';
 import { FormatPreview } from '../FormatPreview';
 import { ImageGrid } from '../ImageGrid';
 import { COMPARE_MAX_IMAGES, ImageComparison } from '../ImageComparison';
@@ -267,7 +268,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
         </div>
       )}
       <div className="flex-1 relative min-h-0">
-        <ErrorBoundary fallbackMessage="Failed to render the image grid.">
+        <ErrorBoundary fallbackMessage={t('errorBoundary.grid')}>
           <ImageGrid
             semantic={semantic}
             onSemanticChange={onSemanticChange}

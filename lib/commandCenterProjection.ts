@@ -159,7 +159,7 @@ function buildProviderProjection({
         : 'warning';
   const detail = extension
     ? t(canExecute ? 'extensions.provider.options' : 'extensions.provider.notReady')
-    : (capability?.detail ?? 'Provider capability status is still loading.');
+    : (capability?.detail ?? t('commandCenter.providerLoading'));
   const extraDiagnostics = preflight?.diagnostics.filter((line) => line !== detail) ?? [];
   const diagnostics = extraDiagnostics.length ? ` ${extraDiagnostics.join(' ')}` : '';
   const statusDetail = extension

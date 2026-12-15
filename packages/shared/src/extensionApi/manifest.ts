@@ -15,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.19.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.20.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -35,6 +35,7 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'helpers.read',
   'comfy.launch',
   'images.process',
+  'library.save',
 ] as const;
 export type CodeExtensionPermission = (typeof CODE_EXTENSION_PERMISSIONS)[number];
 
@@ -693,6 +694,11 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
     issues.push(`code.permissions must be a subset of ${CODE_EXTENSION_PERMISSIONS.join(', ')}`);
   else if (new Set(permissions).size !== permissions.length)
     issues.push('code.permissions has duplicates');
+  // API 1.20.0: Studio keeps the bytes and shows the dialog, so the extension needs a UI and a source.
+  if (Array.isArray(permissions) && permissions.includes('library.save')) {
+    if (ui === undefined || !permissions.includes('catalog.read'))
+      issues.push('library.save needs a ui entry and the catalog.read permission');
+  }
   if (Array.isArray(permissions) && permissions.includes('images.process')) {
     if (!server || !permissions.includes('storage'))
       issues.push('images.process needs a server and the storage permission');

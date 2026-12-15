@@ -94,6 +94,16 @@ const catalog = {
   },
 } as unknown as ExtensionCatalogBackend;
 
+/** The HTTP status an ExtensionHostError carries; 0 when the call succeeds. */
+async function refusedWith(call: Promise<unknown>) {
+  try {
+    await call;
+    return 0;
+  } catch (error) {
+    return (error as { status?: number }).status ?? -1;
+  }
+}
+
 let root: string;
 const hosts: ExtensionHost[] = [];
 
@@ -197,6 +207,18 @@ describe('extension host', () => {
       echo: { message: 'hi' },
     });
     expect((await host.listTools()).map((tool) => tool.name)).toEqual(['fixture_echo']);
+    // Without `library.save` the save dialog's routes are refused.
+    expect(
+      await refusedWith(
+        host.reviewLibrarySave(ID, {
+          bytes: new Uint8Array([1]),
+          workspaceId: 'default',
+          sourceImageId: null,
+          title: null,
+          relation: null,
+        }),
+      ),
+    ).toBe(403);
     // The start timeout applies only until `ready`: a started child keeps running past it.
     await Bun.sleep(3_500);
     expect((await host.list()).extensions[0]?.process).toBe('running');

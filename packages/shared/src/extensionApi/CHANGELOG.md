@@ -2,6 +2,13 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.20.0
+
+- New permission `library.save`. It needs a `ui` entry and `catalog.read`. The extension's own view calls `host.library.saveResult({file, workspaceId, sourceImageId, title?, relation?})` with one static PNG (32 MiB, 8192 pixels a side and 16 million pixels at most). Studio opens its own dialog with a preview, the workspace and the source image. The user's click there is the only grant; the call resolves `{catalogId}`, or `null` when the user declines or dismisses it. A caller without the permission is refused with `permission_denied`.
+- The result goes through the shared output finalizer and becomes a normal Catalog Entry. Studio keeps the PNG bytes as they are, with their transparency. The original is never changed, moved or replaced. The entry records `derivedFrom: {catalogId, relation?}` in its generation config, so the detail panel shows one small link to the source; it shows nothing when the source is gone. A local file has `sourceImageId: null` and no link.
+- `ExtensionCatalogImage.name` is a readable name for an image: its title, else its file name without folder or extension, never a path. A view can use it to title a result ("still-life cutout"); Studio shows the title in its dialog and stores it as the entry's title.
+- The view cannot read or forge the confirmation: the review id stays in Studio's page, is single use, expires after 120 seconds and is bound to the extension, the exact bytes (SHA-256), the workspace and the source. Agents cannot call it.
+
 ## 1.19.0
 
 - `code.runtime.kind` accepts `"files"` next to `"llama-server"`. A `files` runtime has no engine and no projector: `runtime/catalog.json` has `schemaVersion` and `models`, and each model lists 1 to 16 `files` (`url`, `fileName`, `size`, `sha256`) under the same pinned-URL rules, plus `id`, `label` and `license`. It needs the `runtime` permission and a `ui` entry. Download, resume, SHA-256 check, folder choice, confirmation and removal are the host's, as for an engine runtime. `ctx.runtime.start` and `stop` answer `runtime_unavailable`; `status()` keeps working with `engineInstalled: false`.

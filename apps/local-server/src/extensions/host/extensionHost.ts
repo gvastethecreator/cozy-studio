@@ -53,6 +53,7 @@ import {
 import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
 import { folderBytes, hashExtensionFiles, insideRoot, listFiles } from './files';
 import { RuntimeError } from './runtime/errors';
+import type { LibrarySave, LibrarySaveInput } from './librarySave';
 import type { ExtensionRuntimeManager, RuntimeExtension } from './runtime/manager';
 import {
   createExtensionSupervisor,
@@ -133,6 +134,8 @@ export interface ExtensionHostOptions {
   catalog: ExtensionCatalogBackend;
   listRunJobs?: RunJobList;
   runActions?: () => RunActionServices;
+  /** `host.library.saveResult` (API 1.20.0): the review and the write behind Studio's dialog. */
+  librarySave?: LibrarySave;
   runMigration?: {
     library: () => { id: string; path: string };
     busy: (recipeId: MigratedWorkflowId) => boolean;
@@ -230,6 +233,13 @@ function isComfyStart(item: Evaluated, name: string, access: CodeExtensionToolAc
 export interface ExtensionHost {
   builtinRunGuard(recipeId: MigratedWorkflowId): Promise<() => boolean>;
   reviewOutput(id: string, input: unknown): Promise<unknown>;
+  /** API 1.20.0. Studio's own dialog calls these two; an extension never receives a review id. */
+  reviewLibrarySave(id: string, input: LibrarySaveInput): Promise<unknown>;
+  answerLibrarySave(
+    id: string,
+    reviewId: string,
+    accept: boolean,
+  ): Promise<{ catalogId: string } | null>;
   list(): Promise<CodeExtensionsResponse>;
   /** Verified, enabled first-party providers. No extension process starts here. */
   listApprovedProviders(): Promise<ApprovedProviders[]>;
@@ -1002,6 +1012,17 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return evaluated.find(canLaunchComfy) ?? null;
   }
 
+  /** The extension is on and holds `library.save`; anything else reads as no permission. */
+  async function libraryAccess(id: string) {
+    const item = await resolveActive(id);
+    if (!options.librarySave || !item.granted.includes('library.save'))
+      throw new ExtensionHostError(
+        'permission_denied',
+        'This extension cannot save to the Library.',
+        403,
+      );
+  }
+
   function runtimeManager() {
     if (!options.runtime) throw new RuntimeError('runtime_unavailable');
     return options.runtime;
@@ -1377,6 +1398,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   return {
     runs,
     builtinRunGuard,
+    async reviewLibrarySave(id, input) {
+      await libraryAccess(id);
+      return options.librarySave!.review(id, input);
+    },
+    async answerLibrarySave(id, reviewId, accept) {
+      await libraryAccess(id);
+      return options.librarySave!.answer(id, reviewId, accept);
+    },
     async reviewOutput(id, input) {
       const item = await resolveActive(id);
       const tool = item.installed.manifest.code.tools?.find(

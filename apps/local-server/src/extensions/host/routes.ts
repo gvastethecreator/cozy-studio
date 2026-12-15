@@ -5,6 +5,7 @@ import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
 import type { ExtensionHost } from './extensionHost';
 import { RuntimeError } from './runtime/errors';
 import type { ExtensionRuntimeManager } from './runtime/manager';
+import { cleanText } from './librarySave';
 import { ExtensionHostError } from './supervisor';
 
 // Settings → Extensions management of code extensions and the React shim modules for extension UI
@@ -207,6 +208,63 @@ export function createExtensionHostRoutes(
     c.header('Cache-Control', 'no-store');
     try {
       return c.json(await host.reviewOutput(id, await c.req.json().catch(() => null)));
+    } catch (error) {
+      return answerError(c, error);
+    }
+  });
+  // API 1.20.0: save one PNG a view made. Studio's dialog calls these two routes; a review id
+  // never goes to the extension, and every answer is bound to the review it came from.
+  const fromStudioPage = (c: Context) => {
+    const site = c.req.header('sec-fetch-site');
+    return site === 'same-origin' || site === 'same-site';
+  };
+  app.post('/extensions/:id/library-save/review', async (c) => {
+    const id = c.req.param('id');
+    if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);
+    c.header('Cache-Control', 'no-store');
+    try {
+      if (!fromStudioPage(c))
+        throw new ExtensionHostError('permission_denied', "Use Studio's page.", 403);
+      if (c.req.header('content-type')?.split(';')[0]?.trim() !== 'image/png')
+        throw new ExtensionHostError('invalid_arguments', 'Send one PNG.', 400);
+      const sourceImageId = c.req.query('sourceImageId') ?? null;
+      const workspaceId = c.req.query('workspaceId');
+      if (!workspaceId || workspaceId.length > 200 || (sourceImageId?.length ?? 0) > 200)
+        throw new ExtensionHostError(
+          'invalid_arguments',
+          'Name the workspace and the source.',
+          400,
+        );
+      return c.json(
+        await host.reviewLibrarySave(id, {
+          bytes: new Uint8Array(await c.req.arrayBuffer()),
+          workspaceId,
+          sourceImageId: sourceImageId || null,
+          title: cleanText(c.req.query('title'), 120),
+          relation: cleanText(c.req.query('relation'), 32),
+        }),
+      );
+    } catch (error) {
+      return answerError(c, error);
+    }
+  });
+  app.post('/extensions/:id/library-save/answer', async (c) => {
+    const id = c.req.param('id');
+    if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);
+    c.header('Cache-Control', 'no-store');
+    try {
+      if (!fromStudioPage(c))
+        throw new ExtensionHostError('permission_denied', "Use Studio's page.", 403);
+      const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+      // Exactly the review id and the answer: nothing else can change what the dialog showed.
+      if (
+        !body ||
+        Object.keys(body).sort().join() !== 'accept,reviewId' ||
+        typeof body.reviewId !== 'string' ||
+        typeof body.accept !== 'boolean'
+      )
+        throw new ExtensionHostError('invalid_arguments', 'Send reviewId and accept.', 400);
+      return c.json(await host.answerLibrarySave(id, body.reviewId, body.accept));
     } catch (error) {
       return answerError(c, error);
     }

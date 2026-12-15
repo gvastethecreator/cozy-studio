@@ -687,7 +687,7 @@ export function ExtensionRuntimeSection({
         isOpen={deleting !== null}
         title={t('extensions.runtime.deleteTitle', { model: deleting?.label ?? '' })}
         description={t(
-          installed.length === 1 && deleting?.installed
+          installed.length === 1 && deleting?.installed && status.engine
             ? 'extensions.runtime.deleteDetailLast'
             : 'extensions.runtime.deleteDetail',
           {

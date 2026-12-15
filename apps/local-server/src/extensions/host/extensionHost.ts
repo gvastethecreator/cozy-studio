@@ -1016,6 +1016,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       version: manifest.version,
       root,
       catalog: manifest.code.runtime.catalog,
+      kind: manifest.code.runtime.kind,
     };
   }
 

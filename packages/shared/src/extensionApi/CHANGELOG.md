@@ -2,6 +2,14 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.19.0
+
+- `code.runtime.kind` accepts `"files"` next to `"llama-server"`. A `files` runtime has no engine and no projector: `runtime/catalog.json` has `schemaVersion` and `models`, and each model lists 1 to 16 `files` (`url`, `fileName`, `size`, `sha256`) under the same pinned-URL rules, plus `id`, `label` and `license`. It needs the `runtime` permission and a `ui` entry. Download, resume, SHA-256 check, folder choice, confirmation and removal are the host's, as for an engine runtime. `ctx.runtime.start` and `stop` answer `runtime_unavailable`; `status()` keeps working with `engineInstalled: false`.
+- The extension's own UI reads a verified file with `api.fetch('runtime/files/<fileName>')` (`GET /api/ext/<id>/runtime/files/<fileName>`). Studio serves only a catalog file name that passed its size and SHA-256 check, never a partial file, with `Range`, `nosniff` and no path. An unknown name, a file that is not installed and another extension's id all answer 404. Check the SHA-256 again in the UI before you build a session.
+- The same UI reads `api.json('runtime')` (models with `installed` and `files`, and the running download, without folders or paths) and starts or stops a download with `api.json('runtime/download', {method:'POST', ...})` and `runtime/cancel`. The user's click is the confirmation; the catalog fixes what is fetched, and the folder stays in Settings → Extensions. Agents still ask with `studio_request_extension_runtime`.
+- `scissors` joins the rail icons (`code.contributes.rail.icon`) and `host.icons`.
+- `ExtensionRuntimeStatus` adds `kind` and, per model, `files` (the catalog file names).
+
 ## 1.18.0
 
 - Dedicated first-party servers may declare `providers[providerId].execute(input, signal)`. Studio sends one projected request and only the references that job authorized. Return one static PNG, JPEG or WebP as a `Uint8Array` within 120 seconds. Studio checks its size, dimensions and decoding.

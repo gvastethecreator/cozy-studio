@@ -985,7 +985,7 @@ export async function createStudioApp(
     '/api/ext-host',
     createExtensionHostRoutes(extensionHost, extensionRuntime, comfyLauncher),
   );
-  app.route('/api/ext', createExtensionProxyRoutes(extensionHost));
+  app.route('/api/ext', createExtensionProxyRoutes(extensionHost, extensionRuntime));
   app.route(
     '/api/styles',
     createUserStyleRoutes({

@@ -16,6 +16,7 @@ import {
   IconPhotoFilled as Photo,
   IconFoldersFilled as Folders,
   IconFlaskFilled as Flask,
+  IconScissors as Scissors,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -45,6 +46,7 @@ const EXTENSION_RAIL_ICONS: Record<string, typeof Puzzle> = {
   folders: Folders,
   flask: Flask,
   layout: LayoutLeft,
+  scissors: Scissors,
 };
 
 export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen: boolean }) {

@@ -1,8 +1,12 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createExtensionProxyRoutes } from '../proxyRoutes';
+import type { ExtensionHost } from '../extensionHost';
 import { stopStaleEngine } from './engine';
 import { createExtensionRuntimeManager, recommendedModelId } from './manager';
 import { processMark } from '../processMark';
@@ -49,14 +53,19 @@ afterEach(async () => {
   if (root) await rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(options: { files?: unknown } = {}) {
   root = await mkdtemp(path.join(os.tmpdir(), 'runtime-manager-'));
   const extRoot = path.join(root, 'ext');
   await mkdir(path.join(extRoot, 'runtime'), { recursive: true });
-  await writeFile(path.join(extRoot, 'runtime', 'catalog.json'), JSON.stringify(catalog));
+  await writeFile(
+    path.join(extRoot, 'runtime', 'catalog.json'),
+    JSON.stringify(options.files ?? catalog),
+  );
   const library = path.join(root, 'Library');
   await mkdir(library, { recursive: true });
-  const fetchImpl = vi.fn(async () => new Response('missing', { status: 404 }));
+  const fetchImpl = vi.fn(
+    async (..._args: [URL, RequestInit?]) => new Response('missing', { status: 404 }),
+  );
   const manager = createExtensionRuntimeManager({
     defaultFolder: path.join(root, 'ExtensionRuntime'),
     stateDir: path.join(root, 'state'),
@@ -72,8 +81,9 @@ async function setup() {
     version: '1.0.0',
     root: extRoot,
     catalog: 'runtime/catalog.json',
+    kind: options.files ? ('files' as const) : ('llama-server' as const),
   };
-  return { manager, ext, library, fetchImpl };
+  return { manager, ext, library, fetchImpl, root };
 }
 
 describe('stale engine cleanup', () => {
@@ -107,6 +117,81 @@ describe('stale engine cleanup', () => {
 });
 
 describe('extension runtime manager', () => {
+  it('downloads, resumes, serves and removes the files of an engine-less runtime', async () => {
+    const bytes = Buffer.from('0123456789abcdef'.repeat(64));
+    const fileEntry = {
+      url: `https://github.com/example/models/releases/download/model-1/${'weights.bin'}`,
+      fileName: 'weights.bin',
+      size: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    };
+    const files = {
+      schemaVersion: 1,
+      models: [{ id: 'model-a', label: 'Model A', license: 'MIT', files: [fileEntry] }],
+    };
+    const { manager, ext, fetchImpl, root: base } = await setup({ files });
+    // An earlier download stopped halfway: Studio resumes from the part file.
+    const dir = path.join(base, 'ExtensionRuntime', ext.id, 'models');
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'weights.bin.part'), bytes.subarray(0, 400));
+    fetchImpl.mockImplementation(async (_url, init) => {
+      const range = new Headers(init?.headers).get('range');
+      const start = range ? Number(/bytes=(\d+)-/.exec(range)![1]) : 0;
+      return new Response(bytes.subarray(start), {
+        status: range ? 206 : 200,
+        headers: range
+          ? { 'content-range': `bytes ${start}-${bytes.length - 1}/${bytes.length}` }
+          : {},
+      });
+    });
+
+    // The owning UI reads files over the host route; no other extension and no other name can.
+    const host = {
+      runtimeTarget: async (id: string) => {
+        if (id !== ext.id) throw new Error('unknown');
+        return ext;
+      },
+    } as unknown as ExtensionHost;
+    const routes = createExtensionProxyRoutes(host, manager);
+    const get = (id: string, name: string, range?: string) =>
+      routes.request(`/${id}/runtime/files/${name}`, range ? { headers: { range } } : {});
+    // A partial download is never served, even under its catalog name.
+    expect((await get(ext.id, 'weights.bin')).status).toBe(404);
+
+    const idle = await manager.status(ext);
+    expect(idle).toMatchObject({ kind: 'files', available: true, engine: null });
+    expect(idle.models[0]).toMatchObject({ installed: false, files: ['weights.bin'] });
+    expect(await manager.verifiedFile(ext, 'weights.bin')).toBeNull();
+    await expect(manager.start(ext)).rejects.toMatchObject({ code: 'runtime_unavailable' });
+
+    await manager.download(ext, 'model-a');
+    await vi.waitFor(async () => expect((await manager.status(ext)).job?.state).toBe('done'));
+    expect(new Headers(fetchImpl.mock.calls[0]![1]?.headers).get('range')).toBe('bytes=400-');
+    expect((await manager.status(ext)).models[0]!.installed).toBe(true);
+    const served = await manager.verifiedFile(ext, 'weights.bin');
+    expect(served?.size).toBe(bytes.length);
+    expect(await readFile(served!.path)).toEqual(bytes);
+    // Only catalog names are served.
+    expect(await manager.verifiedFile(ext, 'other.bin')).toBeNull();
+    const whole = await get(ext.id, 'weights.bin');
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(Buffer.from(await whole.arrayBuffer())).toEqual(bytes);
+    const slice = await get(ext.id, 'weights.bin', 'bytes=10-19');
+    expect(slice.status).toBe(206);
+    expect(slice.headers.get('content-range')).toBe(`bytes 10-19/${bytes.length}`);
+    expect(Buffer.from(await slice.arrayBuffer())).toEqual(bytes.subarray(10, 20));
+    expect((await get(ext.id, 'weights.bin', `bytes=${bytes.length}-`)).status).toBe(416);
+    expect((await get(ext.id, 'other.bin')).status).toBe(404);
+    expect((await get('example.other', 'weights.bin')).status).toBe(404);
+
+    await manager.remove(ext, 'model-a');
+    expect((await manager.status(ext)).models[0]!.installed).toBe(false);
+    expect(await manager.verifiedFile(ext, 'weights.bin')).toBeNull();
+    expect(existsSync(path.join(base, 'ExtensionRuntime', ext.id))).toBe(false);
+    await manager.shutdown();
+  });
+
   it('keeps an agent request waiting until the user confirms it', async () => {
     const { manager, ext, library, fetchImpl } = await setup();
 

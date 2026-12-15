@@ -1120,7 +1120,7 @@ export const es: Dictionary = {
   'extensions.row.workflows': 'Flujos',
   'extensions.runtime.title': 'Modelo de IA local',
   'extensions.runtime.info':
-    '{name} puede usar un modelo de IA pequeño en este equipo para mirar tus imágenes. Las imágenes no salen del equipo y no se descarga nada hasta que pulses Descargar.',
+    '{name} puede usar un modelo de IA en este equipo. Las imágenes no salen del equipo y no se descarga nada hasta que pulses Descargar.',
   'extensions.runtime.unavailable': 'Aún no está disponible en este equipo ({platform}).',
   'extensions.runtime.badge.notSetUp': 'Sin configurar',
   'extensions.runtime.badge.downloading': 'Descargando {percent} %',

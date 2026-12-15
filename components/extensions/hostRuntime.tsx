@@ -7,6 +7,7 @@ import {
   IconCheck,
   IconPuzzleFilled,
   IconRefresh,
+  IconScissors,
   IconSparklesFilled,
   IconTagsFilled,
   IconTrashFilled,
@@ -73,6 +74,7 @@ const ICONS: Record<ExtensionHostIcon, React.ComponentType<{ size?: number }>> =
   tags: ({ size = 16 }) => <IconTagsFilled width={size} height={size} aria-hidden="true" />,
   trash: ({ size = 16 }) => <IconTrashFilled width={size} height={size} aria-hidden="true" />,
   sparkles: ({ size = 16 }) => <IconSparklesFilled width={size} height={size} aria-hidden="true" />,
+  scissors: ({ size = 16 }) => <IconScissors width={size} height={size} aria-hidden="true" />,
 };
 
 function Loader({ label }: { label?: string }) {

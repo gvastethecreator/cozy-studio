@@ -1089,7 +1089,7 @@ export const en = {
   'extensions.row.workflows': 'Workflows',
   'extensions.runtime.title': 'Local AI model',
   'extensions.runtime.info':
-    '{name} can use a small AI model on this computer to look at your images. Images never leave this computer, and nothing downloads until you click Download.',
+    '{name} can use an AI model on this computer. Images never leave this computer, and nothing downloads until you click Download.',
   'extensions.runtime.unavailable': 'Not available on this computer yet ({platform}).',
   'extensions.runtime.badge.notSetUp': 'Not set up',
   'extensions.runtime.badge.downloading': 'Downloading {percent}%',

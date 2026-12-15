@@ -8,13 +8,14 @@ import { HELPER_ID_PATTERN, HELPER_MAX_IDS } from '../helpers/limits';
 import { isRecord } from '../types';
 import { findWorkflowModuleForRecipe } from '../workflowModules';
 import { parseProviderContributions, type CodeExtensionProvider } from './providers';
+import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 
 // Code extensions (ADR 0016): the `code` block of an `extension.json` with kind `code`, and its
 // parser. The manifest is read without starting a process, so tools, permissions and the rail
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.18.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.19.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -54,6 +55,7 @@ export const CODE_EXTENSION_RAIL_ICONS = [
   'folders',
   'flask',
   'layout',
+  'scissors',
 ] as const;
 export type CodeExtensionRailIcon = (typeof CODE_EXTENSION_RAIL_ICONS)[number];
 
@@ -215,7 +217,8 @@ export interface CodeExtensionUi {
 }
 
 export interface CodeExtensionRuntime {
-  kind: 'llama-server';
+  /** `files` (API 1.19.0): verified model files for the extension's own UI, no engine. */
+  kind: RuntimeKind;
   catalog: string;
   downloadsOnInstall: false;
 }
@@ -697,15 +700,17 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   if (runtime !== undefined) {
     if (
       !isRecord(runtime) ||
-      runtime.kind !== 'llama-server' ||
+      !(RUNTIME_KINDS as readonly unknown[]).includes(runtime.kind) ||
       !isSafeExtensionPath(runtime.catalog) ||
       runtime.downloadsOnInstall !== false
     )
       issues.push(
-        'code.runtime needs kind llama-server, a catalog path and downloadsOnInstall false',
+        'code.runtime needs kind llama-server or files, a catalog path and downloadsOnInstall false',
       );
     else if (!Array.isArray(permissions) || !permissions.includes('runtime'))
       issues.push('code.runtime needs the runtime permission');
+    else if (runtime.kind === 'files' && ui === undefined)
+      issues.push('a files runtime needs a ui entry to read its files');
   }
   parseTools(code, issues);
   parseContributes(code.contributes, issues);

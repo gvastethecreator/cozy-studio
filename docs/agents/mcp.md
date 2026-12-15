@@ -368,6 +368,7 @@ A code extension with a model runtime (for example the Cozy Organizer's local ta
 - `studio_request_extension_runtime` takes `{extensionId, action: "download" | "remove", modelId, folder?, note?}`. It stores one pending request and returns the status with `request`. Studio shows it in Settings > Extensions; the download, the folder change or the removal starts only when the user confirms there. Tell the user the model, its size and the folder.
 - A download needs the user: agents never start, cancel or remove one directly, and never set the folder. A folder inside a Library is refused with `folder_in_library`; a network path with `folder_invalid`.
 - The extension starts and stops the engine itself through `ctx.runtime`; agents do not.
+- A runtime of kind `files` (Extension API 1.19.0, for example Cutout's background model) has no engine: its status has `kind: "files"`, `engine: null`, `available: true` and each model lists `files`. The same tools ask for it and the same confirmation applies. The extension's own view can also start the download with its button; agents do not use that route and still ask with `studio_request_extension_runtime`.
 
 ### Import an image reference
 

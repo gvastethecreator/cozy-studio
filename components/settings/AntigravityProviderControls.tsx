@@ -86,7 +86,15 @@ export function AntigravityProviderControls({
     setStatusMessage(null);
     try {
       const result = await launchAntigravityLoginTerminal();
-      setStatusMessage(t('settings.antigravity.terminalOpened', { command: result.command }));
+      // The route answers 200 with `ok: false` when no terminal could be opened.
+      if (result.ok)
+        setStatusMessage(t('settings.antigravity.terminalOpened', { command: result.command }));
+      else
+        setError(
+          result.command
+            ? t('settings.antigravity.launchFailedRun', { command: result.command })
+            : t('settings.antigravity.launchFailed'),
+        );
     } catch (loginError) {
       setError(
         loginError instanceof Error ? loginError.message : t('settings.antigravity.launchFailed'),

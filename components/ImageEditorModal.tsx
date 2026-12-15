@@ -116,22 +116,26 @@ function ImageEditorControlsPanel({
           htmlFor="image-editor-prompt"
           className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal"
         >
-          Edit Prompt
+          {t('imageEditor.promptLabel')}
         </label>
         <Textarea
           id="image-editor-prompt"
           ref={textareaRef}
           value={editPrompt}
           onChange={(e) => onEditPromptChange(e.target.value)}
-          placeholder="Describe the changes..."
-          aria-label="Edit prompt"
+          placeholder={t('imageEditor.promptPlaceholder')}
+          aria-label={t('imageEditor.promptAria')}
           className="w-full min-h-24 max-h-44 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] p-4 text-ui leading-relaxed resize-none placeholder:text-[color:var(--wb-dim)] custom-scrollbar sm:min-h-40 sm:max-h-75 sm:p-5"
         />
       </div>
 
       {requireMask ? (
         <div className="space-y-4">
-          <div role="group" aria-label="Mask tool" className="grid grid-cols-2 gap-2">
+          <div
+            role="group"
+            aria-label={t('imageEditor.maskTool')}
+            className="grid grid-cols-2 gap-2"
+          >
             <Button
               variant={toolMode === 'brush' ? 'default' : 'ghost'}
               type="button"
@@ -157,11 +161,11 @@ function ImageEditorControlsPanel({
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Brush className="size-4 text-[color:var(--wb-dim)]" aria-hidden="true" />
-              <span>Brush Size</span>
+              <span>{t('imageEditor.brushSize')}</span>
             </div>
             <Slider
               showValue
-              aria-label="Brush Size"
+              aria-label={t('imageEditor.brushSize')}
               value={brushSize}
               min={5}
               max={180}
@@ -212,7 +216,7 @@ function ImageEditorControlsPanel({
               size="lg"
               className="bg-well text-xs font-semibold"
             >
-              Undo
+              {t('library.batch.undo')}
             </Button>
             <Button
               variant="ghost"
@@ -221,7 +225,7 @@ function ImageEditorControlsPanel({
               size="lg"
               className="bg-destructive-text/5 text-xs font-semibold text-foreground hover:bg-destructive-text/10"
             >
-              Reset
+              {t('composer.options.workflowReset')}
             </Button>
           </div>
         </div>
@@ -241,7 +245,7 @@ function ImageEditorControlsPanel({
         <Button
           variant="default"
           type="button"
-          aria-label="Generate image edit"
+          aria-label={t('imageEditor.generateAria')}
           aria-describedby={missingStep ? 'image-editor-next-step' : undefined}
           onClick={onGenerate}
           disabled={isImageEditorApplyDisabled({
@@ -254,7 +258,7 @@ function ImageEditorControlsPanel({
           className="w-full text-sm"
         >
           {isGenerating ? <CozyLoader size={18} /> : <Sparkles width={18} height={18} />}
-          {!isGenerating && <span>Generate edit</span>}
+          {!isGenerating && <span>{t('imageEditor.generate')}</span>}
         </Button>
       </div>
     </div>
@@ -629,6 +633,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   draft,
   onDraftChange,
 }) => {
+  const { t } = useT();
   const [dialogOpen, setDialogOpen] = React.useState(true);
   const onClose = () => setDialogOpen(false);
   const {
@@ -680,8 +685,8 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
       <DialogContent
         showCloseButton={false}
         initialFocus="#image-editor-prompt"
-        finalFocus={image ? `[aria-label="Edit ${CSS.escape(image.name)}"]` : undefined}
-        aria-label="Image editor"
+        finalFocus={image ? `[data-reference-edit="${CSS.escape(image.name)}"]` : undefined}
+        aria-label={t('imageEditor.title')}
         className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none border-0 bg-[color:var(--wba-bg)] gap-0 p-0 studio-image-editor"
       >
         <div className="studio-bar flex shrink-0 min-h-16 w-full items-center justify-between gap-3 border-b border-[color:var(--wb-line)] px-4 py-3 sm:h-20 sm:px-10 sm:py-0">
@@ -691,26 +696,22 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)] sm:text-sm">
-                {requireMask ? 'Precision Inpaint' : 'Prompt Edit'}
+                {requireMask ? t('imageEditor.inpaint') : t('imageEditor.promptEdit')}
               </h2>
               <p className="hidden text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-semibold tracking-tight sm:block">
-                {requireMask
-                  ? 'Edit masked area and regenerate'
-                  : 'Describe the change, then apply'}
+                {requireMask ? t('imageEditor.inpaintHelp') : t('imageEditor.promptEditHelp')}
               </p>
-              <p className="text-xs text-[color:var(--wb-muted)]">
-                Closing keeps this image's draft in this tab. Discard draft clears it.
-              </p>
+              <p className="text-xs text-[color:var(--wb-muted)]">{t('imageEditor.draftHelp')}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <Button variant="ghost" type="button" onClick={discardDraft} disabled={isGenerating}>
-              Discard draft
+              {t('imageEditor.discardDraft')}
             </Button>
             <Button
               variant="ghost"
               type="button"
-              aria-label="Close image editor"
+              aria-label={t('imageEditor.close')}
               onClick={handleClose}
               size="icon-lg"
               className="text-muted-foreground hover:text-foreground"

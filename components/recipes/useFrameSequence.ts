@@ -9,7 +9,7 @@ import { materializeCatalogEntryImageWithConfig } from '../../lib/studioCatalogI
 export function focusFramePrompt() {
   document.querySelector<HTMLButtonElement>('[role="tab"][data-configure-tab]')?.click();
   requestAnimationFrame(() =>
-    document.querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]')?.focus(),
+    document.querySelector<HTMLTextAreaElement>('[data-prompt-input]')?.focus(),
   );
 }
 

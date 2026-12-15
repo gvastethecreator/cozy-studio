@@ -22,22 +22,11 @@ import {
   IMAGE_WHEEL_ZOOM_MIN_SENSITIVITY,
 } from '../../lib/imagePanZoom';
 import { useT } from '../../lib/i18n';
+import { ACCENT_LABELS } from '../../lib/accentLabels';
 import type { MessageKey } from '../../lib/i18n/en';
 import type { AppearanceMode } from '../../lib/workbenchAmbient';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 import { ThemePicker } from './ThemePicker';
-
-const ACCENT_LABELS: Readonly<Partial<Record<string, MessageKey>>> = {
-  Violet: 'workspaces.accent.violet',
-  Apricot: 'settings.appearance.apricot',
-  Stone: 'settings.appearance.stone',
-  Rose: 'workspaces.accent.rose',
-  Orange: 'workspaces.accent.orange',
-  Amber: 'workspaces.accent.amber',
-  Green: 'workspaces.accent.green',
-  Cyan: 'workspaces.accent.cyan',
-  Blue: 'workspaces.accent.blue',
-};
 
 const APPEARANCE_MODES: { value: AppearanceMode; labelKey: MessageKey }[] = [
   { value: 'light', labelKey: 'settings.appearance.mode.light' },

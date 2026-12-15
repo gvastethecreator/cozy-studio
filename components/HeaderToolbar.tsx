@@ -117,7 +117,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
               : currentView === 'styles'
                 ? t('nav.styles')
                 : currentView === 'jobs'
-                  ? 'Jobs'
+                  ? t('nav.jobs')
         </h1>
         <div className="studio-toolbar-workflow flex min-w-0 justify-center">
           {currentView === 'studio' || currentView === 'recipes' ? (
@@ -131,7 +131,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
               selectedLabel={
                 isRecipeView && activeRecipe !== 'styles' && activeRecipeData
                   ? activeRecipeData.name
-                  : 'Default'
+                  : t('create.workflow.default')
               }
               onSelectRecipe={onSelectRecipe}
               onSelectDefault={() => {

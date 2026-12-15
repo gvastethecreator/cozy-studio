@@ -1,5 +1,6 @@
 import type { GeneratedImageWithConfig } from '../types';
 import { runtimeLogger } from './runtimeLogger';
+import { t } from '../lib/i18n';
 
 export const downloadImage = async (src: string, filename: string) => {
   downloadBlob(await fetchImageBlob(src), filename);
@@ -152,7 +153,7 @@ export async function fetchImageBlob(source: string) {
   // Revalidate originals: an earlier <img> response may lack CORS headers in browser cache.
   const response = await fetch(source, { cache: 'no-cache' });
   if (!response.ok) {
-    throw new Error(`Image request failed with HTTP ${response.status}.`);
+    throw new Error(t('file.copy.requestFailed', { status: response.status }));
   }
   return response.blob();
 }
@@ -171,19 +172,19 @@ async function encodePngBlob(blob: Blob): Promise<Blob> {
     try {
       await image.decode();
     } catch {
-      throw new Error('The original image could not be decoded for copying.');
+      throw new Error(t('file.copy.decodeFailed'));
     }
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
     const context = canvas.getContext('2d');
     if (!context || !canvas.width || !canvas.height) {
-      throw new Error('This browser could not prepare the image for copying.');
+      throw new Error(t('file.copy.prepareFailed'));
     }
     context.drawImage(image, 0, 0);
     const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!png || png.type !== 'image/png') {
-      throw new Error('This browser could not encode the image as PNG for copying.');
+      throw new Error(t('file.copy.encodeFailed'));
     }
     return png;
   } finally {
@@ -193,7 +194,7 @@ async function encodePngBlob(blob: Blob): Promise<Blob> {
 
 export async function copyImageToClipboard(source: string) {
   if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-    throw new Error('Clipboard is not available in this browser.');
+    throw new Error(t('file.copy.unavailable'));
   }
   let imageError: unknown;
   const png = fetchImageBlob(source).then(encodePngBlob);
@@ -207,9 +208,7 @@ export async function copyImageToClipboard(source: string) {
   } catch (error) {
     if (imageError) throw imageError;
     if (error instanceof Error && error.name === 'NotAllowedError') {
-      throw new Error(
-        'Clipboard access was denied. Keep Studio focused and allow clipboard access.',
-      );
+      throw new Error(t('file.copy.denied'));
     }
     throw error;
   }

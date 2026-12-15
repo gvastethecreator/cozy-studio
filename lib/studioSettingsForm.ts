@@ -1,3 +1,4 @@
+import type { TranslationKey } from './i18n';
 import type { GenerationProviderId } from '../packages/shared/src/generationContracts';
 import type { PreferredWorkflow } from '../packages/shared/src/workflowCatalog';
 import { OUTPUT_FOLDER_TOKENS } from '../packages/shared/src/outputLayout';
@@ -12,24 +13,23 @@ import {
 } from '../packages/shared/src/studioSettings';
 
 export const OUTPUT_SUBFOLDER_PRESETS: {
-  label: string;
+  labelKey: TranslationKey;
   value: StudioOutputSubfolderToken[];
 }[] = [
-  { label: 'None, all in one folder', value: [] },
-  { label: 'Workspace', value: ['workspace'] },
-  { label: 'Date', value: ['date'] },
-  { label: 'Workspace / Date', value: ['workspace', 'date'] },
-  { label: 'Date / Provider / Workflow', value: ['date', 'provider', 'recipe'] },
-  { label: 'Date / Model / Workflow', value: ['date', 'model', 'recipe'] },
-  { label: 'Provider / Workflow (without workflow: no-recipe)', value: ['provider', 'recipe'] },
-  { label: 'Workflow / Date (without workflow: no-recipe)', value: ['recipe', 'date'] },
-  { label: 'Workflow / Date', value: ['workflow', 'date'] },
-  { label: 'Provider / Workflow', value: ['provider', 'workflow'] },
+  { labelKey: 'settings.output.preset.flat', value: [] },
+  { labelKey: 'settings.output.preset.workspace', value: ['workspace'] },
+  { labelKey: 'settings.output.preset.date', value: ['date'] },
+  { labelKey: 'settings.output.preset.workspaceDate', value: ['workspace', 'date'] },
+  {
+    labelKey: 'settings.output.preset.dateProviderWorkflow',
+    value: ['date', 'provider', 'recipe'],
+  },
+  { labelKey: 'settings.output.preset.dateModelWorkflow', value: ['date', 'model', 'recipe'] },
+  { labelKey: 'settings.output.preset.providerRecipe', value: ['provider', 'recipe'] },
+  { labelKey: 'settings.output.preset.recipeDate', value: ['recipe', 'date'] },
+  { labelKey: 'settings.output.preset.workflowDate', value: ['workflow', 'date'] },
+  { labelKey: 'settings.output.preset.providerWorkflow', value: ['provider', 'workflow'] },
 ];
-
-export const EXTERNAL_SCAN_PATH_LABEL = 'External folder to scan';
-export const EXTERNAL_SCAN_PATH_HELP =
-  'Find images to import. This does not change where new images are saved.';
 
 export interface StudioSettingsFormState {
   language: EditableStudioSettings['language'];

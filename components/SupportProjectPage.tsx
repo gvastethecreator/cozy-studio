@@ -1,15 +1,16 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { t } from '../lib/i18n';
 
 const SUPPORT_LINKS = [
   {
     href: 'https://github.com/sponsors/gvastethecreator/',
-    label: 'Support on GitHub',
+    labelKey: 'support.github',
     tone: 'primary',
   },
   {
     href: 'https://ko-fi.com/gvaste',
-    label: 'Buy me a coffee',
+    labelKey: 'support.coffee',
     tone: 'quiet',
   },
 ] as const;
@@ -37,15 +38,11 @@ export function SupportProjectPage({
         className="max-w-lg sm:max-w-lg gap-0 p-6"
       >
         <h2 id="support-project-title" className="text-xl font-semibold text-[color:var(--wb-ink)]">
-          Help keep Cozy Studio moving.
+          {t('support.title')}
         </h2>
+        <p className="mt-3 text-sm leading-6 text-[color:var(--wb-muted)]">{t('support.intro')}</p>
         <p className="mt-3 text-sm leading-6 text-[color:var(--wb-muted)]">
-          Cozy Studio is an independent, open-source project. Your support helps make time for
-          development, bug fixes, integration testing, and documentation.
-        </p>
-        <p className="mt-3 text-sm leading-6 text-[color:var(--wb-muted)]">
-          Contributions are optional. You do not need to donate to use the app, and supporting Cozy
-          does not buy image-generation credits.
+          {t('support.optional')}
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           {SUPPORT_LINKS.map((link) => (
@@ -57,23 +54,23 @@ export function SupportProjectPage({
               className="px-4 text-sm font-semibold"
             >
               <a href={link.href} target="_blank" rel="noopener noreferrer">
-                {link.label}
-                <span className="sr-only"> (opens in a new tab)</span>
+                {t(link.labelKey)}
+                <span className="sr-only"> {t('support.newTab')}</span>
               </a>
             </Button>
           ))}
         </div>
         <p className="mt-4 text-sm leading-6 text-[color:var(--wb-muted)]">
-          You can also help by{' '}
+          {t('support.helpBefore')}{' '}
           <a
             href="https://github.com/gvastethecreator/cozy-studio/issues"
             target="_blank"
             rel="noopener noreferrer"
             className="underline"
           >
-            reporting a clear bug
+            {t('support.reportBug')}
           </a>
-          , improving documentation, or sharing what you make.
+          {t('support.helpAfter')}
         </p>
         <Button
           variant="secondary"
@@ -82,7 +79,7 @@ export function SupportProjectPage({
           size="lg"
           className="mt-5 px-4 text-sm font-semibold"
         >
-          Back
+          {t('onboarding.back')}
         </Button>
       </DialogContent>
     </Dialog>

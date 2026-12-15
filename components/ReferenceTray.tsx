@@ -55,6 +55,7 @@ export function ReferenceTray({
                 onClick={() => onEdit(attachment)}
                 disabled={attachment.isProcessing}
                 aria-label={t('composer.ui.editName', { name: attachment.name })}
+                data-reference-edit={attachment.name}
                 className="reference-item-preview"
               >
                 <img
@@ -76,6 +77,7 @@ export function ReferenceTray({
                     onClick={() => onEdit(attachment)}
                     disabled={attachment.isProcessing}
                     aria-label={t('composer.ui.editName', { name: attachment.name })}
+                    data-reference-edit={attachment.name}
                     data-tooltip={t('composer.ui.edit')}
                     className="p-0"
                   >
@@ -124,6 +126,7 @@ export function ReferenceTray({
                       onClick={() => onEdit(attachment)}
                       disabled={attachment.isProcessing}
                       aria-label={t('composer.ui.editName', { name: attachment.name })}
+                      data-reference-edit={attachment.name}
                       data-tooltip={t('composer.ui.edit')}
                       className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
                     >

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGenSizing';
 import type { RatioOrientation } from '../utils/imageGenSizing';
 import { RatioGlyph } from './RatioGlyph';
+import { t } from '../lib/i18n';
 
 export interface RatioPickerOption {
   ratio: string;
@@ -107,10 +108,14 @@ export function RatioPicker({
       <PopoverContent
         side={side}
         align={align}
-        aria-label={ariaLabel ?? 'Aspect ratio'}
+        aria-label={ariaLabel ?? t('library.sort.ratio')}
         className="w-[min(92vw,21rem)] gap-3 p-3"
       >
-        <div role="radiogroup" aria-label={ariaLabel ?? 'Aspect ratio'} className="grid gap-3">
+        <div
+          role="radiogroup"
+          aria-label={ariaLabel ?? t('library.sort.ratio')}
+          className="grid gap-3"
+        >
           {groups.map(({ group, options }) => (
             <div key={group} role="presentation" className="grid gap-1.5">
               <span className="px-1 text-[13px] font-semibold text-muted-foreground">

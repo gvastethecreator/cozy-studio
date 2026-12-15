@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useToastList, useToastUi } from '../contexts/ToastUiContext';
 import { useDialogPortalHost } from '../hooks/useDialogFocus';
 import Toast from './Toast';
+import { t } from '../lib/i18n';
 
 function subscribeFullscreen(listener: () => void) {
   document.addEventListener('fullscreenchange', listener);
@@ -29,7 +30,7 @@ const ToastContainer: React.FC = () => {
   return createPortal(
     <div
       role="region"
-      aria-label="Notifications"
+      aria-label={t('toast.region')}
       className={`studio-toast-region pointer-events-none fixed right-4 z-[200] flex w-[calc(100%-2rem)] max-w-md flex-col gap-2 ${
         overlay ? 'bottom-4' : 'bottom-16'
       }`}

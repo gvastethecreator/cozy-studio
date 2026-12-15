@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/button';
 import React from 'react';
 import { useTheme } from '../hooks/useTheme';
 import logoSvg from '../assets/logo.svg?raw';
+import { ACCENT_LABELS } from '../lib/accentLabels';
+import { t } from '../lib/i18n';
 
 interface LogoProps {
   isGenerating?: boolean;
@@ -9,6 +11,8 @@ interface LogoProps {
 
 const Logo: React.FC<LogoProps> = ({ isGenerating = false }) => {
   const { currentTheme, cycleTheme } = useTheme();
+  const themeKey = ACCENT_LABELS[currentTheme];
+  const themeName = themeKey ? t(themeKey) : currentTheme;
   const markRef = React.useRef<HTMLSpanElement>(null);
   const ringRef = React.useRef<HTMLSpanElement>(null);
   const animations = React.useRef<Animation[]>([]);
@@ -55,8 +59,8 @@ const Logo: React.FC<LogoProps> = ({ isGenerating = false }) => {
       variant="ghost"
       type="button"
       onClick={handleClick}
-      data-tooltip={`Change accent color · ${currentTheme}`}
-      aria-label={`Cozy Studio — change accent color (current: ${currentTheme})`}
+      data-tooltip={t('logo.accentTooltip', { theme: themeName })}
+      aria-label={t('logo.accentAria', { theme: themeName })}
       className="studio-logo group cursor-pointer relative flex items-center gap-2 rounded-lg px-2 py-1.5 select-none"
     >
       <span className="relative flex h-8 w-7 items-center justify-center" aria-hidden="true">

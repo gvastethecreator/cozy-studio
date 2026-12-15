@@ -6,8 +6,6 @@ import { createDefaultEditableStudioSettings } from '../packages/shared/src';
 import { StudioSettingsModal } from './StudioSettingsModal';
 import {
   buildStudioSettingsPatch,
-  EXTERNAL_SCAN_PATH_HELP,
-  EXTERNAL_SCAN_PATH_LABEL,
   getStudioSettingsFormState,
   OUTPUT_SUBFOLDER_PRESETS,
 } from '../lib/studioSettingsForm';
@@ -299,10 +297,12 @@ describe('StudioSettingsModal provider defaults', () => {
   });
 
   it('keeps imports in the shown workspace and adopts an archive workspace without creating it again', async () => {
-    expect(EXTERNAL_SCAN_PATH_LABEL).toBe('External folder to scan');
-    expect(EXTERNAL_SCAN_PATH_HELP).toContain('import');
-    expect(EXTERNAL_SCAN_PATH_HELP).toContain('does not change where new images are saved');
-    expect(EXTERNAL_SCAN_PATH_LABEL.toLowerCase()).not.toContain('preferred output');
+    expect(t('settings.library.externalScanPath')).toBe('External folder to scan');
+    expect(t('settings.tip.externalFolder')).toContain('import');
+    expect(t('settings.tip.externalFolder')).toContain(
+      'does not change where new images are saved',
+    );
+    expect(t('settings.library.externalScanPath').toLowerCase()).not.toContain('preferred output');
 
     workspaceState.activeWorkspaceId = 'current';
     workspaceState.workspaces.push({ id: 'current', name: 'Current workspace' });
@@ -354,8 +354,8 @@ describe('StudioSettingsModal provider defaults', () => {
       expect(document.querySelector('[class*="bg-zinc-950"]')).toBeNull();
     }
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
-    expect(screen.getByLabelText(EXTERNAL_SCAN_PATH_LABEL)).toBeTruthy();
-    expect(screen.getByText(EXTERNAL_SCAN_PATH_HELP)).toBeTruthy();
+    expect(screen.getByLabelText(t('settings.library.externalScanPath'))).toBeTruthy();
+    expect(screen.getByText(t('settings.tip.externalFolder'))).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Import workspace ZIP' })).toBeTruthy();
     expect(
@@ -405,7 +405,10 @@ describe('StudioSettingsModal provider defaults', () => {
   });
 
   it('keeps a flat default output preset alongside date provider model and recipe', () => {
-    expect(OUTPUT_SUBFOLDER_PRESETS[0]).toEqual({ label: 'None, all in one folder', value: [] });
+    expect(OUTPUT_SUBFOLDER_PRESETS[0]).toEqual({
+      labelKey: 'settings.output.preset.flat',
+      value: [],
+    });
     expect(OUTPUT_SUBFOLDER_PRESETS.map((preset) => preset.value)).toContainEqual([
       'date',
       'provider',

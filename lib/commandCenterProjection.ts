@@ -68,7 +68,7 @@ export function summarizeCommandCenterRuntimeStatus(
   const backend = statusItems.find((item) => item.key === 'backend');
   if (backend?.tone === 'danger') {
     return {
-      label: 'Attention',
+      label: t('commandCenter.attention'),
       tone: 'danger',
       tooltip: `${backend.label}: ${backend.value}`,
     };
@@ -76,22 +76,22 @@ export function summarizeCommandCenterRuntimeStatus(
 
   if (!backend || provider.status === 'unknown') {
     return {
-      label: 'Checking',
+      label: t('commandCenter.checking'),
       tone: 'warning',
-      tooltip: 'Runtime status is still loading.',
+      tooltip: t('commandCenter.loading'),
     };
   }
 
   if (!provider.canExecute) {
     return {
-      label: 'Attention',
+      label: t('commandCenter.attention'),
       tone: 'danger',
       tooltip: `${provider.label}: ${provider.statusDetail}. ${provider.tooltip}`,
     };
   }
 
   return {
-    label: 'Ready',
+    label: t('commandCenter.ready'),
     tone: 'success',
     tooltip: t('status.providerReady', { provider: provider.label }),
   };
@@ -173,10 +173,10 @@ function buildProviderProjection({
         })
       : canExecute
         ? providerId === 'chatgpt'
-          ? 'Session connected'
-          : 'Ready'
+          ? t('commandCenter.sessionConnected')
+          : t('commandCenter.ready')
         : status === 'unknown'
-          ? 'Checking runtime'
+          ? t('commandCenter.checkingRuntime')
           : status === 'not_configured' && providerId !== 'chatgpt'
             ? t('settings.providers.notConfigured')
             : providerId === 'chatgpt'
@@ -185,7 +185,7 @@ function buildProviderProjection({
                     ? 'onboarding.status.expired'
                     : 'onboarding.status.notSignedIn',
                 )
-              : 'Needs setup';
+              : t('commandCenter.needsSetup');
 
   return {
     id: providerId,

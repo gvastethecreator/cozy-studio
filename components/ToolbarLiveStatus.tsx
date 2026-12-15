@@ -35,7 +35,7 @@ export function LivePromptTextarea({
   insertTarget = false,
   wildcardContext,
   id,
-  label = 'Prompt input',
+  label,
   placeholder,
   variant = 'dock',
 }: {
@@ -99,7 +99,8 @@ export function LivePromptTextarea({
       id={id}
       value={prompt}
       displayOverride={scrambledPrompt}
-      label={label}
+      label={label ?? t('composer.ui.promptInput')}
+      primary={label === undefined}
       onFocus={onFocus}
       onBlur={onBlur}
       onChange={onChange}
@@ -112,9 +113,7 @@ export function LivePromptTextarea({
       wildcardContext={wildcardContext}
       placeholder={
         placeholder ??
-        (variant === 'rail'
-          ? 'Describe the image you want to create…'
-          : 'Describe what you want to create...')
+        (variant === 'rail' ? t('composer.ui.railPlaceholder') : t('composer.ui.dockPlaceholder'))
       }
       className={
         variant === 'rail'

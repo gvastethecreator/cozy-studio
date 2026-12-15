@@ -25,12 +25,6 @@ export const CHATGPT_CREDIT_SPEND_POLICIES: readonly ChatgptCreditSpendPolicy[] 
   'stop',
 ];
 
-export const CHATGPT_CREDIT_SPEND_POLICY_LABELS: Record<ChatgptCreditSpendPolicy, string> = {
-  ask: 'Ask before using credits',
-  use: 'Use credits',
-  stop: 'Stop at 0%',
-};
-
 export function isChatgptCreditSpendPolicy(value: unknown): value is ChatgptCreditSpendPolicy {
   return value === 'ask' || value === 'use' || value === 'stop';
 }

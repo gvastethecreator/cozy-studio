@@ -10,6 +10,7 @@ import {
   restartStudio,
 } from '../services/studio-api/updates';
 import { createStudioEventStream } from '../services/studioEventSource';
+import { t } from '../lib/i18n';
 
 const SKIPPED_VERSION_KEY = 'cozy-studio-skipped-update';
 
@@ -65,7 +66,7 @@ export async function refreshRepositoryUpdateStatus() {
     return status;
   } catch (cause) {
     setSnapshot({
-      connectionError: cause instanceof Error ? cause.message : 'Unable to read updates.',
+      connectionError: cause instanceof Error ? cause.message : t('updates.err.read'),
     });
     return null;
   } finally {
@@ -80,7 +81,7 @@ export async function triggerRepositoryUpdateCheck() {
     setSnapshot({ status, connectionError: null });
     return status;
   } catch (cause) {
-    const message = cause instanceof Error ? cause.message : 'Unable to check updates.';
+    const message = cause instanceof Error ? cause.message : t('updates.err.check');
     setSnapshot({ error: message });
     throw cause;
   } finally {
@@ -97,7 +98,7 @@ export async function triggerRepositoryUpdateApply(commit: string) {
     return status;
   } catch (cause) {
     forgetStudioRestart();
-    const message = cause instanceof Error ? cause.message : 'Unable to apply Studio update.';
+    const message = cause instanceof Error ? cause.message : t('updates.err.apply');
     setSnapshot({ error: message });
     throw cause;
   } finally {
@@ -114,7 +115,7 @@ export async function triggerStudioRestart(force = false) {
     return status;
   } catch (cause) {
     forgetStudioRestart();
-    const message = cause instanceof Error ? cause.message : 'Unable to restart Studio.';
+    const message = cause instanceof Error ? cause.message : t('updates.err.restart');
     setSnapshot({ error: message });
     throw cause;
   } finally {

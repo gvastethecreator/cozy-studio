@@ -252,7 +252,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
               onClick={() => void exportImages(exportState.failedImages)}
               className=" rounded px-3 py-2"
             >
-              Retry missing images
+              {t('grid.retryMissing')}
             </Button>
           )}
           {!exportState.running && (
@@ -262,7 +262,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
               onClick={() => setExportState(null)}
               className=" rounded px-3 py-2"
             >
-              Dismiss
+              {t('settings.inputNotice.dismiss')}
             </Button>
           )}
         </div>

@@ -568,6 +568,7 @@ export function ToolbarSizeField({
   model: ToolbarModel;
   variant?: 'rail' | 'dock';
 }) {
+  const { t } = useT();
   if (variant === 'dock') {
     const {
       sizeButtonRef,
@@ -690,7 +691,7 @@ export function ToolbarSizeField({
                 <strong>{option.tier}</strong>
                 <small>
                   {option.width}×{option.height}
-                  {option.experimental ? ' · experimental' : ''}
+                  {option.experimental ? ` · ${t('toolbar.exec.experimental')}` : ''}
                 </small>
               </span>
             </SelectItem>

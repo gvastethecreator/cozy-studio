@@ -29,6 +29,7 @@ import {
 import { createContextImageDataUrl } from '../utils/imageUtils';
 import { resolveRecipeAlias, type RecipeAliasId } from '../lib/recipeAliases';
 import { exportToJson, readAsDataUrl } from '../utils/fileUtils';
+import { t } from '../lib/i18n';
 
 interface UseGenerationConfigProps {
   scopeKey?: string;
@@ -202,8 +203,7 @@ export const useGenerationConfig = ({
           )
           .map((attachment) => [
             attachment.id,
-            referenceSaveFailures[attachment.id] ??
-              'Reference is only in this tab. Save it to Studio or keep a copy before closing.',
+            referenceSaveFailures[attachment.id] ?? t('genConfig.refOnlyHere'),
           ]),
       ),
     [generationConfig.attachments, referenceSaveFailures],
@@ -361,7 +361,7 @@ export const useGenerationConfig = ({
           ? executionSpeed
           : DEFAULT_GENERATION_CONFIG.executionSpeed,
     }));
-    logRef.current('Codex execution settings normalized to defaults.');
+    logRef.current(t('genConfig.codexDefaults'));
   }, [
     generationConfig.executionModel,
     generationConfig.executionReasoningEffort,
@@ -391,7 +391,7 @@ export const useGenerationConfig = ({
   const handleCodexModelCatalogFailed = useCallback((error: unknown) => {
     setCodexModelCatalogState({
       catalog: null,
-      error: error instanceof Error ? error.message : 'Unable to read the Codex model catalog.',
+      error: error instanceof Error ? error.message : t('genConfig.codexCatalogFailed'),
       isLoading: false,
     });
   }, []);

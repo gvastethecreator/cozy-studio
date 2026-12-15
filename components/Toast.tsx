@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 import type { ToastMessage } from '../hooks/useToasts';
 import { MotionDiv } from '../lib/gsapMotion';
+import { t } from '../lib/i18n';
 
 interface ToastProps {
   toast: ToastMessage;
@@ -94,7 +95,7 @@ const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
           variant="ghost"
           type="button"
           onClick={() => onDismiss(toast.id)}
-          aria-label="Dismiss"
+          aria-label={t('settings.inputNotice.dismiss')}
           className="pointer-events-auto size-(--control-height-sm) shrink-0 rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] hover:bg-[color:color-mix(in_srgb,var(--wb-ink)_10%,transparent)] transition-colors flex-shrink-0"
         >
           <X className="size-4" />

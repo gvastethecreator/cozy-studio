@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import { IconDots as MoreHoriz } from '@tabler/icons-react';
+import { t } from '../lib/i18n';
 
 /** A compact caption and an upward disclosure, shared by image catalogs. */
 export function CatalogCardBackdrop({
@@ -53,7 +54,7 @@ export function CatalogCardBackdrop({
           <Button
             variant="ghost"
             type="button"
-            aria-label={`Actions for ${label}`}
+            aria-label={t('catalogCard.actionsFor', { name: label })}
             aria-expanded={expanded}
             aria-controls={id}
             onClick={(event) => {

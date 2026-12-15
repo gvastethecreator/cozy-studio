@@ -22,6 +22,13 @@ export interface ReleaseNote {
   body: string;
 }
 
+/** The animated scenes of one release that the server downloaded and checked. */
+export interface UpdateShowcaseRef {
+  version: string;
+  /** SHA-256 of the showcase file, in lower-case hex. */
+  digest: string;
+}
+
 export interface RepositoryUpdateStatus {
   source: 'git' | 'release';
   channel: RepositoryUpdateChannel;
@@ -42,6 +49,11 @@ export interface RepositoryUpdateStatus {
    * first. Set on a release check; absent when the notes could not be read or for commits.
    */
   releaseNotes?: ReleaseNote[];
+  /**
+   * Releases whose scenes are ready to read from `GET /api/updates/showcase`, newest first. Absent
+   * while they download, when a release has none, and for the Commits channel.
+   */
+  showcase?: UpdateShowcaseRef[];
   canUpdate: boolean;
   /**
    * True when queued or running jobs are the only reason canUpdate is false. Applying with

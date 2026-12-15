@@ -22,6 +22,12 @@ import {
   type ReleaseNote,
   type RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
+import {
+  allowsReleaseDownloadUrl,
+  toReleaseAssets,
+  type ReleaseShowcases,
+  type ShowcaseSource,
+} from './releaseShowcase';
 
 export const studioAppRoot = resolve(import.meta.dirname, '../../..');
 const busyMessage = 'Wait for active jobs and operations to finish before updating.';
@@ -57,6 +63,8 @@ export interface PublishedStudioRelease {
   assets: { name: string; browser_download_url: string; digest: string | null; size: number }[];
   /** Newest first: this release, then the ones between the installed version and it. */
   notes?: ReleaseNote[];
+  /** The assets of this release and of each skipped one, newest first, for the scenes. */
+  showcaseSources?: ShowcaseSource[];
 }
 
 const MAX_NOTES = 10;
@@ -78,7 +86,7 @@ async function readSkippedNotes(
   fetchImpl: FetchRelease,
   since: string,
   latest: string,
-): Promise<ReleaseNote[]> {
+): Promise<{ notes: ReleaseNote[]; sources: ShowcaseSource[] }> {
   try {
     const response = await fetchImpl(
       `${base.replace(/\/$/, '')}/repos/gvastethecreator/cozy-studio/releases?per_page=${MAX_NOTES * 2}`,
@@ -88,18 +96,23 @@ async function readSkippedNotes(
       },
     );
     const list = JSON.parse((await readResponse(response, 2 * 1024 * 1024)).toString('utf8'));
-    if (!Array.isArray(list)) return [];
+    if (!Array.isArray(list)) return { notes: [], sources: [] };
     const notes: ReleaseNote[] = [];
+    const sources: ShowcaseSource[] = [];
     for (const item of list) {
       const version = typeof item?.tag_name === 'string' ? item.tag_name.replace(/^v/, '') : null;
       if (item?.draft || item?.prerelease || !isStableStudioVersion(version)) continue;
       if (compareStudioVersions(version, since) <= 0 || compareStudioVersions(version, latest) >= 0)
         continue;
       notes.push(toNote(item, version));
+      sources.push({ version, assets: toReleaseAssets(item.assets) });
     }
-    return notes.sort((a, b) => compareStudioVersions(b.version, a.version));
+    return {
+      notes: notes.sort((a, b) => compareStudioVersions(b.version, a.version)),
+      sources,
+    };
   } catch {
-    return [];
+    return { notes: [], sources: [] };
   }
 }
 
@@ -160,9 +173,19 @@ export async function readPublishedStudioRelease(
   )
     throw new Error('The latest published Studio release has an invalid version.');
   const notes = [toNote(value, version)];
-  if (sinceVersion && isStableStudioVersion(sinceVersion))
-    notes.push(...(await readSkippedNotes(base, fetchImpl, sinceVersion, version)));
-  return { version, tag: value.tag_name, assets: value.assets, notes: notes.slice(0, MAX_NOTES) };
+  const showcaseSources = [{ version, assets: toReleaseAssets(value.assets) }];
+  if (sinceVersion && isStableStudioVersion(sinceVersion)) {
+    const skipped = await readSkippedNotes(base, fetchImpl, sinceVersion, version);
+    notes.push(...skipped.notes);
+    showcaseSources.push(...skipped.sources);
+  }
+  return {
+    version,
+    tag: value.tag_name,
+    assets: value.assets,
+    notes: notes.slice(0, MAX_NOTES),
+    showcaseSources,
+  };
 }
 
 function contains(root: string, path: string) {
@@ -327,12 +350,18 @@ export function createReleaseUpdates({
   restart,
   activeWork,
   fetchImpl = fetch,
+  showcases,
+  onShowcase,
 }: {
   appRoot?: string;
   getProtectedRoots: () => string[];
   restart?: () => void;
   activeWork: () => UpdateWork;
   fetchImpl?: FetchRelease;
+  /** Downloads the scenes of an available release. Left out, no scenes are offered. */
+  showcases?: ReleaseShowcases;
+  /** Called when scenes arrive after a check, so the page can read the status again. */
+  onShowcase?: () => void;
 }) {
   appRoot = resolve(appRoot);
   const current = parseManifest(readFileSync(join(appRoot, 'portable.json'), 'utf8'));
@@ -362,6 +391,8 @@ export function createReleaseUpdates({
   };
   let pending: Promise<void> | null = null;
   let assetUrl: string | null = null;
+  // Each check starts a new generation, so a slow download never fills in a later check's status.
+  let showcaseRun = 0;
   function blocker() {
     return getProtectedRoots().some((root) => overlapsData(appRoot, root))
       ? dataMessage
@@ -395,7 +426,12 @@ export function createReleaseUpdates({
     state.latestCommit = null;
     state.latestVersion = null;
     state.behind = 0;
-    if (withNotes) state.releaseNotes = undefined;
+    if (withNotes) {
+      state.releaseNotes = undefined;
+      state.showcase = undefined;
+      showcaseRun += 1;
+      showcases?.reset();
+    }
     assetUrl = null;
     const release = await readPublishedStudioRelease(fetchImpl, withNotes ? current.version : null);
     const asset = release.assets.find((item) => item.name === `Cozy-Studio-${current.target}.zip`);
@@ -410,18 +446,26 @@ export function createReleaseUpdates({
         'The Studio release needs a matching ZIP with a SHA-256 digest and a valid size.',
       );
     const url = new URL(asset.browser_download_url);
-    if (
-      url.protocol !== 'https:' &&
-      !(
-        process.env.STUDIO_GITHUB_API_BASE &&
-        url.protocol === 'http:' &&
-        ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-      )
-    )
+    if (!allowsReleaseDownloadUrl(url))
       throw new Error('The Studio release download must use HTTPS.');
     assetUrl = url.href;
     state.latestVersion = release.version;
-    if (withNotes) state.releaseNotes = release.notes;
+    if (withNotes) {
+      state.releaseNotes = release.notes;
+      // In the background: the scenes never delay the check, the notes or the install.
+      if (showcases) {
+        const run = showcaseRun;
+        void showcases
+          .refresh(release.showcaseSources ?? [], current.version)
+          .then((refs) => {
+            if (run !== showcaseRun || !refs.length) return;
+            state.showcase = refs;
+            // The page stops polling once a check is done, so it is told that scenes arrived.
+            onShowcase?.();
+          })
+          .catch(() => undefined);
+      }
+    }
     state.latestCommit = asset.digest!.slice(7).toLowerCase();
     state.behind = compareStudioVersions(release.version, current.version) > 0 ? 1 : 0;
     state.checkedAt = new Date().toISOString();
@@ -508,6 +552,7 @@ export function createReleaseUpdates({
     check,
     apply,
     restart: restartNow,
+    showcase: () => (state.showcase?.length && showcases ? showcases.content() : []),
     blocksMutations: () => state.phase === 'updating' || state.phase === 'restarting',
   };
 }

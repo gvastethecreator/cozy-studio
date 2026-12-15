@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdtempSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -17,6 +18,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Hono } from 'hono';
 import { createRepositoryUpdates } from './repositoryUpdates';
 import { createReleaseUpdates, removeAppCopy } from './releaseUpdates';
+import { createReleaseShowcases } from './releaseShowcase';
 import type { RepositoryUpdateChannel } from '../../../packages/shared/src/repositoryUpdates';
 import { createRepositoryUpdateRoutes } from './repositoryUpdateRoutes';
 import { createLocalApiSecurityMiddleware } from './localApiSecurity';
@@ -668,3 +670,393 @@ describe('portable release updates', () => {
     expect(readFileSync(join(f.libraryDir, 'unique.txt'), 'utf8')).toBe('preserved');
   });
 });
+
+describe('release scenes', () => {
+  // One scene from the shared sample art. The file is built for the version it is published with.
+  const art = readFileSync(
+    new URL('../../../packages/shared/src/updateShowcase.fixtures/wildcards.svg', import.meta.url),
+    'utf8',
+  );
+  const showcaseFile = (version: string) =>
+    JSON.stringify({
+      schema: 1,
+      version,
+      scenes: [
+        {
+          id: `scene-${version.replaceAll('.', '-').replace(/^/, 'v')}`,
+          icon: 'dice',
+          title: { en: 'A title' },
+          text: { en: 'One sentence.' },
+          alt: { en: 'Alternative text' },
+          seconds: 8,
+          svg: art,
+        },
+      ],
+    });
+  const sha = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
+
+  /** A release server: `releases` newest first; each may carry a scenes file or a fault. */
+  function scenesFixture(
+    releases: { version: string; showcase?: (version: string) => Record<string, unknown> }[],
+    options: { timeoutMs?: number } = {},
+  ) {
+    const root = mkdtempSync(join(tmpdir(), 'studio-scenes-'));
+    roots.push(root);
+    const appRoot = join(root, 'app');
+    mkdirSync(appRoot);
+    writeFileSync(
+      join(appRoot, 'portable.json'),
+      JSON.stringify({ version: '0.1.1', target: 'windows-x64' }),
+    );
+    const cacheDir = join(root, 'cache', 'update-showcase');
+    const bodies = new Map<string, () => Response | Promise<Response>>();
+    const asset = (version: string) => {
+      const entry = releases.find((item) => item.version === version)!;
+      const zip = `zip ${version}`;
+      const assets: Record<string, unknown>[] = [
+        {
+          name: 'Cozy-Studio-windows-x64.zip',
+          browser_download_url: `https://release.invalid/${version}/studio.zip`,
+          digest: `sha256:${sha(zip)}`,
+          size: zip.length,
+        },
+      ];
+      const extra = entry.showcase?.(version);
+      if (extra) assets.push(extra);
+      return assets;
+    };
+    const asJson = (version: string) => ({
+      tag_name: `v${version}`,
+      body: `Notes ${version}`,
+      draft: false,
+      prerelease: false,
+      assets: asset(version),
+    });
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/releases/latest')) return Response.json(asJson(releases[0]!.version));
+      if (url.includes('/releases?'))
+        return Response.json(releases.slice(1).map((r) => asJson(r.version)));
+      const body = bodies.get(url);
+      if (!body) return new Response('missing', { status: 404 });
+      void init;
+      return body();
+    });
+    const log = vi.fn();
+    const onShowcase = vi.fn();
+    const showcases = createReleaseShowcases({
+      cacheDir,
+      fetchImpl,
+      timeoutMs: options.timeoutMs ?? 2_000,
+      log,
+    });
+    const updates = createReleaseUpdates({
+      appRoot,
+      getProtectedRoots: () => [],
+      restart: vi.fn(),
+      activeWork: () => ({ operations: 0, jobs: 0 }),
+      fetchImpl,
+      showcases,
+      onShowcase,
+    });
+    return { root, cacheDir, bodies, fetchImpl, log, onShowcase, showcases, updates };
+  }
+
+  /** A showcase asset for `version` that serves `text`, declared with the digest of `declared`. */
+  const served =
+    (
+      f: () => ReturnType<typeof scenesFixture>,
+      text: (v: string) => string,
+      over: Record<string, unknown> = {},
+      declared?: (v: string) => string,
+    ) =>
+    (version: string) => {
+      const url = `https://release.invalid/${version}/Cozy-Studio-Showcase.json`;
+      const body = text(version);
+      f().bodies.set(url, () => new Response(body));
+      return {
+        name: 'Cozy-Studio-Showcase.json',
+        browser_download_url: url,
+        digest: `sha256:${sha(declared ? declared(version) : body)}`,
+        size: Buffer.byteLength(declared ? declared(version) : body),
+        ...over,
+      };
+    };
+
+  it.each([
+    ['a good file', 'ok', (f: () => ReturnType<typeof scenesFixture>) => served(f, showcaseFile)],
+    ['a missing asset', null, () => () => undefined],
+    [
+      'a missing digest',
+      'SHA-256 digest',
+      (f: () => ReturnType<typeof scenesFixture>) => served(f, showcaseFile, { digest: null }),
+    ],
+    [
+      'altered content',
+      'does not match its SHA-256',
+      (f: () => ReturnType<typeof scenesFixture>) =>
+        served(f, (v) => showcaseFile(v).replace('A title', 'A tilte'), {}, showcaseFile),
+    ],
+    [
+      'a declared size over the limit',
+      'over the limit',
+      (f: () => ReturnType<typeof scenesFixture>) => served(f, showcaseFile, { size: 300 * 1024 }),
+    ],
+    [
+      'a real size over the limit',
+      'larger than the limit',
+      (f: () => ReturnType<typeof scenesFixture>) =>
+        served(f, () => 'x'.repeat(300 * 1024), { size: 100 }),
+    ],
+    [
+      'an invalid file',
+      'scenes',
+      (f: () => ReturnType<typeof scenesFixture>) =>
+        served(f, () => JSON.stringify({ schema: 1, version: '0.1.2', scenes: 'no' })),
+    ],
+    [
+      'the wrong version',
+      'is for 0.1.9',
+      (f: () => ReturnType<typeof scenesFixture>) => served(f, () => showcaseFile('0.1.9')),
+    ],
+    [
+      'a plain HTTP address',
+      'HTTPS',
+      (f: () => ReturnType<typeof scenesFixture>) =>
+        served(f, showcaseFile, {
+          browser_download_url: 'http://release.invalid/Cozy-Studio-Showcase.json',
+        }),
+    ],
+  ])('shows scenes for %s only when the file is fit', async (_name, expected, make) => {
+    let f!: ReturnType<typeof scenesFixture>;
+    f = scenesFixture([
+      {
+        version: '0.1.2',
+        showcase: (v) => (make(() => f) as (v: string) => Record<string, unknown>)(v),
+      },
+    ]);
+    const status = await f.updates.check();
+    expect(status).toMatchObject({
+      phase: 'idle',
+      canUpdate: true,
+      releaseNotes: [{ version: '0.1.2' }],
+    });
+    if (expected === 'ok') {
+      await vi.waitFor(() =>
+        expect(f.updates.status().showcase).toEqual([
+          { version: '0.1.2', digest: expect.stringMatching(/^[a-f0-9]{64}$/) },
+        ]),
+      );
+      const [ref] = f.updates.status().showcase!;
+      expect(existsSync(join(f.cacheDir, `${ref!.digest}.json`))).toBe(true);
+      // The page is told, and each entry carries the digest that the status lists.
+      expect(f.onShowcase).toHaveBeenCalledTimes(1);
+      expect(f.updates.showcase()).toMatchObject([{ version: '0.1.2', digest: ref!.digest }]);
+      expect(f.log).not.toHaveBeenCalled();
+    } else if (expected) {
+      await vi.waitFor(() => expect(f.log).toHaveBeenCalledWith(expect.stringContaining(expected)));
+      expect(f.log).toHaveBeenCalledTimes(1);
+      expect(f.updates.status().showcase).toBeUndefined();
+      expect(readdirSyncSafe(f.cacheDir)).toEqual([]);
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(f.log).not.toHaveBeenCalled();
+      expect(f.updates.status().showcase).toBeUndefined();
+    }
+  });
+
+  it('gives up on a slow server and on a redirect to another host', async () => {
+    let f!: ReturnType<typeof scenesFixture>;
+    f = scenesFixture(
+      [
+        {
+          version: '0.1.2',
+          showcase: (v) =>
+            served(() => f, showcaseFile, {
+              browser_download_url: `https://release.invalid/${v}/slow.json`,
+            })(v),
+        },
+      ],
+      { timeoutMs: 80 },
+    );
+    f.fetchImpl.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/releases/latest'))
+        return Response.json({
+          tag_name: 'v0.1.2',
+          body: '',
+          draft: false,
+          prerelease: false,
+          assets: [
+            {
+              name: 'Cozy-Studio-windows-x64.zip',
+              browser_download_url: 'https://release.invalid/z.zip',
+              digest: `sha256:${sha('z')}`,
+              size: 1,
+            },
+            {
+              name: 'Cozy-Studio-Showcase.json',
+              browser_download_url: 'https://release.invalid/0.1.2/slow.json',
+              digest: `sha256:${sha('x')}`,
+              size: 1,
+            },
+          ],
+        });
+      if (url.includes('/releases?')) return Response.json([]);
+      // Never answers, but stops when the signal aborts.
+      return new Promise<Response>((_resolve, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+      );
+    });
+    await f.updates.check();
+    await vi.waitFor(() => expect(f.log).toHaveBeenCalledWith(expect.stringContaining('aborted')));
+    expect(f.updates.status().showcase).toBeUndefined();
+
+    // A redirect to another host ends the download; one to GitHub's storage is followed.
+    for (const [target, followed] of [
+      ['https://evil.invalid/x', false],
+      ['https://objects.githubusercontent.com/x', true],
+    ] as const) {
+      const g = scenesFixture([
+        {
+          version: '0.1.2',
+          showcase: (v) => ({
+            name: 'Cozy-Studio-Showcase.json',
+            browser_download_url: `https://release.invalid/${v}/r.json`,
+            digest: `sha256:${sha(showcaseFile(v))}`,
+            size: showcaseFile(v).length,
+          }),
+        },
+      ]);
+      g.bodies.set(
+        'https://release.invalid/0.1.2/r.json',
+        () => new Response(null, { status: 302, headers: { location: target } }),
+      );
+      g.bodies.set(target, () => new Response(showcaseFile('0.1.2')));
+      await g.updates.check();
+      if (followed) await vi.waitFor(() => expect(g.updates.status().showcase).toHaveLength(1));
+      else {
+        await vi.waitFor(() =>
+          expect(g.log).toHaveBeenCalledWith(expect.stringContaining('redirect to evil.invalid')),
+        );
+        expect(g.fetchImpl).not.toHaveBeenCalledWith(target, expect.anything());
+      }
+    }
+  });
+
+  it('reads at most the three newest showcases, reuses the cache and cleans old files', async () => {
+    let f!: ReturnType<typeof scenesFixture>;
+    const make = (v: string) => served(() => f, showcaseFile)(v);
+    f = scenesFixture(
+      ['0.1.6', '0.1.5', '0.1.4', '0.1.3', '0.1.2'].map((version) => ({ version, showcase: make })),
+    );
+    // Files that this feature owns and files that it does not.
+    mkdirSync(f.cacheDir, { recursive: true });
+    const installed = showcaseFile('0.1.1');
+    writeFileSync(join(f.cacheDir, `${sha(installed)}.json`), installed);
+    writeFileSync(join(f.cacheDir, `${'a'.repeat(64)}.json`), 'damaged');
+    writeFileSync(join(f.cacheDir, 'keep-me.txt'), 'not ours');
+    writeFileSync(join(f.cacheDir, 'keep-me.tmp'), 'not ours either');
+    writeFileSync(join(f.cacheDir, `${'b'.repeat(64)}.json.123.tmp`), 'left by a crash');
+    const status = await f.updates.check();
+    expect(status.releaseNotes?.map((note) => note.version)).toEqual([
+      '0.1.6',
+      '0.1.5',
+      '0.1.4',
+      '0.1.3',
+      '0.1.2',
+    ]);
+    await vi.waitFor(() =>
+      expect(f.updates.status().showcase?.map((ref) => ref.version)).toEqual([
+        '0.1.6',
+        '0.1.5',
+        '0.1.4',
+      ]),
+    );
+    const downloads = f.fetchImpl.mock.calls.filter(([url]) =>
+      url.endsWith('Cozy-Studio-Showcase.json'),
+    );
+    expect(downloads).toHaveLength(3);
+    expect(readdirSyncSafe(f.cacheDir).sort()).toEqual(
+      [
+        ...f.updates.status().showcase!.map((ref) => `${ref.digest}.json`),
+        'keep-me.tmp',
+        'keep-me.txt',
+      ].sort(),
+    );
+    expect(f.updates.showcase().map((item) => item.version)).toEqual(['0.1.6', '0.1.5', '0.1.4']);
+    expect(f.updates.showcase().map((item) => item.digest)).toEqual(
+      f.updates.status().showcase!.map((ref) => ref.digest),
+    );
+
+    // A second check with the file server gone: the cache answers, after its digest is checked again.
+    // The fixture refills its bodies on every listing, so stop it first.
+    f.bodies.set = () => f.bodies;
+    f.bodies.clear();
+    const [first] = f.updates.status().showcase!;
+    writeFileSync(join(f.cacheDir, `${first!.digest}.json`), 'tampered');
+    await f.updates.check();
+    await vi.waitFor(() =>
+      expect(f.updates.status().showcase?.map((ref) => ref.version)).toEqual(['0.1.5', '0.1.4']),
+    );
+    expect(f.log).toHaveBeenCalledWith(expect.stringContaining('scenes for 0.1.6 skipped'));
+    expect(readFileSync(join(f.root, 'app', 'portable.json'), 'utf8')).toContain('0.1.1');
+  });
+
+  it('survives a logger that fails and a cache that cannot be written, and caches the real bytes', async () => {
+    // A title with a byte that is not UTF-8: decoded text would no longer match its digest.
+    const [head, tail] = showcaseFile('0.1.2').split('A title');
+    const body = Buffer.concat([
+      Buffer.from(`${head}A ti`),
+      Buffer.from([0xff]),
+      Buffer.from(tail!),
+    ]);
+    const asset = (digest: string) => ({
+      name: 'Cozy-Studio-Showcase.json',
+      browser_download_url: 'https://release.invalid/0.1.2/Cozy-Studio-Showcase.json',
+      digest: `sha256:${digest}`,
+      size: body.length,
+    });
+    const fetchImpl = async () => new Response(body);
+    const root = mkdtempSync(join(tmpdir(), 'studio-scenes-'));
+    roots.push(root);
+    const sources = (digest: string) => [{ version: '0.1.2', assets: [asset(digest)] }];
+
+    // The cache folder sits under a file, so it cannot be created: the scenes are still used.
+    writeFileSync(join(root, 'blocked'), 'a file');
+    const log = vi.fn();
+    const blocked = createReleaseShowcases({
+      cacheDir: join(root, 'blocked', 'c'),
+      fetchImpl,
+      log,
+    });
+    await expect(blocked.refresh(sources(sha(body)), '0.1.1')).resolves.toHaveLength(1);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('not cached'));
+
+    // The original bytes are what the cache holds, so a second read still matches the digest.
+    const cacheDir = join(root, 'cache');
+    const cached = createReleaseShowcases({ cacheDir, fetchImpl });
+    await cached.refresh(sources(sha(body)), '0.1.1');
+    expect(readFileSync(join(cacheDir, `${sha(body)}.json`)).equals(body)).toBe(true);
+    const offline = vi.fn(async () => new Response('gone', { status: 500 }));
+    const again = createReleaseShowcases({ cacheDir, fetchImpl: offline });
+    await expect(again.refresh(sources(sha(body)), '0.1.1')).resolves.toHaveLength(1);
+    expect(offline).not.toHaveBeenCalled();
+
+    // A logger that throws never turns a bad file into a rejection.
+    const broken = createReleaseShowcases({
+      cacheDir: join(root, 'other'),
+      fetchImpl,
+      log: () => {
+        throw new Error('disk full');
+      },
+    });
+    await expect(broken.refresh(sources('0'.repeat(64)), '0.1.1')).resolves.toEqual([]);
+  });
+});
+
+function readdirSyncSafe(dir: string) {
+  try {
+    return readdirSync(dir);
+  } catch {
+    return [];
+  }
+}

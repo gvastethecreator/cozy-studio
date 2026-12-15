@@ -19,6 +19,12 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
     await next();
   });
   routes.get('/', (c) => c.json(updates.status()));
+  // The checked scenes of the releases that the status lists. JSON only: the art is a string inside
+  // it, never a file of its own, so it cannot be opened as an image from this address.
+  routes.get('/showcase', (c) => {
+    c.header('X-Content-Type-Options', 'nosniff');
+    return c.json({ showcases: updates.showcase() });
+  });
   routes.post('/check', async (c) => c.json(await updates.check()));
   routes.post('/apply', async (c) => {
     const body = await c.req.json().catch(() => null);

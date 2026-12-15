@@ -45,3 +45,10 @@ export function readPendingStudioRestart(): {
     return null;
   }
 }
+
+/** The checked scenes of the releases that the status lists. Studio checks them again before drawing. */
+export function getUpdateShowcases() {
+  return request<{ showcases: unknown[] }>('/api/updates/showcase', {
+    signal: AbortSignal.timeout(5000),
+  });
+}

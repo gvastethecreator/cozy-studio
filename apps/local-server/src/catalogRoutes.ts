@@ -461,7 +461,10 @@ export function createCatalogRoutes({
   routes.get('/suggestions', (c) => {
     try {
       const workspaceId = validateCatalogCollectionWorkspaceId(c.req.query('workspace_id'));
-      return c.json(catalogStore.suggestOrganization(workspaceId));
+      const source = c.req.query('source') ?? 'outputs';
+      if (source !== 'outputs' && source !== 'references')
+        throw new Error('Use source outputs or references.');
+      return c.json(catalogStore.suggestOrganization(workspaceId, source));
     } catch (error) {
       return c.json(collectionError(error), 400);
     }

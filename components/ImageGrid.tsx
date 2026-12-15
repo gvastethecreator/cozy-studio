@@ -2802,7 +2802,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               unorganized={model.showUnorganizedOnly}
               color={model.colorFilter}
               onOpenCollection={(collection) =>
-                model.onLibraryFiltersChange({ collection, unorganized: false })
+                model.onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
               }
               onCatalogChanged={model.onRetryCatalog}
             />

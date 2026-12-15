@@ -278,9 +278,12 @@ export async function organizeCatalogImages(input: CatalogOrganizeInput) {
   });
 }
 
-export async function getCatalogOrganizeSuggestions(workspaceId: string) {
+export async function getCatalogOrganizeSuggestions(
+  workspaceId: string,
+  source: 'outputs' | 'references' = 'outputs',
+) {
   return request<CatalogOrganizeSuggestion>(
-    `/api/catalog/suggestions?${new URLSearchParams({ workspace_id: workspaceId })}`,
+    `/api/catalog/suggestions?${new URLSearchParams({ workspace_id: workspaceId, source })}`,
   );
 }
 

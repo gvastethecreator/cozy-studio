@@ -607,19 +607,22 @@ export type CatalogSuggestionImage = Pick<
 >;
 
 /**
- * The newest live outputs of a workspace that are in no manual collection, tagged or not, with the
- * count of all of them. A light read: `queryCatalogDetails` checks two files on disk for each image.
+ * The newest live outputs (or, for `references`, imported references) of a workspace that are in no
+ * manual collection, tagged or not, with the count of all of them. A light read:
+ * `queryCatalogDetails` checks two files on disk for each image. A reference has no thumbnail, so its
+ * preview is the image itself.
  */
 export function listSuggestionImages(
   workspaceId: string,
   limit: number,
+  source: 'outputs' | 'references' = 'outputs',
   db?: Database,
 ): { images: CatalogSuggestionImage[]; total: number } {
   const database = getDb(db);
   const workspace = buildCatalogWorkspaceClause(workspaceId);
   const clauses = [
     'is_deleted = 0',
-    "origin <> 'input'",
+    source === 'references' ? "origin = 'input'" : "origin <> 'input'",
     NO_MANUAL_COLLECTION_SQL,
     ...(workspace ? [workspace.clause] : []),
   ];
@@ -634,10 +637,11 @@ export function listSuggestionImages(
         recipe_id: string | null;
         params: string | null;
         thumbnail_url: string | null;
+        public_url: string | null;
       },
       any[]
     >(
-      `SELECT id, prompt, recipe_id, thumbnail_url,
+      `SELECT id, prompt, recipe_id, thumbnail_url, public_url,
         json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams') AS params
       FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY.desc} LIMIT ?`,
     )
@@ -648,10 +652,15 @@ export function listSuggestionImages(
       id: row.id,
       prompt: row.prompt,
       recipeId: row.recipe_id,
-      thumbnailUrl: row.thumbnail_url,
+      thumbnailUrl: row.thumbnail_url ?? (source === 'references' ? row.public_url : null),
       generationConfig: row.params ? { recipeParams: parseJson(row.params, null) } : null,
     })),
   };
+}
+
+/** How many references of a workspace Suggest can group: live, in no manual collection. */
+export function countSuggestionReferences(workspaceId: string, db?: Database): number {
+  return listSuggestionImages(workspaceId, 1, 'references', db).total;
 }
 
 export function listCatalogFacets(workspaceId: string | null, db?: Database): CatalogFacets {

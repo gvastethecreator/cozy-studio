@@ -5,8 +5,12 @@ import {
   type CatalogCollection,
   type CatalogOrganizeSuggestion,
 } from '../../../packages/shared/src';
-import { listSuggestionImages, type CatalogSuggestionImage } from './catalog';
-import { groupPromptStarts } from './catalogPromptGroups';
+import {
+  countSuggestionReferences,
+  listSuggestionImages,
+  type CatalogSuggestionImage,
+} from './catalog';
+import { groupFileNames, groupPromptStarts } from './catalogPromptGroups';
 import { listCatalogCollections } from './catalogCollections';
 import { listCatalogTags } from './catalogTags';
 
@@ -188,15 +192,58 @@ export function groupUnorganizedImages(
     scanned: images.length,
     ungrouped: images.length - grouped,
     moreGroups,
+    references: 0,
     groups,
   };
 }
 
-export function suggestCatalogOrganization(workspaceId: string): CatalogOrganizeSuggestion {
-  const { images, total } = listSuggestionImages(workspaceId, SCAN_LIMIT);
-  const suggestion = groupUnorganizedImages(images, {
-    tagNames: listCatalogTags(workspaceId).map((tag) => tag.name),
-    collections: listCatalogCollections(workspaceId),
+/** References group only by the first word of their file name: prompt words would name "Png". */
+function groupReferenceImages(
+  images: readonly SuggestionImage[],
+  collections: readonly Pick<CatalogCollection, 'name' | 'kind'>[],
+): CatalogOrganizeSuggestion {
+  const known = new Map(collections.map((collection) => [fold(collection.name), collection]));
+  const starts = groupFileNames(images.map((image) => image.prompt)).flatMap((start) => {
+    const existing = known.get(fold(start.name));
+    return existing?.kind === 'smart' ? [] : [{ ...start, name: existing?.name ?? start.name }];
   });
-  return { ...suggestion, total, ungrouped: total - images.length + suggestion.ungrouped };
+  const groups = starts.slice(0, MAX_GROUPS).map((start) => ({
+    reason: `File name: ${start.name}`,
+    collection: start.name,
+    tags: [],
+    imageIds: start.indices.map((index) => images[index].id),
+    previewUrls: spread(start.indices, PREVIEWS).flatMap((index) =>
+      images[index].thumbnailUrl ? [images[index].thumbnailUrl!] : [],
+    ),
+  }));
+  const grouped = groups.reduce((sum, group) => sum + group.imageIds.length, 0);
+  return {
+    total: images.length,
+    scanned: images.length,
+    ungrouped: images.length - grouped,
+    moreGroups: starts.length - groups.length,
+    references: 0,
+    groups,
+  };
+}
+
+export function suggestCatalogOrganization(
+  workspaceId: string,
+  source: 'outputs' | 'references' = 'outputs',
+): CatalogOrganizeSuggestion {
+  const { images, total } = listSuggestionImages(workspaceId, SCAN_LIMIT, source);
+  const collections = listCatalogCollections(workspaceId);
+  const suggestion =
+    source === 'references'
+      ? groupReferenceImages(images, collections)
+      : groupUnorganizedImages(images, {
+          tagNames: listCatalogTags(workspaceId).map((tag) => tag.name),
+          collections,
+        });
+  return {
+    ...suggestion,
+    total,
+    ungrouped: total - images.length + suggestion.ungrouped,
+    references: source === 'references' ? total : countSuggestionReferences(workspaceId),
+  };
 }

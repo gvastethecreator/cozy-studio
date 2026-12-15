@@ -9,7 +9,7 @@ import {
   updateCatalogTag,
 } from './catalogTags';
 import { listSuggestionImages, queryCatalog } from './catalog';
-import { groupUnorganizedImages } from './catalogOrganize';
+import { groupUnorganizedImages, suggestCatalogOrganization } from './catalogOrganize';
 import {
   createCatalogCollection,
   deleteCatalogCollection,
@@ -109,6 +109,7 @@ describe('catalog collections', () => {
       scanned: 7,
       ungrouped: 1,
       moreGroups: 0,
+      references: 0,
       groups: [
         {
           reason: 'Style: Watercolor',
@@ -173,6 +174,39 @@ describe('catalog collections', () => {
       sheets.map((sheet) => sheet.id).sort(),
     );
     expect(byStart).toMatchObject({ ungrouped: 0, moreGroups: 0 });
+  });
+
+  it('groups imported references by the first word of their file name, never outputs', () => {
+    const { sqlite } = openTestDatabase();
+    try {
+      const insert = sqlite.prepare(
+        `INSERT INTO catalog_images (id, workspace_id, prompt, is_favorite, is_deleted, tags, created_at, origin, public_url)
+         VALUES (?, 'default', ?, 0, 0, '[]', '2026-04-01', ?, ?)`,
+      );
+      const refs = [
+        'cat_1.png',
+        'Cat-22.webp',
+        'cat-9f8e7d6c5b4a.jpg',
+        '4f9a8b7c6d5e.png',
+        '0042.png',
+        'lone_3.png',
+      ];
+      refs.forEach((name, index) => insert.run(`ref-${index}`, name, 'input', `/library/${name}`));
+      insert.run('out-cat', 'cat_5.png', 'generated', '/library/out');
+      const groups = suggestCatalogOrganization('default', 'references');
+      expect(groups).toMatchObject({ total: 6, references: 6, ungrouped: 3, moreGroups: 0 });
+      expect(groups.groups).toHaveLength(1);
+      expect(groups.groups[0]).toMatchObject({
+        reason: 'File name: Cat',
+        collection: 'Cat',
+        tags: [],
+      });
+      expect([...groups.groups[0].imageIds].sort()).toEqual(['ref-0', 'ref-1', 'ref-2']);
+      expect(groups.groups[0].previewUrls).toHaveLength(3);
+      expect(suggestCatalogOrganization('default').references).toBe(6);
+    } finally {
+      sqlite.close();
+    }
   });
 
   it('renames valid tags without rewriting malformed legacy tag data', () => {
@@ -291,7 +325,7 @@ describe('catalog collections', () => {
     expect(queryCatalog({ workspaceId: 'default', unorganized: true }, database).images).toEqual(
       [],
     );
-    expect(listSuggestionImages('default', 10, database)).toMatchObject({
+    expect(listSuggestionImages('default', 10, 'outputs', database)).toMatchObject({
       total: 1,
       images: [{ id: 'extra', prompt: 'Beta' }],
     });

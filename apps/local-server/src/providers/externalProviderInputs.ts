@@ -233,9 +233,10 @@ export function compileComfyWorkflowInput(
   providerId: 'comfy' | `custom.${string}` = 'comfy',
 ): ComfyWorkflowCompiledInput {
   const sourceSpec = resolveSourceSpec(job, providerId);
-  // A workflow's text encoder reads the prompt as image text, so the quality intent written for
-  // chat image models stays out: a model would paint "checkerboard" or "watermark" literally.
-  const prompt = buildProviderPrompt(sourceSpec, { quality: false });
+  // A workflow's text encoder reads the prompt as image text, so what is written for chat image
+  // models stays out: a model would paint "checkerboard" or "variation 2 of 4" literally. Each
+  // ComfyUI run gets its own seed, which is what makes siblings and retries differ.
+  const prompt = buildProviderPrompt(sourceSpec, { quality: false, variation: false });
   const payload: ComfyWorkflowCompiledPayload = {
     workflowPreset: sourceSpec.task,
     model: job.execution?.model ?? null,
@@ -332,10 +333,13 @@ function createProviderPayloadMetadata(sourceSpec: GenerationTaskSpec) {
   };
 }
 
-function buildProviderPrompt(sourceSpec: GenerationTaskSpec, { quality = true } = {}) {
+function buildProviderPrompt(
+  sourceSpec: GenerationTaskSpec,
+  { quality = true, variation = true } = {},
+) {
   const recipeProviderDirectives = sourceSpec.metadata.recipeProviderDirectives;
   const variationBrief =
-    typeof sourceSpec.metadata.variationBrief === 'string'
+    variation && typeof sourceSpec.metadata.variationBrief === 'string'
       ? sourceSpec.metadata.variationBrief.trim()
       : '';
   const sections = [sourceSpec.prompt];

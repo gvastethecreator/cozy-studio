@@ -466,8 +466,10 @@ export function createDuplicateMetadataReader(db: SqliteDatabase) {
     const row = read.get(id);
     if (!row) return null;
     const image = mapCatalogImage(row, { includeGenerationConfig: true, skipFileChecks: true });
+    // When and in which batch a copy was made says nothing about a variant worth keeping.
+    const { createdAt: _createdAt, batchId: _batchId, ...portable } = portableImageMetadata(image);
     const metadata = {
-      ...portableImageMetadata(image),
+      ...portable,
       title: image.title,
       collectionNames: image.collectionNames?.sort(),
     };

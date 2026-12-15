@@ -241,7 +241,7 @@ export function portableImageMetadata(row: CatalogImage) {
 }
 
 /** Portable keys ignore object key order. Array order, including attachment order, matters. */
-export function portableMetadataKey(metadata: ReturnType<typeof portableImageMetadata>) {
+export function portableMetadataKey(metadata: Record<string, unknown>) {
   return JSON.stringify(metadata, (_, value) =>
     value && typeof value === 'object' && !Array.isArray(value)
       ? Object.fromEntries(

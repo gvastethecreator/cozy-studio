@@ -146,6 +146,17 @@ describe('catalog duplicate review', () => {
     );
     expect(exact.groups[0]!.images.map((image) => image.id)).toContain('organized');
     expect(exact.exactGroups[0]!.metadataDiffers).toBe(true);
+    // When and in which batch a copy was made is not a variant worth keeping.
+    db.query(
+      "UPDATE catalog_images SET tags = '[\"tag\"]', created_at = '2026-03-03', batch_id = 'other' WHERE id = 'near'",
+    ).run();
+    expect(
+      (await findCatalogDuplicates(db, { workspaceId: 'default', mode: 'exact' }, dependencies))
+        .exactGroups[0]!.metadataDiffers,
+    ).toBeUndefined();
+    db.query(
+      "UPDATE catalog_images SET tags = '[]', created_at = '2026-02-01', batch_id = NULL WHERE id = 'near'",
+    ).run();
     expect(
       await findCatalogDuplicates(db, { workspaceId: 'default', mode: 'similar' }, dependencies),
     ).toMatchObject({ exactGroups: [], groups: exact.groups, contentPending: 0 });

@@ -216,7 +216,23 @@ describe('provider secret store', () => {
     await restarted.load(['provider/openai/api_key']);
     expect(restarted.read('openai', 'api_key')?.source).toBe('file');
 
+    // The OS store works again and still holds the key from before the fallback.
+    const os = fakeOsBackend();
+    const reopen = async () => {
+      os.entries.set('provider/openai/api_key', 'sk-old-1234567890');
+      const reopened = createProviderSecretStore({
+        os: os.backend,
+        file: createFileSecretBackend(filePath),
+      });
+      await reopened.load(['provider/openai/api_key']);
+      return reopened.read('openai', 'api_key')?.value ?? null;
+    };
+    expect(await reopen()).toBe('sk-file-1234567890');
     await restarted.remove('openai', 'api_key');
+    expect(restarted.read('openai', 'api_key')).toBeNull();
+    expect(await reopen()).toBeNull();
+    // The delayed removal also clears the OS copy and then its own mark.
+    expect(os.entries.size).toBe(0);
     expect(existsSync(filePath)).toBe(false);
   });
 });

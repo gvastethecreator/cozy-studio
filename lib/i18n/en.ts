@@ -4345,6 +4345,8 @@ export const en = {
   'wildcards.browser.rescan': 'Rescan lists',
   'wildcards.browser.rescanTooltip': 'Read the Wildcards folder and installed packs again',
   'wildcards.browser.openFolder': 'Open the Wildcards folder',
+  'wildcards.manage.importedUnresolved':
+    'Calls to lists that were not found stay as text: {count}.',
   'wildcards.browser.openFolderTooltip':
     'Your lists are .txt files in Wildcards/<collection>/<category>/',
   'wildcards.browser.sources': 'Sources',

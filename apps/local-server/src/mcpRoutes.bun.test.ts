@@ -693,6 +693,7 @@ describe('Wildcard collections', () => {
       writeFileSync(path.join(folder, 'colors.json'), '[{"text":"red","weight":2}]');
       writeFileSync(path.join(folder, 'sky.txt'), '# note\r\nbright\r\n');
       writeFileSync(path.join(folder, 'collection.json'), '{"lists":{"sky":{"tags":true}}}');
+      writeFileSync(path.join(folder, 'scene.txt'), 'a __sky__ over __missing__\n');
       const index = createWildcardIndex({ readDataFolder: () => root });
       const settings = createDefaultEditableStudioSettings();
       settings.mcpAccess = 'read';
@@ -726,9 +727,14 @@ describe('Wildcard collections', () => {
       settings.mcpAllowedImportRoots = [allowed];
       expect(await (await load(folder, 'Example')).json()).toEqual({
         source: 'user.example',
-        listCount: 3,
-        entryCount: 4,
+        listCount: 4,
+        entryCount: 5,
+        // `__sky__` points at an imported list; `__missing__` matches none and stays literal.
+        unresolvedCalls: 1,
       });
+      expect(index.getList('user.example:scene')?.entries[0]?.text).toBe(
+        'a @{user.example:sky} over __missing__',
+      );
       expect((await load(folder, 'Example')).status).toBe(409);
       const download = await app.request('/api/wildcards/export?source=user.example');
       expect(download.headers.get('content-disposition')).toContain('user.example.zip');
@@ -754,9 +760,30 @@ describe('Wildcard collections', () => {
           })
         ).status,
       ).toBe(200);
+      // A folder compressed by the system carries archiver leftovers and files Studio never reads.
+      const wrapped = new JSZip()
+        .file('wrap/list.txt', 'one')
+        .file('wrap/collection.json', '{"title":"Wrapped"}')
+        .file('wrap/Hair (long).md', 'notes')
+        .file('__MACOSX/wrap/._list.txt', 'junk')
+        .file('.DS_Store', 'junk');
+      writeFileSync(zip, await wrapped.generateAsync({ type: 'nodebuffer' }));
+      expect((await load(zip, 'Wrapped')).status).toBe(201);
+      expect(index.getList('user.wrapped:list')?.entries).toEqual([{ text: 'one', weight: 1 }]);
       const bad = new JSZip().file('ok.txt', 'one').file('../escape.txt', 'two');
       writeFileSync(zip, await bad.generateAsync({ type: 'nodebuffer' }));
       expect((await load(zip, 'Unsafe')).status).toBe(400);
+      // An anchor right after a quoted key's colon makes a cycle; `wow !` is plain text.
+      const cycle = path.join(allowed, 'cycle.yaml');
+      writeFileSync(cycle, '{"a":&x {"b":*x}}');
+      expect((await load(cycle, 'Cycle')).status).toBe(400);
+      const plain = path.join(allowed, 'plain.yaml');
+      writeFileSync(plain, '- wow !\n- 3\n');
+      expect((await load(plain, 'Plain')).status).toBe(201);
+      expect(index.getList('user.plain:plain')?.entries.map((entry) => entry.text)).toEqual([
+        'wow !',
+        '3',
+      ]);
       symlinkSync(index.folder(), path.join(allowed, 'escape'), 'junction');
       expect((await load(path.join(allowed, 'escape', 'Copy'), 'Unsafe')).status).toBe(403);
       expect(existsSync(path.join(index.folder(), 'Unsafe'))).toBe(false);

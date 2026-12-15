@@ -279,6 +279,8 @@ export function hasWildcardPath(
 export function convertForeignTokens(
   text: string,
   isKnownPath: (path: string, folder: boolean) => boolean,
+  /** Pin every converted token to this source instead of the first source holding the path. */
+  source: string | null = null,
 ): { text: string; converted: number } {
   let converted = 0;
   const replace = (match: string, raw: string) => {
@@ -286,7 +288,7 @@ export function convertForeignTokens(
     const path = normalizeListId(folder ? raw.slice(0, -2) : raw);
     if (!path || !isKnownPath(path, folder)) return match;
     converted += 1;
-    return serializeToken({ source: null, path, folder });
+    return serializeToken({ source, path, folder });
   };
   const next = text.replace(FOREIGN_UNDERSCORE, replace).replace(FOREIGN_ANGLE, replace);
   return { text: next, converted };

@@ -563,7 +563,13 @@ export function WildcardBrowserSheet({
               addToast(
                 'id' in result
                   ? t('wildcards.manage.saved', { name: result.path })
-                  : t('wildcards.manage.imported', { count: String(result.listCount) }),
+                  : t('wildcards.manage.imported', { count: String(result.listCount) }) +
+                      (result.unresolvedCalls > 0
+                        ? ' ' +
+                          t('wildcards.manage.importedUnresolved', {
+                            count: String(result.unresolvedCalls),
+                          })
+                        : ''),
                 'info',
               );
               void refreshWildcardLists(true);

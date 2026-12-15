@@ -4452,6 +4452,8 @@ export const es: Dictionary = {
   'wildcards.browser.rescanTooltip': 'Lee otra vez la carpeta Wildcards y los packs instalados',
   'wildcards.browser.openFolder': 'Abrir la carpeta Wildcards',
   'wildcards.browser.openFolderTooltip':
+  'wildcards.manage.importedUnresolved':
+    'Las llamadas a listas que no se encontraron quedan como texto: {count}.',
     'Tus listas son archivos .txt en Wildcards/<colección>/<categoría>/',
   'wildcards.browser.sources': 'Fuentes',
   'wildcards.browser.all': 'Todas las listas',

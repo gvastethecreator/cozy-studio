@@ -14,9 +14,14 @@ import JSZip from 'jszip';
 import { isRecord } from '../../../../packages/shared/src/types';
 import {
   WILDCARD_MAX_ENTRIES_PER_LIST,
+  WILDCARD_MAX_ENTRY_CHARS,
   WILDCARD_MAX_FILE_BYTES,
   WILDCARD_MAX_FOLDER_DEPTH,
 } from '../../../../packages/shared/src/wildcards/limits';
+import {
+  convertForeignTokens,
+  hasWildcardPath,
+} from '../../../../packages/shared/src/wildcards/syntax';
 import type { WildcardImportResult } from '../../../../packages/shared/src/wildcards/types';
 import { isPathInside } from '../pathContainment';
 import { archiveEntries, readEntry } from '../zipEntries';
@@ -93,8 +98,16 @@ function structuredData(text: string, yaml: boolean): unknown {
   const source = text.replace(/^\uFEFF/, '');
   // Dynamic Prompts needs only nested mappings, sequences and scalar values. Bun YAML supports
   // cyclic aliases and explicit type tags, so reject the extended syntax before parsing.
-  if (yaml && /(?:^|[\s,[{:])(?:[&*][^\s,[\]{}]+|!|<<\s*:)|^%(?:TAG|YAML)\b/m.test(source))
-    invalid('Use plain YAML without aliases, anchors, directives or tags.');
+  // Only a node that starts with the indicator is extended syntax; `wow !` inside a plain scalar is text.
+  const extended = yaml
+    ? /(?:^[ \t]*|[?:-][ \t]+|[[{,][ \t]*|["'][ \t]*:[ \t]*)(?:[&*!]|<<[ \t]*:)|^%(?:TAG|YAML)\b/m.exec(
+        source,
+      )
+    : null;
+  if (extended) {
+    const line = source.slice(0, extended.index).split('\n').length;
+    invalid(`Use plain YAML without aliases, anchors, directives or tags (line ${line}).`);
+  }
   try {
     return yaml ? Bun.YAML.parse(source) : JSON.parse(source);
   } catch {
@@ -103,7 +116,9 @@ function structuredData(text: string, yaml: boolean): unknown {
 }
 
 function entryLine(item: unknown) {
-  const raw = typeof item === 'string' ? item : isRecord(item) ? item.text : null;
+  const value = isRecord(item) ? item.text : item;
+  // A bare number or word such as `- 3` is a valid entry; YAML reads it as a number.
+  const raw = typeof value === 'number' && Number.isFinite(value) ? String(value) : value;
   if (typeof raw !== 'string' || !raw.trim() || /[\r\n\0]/.test(raw))
     invalid('Each imported entry needs one line of text.');
   const text = raw.trim();
@@ -174,9 +189,49 @@ function collectionFiles() {
     if (Array.isArray(data)) parts.push(path.parse(file).name);
     visit(data, parts);
   }
+  /**
+   * Point calls between the imported lists (`__name__`, `<wildcard:name>`) at this collection once
+   * every list path is known. Returns the calls that match no list; those stay literal text.
+   */
+  function link(source: string) {
+    const known = new Map([...paths].map((key) => [key, true] as const));
+    let unresolved = 0;
+    const isKnown = (path: string, folder: boolean) => {
+      const found = hasWildcardPath(known, path, folder);
+      if (!found) unresolved += 1;
+      return found;
+    };
+    for (const [name, text] of files) {
+      if (name === META || !/\.txt$/i.test(name) || !/__|<(?:wildcard|wc):/.test(text)) continue;
+      let changed = false;
+      const lines = text.split('\n').map((line) => {
+        const result = convertForeignTokens(line, isKnown, source);
+        if (!result.converted) return line;
+        // A longer line would be skipped as an entry; keep the original text then.
+        if (result.text.trim().length > WILDCARD_MAX_ENTRY_CHARS) {
+          unresolved += result.converted;
+          return line;
+        }
+        changed = true;
+        return result.text;
+      });
+      if (!changed) continue;
+      const next = lines.join('\n');
+      if (Buffer.byteLength(next) > WILDCARD_MAX_FILE_BYTES) {
+        unresolved += 1;
+        continue;
+      }
+      bytes += Buffer.byteLength(next) - Buffer.byteLength(text);
+      checkSize(bytes, MAX_TEXT_BYTES);
+      checkedEntries(next);
+      files.set(name, next);
+    }
+    return unresolved;
+  }
   return {
     files,
     add,
+    link,
     totals() {
       if (!paths.size) invalid('No wildcard lists were found.');
       return { listCount: paths.size, entryCount: entries };
@@ -214,18 +269,43 @@ async function readFolder(folder: string, collection: CollectionFiles, exporting
   await walk('');
 }
 
+/** Hidden entries, archiver leftovers and files an import never reads are skipped, not rejected. */
+function skippedEntry(name: string) {
+  const parts = name.replace(/\/$/, '').split('/');
+  // Traversal and absolute paths are never skipped quietly: the name check rejects the archive.
+  if (parts.some((part) => part === '' || part === '..')) return false;
+  return (
+    parts.some((part) => part.startsWith('.') || part === '__MACOSX') ||
+    (!name.endsWith('/') && !SUPPORTED.test(name))
+  );
+}
+
 function readZip(buffer: Buffer, collection: CollectionFiles) {
-  const archive = archiveEntries(buffer, checkRelative, invalid);
+  const archive = archiveEntries(
+    buffer,
+    (name) => skippedEntry(name) || checkRelative(name),
+    invalid,
+  );
+  const read = [...archive.values()].filter((entry) => !skippedEntry(entry.name));
+  // A folder compressed by the system keeps its metadata inside the one folder it holds.
+  const top = read[0]?.name.split('/')[0];
+  const wrapped =
+    top !== undefined &&
+    read.some((entry) => entry.name === `${top}/${META}`) &&
+    read.every((entry) => entry.name.startsWith(`${top}/`));
   let bytes = 0;
-  for (const entry of archive.values()) {
+  for (const entry of read) {
     checkSize(entry.size, WILDCARD_MAX_FILE_BYTES);
     bytes += entry.size;
     checkSize(bytes, MAX_TEXT_BYTES);
   }
-  for (const entry of archive.values()) {
-    if (!SUPPORTED.test(entry.name)) continue;
+  for (const entry of read) {
+    if (entry.name.endsWith('/')) continue;
+    const name = wrapped ? entry.name.slice(top!.length + 1) : entry.name;
+    // Another collection.json deeper down is not this collection's metadata and not a list.
+    if (name !== META && name.endsWith(`/${META}`)) continue;
     const data = readEntry(entry, WILDCARD_MAX_FILE_BYTES, invalid);
-    collection.add(entry.name, checkedText(data));
+    collection.add(name, checkedText(data));
   }
 }
 
@@ -262,6 +342,7 @@ export async function importWildcards(
     collection.add(name, checkedText(await readBounded(file, WILDCARD_MAX_FILE_BYTES)));
   } else invalid('Choose a folder, ZIP, TXT, JSON or YAML file.');
   const totals = collection.totals();
+  const unresolvedCalls = collection.link(source);
   safeFolder(path.dirname(root), path.basename(root), true);
   const staging = await mkdtemp(path.join(root, '.import-'));
   try {
@@ -277,7 +358,7 @@ export async function importWildcards(
     throw error;
   }
   index.refreshUserFiles();
-  return { source, ...totals };
+  return { source, ...totals, unresolvedCalls };
 }
 
 export async function exportWildcards(root: string, source: string) {

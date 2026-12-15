@@ -1638,7 +1638,7 @@ function AtlasConfiguration({
                     type="button"
                     onClick={() => selectPreset(preset)}
                     aria-pressed={active}
-                    className={`group grid w-full min-w-0 gap-2 rounded-[var(--wb-radius)] border p-3 text-left transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] ${
+                    className={`group grid w-full min-w-0 grid-cols-1 justify-stretch gap-2 rounded-[var(--wb-radius)] border p-3 text-left whitespace-normal transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[color:var(--wb-border)] ${
                       active
                         ? 'border-[color:var(--wb-line)] bg-accent-tint'
                         : 'border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-ink)_4%,transparent)]'

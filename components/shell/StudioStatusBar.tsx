@@ -666,6 +666,7 @@ export function StudioStatusBar({
               render={<Button variant="ghost" />}
               type="button"
               aria-expanded={isStatusOpen}
+              data-runtime-status=""
               aria-label={translate('statusBar.runtime.open', { label: runtimeStatus.label })}
               className={`studio-command-surface studio-hit-target studio-status-item justify-center ${runtimeStatus.tone === 'success' ? 'text-[color:var(--wb-success)]' : runtimeStatus.tone === 'warning' ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-danger)]'}`}
             >

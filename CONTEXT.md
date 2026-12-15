@@ -289,7 +289,7 @@ _Avoid_: marketplace, registry server, pack path
 
 **Workflow Module**:
 Optional built-in workflow, such as Character Lab or Sprite Atlas, that the user can turn off in Settings → Styles & workflows. Create and Styles are not modules. A turned-off module hides its workflows, loads none of its code, closes its API routes and rejects its new jobs; its jobs and images stay in their workspaces.
-Each named workflow moves to a Workflow Extension; a module stays only until its extension replaces it (ADR 0019).
+Each named workflow may also ship as a Workflow Extension, and an enabled extension replaces the module that has its recipe id (ADR 0019). The modules stay: removing them is deferred (2026-12-14).
 _Avoid_: plugin, extension, feature flag
 
 **Workflow Extension**:

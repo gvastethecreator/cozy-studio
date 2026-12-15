@@ -2,9 +2,9 @@
 
 ## Status
 
-Accepted (2026-12-10). Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
+Accepted (2026-12-10). Amended 2026-12-14: the built-in workflows stay and their removal is deferred (see [Amendment: the built-in workflows stay](#amendment-the-built-in-workflows-stay-2026-12-14)). Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
 
-Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1); `category`, `icon`, `card` and `requires` (provider features in place of the hard-coded provider lists, for built-in workflows too), with extension recipe ids in the picker, the hash route and Library and job labels (1.3.2). `CozyRecipeV2` and load recipe (D-e) are in place, except `upgradeParams` (an older `paramsVersion` restores the keys that pass the schema and warns), the label cache, and **Get <workflow>** as a button (the warning names the extension). First-run installation and permission review (D-a) are in place. The rest of the host kit and the run services (a later Extension API minor; provider presets took 1.4.0, see ADR 0016) follow.
+Implemented so far: the `workflows` contribution in the manifest, the workflow listing, `buildSpec` over IPC, the spec checks before intake and the MCP path (Extension API 1.3.0); the Create slot with the UI `buildSpec` and the first host kit, `host.create.Layout`, `host.create.Results` and `host.ui.ControlDropdown` (1.3.1); `category`, `icon`, `card` and `requires` (provider features in place of the hard-coded provider lists, for built-in workflows too), with extension recipe ids in the picker, the hash route and Library and job labels (1.3.2). `CozyRecipeV2` and load recipe (D-e) are in place, except `upgradeParams` (an older `paramsVersion` restores the keys that pass the schema and warns), the label cache, and **Get <workflow>** as a button (the warning names the extension). First-run installation and permission review (D-a) are in place. The rest of the host kit and the run services followed in later minors: provider presets took 1.4.0 (see ADR 0016) and the run services landed as 1.11 to 1.14.
 
 ## Context
 
@@ -23,7 +23,7 @@ What the code shows:
 
 - **Safe**, with three conditions this ADR adds: Studio checks every spec an extension produces before intake; run-based workflows get host services for image work and Library output instead of file access; and only the user enables the code.
 - **Costly.** It is roughly the size of ADR 0016 phases 1–3 again. The cost drivers are the core decoupling, the Create host kit, the run services for the two run-based workflows, and Character Lab's coupling and assets.
-- **Cheapest way to honor it.** Keep the built-in modules running while their extensions are built. An enabled extension that claims the same recipe id replaces the built-in one, so there is no flag day. Port one pilot, then the simple workflows in batches. Remove the built-ins from Studio only when all ten exist as extensions.
+- **Cheapest way to honor it.** Keep the built-in modules running while their extensions are built. An enabled extension that claims the same recipe id replaces the built-in one, so there is no flag day. Port one pilot, then the simple workflows in batches. Remove the built-ins from Studio only when all ten exist as extensions. That removal is deferred (2026-12-14, see the Amendment).
 
 ## Decision
 
@@ -31,7 +31,7 @@ What the code shows:
 
 ADR 0016 → Three kinds of features, third bullet, becomes:
 
-> Every named Create workflow is a code extension of kind `code` with a `workflows` contribution. Built-in modules remain only for **Default** and **Styles**, which are core Create, and for Prompt Wizard until its own migration (ADR 0016 phase 6). A built-in workflow module stays in Studio until its extension replaces it, and is then removed.
+> Every named Create workflow is a code extension of kind `code` with a `workflows` contribution. Built-in modules remain only for **Default** and **Styles**, which are core Create, and for Prompt Wizard until its own migration (ADR 0016 phase 6). A built-in workflow module stays in Studio for now: an enabled extension that claims its recipe id replaces it, and removing the modules is deferred (see the Amendment).
 
 ADR 0011 → Workflow modules: "A module is Studio code … never downloaded" applies only to the remaining built-ins. `CONTEXT.md` **Workflow Module** narrows to the remaining built-ins; **Workflow Extension** names a code extension that contributes Create workflows.
 
@@ -90,11 +90,11 @@ A workflow extension declares each workflow statically, so the picker, discovery
 - API 1.8.0 adds `composer.sourceFirst` and `composer.aspectFromSource`. Each workspace keeps a draft for each recipe id, so the same draft opens when the extension takes over or hands the id back. `variation` controls how far batch results can differ. `referencePromptFallback` supplies the prompt for a reference-only draft. A workflow with `output.sheetFill` keeps its own fill even with a reference. An explicit transparent output takes precedence.
 - **Aliases (API 1.16.0).** A workflow may list existing navigation IDs of its module under `aliases`. Each opens a view of the same recipe. The picker reads the manifest without starting extension code. Studio keeps the existing per-workspace draft, mode controls, shared subject and attachments. A reviewed action list is limited to eight distinct actions in the current mode. Studio shows the actual prompts, source, references and provider and requires a fresh confirmation after any change. Normal generation checks still apply.
 - Future additions include `providers.preferred` (only an order hint; a workflow never picks or forces a provider), dock mode, `references.roles` and `output.format`.
-- The Extension API goes to **1.3.0** (minor, adds only): permission `workflows.contribute`, the `workflows` contribution, `buildSpec`, and then the Create host kit. Run services take the next free minor when they land (1.4.0 went to provider presets).
+- The Extension API goes to **1.3.0** (minor, adds only): permission `workflows.contribute`, the `workflows` contribution, `buildSpec`, and then the Create host kit. Run services took later minors (1.4.0 went to provider presets; the run services landed as 1.11 to 1.14).
 
 ### D-a. First-run experience
 
-Today a fresh Studio has every workflow. After this change, a fresh Studio with no extension has Default and Styles only. ADR 0016 says extensions are never bundled and start off, and that only the user enables one.
+Today a fresh Studio has every workflow, and it keeps them while the built-in removal is deferred (see the Amendment). The first-run offer below installs the extension versions beside them. Once a release removes the built-ins, a fresh Studio with no extension has Default and Styles only. ADR 0016 says extensions are never bundled and start off, and that only the user enables one.
 
 | Option                                                                     | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                             | Fits ADR 0016                                                           | Cost and risk                                                                                              |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -113,8 +113,8 @@ The upgrade view takes a list of previously enabled workflows removed by a relea
 
 Consequences:
 
-- ADR 0016 "Studio works fully without any code extension" becomes: **Studio's core (Default, Styles, Library, providers, jobs, MCP) works fully without any code extension; named workflows need their extension.**
-- **Existing users.** While both exist, the built-in module keeps working. The release that removes a built-in module shows, on its first start, one dialog that lists only the workflows the user had on and offers **Install and enable** for them. Nothing installs or enables without that click. A user who declines keeps their images, jobs and embedded recipes; load recipe names the missing workflow (D-e).
+- When the built-ins are removed, ADR 0016 "Studio works fully without any code extension" becomes: **Studio's core (Default, Styles, Library, providers, jobs, MCP) works fully without any code extension; named workflows need their extension.**
+- **Existing users.** While both exist, the built-in module keeps working, and it does for now. The release that will remove a built-in module shows, on its first start, one dialog that lists only the workflows the user had on and offers **Install and enable** for them. Nothing installs or enables without that click. A user who declines keeps their images, jobs and embedded recipes; load recipe names the missing workflow (D-e).
 - Developers keep `STUDIO_EXTENSION_SOURCES=<cozy-extensions>/dist`; each id still needs its one-time Enable.
 
 ### D-b. Process cost
@@ -216,12 +216,21 @@ The Library never depends on a workflow extension. Nothing in this ADR rewrites,
 
 ### D-h. Order
 
-1. The Extension API workflow contribution (1.3.0): manifest, listing, `buildSpec`, spec checks, MCP. Then the Create slot and host kit, still 1.3.x minors.
+1. The Extension API workflow contribution (1.3.0): manifest, listing, `buildSpec`, spec checks, MCP. Then the Create slot and host kit (1.3.1 and 1.3.2).
 2. Pilot: Character Sheet as an extension, then first run (D-a).
 3. The simple workflows in batches.
-4. Run services (a later minor), then the run-based workflows, then Character Lab, then removal of the built-in modules.
+4. Run services (1.11 to 1.14), then the run-based workflows, then Character Lab. Removal of the built-in modules is deferred (2026-12-14).
 
 Skill-based workflow additions planned as built-in Studio work (motion presets, a pixel-art step, an asset pack, parallax layers) are built as extensions after the pilot; data-only presets join the workflow extension that hosts them.
+
+### Amendment: the built-in workflows stay (2026-12-14)
+
+The owner decided to keep the built-in workflow modules and not to remove them from Studio yet. Removal (the step that ends D-h and the rule in "The rule that changes") is deferred, not cancelled.
+
+- A fresh Studio keeps its built-in workflows and Settings → Styles & workflows still turns them on and off.
+- An enabled extension that claims a built-in recipe id still replaces the built-in one.
+- The first-run offer, load recipe, and the upgrade view work as written. The upgrade view stays disconnected, because no release removes a built-in workflow.
+- Text above that says a built-in "is removed" or that a fresh Studio has Default and Styles only describes the state after a later release removes them.
 
 ## Platforms
 
@@ -233,9 +242,9 @@ Nothing here changes ADR 0016 → Platforms. Workflow bundles stay JavaScript on
 - `docs/ARCHITECTURE.md`: the generation flow step reads "the workflow definition (core or extension) builds the spec; Studio checks it". Create mounts workflows through one slot once D-c ships.
 - ADR 0011 → Workflow modules and ADR 0016 → Three kinds of features carry "Amended by" notes. ADR 0015 gets the v2 note when the `workflow` field ships.
 - `docs/agents/mcp.md` and `skills/cozy-studio-mcp/` describe `studio_recipes` with `extensionId`, `enabled`, `mcp`, and the new error codes.
-- `packages/shared/src/workflowModules.ts` keeps only Prompt Wizard (and any later built-in). Default and Styles are core recipes, not modules.
+- Once the built-ins are removed, `packages/shared/src/workflowModules.ts` keeps only Prompt Wizard (and any later built-in). Default and Styles are core recipes, not modules.
 - Each workflow gets its own version, changelog and release in `cozy-extensions`.
-- A user without network on first run has Default and Styles until the workflows download.
+- After the built-ins are removed, a user without network on first run has Default and Styles until the workflows download.
 
 ## Sources
 

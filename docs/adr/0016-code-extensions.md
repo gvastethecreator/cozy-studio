@@ -31,7 +31,7 @@ VS Code, Obsidian, ComfyUI, Raycast, Figma and Grafana informed the choices belo
 
 - A code extension is installed, enabled, updated and removed by the user. Studio works fully without any code extension.
 - Style packs stay data only. Nothing in this ADR lets a style pack carry code.
-- Built-in modules stay for workflows that are part of the core Create experience (Character Lab, Sprite Atlas, Animation Sequence and the other recipe modules). A module moves to an extension only when it has its own data, its own runtime, or a view of its own outside Create.
+- Built-in modules stay for workflows that are part of the core Create experience (Character Lab, Sprite Atlas, Animation Sequence and the other recipe modules). A module moves to an extension only when it has its own data, its own runtime, or a view of its own outside Create. ADR 0019 planned to move the named workflows to extensions; on 2026-12-14 the owner decided the built-ins stay and that removal is deferred.
 
 ### Repository layout
 

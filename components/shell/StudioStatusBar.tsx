@@ -171,7 +171,8 @@ function UpdateStatusNotice({
   onSkipVersion: (version: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [confirmInstall, setConfirmInstall] = useState(false);
+  // The update that the first click confirmed: a newer check makes the second click ask again.
+  const [confirmedTarget, setConfirmedTarget] = useState<string | null>(null);
   const showcase = useUpdateShowcase(updateStatus?.showcase, updateStatus?.latestVersion ?? null);
   // The dialog keeps what it had when it opened, so its size never changes while it is open. The
   // update it was taken for is kept too: a newer check drops it instead of mixing two updates.
@@ -191,6 +192,7 @@ function UpdateStatusNotice({
 
   const targetVersion = updateStatus.latestVersion ?? updateStatus.latestCommit;
   const targetCommit = updateStatus.latestCommit;
+  const confirmInstall = confirmedTarget === `${targetVersion}|${targetCommit}`;
   const blockedReason = updateStatus.blocker;
   const currentVersionLabel =
     updateStatus.currentVersion ??
@@ -228,7 +230,7 @@ function UpdateStatusNotice({
         open={open}
         onClose={() => {
           setOpen(false);
-          setConfirmInstall(false);
+          setConfirmedTarget(null);
         }}
         title={summary.label}
         error={error}
@@ -248,10 +250,10 @@ function UpdateStatusNotice({
         onRetryCheck={() => void onCheck().catch(() => undefined)}
         onInstallClick={() => {
           if (!confirmInstall) {
-            setConfirmInstall(true);
+            setConfirmedTarget(`${targetVersion}|${targetCommit}`);
             return;
           }
-          setConfirmInstall(false);
+          setConfirmedTarget(null);
           setOpen(false);
           if (targetCommit) void onApply(targetCommit).catch(() => undefined);
         }}

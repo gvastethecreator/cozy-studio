@@ -178,7 +178,7 @@ To create the scenes, after the changelog entry is final:
 4. Run `bun run release:showcase` and `bun run release:showcase:check`, then review the film strips in light and dark.
 5. The owner approves the film strips together with the release notes.
 
-Quality limits: original art; one idea per scene; 5 to 8 seconds; at most 12 words in the art; readable at 360 px wide; both themes; no product or pack names; the picture must not promise something the release does not do.
+Quality limits: original art; one idea per scene; 5 to 8 seconds; at most 12 words in the art and no emoji; readable at 360 px wide; both themes; no product or pack names; the picture must not promise something the release does not do.
 
 ## First release: one-time history replacement
 

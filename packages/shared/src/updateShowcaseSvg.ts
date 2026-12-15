@@ -77,6 +77,13 @@ function atMost(count: number, limit: number, what: string) {
 /** Control, formatting (bidi, zero width), private and broken characters. */
 const HIDDEN_CHARACTER = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}\uFFFE\uFFFF]/u;
 
+/**
+ * Characters that Chromium draws from a colour font. Outlined or animated, they can stall the window
+ * for seconds. Covers emoji by default presentation (flags and skin tones included), the emoji
+ * selector, and the keycap mark. Joiners and tag characters are format characters, already hidden.
+ */
+const EMOJI = /\p{Emoji_Presentation}|\uFE0F|\u20E3/u;
+
 export function hasHiddenCharacter(value: string) {
   return HIDDEN_CHARACTER.test(value);
 }
@@ -804,7 +811,12 @@ function parseMarkup(source: string) {
       if (!rule.attributes.has(key)) reject(`attribute ${quoteShowcaseInput(key)} on <${name}>`);
       if (attributes.has(key)) reject(`attribute ${key} exists twice on <${name}>`);
       if (/[^ -~\n\t]/.test(value)) reject(`attribute ${key} has characters outside ASCII`);
-      attributes.set(key, trimSpaces(value.replace(/[\n\t]/g, ' ')));
+      const trimmed = trimSpaces(value.replace(/[\n\t]/g, ' '));
+      // A browser compares these two exactly, while it trims the other values.
+      if ((key === 'xmlns' || key === 'id') && value !== trimmed) {
+        reject(`attribute ${key} has spaces around its value`);
+      }
+      attributes.set(key, trimmed);
     }
     const close = read(closePattern);
     if (!close) reject(`attribute near ${quoteShowcaseInput(source.slice(index, index + 30))}`);
@@ -1087,6 +1099,7 @@ function inspect(source: string) {
     reject(`the art is larger than ${LIMITS.bytes} bytes`);
   }
   if (hasHiddenCharacter(source.replace(/[\n\t]/g, ' '))) reject('hidden or broken characters');
+  if (EMOJI.test(source)) reject('emoji are not allowed in scene text');
   if (source.includes('&')) reject('"&" is not allowed, because an entity can hide text');
   if (source.includes('\\')) reject('"\\" is not allowed, because an escape can hide text');
 

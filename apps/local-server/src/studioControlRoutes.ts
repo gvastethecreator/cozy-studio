@@ -3,7 +3,9 @@ import { STUDIO_RESET_CONFIRMATION } from '../../../packages/shared/src';
 import type { resetStudioData } from './reset';
 
 interface StudioControlRoutesDependencies {
-  resetStudioData: typeof resetStudioData;
+  resetStudioData: (
+    worker: StudioControlRoutesDependencies['worker'],
+  ) => ReturnType<typeof resetStudioData>;
   worker: { resetWorkerState(): Promise<void> };
 }
 

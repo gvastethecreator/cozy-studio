@@ -4410,6 +4410,15 @@ export const en = {
   'wildcards.template.saveTooltip':
     'Add this prompt to your saved templates, a list in your Wildcards folder. Pick it later from the @ menu.',
   'wildcards.template.saved': 'Saved as a template in {list}',
+  'wildcards.combinations.tooMany':
+    'This prompt has {count} combinations and a batch holds at most {limit} jobs. Pin a value or use fewer choices.',
+  'wildcards.reason.tokens': 'The prompt uses more than {limit} wildcard tokens.',
+  'wildcards.reason.depth': 'Wildcard lists nest deeper than {limit} levels at {list}.',
+  'wildcards.reason.variable': 'The variable ${name} is used before it is defined.',
+  'wildcards.reason.empty': 'The wildcard list {list} has no entries.',
+  'wildcards.reason.cycle': 'Wildcard lists call each other: {chain}.',
+  'wildcards.reason.unknown': 'Unknown wildcard list: {list}.',
+  'wildcards.reason.long': 'The resolved prompt is longer than {limit} characters.',
   'wildcards.template.exists': 'This prompt is already a saved template ({list})',
   'wildcards.template.failed': 'The template could not be saved.',
   'settings.nav.wildcards': 'Wildcards',

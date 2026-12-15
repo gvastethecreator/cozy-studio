@@ -1,5 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import {
@@ -25,7 +35,8 @@ import type { ExtensionTrustStore } from './trustStore';
 // owns every process: the extension names an opaque install id and one allowlisted profile, and the
 // host builds the command line from core detection. No shell, loopback only, a scrubbed environment,
 // and a stop only for processes this host started, with their whole tree. A server stops when it
-// is idle, when its extension is turned off or removed, and when Studio exits.
+// is idle, when its grant is revoked, when its extension is turned off or removed, and when Studio
+// exits. After a crash the next start stops what was left running.
 
 const MESSAGES: Record<ComfyLaunchErrorCode, string> = {
   unknown_install: 'Studio did not detect that ComfyUI install.',
@@ -113,6 +124,8 @@ export interface ComfyLauncherOptions {
   trust: ExtensionTrustStore;
   /** `ExtensionData/<id>/logs`: the host writes the server log there. */
   logsDir(extensionId: string): string;
+  /** Private host folder with one `<handle>.comfyui.pid` per started server (macOS and Linux). */
+  stateDir: string;
   /** Queued and running Studio jobs; a server never stops idle while one runs. */
   activeJobs(): number;
   publishEvent(type: string, payload: unknown): void;
@@ -127,6 +140,7 @@ export interface ComfyLauncherOptions {
   ) => LaunchedProcess;
   /** Stops a process and every process it started. */
   killTree?: (pid: number) => void;
+  processMark?: (pid: number) => string | null;
   isPortFree?: (port: number) => Promise<boolean>;
   /** The Comfy Desktop app, or null; opened with no arguments. */
   desktopApp?: () => string | null;
@@ -227,6 +241,30 @@ function defaultKillTree(pid: number) {
   process.kill(-pid, 'SIGKILL');
 }
 
+/**
+ * When the OS started a live process, or null when there is none. The pid and this mark name one
+ * process, so a pid that another process got later never matches.
+ */
+function defaultProcessMark(pid: number): string | null {
+  try {
+    if (process.platform === 'linux') {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+      // `starttime`, counted after the name in parentheses, which may contain spaces.
+      const ticks = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+      return ticks
+        ? `${readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()} ${ticks}`
+        : null;
+    }
+    const result = Bun.spawnSync(['/bin/ps', '-o', 'lstart=', '-p', String(pid)], {
+      env: { LC_ALL: 'C', TZ: 'UTC' },
+      stderr: 'ignore',
+    });
+    return result.stdout.toString().trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 function defaultIsPortFree(port: number) {
   return new Promise<boolean>((resolve) => {
     const server = createServer();
@@ -303,6 +341,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   const fetchFn = options.fetch ?? fetch;
   const spawn = options.spawn ?? defaultSpawn;
   const killTree = options.killTree ?? defaultKillTree;
+  const processMark = options.processMark ?? defaultProcessMark;
   const isPortFree = options.isPortFree ?? defaultIsPortFree;
   const desktopApp = options.desktopApp ?? (() => defaultDesktopApp(platform, env));
   const openApp = options.openApp ?? defaultOpenApp;
@@ -324,6 +363,47 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     startedAt: server.startedAt,
     idleMinutes: server.idleMinutes,
   });
+
+  const pidFileOf = (handle: string) => path.join(options.stateDir, `${handle}.comfyui.pid`);
+
+  function recordServer(handle: string, pid: number) {
+    // Windows ends a started server together with Studio, also after a crash.
+    if (platform === 'win32') return;
+    const mark = processMark(pid);
+    const studioMark = processMark(process.pid);
+    if (!mark || !studioMark) return;
+    try {
+      mkdirSync(options.stateDir, { recursive: true });
+      writeFileSync(
+        pidFileOf(handle),
+        JSON.stringify({ pid, mark, studio: { pid: process.pid, mark: studioMark } }),
+      );
+    } catch {
+      /* Only a crash needs the record. */
+    }
+  }
+
+  /** Stops the servers a crashed Studio left running, and only those. */
+  function stopStaleServers() {
+    if (platform === 'win32' || !existsSync(options.stateDir)) return;
+    for (const name of readdirSync(options.stateDir)) {
+      if (!name.endsWith('.comfyui.pid')) continue;
+      const file = path.join(options.stateDir, name);
+      try {
+        const { pid, mark, studio } = JSON.parse(readFileSync(file, 'utf8'));
+        // Another Studio that still runs keeps its server.
+        if (studio.pid !== process.pid && processMark(studio.pid) === studio.mark) continue;
+        if (mark && processMark(pid) === mark) {
+          killTree(pid);
+          options.log('info', `stopped a ComfyUI that an earlier Studio left running (pid ${pid})`);
+        }
+      } catch {
+        /* A broken record names no process; one that just exited needs no stop. */
+      }
+      rmSync(file, { force: true });
+    }
+  }
+  stopStaleServers();
 
   async function detected() {
     const installs = await options.readInstalls();
@@ -559,9 +639,11 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       lastActive: Date.now(),
     };
     attempt.server = server;
+    recordServer(server.handle, child.pid);
     let exited = false;
     void child.exited.then(() => {
       exited = true;
+      rmSync(pidFileOf(server.handle), { force: true });
       if (attempt.server === server) delete attempt.server;
       if (running.delete(server.handle)) {
         if (!server.stopping) options.log('warn', `[${ext.id}] the ComfyUI it started exited`);
@@ -772,6 +854,8 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       const request = requests.get(requestId);
       if (!request) throw new ComfyLaunchError('request_not_found');
       requests.delete(requestId);
+      if (!options.trust.get(request.extensionId)?.enabled)
+        throw new ComfyLaunchError('launcher_unavailable');
       options.trust.grantComfy(request.extensionId, request.installId, {
         label: request.label,
         grantedAt: new Date().toISOString(),
@@ -787,7 +871,12 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     },
     async revoke(extensionId, installId) {
       options.trust.revokeComfy(extensionId, installId);
-      await cancelStart('grant revoked', extensionId, installId);
+      await Promise.all([
+        cancelStart('grant revoked', extensionId, installId),
+        ...[...running.values()]
+          .filter((server) => server.extensionId === extensionId && server.installId === installId)
+          .map((server) => stopServer(server, 'grant revoked')),
+      ]);
       changed(extensionId);
     },
     async shutdown() {

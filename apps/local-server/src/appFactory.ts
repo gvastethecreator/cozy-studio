@@ -403,6 +403,7 @@ export async function createStudioApp(
         .comfyInstalls,
     trust: extensionTrust,
     logsDir: (id) => resolve(extensionDataRoot, 'ExtensionData', id, 'logs'),
+    stateDir: resolve(extensionDataRoot, 'ExtensionSettings'),
     activeJobs: () =>
       Number(
         (

@@ -87,6 +87,28 @@ Cozy Studio is strictly agnostic of any style-pack catalog (ADR 0011).
 - All pack presentation and collection taxonomy must travel declaratively inside each installed Cozy Extension (`extension.json`, `preview.json`, `index.json`). Studio owns only the generic extension/collection engine and the user's own personal scopes (`my_styles`, `favorites`, `recent`, `workspace_styles`).
 - Tests in `cozy-studio` must use synthetic fixture IDs (such as `example.pack-a` or `fixture_pack_a`) and generic fixture names, never real catalog packs or private project names.
 
+## Commits
+
+Every commit message is public: the full history ships to the public repository with each release.
+
+- Use Conventional Commits, always with a scope: `type(scope): summary`, for example `feat(comfy): …`, `fix(providers): …` or `docs(codemap): refresh`. Types: `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore`.
+- Write the summary in English, in the imperative and in lowercase, in about 72 characters or fewer.
+- When the change is not obvious, add a body that explains what changes for the user and why.
+- Make one logical change per commit. Do not commit WIP, "fix stuff" or other placeholder commits on `main`; squash them first.
+- Never mention other projects or products as inspiration or comparison ("like X", "copied from Y", "make it work like Z"), in messages, comments or docs.
+- Never mention unreleased content from private repositories (in-development style packs and curation from `cozy-styles-dev`), private plans or their ticket IDs (such as `W123`), internal codenames, secrets, keys, local paths or personal data.
+
+Before each release, the [pre-publish audit](docs/RELEASING.md#pre-publish-audit) checks every new commit message and diff against these rules.
+
+## Releases and remotes
+
+`origin` is the private `cozy-studio-dev` repository and receives all daily work; `public` is the public `cozy-studio` repository and receives only releases. Follow [Releasing](docs/RELEASING.md).
+
+- Push day-to-day work only to `origin`. A plain `git push` from `main` goes there.
+- Never push, tag, force-push or publish anything to `public` without the owner's explicit approval for that step.
+- Do not push `v*` tags to `origin`; they start the release workflow.
+- Use `git fetch public --no-tags` until the one-time history replacement in [Releasing](docs/RELEASING.md#first-release-one-time-history-replacement).
+
 ## Closeout
 
 Do not claim completion without fresh command output. For broad product changes, run the main gate once:

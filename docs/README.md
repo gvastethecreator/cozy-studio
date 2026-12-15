@@ -13,6 +13,7 @@
 
 - [Contributing](../CONTRIBUTING.md): start the app, boundaries, checks and bug reports
 - [Tooling](TOOLING.md): scripts, validation levels, portable builds and CI
+- [Releasing](RELEASING.md): private and public repositories, pre-publish audit and release steps
 - [Dependencies](DEPENDENCIES.md): version sources, pins and the update workflow
 - [Architecture](ARCHITECTURE.md): product boundaries and contracts
 - [Domain vocabulary](../CONTEXT.md) and [architecture decisions](adr/)

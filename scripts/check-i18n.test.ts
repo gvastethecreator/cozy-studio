@@ -45,6 +45,7 @@ export function save(addToast: (text: string) => void) {
   requestConfirmation({ title: 'Delete it?', confirmLabel: 'Delete' });
 }
 `,
+      'styles/bad.css': `.bar button[aria-label^='Close'] { width: 2rem; }\n`,
       'lib/i18n/en.ts': DICTIONARY("  'a.four': 'Four',\n"),
       'lib/i18n/es.ts': DICTIONARY('').replace('{name}', '{nombre}'),
     });
@@ -60,6 +61,7 @@ export function save(addToast: (text: string) => void) {
       'Delete it?',
       'missing key a.four',
       'a.two uses {nombre}',
+      'styles/bad.css:1',
     ]) {
       expect(output).toContain(text);
     }

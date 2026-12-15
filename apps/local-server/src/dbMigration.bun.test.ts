@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite';
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import {
   existsSync,
   mkdirSync,
@@ -26,6 +26,9 @@ import {
   readJobsSummaryFromDb,
   requeueJob,
 } from './db/jobs';
+import { getSubscriptionAuthController } from './auth/controller';
+import { getGoogleCredentialsStore } from './auth/googleCredentials';
+import { closeDb, getDb } from './db/connection';
 import { listJobEvents } from './db/events';
 import { getOutputGeneration } from './db/outputGenerations';
 import { createJobBatchRoutes } from './jobBatchRoutes';
@@ -54,6 +57,10 @@ import {
 import { LATEST_DATABASE_SCHEMA_VERSION, migrateDatabase } from './db/migrations';
 import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import { inferCatalogOrigin } from '../../../packages/shared/src/catalogOrigin';
+import { resolveLibraryPath } from './library';
+import { resetStudioData } from './reset';
+import { closeRotatingLogs } from './rotatingLog';
+import { createVectors } from './semantic/vectors';
 import { moveLegacyInputs, readInputStoreStatus, resolveMovedInputPath } from './inputStore';
 
 /** A migrated database with one queued job and the asset, catalog, turn and event rows of it. */
@@ -1325,6 +1332,46 @@ describe('Input Store move', () => {
       expect(existsSync(created.store)).toBe(true);
     } finally {
       database.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Studio reset', () => {
+  it('rebuilds the Library while the similarity index is open', async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'studio-reset-'));
+    const previous = process.env.STUDIO_LIBRARY_DIR;
+    const auth = getSubscriptionAuthController();
+    const google = getGoogleCredentialsStore();
+    // No real sign-out: this test only covers the Library files.
+    const spies = [
+      spyOn(auth, 'logout').mockImplementation(async () => undefined as never),
+      spyOn(google, 'clear').mockImplementation(() => undefined as never),
+    ];
+    let vectors: ReturnType<typeof createVectors> | undefined;
+    closeDb();
+    process.env.STUDIO_LIBRARY_DIR = root;
+    try {
+      if (resolveLibraryPath() !== root) throw new Error('The test Library is not in use.');
+      const image = path.join(root, 'outputs', 'image.png');
+      mkdirSync(path.dirname(image), { recursive: true });
+      mkdirSync(path.join(root, '.studio'));
+      writeFileSync(image, 'image');
+      vectors = createVectors(getDb());
+      vectors.setMode('default', 'enabled');
+      await resetStudioData({ resetWorkerState: async () => undefined }, async () =>
+        vectors?.close(),
+      );
+      expect(existsSync(image)).toBe(false);
+      expect(existsSync(resolveLibraryPath('library.sqlite') + '.semantic.sqlite')).toBe(false);
+      expect(getDb().query('SELECT COUNT(*) AS n FROM workspaces').get()).toEqual({ n: 1 });
+    } finally {
+      vectors?.close();
+      closeDb();
+      closeRotatingLogs();
+      for (const spy of spies) spy.mockRestore();
+      if (previous === undefined) delete process.env.STUDIO_LIBRARY_DIR;
+      else process.env.STUDIO_LIBRARY_DIR = previous;
       rmSync(root, { recursive: true, force: true });
     }
   });

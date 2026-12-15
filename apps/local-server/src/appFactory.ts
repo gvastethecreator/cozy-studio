@@ -939,10 +939,13 @@ export async function createStudioApp(
     }),
   );
 
+  let semantic: SemanticSearch | undefined;
   app.route(
     '/api/studio',
     createStudioControlRoutes({
-      resetStudioData,
+      // The closed search refuses calls until the reset ends; the next one opens the new Library.
+      resetStudioData: (worker) =>
+        resetStudioData(worker, () => semantic?.close()).finally(() => (semantic = undefined)),
       worker: workerController,
     }),
   );
@@ -1302,7 +1305,6 @@ export async function createStudioApp(
   };
   app.route('/api/libraries', createLibrariesRoutes(libraryRouteDependencies));
 
-  let semantic: SemanticSearch | undefined;
   app.route(
     '/api/catalog',
     createCatalogRoutes({

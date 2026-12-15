@@ -13,7 +13,10 @@ import { closeRotatingLogs } from './rotatingLog';
 
 const LIBRARY_RESET_TARGETS = ['library.sqlite', ...LIBRARY_FOLDERS] as const;
 
-export async function resetStudioData(worker: { resetWorkerState(): Promise<void> }) {
+export async function resetStudioData(
+  worker: { resetWorkerState(): Promise<void> },
+  closeSemanticSearch: () => Promise<void> | undefined,
+) {
   await worker.resetWorkerState();
   await stopAppServer();
   await Promise.all([
@@ -26,6 +29,8 @@ export async function resetStudioData(worker: { resetWorkerState(): Promise<void
   } catch {
     // Best effort: preserve reset completion if credentials store is absent or unwritable.
   }
+  // Its index is open inside the Library; Windows cannot delete an open file.
+  await closeSemanticSearch();
   closeDb();
   closeRotatingLogs();
 

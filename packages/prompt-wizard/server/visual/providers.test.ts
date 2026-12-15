@@ -568,11 +568,12 @@ describe('honest provider registration and doctor', () => {
       for (const [index, id] of ids.entries()) {
         const fixture = path.join(directory, id);
         const readyFile = path.join(directory, `${id}.ready.json`);
-        // One probe exits immediately on SIGTERM; the other four require the
-        // runner's SIGKILL escalation. All write their identity before aborting.
+        // One probe exits immediately on SIGTERM; the other two require the runner's SIGKILL
+        // escalation. All write their identity before aborting. The ACP agent is started with
+        // its own arguments, not --version, so no probe may depend on its first argument.
         await writeFile(
           fixture,
-          `#!${process.execPath}\nconst fs=require('node:fs');if(process.argv[2]!=='--version')process.exit(8);${index ? "process.on('SIGTERM',()=>{});" : ''}fs.writeFileSync(${JSON.stringify(readyFile)},JSON.stringify({pid:process.pid,cwd:process.cwd()}));setInterval(()=>{},1000);\n`,
+          `#!${process.execPath}\nconst fs=require('node:fs');${index ? "process.on('SIGTERM',()=>{});" : ''}fs.writeFileSync(${JSON.stringify(readyFile)},JSON.stringify({pid:process.pid,cwd:process.cwd()}));setInterval(()=>{},1000);\n`,
           { mode: 0o700 },
         );
         executables[id] = fixture;

@@ -15,6 +15,13 @@ export function compareStudioVersions(left: string, right: string) {
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 }
 
+/** One published release's notes, as GitHub holds them. `body` is Markdown. */
+export interface ReleaseNote {
+  version: string;
+  url: string | null;
+  body: string;
+}
+
 export interface RepositoryUpdateStatus {
   source: 'git' | 'release';
   channel: RepositoryUpdateChannel;
@@ -30,6 +37,11 @@ export interface RepositoryUpdateStatus {
   behind: number;
   /** The newest commits an update would apply, newest first, at most 20. Empty for releases. */
   commits: Array<{ commit: string; title: string }>;
+  /**
+   * Notes of the release an update would install and of each newer release you skipped, newest
+   * first. Set on a release check; absent when the notes could not be read or for commits.
+   */
+  releaseNotes?: ReleaseNote[];
   canUpdate: boolean;
   /**
    * True when queued or running jobs are the only reason canUpdate is false. Applying with

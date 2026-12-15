@@ -21,6 +21,7 @@ import { useMcpStatus } from '../../hooks/useMcpStatus';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
 import { UsageStatusCard } from '../header/UsageStatusCard';
 import { ConfirmationModal } from '../ConfirmationModal';
+import { UpdateChangelogDialog } from './UpdateChangelogDialog';
 import { CozyStatusCup } from '../CozyMascot';
 import { ProviderBrandMark } from '../ProviderBrandMark';
 import Tooltip from '../StudioTooltip';
@@ -193,169 +194,56 @@ function UpdateStatusNotice({
   return (
     <>
       {liveAnnouncement}
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) setConfirmInstall(false);
-        }}
-      >
-        <PopoverTrigger
-          render={<Button variant="ghost" />}
-          type="button"
-          aria-expanded={open}
-          aria-label={summary.label}
-          className={cn(
-            'studio-status-item font-medium',
-            summary.shimmer && 'studio-update-shimmer',
-            failed && 'text-[color:var(--wb-danger)]',
-          )}
-        >
-          {summary.label}
-        </PopoverTrigger>
-        <PopoverContent side="top" align="end" className="w-80 space-y-2.5 p-3 text-xs">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="font-medium text-[color:var(--wb-ink)]">{summary.label}</div>
-              <div className="mt-0.5 text-2xs text-[color:var(--wb-muted)]">
-                {currentVersionLabel}
-                {targetVersion ? ` → ${targetVersion}` : ''}
-                {updateStatus.behind > 0
-                  ? ` ${t('statusBar.update.commitsBehind', { count: updateStatus.behind })}`
-                  : ''}
-              </div>
-            </div>
-          </div>
-
-          {error || updateStatus.error ? (
-            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-2 py-1.5 text-2xs text-[color:var(--wb-danger)]">
-              {error ?? updateStatus.error}
-            </p>
-          ) : null}
-
-          {blockedReason ? (
-            <p className="m-0 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-2 py-1.5 text-2xs text-[color:var(--wb-warning)]">
-              {blockedReason}
-            </p>
-          ) : null}
-
-          <UpdateStatusActions
-            failed={failed}
-            busy={busy}
-            inProgress={inProgress}
-            canUpdate={updateStatus.canUpdate}
-            targetCommit={targetCommit}
-            targetVersion={targetVersion}
-            blockedReason={blockedReason}
-            confirmInstall={confirmInstall}
-            onRetryCheck={() => void onCheck().catch(() => undefined)}
-            onInstallClick={() => {
-              if (!confirmInstall) {
-                setConfirmInstall(true);
-                return;
-              }
-              setConfirmInstall(false);
-              setOpen(false);
-              if (targetCommit) void onApply(targetCommit).catch(() => undefined);
-            }}
-            onSkipVersion={() => {
-              if (!targetVersion) return;
-              onSkipVersion(targetVersion);
-              setOpen(false);
-            }}
-            onOpenUpdates={() => {
-              setOpen(false);
-              openStudioSettings('help', 'studioUpdates');
-            }}
-          />
-        </PopoverContent>
-      </Popover>
-    </>
-  );
-}
-
-function UpdateStatusActions({
-  failed,
-  busy,
-  inProgress,
-  canUpdate,
-  targetCommit,
-  targetVersion,
-  blockedReason,
-  confirmInstall,
-  onRetryCheck,
-  onInstallClick,
-  onSkipVersion,
-  onOpenUpdates,
-}: {
-  failed: boolean;
-  busy: boolean;
-  inProgress: boolean;
-  canUpdate: boolean;
-  targetCommit: string | null;
-  targetVersion: string | null;
-  blockedReason: string | null;
-  confirmInstall: boolean;
-  onRetryCheck: () => void;
-  onInstallClick: () => void;
-  onSkipVersion: () => void;
-  onOpenUpdates: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--wb-line)] pt-2">
-      <div className="flex items-center gap-1.5">
-        {failed ? (
-          <Button
-            variant="outline"
-            size="sm"
-            type="button"
-            disabled={busy}
-            className="h-7 px-2.5 text-xs"
-            onClick={onRetryCheck}
-          >
-            {t('statusBar.update.retryCheck')}
-          </Button>
-        ) : targetCommit ? (
-          <Tooltip content={blockedReason ?? undefined} position="top" hidden={!blockedReason}>
-            <Button
-              variant={confirmInstall ? 'default' : 'outline'}
-              size="sm"
-              type="button"
-              disabled={busy || inProgress || !canUpdate}
-              className="h-7 px-2.5 text-xs"
-              onClick={onInstallClick}
-            >
-              {confirmInstall
-                ? t('statusBar.update.confirmInstall')
-                : t('statusBar.update.install')}
-            </Button>
-          </Tooltip>
-        ) : null}
-
-        {!inProgress && targetVersion ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            disabled={busy}
-            className="h-7 px-2 text-xs text-[color:var(--wb-muted)]"
-            onClick={onSkipVersion}
-          >
-            {t('statusBar.update.skipVersion')}
-          </Button>
-        ) : null}
-      </div>
-
       <Button
         variant="ghost"
-        size="sm"
         type="button"
-        className="h-7 px-2 text-2xs text-[color:var(--wb-muted)]"
-        onClick={onOpenUpdates}
+        aria-haspopup="dialog"
+        aria-label={summary.label}
+        onClick={() => setOpen(true)}
+        className={cn(
+          'studio-status-item font-medium',
+          summary.shimmer && 'studio-update-shimmer',
+          failed && 'text-[color:var(--wb-danger)]',
+        )}
       >
-        {t('statusBar.update.openUpdates')}
+        {summary.label}
       </Button>
-    </div>
+      <UpdateChangelogDialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setConfirmInstall(false);
+        }}
+        title={summary.label}
+        error={error}
+        updateStatus={updateStatus}
+        currentVersionLabel={currentVersionLabel}
+        targetVersion={targetVersion}
+        busy={busy}
+        inProgress={inProgress}
+        failed={failed}
+        confirmInstall={confirmInstall}
+        onRetryCheck={() => void onCheck().catch(() => undefined)}
+        onInstallClick={() => {
+          if (!confirmInstall) {
+            setConfirmInstall(true);
+            return;
+          }
+          setConfirmInstall(false);
+          setOpen(false);
+          if (targetCommit) void onApply(targetCommit).catch(() => undefined);
+        }}
+        onSkipVersion={() => {
+          if (!targetVersion) return;
+          onSkipVersion(targetVersion);
+          setOpen(false);
+        }}
+        onOpenUpdates={() => {
+          setOpen(false);
+          openStudioSettings('help', 'studioUpdates');
+        }}
+      />
+    </>
   );
 }
 

@@ -8,6 +8,8 @@ import path from 'node:path';
 import {
   modelBytes,
   parseRuntimeCatalog,
+  parseRuntimeFilesCatalog,
+  runtimeModelFiles,
   type ExtensionRuntimeConnection,
   type ExtensionRuntimeFolderOptions,
   type ExtensionRuntimeJob,
@@ -17,6 +19,9 @@ import {
   type RuntimeCatalog,
   type RuntimeCatalogFile,
   type RuntimeEngine,
+  type RuntimeFilesCatalog,
+  type RuntimeFilesModel,
+  type RuntimeKind,
   type RuntimeModel,
 } from '../../../../../../packages/shared/src/extensionApi/runtime';
 import {
@@ -43,7 +48,12 @@ export interface RuntimeExtension {
   root: string;
   /** `code.runtime.catalog`, relative to `root`. */
   catalog: string;
+  /** `code.runtime.kind`: `files` has no engine to start (API 1.19.0). */
+  kind: RuntimeKind;
 }
+
+type ManagedCatalog = RuntimeCatalog | RuntimeFilesCatalog;
+type ManagedModel = RuntimeModel | RuntimeFilesModel;
 
 export interface RuntimeManagerOptions {
   /** `ExtensionRuntime/`: the default folder; files go in `<folder>/<extension id>/`. */
@@ -118,6 +128,14 @@ export interface ExtensionRuntimeManager {
   folderOptions(ext: RuntimeExtension, modelId?: string): Promise<ExtensionRuntimeFolderOptions>;
   setFolder(ext: RuntimeExtension, folder: string | null): Promise<ExtensionRuntimeStatus>;
   download(ext: RuntimeExtension, modelId: string): Promise<ExtensionRuntimeStatus>;
+  /**
+   * A `files` runtime only: the verified file of the catalog named `fileName`, or null when the
+   * name is not in the catalog or the file is missing, partial or changed since its check.
+   */
+  verifiedFile(
+    ext: RuntimeExtension,
+    fileName: string,
+  ): Promise<{ path: string; size: number } | null>;
   cancel(ext: RuntimeExtension): Promise<ExtensionRuntimeStatus>;
   remove(ext: RuntimeExtension, modelId: string): Promise<ExtensionRuntimeStatus>;
   /** An agent asks; nothing is downloaded, removed or moved until the user confirms. */
@@ -142,7 +160,7 @@ export function createExtensionRuntimeManager(
   options: RuntimeManagerOptions,
 ): ExtensionRuntimeManager {
   const platform = options.platform ?? currentPlatform();
-  const catalogs = new Map<string, RuntimeCatalog>();
+  const catalogs = new Map<string, ManagedCatalog>();
   const engines = new Map<string, EngineProcess>();
   const jobs = new Map<string, { job: ExtensionRuntimeJob; abort: AbortController }>();
   const stateLocks = new Map<string, Promise<unknown>>();
@@ -182,16 +200,19 @@ export function createExtensionRuntimeManager(
     return next;
   }
 
-  async function catalogOf(ext: RuntimeExtension): Promise<RuntimeCatalog> {
-    const key = `${ext.root}@${ext.version}`;
+  async function catalogOf(ext: RuntimeExtension): Promise<ManagedCatalog> {
+    const key = `${ext.root}@${ext.version}@${ext.kind}`;
     const cached = catalogs.get(key);
     if (cached) return cached;
     const file = path.resolve(ext.root, ext.catalog);
     if (path.relative(ext.root, file).startsWith('..'))
       throw new RuntimeError('runtime_unavailable');
-    let parsed: ReturnType<typeof parseRuntimeCatalog>;
+    let parsed:
+      | ReturnType<typeof parseRuntimeCatalog>
+      | ReturnType<typeof parseRuntimeFilesCatalog>;
     try {
-      parsed = parseRuntimeCatalog(JSON.parse(await readFile(file, 'utf8')));
+      const json: unknown = JSON.parse(await readFile(file, 'utf8'));
+      parsed = ext.kind === 'files' ? parseRuntimeFilesCatalog(json) : parseRuntimeCatalog(json);
     } catch {
       throw new RuntimeError('runtime_unavailable', 'the catalog cannot be read');
     }
@@ -201,10 +222,12 @@ export function createExtensionRuntimeManager(
     return parsed.catalog;
   }
 
-  const engineFor = (catalog: RuntimeCatalog): RuntimeEngine | null =>
-    catalog.engines[platform as keyof RuntimeCatalog['engines']]?.[0] ?? null;
+  const engineFor = (catalog: ManagedCatalog): RuntimeEngine | null =>
+    'engines' in catalog
+      ? (catalog.engines[platform as keyof RuntimeCatalog['engines']]?.[0] ?? null)
+      : null;
 
-  const findModel = (catalog: RuntimeCatalog, modelId: string) => {
+  const findModel = (catalog: ManagedCatalog, modelId: string): ManagedModel => {
     const model = catalog.models.find((entry) => entry.id === modelId);
     if (!model) throw new RuntimeError('unknown_model', modelId);
     return model;
@@ -221,8 +244,10 @@ export function createExtensionRuntimeManager(
       return false;
     }
   }
-  const modelInstalled = async (id: string, state: RuntimeState, model: RuntimeModel) =>
-    (await hasFile(id, state, model.model)) && (await hasFile(id, state, model.mmproj));
+  const modelInstalled = async (id: string, state: RuntimeState, model: ManagedModel) =>
+    (await Promise.all(runtimeModelFiles(model).map((file) => hasFile(id, state, file)))).every(
+      Boolean,
+    );
   const engineInstalled = (state: RuntimeState, engine: RuntimeEngine | null) =>
     Boolean(engine && state.engine?.id === engine.id && existsSync(state.engine.executable));
 
@@ -238,7 +263,7 @@ export function createExtensionRuntimeManager(
     }
     return reading;
   }
-  async function recommendedModel(catalog: RuntimeCatalog, state: RuntimeState) {
+  async function recommendedModel(catalog: ManagedCatalog, state: RuntimeState) {
     const id = recommendedModelId(catalog.models, await gpuMiBOf(state, engineFor(catalog)));
     return catalog.models.find((model) => model.id === id) ?? catalog.models[0]!;
   }
@@ -272,7 +297,8 @@ export function createExtensionRuntimeManager(
     return {
       extensionId: ext.id,
       platform,
-      available: engine !== null,
+      kind: ext.kind,
+      available: ext.kind === 'files' || engine !== null,
       engine: engine
         ? {
             id: engine.id,
@@ -290,7 +316,8 @@ export function createExtensionRuntimeManager(
           label: model.label,
           license: model.license,
           bytes: modelBytes(model),
-          vramMiB: model.vramMiB ?? null,
+          files: runtimeModelFiles(model).map((file) => file.fileName),
+          vramMiB: ('vramMiB' in model ? model.vramMiB : undefined) ?? null,
           ramMiB: model.ramMiB ?? null,
           recommended: model.id === recommendedId,
           installed: await modelInstalled(ext.id, state, model),
@@ -316,12 +343,12 @@ export function createExtensionRuntimeManager(
   async function missingBytes(
     ext: RuntimeExtension,
     state: RuntimeState,
-    catalog: RuntimeCatalog,
-    model: RuntimeModel,
+    catalog: ManagedCatalog,
+    model: ManagedModel,
   ) {
     const engine = engineFor(catalog);
     let bytes = engine && !engineInstalled(state, engine) ? engine.size : 0;
-    for (const file of [model.model, model.mmproj])
+    for (const file of runtimeModelFiles(model))
       if (!(await hasFile(ext.id, state, file))) bytes += file.size;
     return bytes;
   }
@@ -388,7 +415,7 @@ export function createExtensionRuntimeManager(
     state.engine = { id: engine.id, executable };
   }
 
-  async function runDownload(ext: RuntimeExtension, model: RuntimeModel, abort: AbortController) {
+  async function runDownload(ext: RuntimeExtension, model: ManagedModel, abort: AbortController) {
     const entry = jobs.get(ext.id)!;
     const { job } = entry;
     const catalog = await catalogOf(ext);
@@ -401,7 +428,7 @@ export function createExtensionRuntimeManager(
           if (folderOf(next) === folderOf(state)) change(next);
         });
       const engine = engineFor(catalog);
-      if (!engine) throw new RuntimeError('runtime_unavailable');
+      if (!engine && ext.kind !== 'files') throw new RuntimeError('runtime_unavailable');
       let base = 0;
       // Speed over a moving window, so the time left does not jump with each chunk.
       let sample = { at: Date.now(), bytes: 0 };
@@ -429,12 +456,12 @@ export function createExtensionRuntimeManager(
         job.bytesPerSecond = 0;
         publish(ext.id);
       };
-      if (!engineInstalled(state, engine)) {
+      if (engine && !engineInstalled(state, engine)) {
         await installEngine(ext, state, engine, abort.signal, progress, unpacking);
         await record((next) => (next.engine = state.engine));
         base += engine.size;
       }
-      for (const file of [model.model, model.mmproj]) {
+      for (const file of runtimeModelFiles(model)) {
         // react-doctor-disable-next-line react-doctor/async-await-in-loop -- One file at a time keeps the disk and the network steady.
         if (!(await hasFile(ext.id, state, file))) {
           const target = modelPath(ext.id, state, file);
@@ -478,7 +505,7 @@ export function createExtensionRuntimeManager(
   async function download(ext: RuntimeExtension, modelId: string) {
     const catalog = await catalogOf(ext);
     const model = findModel(catalog, modelId);
-    if (!engineFor(catalog)) throw new RuntimeError('runtime_unavailable');
+    if (!engineFor(catalog) && ext.kind !== 'files') throw new RuntimeError('runtime_unavailable');
     if (jobs.get(ext.id)?.job.state === 'running') throw new RuntimeError('busy');
     const state = await readState(ext.id);
     const needed = await missingBytes(ext, state, catalog, model);
@@ -516,8 +543,8 @@ export function createExtensionRuntimeManager(
     await updateState(ext.id, async (state) => {
       const dir = filesDirOf(ext.id, state);
       // Only the catalog's own file names: nothing else in the folder is touched.
-      for (const file of [model.model, model.mmproj]) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Two files.
+      for (const file of runtimeModelFiles(model)) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A few files.
         await rm(modelPath(ext.id, state, file), { force: true });
         await rm(`${modelPath(ext.id, state, file)}.part`, { force: true });
         delete state.receipts[file.fileName];
@@ -582,6 +609,17 @@ export function createExtensionRuntimeManager(
     },
     setFolder,
     download,
+    async verifiedFile(ext, fileName) {
+      if (ext.kind !== 'files') return null;
+      const catalog = await catalogOf(ext);
+      const file = catalog.models
+        .flatMap((model) => runtimeModelFiles(model))
+        .find((entry) => entry.fileName === fileName);
+      if (!file) return null;
+      const state = await readState(ext.id);
+      if (!(await hasFile(ext.id, state, file))) return null;
+      return { path: modelPath(ext.id, state, file), size: file.size };
+    },
     async cancel(ext) {
       jobs.get(ext.id)?.abort.abort();
       return status(ext);
@@ -590,7 +628,7 @@ export function createExtensionRuntimeManager(
     async request(ext, input) {
       const catalog = await catalogOf(ext);
       const model = findModel(catalog, input.modelId);
-      if (input.action === 'download' && !engineFor(catalog))
+      if (input.action === 'download' && !engineFor(catalog) && ext.kind !== 'files')
         throw new RuntimeError('runtime_unavailable');
       const folder = input.folder ? path.resolve(input.folder) : null;
       if (folder) checkFolder(folder, path.join(folder, ext.id), options.protectedRoots());
@@ -641,10 +679,11 @@ export function createExtensionRuntimeManager(
     async start(ext, modelId) {
       const catalog = await catalogOf(ext);
       const engine = engineFor(catalog);
-      if (!engine) throw new RuntimeError('runtime_unavailable');
+      // A `files` runtime has no engine, so there is nothing to start.
+      if (!engine || !('engines' in catalog)) throw new RuntimeError('runtime_unavailable');
       const state = await readState(ext.id);
       let model: RuntimeModel | undefined;
-      if (modelId) model = findModel(catalog, modelId);
+      if (modelId) model = findModel(catalog, modelId) as RuntimeModel;
       else {
         const installed = await Promise.all(
           catalog.models.map((entry) => modelInstalled(ext.id, state, entry)),

@@ -5,6 +5,13 @@ import { isRecord } from '../types';
 // GGUF models it may load, each file with its URL, size and SHA-256. Studio downloads only these
 // files, only after the user confirms, into the folder the user picked; Studio starts and stops
 // the engine. The extension never sees the folder.
+//
+// API 1.19.0 adds the runtime kind `files`: no engine and no projector. The catalog lists the
+// files of each model, Studio downloads and verifies them the same way, and the extension's own
+// UI reads a verified file over `/api/ext/<id>/runtime/files/<fileName>` (a browser-side model).
+
+export const RUNTIME_KINDS = ['llama-server', 'files'] as const;
+export type RuntimeKind = (typeof RUNTIME_KINDS)[number];
 
 export const RUNTIME_PLATFORMS = [
   'win32-x64',
@@ -58,6 +65,22 @@ export interface RuntimeModel {
   summary?: RuntimeModelSummary;
 }
 
+/** A model of a `files` catalog: a list of verified files and nothing to start. */
+export interface RuntimeFilesModel {
+  id: string;
+  label: string;
+  license: string;
+  files: RuntimeCatalogFile[];
+  ramMiB?: number;
+  recommended?: boolean;
+  summary?: RuntimeModelSummary;
+}
+
+export interface RuntimeFilesCatalog {
+  schemaVersion: 1;
+  models: RuntimeFilesModel[];
+}
+
 export type RuntimeModelSummary = { en: string } & Partial<Record<'es', string>>;
 const SUMMARY_LANGUAGES = ['en', 'es'];
 
@@ -107,6 +130,77 @@ function checkFile(value: unknown, label: string, issues: string[]): value is Ru
 export type RuntimeCatalogParseResult =
   | { ok: true; catalog: RuntimeCatalog }
   | { ok: false; issues: string[] };
+
+export type RuntimeFilesCatalogParseResult =
+  | { ok: true; catalog: RuntimeFilesCatalog }
+  | { ok: false; issues: string[] };
+
+function checkSummary(model: Record<string, unknown>, label: string, issues: string[]) {
+  if (
+    model.summary !== undefined &&
+    !(
+      isRecord(model.summary) &&
+      typeof model.summary.en === 'string' &&
+      Object.entries(model.summary).every(
+        ([language, text]) =>
+          SUMMARY_LANGUAGES.includes(language) &&
+          typeof text === 'string' &&
+          text.trim().length > 0 &&
+          text.length <= 200,
+      )
+    )
+  )
+    issues.push(`${label}.summary needs an en text and optional es text, 200 characters each`);
+}
+
+/** Validates the `runtime/catalog.json` of a `files` runtime (API 1.19.0). */
+export function parseRuntimeFilesCatalog(value: unknown): RuntimeFilesCatalogParseResult {
+  const issues: string[] = [];
+  if (!isRecord(value)) return { ok: false, issues: ['the runtime catalog must be an object'] };
+  if (value.schemaVersion !== 1) issues.push('unsupported runtime catalog schemaVersion');
+  if (value.engines !== undefined) issues.push('a files runtime has no engines');
+  const modelIds = new Set<string>();
+  if (!Array.isArray(value.models) || value.models.length === 0)
+    issues.push('models must list at least one model');
+  else
+    value.models.forEach((model: unknown, index) => {
+      const label = `models[${index}]`;
+      if (!isRecord(model)) {
+        issues.push(`${label} must be an object`);
+        return;
+      }
+      if (typeof model.id !== 'string' || !ID.test(model.id)) issues.push(`${label}.id is invalid`);
+      else if (modelIds.has(model.id)) issues.push(`${label}.id is a duplicate`);
+      else modelIds.add(model.id);
+      if (typeof model.label !== 'string' || !model.label.trim())
+        issues.push(`${label}.label is required`);
+      if (typeof model.license !== 'string' || !model.license)
+        issues.push(`${label}.license is required`);
+      if ('model' in model || 'mmproj' in model)
+        issues.push(`${label} lists files, not a model and a projector`);
+      if (!Array.isArray(model.files) || model.files.length === 0 || model.files.length > 16)
+        issues.push(`${label}.files must list 1 to 16 files`);
+      else {
+        const names = new Set<string>();
+        model.files.forEach((file: unknown, fileIndex) => {
+          if (!checkFile(file, `${label}.files[${fileIndex}]`, issues)) return;
+          if (names.has(file.fileName))
+            issues.push(`${label}.files[${fileIndex}].fileName is a duplicate`);
+          names.add(file.fileName);
+        });
+      }
+      if (
+        model.ramMiB !== undefined &&
+        !(Number.isInteger(model.ramMiB) && (model.ramMiB as number) > 0)
+      )
+        issues.push(`${label}.ramMiB must be a positive integer`);
+      if (model.recommended !== undefined && typeof model.recommended !== 'boolean')
+        issues.push(`${label}.recommended must be a boolean`);
+      checkSummary(model, label, issues);
+    });
+  if (issues.length > 0) return { ok: false, issues };
+  return { ok: true, catalog: value as unknown as RuntimeFilesCatalog };
+}
 
 /** Validates an extension's `runtime/catalog.json`. Studio refuses the runtime when it fails. */
 export function parseRuntimeCatalog(value: unknown): RuntimeCatalogParseResult {
@@ -173,21 +267,7 @@ export function parseRuntimeCatalog(value: unknown): RuntimeCatalogParseResult {
           issues.push(`${label}.${key} must be a positive integer`);
       if (model.recommended !== undefined && typeof model.recommended !== 'boolean')
         issues.push(`${label}.recommended must be a boolean`);
-      if (
-        model.summary !== undefined &&
-        !(
-          isRecord(model.summary) &&
-          typeof model.summary.en === 'string' &&
-          Object.entries(model.summary).every(
-            ([language, text]) =>
-              SUMMARY_LANGUAGES.includes(language) &&
-              typeof text === 'string' &&
-              text.trim().length > 0 &&
-              text.length <= 200,
-          )
-        )
-      )
-        issues.push(`${label}.summary needs an en text and optional es text, 200 characters each`);
+      checkSummary(model, label, issues);
       if (
         isRecord(model.model) &&
         isRecord(model.mmproj) &&
@@ -199,7 +279,12 @@ export function parseRuntimeCatalog(value: unknown): RuntimeCatalogParseResult {
   return { ok: true, catalog: value as unknown as RuntimeCatalog };
 }
 
-export const modelBytes = (model: RuntimeModel) => model.model.size + model.mmproj.size;
+/** The files of a model in download order: the weights and the projector, or the listed files. */
+export const runtimeModelFiles = (model: RuntimeModel | RuntimeFilesModel): RuntimeCatalogFile[] =>
+  'files' in model ? model.files : [model.model, model.mmproj];
+
+export const modelBytes = (model: RuntimeModel | RuntimeFilesModel) =>
+  runtimeModelFiles(model).reduce((sum, file) => sum + file.size, 0);
 
 /* ---------- Status: what Settings, agents and the extension see ---------- */
 
@@ -216,6 +301,8 @@ export interface ExtensionRuntimeModelStatus {
   label: string;
   license: string;
   bytes: number;
+  /** API 1.19.0. The catalog file names, as the owning UI of a `files` runtime reads them. */
+  files: string[];
   vramMiB: number | null;
   ramMiB: number | null;
   recommended: boolean;
@@ -275,6 +362,8 @@ export interface ExtensionRuntimeFolder {
 
 export interface ExtensionRuntimeStatus {
   extensionId: string;
+  /** API 1.19.0. A `files` runtime has no engine to start; it only keeps verified files. */
+  kind: RuntimeKind;
   platform: string;
   /** False when the catalog has no engine for this platform: the rest of the extension still works. */
   available: boolean;
@@ -350,3 +439,24 @@ export const EXTENSION_RUNTIME_ERROR_CODES = [
   'request_not_found',
 ] as const;
 export type ExtensionRuntimeErrorCode = (typeof EXTENSION_RUNTIME_ERROR_CODES)[number];
+
+/**
+ * What the owning UI of a `files` runtime reads over `/api/ext/<id>/runtime` (API 1.19.0): the
+ * models and the running download, with no folder, path or request.
+ */
+export interface ExtensionRuntimeUiStatus {
+  kind: RuntimeKind;
+  models: {
+    id: string;
+    label: string;
+    license: string;
+    bytes: number;
+    installed: boolean;
+    /** The catalog's `files[].fileName` values, for `GET runtime/files/<fileName>`. */
+    files: string[];
+  }[];
+  job: Pick<
+    ExtensionRuntimeJob,
+    'state' | 'phase' | 'modelId' | 'bytesDone' | 'totalBytes' | 'bytesPerSecond' | 'error'
+  > | null;
+}

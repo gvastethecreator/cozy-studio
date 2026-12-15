@@ -528,6 +528,7 @@ export const EXTENSION_HOST_ICONS = [
   'tags',
   'trash',
   'sparkles',
+  'scissors',
 ] as const;
 export type ExtensionHostIcon = (typeof EXTENSION_HOST_ICONS)[number];
 

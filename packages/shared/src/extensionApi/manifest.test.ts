@@ -65,6 +65,15 @@ describe('parseCodeExtensionManifest', () => {
   it('accepts the fixture extensions', () => {
     expect(parseCodeExtensionManifest(fixture)).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(withProvider({}))).toMatchObject({ ok: true });
+    // API 1.19.0: a files runtime has no engine, so it needs only the permission and a UI.
+    expect(
+      parseCodeExtensionManifest(
+        withCode({
+          permissions: ['storage', 'runtime'],
+          runtime: { kind: 'files', catalog: 'runtime/catalog.json', downloadsOnInstall: false },
+        }),
+      ),
+    ).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(workflowFixture)).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(readFixture('example.fixture-prompts'))).toMatchObject({
       ok: true,
@@ -136,6 +145,15 @@ describe('parseCodeExtensionManifest', () => {
         },
       }),
       'runtime permission',
+    ],
+    [
+      'a files runtime without a UI to read it',
+      withCode({
+        ui: undefined,
+        permissions: ['storage', 'runtime'],
+        runtime: { kind: 'files', catalog: 'runtime/catalog.json', downloadsOnInstall: false },
+      }),
+      'needs a ui entry',
     ],
     ['workflows without their permission', withWorkflow({}, { permissions: [] }), 'permission'],
     [

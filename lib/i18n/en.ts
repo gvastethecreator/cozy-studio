@@ -5268,6 +5268,8 @@ export const en = {
   'settings.antigravity.terminalOpened':
     'Opened a terminal running "{command}". Finish Google sign-in there, then press Refresh status.',
   'settings.antigravity.launchFailed': 'Could not launch Antigravity login terminal.',
+  'settings.antigravity.launchFailedRun':
+    'Could not open the Antigravity sign-in terminal. Run this in the Studio folder: {command}',
   'settings.antigravity.refreshedQuota': 'Antigravity status and quota refreshed.',
   'settings.antigravity.refreshedPending':
     'Antigravity status refreshed. Finish signing in if still unavailable.',

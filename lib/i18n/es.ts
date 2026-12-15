@@ -5392,6 +5392,8 @@ export const es: Dictionary = {
     'Se abrió una terminal que ejecuta «{command}». Termina ahí el inicio de sesión de Google y pulsa Actualizar estado.',
   'settings.antigravity.launchFailed':
     'No se pudo abrir la terminal de inicio de sesión de Antigravity.',
+  'settings.antigravity.launchFailedRun':
+    'No se pudo abrir la terminal de inicio de sesión de Antigravity. Ejecuta esto en la carpeta de Studio: {command}',
   'settings.antigravity.refreshedQuota': 'Se actualizaron el estado y la cuota de Antigravity.',
   'settings.antigravity.refreshedPending':
     'Se actualizó el estado de Antigravity. Termina de iniciar sesión si sigue sin estar disponible.',

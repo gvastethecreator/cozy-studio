@@ -12,7 +12,10 @@ import {
   getGoogleCredentialsStatus,
   getSubscriptionAuthStatus,
 } from '../../services/studio-api/auth';
-import { getAntigravityUsageStatus } from '../../services/studio-api/providers';
+import {
+  getAntigravityUsageStatus,
+  launchAntigravityLoginTerminal,
+} from '../../services/studio-api/providers';
 import { SettingsProvidersPanel } from './SettingsProvidersPanel';
 import { DIRECT_GIF_IMAGE_MODELS } from '../../packages/shared/src/openaiImageContract';
 
@@ -30,6 +33,7 @@ vi.mock('../../services/studio-api/providers', () => ({
   getAntigravityUsageStatus: vi.fn(),
   getProviderSecretStatus: vi.fn(async () => ({ secrets: [] })),
   launchAntigravityLoginTerminal: vi.fn(),
+  listCustomProviders: vi.fn(async () => ({ providers: [] })),
   refreshAntigravityProviderRuntime: vi.fn(),
 }));
 
@@ -180,7 +184,7 @@ it('shows seamless Gemini API key setup and Antigravity login/quota controls', a
     error: null,
   });
 
-  render(
+  const { rerender } = render(
     <SettingsProvidersPanel
       formState={{
         ...getStudioSettingsFormState(createDefaultEditableStudioSettings()),
@@ -207,4 +211,30 @@ it('shows seamless Gemini API key setup and Antigravity login/quota controls', a
   expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   expect(await screen.findByText(/5h: 100% left · Weekly: 80% left · 500 G1 credits/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Refresh status' })).toBeTruthy();
+
+  // A 200 with `ok: false` is a failure, with the command to run by hand.
+  vi.mocked(launchAntigravityLoginTerminal).mockResolvedValue({
+    ok: false,
+    action: 'antigravity_login',
+    command: 'agy',
+    cwd: '.',
+    error: 'Could not open a visible terminal.',
+  });
+  rerender(
+    <SettingsProvidersPanel
+      formState={{
+        ...getStudioSettingsFormState(createDefaultEditableStudioSettings()),
+        defaultProviderId: 'antigravity',
+      }}
+      onFormChange={vi.fn()}
+      providerOptions={['antigravity']}
+      providerCapabilities={{
+        providers: [capability('antigravity', false, 'Antigravity needs a login.')],
+      }}
+      providerRuntimePreflight={null}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in with Antigravity' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Run this in the Studio folder');
+  expect(screen.queryByText(/Opened a terminal/)).toBeNull();
 });

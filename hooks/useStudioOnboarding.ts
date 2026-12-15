@@ -280,6 +280,12 @@ export function useStudioOnboarding({
     reloadIfNeeded();
   };
 
+  /** Hand over to Settings: a pending workflow reload waits until Settings closes or setup finishes. */
+  const closeForSettings = () => {
+    setDismissed(true);
+    setOpen(false);
+  };
+
   const finish = () => {
     updateProgress((current) => ({
       ...current,
@@ -340,6 +346,8 @@ export function useStudioOnboarding({
     direction,
     open,
     close,
+    closeForSettings,
+    reloadIfNeeded,
     finish,
     goTo,
     advance,

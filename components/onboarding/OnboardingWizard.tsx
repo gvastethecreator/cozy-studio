@@ -1,5 +1,5 @@
 import { IconChevronDown as ChevronIcon, IconX as CloseIcon } from '@tabler/icons-react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -22,13 +22,17 @@ import { StepBadge, summaryText } from './ui';
 function StepList({
   controller,
   onSelect,
+  id,
+  label,
 }: {
   controller: StudioOnboardingController;
   onSelect: (step: OnboardingSetupStepId) => void;
+  id?: string;
+  label?: string;
 }) {
   const { t } = useT();
   return (
-    <ol className="ob-steps">
+    <ol className="ob-steps" id={id} aria-label={label}>
       {ONBOARDING_SETUP_STEP_IDS.map((id, index) => {
         const step = controller.model.steps[id];
         const current = controller.step === id;
@@ -75,6 +79,7 @@ export function OnboardingWizard({
   const { t } = useT();
   const [isMenuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
   const progress = (controller.model.doneCount / controller.stepCount) * 100;
   const completed = t('onboarding.completed', {
     n: controller.model.doneCount,
@@ -106,7 +111,7 @@ export function OnboardingWizard({
       <DialogContent
         aria-label={t('onboarding.title')}
         showCloseButton={false}
-        finalFocus='[aria-label^="Open runtime status:"]'
+        finalFocus="[data-runtime-status]"
         className="studio-onboarding gap-0 overflow-hidden p-0"
       >
         <header className="ob-header">
@@ -152,6 +157,7 @@ export function OnboardingWizard({
             variant="ghost"
             size="sm"
             aria-expanded={isMenuOpen}
+            aria-controls={isMenuOpen ? menuId : undefined}
             disabled={controller.isOffline}
             onClick={() => setMenuOpen((open) => !open)}
           >
@@ -160,7 +166,14 @@ export function OnboardingWizard({
               : t('onboarding.railHead')}
             <ChevronIcon aria-hidden="true" />
           </Button>
-          {isMenuOpen ? <StepList controller={controller} onSelect={select} /> : null}
+          {isMenuOpen ? (
+            <StepList
+              controller={controller}
+              onSelect={select}
+              id={menuId}
+              label={t('onboarding.railHead')}
+            />
+          ) : null}
         </div>
 
         <div className="ob-body">

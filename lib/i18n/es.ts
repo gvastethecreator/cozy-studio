@@ -966,7 +966,7 @@ export const es: Dictionary = {
   'comfyLaunch.grant.ask': '¿Dejar que {extension} inicie ComfyUI en {label}?',
   'comfyLaunch.grant.infoLabel': 'Sobre iniciar ComfyUI',
   'comfyLaunch.grant.info':
-    'Studio inicia esta instalación por sí mismo, con una línea de comando fija, accesible solo desde este equipo (127.0.0.1). La detiene cuando queda inactiva, cuando apagas la extensión y cuando Studio se cierra.',
+    'Studio inicia esta instalación por sí mismo, con una línea de comando fija, accesible solo desde este equipo (127.0.0.1). La detiene cuando queda inactiva, cuando revocas este permiso o apagas la extensión, y cuando Studio se cierra.',
   'comfyLaunch.grant.allow': 'Permitir',
   'comfyLaunch.grant.allowNote':
     'Se recuerda para esta instalación. Puedes revocarlo cuando quieras en Ajustes → Extensiones.',
@@ -979,7 +979,8 @@ export const es: Dictionary = {
   'comfyLaunch.section.runningAt': 'En marcha · {url}',
   'comfyLaunch.section.allowed': 'Instalaciones permitidas',
   'comfyLaunch.section.revoke': 'Revocar {label}',
-  'comfyLaunch.section.revokeNote': 'Revocar: la extensión vuelve a preguntar antes de iniciarla',
+  'comfyLaunch.section.revokeNote':
+    'Revocar: detiene el ComfyUI que inició Studio y la extensión vuelve a preguntar antes de iniciarlo',
   'comfyLaunch.section.none':
     'Aún no hay instalaciones permitidas. Studio te pregunta la primera vez que esta extensión inicie una.',
   'extensions.state.disabled': 'Apagada',

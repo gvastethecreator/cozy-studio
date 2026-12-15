@@ -941,7 +941,7 @@ export const en = {
   'comfyLaunch.grant.ask': 'Let {extension} start ComfyUI at {label}?',
   'comfyLaunch.grant.infoLabel': 'About starting ComfyUI',
   'comfyLaunch.grant.info':
-    'Studio starts this install itself, with a fixed command line, reachable only from this computer (127.0.0.1). It stops it when it sits idle, when you turn the extension off and when Studio closes.',
+    'Studio starts this install itself, with a fixed command line, reachable only from this computer (127.0.0.1). It stops it when it sits idle, when you revoke this or turn the extension off, and when Studio closes.',
   'comfyLaunch.grant.allow': 'Allow',
   'comfyLaunch.grant.allowNote':
     'Remembered for this install. Revoke it any time in Settings → Extensions.',
@@ -954,7 +954,8 @@ export const en = {
   'comfyLaunch.section.runningAt': 'Running · {url}',
   'comfyLaunch.section.allowed': 'Allowed installs',
   'comfyLaunch.section.revoke': 'Revoke {label}',
-  'comfyLaunch.section.revokeNote': 'Revoke: the extension asks again before its next start',
+  'comfyLaunch.section.revokeNote':
+    'Revoke: stops the ComfyUI Studio started, and the extension asks again before its next start',
   'comfyLaunch.section.none':
     'No install allowed yet. Studio asks you the first time this extension starts one.',
   'extensions.state.disabled': 'Off',

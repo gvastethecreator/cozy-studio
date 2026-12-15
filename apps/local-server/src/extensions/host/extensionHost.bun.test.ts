@@ -1167,6 +1167,7 @@ describe('comfy launcher (API 1.6.0)', () => {
       readInstalls: async () => installs,
       trust,
       logsDir: (id) => path.join(root, 'launcher', 'logs', id),
+      stateDir: path.join(root, 'launcher', 'settings'),
       activeJobs: () => 0,
       publishEvent: () => undefined,
       log: () => undefined,

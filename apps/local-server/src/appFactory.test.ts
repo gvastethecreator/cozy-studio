@@ -270,6 +270,14 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
       references: 0,
       groups: [],
     })),
+    suggestReferences: vi.fn(async () => ({
+      total: 0,
+      scanned: 0,
+      ungrouped: 0,
+      moreGroups: 0,
+      references: 0,
+      groups: [],
+    })),
   };
 
   return { ...store, ...overrides };

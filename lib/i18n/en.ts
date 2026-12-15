@@ -642,6 +642,21 @@ export const en = {
   'library.suggestions.outputsTip': 'Generated and imported images in no collection',
   'library.suggestions.references': 'References',
   'library.suggestions.referencesTip': 'Imported references in no collection, by file name',
+  'library.suggestions.kind.start': 'Prompt start: {detail}',
+  'library.suggestions.kind.style': 'Style: {detail}',
+  'library.suggestions.kind.workflow': 'Workflow: {detail}',
+  'library.suggestions.kind.word': 'Prompt: {detail}',
+  'library.suggestions.kind.fileName': 'File name: {detail}',
+  'library.suggestions.kind.visual': 'Look alike: {detail}',
+  'library.suggestions.visualOff': 'More groups by look need similarity search.',
+  'library.suggestions.visualOffHint':
+    'Turn on similarity search with its control in the Library toolbar. Suggest never starts its download.',
+  'library.suggestions.visualPending': {
+    one: '{count} reference is not indexed yet.',
+    other: '{count} references are not indexed yet.',
+  },
+  'library.suggestions.visualPendingHint':
+    'Groups by look use the references that are indexed. Open Suggest again later for the rest.',
   'library.suggestions.moreGroups': {
     one: '{count} more group',
     other: '{count} more groups',

@@ -658,6 +658,21 @@ export const es: Dictionary = {
   'library.suggestions.references': 'Referencias',
   'library.suggestions.referencesTip':
     'Referencias importadas sin colección, por nombre de archivo',
+  'library.suggestions.kind.start': 'Inicio del prompt: {detail}',
+  'library.suggestions.kind.style': 'Estilo: {detail}',
+  'library.suggestions.kind.workflow': 'Flujo de trabajo: {detail}',
+  'library.suggestions.kind.word': 'Prompt: {detail}',
+  'library.suggestions.kind.fileName': 'Nombre de archivo: {detail}',
+  'library.suggestions.kind.visual': 'Parecidas: {detail}',
+  'library.suggestions.visualOff': 'Más grupos por parecido necesitan la búsqueda por similitud.',
+  'library.suggestions.visualOffHint':
+    'Activa la búsqueda por similitud con su control en la barra de la Biblioteca. Sugerir nunca inicia su descarga.',
+  'library.suggestions.visualPending': {
+    one: '{count} referencia aún no está indexada.',
+    other: '{count} referencias aún no están indexadas.',
+  },
+  'library.suggestions.visualPendingHint':
+    'Los grupos por parecido usan las referencias ya indexadas. Abre Sugerir otra vez más tarde para el resto.',
   'library.suggestions.moreGroups': { one: '{count} grupo más', other: '{count} grupos más' },
   'library.suggestions.moreGroupsHint':
     'Aplica estos grupos y vuelve a pulsar Sugerir para ver los siguientes.',

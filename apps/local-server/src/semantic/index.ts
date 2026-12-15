@@ -20,6 +20,7 @@ import {
   verifyInstallation,
 } from './assets';
 import { createEngine } from './engine';
+import { groupVisually } from './visualGroups';
 import { createVectors, fingerprint } from './vectors';
 
 interface State {
@@ -275,6 +276,33 @@ export function createSemanticSearch({
     if (example && !vectors.find(workspace, example)) throw unavailable();
     return ranked;
   }
+  /**
+   * Groups of references that look alike. `ids` lists the references to group, oldest first. Reads
+   * stored vectors only: it never starts a download or an index. `pending` counts the references
+   * that are not indexed yet (one that failed to read is not pending), and `state` is off while the workspace has no usable index (unavailable when this computer cannot run it).
+   */
+  async function groups(workspace: string, ids: readonly string[]) {
+    const item = state(workspace);
+    if (!['ready', 'indexing', 'paused'].includes(item.status.phase))
+      return {
+        state: item.status.phase === 'unavailable' ? ('unavailable' as const) : ('off' as const),
+        groups: [] as string[][],
+        pending: ids.length,
+      };
+    const rows = new Float32Array(ids.length * 768);
+    const grouped: string[] = [];
+    let pending = 0;
+    for (const id of ids) {
+      const row = vectors.find(workspace, id);
+      const vector = row && (await vectors.read(workspace, row));
+      if (vector) {
+        rows.set(vector, grouped.length * 768);
+        grouped.push(id);
+      } else if (!vectors.state(workspace, id)) pending++;
+    }
+    const found = groupVisually(rows, grouped.length).map((group) => group.map((i) => grouped[i]));
+    return { state: pending ? ('indexing' as const) : ('ready' as const), groups: found, pending };
+  }
   async function close() {
     closed = true;
     for (const item of spaces.values()) item.controller.abort();
@@ -282,6 +310,6 @@ export function createSemanticSearch({
     await tail;
     vectors.close();
   }
-  return { status, act, rank, close };
+  return { status, act, rank, groups, close };
 }
 export type SemanticSearch = ReturnType<typeof createSemanticSearch>;

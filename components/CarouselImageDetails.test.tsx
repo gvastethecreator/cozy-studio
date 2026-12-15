@@ -116,6 +116,8 @@ it('keeps a lost organize response uncertain instead of retrying it as a no-op a
     groups: ['Known', 'Lost'].map((collection) => ({
       collection,
       reason: `Prompt: ${collection}`,
+      kind: 'word' as const,
+      detail: collection,
       tags: [collection.toLowerCase()],
       imageIds: [`${collection}-1`, `${collection}-2`],
       previewUrls: [],

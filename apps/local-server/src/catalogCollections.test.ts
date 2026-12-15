@@ -9,7 +9,12 @@ import {
   updateCatalogTag,
 } from './catalogTags';
 import { listSuggestionImages, queryCatalog } from './catalog';
-import { groupUnorganizedImages, suggestCatalogOrganization } from './catalogOrganize';
+import {
+  groupUnorganizedImages,
+  suggestCatalogOrganization,
+  suggestReferenceOrganization,
+} from './catalogOrganize';
+import { groupVisually } from './semantic/visualGroups';
 import {
   createCatalogCollection,
   deleteCatalogCollection,
@@ -113,6 +118,8 @@ describe('catalog collections', () => {
       groups: [
         {
           reason: 'Style: Watercolor',
+          kind: 'style',
+          detail: 'Watercolor',
           collection: 'WATERCOLOR',
           tags: ['watercolor', 'common', 'CASTLE'],
           imageIds: ['water-1', 'water-2'],
@@ -120,6 +127,8 @@ describe('catalog collections', () => {
         },
         {
           reason: 'Style: Pixel Art',
+          kind: 'style',
+          detail: 'Pixel Art',
           collection: 'Pixel Art',
           tags: ['pixel-art', 'common', 'robot'],
           imageIds: ['pixel-1', 'pixel-2'],
@@ -127,6 +136,8 @@ describe('catalog collections', () => {
         },
         {
           reason: 'Prompt: bosque',
+          kind: 'word',
+          detail: 'bosque',
           collection: 'Bosque',
           tags: ['bosque', 'common'],
           imageIds: ['prompt-1', 'prompt-2'],
@@ -176,7 +187,7 @@ describe('catalog collections', () => {
     expect(byStart).toMatchObject({ ungrouped: 0, moreGroups: 0 });
   });
 
-  it('groups imported references by the first word of their file name, never outputs', () => {
+  it('groups imported references by the first word of their file name, never outputs', async () => {
     const { sqlite } = openTestDatabase();
     try {
       const insert = sqlite.prepare(
@@ -193,7 +204,7 @@ describe('catalog collections', () => {
       ];
       refs.forEach((name, index) => insert.run(`ref-${index}`, name, 'input', `/library/${name}`));
       insert.run('out-cat', 'cat_5.png', 'generated', '/library/out');
-      const groups = suggestCatalogOrganization('default', 'references');
+      const groups = await suggestReferenceOrganization('default');
       expect(groups).toMatchObject({ total: 6, references: 6, ungrouped: 3, moreGroups: 0 });
       expect(groups.groups).toHaveLength(1);
       expect(groups.groups[0]).toMatchObject({
@@ -204,9 +215,39 @@ describe('catalog collections', () => {
       expect([...groups.groups[0].imageIds].sort()).toEqual(['ref-0', 'ref-1', 'ref-2']);
       expect(groups.groups[0].previewUrls).toHaveLength(3);
       expect(suggestCatalogOrganization('default').references).toBe(6);
+      // Look-alikes without a usable word get a number that no collection has yet.
+      createCatalogCollection({ workspaceId: 'default', name: 'References 1', imageIds: [] });
+      insert.run('ref-6', '0043.png', 'input', '/library/0043.png');
+      const looked = await suggestReferenceOrganization('default', async (_, ids) => ({
+        state: 'ready',
+        groups: [ids.filter((id) => ['ref-3', 'ref-4', 'ref-6'].includes(id))],
+        pending: 0,
+      }));
+      expect(looked.groups[1]).toMatchObject({
+        reason: 'Looks alike: References 2',
+        collection: 'References 2',
+      });
     } finally {
       sqlite.close();
     }
+  });
+
+  it('groups look-alike vectors and leaves a lone one out', () => {
+    // Two directions with a little noise, and one vector that matches neither.
+    const direction = [3, 200, 500, 700];
+    const rows = [0, 0, 0, 1, 1, 1, 1, 2, 0, 1];
+    const vectors = new Float32Array(rows.length * 768);
+    rows.forEach((kind, row) => {
+      const at = direction[kind];
+      vectors.fill(0.01 * ((row % 3) - 1), row * 768, row * 768 + 768);
+      vectors[row * 768 + at] = 1;
+      vectors[row * 768 + direction[3]] += kind === 2 ? 1 : 0;
+    });
+    const groups = groupVisually(vectors, rows.length);
+    expect(groups).toEqual([
+      [3, 4, 5, 6, 9],
+      [0, 1, 2, 8],
+    ]);
   });
 
   it('renames valid tags without rewriting malformed legacy tag data', () => {

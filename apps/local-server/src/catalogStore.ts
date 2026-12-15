@@ -91,10 +91,11 @@ export interface StudioCatalogStore {
   deleteCollection(id: string): boolean;
   /** One transaction: every image and change is checked first, so a rejection changes nothing. */
   organizeImages(input: CatalogOrganizeInput): CatalogOrganizeResult;
-  suggestOrganization(
+  suggestOrganization(workspaceId: string): CatalogOrganizeSuggestion;
+  suggestReferences(
     workspaceId: string,
-    source?: 'outputs' | 'references',
-  ): CatalogOrganizeSuggestion;
+    visual?: import('./catalogOrganize').VisualGrouper,
+  ): Promise<CatalogOrganizeSuggestion>;
   undoOrganize(operationId: string): CatalogOrganizeUndoResult | null;
   listOrganizeHistory(workspaceId: string, limit?: number): CatalogOrganizeHistoryEntry[];
   listTags(workspaceId: string): CatalogTag[];
@@ -174,6 +175,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     deleteCollection: deleteCatalogCollection,
     organizeImages: organizeCatalogImages,
     suggestOrganization: organize.suggestCatalogOrganization,
+    suggestReferences: organize.suggestReferenceOrganization,
     undoOrganize: undoCatalogOrganize,
     listOrganizeHistory: listCatalogOrganizeHistory,
     listTags: listCatalogTags,

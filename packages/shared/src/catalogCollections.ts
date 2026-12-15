@@ -267,6 +267,8 @@ export function parseCatalogMoveInput(value: unknown): CatalogMoveInput {
   };
 }
 
+export type CatalogSuggestionKind = 'start' | 'style' | 'workflow' | 'word' | 'fileName' | 'visual';
+
 /** Metadata-only proposals for the newest images of one workspace that are in no collection. */
 export interface CatalogOrganizeSuggestion {
   total: number;
@@ -276,8 +278,13 @@ export interface CatalogOrganizeSuggestion {
   moreGroups: number;
   /** References of the workspace in no collection; the dialog offers them when above zero. */
   references: number;
+  /** Imported references only: whether groups by look need the similarity index, and how far it is. */
+  visual?: { state: 'off' | 'indexing' | 'ready' | 'unavailable'; pending: number; left: number };
   groups: {
+    /** English text for agents; the dialog builds its own line from `kind` and `detail`. */
     reason: string;
+    kind: CatalogSuggestionKind;
+    detail: string;
     collection: string;
     tags: string[];
     imageIds: string[];

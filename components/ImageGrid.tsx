@@ -3315,7 +3315,9 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
         !model.isTrash &&
         model.originFilter !== 'input' &&
         !model.semantic &&
-        imageCount > 0 && (
+        // A workspace of references alone has no images in this view: Suggest starts on References.
+        (imageCount > 0 ||
+          (model.originFilter === 'outputs' && (model.viewCounts?.all ?? 0) > 0)) && (
           <Tooltip content={t('library.suggest')} position="bottom">
             <Button
               type="button"

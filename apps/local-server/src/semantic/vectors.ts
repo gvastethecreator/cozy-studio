@@ -14,7 +14,10 @@ interface Entry {
 }
 const CATALOG = `SELECT i.id, i.file_path AS file,l.path AS root,i.content_sha256 AS hash
  FROM catalog_images i JOIN libraries l ON i.library_id=l.id
- WHERE i.is_deleted=0 AND i.origin != 'input' AND COALESCE(i.workspace_id,'default')=?`;
+ WHERE i.is_deleted=0 AND COALESCE(i.workspace_id,'default')=?`;
+// Imported references are indexed so Suggest can group them. Search never ranks them: the catalog
+// query that feeds `nearest` lists outputs only. They come first, so they are ready sooner.
+const INDEX_ORDER = " ORDER BY i.origin != 'input'";
 
 // The DB is a disposable sibling of this Library's own catalog. A fresh, disabled Library
 // gets no file or schema change. A memory-only catalog never opens a file.
@@ -56,7 +59,7 @@ export function createVectors(db: Database) {
     open().query('DELETE FROM vectors WHERE workspace=?').run(workspace);
   }
   function entries(workspace: string) {
-    return db.query(CATALOG).all(workspace) as Entry[];
+    return db.query(CATALOG + INDEX_ORDER).all(workspace) as Entry[];
   }
   function find(workspace: string, id: string) {
     return db.query(CATALOG + ' AND i.id=?').get(workspace, id) as Entry | null;

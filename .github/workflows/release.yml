@@ -48,6 +48,26 @@ jobs:
           cat .scratch/portable/*/Cozy-Studio-*.zip.sha256 > SHA256SUMS
           cat SHA256SUMS
 
+      # The scenes come from release/showcase/showcase.json, which validate:release has just
+      # proved is built from its folder. They are attached only for a stable tag whose scenes are
+      # for this exact version. An empty list, a file kept from an older release or a prerelease
+      # tag attaches nothing. An unreadable file fails the step; it is never treated as "no scenes".
+      # The file is not listed in SHA256SUMS: that file stays a plain list of the ZIPs, and the app
+      # reads this asset's digest from the release API.
+      - name: Collect showcase asset
+        run: |
+          mkdir -p .scratch/showcase-asset
+          read -r version scenes < <(bun -p 'const s = require("./release/showcase/showcase.json"); `${s.version} ${s.scenes.length}`')
+          case "$GITHUB_REF_NAME" in
+            *-*) echo "Prerelease tag: no showcase asset." ;;
+            *) if [ "$scenes" -gt 0 ] && [ "v$version" = "$GITHUB_REF_NAME" ]; then
+                 cp release/showcase/showcase.json .scratch/showcase-asset/Cozy-Studio-Showcase.json
+                 echo "Showcase asset: $scenes scenes for $version."
+               else
+                 echo "No showcase asset: $scenes scenes in the file for $version."
+               fi ;;
+          esac
+
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,6 +75,10 @@ jobs:
         run: |
           flags=(--draft --verify-tag --generate-notes)
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          assets=(.scratch/portable/*/Cozy-Studio-*.zip SHA256SUMS)
+          showcase=.scratch/showcase-asset/Cozy-Studio-Showcase.json
+          if [ -f "$showcase" ]; then assets+=("$showcase"); fi
+          printf 'Asset: %s\n' "${assets[@]}"
           gh release create "$GITHUB_REF_NAME" "${flags[@]}" \
             --notes 'Only the windows-x64 ZIP is runtime-verified. The other ZIPs are cross-built. SHA256SUMS lists the SHA-256 of each ZIP.' \
-            .scratch/portable/*/Cozy-Studio-*.zip SHA256SUMS
+            "${assets[@]}"

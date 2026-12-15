@@ -5,6 +5,8 @@
 //   2. string and template values of attributes people read or hear (TEXT_PROPS);
 //   3. text given to toasts (`addToast`) and confirm dialogs (`requestConfirmation`);
 //   4. the same text inside conditions, `||`, `??` and template strings with words.
+// It also refuses CSS and DOM selectors that find a control by a fixed `aria-label`: they match
+// only in English. Use a `data-*` attribute.
 // It does not look at object properties, plain variables, or text a function builds. See the
 // "What it does not see" part of the TOOLING.md section.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -161,15 +163,15 @@ const ALLOWED = new Set(ALLOWED_WORDS.flatMap((group) => group.words));
 type Finding = { file: string; line: number; text: string };
 const findings: Finding[] = [];
 
-function listFiles(entry: string): string[] {
+function listFiles(entry: string, wanted = /\.tsx?$/): string[] {
   const full = path.join(ROOT, entry);
   if (!existsSync(full)) return [];
   if (statSync(full).isFile()) return [entry];
   const out: string[] = [];
   for (const item of readdirSync(full, { withFileTypes: true })) {
     const rel = `${entry}/${item.name}`;
-    if (item.isDirectory()) out.push(...listFiles(rel));
-    else if (/\.tsx?$/.test(item.name) && !SKIPPED_FILE.test(`/${rel}`)) out.push(rel);
+    if (item.isDirectory()) out.push(...listFiles(rel, wanted));
+    else if (wanted.test(item.name) && !SKIPPED_FILE.test(`/${rel}`)) out.push(rel);
   }
   return out;
 }
@@ -258,8 +260,21 @@ const tagName = (el: Node) =>
 const keyName = (prop: Node) =>
   prop.type === 'ObjectProperty' ? (prop.key.name ?? prop.key.value ?? '') : '';
 
-function scan(file: string) {
+const LABEL_SELECTOR = /\[aria-label[\^$*~|]?=\\?['"]?\p{L}/u;
+
+/** A selector such as `[aria-label='Close']` stops matching as soon as the language changes. */
+function checkSelectors(file: string, source: string, problems: string[]) {
+  source.split('\n').forEach((line, index) => {
+    if (LABEL_SELECTOR.test(line))
+      problems.push(
+        `${file}:${index + 1}  finds a control by its English label. Use a data-* attribute.`,
+      );
+  });
+}
+
+function scan(file: string, problems: string[]) {
   const source = readFileSync(path.join(ROOT, file), 'utf8');
+  checkSelectors(file, source, problems);
   // Plain .ts files only matter when they call a toast or a confirm dialog; skip the parse for the rest.
   if (!file.endsWith('x') && !/addToast|requestConfirmation/.test(source)) return;
   const ast = parse(source, {
@@ -391,17 +406,19 @@ function checkParity(enFile: string, esFile: string, problems: string[]) {
 
 function main() {
   const started = performance.now();
-  const files = SCAN.flatMap(listFiles);
+  const files = SCAN.flatMap((entry) => listFiles(entry));
+  const problems: string[] = [];
   for (const file of files) {
     try {
-      scan(file);
+      scan(file, problems);
     } catch (error) {
       console.error(`${file}: cannot parse (${(error as Error).message.split('\n')[0]})`);
       process.exit(1);
     }
   }
 
-  const problems: string[] = [];
+  for (const file of listFiles('styles', /\.css$/))
+    checkSelectors(file, readFileSync(path.join(ROOT, file), 'utf8'), problems);
   checkParity('lib/i18n/en.ts', 'lib/i18n/es.ts', problems);
   const wizardDir = 'packages/prompt-wizard/i18n';
   for (const name of existsSync(path.join(ROOT, wizardDir))
@@ -432,7 +449,7 @@ function main() {
   for (const problem of problems) console.error(problem);
   const ms = Math.round(performance.now() - started);
   console.log(
-    `i18n check: ${files.length} files, ${findings.length} fixed texts, ${problems.length} dictionary problems, ${ms} ms`,
+    `i18n check: ${files.length} files, ${findings.length} fixed texts, ${problems.length} dictionary or selector problems, ${ms} ms`,
   );
   if (findings.length + problems.length > 0) process.exit(1);
 }

@@ -34,12 +34,13 @@ function useMascotState(agentReady: boolean): WizardMascotState {
   const running = useChatStore((state) => state.running);
   const awaitingCredits = useChatStore((state) => Boolean(state.pending?.usage));
   const failed = useChatStore((state) => state.lastFailed);
+  const needsYou = useChatStore((state) => state.lastNeedsYou);
   const flash = useChatStore((state) => state.flash);
   const typing = useChatStore((state) => state.typing);
   if (running) return 'thinking';
   if (awaitingCredits) return 'needs-you';
   if (flash) return flash;
-  if (failed) return 'error';
+  if (failed) return needsYou ? 'needs-you' : 'error';
   if (!agentReady) return 'offline';
   if (typing) return 'listening';
   return 'idle';

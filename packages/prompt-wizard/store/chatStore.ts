@@ -44,6 +44,13 @@ export interface ChatgptUsageNote {
   resetsAt: number | null;
 }
 
+/** Failures only the user can clear: the mascot shows `needs-you`, not `error`. */
+const NEEDS_YOU_CODES = new Set([
+  'client_auth_required',
+  'chatgpt_usage_exhausted',
+  'chatgpt_credits_stopped',
+]);
+
 const UNKNOWN_USAGE: ChatgptUsageNote = {
   state: 'unknown',
   windowPercentLeft: null,
@@ -72,6 +79,8 @@ interface ChatState {
   running: boolean;
   /** The last turn failed; cleared by the next send. The mascot shows it. */
   lastFailed: boolean;
+  /** The last failure needs the user (sign in, credits), so the mascot asks instead of erroring. */
+  lastNeedsYou: boolean;
   error: string | null;
   flash: Flash;
   typing: boolean;
@@ -88,6 +97,7 @@ const initial: ChatState = {
   pending: null,
   running: false,
   lastFailed: false,
+  lastNeedsYou: false,
   error: null,
   flash: null,
   typing: false,
@@ -292,7 +302,14 @@ export async function sendTurn(message: string, confirmCredits = false): Promise
   }
   if (confirmCredits) execution.confirmCredits = true;
   const controller = new AbortController();
-  set({ running: true, pending: { scope, text }, error: null, lastFailed: false, controller });
+  set({
+    running: true,
+    pending: { scope, text },
+    error: null,
+    lastFailed: false,
+    lastNeedsYou: false,
+    controller,
+  });
   try {
     const format: ChatPromptFormat = state.intent === 'video' ? 'video' : 'natural';
     // Variations start from what the image was made with, read from the Library when the chips
@@ -347,7 +364,7 @@ export async function sendTurn(message: string, confirmCredits = false): Promise
       error,
       analysisProviderName(agentId, getProviderCapabilities()),
     ).message;
-    set({ pending: null, lastFailed: true });
+    set({ pending: null, lastFailed: true, lastNeedsYou: NEEDS_YOU_CODES.has(code) });
     await storeTurns(text, scope, {
       role: 'wizard',
       text: messageText.slice(0, CHAT_MESSAGE_MAX_CHARS),

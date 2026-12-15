@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useT } from '../../../../lib/i18n';
 import { Button } from '../../../../components/ui/button';
 import { Textarea } from '../../../../components/ui/textarea';
@@ -109,6 +109,8 @@ export function WizardChatComposer() {
   const error = useChatStore((state) => state.error);
   const awaitingCredits = useChatStore((state) => Boolean(state.pending?.usage));
   const [draft, setDraft] = useState('');
+  const typingTimer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(typingTimer.current), []);
   const [pickingStyle, setPickingStyle] = useState(false);
 
   const send = async () => {
@@ -215,9 +217,15 @@ export function WizardChatComposer() {
           disabled={awaitingCredits}
           onChange={(event) => {
             setDraft(event.target.value);
+            window.clearTimeout(typingTimer.current);
             setTyping(event.target.value.length > 0);
+            // The listening pose ends 2 s after the last keystroke.
+            typingTimer.current = window.setTimeout(() => setTyping(false), 2000);
           }}
-          onBlur={() => setTyping(false)}
+          onBlur={() => {
+            window.clearTimeout(typingTimer.current);
+            setTyping(false);
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -226,14 +234,23 @@ export function WizardChatComposer() {
           }}
         />
         {running ? (
-          <Button type="button" size="icon" variant="secondary" onClick={cancelTurn}>
-            <IconX />
-            <span className="sr-only">{t('promptWizard.chat.cancel')}</span>
+          <Button
+            type="button"
+            size="icon"
+            variant="secondary"
+            aria-label={t('promptWizard.chat.cancel')}
+            onClick={cancelTurn}
+          >
+            <IconX aria-hidden="true" />
           </Button>
         ) : (
-          <Button type="submit" size="icon" disabled={!draft.trim() || awaitingCredits}>
-            <IconSend />
-            <span className="sr-only">{t('promptWizard.chat.send')}</span>
+          <Button
+            type="submit"
+            size="icon"
+            aria-label={t('promptWizard.chat.send')}
+            disabled={!draft.trim() || awaitingCredits}
+          >
+            <IconSend aria-hidden="true" />
           </Button>
         )}
       </form>

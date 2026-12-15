@@ -159,6 +159,7 @@ export function RecipeOptionsPanel({
   onOpenChange?: (open: boolean) => void;
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
 }) {
+  const { t } = useT();
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen;
   const setOpen = onOpenChange ?? setLocalOpen;
@@ -210,7 +211,7 @@ export function RecipeOptionsPanel({
             <Button
               variant="ghost"
               type="button"
-              aria-label={`Close ${title.toLowerCase()}`}
+              aria-label={t('recipe.workbench.closePanel', { title: title.toLowerCase() })}
               className="shrink-0"
               onClick={() => {
                 setOpen(false);

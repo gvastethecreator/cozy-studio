@@ -355,7 +355,11 @@ function CreatePaneSwitch({
           onKeyDown={(event) => onSelectTab(event, tab)}
           onClick={() => onSelectPane(tab)}
         >
-          {tab === 'prompt' ? 'Prompt' : tab === 'workflow' ? 'Workflow' : 'Styles'}
+          {tab === 'prompt'
+            ? 'Prompt'
+            : tab === 'workflow'
+              ? t('create.workflow.name')
+              : t('styleBrowser.title')}
         </button>
       ))}
     </div>
@@ -431,7 +435,7 @@ function CreateSidePanel({
                   data-pane={tab}
                   onClick={() => onSelectPane(tab)}
                 >
-                  {tab === 'workflow' ? 'Workflow' : 'Styles'}
+                  {tab === 'workflow' ? t('create.workflow.name') : t('styleBrowser.title')}
                 </button>
               ))}
           </div>
@@ -450,7 +454,7 @@ function CreateSidePanel({
         <div
           className="create-workflow-panel workbench-config custom-scrollbar min-w-0"
           role="tabpanel"
-          aria-label={`${workflowName} controls`}
+          aria-label={t('create.workflow.controlsLabel', { workflow: workflowName })}
           hidden={pane !== 'workflow'}
           inert={pane !== 'workflow'}
         >

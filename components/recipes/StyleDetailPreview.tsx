@@ -15,6 +15,8 @@ import { getStyleImageMetadata } from '../../services/studio-api/extensions';
 import { getCatalogImageDetail } from '../../services/studio-api/catalog';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { getPackIcon } from './stylePackIcons';
+import { t } from '../../lib/i18n';
+import { USER_STYLE_DNA_FIELDS } from './userStyleDraftBuilders';
 
 interface StyleExampleSource {
   src: string;
@@ -43,11 +45,13 @@ export default function StyleDetailPreview(props: StyleDetailPreviewProps) {
   const seen = new Set<string>();
   const sourcesKey = JSON.stringify(
     [
-      ...(visualState?.defaultImage ? [{ src: visualState.defaultImage, label: 'Main card' }] : []),
+      ...(visualState?.defaultImage
+        ? [{ src: visualState.defaultImage, label: t('styleDetail.mainCard') }]
+        : []),
       ...(visualState?.defaultImageVariants ?? []),
       ...(visualState?.resultImages ?? []).map((image) => ({
         src: image.sourceUrl ?? image.src,
-        label: 'Generated image',
+        label: t('styleDetail.generatedImage'),
         imageId: image.id,
       })),
     ]
@@ -65,6 +69,11 @@ export default function StyleDetailPreview(props: StyleDetailPreviewProps) {
       sourcesKey={sourcesKey}
     />
   );
+}
+
+/** Studio's own names for the visual DNA fields; other fields keep the pack's wording. */
+function dnaLabelKey(key: string) {
+  return USER_STYLE_DNA_FIELDS.find((field) => field.key === key)?.labelKey;
 }
 
 function StyleDetailPreviewContent({
@@ -104,7 +113,7 @@ function StyleDetailPreviewContent({
       thumbnail: entry.src,
       label: `${name} · ${entry.label}`,
       prompt: stylePrompt,
-      promptLabel: 'Style prompt',
+      promptLabel: t('styleDetail.stylePrompt'),
       metadata: { style: name, pack: packName, category },
     }));
     setExamples(initial);
@@ -120,11 +129,11 @@ function StyleDetailPreviewContent({
           return {
             ...example,
             prompt,
-            promptLabel: metadata.prompt ? 'Original prompt' : example.promptLabel,
+            promptLabel: metadata.prompt ? t('styleDetail.originalPrompt') : example.promptLabel,
             metadata: { ...example.metadata, ...metadata },
           };
         } catch {
-          if (!cancelled) setMetadataError('Some original metadata could not be loaded.');
+          if (!cancelled) setMetadataError(t('styleDetail.metadataFailed'));
           return example;
         }
       }),
@@ -137,14 +146,14 @@ function StyleDetailPreviewContent({
   }, [name, stylePrompt, category, sourcesKey, packName]);
   const copyPrompt = (prompt: string) => {
     void navigator.clipboard.writeText(prompt).then(
-      () => addToast('Prompt copied', 'success'),
-      () => addToast('Could not copy prompt.', 'error'),
+      () => addToast(t('viewer.promptCopied'), 'success'),
+      () => addToast(t('viewer.copyPromptFailed'), 'error'),
     );
   };
   return (
     <section
       className="style-detail-preview"
-      aria-label={`Information about ${name}`}
+      aria-label={t('styleDetail.infoLabel', { name })}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault();
@@ -158,7 +167,8 @@ function StyleDetailPreviewContent({
           <p className="flex min-w-0 items-center gap-1.5">
             {getPackIcon(packId, 13)}
             <span>
-              {visualState?.presetPackName ?? 'Custom styles'} · {preset.category || 'General'}
+              {visualState?.presetPackName ?? t('styleDetail.customStyles')} ·{' '}
+              {preset.category || t('settings.nav.general')}
             </span>
           </p>
           <h2>{name}</h2>
@@ -168,7 +178,7 @@ function StyleDetailPreviewContent({
           size="icon"
           ref={closeRef}
           type="button"
-          aria-label="Close style preview"
+          aria-label={t('styleDetail.close')}
           onClick={onClose}
         >
           <X width={18} height={18} />
@@ -188,42 +198,46 @@ function StyleDetailPreviewContent({
           ) : (
             <Plus width={15} height={15} />
           )}
-          {workflowPromptOnly ? 'Add to workflow prompt' : selected ? 'Remove style' : 'Add style'}
+          {workflowPromptOnly
+            ? t('styleDetail.addToPrompt')
+            : selected
+              ? t('styleDetail.removeStyle')
+              : t('styleDetail.addStyle')}
         </Button>
         <Button variant="ghost" type="button" onClick={onCopy}>
           <Copy width={15} height={15} />
-          {copied ? 'Copied' : 'Copy prompt'}
+          {copied ? t('onboarding.agents.copied') : t('imageMenu.copyPrompt')}
         </Button>
         {!workflowPromptOnly && (
           <Button variant="ghost" type="button" onClick={onUsePrompt}>
-            Use prompt
+            {t('styleDetail.usePrompt')}
           </Button>
         )}
         {onEdit ? (
           <Button variant="ghost" type="button" onClick={onEdit}>
-            Edit custom style
+            {t('styleDetail.editCustom')}
           </Button>
         ) : (
           <Button variant="ghost" type="button" onClick={onClone}>
-            Create custom copy
+            {t('styleDetail.createCopy')}
           </Button>
         )}
       </div>
       {metadataError && <p role="alert">{metadataError}</p>}
       <div className="style-detail-body">
-        <div className="style-detail-examples" aria-label="Style examples">
+        <div className="style-detail-examples" aria-label={t('styleDetail.examples')}>
           {examples.map((example, index) => (
             <figure key={example.src}>
               <Button
                 variant="ghost"
                 type="button"
-                aria-label={`Open ${name} example ${index + 1} at full size`}
+                aria-label={t('styleDetail.openExample', { name, index: index + 1 })}
                 onClick={() => setPreview(index)}
                 className="style-example-image"
               >
                 <img
                   src={example.thumbnail}
-                  alt={`${name} example ${index + 1}`}
+                  alt={t('styleDetail.exampleAlt', { name, index: index + 1 })}
                   decoding="async"
                 />
               </Button>
@@ -233,7 +247,7 @@ function StyleDetailPreviewContent({
                   variant="ghost"
                   size="icon"
                   type="button"
-                  aria-label={`Copy prompt for example ${index + 1}`}
+                  aria-label={t('styleDetail.copyExamplePrompt', { index: index + 1 })}
                   onClick={() => copyPrompt(example.prompt)}
                 >
                   <Copy width={15} />
@@ -249,19 +263,19 @@ function StyleDetailPreviewContent({
           ))}
         </div>
         <aside className="style-detail-information">
-          <h3>Visual DNA</h3>
+          <h3>{t('styleDetail.visualDna')}</h3>
           <dl>
             {Object.entries(preset.style).map(([key, value]) =>
               typeof value === 'string' && value.trim() ? (
                 <div key={key}>
-                  <dt>{key.replaceAll('_', ' ')}</dt>
+                  <dt>{dnaLabelKey(key) ? t(dnaLabelKey(key)!) : key.replaceAll('_', ' ')}</dt>
                   <dd>{value}</dd>
                 </div>
               ) : null,
             )}
           </dl>
           <details>
-            <summary>Full prompt</summary>
+            <summary>{t('styleDetail.fullPrompt')}</summary>
             <pre>{buildStylePromptText(preset)}</pre>
           </details>
         </aside>

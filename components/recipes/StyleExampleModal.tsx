@@ -12,6 +12,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useImagePanZoom } from '../../lib/imagePanZoom';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { downloadImage } from '../../utils/fileUtils';
+import { t } from '../../lib/i18n';
 
 export interface StyleExample {
   src: string;
@@ -59,7 +60,7 @@ export function StyleExampleModal({
               variant="ghost"
               size="icon"
               type="button"
-              aria-label="Zoom out"
+              aria-label={t('viewer.zoomOut')}
               onClick={panZoom.zoomOut}
             >
               <Minus width={16} />
@@ -67,19 +68,24 @@ export function StyleExampleModal({
             <Button
               variant="ghost"
               type="button"
-              aria-label="Actual size"
+              aria-label={t('compare.actualSize')}
               onClick={panZoom.actualSize}
             >
               100%
             </Button>
-            <Button variant="ghost" type="button" aria-label="Fit image" onClick={panZoom.fit}>
-              Fit
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={t('viewer.fitImage')}
+              onClick={panZoom.fit}
+            >
+              {t('compare.fit')}
             </Button>
             <Button
               variant="ghost"
               size="icon"
               type="button"
-              aria-label="Zoom in"
+              aria-label={t('viewer.zoomIn')}
               onClick={panZoom.zoomIn}
             >
               <Plus width={16} />
@@ -88,7 +94,7 @@ export function StyleExampleModal({
               variant="ghost"
               size="icon"
               type="button"
-              aria-label="Download image"
+              aria-label={t('viewer.downloadImage')}
               onClick={() => {
                 void downloadImage(
                   example.src,
@@ -96,7 +102,7 @@ export function StyleExampleModal({
                     new URL(example.src, window.location.href).pathname.split('/').pop() ||
                       'style.webp',
                   ),
-                ).catch(() => addToast('Could not download image.', 'error'));
+                ).catch(() => addToast(t('library.card.downloadFailed'), 'error'));
               }}
             >
               <Download width={17} />
@@ -105,7 +111,7 @@ export function StyleExampleModal({
               variant="ghost"
               size="icon"
               type="button"
-              aria-label="Close image preview"
+              aria-label={t('styleDetail.closeImage')}
               onClick={onClose}
             >
               <Xmark width={20} />
@@ -117,7 +123,7 @@ export function StyleExampleModal({
             ref={panZoom.viewportRef}
             tabIndex={0}
             role="group"
-            aria-label="Style image pan and zoom"
+            aria-label={t('styleDetail.panZoom')}
             className="style-example-canvas"
             {...panZoom.viewportProps}
             onDoubleClick={panZoom.fit}
@@ -136,7 +142,7 @@ export function StyleExampleModal({
                 panZoom.actualSize();
               }}
             />
-            {error && <p role="alert">Could not load the original image.</p>}
+            {error && <p role="alert">{t('styleDetail.originalFailed')}</p>}
           </div>
           <aside>
             <h2>{example.label}</h2>
@@ -149,13 +155,13 @@ export function StyleExampleModal({
                     variant="ghost"
                     size="icon"
                     type="button"
-                    aria-label="Copy image prompt"
+                    aria-label={t('styleDetail.copyImagePrompt')}
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(example.prompt);
-                        addToast('Prompt copied', 'success');
+                        addToast(t('viewer.promptCopied'), 'success');
                       } catch {
-                        addToast('Could not copy prompt.', 'error');
+                        addToast(t('viewer.copyPromptFailed'), 'error');
                       }
                     }}
                   >

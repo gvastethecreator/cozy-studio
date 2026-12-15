@@ -1,3 +1,4 @@
+import type { TranslationKey } from '../../lib/i18n';
 import type {
   CreateUserStylePresetInput,
   CodexStyleReferenceImage,
@@ -24,16 +25,24 @@ import { isRecord } from '../../packages/shared/src/types';
 export const USER_STYLE_DNA_FIELDS: Array<{
   key: UserStyleVisualDnaKey;
   fieldId: StyleLayerFieldId;
-  label: string;
+  labelKey: TranslationKey;
 }> = [
-  { key: 'aesthetic', fieldId: 'aesthetic', label: 'Aesthetic' },
-  { key: 'subject_treatment', fieldId: 'subjectTreatment', label: 'Subject' },
-  { key: 'color_and_tone', fieldId: 'colorTone', label: 'Color' },
-  { key: 'lighting_and_shadow', fieldId: 'lightingShadow', label: 'Lighting' },
-  { key: 'texture_and_material', fieldId: 'textureMaterial', label: 'Texture' },
-  { key: 'camera_and_composition', fieldId: 'cameraComposition', label: 'Camera' },
-  { key: 'atmosphere_and_mood', fieldId: 'atmosphereMood', label: 'Mood' },
-  { key: 'rendering_and_quality', fieldId: 'renderingQuality', label: 'Quality' },
+  { key: 'aesthetic', fieldId: 'aesthetic', labelKey: 'styleEditor.dna.aesthetic' },
+  { key: 'subject_treatment', fieldId: 'subjectTreatment', labelKey: 'styleEditor.dna.subject' },
+  { key: 'color_and_tone', fieldId: 'colorTone', labelKey: 'styleEditor.dna.color' },
+  { key: 'lighting_and_shadow', fieldId: 'lightingShadow', labelKey: 'styleEditor.dna.lighting' },
+  { key: 'texture_and_material', fieldId: 'textureMaterial', labelKey: 'styleEditor.dna.texture' },
+  {
+    key: 'camera_and_composition',
+    fieldId: 'cameraComposition',
+    labelKey: 'styleEditor.dna.camera',
+  },
+  { key: 'atmosphere_and_mood', fieldId: 'atmosphereMood', labelKey: 'styleEditor.dna.mood' },
+  {
+    key: 'rendering_and_quality',
+    fieldId: 'renderingQuality',
+    labelKey: 'styleEditor.dna.quality',
+  },
 ];
 
 const DEFAULT_SUPPORTED_TASKS = ['image_generate', 'image_edit', 'style_preset_card'] as const;

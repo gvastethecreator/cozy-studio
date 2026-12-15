@@ -12,11 +12,23 @@ import {
   type StyleLayerAvoidRulesMode,
   type StyleLayerFieldId,
 } from './styleLayerComposer';
+import { t, type TranslationKey } from '../../lib/i18n';
 
-const STYLE_AVOID_RULE_MODES: { id: StyleLayerAvoidRulesMode; label: string }[] = [
-  { id: 'merge', label: 'Merge' },
-  { id: 'ignore', label: 'Ignore' },
-  { id: 'strict', label: 'Strict' },
+const STYLE_LAYER_FIELD_LABEL_KEYS: Record<string, TranslationKey> = {
+  aesthetic: 'styleEditor.dna.aesthetic',
+  subjectTreatment: 'styleEditor.dna.subject',
+  colorTone: 'styleEditor.dna.color',
+  lightingShadow: 'styleEditor.dna.lighting',
+  textureMaterial: 'styleEditor.dna.texture',
+  cameraComposition: 'styleEditor.dna.camera',
+  atmosphereMood: 'styleEditor.dna.mood',
+  renderingQuality: 'styleEditor.dna.quality',
+};
+
+const STYLE_AVOID_RULE_MODES: { id: StyleLayerAvoidRulesMode; labelKey: TranslationKey }[] = [
+  { id: 'merge', labelKey: 'styleBrowser.advanced.mode.merge' },
+  { id: 'ignore', labelKey: 'styleBrowser.advanced.mode.ignore' },
+  { id: 'strict', labelKey: 'styleBrowser.advanced.mode.strict' },
 ];
 
 function styleSlotName(preset: StyleRuntimePreset) {
@@ -43,7 +55,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
   if (selectedStyles.length === 0) {
     return (
       <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-4 text-center text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] shadow-(--shadow-raised)">
-        Select styles first
+        {t('styleBrowser.advanced.selectFirst')}
       </div>
     );
   }
@@ -70,7 +82,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
               <div className="mb-2 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                    Slot {index + 1} / {slot.packName}
+                    {t('styleBrowser.advanced.slot')} {index + 1} / {slot.packName}
                   </div>
                   <div className="truncate text-[length:var(--wbp-label)] font-semibold tracking-tight text-[color:var(--wb-ink)]">
                     {presetName}
@@ -88,7 +100,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                   }`}
                 >
                   <Check width={11} height={11} />
-                  {enabled ? 'On' : 'Off'}
+                  {enabled ? t('styleBrowser.advanced.on') : t('styleBrowser.advanced.off')}
                 </Button>
               </div>
 
@@ -107,7 +119,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                           : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]'
                       }`}
                     >
-                      {mode.label}
+                      {t(mode.labelKey)}
                     </Button>
                   );
                 })}
@@ -133,7 +145,7 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                             : 'border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] text-[color:var(--wb-dim)]'
                         }`}
                       >
-                        {field.label}
+                        {t(STYLE_LAYER_FIELD_LABEL_KEYS[field.id] ?? field.label)}
                       </Button>
                       <div className="flex min-w-0 items-center gap-1.5">
                         <Slider
@@ -143,7 +155,10 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
                           disabled={!fieldEnabled}
                           value={fieldState.weight}
                           className=""
-                          aria-label={`${field.label} weight ${presetName}`}
+                          aria-label={t('styleBrowser.advanced.weightLabel', {
+                            field: t(STYLE_LAYER_FIELD_LABEL_KEYS[field.id] ?? field.label),
+                            preset: presetName,
+                          })}
                           onValueChange={(nextValue) =>
                             onUpdateFieldWeight(slot.preset.id, field.id, nextValue)
                           }

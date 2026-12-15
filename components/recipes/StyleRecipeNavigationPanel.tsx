@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { StyleTabId } from './styleTabRouting';
 import { StyleNavigationTree } from './StyleNavigationTree';
+import { t } from '../../lib/i18n';
 
 export type StyleTheme = { color: string; bg: string };
 
@@ -48,7 +49,7 @@ export function StyleRecipeNavigationPanel({
         <div className="flex h-(--space-12) shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-3">
           <div className="min-w-0">
             <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              Style Map
+              {t('styleBrowser.map.title')}
             </p>
           </div>
           <Button
@@ -56,15 +57,15 @@ export function StyleRecipeNavigationPanel({
             type="button"
             onClick={onClose}
             data-style-detail-navigation-toggle
-            aria-label="Hide style map"
-            data-tooltip="Hide style map"
+            aria-label={t('styleBrowser.map.hide')}
+            data-tooltip={t('styleBrowser.map.hide')}
             className="flex size-(--control-height-sm) min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <ChevronLeft width={14} height={14} />
           </Button>
         </div>
         <StyleNavigationTree
-          label="Style packs and categories"
+          label={t('styleBrowser.map.label')}
           selectedId={activeCategory ? 'category:' + activeCategory : activeTabId}
           defaultExpandedDepth={1}
           nodes={sections

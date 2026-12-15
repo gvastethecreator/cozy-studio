@@ -611,7 +611,7 @@ function useStylesBrowserController({
   defaultStyleIntensity,
   defaultStyleReferenceMode,
 }: StylesBrowserProps) {
-  const { t } = useT();
+  const { t, language } = useT();
   const { addToast } = useToastUi();
   const workbench = React.useContext(RecipeWorkbenchContext);
   const workflowPromptOnly = catalogOnly || Boolean(onApplyWorkflowStyle);
@@ -919,7 +919,7 @@ function useStylesBrowserController({
         if (!cancelled) setStyleCollectionsModule(module);
       })
       .catch(() => {
-        if (!cancelled) setStyleCollectionsLoadError('Could not load style collections.');
+        if (!cancelled) setStyleCollectionsLoadError(t('styleBrowser.collectionsLoadFailed'));
       });
     return () => {
       cancelled = true;
@@ -1426,7 +1426,7 @@ function useStylesBrowserController({
       if (next === current) return;
       if (workflowPrompt) workbench.promptStore.change(next);
       else updateConfig('prompt', next);
-      addToast('Style added to the workflow prompt.', 'success');
+      addToast(t('styleBrowser.addedToPrompt'), 'success');
     },
     [addToast, config.prompt, updateConfig, workbench.promptStore],
   );
@@ -1569,7 +1569,7 @@ function useStylesBrowserController({
       const promptText = await buildStylePromptText(preset);
       setPreviousPrompt(previous);
       updateConfig('prompt', promptText);
-      setPromptNotice('Style added as prompt.');
+      setPromptNotice(t('styleBrowser.notice.addedAsPrompt'));
       if (standaloneCatalog) onReturnToCreate?.();
       else if (catalogExpanded) closeStyleCatalog();
     },
@@ -1595,14 +1595,14 @@ function useStylesBrowserController({
           : (loadedStylePacksById[result.packId] ??
             (await loadStyleRuntimePacks([result.packId]))[0]);
       const preset = pack?.presets.find((candidate) => candidate.id === result.id);
-      if (!preset) throw new Error('Style unavailable');
+      if (!preset) throw new Error(t('styleBrowser.notice.unavailable'));
       if (action === 'use') await handleUseStylePrompt(preset);
       else {
         await navigator.clipboard.writeText(await buildStylePromptText(preset));
-        setPromptNotice('Prompt copied.');
+        setPromptNotice(t('styleBrowser.notice.promptCopied'));
       }
     } catch {
-      setPromptNotice('Could not load or copy this style. Please try again.');
+      setPromptNotice(t('styleBrowser.notice.loadOrCopyFailed'));
     }
   };
 
@@ -1612,7 +1612,7 @@ function useStylesBrowserController({
       try {
         await navigator.clipboard.writeText(await buildStylePromptText(preset));
       } catch {
-        setPromptNotice('Could not copy prompt. Please try again.');
+        setPromptNotice(t('styleBrowser.notice.copyFailed'));
         return;
       }
       setInteractionState((prev) => ({ ...prev, copiedStyleId: preset.id }));
@@ -1628,7 +1628,7 @@ function useStylesBrowserController({
   const handleUseStylePromptForMenu = useCallback(
     (preset: StyleRuntimePreset) => {
       void handleUseStylePrompt(preset).catch(() =>
-        setPromptNotice('Could not load this style prompt. Please try again.'),
+        setPromptNotice(t('styleBrowser.notice.promptLoadFailed')),
       );
     },
     [handleUseStylePrompt],
@@ -1722,8 +1722,8 @@ function useStylesBrowserController({
     const browseItems: StyleRecipeNavigationItem[] = [
       {
         id: 'browse:all_categories',
-        label: 'All Categories',
-        caption: 'Global',
+        label: t('styleBrowser.landing.allCategories'),
+        caption: t('styleBrowser.landing.global'),
         countLabel: `${globalStyleCategoryCount}`,
         tabId: ALL_STYLE_CATEGORIES_TAB_ID,
         theme: STYLE_ACCENT_THEMES.blue,
@@ -1731,8 +1731,8 @@ function useStylesBrowserController({
       },
       {
         id: 'browse:all_cards',
-        label: 'All styles',
-        caption: 'Global',
+        label: t('styleBrowser.tabs.all'),
+        caption: t('styleBrowser.landing.global'),
         countLabel: `${globalStylePresetCount}`,
         tabId: ALL_STYLE_CARDS_TAB_ID,
         theme: STYLE_ACCENT_THEMES.amber,
@@ -1757,8 +1757,8 @@ function useStylesBrowserController({
         : []),
       {
         id: 'personal:my_styles',
-        label: USER_STYLE_PACK_NAME,
-        caption: 'Personal',
+        label: t('settings.group.userStyles'),
+        caption: t('styleBrowser.landing.personal'),
         countLabel: `${userStylePresets.length}`,
         tabId: USER_STYLE_PACK_ID,
         theme: PERSONAL_PACK_THEMES[USER_STYLE_PACK_ID],
@@ -1766,8 +1766,8 @@ function useStylesBrowserController({
       },
       {
         id: 'personal:favorites',
-        label: 'Favorites',
-        caption: 'Personal',
+        label: t('library.favorites'),
+        caption: t('styleBrowser.landing.personal'),
         countLabel: `${favorites.length}`,
         tabId: FAVORITES_PACK_ID,
         theme: PERSONAL_PACK_THEMES[FAVORITES_PACK_ID],
@@ -1801,18 +1801,18 @@ function useStylesBrowserController({
       }).filter((section) => section.items.length > 0) ?? [];
 
     return [
-      { id: 'browse', title: 'Browse', items: browseItems },
-      { id: 'personal', title: 'Personal', items: personalItems },
+      { id: 'browse', title: t('styleBrowser.landing.browse.title'), items: browseItems },
+      { id: 'personal', title: t('styleBrowser.landing.personal'), items: personalItems },
       ...collectionSections,
       {
         id: 'source',
-        title: 'Source',
+        title: t('styleBrowser.landing.source'),
         items: STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => {
           const theme = getStylePackTheme(pack.id);
           return {
             id: `source:${pack.id}`,
             label: pack.name,
-            caption: 'Source pack',
+            caption: t('styleBrowser.landing.sourcePack'),
             countLabel: `${pack.presetCount}`,
             tabId: pack.id,
             theme,
@@ -1830,13 +1830,14 @@ function useStylesBrowserController({
     styleCollectionsModule,
     userStylePresets.length,
     workspaceStyleCount,
+    language,
   ]);
   const styleTabNavigationItems = useMemo(
     () => [
       {
         id: STYLE_PACKS_TAB_ID,
-        label: 'Collections',
-        description: 'Catalog home',
+        label: t('workspaces.info.collections'),
+        description: t('styleBrowser.landing.catalogHome'),
         icon: getStyleCollectionIcon('layers', 14),
       },
       ...styleRecipeNavigationSections.flatMap((section) =>
@@ -1846,14 +1847,14 @@ function useStylesBrowserController({
           icon: item.icon,
           description:
             section.id === 'source'
-              ? 'Source pack'
+              ? t('styleBrowser.landing.sourcePack')
               : section.id === 'personal' || section.id === 'browse'
                 ? item.caption
-                : `Collection · ${section.title}`,
+                : t('styleBrowser.landing.collectionIn', { title: section.title }),
         })),
       ),
     ],
-    [styleRecipeNavigationSections],
+    [styleRecipeNavigationSections, language],
   );
   const currentStyleTabIndex = Math.max(
     0,
@@ -2040,6 +2041,7 @@ function StylesBrowserView({
 }: {
   model: StylesBrowserViewModel & { catalogOnly: boolean };
 }) {
+  const { t } = useT();
   const {
     catalogOnly,
     standaloneCatalog,
@@ -2064,7 +2066,7 @@ function StylesBrowserView({
   const catalogPanel =
     catalogMounted || explorerOpen ? (
       <div className="styles-catalog-mount" hidden={!explorerOpen} inert={!explorerOpen}>
-        <React.Suspense fallback={<LazySurfaceFallback label="Loading styles" />}>
+        <React.Suspense fallback={<LazySurfaceFallback label={t('styleBrowser.loading.styles')} />}>
           <StyleCatalogPanel model={model} />
         </React.Suspense>
       </div>
@@ -2089,7 +2091,7 @@ function StylesBrowserView({
       )}
       <FileUploadInput
         ref={fileInputRef}
-        aria-label="Upload reference images"
+        aria-label={t('styleBrowser.uploadReferences')}
         onChange={(e) => {
           if (e.target.files) {
             onFileSelect(Array.from(e.target.files).slice(0, referenceSlotsRemaining));
@@ -2115,7 +2117,7 @@ function StylesBrowserView({
             <React.Suspense
               fallback={
                 <LazySurfaceFallback
-                  label="Loading style editor"
+                  label={t('styleBrowser.loading.editor')}
                   className="absolute inset-0 z-50 grid place-items-center bg-[color:var(--wb-panel)]/86 text-[color:var(--wb-muted)] backdrop-blur-xl"
                 />
               }
@@ -2192,6 +2194,7 @@ function StyleCompositionControls({
     | 'isGenerating'
   >;
 }) {
+  const { t } = useT();
   const {
     promptNotice,
     previousPrompt,
@@ -2235,15 +2238,15 @@ function StyleCompositionControls({
               onClick={() => {
                 updateConfig('prompt', previousPrompt);
                 setPreviousPrompt(null);
-                setPromptNotice('Previous prompt restored.');
+                setPromptNotice(t('styleBrowser.notice.previousRestored'));
               }}
             >
-              Undo
+              {t('library.batch.undo')}
             </Button>
           )}
         </div>
       )}
-      <React.Suspense fallback={<LazySurfaceFallback label="Loading styles" />}>
+      <React.Suspense fallback={<LazySurfaceFallback label={t('styleBrowser.loading.styles')} />}>
         <CompactStyleSelector
           catalogOpen={explorerOpen}
           selectedStyles={selectedStyles}
@@ -2270,7 +2273,7 @@ function StyleCompositionControls({
           }}
           className="cs-advanced-toggle"
         >
-          <span>Advanced layers</span>
+          <span>{t('styleBrowser.advanced.title')}</span>
           <SlidersHorizontal width={13} height={13} />
         </Button>
       ) : null}
@@ -2281,16 +2284,18 @@ function StyleCompositionControls({
             id="style-advanced-panel"
             className="studio-surface style-advanced-rail"
             role="region"
-            aria-label="Advanced layers"
+            aria-label={t('styleBrowser.advanced.title')}
           >
             <div className="create-side-panel-head">
-              <strong>Advanced layers</strong>
-              <span className="create-side-panel-count">{selectedStyles.length} active</span>
+              <strong>{t('styleBrowser.advanced.title')}</strong>
+              <span className="create-side-panel-count">
+                {selectedStyles.length} {t('styleBrowser.advanced.active')}
+              </span>
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
-                aria-label="Close advanced layers"
+                aria-label={t('styleBrowser.advanced.close')}
                 onClick={() => {
                   setAdvancedOpen(false);
                   document.querySelector<HTMLElement>('[data-style-advanced-toggle]')?.focus();
@@ -2300,7 +2305,9 @@ function StyleCompositionControls({
               </Button>
             </div>
             <div className="create-side-panel-body custom-scrollbar">
-              <React.Suspense fallback={<LazySurfaceFallback label="Loading advanced controls" />}>
+              <React.Suspense
+                fallback={<LazySurfaceFallback label={t('styleBrowser.loading.advanced')} />}
+              >
                 <StyleAdvancedControlsPanel
                   selectedStyles={selectedStyles}
                   selectedStyleLayers={selectedStyleLayers}
@@ -2339,7 +2346,7 @@ function StyleCompositionControls({
         className="mt-3 flex h-(--control-height) items-center justify-center gap-2 px-4"
       >
         <Play width={16} height={16} />
-        {isGenerating ? 'Queue' : 'Generate'}
+        {isGenerating ? t('styleBrowser.queue') : t('create.live.generate')}
       </Button>
     </RecipeControls>
   );
@@ -2366,6 +2373,7 @@ function StylePreviewDetail({
     | 'inspectTriggerRef'
   >;
 }): React.ReactElement | null {
+  const { t } = useT();
   const {
     inspectedStyle,
     getPresetVisualState,
@@ -2385,7 +2393,7 @@ function StylePreviewDetail({
 
   if (!inspectedStyle) return null;
   return (
-    <React.Suspense fallback={<LazySurfaceFallback label="Loading style details" />}>
+    <React.Suspense fallback={<LazySurfaceFallback label={t('styleBrowser.loading.details')} />}>
       <StyleDetailPreview
         packId={inspectedStyle.packId}
         preset={inspectedStyle.preset}
@@ -2402,7 +2410,7 @@ function StylePreviewDetail({
         onCopy={(event) => handleCopyStylePrompt(event, inspectedStyle.preset)}
         onUsePrompt={() =>
           void handleUseStylePrompt(inspectedStyle.preset).catch(() =>
-            setPromptNotice('Could not load this style prompt. Please try again.'),
+            setPromptNotice(t('styleBrowser.notice.promptLoadFailed')),
           )
         }
         onEdit={
@@ -2432,13 +2440,13 @@ function StylePreviewDetail({
 const STYLE_TARGET_FIELDS = [
   {
     key: 'materialTarget',
-    label: 'Material target',
-    placeholder: 'Which surface gets the material, e.g. the bowl only',
+    labelKey: 'styleBrowser.target.material',
+    placeholderKey: 'styleBrowser.target.materialPlaceholder',
   },
   {
     key: 'accent',
-    label: 'Accent',
-    placeholder: 'Color and where it goes, e.g. red on the handle',
+    labelKey: 'styleBrowser.target.accent',
+    placeholderKey: 'styleBrowser.target.accentPlaceholder',
   },
 ] as const;
 
@@ -2448,19 +2456,20 @@ function StyleTargetFields({
 }: {
   model: React.ComponentProps<typeof StyleCompositionControls>['model'];
 }) {
+  const { t } = useT();
   const { selectedStyles, styleTargets, setStyleTarget } = model;
   const fields = STYLE_TARGET_FIELDS.filter(({ key }) =>
     selectedStyles.some(
       (slot) => (slot.enabled ?? true) && slot.preset.intentional?.policy.requires === key,
     ),
   );
-  return fields.map(({ key, label, placeholder }) => (
+  return fields.map(({ key, labelKey, placeholderKey }) => (
     <label key={key} className="block space-y-1 text-xs font-semibold">
-      <span>{label}</span>
+      <span>{t(labelKey)}</span>
       <Input
         type="text"
         value={styleTargets[key] ?? ''}
-        placeholder={placeholder}
+        placeholder={t(placeholderKey)}
         maxLength={1000}
         onChange={(event) => setStyleTarget(key, event.target.value)}
         className=" w-full text-xs font-normal"
@@ -2474,9 +2483,10 @@ function StyleApplicationMode({
 }: {
   model: React.ComponentProps<typeof StyleCompositionControls>['model'];
 }) {
+  const { t } = useT();
   const { intentionalStylesV1, intentionalMode, setIntentionalMode } = model;
   return (
-    <div role="group" aria-label="Style application mode" className="flex gap-1">
+    <div role="group" aria-label={t('styleBrowser.applicationMode')} className="flex gap-1">
       {(intentionalStylesV1
         ? (['generate', 'preserve', 'reinterpret'] as const)
         : (['preserve', 'reinterpret'] as const)

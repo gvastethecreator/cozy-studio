@@ -251,7 +251,7 @@ export function PagedStyleCatalog({
             ]}
           />
         ) : !index ? (
-          <p role="status">Loading styles…</p>
+          <p role="status">{t('settings.styles.loading')}</p>
         ) : !results.length ? (
           <PagedStyleCatalogEmpty
             query={query.trim()}
@@ -301,7 +301,7 @@ export function PagedStyleCatalog({
                       <div
                         key={entry.id}
                         className="style-card-loading"
-                        aria-label={`Loading ${entry.name}`}
+                        aria-label={t('styleBrowser.loading.named', { name: entry.name })}
                       />
                     );
                   })}

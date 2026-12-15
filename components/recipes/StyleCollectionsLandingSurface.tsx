@@ -18,7 +18,7 @@ import {
   type StyleFolderImageCandidate,
 } from './styles/collections/styleCollectionFolderImages';
 import { getStyleLandingFolder } from '../../lib/installedStylePacks';
-import { useT } from '../../lib/i18n';
+import { t, useT } from '../../lib/i18n';
 import type { WorkspaceStyleRef } from '../../packages/shared/src/workspaceContracts';
 import { useWorkspaceStyleCount } from './useWorkspaceStyleCount';
 import { getStyleCollectionTabId } from './styleTabRouting';
@@ -38,6 +38,13 @@ import { NoStylePacksNotice } from './NoStylePacksNotice';
 import { EmptyState } from '../EmptyState';
 import { StyleNavigationTree } from './StyleNavigationTree';
 import { StyleFilterCombobox } from './StyleFilterCombobox';
+
+/** Personal collections are Studio's own, so their names follow the interface language. */
+function personalCollectionTitle(collection: { id: string; title: string }) {
+  if (collection.id === 'favorites') return t('library.favorites');
+  if (collection.id === 'my_styles') return t('settings.group.userStyles');
+  return collection.title;
+}
 
 const FAVORITES_PACK_ID = 'favorites';
 const NO_STYLE_REFS: WorkspaceStyleRef[] = [];
@@ -141,6 +148,7 @@ function StyleFolderCard({
   onOpen,
   onPrefetch,
 }: StyleFolderCardProps) {
+  const { t } = useT();
   const { cover, files } = useMemo(
     () => getStyleFolderImages({ seedId: id, sourcePackIds, imageCandidates }),
     [id, sourcePackIds, imageCandidates],
@@ -152,7 +160,7 @@ function StyleFolderCard({
       data-style-folder-target={targetId}
       data-style-folder-highlighted={isHighlighted ? 'true' : 'false'}
       data-style-tab-url={`#${tabHash}`}
-      aria-label={`Open ${title}`}
+      aria-label={t('styleBrowser.landing.openNamed', { title })}
       onClick={onOpen}
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
@@ -324,10 +332,13 @@ function StyleCollectionCard({
     <StyleFolderCard
       id={collection.id}
       targetId={targetId}
-      title={collection.title}
+      title={personalCollectionTitle(collection)}
       description={collection.description}
       countLabel={countLabel}
-      countAriaLabel={`${collection.title} count ${countLabel}`}
+      countAriaLabel={t('styleBrowser.landing.countAria', {
+        name: personalCollectionTitle(collection),
+        count: countLabel,
+      })}
       eyebrow={familyLabel}
       sourcePackIds={collection.sourcePackIds}
       imageCandidates={imageCandidates}
@@ -348,7 +359,7 @@ function SourcePackCard({
   onOpen,
   onPrefetch,
   thumbnailRevision,
-  eyebrow = 'Source pack',
+  eyebrow = t('styleBrowser.landing.sourcePack'),
 }: {
   eyebrow?: string;
   pack: (typeof STYLE_RUNTIME_PACK_SUMMARIES)[number];
@@ -359,6 +370,7 @@ function SourcePackCard({
   onPrefetch?: () => void;
   thumbnailRevision: number;
 }) {
+  const { t } = useT();
   const title = pack.cardTitle ?? pack.name;
   const imageCandidates = useMemo(
     () => getLandingFolderImageCandidates(pack.id),
@@ -372,7 +384,10 @@ function SourcePackCard({
       title={title}
       description={pack.cardDescription ?? pack.description}
       countLabel={`${pack.presetCount}`}
-      countAriaLabel={`${pack.name} presets ${pack.presetCount}`}
+      countAriaLabel={t('styleBrowser.landing.presetsAria', {
+        name: pack.name,
+        count: pack.presetCount,
+      })}
       eyebrow={eyebrow}
       icon={getPackIcon(pack.id, 14)}
       sourcePackIds={[pack.id]}
@@ -439,6 +454,7 @@ function StyleFolderPlaceholder({
   onOpen: () => void;
   onPrefetch?: () => void;
 }) {
+  const { t } = useT();
   return (
     <Button
       variant="ghost"
@@ -447,7 +463,7 @@ function StyleFolderPlaceholder({
       data-style-folder-target={targetId}
       data-style-folder-highlighted={isHighlighted ? 'true' : 'false'}
       data-style-tab-url={`#${tabHash}`}
-      aria-label={`Open ${title}`}
+      aria-label={t('styleBrowser.landing.openNamed', { title })}
       onClick={onOpen}
       {...dataAttributes}
       className={`group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
@@ -557,6 +573,7 @@ function StyleSourcePacksSection({
   onPrefetchStyleTab?: (tabId: string) => void;
   thumbnailRevision: number;
 }) {
+  const { t } = useT();
   const forceMount = activeTargetId?.startsWith('source:') ?? false;
   const { sectionRef, isMounted } = useDemandMountedSection(scrollRootRef, forceMount);
 
@@ -572,14 +589,14 @@ function StyleSourcePacksSection({
         className="flex items-center gap-2 px-3 py-3 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]"
       >
         <Layers width={16} height={16} />
-        Source Packs
+        {t('styleBrowser.landing.sourcePacks')}
         <Button
           variant="secondary"
           type="button"
           className="ml-auto"
           onClick={() => openStudioSettings('styles')}
         >
-          Manage packs
+          {t('styleBrowser.header.managePacks')}
         </Button>
         <span className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 py-1 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
           {STYLE_RUNTIME_PACK_SUMMARIES.length}
@@ -630,6 +647,7 @@ function StyleNavigationPanel({
   onOpen: (tabId: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useT();
   const previewDelayRef = useRef<number | null>(null);
 
   const cancelDelayedPreview = useCallback(() => {
@@ -657,7 +675,7 @@ function StyleNavigationPanel({
         <div className="flex h-(--space-12) shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-3">
           <div className="min-w-0">
             <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              Collections
+              {t('workspaces.info.collections')}
             </p>
           </div>
           <Button
@@ -665,15 +683,15 @@ function StyleNavigationPanel({
             type="button"
             onClick={onClose}
             data-style-landing-navigation-toggle
-            aria-label="Hide style map"
-            data-tooltip="Hide style map"
+            aria-label={t('styleBrowser.map.hide')}
+            data-tooltip={t('styleBrowser.map.hide')}
             className="flex size-(--control-height-sm) min-h-0 min-w-0 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
             <ChevronLeft width={14} height={14} />
           </Button>
         </div>
         <StyleNavigationTree
-          label="Style collections and packs"
+          label={t('styleBrowser.landing.title')}
           selectedId={null}
           defaultExpandedDepth={1}
           highlightedId={activeTargetId}
@@ -742,8 +760,8 @@ function buildStyleLandingNavigationSections({
     return {
       id: `collection:${collection.id}`,
       targetId: `collection:${collection.id}`,
-      label: collection.title,
-      caption: 'Personal',
+      label: personalCollectionTitle(collection),
+      caption: t('styleBrowser.landing.personal'),
       countLabel: `${isUserStyles ? userStyleCount : favoritesCount}`,
       tabId,
       icon: getStyleCollectionIcon(collection.icon, 14),
@@ -802,17 +820,21 @@ function buildStyleLandingNavigationSections({
       : [];
 
   return [
-    { id: 'personal', title: 'Personal', items: [...workspaceItems, ...personalItems] },
+    {
+      id: 'personal',
+      title: t('styleBrowser.landing.personal'),
+      items: [...workspaceItems, ...personalItems],
+    },
     ...projectSection,
     ...collectionSections,
     {
       id: 'source',
-      title: 'Source',
+      title: t('styleBrowser.landing.source'),
       items: STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => ({
         id: `source:${pack.id}`,
         targetId: `source:${pack.id}`,
         label: pack.cardTitle ?? pack.name,
-        caption: 'Source pack',
+        caption: t('styleBrowser.landing.sourcePack'),
         countLabel: `${pack.presetCount}`,
         tabId: pack.id,
         icon: getPackIcon(pack.id),
@@ -911,13 +933,16 @@ export function StyleCollectionsLandingSurface({
       >
         <StyleFilterCombobox
           className={`styles-catalog-map-select ${isNavigationPanelOpen ? 'lg:hidden' : ''}`}
-          label="Browse collections"
+          label={t('styleBrowser.landing.browse')}
           value={null}
           options={navigationSections.flatMap((section) =>
             section.items.map((item) => ({
               value: item.tabId,
               label: item.label,
-              description: item.kind === 'source' ? 'Source pack' : `Collection · ${section.title}`,
+              description:
+                item.kind === 'source'
+                  ? t('styleBrowser.landing.sourcePack')
+                  : t('styleBrowser.landing.collectionIn', { title: section.title }),
               count: item.countLabel,
               icon: item.icon,
             })),
@@ -952,8 +977,8 @@ export function StyleCollectionsLandingSurface({
               type="button"
               onClick={onToggleNavigationPanel}
               data-style-landing-navigation-toggle
-              aria-label="Show style map"
-              data-tooltip="Show style map"
+              aria-label={t('styleBrowser.map.show')}
+              data-tooltip={t('styleBrowser.map.show')}
               className="flex size-(--control-height-sm) min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <ChevronRight width={14} height={14} />
@@ -1052,7 +1077,7 @@ function PersonalStyleCollectionsSection({
     <section data-style-collection-family="personal" className="min-w-0">
       <div className="mb-2 flex items-center gap-2">
         <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-          Personal
+          {t('styleBrowser.landing.personal')}
         </h3>
         <div className="h-px flex-1 bg-[color:var(--wb-line)]" />
         {projectStyles?.collection ? (
@@ -1095,7 +1120,7 @@ function PersonalStyleCollectionsSection({
               key={collection.id}
               collection={collection}
               countLabel={`${count}`}
-              familyLabel="Personal"
+              familyLabel={t('styleBrowser.landing.personal')}
               targetId={targetId}
               tabId={tabId}
               isHighlighted={activeNavigationTargetId === targetId}

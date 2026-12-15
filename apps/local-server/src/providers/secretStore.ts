@@ -57,7 +57,7 @@ export function createFileSecretBackend(filePath: string): ProviderSecretBackend
     if (!secrets || typeof secrets !== 'object' || Array.isArray(secrets)) return {};
     return Object.fromEntries(
       Object.entries(secrets).filter((entry): entry is [string, string] => {
-        return typeof entry[1] === 'string' && entry[1].length > 0;
+        return typeof entry[1] === 'string';
       }),
     );
   };
@@ -114,21 +114,32 @@ export function createProviderSecretStore({
   file: ProviderSecretBackend;
 }): ProviderSecretStore {
   const cache = new Map<string, StoredProviderSecret>();
+  const finishRemoval = async (store: ProviderSecretBackend, name: string) => {
+    await store.delete(name);
+    if ((await store.get(name)) === null) await file.delete(name);
+  };
+  // A successful OS save removes the file copy, so a file entry is always the newer one. An empty
+  // entry means "removed while the OS store could still hold a key".
   const readFromBackends = async (name: string): Promise<StoredProviderSecret | null> => {
+    try {
+      const value = await file.get(name);
+      if (value) return { value, source: 'file' };
+      if (value === '') {
+        if (os) await finishRemoval(os, name).catch(() => undefined);
+        return null;
+      }
+    } catch {
+      // An unreadable file; the OS store may still hold the secret.
+    }
     if (os) {
       try {
         const value = await os.get(name);
         if (value) return { value, source: 'os_store' };
       } catch {
-        // The OS store is locked or missing; the file may still hold the secret.
+        // The OS store is locked or missing.
       }
     }
-    try {
-      const value = await file.get(name);
-      return value ? { value, source: 'file' } : null;
-    } catch {
-      return null;
-    }
+    return null;
   };
   return {
     preferredSource: os ? 'os_store' : 'file',
@@ -159,7 +170,11 @@ export function createProviderSecretStore({
       }
       if (source === 'os_store') {
         // A copy saved while the OS store was unavailable must not outlive the new key.
-        if (!pinned) await file.delete(name).catch(() => undefined);
+        if (!pinned) {
+          await file.delete(name).catch(() => undefined);
+          if ((await file.get(name).catch(() => null)) !== null)
+            throw new Error('Credential save could not be verified.');
+        }
       } else {
         await file.set(name, value);
       }
@@ -173,18 +188,23 @@ export function createProviderSecretStore({
       const verifyOs = pinned === 'os_store' || (!pinned && cache.get(name)?.source === 'os_store');
       if (pinned) cache.delete(name);
       if (verifyOs && !os) throw new Error('Credential store unavailable.');
+      let osCopyMayRemain = false;
       if (os && pinned !== 'file') {
         try {
           await os.delete(name);
+          osCopyMayRemain = !verifyOs && (await os.get(name)) !== null;
         } catch {
           if (verifyOs) throw new Error('Credential removal failed.');
-          // Nothing to remove from an unavailable OS store.
+          osCopyMayRemain = true;
         }
         if (verifyOs && (await os.get(name)) !== null)
           throw new Error('Credential removal could not be verified.');
         if (verifyOs) cache.delete(name);
       }
-      if (pinned !== 'os_store') {
+      if (osCopyMayRemain) {
+        // Keep the removal: an older key in the OS store must not come back on the next start.
+        await file.set(name, '');
+      } else if (pinned !== 'os_store') {
         await file.delete(name);
         if (pinned && (await file.get(name)) !== null)
           throw new Error('Credential removal could not be verified.');

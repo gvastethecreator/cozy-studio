@@ -823,6 +823,7 @@ function parseMarkup(source: string) {
     parent?.children.push(node);
     nodes.push(node);
     atMost(nodes.length, LIMITS.elements, 'elements');
+    if (close[1] && !parent) reject('the root <svg> has no content');
     if (!close[1]) {
       stack.push(node);
       atMost(stack.length, LIMITS.depth, 'nested elements');

@@ -7,6 +7,7 @@ import type {
   RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
 import { readPublishedStudioRelease, updateBusyReason, type UpdateWork } from './releaseUpdates';
+import type { ReleaseShowcases } from './releaseShowcase';
 
 const exec = promisify(execFile);
 const repoRoot = resolve(import.meta.dirname, '../../..');
@@ -21,6 +22,10 @@ interface RepositoryUpdateOptions {
   install?: () => Promise<void>;
   getChannel?: () => RepositoryUpdateChannel;
   readRelease?: typeof readPublishedStudioRelease;
+  /** Downloads the scenes of a published release. Only the Releases channel offers them. */
+  showcases?: ReleaseShowcases;
+  /** Called when scenes arrive after a check, so the page can read the status again. */
+  onShowcase?: () => void;
 }
 
 export function createRepositoryUpdates({
@@ -29,6 +34,8 @@ export function createRepositoryUpdates({
   activeWork,
   getChannel = () => 'commits',
   readRelease = readPublishedStudioRelease,
+  showcases,
+  onShowcase,
   install = async () => {
     await exec(process.execPath, ['install', '--frozen-lockfile'], {
       cwd: root,
@@ -65,7 +72,13 @@ export function createRepositoryUpdates({
   };
   let needsInstall = false;
   let pending: Promise<void> | null = null;
+  let showcaseRun = 0;
 
+  function clearShowcase() {
+    state.showcase = undefined;
+    showcaseRun += 1;
+    showcases?.reset();
+  }
   function invalidateCheckedResult() {
     state.latestCommit = null;
     state.latestVersion = null;
@@ -73,6 +86,7 @@ export function createRepositoryUpdates({
     state.behind = 0;
     state.commits = [];
     state.releaseNotes = undefined;
+    clearShowcase();
     state.canUpdate = false;
     state.blocker = null;
     state.error = null;
@@ -140,6 +154,7 @@ export function createRepositoryUpdates({
     state.behind = 0;
     state.commits = [];
     state.releaseNotes = undefined;
+    clearShowcase();
     if (channel === 'releases') {
       const release = await readRelease(undefined, state.currentVersion);
       await git(
@@ -162,6 +177,19 @@ export function createRepositoryUpdates({
       );
       state.latestVersion = release.version;
       state.releaseNotes = release.notes;
+      if (showcases && state.currentVersion) {
+        // In the background: the scenes never delay the check, the notes or the update.
+        const run = showcaseRun;
+        void showcases
+          .refresh(release.showcaseSources ?? [], state.currentVersion)
+          .then((refs) => {
+            if (run !== showcaseRun || !refs.length) return;
+            state.showcase = refs;
+            // The page stops polling once a check is done, so it is told that scenes arrived.
+            onShowcase?.();
+          })
+          .catch(() => undefined);
+      }
     } else {
       await git(
         [
@@ -333,6 +361,7 @@ export function createRepositoryUpdates({
     check,
     apply,
     restart: restartNow,
+    showcase: () => (state.showcase?.length && showcases ? showcases.content() : []),
     blocksMutations: () =>
       needsInstall || state.phase === 'updating' || state.phase === 'restarting',
   };

@@ -179,6 +179,7 @@ import type { StudioStorage } from './studioStorage';
 import { createRuntimeRoutes } from './runtimeRoutes';
 import { createStudioControlRoutes } from './studioControlRoutes';
 import { createRepositoryUpdates } from './repositoryUpdates';
+import { createReleaseShowcases } from './releaseShowcase';
 import { createReleaseUpdates, studioAppRoot } from './releaseUpdates';
 import { readExternalOutputSourceRegistry } from './outputSources';
 import { createRepositoryUpdateRoutes } from './repositoryUpdateRoutes';
@@ -685,6 +686,13 @@ export async function createStudioApp(
     c.req.path === '/api/workspaces/import' ? next() : standardBodyLimit(c, next),
   );
   const updateOptions = {
+    // Animated "what's new" scenes of an available release, cached beside the other app data.
+    showcases: createReleaseShowcases({
+      cacheDir: resolve(resolveStudioDataRoot(), 'cache', 'update-showcase'),
+      log: (message) => appLogger('warn', 'updates', message),
+    }),
+    // Scenes can arrive after the check; the page hears about it through the event stream.
+    onShowcase: () => publishEvent('update.status', updates.status()),
     restart: options.restart,
     activeWork: () => ({ operations: activeMutations, jobs: listRecoverableJobs().length }),
   };

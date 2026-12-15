@@ -19,6 +19,7 @@ import { projectStatusBarItems, type McpStatusTone } from '../../lib/statusBarPr
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
+import { useUpdateShowcase } from '../../hooks/useUpdateShowcase';
 import { UsageStatusCard } from '../header/UsageStatusCard';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { UpdateChangelogDialog } from './UpdateChangelogDialog';
@@ -171,6 +172,14 @@ function UpdateStatusNotice({
 }) {
   const [open, setOpen] = useState(false);
   const [confirmInstall, setConfirmInstall] = useState(false);
+  const showcase = useUpdateShowcase(updateStatus?.showcase, updateStatus?.latestVersion ?? null);
+  // The dialog keeps what it had when it opened, so its size never changes while it is open. The
+  // update it was taken for is kept too: a newer check drops it instead of mixing two updates.
+  const [shown, setShown] = useState<{
+    showcase: typeof showcase;
+    version: string | null;
+    commit: string | null;
+  } | null>(null);
 
   const liveAnnouncement = (
     <span role="status" aria-live="polite" className="sr-only">
@@ -199,7 +208,14 @@ function UpdateStatusNotice({
         type="button"
         aria-haspopup="dialog"
         aria-label={summary.label}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setShown({
+            showcase,
+            version: updateStatus.latestVersion,
+            commit: updateStatus.latestCommit,
+          });
+          setOpen(true);
+        }}
         className={cn(
           'studio-status-item font-medium',
           summary.shimmer && 'studio-update-shimmer',
@@ -223,6 +239,12 @@ function UpdateStatusNotice({
         inProgress={inProgress}
         failed={failed}
         confirmInstall={confirmInstall}
+        showcase={
+          shown?.version === updateStatus.latestVersion &&
+          shown?.commit === updateStatus.latestCommit
+            ? shown.showcase
+            : null
+        }
         onRetryCheck={() => void onCheck().catch(() => undefined)}
         onInstallClick={() => {
           if (!confirmInstall) {

@@ -47,6 +47,7 @@ const hostileArt: Array<[string, string, string]> = [
   ['other namespace', art('<g xmlns="http://www.w3.org/1999/xhtml"/>'), 'attribute "xmlns"'],
   ['other root namespace', art('').replace('2000/svg', '1999/xhtml'), 'value'],
   ['no namespace', '<svg viewBox="0 0 640 400"></svg>', 'namespace'],
+  ['self-closing root', `${OPEN.slice(0, -1)}/>`, 'no content'],
   ['event handler', art('<rect onload="x"/>'), 'attribute "onload"'],
   ['frame content', art('<foreignObject/>'), 'element "foreignObject"'],
   ['image', art('<image href="//x.test"/>'), 'element "image"'],

@@ -106,6 +106,7 @@
     "GET /api/styles/user": "tool:studio_user_styles",
     "GET /api/styles/user/:id": "ui: style editor load; studio_user_styles lists the fields agents use",
     "GET /api/updates": "tool:studio_updates",
+    "GET /api/updates/showcase": "tool:studio_updates",
     "GET /api/helpers": "tool:studio_helpers,studio_find_styles,studio_plan_generation,studio_recipes",
     "GET /api/helpers/:id{.+}": "tool:studio_helpers",
     "GET /api/helpers/context": "tool:studio_helpers",

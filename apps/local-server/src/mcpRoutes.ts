@@ -80,6 +80,7 @@ import type {
   ImportExternalOutputSourceResult,
 } from '../../../packages/shared/src/outputSources';
 import { roundCredits } from '../../../packages/shared/src/chatgptUsage';
+import { showcaseText, type UpdateShowcase } from '../../../packages/shared/src/updateShowcase';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
 import {
   getWorkflowCategory,
@@ -2293,8 +2294,27 @@ export function createMcpRoutes({
         const result = await wizard.runTool(name, args);
         return c.json(result.body, result.status as 200 | 400 | 403 | 404 | 408 | 409 | 413 | 500);
       }
-      case 'studio_updates':
-        return args.check ? post('/api/updates/check') : get('/api/updates');
+      case 'studio_updates': {
+        const response = await (args.check ? post('/api/updates/check') : get('/api/updates'));
+        if (!response.ok) return response;
+        const status = (await response.json()) as { showcase?: unknown[] };
+        if (!status.showcase?.length) return c.json(status);
+        // Agents read the scenes as text. The art never leaves Studio.
+        const content = (await readJson('/api/updates/showcase')) as {
+          showcases?: { showcase: UpdateShowcase }[];
+        } | null;
+        return c.json({
+          ...status,
+          showcase: (content?.showcases ?? []).map(({ showcase }) => ({
+            version: showcase.version,
+            scenes: showcase.scenes.map((scene) => ({
+              title: showcaseText(scene.title, 'en'),
+              text: showcaseText(scene.text, 'en'),
+            })),
+            ...(showcase.changes && { changes: showcaseText(showcase.changes, 'en') }),
+          })),
+        });
+      }
       case 'studio_apply_update':
         return post('/api/updates/apply', { commit: args.commit, force: args.force });
     }

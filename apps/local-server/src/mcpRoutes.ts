@@ -623,8 +623,9 @@ async function buildGenerationRequest(
   // Count the compiled prompt with the same style preferences as batch intake.
   const usesWildcards =
     needsResolution(sourceSpec.prompt) || needsResolution(sourceSpec.negativePrompt ?? '');
+  // A prompt without wildcards has nothing to combine, so it keeps the requested count.
   const count =
-    input.wildcards?.mode === 'everyCombination'
+    usesWildcards && input.wildcards?.mode === 'everyCombination'
       ? await combinationCount(sourceSpec, post)
       : input.count;
   if (typeof count !== 'number') return count;

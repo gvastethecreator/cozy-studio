@@ -218,9 +218,11 @@ export function applyWildcards(
   // An Intentional style plan already holds the user's prompt inside its compiled text.
   const params = spec.recipeParams;
   const effective = typeof params?.effectivePrompt === 'string' ? params.effectivePrompt : null;
+  // The compiled text holds the prompt as the user typed it, foreign `__list__` calls included.
+  const embedded = [template, prompt].find((text) => effective?.includes(text));
   const recipeParams =
-    params && effective?.includes(template)
-      ? { ...params, effectivePrompt: effective.replace(template, () => resolved.text) }
+    params && embedded
+      ? { ...params, effectivePrompt: effective!.replace(embedded, () => resolved.text) }
       : params;
   return {
     ok: true,

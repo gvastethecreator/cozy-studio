@@ -2,7 +2,7 @@
 
 This file is for agents that work in this repo. Start with `git status --short` and preserve unrelated work. Before you change a named domain concept or a product boundary, read the relevant `CONTEXT.md` entries and the relevant section of `docs/ARCHITECTURE.md`.
 
-For product-module changes, inspect `docs/codemap/codemap.lock` and use the affected section of `docs/codemap/codemap.md` for callers, tests, and flows. Refresh the map only at the closeout of a change set that changes boundaries, dependencies, routes, data stores, queues or major flows, or before a release. Commit the four artifacts in their own `docs(codemap): refresh` commit. An ordinary feature or fix does not need a refresh, and neither do tests, docs, skills, styles, copy or internal edits; `impact` still answers from a stale map and reports its freshness. GitHub Issues and Project `#8` are the task tracker; do not introduce a second `tasks.json` tracker.
+GitHub Issues and Project `#8` are the task tracker; do not introduce a second `tasks.json` tracker.
 
 ## Setup
 
@@ -91,7 +91,7 @@ Cozy Studio is strictly agnostic of any style-pack catalog (ADR 0011).
 
 Every commit message is public: the full history ships to the public repository with each release.
 
-- Use Conventional Commits, always with a scope: `type(scope): summary`, for example `feat(comfy): …`, `fix(providers): …` or `docs(codemap): refresh`. Types: `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore`.
+- Use Conventional Commits, always with a scope: `type(scope): summary`, for example `feat(comfy): …`, `fix(providers): …` or `docs(release): add release process`. Types: `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore`.
 - Write the summary in English, in the imperative and in lowercase, in about 72 characters or fewer.
 - When the change is not obvious, add a body that explains what changes for the user and why.
 - Make one logical change per commit. Do not commit WIP, "fix stuff" or other placeholder commits on `main`; squash them first.

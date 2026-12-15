@@ -2,7 +2,7 @@
 
 Cozy Studio is a local-first image studio. The React/Vite UI is the main product surface. A local Bun/Hono backend keeps state in SQLite, serves managed assets and sends live events over SSE. Provider adapters own execution. Only the optional Codex route uses `codex app-server`.
 
-This page owns the product boundaries and contracts. The [generated code map](codemap/codemap.md) shows module relationships. [Design](DESIGN.md) owns visual and interaction rules. [CONTEXT.md](../CONTEXT.md) defines the terms. `package.json` owns the versions.
+This page owns the product boundaries and contracts. [Design](DESIGN.md) owns visual and interaction rules. [CONTEXT.md](../CONTEXT.md) defines the terms. `package.json` owns the versions.
 
 ```mermaid
 graph TD

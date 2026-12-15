@@ -31,10 +31,6 @@ __pycache__/
 *.py[cod]
 .scratch/
 .snapshots/
-docs/codemap/.staging/
-docs/codemap/.review/
-docs/codemap/.publication/
-docs/codemap/.publisher.lock
 
 # Local DB / WAL
 *.sqlite

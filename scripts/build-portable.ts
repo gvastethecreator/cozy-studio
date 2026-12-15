@@ -173,7 +173,7 @@ export async function buildPortable(targetName: string) {
   ];
   for (const file of files) {
     if (
-      /^(?:landing\/|\.github\/|docs\/codemap\/)/.test(file) ||
+      /^(?:landing\/|\.github\/)/.test(file) ||
       /^scripts\/portable-root\./.test(file) ||
       file === 'PORTABLE.txt' ||
       (/^\.env(?:\.|$)/.test(file) && file !== '.env.example') ||

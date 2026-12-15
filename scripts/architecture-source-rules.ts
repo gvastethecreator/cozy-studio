@@ -75,7 +75,7 @@ const rules: SourceRule[] = [
   },
   {
     files: /\.(tsx?|mjs|js|json|md)$/,
-    skip: /^(?:docs\/codemap\/|\.scratch\/|AGENTS\.md$|package-lock\.json$)/,
+    skip: /^(?:\.scratch\/|AGENTS\.md$|package-lock\.json$)/,
     forbid: /\bpack_\d{2}\b|\bcozy\.pack-\d{2}\b/,
     message:
       'Cozy Studio is catalog-agnostic (ADR 0011): never reference concrete catalog pack IDs. Use declarative extension metadata and synthetic fixture IDs.',

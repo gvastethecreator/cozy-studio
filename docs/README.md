@@ -29,6 +29,5 @@
 - [Operate Studio with an agent](../skills/cozy-studio-mcp/SKILL.md): the `cozy-studio-mcp` skill and its task references
 - [Studio MCP](agents/mcp.md): tool contract, access levels and server registration
 - [Skill ownership](agents/skills.md), [domain guidance](agents/domain.md), [issue tracker](agents/issue-tracker.md) and [triage labels](agents/triage-labels.md)
-- [Generated code map](codemap/codemap.md): module relationships and impact analysis
 
 These pages hold the current instructions. Task plans, old diagnostics and local evidence belong in ignored `.scratch/` folders. They are not setup instructions or release proof.

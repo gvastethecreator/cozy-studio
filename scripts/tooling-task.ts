@@ -244,6 +244,11 @@ const TASKS: Record<string, TaskDefinition> = {
         args: ['run', 'scripts/check-docs.ts'],
       },
       {
+        label: 'Release Showcase Check',
+        command: 'bun',
+        args: ['run', 'release:showcase:check'],
+      },
+      {
         label: 'Repo Hygiene Verify',
         command: 'bun',
         args: ['run', 'scripts/audit-repo-hygiene.ts', '--verify'],

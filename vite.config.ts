@@ -64,6 +64,8 @@ export default defineConfig({
   fmt: {
     semi: true,
     singleQuote: true,
+    // Built by `bun run release:showcase`; the release check compares it byte for byte.
+    ignorePatterns: ['release/showcase/showcase.json'],
   },
   lint: {
     plugins: ['oxc', 'typescript', 'react'],

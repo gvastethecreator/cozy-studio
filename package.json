@@ -70,6 +70,8 @@
     "validate:fast": "bun run scripts/tooling-task.ts validate:fast",
     "validate": "bun run scripts/tooling-task.ts validate",
     "validate:release": "bun run scripts/tooling-task.ts validate:release",
+    "release:showcase": "bun run scripts/release-showcase.ts build",
+    "release:showcase:check": "bun run scripts/release-showcase.ts check",
     "docs:check": "bun run scripts/check-docs.ts",
     "repo:hygiene:verify": "bun run scripts/audit-repo-hygiene.ts --verify",
     "repo:assets:audit": "bun run scripts/audit-repo-assets.ts --verify",

@@ -45,13 +45,17 @@ For documentation-only changes, run `bun run docs:check` and validate changed sk
 
 Use one validation level per integration. Each broader gate includes the narrower checks it needs; do not rerun its components separately. For one test file, use `bun run test -- path/to/test.ts`.
 
+`scripts/check-i18n.ts` is a step of `check` and `validate`. It parses the interface code and fails on fixed text that skips `t()`: JSX text, text props such as `aria-label`, `title`, `placeholder` or any prop ending in `Label` or `Title`, toasts, confirm dialogs and template strings with words. It also fails when the English and Spanish dictionaries differ in keys or `{variables}`. Product names, units, key names and code stay allowed, and each exception in the script carries its reason. Put new text in `lib/i18n/{en,es}.ts` (Prompt Wizard: `packages/prompt-wizard/i18n/`); `--count` prints the findings for each folder.
+
+The check cannot see text in object properties, constants and helper functions (for example the labels in `lib/`), or text a function builds. It does not know whether a string goes to a model, a file or the database. Review those by hand, and never use translated text as a selector: use a `data-*` attribute.
+
 Run `bun run check` or `bun run validate` after staging to see warnings for new or changed binaries over 1 MB (1,000,000 bytes). The warning checks staged content and local edits separately, including untracked files that Git does not ignore. It identifies binaries by Git's `binary` attribute or a NUL byte in the first 8,000 bytes. It does not block the gate or run a commit hook.
 
 In VS Code, **Test file** runs the active `.test.ts` or `.test.tsx` file. **Test** runs the full Vitest suite; **Bun tests** runs the native cases.
 
 | Script                               | Purpose                                                                                                              |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `bun run check`                      | Format, lint, typecheck, and architecture source rules                                                               |
+| `bun run check`                      | Format, lint, typecheck, architecture source rules, agent surface and fixed interface text                           |
 | `bun run architecture:source:verify` | Enforce architecture and ADR 0011 catalog-agnostic rules                                                             |
 | `bun run theme:contrast`             | Verify WCAG contrast across surface themes, appearances, accents and workspace colors (`--verbose` prints all pairs) |
 | `bun run validate:fast`              | Fixed unit subset + server typecheck                                                                                 |

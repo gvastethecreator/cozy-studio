@@ -52,6 +52,13 @@ const AGENT_SURFACE_STEP = {
   args: ['run', 'scripts/check-agent-surface.ts'],
 };
 
+// Fixed interface text goes through t(), and the English and Spanish dictionaries match (docs/TOOLING.md).
+const I18N_STEP = {
+  label: 'I18n Verify',
+  command: 'bun',
+  args: ['run', 'scripts/check-i18n.ts'],
+};
+
 const UNIT_TEST_FILES = [
   'hooks/useHashRouter.test.ts',
   'lib/workspaceIdbMigration.test.ts',
@@ -130,6 +137,7 @@ const TASKS: Record<string, TaskDefinition> = {
         args: ['run', 'architecture:source:verify'],
       },
       AGENT_SURFACE_STEP,
+      I18N_STEP,
       { label: 'Check', command: 'vp', args: ['check'], appendExtraArgs: true },
     ],
   },
@@ -199,6 +207,7 @@ const TASKS: Record<string, TaskDefinition> = {
         args: ['run', 'architecture:source:verify'],
       },
       AGENT_SURFACE_STEP,
+      I18N_STEP,
       { label: 'Check', command: 'vp', args: ['check'] },
       {
         label: 'Environment Typecheck',

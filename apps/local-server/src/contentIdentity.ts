@@ -71,6 +71,49 @@ async function hashCandidate(database: ContentDatabase, row: ContentCandidate) {
 }
 
 /**
+ * Older rows may have no file size, so the same-size lookup below would never see them. Read the
+ * size from disk once and keep it; a missing file is marked unreadable.
+ */
+async function fillUnknownFileSizes(
+  database: ContentDatabase,
+  { outputsOnly, liveOnly }: { outputsOnly: boolean; liveOnly: boolean },
+) {
+  const scope = `content_sha256 IS NULL AND file_size_bytes IS NULL
+    ${outputsOnly ? "AND origin <> 'input'" : ''} ${liveOnly ? 'AND is_deleted = 0' : ''}`;
+  const pending = database.query(
+    `SELECT rowid, id, file_path FROM catalog_images WHERE rowid > ? AND ${scope} ORDER BY rowid LIMIT ?`,
+  );
+  let cursor = 0;
+  for (;;) {
+    const rows = pending.all(cursor, CANDIDATE_BATCH) as {
+      rowid: number;
+      id: string;
+      file_path: string;
+    }[];
+    if (!rows.length) return;
+    for (const row of rows) {
+      const info = await stat(row.file_path).catch(() => null);
+      if (info?.isFile())
+        database
+          .query(
+            'UPDATE catalog_images SET file_size_bytes = ? WHERE id = ? AND file_size_bytes IS NULL',
+          )
+          .run(info.size, row.id);
+      // A missing file is recorded as unreadable ('') so later imports do not stat it again;
+      // a review with retrySkipped gives it another try.
+      else
+        database
+          .query(
+            `UPDATE catalog_images SET content_sha256 = ''
+             WHERE id = ? AND file_size_bytes IS NULL AND content_sha256 IS NULL`,
+          )
+          .run(row.id);
+    }
+    cursor = rows[rows.length - 1]!.rowid;
+  }
+}
+
+/**
  * Finish same-size candidates before the synchronous duplicate decision. No transaction spans
  * file I/O. The final lookup sees entries that arrived while these older rows were being read.
  */
@@ -88,6 +131,7 @@ export async function prepareContentHashes(
   const { last } = database.query('SELECT max(rowid) AS last FROM catalog_images').get() as {
     last: number;
   };
+  await fillUnknownFileSizes(database, { outputsOnly, liveOnly });
   for (let start = 0; start < sizes.length; start += 500) {
     const batch = sizes.slice(start, start + 500);
     const scope = `content_sha256 IS NULL AND file_size_bytes IN (${batch.map(() => '?').join(', ')})
@@ -216,11 +260,19 @@ export async function backfillContentHashes(
       workspaceId,
       Math.min(CONTENT_BACKFILL_LIMIT, Math.max(1, Math.floor(limit))),
     ) as ContentCandidate[];
-  for (const row of rows) await hashCandidate(database, row);
+  let hashedNow = 0;
+  for (const row of rows) {
+    try {
+      await hashCandidate(database, row);
+      hashedNow += 1;
+    } catch {
+      // A file that changed while it was read stays pending; it must not stop the whole scan.
+    }
+  }
   const { pending } = database
     .query(
       `SELECT COUNT(*) AS pending FROM catalog_images WHERE ${scope} AND content_sha256 IS NULL`,
     )
     .get(workspaceId) as { pending: number };
-  return { hashedNow: rows.length, pending };
+  return { hashedNow, pending };
 }

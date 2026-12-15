@@ -120,10 +120,15 @@ export async function findCatalogDuplicates(
   const similar = mode !== 'exact';
   const exact = mode !== 'similar';
   const limit = Math.min(50, Math.max(1, Math.floor(hashLimit)));
-  if (similar && retrySkipped) {
-    db.query(`UPDATE catalog_images SET dhash = NULL WHERE ${liveScope} AND dhash = ''`).run(
-      workspaceId,
-    );
+  if (retrySkipped) {
+    if (similar)
+      db.query(`UPDATE catalog_images SET dhash = NULL WHERE ${liveScope} AND dhash = ''`).run(
+        workspaceId,
+      );
+    // A file that was unreadable at the first scan (a drive that was away) gets another try.
+    db.query(
+      `UPDATE catalog_images SET content_sha256 = NULL WHERE ${liveScope} AND content_sha256 = ''`,
+    ).run(workspaceId);
   }
   const rows = similar
     ? (db

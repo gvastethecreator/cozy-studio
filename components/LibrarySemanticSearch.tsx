@@ -29,6 +29,8 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
   const [status, setStatus] = useState<SemanticStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
+  const polling = useRef(false);
   const [confirm, setConfirm] = useState(false);
   const [text, setText] = useState('');
   const revision = useRef(0);
@@ -43,17 +45,22 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
         const next = await semanticSearchStatus(workspaceId);
         if (revision.current !== token) return;
         setStatus(next);
+        setReadFailed(false);
+        polling.current = ['downloading', 'checking', 'indexing'].includes(next.phase);
         if (requested) {
           setText(query && 'text' in query ? query.text : '');
           setFailed(false);
           setOpen(true);
           setSimilarityRequest(null);
         }
-        if (['downloading', 'checking', 'indexing'].includes(next.phase))
-          timer = setTimeout(read, 1200);
+        if (polling.current) timer = setTimeout(read, 1200);
       } catch {
         if (revision.current !== token) return;
-        setFailed(true);
+        // A failed read while a long job runs must not stop the poll.
+        if (polling.current) {
+          setReadFailed(true);
+          timer = setTimeout(read, 3000);
+        } else setFailed(true);
         if (requested) {
           setOpen(true);
           setSimilarityRequest(null);
@@ -71,7 +78,6 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
     setBusy(true);
     setConfirm(false);
     setFailed(false);
-    if (query && ['disable', 'purge', 'rebuild'].includes(action)) onChange(null);
     try {
       setStatus(
         await changeSemanticSearch(
@@ -80,6 +86,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
           action === 'purge' ? 'purge-index' : undefined,
         ),
       );
+      if (query && ['disable', 'purge', 'rebuild'].includes(action)) onChange(null);
     } catch {
       setFailed(true);
     } finally {
@@ -93,6 +100,8 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
   const canSearch =
     status && status.indexed > 0 && ['ready', 'indexing', 'paused'].includes(status.phase);
   const setup = phase === 'off' || phase === 'error';
+  // A silent re-check keeps the form mounted so typing and focus survive; only submit waits.
+  const showForm = canSearch || (phase === 'checking' && !!status && status.indexed > 0);
   const total = t('library.similar.limit', { count: SEMANTIC_RESULT_LIMIT });
   const size = (bytes: number) => formatNumber(Math.ceil(bytes / 1_000_000));
   const submit = (value: SemanticQuery) => {
@@ -142,7 +151,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
         <PopoverContent
           align="start"
           side="bottom"
-          initialFocus={canSearch ? 'auto' : 'content'}
+          initialFocus={showForm ? 'auto' : 'content'}
           aria-label={title}
           className="w-[min(25rem,92vw)] max-h-[80vh] overflow-auto p-4 text-sm"
         >
@@ -155,6 +164,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
             )}
           </div>
           {failed && <p role="alert">{t('library.similar.actionError')}</p>}
+          {readFailed && <p role="alert">{t('library.similar.readError')}</p>}
           {phase === 'unavailable' && <p>{t('library.similar.unsupported')}</p>}
           {status?.supported && (
             <>
@@ -200,13 +210,13 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
                   {status.failed > 0 && ' ' + t('library.similar.failed', { count: status.failed })}
                 </p>
               )}
-              {canSearch && (
+              {showForm && (
                 <>
                   <form
                     className="flex gap-2"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      if (text.trim()) submit({ text: text.trim() });
+                      if (canSearch && text.trim()) submit({ text: text.trim() });
                     }}
                   >
                     <Input
@@ -219,7 +229,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
                     />
                     <Button
                       type="submit"
-                      disabled={busy || !text.trim()}
+                      disabled={busy || !canSearch || !text.trim()}
                       aria-label={t('library.similar.submit')}
                       size="icon"
                     >
@@ -230,7 +240,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
                     <Button
                       type="button"
                       variant="secondary"
-                      disabled={busy}
+                      disabled={busy || !canSearch}
                       onClick={() => submit({ imageId: example.id })}
                     >
                       <img

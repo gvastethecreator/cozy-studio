@@ -45,8 +45,16 @@ export class ErrorBoundary extends Component<Props, State> {
             {t('promptWizard.shell.errorBoundary.title')}
           </h2>
           <p className="text-xs font-mono mb-6 max-w-md opacity-70">
-            {this.state.error?.message || t('promptWizard.shell.errorBoundary.fallback')}
+            {t('promptWizard.shell.errorBoundary.fallback')}
           </p>
+          {this.state.error?.message ? (
+            <details className="mb-6 max-w-md text-xs opacity-70">
+              <summary className="cursor-pointer">
+                {t('promptWizard.shell.errorBoundary.details')}
+              </summary>
+              <code className="mt-2 block font-mono">{this.state.error.message}</code>
+            </details>
+          ) : null}
           <button
             onClick={() => window.location.reload()}
             className="flex items-center gap-2 px-6 py-3 bg-app-surface hover:bg-app-surface text-app-text text-xs font-semibold uppercase tracking-wide rounded-xl transition-transform shadow-lg active:scale-95 border border-app-line"

@@ -96,7 +96,7 @@ export function useStudioViewState({
   const openCompose = useCallback(() => {
     document.querySelector<HTMLButtonElement>('[role="tab"][data-configure-tab]')?.click();
     requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('[aria-label="Prompt input"]')?.focus(),
+      document.querySelector<HTMLElement>('[data-prompt-input]')?.focus(),
     );
   }, []);
 

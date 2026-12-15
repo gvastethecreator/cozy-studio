@@ -132,12 +132,13 @@ function WorkspaceTabs({
   workspaceTab: 'configure' | 'preview';
   setWorkspaceTab: (tab: 'configure' | 'preview') => void;
 }) {
+  const { t } = useT();
   return (
     <div
       className="workbench-tabs"
       data-narrow={isNarrowWorkbench}
       role="tablist"
-      aria-label={isRecipe ? 'Workflow workspace' : 'Create workspace'}
+      aria-label={isRecipe ? t('app.tabs.workflow') : t('app.tabs.create')}
       onKeyDown={(event) => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();
@@ -164,7 +165,7 @@ function WorkspaceTabs({
         aria-selected={workspaceTab === 'configure'}
         onClick={() => setWorkspaceTab('configure')}
       >
-        Configure
+        {t('app.tabs.configure')}
       </button>
       <button
         type="button"
@@ -174,7 +175,7 @@ function WorkspaceTabs({
         aria-selected={workspaceTab === 'preview'}
         onClick={() => setWorkspaceTab('preview')}
       >
-        Preview
+        {t('styleCatalog.preview')}
       </button>
     </div>
   );
@@ -261,7 +262,7 @@ function useAppWorkbench() {
 }
 type AppWorkbenchModel = ReturnType<typeof useAppWorkbench>;
 function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
-  useT();
+  const { t } = useT();
   const {
     controlsTarget,
     actionTarget,
@@ -318,7 +319,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
   );
   const results = useMemo(
     () => (
-      <Suspense fallback={<LazySurfaceFallback label="Loading results" />}>
+      <Suspense fallback={<LazySurfaceFallback label={t('app.loading.results')} />}>
         <CreateResults
           key={`${activeWorkspaceId}:${activeRecipe ?? 'default'}`}
           title={
@@ -541,7 +542,9 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
       onPointerDownCapture={shell.root.onMainClick}
     >
       {isWorkspace ? (
-        <Suspense fallback={<LazySurfaceFallback label="Loading workspace" className="flex-1" />}>
+        <Suspense
+          fallback={<LazySurfaceFallback label={t('app.loading.workspace')} className="flex-1" />}
+        >
           <CreateWorkspace
             key={shell.headerToolbar.props.activeWorkspaceId}
             workspaceTab={workspaceTab}
@@ -575,7 +578,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
         </Suspense>
       ) : extensionViewId ? (
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
-          <Suspense fallback={<LazySurfaceFallback label="Loading extension" />}>
+          <Suspense fallback={<LazySurfaceFallback label={t('app.loading.extension')} />}>
             <ExtensionView key={extensionViewId} extensionId={extensionViewId} active />
           </Suspense>
         </div>
@@ -590,7 +593,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
           hidden={!isPromptWizard}
         >
           <ErrorBoundary fallbackMessage={t('errorBoundary.wizard')}>
-            <Suspense fallback={<LazySurfaceFallback label="Loading Prompt Wizard" />}>
+            <Suspense fallback={<LazySurfaceFallback label={t('app.loading.wizard')} />}>
               <PromptWizardPage active={isPromptWizard} />
             </Suspense>
           </ErrorBoundary>
@@ -624,7 +627,7 @@ function AppOverlayBoundary({ model }: { model: AppWorkbenchModel }) {
       <Suspense
         fallback={
           <LazySurfaceFallback
-            label="Loading studio controls"
+            label={t('app.loading.controls')}
             className="pointer-events-none fixed inset-0 z-50 grid place-items-center studio-scrim"
           />
         }

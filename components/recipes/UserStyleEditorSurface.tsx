@@ -481,10 +481,10 @@ function useUserStyleEditorSessionController({
   });
   const sections = ['basics', 'dna', 'references', 'assistant'] as const;
   const sectionLabels = {
-    basics: 'Identity',
-    dna: 'Visual DNA',
-    references: 'References',
-    assistant: 'Assistant',
+    basics: t('styleEditor.section.basics'),
+    dna: t('styleDetail.visualDna'),
+    references: t('composer.ui.refs'),
+    assistant: t('inspector.transcript.assistant'),
   };
 
   return {

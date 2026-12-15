@@ -1019,14 +1019,16 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         {(model.isAllWorkspaces || model.isTrash) && model.imageWorkspace ? (
           <span
             className="library-card-workspace-badge"
-            data-tooltip={model.imageWorkspace.name || 'Outputs'}
+            data-tooltip={model.imageWorkspace.name || t('library.origin.outputs')}
           >
             <WorkspaceMark
               accent={model.imageWorkspace.accent}
               emoji={model.imageWorkspace.emoji}
               size="xs"
             />
-            <span className="truncate">{model.imageWorkspace.name || 'Outputs'}</span>
+            <span className="truncate">
+              {model.imageWorkspace.name || t('library.origin.outputs')}
+            </span>
           </span>
         ) : null}
       </div>

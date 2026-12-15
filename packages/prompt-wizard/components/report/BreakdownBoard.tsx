@@ -1246,7 +1246,9 @@ export function BreakdownBoard({
                     {t('promptWizard.report.shutter')} {va.camera.shutter_speed}
                   </span>
                 )}
-                {va.camera.iso && <span>ISO: {va.camera.iso}</span>}
+                {va.camera.iso && (
+                  <span>{t('promptWizard.report.iso', { value: va.camera.iso })}</span>
+                )}
               </div>
             </div>
           ) : null}

@@ -1,5 +1,6 @@
 import type { Job } from '../packages/shared/src';
 import { canResumeStudioJob } from '../packages/shared/src/jobRecovery';
+import { t } from './i18n';
 
 export { canResumeStudioJob };
 
@@ -23,9 +24,6 @@ export function canMarkStudioJobFailed(
   return job.status === 'needs_review' && !canResumeStudioJob(job);
 }
 
-export const REVIEW_FALLBACK_REASON =
-  'The provider did not return a confirmed, usable image result.';
-
 const ACCOUNT_FIX_ERROR =
   /\bsign(?:ed)? in\b|usage (?:limit|window)|\bquota\b|no available usage|\bcredits?\b/i;
 
@@ -40,8 +38,8 @@ export function jobErrorNeedsAccount(error: string | null | undefined) {
  */
 export function readableJobError(job: Pick<Job, 'status' | 'error'>) {
   const error = job.error?.trim();
-  if (!error) return job.status === 'needs_review' ? REVIEW_FALLBACK_REASON : null;
+  if (!error) return job.status === 'needs_review' ? t('jobRetry.noConfirmedImage') : null;
   const page = error.search(/<!doctype html|<html/i);
   if (page < 0) return error;
-  return `${error.slice(0, page).trim()} The service returned an error page. This is usually temporary.`.trim();
+  return `${error.slice(0, page).trim()} ${t('jobRetry.errorPage')}`.trim();
 }

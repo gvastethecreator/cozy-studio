@@ -87,7 +87,8 @@ export const WorkspaceRail: React.FC = () => {
                       </>
                     ) : (
                       <span className="font-semibold">
-                        {ws.name?.substring(0, 2).toUpperCase() || 'WS'}
+                        {ws.name?.substring(0, 2).toUpperCase() ||
+                          t('promptWizard.shell.workspaceInitials')}
                       </span>
                     )}
                   </button>

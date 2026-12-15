@@ -1,5 +1,6 @@
 import React from 'react';
 import { OutputTrace } from '../prompting/dsl/types';
+import { useT } from '../../../lib/i18n';
 import { IconNetwork, IconCpu, IconCheck, IconLayers } from './Icons';
 
 interface ExplainTracePanelProps {
@@ -8,6 +9,7 @@ interface ExplainTracePanelProps {
 }
 
 export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onClose }) => {
+  const { t } = useT();
   if (!trace) return null;
 
   return (
@@ -20,11 +22,11 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-brand-500 animate-pulse shadow-[0_0_8px_rgba(var(--brand-500),0.8)]"></div>
           <h4 className="text-xs font-semibold text-app-text uppercase tracking-wide">
-            Historial de procesamiento
+            {t('promptWizard.trace.title')}
           </h4>
         </div>
         <span className="text-xs font-mono text-app-muted">
-          ID de plantilla: {trace.templateId}
+          {t('promptWizard.trace.templateId', { id: trace.templateId })}
         </span>
       </div>
 
@@ -32,7 +34,7 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
         <div className="space-y-4">
           <div>
             <span className="text-2xs font-bold text-app-muted uppercase tracking-tighter block mb-1">
-              Pasos ejecutados
+              {t('promptWizard.trace.steps')}
             </span>
             <div className="flex flex-wrap gap-1">
               {trace.appliedMethods?.map((m) => (
@@ -50,7 +52,7 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
         <div className="space-y-4">
           <div>
             <span className="text-2xs font-bold text-app-accent uppercase tracking-tighter block mb-1">
-              Reglas aplicadas
+              {t('promptWizard.trace.rules')}
             </span>
             <div className="flex flex-wrap gap-1">
               {(trace as any).locks?.map((lock: string) => (
@@ -67,7 +69,9 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
                   className="px-1.5 py-0.5 rounded bg-app-surface border border-app-line text-2xs text-app-muted font-mono"
                 >
                   ${s.toUpperCase()}
-                  <span className="text-2xs ml-1 text-app-muted">MOD</span>
+                  <span className="text-2xs ml-1 text-app-muted">
+                    {t('promptWizard.trace.slotBadge')}
+                  </span>
                 </span>
               ))}
             </div>
@@ -80,7 +84,7 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
           <div className="flex items-center gap-1.5">
             <IconCpu className="w-3 h-3 text-app-muted" />
             <span className="text-xs text-app-muted font-mono">
-              Tokens procesados: ~{trace.tokenEstimate}
+              {t('promptWizard.trace.tokens', { count: trace.tokenEstimate })}
             </span>
           </div>
         </div>
@@ -88,7 +92,7 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
           onClick={onClose}
           className="text-xs font-bold text-app-muted hover:text-app-text uppercase"
         >
-          Cerrar registro
+          {t('promptWizard.trace.close')}
         </button>
       </div>
     </div>

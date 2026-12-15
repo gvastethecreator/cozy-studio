@@ -8,10 +8,7 @@ import type {
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
 } from '../../packages/shared/src/providerCapabilities';
-import {
-  EXTERNAL_SCAN_PATH_LABEL,
-  type StudioSettingsFormState,
-} from '../../lib/studioSettingsForm';
+import { type StudioSettingsFormState } from '../../lib/studioSettingsForm';
 import { type StudioSettingsDomainId } from '../../lib/studioSettingsDomains';
 import { SettingsProvidersPanel } from './SettingsProvidersPanel';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';

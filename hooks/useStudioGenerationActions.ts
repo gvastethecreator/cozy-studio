@@ -17,6 +17,7 @@ import type {
   GenerationProviderId,
   Job as StudioJob,
 } from '../packages/shared/src';
+import { t } from '../lib/i18n';
 
 type GenerateOptions = {
   preventModal?: boolean;
@@ -246,7 +247,7 @@ export function useStudioGenerationActions({
       };
       if (options?.restoreOriginalReferences) {
         if (!nextConfig.attachments.length) {
-          notify('Original references are not available. Current references were kept.', 'warning');
+          notify(t('genActions.refsGone'), 'warning');
           return false;
         }
         try {
@@ -264,7 +265,7 @@ export function useStudioGenerationActions({
               throw new Error('Original reference is not an image.');
           }
         } catch {
-          notify('Original references could not be read. Current references were kept.', 'warning');
+          notify(t('genActions.refsUnreadable'), 'warning');
           return false;
         }
       }
@@ -286,8 +287,8 @@ export function useStudioGenerationActions({
       }
       notify(
         options?.restoreOriginalReferences
-          ? 'Settings and original references restored'
-          : 'Settings restored. Current references kept.',
+          ? t('genActions.restoredAll')
+          : t('genActions.restoredSettings'),
         'success',
       );
       return true;

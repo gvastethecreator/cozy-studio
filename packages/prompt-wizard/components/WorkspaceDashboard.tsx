@@ -88,7 +88,8 @@ export const WorkspaceDashboard: React.FC = () => {
                   style={{ backgroundColor: activeWorkspace.color }}
                 />
                 <span className="relative">
-                  {activeWorkspace.name.substring(0, 2).toUpperCase() || 'WS'}
+                  {activeWorkspace.name.substring(0, 2).toUpperCase() ||
+                    t('promptWizard.shell.workspaceInitials')}
                 </span>
               </div>
 

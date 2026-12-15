@@ -869,7 +869,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
       <DialogContent
         ref={setDialogRef}
         showCloseButton={false}
-        initialFocus={`[aria-label="${t('settings.chrome.closeSettings')}"]`}
+        initialFocus="[data-settings-close]"
         aria-labelledby="studio-settings-title"
         className="studio-settings-dialog max-w-[min(1200px,calc(100%-2rem))] sm:max-w-[min(1200px,calc(100%-2rem))] gap-0 p-0"
       >
@@ -908,6 +908,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                 size="icon"
                 type="button"
                 aria-label={t('settings.chrome.closeSettings')}
+                data-settings-close
                 onClick={requestClose}
               >
                 <X width={18} height={18} />

@@ -7,6 +7,7 @@ import {
   IconX as X,
 } from '@tabler/icons-react';
 import { Popover, PopoverContent } from '@/components/ui/popover';
+import { t } from '../lib/i18n';
 
 interface KeyPopoverProps {
   isOpen: boolean;
@@ -27,7 +28,7 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
         anchor={anchor ?? undefined}
         side="top"
         align="end"
-        aria-label="Local Session"
+        aria-label={t('keyPopover.title')}
         className="w-72 gap-0 p-0"
         onClick={(event) => event.stopPropagation()}
       >
@@ -35,14 +36,14 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
           <div className="flex items-center gap-2">
             <Key width={14} height={14} className="text-signal-text" />
             <span className="text-sm font-semibold text-[color:var(--wb-ink)] tracking-normal">
-              Local Session
+              {t('keyPopover.title')}
             </span>
           </div>
           <Button
             variant="ghost"
             size="icon-sm"
             type="button"
-            aria-label="Close local session help"
+            aria-label={t('keyPopover.close')}
             onClick={onClose}
             className="text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] transition-colors"
           >
@@ -52,20 +53,18 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
 
         <div className="p-4 space-y-4">
           <p className="text-sm text-[color:var(--wb-muted)] leading-relaxed">
-            Codex ImageGen uses your local session of{' '}
-            <span className="text-signal-text font-semibold">Codex/ChatGPT</span>. No API key
-            required; the local backend supervises codex app-server.
+            {t('keyPopover.body', { product: 'Codex/ChatGPT' })}
           </p>
 
           <Button size="lg" type="button" onClick={onSelectKey} className="w-full">
-            Verify Local Session
+            {t('keyPopover.verify')}
           </Button>
 
           <div className="pt-2 border-t border-[color:var(--wb-line)] flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck width={12} height={12} className="text-signal-text" />
               <span className="text-sm font-semibold text-[color:var(--wb-muted)]">
-                Local Management by Codex
+                {t('keyPopover.management')}
               </span>
             </div>
             <a
@@ -74,7 +73,7 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-sm font-semibold text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] transition-colors"
             >
-              app-server Documentation <ExternalLink width={10} height={10} />
+              {t('keyPopover.docs')} <ExternalLink width={10} height={10} />
             </a>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { createContext, Suspense, useCallback, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { t } from '../lib/i18n';
 
 const LibraryRenameDialog = React.lazy(() => import('../components/LibraryRenameDialog'));
 
@@ -24,7 +25,7 @@ export function ImageRenameProvider({ children }: { children: React.ReactNode })
       {children}
       {imageIds &&
         createPortal(
-          <ErrorBoundary fallbackMessage="Could not load renaming." onDismiss={close}>
+          <ErrorBoundary fallbackMessage={t('rename.loadFailed')} onDismiss={close}>
             <Suspense fallback={null}>
               <LibraryRenameDialog imageIds={imageIds} onClose={close} />
             </Suspense>

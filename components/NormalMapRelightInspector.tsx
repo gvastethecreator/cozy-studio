@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/Slider';
 import { decodeCameraSpaceNormalRgb } from '../packages/shared/src/visualPerceptionContract';
+import { t } from '../lib/i18n';
 
 interface NormalMapRelightInspectorProps {
   src: string;
@@ -37,6 +38,13 @@ const LIGHT_PRESETS = [
   { label: 'Cyan', rgb: [0.4, 0.92, 1.0] as const, hex: '#66EBFF' },
   { label: 'Coral', rgb: [1.0, 0.55, 0.45] as const, hex: '#FF8C73' },
 ] as const;
+
+const PRESET_KEYS = {
+  Warm: 'normalRelight.preset.warm',
+  Daylight: 'normalRelight.preset.daylight',
+  Cyan: 'normalRelight.preset.cyan',
+  Coral: 'normalRelight.preset.coral',
+} as const;
 
 const DEFAULT_SETTINGS: RelightSettings = {
   lightX: 0.35,
@@ -146,11 +154,9 @@ function RelightHeaderBar({
     <div className="flex flex-wrap items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-1.5 text-xs">
       <span className="inline-flex items-center gap-1.5 font-medium text-[color:var(--wb-ink)]">
         <SunIcon width={14} height={14} aria-hidden="true" />
-        2D Normal Relight Inspector
+        {t('normalRelight.title')}
       </span>
-      <span className="text-[color:var(--wb-muted)]">
-        Drag anywhere on the map to move the light · NB3 camera-space XYZ→RGB
-      </span>
+      <span className="text-[color:var(--wb-muted)]">{t('normalRelight.drag')}</span>
       <Button
         type="button"
         size="xs"
@@ -158,18 +164,18 @@ function RelightHeaderBar({
         aria-pressed={showRawNormals}
         onClick={onToggleRaw}
       >
-        {showRawNormals ? 'Show Relit' : 'Show Raw Normals'}
+        {showRawNormals ? t('normalRelight.showRelit') : t('normalRelight.showNormals')}
       </Button>
       <Button type="button" size="xs" variant="ghost" onClick={onReset}>
         <ResetIcon width={13} height={13} aria-hidden="true" />
-        Reset
+        {t('composer.options.workflowReset')}
       </Button>
       <Button
         type="button"
         size="xs"
         variant="ghost"
         onClick={onClose}
-        aria-label="Exit relight inspector"
+        aria-label={t('normalRelight.exit')}
       >
         <CloseIcon width={14} height={14} aria-hidden="true" />
       </Button>
@@ -190,12 +196,12 @@ function RelightControlsBar({
     <div className="flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-[color:var(--wb-muted)]">Light</span>
+          <span className="text-[color:var(--wb-muted)]">{t('normalRelight.light')}</span>
           {LIGHT_PRESETS.map((preset, index) => (
             <button
               key={preset.label}
               type="button"
-              aria-label={`${preset.label} light`}
+              aria-label={t('normalRelight.lightAria', { name: t(PRESET_KEYS[preset.label]) })}
               aria-pressed={settings.lightColorIndex === index}
               onClick={() => onPatch({ lightColorIndex: index })}
               style={{ backgroundColor: preset.hex }}
@@ -208,41 +214,41 @@ function RelightControlsBar({
           ))}
         </div>
         <label className="flex w-28 items-center gap-1.5">
-          <span className="shrink-0 text-[color:var(--wb-muted)]">Height</span>
+          <span className="shrink-0 text-[color:var(--wb-muted)]">{t('recipe.camera.height')}</span>
           <Slider
             min={15}
             max={180}
             step={5}
             value={Math.round(settings.lightZ * 100)}
-            aria-label="Light height"
+            aria-label={t('normalRelight.lightHeight')}
             onValueChange={(value) => onPatch({ lightZ: value / 100 })}
           />
         </label>
         <label className="flex w-28 items-center gap-1.5">
-          <span className="shrink-0 text-[color:var(--wb-muted)]">Power</span>
+          <span className="shrink-0 text-[color:var(--wb-muted)]">{t('normalRelight.power')}</span>
           <Slider
             min={30}
             max={200}
             step={5}
             value={Math.round(settings.intensity * 100)}
-            aria-label="Light intensity"
+            aria-label={t('normalRelight.lightIntensity')}
             onValueChange={(value) => onPatch({ intensity: value / 100 })}
           />
         </label>
         <label className="flex w-28 items-center gap-1.5">
-          <span className="shrink-0 text-[color:var(--wb-muted)]">Spec</span>
+          <span className="shrink-0 text-[color:var(--wb-muted)]">{t('normalRelight.spec')}</span>
           <Slider
             min={0}
             max={100}
             step={5}
             value={Math.round(settings.specular * 100)}
-            aria-label="Specular highlight"
+            aria-label={t('normalRelight.specular')}
             onValueChange={(value) => onPatch({ specular: value / 100 })}
           />
         </label>
       </div>
       <span className="font-mono text-[11px] text-[color:var(--wb-muted)]">
-        {hoverInfo ?? 'Hover canvas to sample normal vector'}
+        {hoverInfo ?? t('normalRelight.hover')}
       </span>
     </div>
   );
@@ -341,11 +347,9 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
       />
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         {status === 'loading' ? (
-          <p className="text-xs text-[color:var(--wb-muted)]">Decoding camera-space normals…</p>
+          <p className="text-xs text-[color:var(--wb-muted)]">{t('normalRelight.decoding')}</p>
         ) : status === 'error' ? (
-          <p className="text-xs text-[color:var(--wb-muted)]">
-            Could not read pixel data from this image for relighting.
-          </p>
+          <p className="text-xs text-[color:var(--wb-muted)]">{t('normalRelight.readFailed')}</p>
         ) : (
           <div className="relative inline-block max-h-full max-w-full">
             <canvas

@@ -25,6 +25,7 @@ import {
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { downloadBlob } from '../utils/fileUtils';
 import { formatBytes } from '../lib/i18n';
+import { t } from '../lib/i18n';
 
 type ConversionItem = {
   image: GeneratedImage;
@@ -70,10 +71,10 @@ function ConversionOptionsFields({
 }) {
   return (
     <fieldset disabled={started} className="space-y-5 disabled:opacity-70">
-      <legend className="sr-only">Conversion options</legend>
+      <legend className="sr-only">{t('convert.options')}</legend>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field className="space-y-2 text-sm">
-          <FieldLabel className="block">Format</FieldLabel>
+          <FieldLabel className="block">{t('composer.options.format')}</FieldLabel>
           <Select<string>
             modal={false}
             name="conversion-format"
@@ -101,7 +102,7 @@ function ConversionOptionsFields({
           </Select>
         </Field>
         <Field className="space-y-2 text-sm">
-          <FieldLabel className="block">Destination</FieldLabel>
+          <FieldLabel className="block">{t('convert.destination')}</FieldLabel>
           <Select<string>
             modal={false}
             value={String(destination)}
@@ -117,8 +118,8 @@ function ConversionOptionsFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={String('library')}>Save copies in Library</SelectItem>
-              <SelectItem value={String('download')}>Download</SelectItem>
+              <SelectItem value={String('library')}>{t('convert.destination.library')}</SelectItem>
+              <SelectItem value={String('download')}>{t('imageMenu.download')}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
@@ -131,38 +132,36 @@ function ConversionOptionsFields({
               setOptions((current) => ({ ...current, lossless: nextChecked }))
             }
           />{' '}
-          Lossless WebP
+          {t('convert.losslessWebp')}
         </label>
       )}
       {options.format === 'jpeg' || (options.format === 'webp' && !options.lossless) ? (
         <div className="space-y-2">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{'Image quality'}</span>
+              <span>{t('convert.quality')}</span>
             </div>
             <Slider
               showValue
-              aria-label="Image quality"
+              aria-label={t('convert.quality')}
               value={options.quality}
               min={1}
               max={100}
               onValueChange={(quality) => setOptions((current) => ({ ...current, quality }))}
             />
           </div>
-          <p className="text-xs text-[color:var(--wb-muted)]">
-            Lower quality usually produces smaller files and changes image detail.
-          </p>
+          <p className="text-xs text-[color:var(--wb-muted)]">{t('convert.quality.help')}</p>
         </div>
       ) : null}
       {options.format === 'png' && (
         <div className="space-y-2">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{'PNG compression'}</span>
+              <span>{t('convert.pngCompression')}</span>
             </div>
             <Slider
               showValue
-              aria-label="PNG compression"
+              aria-label={t('convert.pngCompression')}
               value={options.pngCompressionLevel}
               min={0}
               max={9}
@@ -171,24 +170,18 @@ function ConversionOptionsFields({
               }
             />
           </div>
-          <p className="text-xs text-[color:var(--wb-muted)]">
-            Lossless: preserves image detail and transparency. Level 9 uses more time to compress.
-            An already optimized PNG may not get smaller.
-          </p>
+          <p className="text-xs text-[color:var(--wb-muted)]">{t('convert.pngCompression.help')}</p>
         </div>
       )}
       {options.format === 'webp' && options.lossless && (
-        <p className="text-xs text-[color:var(--wb-muted)]">
-          Lossless WebP preserves image detail and transparency in 8-bit images. Choose PNG to
-          preserve 16-bit images.
-        </p>
+        <p className="text-xs text-[color:var(--wb-muted)]">{t('convert.losslessWebp.help')}</p>
       )}
       {options.format === 'jpeg' && (
         <label className="flex flex-wrap items-center gap-3 text-sm">
-          <span>JPG background</span>
+          <span>{t('convert.jpgBackground')}</span>
           <Input
             type="color"
-            aria-label="JPG background"
+            aria-label={t('convert.jpgBackground')}
             value={options.background}
             onChange={(event) =>
               setOptions((current) => ({ ...current, background: event.target.value }))
@@ -196,7 +189,7 @@ function ConversionOptionsFields({
             className="h-9 w-14 cursor-pointer rounded"
           />
           <span className="text-xs text-[color:var(--wb-muted)]">
-            Fills transparent areas. JPG does not support transparency.
+            {t('convert.jpgBackground.help')}
           </span>
         </label>
       )}
@@ -209,11 +202,9 @@ function ConversionOptionsFields({
           }
         />
         <span>
-          Preserve image metadata
+          {t('convert.metadata')}
           <span className="mt-1 block text-xs text-[color:var(--wb-muted)]">
-            Keeps the embedded prompt, model, EXIF and descriptive metadata when available. Turn off
-            for a copy to share without them. The color profile is always kept to preserve
-            appearance.
+            {t('convert.metadata.help')}
           </span>
         </span>
       </label>
@@ -242,12 +233,17 @@ function ConversionResults({
         <div className="space-y-3">
           <p role="status" className="text-sm">
             {stopping
-              ? 'Stopping after the current image…'
+              ? t('convert.status.stopping')
               : busy
-                ? `Converting… ${completedCount} of ${items.length} complete.`
-                : `${completedCount} of ${items.length} ${destination === 'library' ? 'copies saved' : 'images ready to download'}.`}
+                ? t('convert.progress.running', { done: completedCount, total: items.length })
+                : t(
+                    destination === 'library'
+                      ? 'convert.progress.savedLibrary'
+                      : 'convert.progress.readyDownload',
+                    { done: completedCount, total: items.length },
+                  )}
           </p>
-          <ul aria-label="Conversion results" className="space-y-3">
+          <ul aria-label={t('convert.results')} className="space-y-3">
             {items.map((item) => (
               <li
                 key={item.image.id}
@@ -264,7 +260,9 @@ function ConversionResults({
                   </p>
                 ) : (
                   <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-                    {item.status === 'processing' ? 'Converting…' : 'Waiting'}
+                    {item.status === 'processing'
+                      ? t('convert.status.converting')
+                      : t('onboarding.providers.status.wait')}
                   </p>
                 )}
               </li>
@@ -333,7 +331,7 @@ function ConversionActions({
         disabled={stopping || preparingDownload}
         className={buttonClass}
       >
-        {busy ? 'Stop after current' : started ? 'Done' : 'Cancel'}
+        {busy ? t('convert.stopAfterCurrent') : started ? t('news.done') : t('confirm.cancel')}
       </Button>
       {destination === 'download' && completed.length > 0 && !busy && (
         <Button
@@ -344,10 +342,10 @@ function ConversionActions({
           className={buttonClass}
         >
           {preparingDownload
-            ? 'Preparing download…'
+            ? t('convert.preparing')
             : completed.length === 1
-              ? 'Download image'
-              : `Download ${completed.length} images (ZIP)`}
+              ? t('viewer.downloadImage')
+              : t('convert.downloadZip', { count: completed.length })}
         </Button>
       )}
       {remaining.length > 0 && (
@@ -489,17 +487,16 @@ export default function ImageConversionModal({
         <div className="flex items-start justify-between gap-4 border-b border-[color:var(--wb-line)] p-6">
           <div>
             <h2 id="conversion-title" className="text-base font-semibold">
-              Convert or compress images
+              {t('convert.title')}
             </h2>
             <p className="mt-2 text-sm text-[color:var(--wb-muted)]">
-              {images.length} {images.length === 1 ? 'image' : 'images'} selected. Originals stay
-              unchanged.
+              {t('convert.selected', { count: images.length })}
             </p>
           </div>
           <Button
             variant="ghost"
             type="button"
-            aria-label={busy ? 'Stop after current image' : 'Close image conversion'}
+            aria-label={busy ? t('convert.stopAfterCurrentImage') : t('convert.close')}
             onClick={close}
             disabled={preparingDownload}
             className="rounded-[var(--wb-radius)] p-2 hover:bg-white/5"

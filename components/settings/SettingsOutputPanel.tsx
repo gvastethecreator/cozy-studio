@@ -211,7 +211,7 @@ export function SettingsOutputPanel({
               ...[
                 OUTPUT_SUBFOLDER_PRESETS.map((item) => ({
                   value: String(item.value.join('/')),
-                  label: String(item.label),
+                  label: t(item.labelKey),
                 })),
               ]
                 .flat()
@@ -225,7 +225,7 @@ export function SettingsOutputPanel({
             <SelectContent>
               {OUTPUT_SUBFOLDER_PRESETS.map((item) => (
                 <SelectItem key={item.value.join('/')} value={String(item.value.join('/'))}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </SelectItem>
               ))}
               <SelectItem value={String('custom')}>{t('settings.output.customOrder')}</SelectItem>

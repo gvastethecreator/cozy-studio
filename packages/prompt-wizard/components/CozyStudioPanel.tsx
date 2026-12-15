@@ -440,7 +440,7 @@ export function CozyStudioPanel({
                 void openCreate('replace');
               }}
             >
-              Replace Create
+              {t('promptWizard.cozy.replaceCreate')}
             </Button>
             <Button
               type="button"
@@ -453,7 +453,7 @@ export function CozyStudioPanel({
                 void openCreate('append');
               }}
             >
-              Append
+              {t('promptWizard.cozy.append')}
             </Button>
           </div>
         ) : (

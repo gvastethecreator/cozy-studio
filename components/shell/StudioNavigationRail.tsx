@@ -107,7 +107,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
     if (props.currentView !== 'recipes') props.onViewChange('recipes');
     let attempts = 0;
     const focusPrompt = () => {
-      const prompt = document.querySelector<HTMLTextAreaElement>('[aria-label="Prompt input"]');
+      const prompt = document.querySelector<HTMLTextAreaElement>('[data-prompt-input]');
       if (prompt) {
         props.onOpenChat();
         return;

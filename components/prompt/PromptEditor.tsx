@@ -128,6 +128,8 @@ export interface PromptEditorProps {
   wildcardContext?: WildcardRankContext;
   id?: string;
   label: string;
+  /** Marks the main composer prompt, so code can find it whatever the language. */
+  primary?: boolean;
   placeholder: string;
   className?: string;
   style?: React.CSSProperties;
@@ -149,6 +151,7 @@ export function PromptEditor({
   wildcardContext,
   id,
   label,
+  primary = false,
   placeholder,
   className,
   style,
@@ -599,6 +602,7 @@ export function PromptEditor({
         role="textbox"
         aria-multiline="true"
         aria-label={label}
+        data-prompt-input={primary ? '' : undefined}
         aria-haspopup="listbox"
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? menuId : undefined}

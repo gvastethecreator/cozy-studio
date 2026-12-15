@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { AnimatePresence, MotionDiv } from '../lib/gsapMotion';
 import { AspectRatio } from '../types';
 import { getImageGenSizeForRatio } from '../utils/imageGenSizing';
+import { t } from '../lib/i18n';
 
 interface FormatPreviewProps {
   ratio: AspectRatio | null;
@@ -76,7 +77,7 @@ export const FormatPreview: React.FC<FormatPreviewProps> = ({
             {!isWorkspaceEmpty && (
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap flex flex-col items-start gap-1">
                 <span className="text-2xs font-semibold text-signal-text tracking-normal">
-                  Calibration Active
+                  {t('formatPreview.calibration')}
                 </span>
                 <div className="w-24 h-0.5 bg-[color:var(--wb-line)] rounded-full overflow-hidden">
                   <div className="size-full bg-[color:var(--wb-muted)] motion-safe:animate-scan-line" />

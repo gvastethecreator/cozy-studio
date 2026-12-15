@@ -262,7 +262,7 @@ export function useStudioSettings({
       }
     } catch (refreshError) {
       const message =
-        refreshError instanceof Error ? refreshError.message : 'Unable to load output sources';
+        refreshError instanceof Error ? refreshError.message : t('settings.err.outputSources');
       if (isMountedRef.current) {
         setError(message);
       }
@@ -294,7 +294,7 @@ export function useStudioSettings({
         return true;
       } catch (cause) {
         if (!isMountedRef.current) return false;
-        const message = cause instanceof Error ? cause.message : 'Unable to save Studio Settings';
+        const message = cause instanceof Error ? cause.message : t('settings.err.save');
         setError(message);
         addToast?.(message, 'error');
         return false;
@@ -324,7 +324,7 @@ export function useStudioSettings({
           return true;
         } catch (cause) {
           if (!isMountedRef.current) return false;
-          const message = cause instanceof Error ? cause.message : 'Unable to save Studio Settings';
+          const message = cause instanceof Error ? cause.message : t('settings.err.save');
           setError(message);
           addToast?.(message, 'error');
           return false;
@@ -515,8 +515,7 @@ export function useStudioSettings({
         setMaintenanceAudit(nextAudit);
       }
     } catch (auditError) {
-      const message =
-        auditError instanceof Error ? auditError.message : 'Unable to run storage audit';
+      const message = auditError instanceof Error ? auditError.message : t('settings.err.audit');
       if (isMountedRef.current) {
         setError(message);
         addToast?.(message, 'error');
@@ -547,7 +546,7 @@ export function useStudioSettings({
         await refreshMaintenanceAudit();
       } catch (compactError) {
         const message =
-          compactError instanceof Error ? compactError.message : 'Unable to compact storage';
+          compactError instanceof Error ? compactError.message : t('settings.err.compact');
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');
@@ -580,9 +579,7 @@ export function useStudioSettings({
         await refreshMaintenanceAudit();
       } catch (thumbnailError) {
         const message =
-          thumbnailError instanceof Error
-            ? thumbnailError.message
-            : 'Unable to backfill thumbnails';
+          thumbnailError instanceof Error ? thumbnailError.message : t('settings.err.backfill');
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');
@@ -609,8 +606,7 @@ export function useStudioSettings({
         }
         await refreshMaintenanceAudit();
       } catch (pruneError) {
-        const message =
-          pruneError instanceof Error ? pruneError.message : 'Unable to prune tooling logs';
+        const message = pruneError instanceof Error ? pruneError.message : t('settings.err.prune');
         if (isMountedRef.current) {
           setError(message);
           addToast?.(message, 'error');

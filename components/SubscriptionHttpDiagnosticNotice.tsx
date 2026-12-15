@@ -3,6 +3,7 @@ import { Textarea } from '@/components/ui/textarea';
 import React, { useState } from 'react';
 
 import { describeSubscriptionHttpDiagnostic } from '../lib/subscriptionHttpDiagnosticView';
+import { t } from '../lib/i18n';
 
 export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) {
   const view = describeSubscriptionHttpDiagnostic(value);
@@ -47,7 +48,7 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
         ))}
       </dl>
       <p className="text-[12px] leading-5 text-[color:var(--wb-muted)]">
-        No recovery time is guaranteed.
+        {t('subscriptionDiagnostic.noRecovery')}
       </p>
       <Button
         variant="ghost"
@@ -55,7 +56,7 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
         onClick={() => void copyDiagnostic()}
         className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--wb-ink)]"
       >
-        Copy diagnostic
+        {t('subscriptionDiagnostic.copy')}
       </Button>
       <p
         role="status"
@@ -68,7 +69,7 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
         <Textarea
           readOnly
           value={view.copyText}
-          aria-label="Quota diagnostic"
+          aria-label={t('subscriptionDiagnostic.aria')}
           rows={8}
           className="w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2 font-mono text-[11px] leading-5 text-[color:var(--wb-ink)]"
         />

@@ -121,9 +121,9 @@ export function ImageActionsMenu({
         return res.text();
       })
       .then((svgText) => navigator.clipboard.writeText(svgText))
-      .then(() => addToast('SVG code copied to clipboard', 'success'))
+      .then(() => addToast(t('imageMenu.svgCopied'), 'success'))
       .catch((error: unknown) =>
-        addToast(error instanceof Error ? error.message : 'Could not copy SVG code', 'error'),
+        addToast(error instanceof Error ? error.message : t('imageMenu.svgCopyFailed'), 'error'),
       );
   };
   const closeMenu = () => {
@@ -148,7 +148,7 @@ export function ImageActionsMenu({
         side="bottom"
         align={anchorPoint ? 'start' : 'end'}
         className="library-image-menu"
-        aria-label="Image actions"
+        aria-label={t('create.preview.imageActions')}
         onClick={(event) => event.stopPropagation()}
         onContextMenu={(event) => event.stopPropagation()}
         onKeyDown={(event) => {

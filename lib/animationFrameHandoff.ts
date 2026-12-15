@@ -3,6 +3,7 @@ import {
   type AnimationSequenceContract,
   type AnimationSequenceFramePlanItem,
 } from '../packages/shared/src/animationSequenceContracts';
+import { t } from './i18n';
 
 export interface AvailableAnimationFrameAsset {
   frameId: string;
@@ -61,7 +62,7 @@ export function createAnimationFrameHandoff({
   ];
   const blockingReason =
     correctionMode && !currentFrameAsset
-      ? 'Correction requires the selected generated frame as an input asset.'
+      ? t('animationHandoff.needsFrame')
       : unresolvedReferenceFrameIds.length > 0
         ? `Generate required reference frames first: ${unresolvedReferenceFrameIds.join(', ')}.`
         : null;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { get, set } from '../utils/idb';
 import { runtimeLogger } from '../utils/runtimeLogger';
+import { t } from '../lib/i18n';
 
 /**
  * A custom hook to manage state persistence in IndexedDB.
@@ -58,9 +59,7 @@ function useIndexedDBStorage<T>(
           return;
         }
         if (!recoverAfterRead) {
-          setError(
-            'Saved draft was read again. Keep a copy of your current edits before reloading to restore it.',
-          );
+          setError(t('draft.readAgain'));
           return;
         }
         latest.current = recoverAfterRead(loaded, latest.current);
@@ -74,8 +73,7 @@ function useIndexedDBStorage<T>(
       if (attempt === saveAttempt.current) setError(null);
     } catch (failure) {
       runtimeLogger.error(`Error saving IndexedDB key "${key}"`, failure);
-      if (attempt === saveAttempt.current)
-        setError('Draft could not be saved on this device. Keep a copy before closing this tab.');
+      if (attempt === saveAttempt.current) setError(t('draft.saveFailed'));
     }
   }, [key, initialValue, prepareForPersist, recoverAfterRead, stage]);
 
@@ -98,7 +96,7 @@ function useIndexedDBStorage<T>(
         runtimeLogger.error(`Error reading IndexedDB key "${key}"`, error);
         if (isMounted) {
           readFailed.current = true;
-          setError('Saved draft could not be read. Retry or keep a copy before closing this tab.');
+          setError(t('draft.readFailed'));
           setState((prev) => ({ ...prev, initialized: true }));
         }
       });

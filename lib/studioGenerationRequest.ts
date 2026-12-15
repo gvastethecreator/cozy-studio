@@ -18,6 +18,7 @@ import { resolveGrokImagineGenerateBlock } from './grokImagineUiPolicy';
 import { resolveExtensionProviderBlock, type ProviderReadiness } from './providerReadiness';
 import { getRecipeOutputFidelity } from './recipeModules';
 import { getRecipeReferenceRules } from './recipeModules/composerRules';
+import { t } from './i18n';
 
 function withoutCharacterLabDraft<T extends Partial<ImageGenerationConfig>>(config: T) {
   const { characterLabDraft: _draft, ...request } = config;
@@ -110,7 +111,7 @@ export function prepareStudioGenerationRequest({
       : undefined;
   const previousInteractionId = requestedGoogleImageOptions?.previousInteractionId?.trim();
   if (previousInteractionId && !GOOGLE_INTERACTION_ID_PATTERN.test(previousInteractionId)) {
-    return { ok: false, message: 'Enter a valid previous Google interaction ID.' };
+    return { ok: false, message: t('genRequest.googleInteractionId') };
   }
   const googleImageOptions =
     requestedGoogleImageOptions?.operation === 'upscale'
@@ -134,7 +135,7 @@ export function prepareStudioGenerationRequest({
   );
   const finalAttachments = baseAttachments.slice(0, maxAttachments);
   if (finalAttachments.some((attachment) => attachment.isProcessing)) {
-    return { ok: false, message: 'Wait for reference images to finish loading before generating.' };
+    return { ok: false, message: t('genRequest.referencesLoading') };
   }
   const recipeParams = {
     ...(generationConfig.recipeParams ?? {}),
@@ -145,11 +146,11 @@ export function prepareStudioGenerationRequest({
 
   if (googleImageOptions?.operation === 'upscale') {
     if (!hasReferenceImage && !previousInteractionId)
-      return { ok: false, message: 'Add images or a previous interaction ID to upscale.' };
+      return { ok: false, message: t('genRequest.upscaleSource') };
     if (hasReferenceImage && previousInteractionId)
       return {
         ok: false,
-        message: 'Choose either source images or a previous interaction, not both.',
+        message: t('genRequest.upscaleEither'),
       };
   }
 
@@ -158,7 +159,7 @@ export function prepareStudioGenerationRequest({
     !hasReferenceImage &&
     !(googleImageOptions?.operation === 'upscale' && previousInteractionId)
   ) {
-    return { ok: false, message: 'Type a prompt before generating' };
+    return { ok: false, message: t('genRequest.promptRequired') };
   }
 
   const extensionBlock = resolveExtensionProviderBlock(

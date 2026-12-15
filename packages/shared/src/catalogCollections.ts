@@ -267,11 +267,13 @@ export function parseCatalogMoveInput(value: unknown): CatalogMoveInput {
   };
 }
 
-/** Metadata-only proposals for the newest unorganized images in one workspace. */
+/** Metadata-only proposals for the newest images of one workspace that are in no collection. */
 export interface CatalogOrganizeSuggestion {
   total: number;
   scanned: number;
   ungrouped: number;
+  /** Prompt-start groups found but not shown; they come up after the shown ones are applied. */
+  moreGroups: number;
   groups: {
     reason: string;
     collection: string;

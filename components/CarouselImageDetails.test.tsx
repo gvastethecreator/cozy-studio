@@ -111,6 +111,7 @@ it('keeps a lost organize response uncertain instead of retrying it as a no-op a
     total: 4,
     scanned: 4,
     ungrouped: 0,
+    moreGroups: 0,
     groups: ['Known', 'Lost'].map((collection) => ({
       collection,
       reason: `Prompt: ${collection}`,

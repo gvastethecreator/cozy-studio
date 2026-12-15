@@ -8,7 +8,7 @@ import {
   recordCatalogTagUse,
   updateCatalogTag,
 } from './catalogTags';
-import { queryCatalog } from './catalog';
+import { listSuggestionImages, queryCatalog } from './catalog';
 import { groupUnorganizedImages } from './catalogOrganize';
 import {
   createCatalogCollection,
@@ -108,6 +108,7 @@ describe('catalog collections', () => {
       total: 7,
       scanned: 7,
       ungrouped: 1,
+      moreGroups: 0,
       groups: [
         {
           reason: 'Style: Watercolor',
@@ -151,6 +152,27 @@ describe('catalog collections', () => {
         },
       ),
     ).toMatchObject({ groups: [], ungrouped: 2 });
+
+    // One long opening and four subjects: each subject is one group, named after the opening.
+    const opening =
+      'a weathered concept sheet of a lone wanderer in a dusty orange coat, front and side views, soft studio light, ';
+    const subjects = ['crystal golem', 'paper kite', 'tin robot', 'moss deer'];
+    const sheets = Array.from({ length: 24 }, (_, index) =>
+      image(`sheet-${index}`, `${opening}${subjects[index % 4]}, scene ${index}`),
+    );
+    const byStart = groupUnorganizedImages(sheets, { tagNames: [], collections: [] });
+    expect(byStart.groups.map((group) => group.collection).sort()).toEqual([
+      'Crystal golem',
+      'Moss deer',
+      'Paper kite',
+      'Tin robot',
+    ]);
+    expect(byStart.groups.every((group) => group.reason.startsWith('Prompt start: '))).toBe(true);
+    expect(byStart.groups.every((group) => group.tags.length === 0)).toBe(true);
+    expect(byStart.groups.flatMap((group) => group.imageIds).sort()).toEqual(
+      sheets.map((sheet) => sheet.id).sort(),
+    );
+    expect(byStart).toMatchObject({ ungrouped: 0, moreGroups: 0 });
   });
 
   it('renames valid tags without rewriting malformed legacy tag data', () => {
@@ -264,6 +286,16 @@ describe('catalog collections', () => {
         (image) => image.id,
       ),
     ).toEqual(['extra']);
+    // Suggest also reads tagged images that are in no collection.
+    sqlite.prepare('UPDATE catalog_images SET tags = ? WHERE id = ?').run('["boss"]', 'extra');
+    expect(queryCatalog({ workspaceId: 'default', unorganized: true }, database).images).toEqual(
+      [],
+    );
+    expect(listSuggestionImages('default', 10, database)).toMatchObject({
+      total: 1,
+      images: [{ id: 'extra', prompt: 'Beta' }],
+    });
+    sqlite.prepare('UPDATE catalog_images SET tags = ? WHERE id = ?').run('[]', 'extra');
 
     expect(() =>
       createCatalogCollection(

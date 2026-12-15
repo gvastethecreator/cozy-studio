@@ -503,6 +503,16 @@ const CATALOG_COLLECTION_NAMES = `(SELECT json_group_array(collection.name)
 const DEFAULT_RECIPE =
   "CASE WHEN recipe_id IS NULL OR recipe_id = '' OR recipe_id = 'styles' THEN 'default' ELSE recipe_id END";
 
+// CROSS JOIN looks up the image's memberships by image_id; a plain JOIN walked every
+// collection of the workspace for each image (808 in one workspace, 330 ms per count).
+const NO_MANUAL_COLLECTION_SQL = `NOT EXISTS (
+  SELECT 1 FROM catalog_collection_images
+  CROSS JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
+  WHERE catalog_collection_images.image_id = catalog_images.id
+    AND catalog_collections.workspace_id = COALESCE(catalog_images.workspace_id, 'default')
+    AND catalog_collections.rule_json IS NULL
+)`;
+
 function pushFilterClauses(
   filters: Omit<CatalogSmartRule, 'q' | 'recipeId'> & {
     q?: string | null;
@@ -522,18 +532,10 @@ function pushFilterClauses(
     }
   }
   if (filters.unorganized) {
-    // CROSS JOIN looks up the image's memberships by image_id; a plain JOIN walked every
-    // collection of the workspace for each image (808 in one workspace, 330 ms per count).
     // Inputs stay out of Unorganized so uploaded references do not flood the counter.
     clauses.push(`origin <> 'input'
       AND ${CATALOG_TAG_COUNT_SQL} = 0
-      AND NOT EXISTS (
-        SELECT 1 FROM catalog_collection_images
-        CROSS JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
-        WHERE catalog_collection_images.image_id = catalog_images.id
-          AND catalog_collections.workspace_id = COALESCE(catalog_images.workspace_id, 'default')
-          AND catalog_collections.rule_json IS NULL
-      )`);
+      AND ${NO_MANUAL_COLLECTION_SQL}`);
   }
   if (filters.favorite !== undefined) {
     clauses.push('is_favorite = ?');
@@ -596,6 +598,60 @@ export function countUnorganizedCatalogImages(db?: Database): CatalogUnorganized
       WHERE is_deleted = 0 AND ${clauses.join(' AND ')} GROUP BY 1 ORDER BY 1`,
     )
     .all(...params) as CatalogUnorganizedCount[];
+}
+
+/** What Suggest reads of one image: no file checks, and only the recipe part of the stored config. */
+export type CatalogSuggestionImage = Pick<
+  CatalogImage,
+  'id' | 'prompt' | 'recipeId' | 'generationConfig' | 'thumbnailUrl'
+>;
+
+/**
+ * The newest live outputs of a workspace that are in no manual collection, tagged or not, with the
+ * count of all of them. A light read: `queryCatalogDetails` checks two files on disk for each image.
+ */
+export function listSuggestionImages(
+  workspaceId: string,
+  limit: number,
+  db?: Database,
+): { images: CatalogSuggestionImage[]; total: number } {
+  const database = getDb(db);
+  const workspace = buildCatalogWorkspaceClause(workspaceId);
+  const clauses = [
+    'is_deleted = 0',
+    "origin <> 'input'",
+    NO_MANUAL_COLLECTION_SQL,
+    ...(workspace ? [workspace.clause] : []),
+  ];
+  const where = `WHERE ${clauses.join(' AND ')}`;
+  const params = workspace?.params ?? [];
+  const total = countCatalogRows(database, where, params);
+  const rows = database
+    .query<
+      {
+        id: string;
+        prompt: string | null;
+        recipe_id: string | null;
+        params: string | null;
+        thumbnail_url: string | null;
+      },
+      any[]
+    >(
+      `SELECT id, prompt, recipe_id, thumbnail_url,
+        json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams') AS params
+      FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY.desc} LIMIT ?`,
+    )
+    .all(...params, limit);
+  return {
+    total,
+    images: rows.map((row) => ({
+      id: row.id,
+      prompt: row.prompt,
+      recipeId: row.recipe_id,
+      thumbnailUrl: row.thumbnail_url,
+      generationConfig: row.params ? { recipeParams: parseJson(row.params, null) } : null,
+    })),
+  };
 }
 
 export function listCatalogFacets(workspaceId: string | null, db?: Database): CatalogFacets {

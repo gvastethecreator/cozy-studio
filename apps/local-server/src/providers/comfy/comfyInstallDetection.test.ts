@@ -31,33 +31,39 @@ function buildPngWithPromptChunk(promptGraph: unknown) {
 
 describe('comfyInstallDetection & PNG metadata', () => {
   it('detects Comfy Desktop via settings.json + installations.json, Portable, and Git', () => {
-    const appData = 'C:\\Users\\test\\AppData\\Roaming';
-    const localAppData = 'C:\\Users\\test\\AppData\\Local';
+    // Absolute folders under one fixture root, so the paths are valid on every host system.
+    const fixtureRoot = path.resolve(path.parse(process.cwd()).root, 'comfy-detection-fixture');
+    const at = (...segments: string[]) => path.join(fixtureRoot, ...segments);
+    const appData = at('drive-c', 'Users', 'test', 'AppData', 'Roaming');
+    const localAppData = at('drive-c', 'Users', 'test', 'AppData', 'Local');
     const dirs = new Set([
-      path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\output'),
-      path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\input'),
-      path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\models'),
-      path.resolve('C:\\Tools\\ComfyUI_windows_portable\\python_embeded'),
-      path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\output'),
-      path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\models'),
-      path.resolve('C:\\Code\\ComfyUI\\custom_nodes'),
-      path.resolve('C:\\Code\\ComfyUI\\output'),
-      path.resolve('C:\\Code\\ComfyUI\\models'),
-      path.resolve('D:\\ComfyUI-Legacy'),
-      path.resolve('D:\\ComfyUI-Legacy\\output'),
+      at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'output'),
+      at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'input'),
+      at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'models'),
+      at('drive-c', 'Tools', 'ComfyUI_windows_portable', 'python_embeded'),
+      at('drive-c', 'Tools', 'ComfyUI_windows_portable', 'ComfyUI', 'output'),
+      at('drive-c', 'Tools', 'ComfyUI_windows_portable', 'ComfyUI', 'models'),
+      at('drive-c', 'Code', 'ComfyUI', 'custom_nodes'),
+      at('drive-c', 'Code', 'ComfyUI', 'output'),
+      at('drive-c', 'Code', 'ComfyUI', 'models'),
+      at('drive-d', 'ComfyUI-Legacy'),
+      at('drive-d', 'ComfyUI-Legacy', 'output'),
     ]);
     const files: Record<string, string> = {
       [path.join(appData, 'Comfy Desktop', 'settings.json')]: JSON.stringify({
-        installDir: 'G:\\Comfy-Desktop\\Installs',
-        outputDir: 'G:\\Comfy-Desktop\\ComfyUI-Shared\\output',
-        inputDir: 'G:\\Comfy-Desktop\\ComfyUI-Shared\\input',
-        modelsDirs: ['Z:\\Gone\\models', 'G:\\Comfy-Desktop\\ComfyUI-Shared\\models'],
+        installDir: at('drive-a', 'Comfy-Desktop', 'Installs'),
+        outputDir: at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'output'),
+        inputDir: at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'input'),
+        modelsDirs: [
+          at('drive-z', 'Gone', 'models'),
+          at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'models'),
+        ],
       }),
       [path.join(appData, 'Comfy Desktop', 'installations.json')]: JSON.stringify([
         {
           id: 'main',
           name: 'ComfyUI',
-          installPath: 'G:\\Comfy-Desktop\\Installs\\desktop-1',
+          installPath: at('drive-a', 'Comfy-Desktop', 'Installs', 'desktop-1'),
           sourceId: 'standalone',
           variant: 'nvidia',
           version: 'v0.28.0',
@@ -72,19 +78,22 @@ describe('comfyInstallDetection & PNG metadata', () => {
       }),
       // The older Electron ComfyUI Desktop keeps its data folder in config.json `basePath`.
       [path.join(appData, 'ComfyUI', 'config.json')]: JSON.stringify({
-        basePath: 'D:\\ComfyUI-Legacy',
+        basePath: at('drive-d', 'ComfyUI-Legacy'),
       }),
-      [path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\main.py')]: '# portable',
-      [path.resolve('C:\\Code\\ComfyUI\\main.py')]: '# git',
-      [path.resolve('C:\\Code\\ComfyUI\\comfy\\cli_args.py')]: '# args',
+      [at('drive-c', 'Tools', 'ComfyUI_windows_portable', 'ComfyUI', 'main.py')]: '# portable',
+      [at('drive-c', 'Code', 'ComfyUI', 'main.py')]: '# git',
+      [at('drive-c', 'Code', 'ComfyUI', 'comfy', 'cli_args.py')]: '# args',
     };
 
     const found = detectComfyInstalls({
-      libraryDir: 'C:\\StudioLibrary',
+      libraryDir: at('drive-c', 'StudioLibrary'),
       appDataDir: appData,
       localAppDataDir: localAppData,
-      homeDir: 'C:\\Users\\test',
-      env: { COMFY_DIR: 'C:\\Tools\\ComfyUI_windows_portable', COMFYUI_DIR: 'C:\\Code\\ComfyUI' },
+      homeDir: at('drive-c', 'Users', 'test'),
+      env: {
+        COMFY_DIR: at('drive-c', 'Tools', 'ComfyUI_windows_portable'),
+        COMFYUI_DIR: at('drive-c', 'Code', 'ComfyUI'),
+      },
       pathExists: (candidate) => dirs.has(path.resolve(candidate)),
       isFile: (candidate) => Boolean(files[path.resolve(candidate)]),
       readTextFile: (candidate) => files[path.resolve(candidate)] ?? '',
@@ -104,23 +113,23 @@ describe('comfyInstallDetection & PNG metadata', () => {
     expect(found[0]).toMatchObject({
       label: 'ComfyUI (nvidia · v0.47.4)',
       version: '0.47.4',
-      outputDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\output'),
-      inputDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\input'),
+      outputDir: at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'output'),
+      inputDir: at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'input'),
       // The first shared model folder that exists; a model download goes there.
-      modelsDir: path.resolve('G:\\Comfy-Desktop\\ComfyUI-Shared\\models'),
+      modelsDir: at('drive-a', 'Comfy-Desktop', 'ComfyUI-Shared', 'models'),
       outputIsShared: true,
       portHints: [8190, 8195, 8188],
       status: 'detected',
     });
     expect(found[1]).toMatchObject({
-      outputDir: path.resolve('D:\\ComfyUI-Legacy\\output'),
+      outputDir: at('drive-d', 'ComfyUI-Legacy', 'output'),
       modelsDir: null,
       portHints: [8000],
     });
     expect(found[2]!.modelsDir).toBe(
-      path.resolve('C:\\Tools\\ComfyUI_windows_portable\\ComfyUI\\models'),
+      at('drive-c', 'Tools', 'ComfyUI_windows_portable', 'ComfyUI', 'models'),
     );
-    expect(found[3]!.modelsDir).toBe(path.resolve('C:\\Code\\ComfyUI\\models'));
+    expect(found[3]!.modelsDir).toBe(at('drive-c', 'Code', 'ComfyUI', 'models'));
     // Desktop's own ports are tried before the 8188 default.
     expect(comfyProbeUrls(found).slice(0, 5)).toEqual([
       'http://127.0.0.1:8190',

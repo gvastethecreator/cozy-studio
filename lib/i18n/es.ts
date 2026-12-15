@@ -102,8 +102,12 @@ export const es: Dictionary = {
   'library.similar.confirm':
     '¿Borrar el índice de este espacio y desactivar la búsqueda por similitud? Se conservan las imágenes y la descarga compartida.',
   'library.similar.indexed': 'Imágenes indexadas: {indexed} de {total}.',
-  'library.similar.failed': 'No se pudieron indexar {count}.',
+  'library.similar.failed': {
+    one: 'No se pudo indexar {count} imagen.',
+    other: 'No se pudieron indexar {count} imágenes.',
+  },
   'library.similar.transfer': '{current} de {total} MB',
+  'library.similar.readError': 'No se pudo leer el estado del índice. Se reintenta.',
   'library.similar.actionError':
     'No se pudo actualizar la búsqueda por similitud. Vuelve a abrir el panel para reintentar.',
   'library.similar.searchError':

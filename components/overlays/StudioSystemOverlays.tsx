@@ -109,6 +109,8 @@ export const StudioSystemOverlays: React.FC<
                   });
                   setSimilarityRequest(activeWorkspaceId);
                   openStudioView('studio');
+                  // A request nobody consumed must not open the panel later by itself.
+                  window.setTimeout(() => setSimilarityRequest(null), 15_000);
                   return;
                 }
                 if (target === 'workflows')

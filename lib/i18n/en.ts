@@ -98,8 +98,12 @@ export const en = {
   'library.similar.confirm':
     'Remove this workspace’s index and turn off similarity search? Your images and the shared download will stay on disk.',
   'library.similar.indexed': 'Indexed {indexed} of {total}.',
-  'library.similar.failed': 'Could not index {count}.',
+  'library.similar.failed': {
+    one: 'Could not index {count} image.',
+    other: 'Could not index {count} images.',
+  },
   'library.similar.transfer': '{current} of {total} MB',
+  'library.similar.readError': 'Could not read the index status. Trying again.',
   'library.similar.actionError': 'Could not update similarity search. Reopen the panel to retry.',
   'library.similar.searchError':
     'Check the local index and make sure your example still matches the filters.',

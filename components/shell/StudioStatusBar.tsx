@@ -1,3 +1,4 @@
+import { localizedServerText } from '../../lib/serverText';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
@@ -193,7 +194,8 @@ function UpdateStatusNotice({
   const targetVersion = updateStatus.latestVersion ?? updateStatus.latestCommit;
   const targetCommit = updateStatus.latestCommit;
   const confirmInstall = confirmedTarget === `${targetVersion}|${targetCommit}`;
-  const blockedReason = updateStatus.blocker;
+  const blockedReason =
+    updateStatus.blocker && localizedServerText(updateStatus.blockerText, updateStatus.blocker);
   const currentVersionLabel =
     updateStatus.currentVersion ??
     (updateStatus.currentCommit

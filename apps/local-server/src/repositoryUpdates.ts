@@ -6,7 +6,13 @@ import type {
   RepositoryUpdateChannel,
   RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
-import { readPublishedStudioRelease, updateBusyReason, type UpdateWork } from './releaseUpdates';
+import {
+  readPublishedStudioRelease,
+  updateBlockerText,
+  updateBusyReason,
+  type UpdateWork,
+} from './releaseUpdates';
+import { errorServerText, withServerText } from '../../../packages/shared/src/serverMessages';
 import type { ReleaseShowcases } from './releaseShowcase';
 
 const exec = promisify(execFile);
@@ -258,6 +264,7 @@ export function createRepositoryUpdates({
     return {
       ...state,
       blocker: state.blocker ?? busy,
+      blockerText: updateBlockerText(state.blocker ?? busy),
       canRestart: restartable && !busy,
       canForceRestart: restartable && !!busy && !updateBusyReason(work, true),
       activeJobs: work.jobs,
@@ -270,6 +277,7 @@ export function createRepositoryUpdates({
     if (pending || state.phase === 'restarting' || needsInstall) return status();
     state.phase = 'checking';
     state.error = null;
+    state.errorText = null;
     const channel = syncChannel();
     pending = inspect(channel)
       .then(() => {
@@ -300,12 +308,13 @@ export function createRepositoryUpdates({
       throw new Error('An update operation is already running.');
     if (!restart) throw new Error(launcherMessage);
     const busy = updateBusyReason(activeWork(), force);
-    if (busy) throw new Error(busy);
+    if (busy) throw withServerText(new Error(busy), updateBlockerText(busy)!);
     const channel = syncChannel();
     if (!state.latestCommit || expectedCommit !== state.latestCommit)
       throw new Error('Check for updates again before updating.');
     state.phase = 'updating';
     state.error = null;
+    state.errorText = null;
     pending = (async () => {
       if (needsInstall) {
         const head = await git(['rev-parse', 'HEAD'], 'Cannot read the installed commit.');
@@ -318,7 +327,10 @@ export function createRepositoryUpdates({
         if (state.latestCommit !== expectedCommit)
           throw new Error('New commits arrived. Check and review the update again.');
         const blocked = state.blocker ?? updateBusyReason(activeWork(), force);
-        if (blocked) throw new Error(blocked);
+        if (blocked) {
+          const text = updateBlockerText(blocked);
+          throw text ? withServerText(new Error(blocked), text) : new Error(blocked);
+        }
         if (!state.canUpdate) throw new Error('Studio is already up to date.');
         assertChannel(channel);
         await git(
@@ -338,6 +350,7 @@ export function createRepositoryUpdates({
       .catch((error: Error) => {
         state.phase = 'error';
         state.error = error.message;
+        state.errorText = errorServerText(error);
         state.canUpdate = needsInstall;
       })
       .finally(() => {

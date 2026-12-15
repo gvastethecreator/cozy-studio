@@ -23,6 +23,12 @@ import {
   type RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
 import {
+  errorServerText,
+  serverText,
+  withServerText,
+  type ServerText,
+} from '../../../packages/shared/src/serverMessages';
+import {
   allowsReleaseDownloadUrl,
   toReleaseAssets,
   type ReleaseShowcases,
@@ -49,6 +55,15 @@ export function updateBusyReason({ operations, jobs }: UpdateWork, force = false
 const launcherMessage = 'Start Studio with the launcher in the main Cozy Studio folder to update.';
 const dataMessage =
   'Move Studio data, output folders and user extension folders outside the app folder before updating.';
+const blockerTexts: Record<string, ServerText> = {
+  [busyMessage]: serverText('update.busy'),
+  [launcherMessage]: serverText('update.launcher'),
+  [dataMessage]: serverText('update.dataFolder'),
+};
+/** The code of an update blocker, or undefined for one that only has English text. */
+export function updateBlockerText(message: string | null): ServerText | undefined {
+  return message ? blockerTexts[message] : undefined;
+}
 const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024;
 const MAX_EXTRACTED_BYTES = 1536 * 1024 * 1024;
 const MAX_ENTRIES = 30_000;
@@ -410,6 +425,7 @@ export function createReleaseUpdates({
     return {
       ...state,
       blocker: blocked ?? busy,
+      blockerText: updateBlockerText(blocked ?? busy),
       canUpdate: ready && !busy,
       canForceUpdate: ready && !!busy && !updateBusyReason(work, true),
       canRestart: restartable && !busy,
@@ -419,7 +435,7 @@ export function createReleaseUpdates({
   }
   function assertUnblocked(force: boolean) {
     const blocked = blocker() ?? updateBusyReason(activeWork(), force);
-    if (blocked) throw new Error(blocked);
+    if (blocked) throw withServerText(new Error(blocked), updateBlockerText(blocked)!);
   }
   async function inspect(withNotes = false) {
     state.canUpdate = false;
@@ -475,6 +491,7 @@ export function createReleaseUpdates({
     if (pending || state.phase === 'restarting') return status();
     state.phase = 'checking';
     state.error = null;
+    state.errorText = null;
     pending = inspect(true)
       .then(() => {
         state.phase = 'idle';
@@ -504,6 +521,7 @@ export function createReleaseUpdates({
     const version = state.latestVersion;
     state.phase = 'updating';
     state.error = null;
+    state.errorText = null;
     pending = (async () => {
       await inspect();
       if (token !== state.latestCommit || version !== state.latestVersion)
@@ -531,6 +549,7 @@ export function createReleaseUpdates({
       .catch((error: Error) => {
         state.phase = 'error';
         state.error = error.message;
+        state.errorText = errorServerText(error);
         state.canUpdate = false;
       })
       .finally(() => {

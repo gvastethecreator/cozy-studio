@@ -6264,6 +6264,12 @@ export const es: Dictionary = {
   'server.secret.empty': 'Escribe una clave.',
   'server.secret.tooLong': 'Esta clave es demasiado larga.',
   'server.secret.spaces': 'Una clave no lleva espacios ni saltos de línea.',
+  'server.update.busy':
+    'Antes de actualizar, espera a que terminen los trabajos y las operaciones en curso.',
+  'server.update.launcher':
+    'Para actualizar, inicia Studio con el lanzador de la carpeta principal de Cozy Studio.',
+  'server.update.dataFolder':
+    'Antes de actualizar, mueve fuera de la carpeta de la aplicación los datos de Studio, las carpetas de salida y las carpetas de extensiones de usuario.',
   'server.codex.ready': 'Codex Product Runtime está listo.',
   'server.codex.checking': 'Todavía se está revisando Codex Product Runtime.',
   'server.codex.legacy': 'La CLI de Codex elegida es una versión antigua ({version}).',

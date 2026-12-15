@@ -6115,6 +6115,11 @@ export const en = {
   'server.secret.empty': 'Enter a key.',
   'server.secret.tooLong': 'This key is too long.',
   'server.secret.spaces': 'A key has no spaces or line breaks.',
+  'server.update.busy': 'Wait for active jobs and operations to finish before updating.',
+  'server.update.launcher':
+    'Start Studio with the launcher in the main Cozy Studio folder to update.',
+  'server.update.dataFolder':
+    'Move Studio data, output folders and user extension folders outside the app folder before updating.',
   'server.codex.ready': 'Codex Product Runtime is ready.',
   'server.codex.checking': 'Codex Product Runtime readiness is still being checked.',
   'server.codex.legacy': 'Selected Codex CLI is a legacy version ({version}).',

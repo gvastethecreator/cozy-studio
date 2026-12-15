@@ -230,8 +230,12 @@
   .us-show {
     display: block;
   }
+  /* The strip below the art keeps the replay button off the picture. */
   .us-stage {
-    aspect-ratio: 16 / 10.4;
+    aspect-ratio: 16 / 12.4;
+  }
+  .us-art {
+    bottom: 44px;
   }
   .us-cap {
     display: block;

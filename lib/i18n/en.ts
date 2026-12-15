@@ -4400,6 +4400,17 @@ export const en = {
   'wildcards.picks.perBatchTip': 'Every image of the batch gets the same picks',
   'wildcards.picks.everyCombinationTip':
     'One image per combination of the prompt’s choices. Studio shows the count and asks before it runs.',
+  'wildcards.preview.label': 'Preview the prompt',
+  'wildcards.preview.tip':
+    'Roll three sample prompts from your wildcards. It is only a sample and costs nothing; the real run picks again.',
+  'wildcards.preview.title': 'Samples',
+  'wildcards.preview.shared': 'All images share this pick',
+  'wildcards.preview.first': 'First {shown} of {count}',
+  'wildcards.preview.roll': 'Roll again',
+  'wildcards.preview.rollTip': 'Roll new samples. The real run does not use this roll.',
+  'wildcards.preview.loading': 'Rolling…',
+  'wildcards.preview.error': 'The preview did not load. Try again.',
+  'wildcards.preview.missing': 'No list named {list}.',
   'wildcards.combinations.title': {
     one: 'Make 1 image?',
     other: 'Make {count} images?',

@@ -1100,6 +1100,9 @@ function ToolbarRailOutput({ model }: { model: ToolbarModel }) {
           mode={model.wildcardMode}
           defaultMode={model.wildcardDefaultMode}
           onChange={model.setWildcardMode}
+          prompt={model.localPrompt}
+          context={model.wildcardContext}
+          problem={unknownWildcardNotice(model.unknownWildcards) || null}
         />
       ) : null}
     </div>
@@ -1489,6 +1492,9 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
           mode={model.wildcardMode}
           defaultMode={model.wildcardDefaultMode}
           onChange={model.setWildcardMode}
+          prompt={model.localPrompt}
+          context={model.wildcardContext}
+          problem={unknownWildcardNotice(model.unknownWildcards) || null}
         />
       ) : null}
 

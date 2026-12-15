@@ -1,11 +1,12 @@
 // How the wildcard tokens of the Create prompt pick for this run (ADR 0021): each image on its own,
 // one pick for the whole batch, or one job per combination. Shown only while the prompt has
 // wildcard syntax. The choice lasts for the open Create view; Settings keeps the default.
-import { IconDice as Dice } from '@tabler/icons-react';
+import { IconStack2 as Picks } from '@tabler/icons-react';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { useT } from '../../lib/i18n';
-import type { WildcardMode } from '../../packages/shared/src/wildcards/types';
+import type { WildcardMode, WildcardRankContext } from '../../packages/shared/src/wildcards/types';
 import Tooltip from '../StudioTooltip';
+import { WildcardPreview } from './WildcardPreview';
 
 const MODES: WildcardMode[] = ['perImage', 'perBatch', 'everyCombination'];
 
@@ -13,19 +14,27 @@ export function WildcardPicksSelect({
   mode,
   defaultMode,
   onChange,
+  prompt,
+  context,
+  problem,
   className = '',
 }: {
   /** The mode this run uses; null follows the Settings default. */
   mode: WildcardMode | null;
   defaultMode: WildcardMode;
   onChange: (mode: WildcardMode) => void;
+  /** The prompt the dice preview resolves, with the context its lists rank by. */
+  prompt: string;
+  context: WildcardRankContext | undefined;
+  /** The translated missing-list or undefined-variable notice, when the prompt has one. */
+  problem: string | null;
   className?: string;
 }) {
   const { t } = useT();
   const current = mode ?? defaultMode;
   return (
-    <Tooltip content={t(`wildcards.picks.${current}Tip`)}>
-      <div className={`create-wildcard-picks ${className}`}>
+    <div className={`create-wildcard-picks ${className}`}>
+      <Tooltip content={t(`wildcards.picks.${current}Tip`)} className="create-wildcard-picks-main">
         <Select<string>
           modal={false}
           value={current}
@@ -39,7 +48,7 @@ export function WildcardPicksSelect({
             aria-label={t('wildcards.picks.label', { mode: t(`wildcards.picks.${current}`) })}
             className="create-wildcard-picks-trigger"
           >
-            <Dice width={14} height={14} aria-hidden="true" />
+            <Picks width={14} height={14} aria-hidden="true" />
             <span>{t(`wildcards.picks.${current}`)}</span>
           </SelectTrigger>
           <SelectContent align="start">
@@ -50,7 +59,8 @@ export function WildcardPicksSelect({
             ))}
           </SelectContent>
         </Select>
-      </div>
-    </Tooltip>
+      </Tooltip>
+      <WildcardPreview prompt={prompt} mode={current} context={context} problem={problem} />
+    </div>
   );
 }

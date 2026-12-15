@@ -4507,6 +4507,17 @@ export const es: Dictionary = {
   'wildcards.picks.perBatchTip': 'Todas las imágenes del lote reciben las mismas elecciones',
   'wildcards.picks.everyCombinationTip':
     'Una imagen por combinación de las opciones del prompt. Studio muestra la cantidad y pregunta antes de ejecutar.',
+  'wildcards.preview.label': 'Previsualizar el prompt',
+  'wildcards.preview.tip':
+    'Tira tres prompts de muestra con tus comodines. Es solo una muestra y no cuesta nada; la ejecución real vuelve a elegir.',
+  'wildcards.preview.title': 'Muestras',
+  'wildcards.preview.shared': 'Todas las imágenes comparten esta elección',
+  'wildcards.preview.first': 'Primeras {shown} de {count}',
+  'wildcards.preview.roll': 'Tirar otra vez',
+  'wildcards.preview.rollTip': 'Tira muestras nuevas. La ejecución real no usa esta tirada.',
+  'wildcards.preview.loading': 'Tirando…',
+  'wildcards.preview.error': 'No se cargó la vista previa. Inténtalo de nuevo.',
+  'wildcards.preview.missing': 'No hay ninguna lista llamada {list}.',
   'wildcards.combinations.title': {
     one: '¿Crear 1 imagen?',
     other: '¿Crear {count} imágenes?',

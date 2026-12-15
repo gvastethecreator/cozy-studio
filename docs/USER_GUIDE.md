@@ -328,6 +328,7 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - The negative prompt takes tokens too.
 - More ways to write a prompt: `@{head/haircuts*2}` takes two different entries (`*1-3` takes one to three); `@{head/*}` picks from every list in a folder; `@{$hero=heroes/archetypes}` picks once and each `@{$hero}` repeats it; `{red|blue}` and `{3::red|blue}` pick an inline option.
 - While the prompt has wildcards, a dice control beside the batch count sets how they pick: **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. A prompt over 16 combinations says so.
+- The dice button beside it previews the prompt: three sample prompts with the picked words tinted, and a button to roll again. It is only a sample and costs nothing; the real run picks again. With **Whole batch** it shows the one shared pick, and with **Every combination** the first combinations.
 - A list marked as a template in its collection's `collection.json` (`"kind": "template"`) holds whole prompts. Type `@` and pick one to insert its text as chips you can edit. In **All wildcards…**, **Save prompt as template** adds the current prompt to `templates/saved` in your **My Wildcards** collection.
 - Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks; the toast's **Same picks** restores the exact values.
 

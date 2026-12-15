@@ -464,9 +464,106 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.create-output-grid > .tooltip:has(> .create-wildcard-picks) {
-  display: flex;
+.create-output-grid > .create-wildcard-picks {
   grid-column: 1 / -1;
+}
+.create-wildcard-picks {
+  gap: 6px;
+}
+.create-wildcard-picks-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.create-wildcard-picks > .tooltip.create-wildcard-preview-anchor {
+  width: auto;
+  flex: none;
+}
+/* The dice preview: a square button beside the picks select and the popover it opens. */
+.create-wildcard-preview-trigger,
+.create-wildcard-preview-roll {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-md, 8px);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.create-wildcard-preview-roll {
+  width: 30px;
+  height: 30px;
+}
+.create-wildcard-preview-trigger:hover,
+.create-wildcard-preview-roll:hover,
+.create-wildcard-preview-trigger[data-popup-open] {
+  background: color-mix(in srgb, var(--wb-accent) 18%, transparent);
+}
+.create-wildcard-preview-head {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--wbp-label, 0.8125rem);
+  font-weight: 600;
+  opacity: 0.75;
+}
+.create-wildcard-preview-body {
+  min-width: 0;
+  transition: opacity 120ms ease;
+}
+.create-wildcard-preview-body[data-rolling] {
+  opacity: 0.5;
+}
+.create-wildcard-preview-head > .create-wildcard-preview-roll-anchor {
+  margin-left: auto;
+  width: auto;
+  flex: none;
+}
+.create-wildcard-preview-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+.create-wildcard-preview-list li {
+  padding: 8px 10px;
+  border-radius: var(--radius-md, 8px);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: var(--wbp-label, 0.8125rem);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.create-wildcard-preview-list mark {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--wb-accent) 24%, transparent);
+  color: inherit;
+}
+.create-wildcard-preview-state {
+  margin: 0;
+  font-size: var(--wbp-label, 0.8125rem);
+  line-height: 1.4;
+  opacity: 0.75;
+}
+.create-wildcard-preview-state[data-tone='danger'] {
+  color: var(--wb-danger);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .create-wildcard-preview-trigger,
+  .create-wildcard-preview-roll,
+  .create-wildcard-preview-body {
+    transition: none;
+  }
 }
 .create-prompt-notice {
   margin: 6px 0 0;

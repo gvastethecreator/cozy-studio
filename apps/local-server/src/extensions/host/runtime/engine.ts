@@ -14,6 +14,7 @@ import type {
   ExtensionRuntimeErrorCode,
   ExtensionRuntimeProcessState,
 } from '../../../../../../packages/shared/src/extensionApi/runtime';
+import { processMark } from '../processMark';
 import { RuntimeError } from './errors';
 
 export interface EngineLaunch {
@@ -72,30 +73,15 @@ export function killTree(pid: number) {
   }
 }
 
-/** The image name of a live process, or null; enough to tell our engine from a reused pid. */
-function processName(pid: number): string | null {
-  if (process.platform === 'win32') {
-    const result = spawnSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], {
-      encoding: 'utf8',
-      windowsHide: true,
-    });
-    const match = /^"([^"]+)"/.exec(result.stdout ?? '');
-    return match?.[1] ?? null;
-  }
-  const result = spawnSync('ps', ['-o', 'comm=', '-p', String(pid)], { encoding: 'utf8' });
-  return result.status === 0 ? path.basename(result.stdout.trim()) || null : null;
-}
-
-/** Stops an engine a previous Studio left running after a crash. */
+/**
+ * Stops an engine a previous Studio left running after a crash. The pid alone is not enough: the
+ * record also holds the process start time, so a pid another program got later is never stopped.
+ */
 export function stopStaleEngine(pidFile: string) {
   try {
-    const record = JSON.parse(readFileSync(pidFile, 'utf8')) as {
-      pid?: number;
-      executable?: string;
-    };
-    if (!record.pid || !record.executable) return;
-    if (processName(record.pid)?.toLowerCase() === path.basename(record.executable).toLowerCase())
-      killTree(record.pid);
+    const record = JSON.parse(readFileSync(pidFile, 'utf8')) as { pid?: number; mark?: string };
+    if (!record.pid || !record.mark) return;
+    if (processMark(record.pid) === record.mark) killTree(record.pid);
   } catch {
     /* no record */
   }
@@ -203,10 +189,12 @@ export class EngineProcess {
       );
       this.set('failed', this.state === 'loading' ? 'start_failed' : 'crashed');
     });
-    if (child.pid)
+    // Without a start time the record could not tell this engine from a reused pid; keep none.
+    const mark = child.pid ? processMark(child.pid) : null;
+    if (child.pid && mark)
       await writeFile(
         this.options.pidFile,
-        JSON.stringify({ pid: child.pid, executable: launch.executable, port }),
+        JSON.stringify({ pid: child.pid, mark, executable: launch.executable, port }),
       ).catch(() => undefined);
     const baseUrl = `http://127.0.0.1:${port}`;
     const deadline = Date.now() + (this.options.loadTimeoutMs ?? 180_000);

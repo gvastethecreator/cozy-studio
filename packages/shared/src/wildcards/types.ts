@@ -52,6 +52,11 @@ export interface WildcardImportResult {
   source: string;
   listCount: number;
   entryCount: number;
+  /**
+   * Calls to other lists in the entries (`__name__`, `<wildcard:name>`) that match no list of the
+   * import. They stay as literal text in the entries.
+   */
+  unresolvedCalls: number;
 }
 
 /** Styles a pack list suits: local preset ids of its own pack, and category names. */

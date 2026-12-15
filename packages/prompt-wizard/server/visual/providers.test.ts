@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile, chmod } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -294,23 +294,25 @@ describe('Claude image transport', () => {
     ).toThrow(providerError('CLIENT_IMAGE_REJECTED'));
   });
 
-  it.runIf(process.platform !== 'win32')(
-    'runs the full adapter against a local protocol fixture, without inference',
-    async () => {
-      const directory = await temporaryDirectory();
-      const fixture = path.join(directory, 'claude-fixture');
-      // This child is a transport fixture, never a selectable production provider.
-      await writeFile(
-        fixture,
-        `#!${process.execPath}\nlet data='';process.stdin.on('data',c=>data+=c);process.stdin.on('end',()=>{const m=JSON.parse(data);if(m.message.content[1].type!=='image')process.exit(4);process.stdout.write(${JSON.stringify(ndjson(init, terminal()))});});\n`,
-        { mode: 0o700 },
-      );
-      await chmod(fixture, 0o700);
-      await expect(
-        executeClaudeAnalysis(request(), { executable: fixture, timeoutMs: 30_000 }),
-      ).resolves.toEqual(validVisualAnalysisOutput);
-    },
-  );
+  it('runs the full adapter against a local protocol fixture, without inference', async () => {
+    const directory = await temporaryDirectory();
+    // This child is a transport fixture, never a selectable production provider. It answers the
+    // sign-in check (`auth status`) the adapter makes first, then the stdin analysis protocol.
+    // The Windows launcher stub may prefix stdin with a BOM, so the script strips it.
+    const signedIn = JSON.stringify({
+      loggedIn: true,
+      authMethod: 'claude.ai',
+      apiProvider: 'firstParty',
+    });
+    const fixture = await installVisualFixture(
+      directory,
+      'claude-fixture',
+      `if(process.argv[2]==='auth'){process.stdout.write(${JSON.stringify(signedIn)});}else{let data='';process.stdin.on('data',c=>data+=c);process.stdin.on('end',()=>{const m=JSON.parse(data.replace(/^\\uFEFF/,''));if(m.message.content[1].type!=='image')process.exit(4);process.stdout.write(${JSON.stringify(ndjson(init, terminal()))});});}\n`,
+    );
+    await expect(
+      executeClaudeAnalysis(request(), { executable: fixture, timeoutMs: 30_000 }),
+    ).resolves.toEqual(validVisualAnalysisOutput);
+  });
 });
 
 const providerError = (code: ConstructorParameters<typeof VisualProviderError>[0]) =>

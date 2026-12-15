@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { atomicWrite, resolveSubscriptionAuthFilePath } from '../../auth/store';
@@ -116,12 +116,14 @@ export function resolveExtensionTrustFilePath() {
 export function createExtensionTrustStore(
   filePath: string = resolveExtensionTrustFilePath(),
 ): ExtensionTrustStore {
+  let unreadable = false;
   const read = (): ExtensionTrustFile => {
+    unreadable = false;
     if (!existsSync(filePath)) return structuredClone(EMPTY);
     try {
       const value = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<ExtensionTrustFile>;
       if (value.schemaVersion !== 1 || typeof value.extensions !== 'object' || !value.extensions)
-        return structuredClone(EMPTY);
+        throw new Error('Unknown trust file.');
       return {
         schemaVersion: 1,
         extensions: value.extensions,
@@ -155,11 +157,15 @@ export function createExtensionTrustStore(
       };
     } catch {
       // An unreadable file trusts nothing: every extension stays off until enabled again.
+      unreadable = true;
       return structuredClone(EMPTY);
     }
   };
-  const write = (file: ExtensionTrustFile) =>
+  const write = (file: ExtensionTrustFile) => {
+    // Its receipts name the keys in the OS store: keep the old file before this one replaces it.
+    if (unreadable) copyFileSync(filePath, `${filePath}.unreadable-${Date.now()}`);
     atomicWrite(filePath, `${JSON.stringify(file, null, 2)}\n`);
+  };
   return {
     read,
     get: (id) => read().extensions[id] ?? null,

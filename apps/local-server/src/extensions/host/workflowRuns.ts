@@ -86,6 +86,16 @@ function project(job: Job, { workspaceId, recipeId, runId }: RunOwner): Extensio
 export function createExtensionRuns(
   resolve: (extensionId: string, recipeId: string) => Promise<ActiveRun | null>,
 ) {
+  /** The child that each unfinished job keeps awake, also after its owner lost access. */
+  const held = new Map<string, ExtensionSupervisor>();
+  function hold(jobId: string, supervisor?: ExtensionSupervisor) {
+    held.get(jobId)?.setRunJobActive(jobId, false);
+    held.delete(jobId);
+    if (!supervisor) return;
+    held.set(jobId, supervisor);
+    supervisor.setRunJobActive(jobId, true);
+  }
+
   async function current(owner: RunOwner) {
     const active = await resolve(owner.extensionId, owner.recipeId);
     return active?.ownerKey === owner.ownerKey && active.isCurrent() ? active : null;
@@ -126,7 +136,7 @@ export function createExtensionRuns(
       [...groups.values()].map(async ({ owner, jobs }) => {
         const active = await current(owner);
         if (!active) return;
-        for (const job of jobs) active.supervisor.setRunJobActive(job.id, true);
+        for (const job of jobs) hold(job.id, active.supervisor);
         await active.supervisor.runCallback(owner.recipeId, {
           method: 'onJobsAccepted',
           input: jobs,
@@ -141,9 +151,10 @@ export function createExtensionRuns(
     async settle(job) {
       const owner = ownerOf(job);
       if (!owner) return false;
+      if (job.status !== 'queued') hold(job.id);
       const active = await current(owner);
       if (!active) return false;
-      active.supervisor.setRunJobActive(job.id, job.status === 'queued');
+      if (job.status === 'queued') hold(job.id, active.supervisor);
       const result = await active.supervisor.runCallback(owner.recipeId, {
         method: 'onJobSettled',
         input: project(job, owner),

@@ -5,6 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 let helper = null;
+let lingers = false;
 
 export default function defineFixtureServer(ctx) {
   const json = (value, status = 200) => Response.json(value, { status });
@@ -94,6 +95,9 @@ export default function defineFixtureServer(ctx) {
           }
           return json({ pid: helper.pid, childPid: process.pid });
         }
+        case 'POST /linger':
+          lingers = true;
+          return json({ lingers });
         case 'POST /crash':
           setTimeout(() => process.exit(3), 20);
           return json({ crashing: true });
@@ -107,9 +111,14 @@ export default function defineFixtureServer(ctx) {
     tools: {
       fixture_echo: (args) => ({ echo: args }),
     },
-    stop() {
+    async stop() {
       helper?.kill();
       helper = null;
+      // A slow stop that still asks Studio for data.
+      for (let call = 0; lingers && call < 5; call += 1) {
+        await ctx.catalog.workspaces().catch(() => undefined);
+        await Bun.sleep(20);
+      }
     },
   };
 }

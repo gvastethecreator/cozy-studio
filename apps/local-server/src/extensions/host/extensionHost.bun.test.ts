@@ -86,8 +86,12 @@ const LAUNCHER_FIXTURE = path.resolve(
 const ID = 'example.fixture-ext';
 const APPROVAL = { version: '1.0.0', permissions: ['storage', 'catalog.read'] };
 
+let catalogReads = 0;
 const catalog = {
-  workspaces: () => [{ id: 'default', name: 'Default' }],
+  workspaces: () => {
+    catalogReads += 1;
+    return [{ id: 'default', name: 'Default' }];
+  },
 } as unknown as ExtensionCatalogBackend;
 
 let root: string;
@@ -224,7 +228,16 @@ describe('extension host', () => {
       rgba: [255, 0, 0, 255],
     });
 
-    await host.disable(ID);
+    // A reload lets `stop()` finish its work; turning the extension off ends its access at once.
+    for (const [stop, reads] of [
+      [() => host.reload(ID), 5],
+      [() => host.disable(ID), 0],
+    ] as const) {
+      await call(host, 'linger', { method: 'POST' });
+      const before = catalogReads;
+      await stop();
+      expect(catalogReads - before).toBe(reads);
+    }
     expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
     expect((await host.list()).extensions[0]?.process).toBe('stopped');
   }, 30_000);
@@ -255,6 +268,14 @@ describe('extension host', () => {
       origin: 'installed',
       official: true,
     });
+    // A child that starts again must not run files changed after the approval.
+    expect((await call(host, 'hello')).status).toBe(200);
+    appendFileSync(path.join(root, 'installed', 'installed', ID, 'server', 'index.js'), '\n//\n');
+    await call(host, 'crash', { method: 'POST' });
+    await Bun.sleep(300);
+    expect(await errorCode(call(host, 'hello'))).toBe('extension_disabled');
+    expect((await host.list()).extensions[0]?.state).toBe('needs_approval');
+    await host.enable(ID, APPROVAL);
     // If only a dev copy remains, it cannot use the installed copy's approval.
     cpSync(FIXTURE, path.join(root, 'fallback', 'dev', ID), { recursive: true });
     cpSync(path.join(root, 'installed', 'trust.json'), path.join(root, 'fallback', 'trust.json'));

@@ -403,6 +403,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return () => !active && !transfer.transferring && revision === transfer.revision;
   }
   let closed = false;
+  /** Turned off since the last Enable: an approval still being checked must not win over it. */
+  const turnedOff = new Set<string>();
   const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
   const hashCache = new Map<string, string>();
   const schemaCache = new Map<string, Record<string, unknown>>();
@@ -412,9 +414,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   const dataDirOf = (id: string) => path.join(options.dataDir, id);
   const settingsFileOf = (id: string) => path.join(options.settingsDir, `${id}.json`);
 
-  const filesHash = async (installed: InstalledCodeExtension) => {
+  const filesHash = async (installed: InstalledCodeExtension, refresh = false) => {
     const key = `${installed.root}@${installed.manifest.version}`;
-    let hash = hashCache.get(key);
+    let hash = refresh ? undefined : hashCache.get(key);
     if (!hash) {
       hash = await hashExtensionFiles(installed.root);
       hashCache.set(key, hash);
@@ -632,6 +634,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const installed = await findInstalled(id);
     if (!installed)
       throw new ExtensionHostError('extension_not_found', `${id} is not installed.`, 404);
+    return requireActive(installed);
+  }
+
+  async function requireActive(installed: InstalledCodeExtension) {
     const evaluated = await evaluate(installed);
     if (evaluated.state === 'blocked')
       throw new ExtensionHostError(
@@ -768,9 +774,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     if (!Object.hasOwn(EXTENSION_CTX_METHODS, method))
       throw invalidArgs(`Unknown ctx method ${String(method)}`);
     const required = EXTENSION_CTX_METHODS[method];
-    // A child can still send IPC while stopping. Never open a new launch request after disable.
-    if (required === 'comfy.launch' && !options.trust.get(id)?.enabled)
-      throw new ComfyLaunchError('launcher_unavailable');
+    // A child can still send IPC while it stops. Turned off means no access at once; after an idle
+    // stop or a reload the extension is still enabled, so its own `stop()` can finish its work.
+    if (!options.trust.get(id)?.enabled)
+      throw new ExtensionHostError('extension_disabled', 'This extension is turned off.', 409);
     if (required && !evaluated.granted.includes(required))
       throw new ExtensionHostError(
         'permission_denied',
@@ -1030,21 +1037,21 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       isEnabled: () =>
         supervisors.get(manifest.id)?.supervisor === supervisor &&
         options.trust.get(manifest.id)?.enabled === true,
-      ...(migration && dataDir
-        ? {
-            async beforeStart() {
-              try {
-                await mkdir(dataDir, { recursive: true });
-                await migration(dataDir);
-              } catch (error) {
-                options.log(
-                  'error',
-                  `[${manifest.id}] data migration failed; nothing was renamed: ${error instanceof Error ? error.message : String(error)}`,
-                );
-              }
-            },
-          }
-        : {}),
+      async beforeStart() {
+        // The approval covers the files on disk now, also when a child starts again later.
+        if (evaluated.origin === 'installed') await filesHash(evaluated.installed, true);
+        await requireActive(evaluated.installed);
+        if (!migration || !dataDir) return;
+        try {
+          await mkdir(dataDir, { recursive: true });
+          await migration(dataDir);
+        } catch (error) {
+          options.log(
+            'error',
+            `[${manifest.id}] data migration failed; nothing was renamed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      },
       // The engine never outlives the extension's process: idle, disable, remove and exit.
       ...(options.runtime && manifest.code.runtime
         ? { afterStop: () => options.runtime!.stop(manifest.id) }
@@ -1528,6 +1535,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       });
     },
     async enable(id, approval) {
+      turnedOff.delete(id);
       const transfer = transferFor(id);
       const revision = transfer?.revision;
       const installed = await findInstalled(id, true);
@@ -1709,6 +1717,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           providerPolicySha256: pin.providerPolicySha256,
         };
       }
+      if (turnedOff.has(id))
+        throw new ExtensionHostError(
+          'extension_disabled',
+          `${manifest.title} was turned off while Studio checked it.`,
+          409,
+        );
       options.trust.set(id, {
         ...providerApproval,
         enabled: true,
@@ -1725,9 +1739,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     },
     async disable(id) {
       invalidateTransfer(id);
+      turnedOff.add(id);
       options.trust.disable(id);
-      await stopComfyFor(id, true);
-      await stopSupervisor(id);
+      await Promise.all([stopSupervisor(id), stopComfyFor(id, true)]);
       options.log('info', `[${id}] disabled`);
     },
     async reload(id) {
@@ -1749,9 +1763,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           'A dev-source extension is read in place; remove it from its folder.',
           409,
         );
+      turnedOff.add(id);
       options.trust.disable(id);
-      await stopComfyFor(id, true);
-      await stopSupervisor(id);
+      await Promise.all([stopSupervisor(id), stopComfyFor(id, true)]);
       await rm(installed.root, { recursive: true, force: true });
       options.trust.forgetInstall(id);
       await options.store.list({ refresh: true });
@@ -1985,6 +1999,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         },
         installed.manifest.code.permissions,
       );
+      // The new files need approval, so nothing the old ones started or asked for may stay.
+      if (!options.trust.get(id)?.enabled) await stopComfyFor(id, true);
     },
     async isCodeExtension(id) {
       return Boolean(await findInstalled(id));
@@ -2031,10 +2047,11 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     processPid: (id) => supervisors.get(id)?.supervisor.pid() ?? null,
     async shutdown() {
       closed = true;
-      const stopComfy = options.comfy?.shutdown();
-      await Promise.allSettled([...supervisors.keys()].map((id) => stopSupervisor(id)));
-      await options.runtime?.shutdown();
-      await stopComfy;
+      // Together, inside the exit time limit. Each child gets its stop message before its engine ends.
+      const children = [...supervisors.keys()].map((id) => stopSupervisor(id));
+      const services = Promise.all([options.runtime?.shutdown(), options.comfy?.shutdown()]);
+      await Promise.allSettled([...children, services]);
+      await services;
     },
   };
 }

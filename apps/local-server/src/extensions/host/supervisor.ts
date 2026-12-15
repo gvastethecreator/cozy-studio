@@ -367,7 +367,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
               return;
             }
             case 'subscribe':
-              if (dedicatedProvider) return;
+              if (dedicatedProvider || stopping) return;
               try {
                 unsubscribes.push(
                   options.subscribe(message.pattern, (event) =>
@@ -441,6 +441,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
   async function stop() {
     if (stopping) return stopping;
     providers.stop();
+    for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
     const target = child;
     if (!target) {
       if (processState !== 'failed') processState = 'stopped';

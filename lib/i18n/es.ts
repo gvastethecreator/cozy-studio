@@ -4429,7 +4429,8 @@ export const es: Dictionary = {
   'wildcards.manage.importPath': 'Ruta completa',
   'wildcards.manage.textHint':
     'Una entrada por línea. Usa # para los comentarios y 2::sol para dar el doble de peso a sol.',
-  'wildcards.manage.backup': 'Al guardar, Studio envía la versión anterior a la Papelera.',
+  'wildcards.manage.backup':
+    'Al guardar, la versión anterior se conserva en una carpeta de copias dentro de los datos de Studio.',
   'wildcards.manage.discard': '¿Descartar los cambios sin guardar?',
   'wildcards.manage.copy': 'Guardar como copia…',
   'wildcards.manage.save': 'Guardar cambios',
@@ -4446,6 +4447,8 @@ export const es: Dictionary = {
   'wildcards.manage.imported': 'Listas importadas: {count}.',
   'wildcards.browser.title': 'Comodines',
   'wildcards.browser.description':
+  'wildcards.manage.badLine':
+    'La línea {line} no se puede guardar: una entrada tiene de 1 a {max} caracteres y un peso mayor que 0.',
     'Explora las listas de comodines por fuente y categoría, e inserta una en el prompt.',
   'wildcards.browser.search': 'Buscar listas',
   'wildcards.browser.rescan': 'Volver a leer las listas',

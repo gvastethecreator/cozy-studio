@@ -30,7 +30,7 @@ export default function WildcardTagSuggestions({
   useEffect(() => {
     let live = true;
     setFailed(false);
-    setPage(null);
+    // The previous page stays up while the next loads, so Next and Previous keep focus.
     const load = async () => {
       if (!list) {
         const { lists } = await listWildcardIds();

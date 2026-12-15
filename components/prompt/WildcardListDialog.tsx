@@ -11,6 +11,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '../../lib/i18n';
+import { WILDCARD_MAX_ENTRY_CHARS } from '../../packages/shared/src/wildcards/limits';
+import { parseListText } from '../../packages/shared/src/wildcards/listText';
 import type {
   WildcardListText,
   WildcardSaveResult,
@@ -92,6 +94,11 @@ export function WildcardListDialog({
       const destination = { collection: collection.trim(), path: path.trim() };
       if (importing) onSaved(await importWildcardCollection(destination));
       else {
+        const badLine = parseListText(text).firstSkippedLine;
+        if (badLine) {
+          setError(t('wildcards.manage.badLine', { line: badLine, max: WILDCARD_MAX_ENTRY_CHARS }));
+          return;
+        }
         // Textarea normalizes line breaks. Keep the original file's CRLF convention on edits.
         const content = file?.crlf ? text.replace(/\n/g, '\r\n') : text;
         onSaved(

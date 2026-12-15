@@ -7,6 +7,8 @@ export interface ParsedListText {
   entries: WildcardEntry[];
   /** Lines dropped because they were too long or had a weight of 0. */
   skipped: number;
+  /** The 1-based line of the first dropped line, or null. */
+  firstSkippedLine: number | null;
   /** More lines than one list may hold; the first ones are kept. */
   truncated: boolean;
 }
@@ -18,8 +20,9 @@ export interface ParsedListText {
 export function parseListText(text: string): ParsedListText {
   const entries: WildcardEntry[] = [];
   let skipped = 0;
+  let firstSkippedLine: number | null = null;
   let truncated = false;
-  for (const rawLine of text.replace(/^﻿/, '').split(/\r?\n/)) {
+  for (const [index, rawLine] of text.replace(/^﻿/, '').split(/\r?\n/).entries()) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const weighted = WEIGHT.exec(line);
@@ -27,6 +30,7 @@ export function parseListText(text: string): ParsedListText {
     const entry = (weighted ? weighted[2] : line).trim();
     if (!entry || entry.length > WILDCARD_MAX_ENTRY_CHARS || !(weight > 0)) {
       skipped += 1;
+      firstSkippedLine ??= index + 1;
       continue;
     }
     if (entries.length >= WILDCARD_MAX_ENTRIES_PER_LIST) {
@@ -35,7 +39,7 @@ export function parseListText(text: string): ParsedListText {
     }
     entries.push({ text: entry, weight });
   }
-  return { entries, skipped, truncated };
+  return { entries, skipped, firstSkippedLine, truncated };
 }
 
 /** The text the list hash is computed from: one `weight::entry` per line. */

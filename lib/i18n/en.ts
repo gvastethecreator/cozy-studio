@@ -4323,7 +4323,8 @@ export const en = {
   'wildcards.manage.importPath': 'Full path',
   'wildcards.manage.textHint':
     'One entry per line. Use # for comments and 2::sun for double weight.',
-  'wildcards.manage.backup': 'Saving moves the previous version to Studio Trash.',
+  'wildcards.manage.backup':
+    'Saving keeps the previous version in a backup folder inside Studio data.',
   'wildcards.manage.discard': 'Discard unsaved changes?',
   'wildcards.manage.copy': 'Save as a copy…',
   'wildcards.manage.save': 'Save changes',
@@ -4339,6 +4340,8 @@ export const en = {
   'wildcards.manage.saved': 'Saved {name}.',
   'wildcards.manage.imported': 'Lists imported: {count}.',
   'wildcards.browser.title': 'Wildcards',
+  'wildcards.manage.badLine':
+    'Line {line} cannot be saved: an entry holds 1 to {max} characters and a weight above 0.',
   'wildcards.browser.description':
     'Browse wildcard lists by source and category, and insert one into the prompt.',
   'wildcards.browser.search': 'Search lists',

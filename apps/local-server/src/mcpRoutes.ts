@@ -1497,9 +1497,10 @@ export function createMcpRoutes({
           studioMcpTools.studio_find_duplicates.schema.parse(args),
         );
       case 'studio_suggest_groups': {
-        const { workspaceId } = studioMcpTools.studio_suggest_groups.schema.parse(args);
+        const { workspaceId, source = 'outputs' } =
+          studioMcpTools.studio_suggest_groups.schema.parse(args);
         const response = await get(
-          `/api/catalog/suggestions?workspace_id=${encodeURIComponent(workspaceId)}`,
+          `/api/catalog/suggestions?workspace_id=${encodeURIComponent(workspaceId)}&source=${source}`,
         );
         if (!response.ok) return response;
         const { groups, ...counts } = (await response.json()) as CatalogOrganizeSuggestion;

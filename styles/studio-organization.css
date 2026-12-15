@@ -628,3 +628,19 @@
 .organization-toolbar-menu > section:not(:has(time, [role='alert'])) {
   display: none;
 }
+
+/* Suggest dialog, dark theme: the cards and fields sit one gray step above the dialog, not black. */
+.dark fieldset.suggest-card.studio-well.studio-well {
+  background: color-mix(
+    in oklab,
+    var(--foreground) 6%,
+    var(--floating-background, var(--background))
+  );
+}
+.dark fieldset.suggest-card .suggest-field.studio-well.studio-well {
+  background: color-mix(
+    in oklab,
+    var(--foreground) 9%,
+    var(--floating-background, var(--background))
+  );
+}

@@ -267,6 +267,7 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
       scanned: 0,
       ungrouped: 0,
       moreGroups: 0,
+      references: 0,
       groups: [],
     })),
   };

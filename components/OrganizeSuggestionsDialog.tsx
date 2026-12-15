@@ -56,6 +56,9 @@ export function OrganizeSuggestionsDialog({
   const [skippedCount, setSkippedCount] = useState(0);
   const [error, setError] = useState<DialogError | null>(null);
   const [revision, setRevision] = useState(0);
+  const [source, setSource] = useState<'outputs' | 'references'>('outputs');
+  // The toggle stays once the workspace showed references, also after they are all organized.
+  const [hasReferences, setHasReferences] = useState(false);
   const busy = phase === 'applying' || phase === 'undoing';
   const close = () => {
     if (!busy) onClose();
@@ -66,12 +69,13 @@ export function OrganizeSuggestionsDialog({
     setPhase('loading');
     setError(null);
     void Promise.all([
-      getCatalogOrganizeSuggestions(workspaceId),
+      getCatalogOrganizeSuggestions(workspaceId, source),
       listCatalogCollections(workspaceId),
     ]).then(
       ([next, existing]) => {
         if (cancelled) return;
         setSuggestion(next);
+        if (next.references > 0) setHasReferences(true);
         setGroups(next.groups.map((group) => ({ ...group, included: true, tagDraft: '' })));
         setCollections(existing);
         setPhase('review');
@@ -87,7 +91,7 @@ export function OrganizeSuggestionsDialog({
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, revision, t]);
+  }, [workspaceId, source, revision, t]);
 
   const updateGroup = (index: number, patch: Partial<ReviewGroup>) =>
     setGroups((current) =>
@@ -237,7 +241,11 @@ export function OrganizeSuggestionsDialog({
           <div>
             <h2 className="text-sm font-semibold">{t('library.suggestions.title')}</h2>
             <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-              {t('library.suggestions.intro')}
+              {t(
+                source === 'references'
+                  ? 'library.suggestions.introReferences'
+                  : 'library.suggestions.intro',
+              )}
             </p>
           </div>
           <Button
@@ -251,6 +259,40 @@ export function OrganizeSuggestionsDialog({
             ×
           </Button>
         </header>
+        {hasReferences && (
+          <div
+            role="group"
+            aria-label={t('library.suggestions.source')}
+            className="mb-4 flex h-(--control-height) w-fit items-stretch gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
+          >
+            {(['outputs', 'references'] as const).map((option) => {
+              const selected = source === option;
+              return (
+                <Tooltip
+                  key={option}
+                  content={t(`library.suggestions.${option}Tip`)}
+                  position="top"
+                >
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={busy || applied.length > 0 || Boolean(uncertainGroup)}
+                    onClick={() => setSource(option)}
+                    className={`studio-segment h-full min-h-0 rounded-[var(--wb-radius)] px-2.5 text-xs ${
+                      selected
+                        ? ''
+                        : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
+                    }`}
+                  >
+                    {t(`library.suggestions.${option}`)}
+                  </Button>
+                </Tooltip>
+              );
+            })}
+          </div>
+        )}
         {phase === 'loading' && !error && (
           <p role="status" className="py-6 text-sm">
             {t('library.suggestions.finding')}
@@ -298,7 +340,11 @@ export function OrganizeSuggestionsDialog({
           </Tooltip>
         )}
         <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
-          {t('library.suggestions.usage')}
+          {t(
+            source === 'references'
+              ? 'library.suggestions.usageReferences'
+              : 'library.suggestions.usage',
+          )}
         </p>
         {suggestion && suggestion.total > suggestion.scanned && (
           <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
@@ -449,7 +495,7 @@ function OrganizeSuggestionGroupCard({
       : t('library.suggestions.imageCount', { count: String(group.imageIds.length) });
 
   return (
-    <fieldset disabled={busy || saved || uncertain} className="studio-well p-3">
+    <fieldset disabled={busy || saved || uncertain} className="studio-well suggest-card p-3">
       <legend className="sr-only">
         {t('library.suggestions.group', { number: String(index + 1) })}
       </legend>
@@ -474,7 +520,7 @@ function OrganizeSuggestionGroupCard({
             maxLength={80}
             placeholder={t('library.suggestions.collectionPlaceholder')}
             onChange={(event) => onUpdate(index, { collection: event.target.value })}
-            className="studio-well mt-1 h-(--control-height) w-full px-2"
+            className="studio-well suggest-field mt-1 h-(--control-height) w-full px-2"
           />
         </label>
         <span className="text-xs text-[color:var(--wb-muted)]">{statusText}</span>
@@ -501,7 +547,7 @@ function OrganizeSuggestionGroupCard({
           value={group.tagDraft}
           onChange={(event) => onUpdate(index, { tagDraft: event.target.value })}
           placeholder={t('library.suggestions.tagPlaceholder')}
-          className="studio-well min-w-0 flex-1 px-2 py-1 text-xs"
+          className="studio-well suggest-field min-w-0 flex-1 px-2 py-1 text-xs"
         />
       </div>
       {!!group.previewUrls.length && (

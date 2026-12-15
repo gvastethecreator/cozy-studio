@@ -649,6 +649,15 @@ export const es: Dictionary = {
   'library.suggestions.collectionPlaceholder': 'Vacío para usar sólo etiquetas',
   'library.suggestions.tagPlaceholder': 'Añadir #etiquetas',
   'library.suggestions.intro': 'Grupos de imágenes sin colección.',
+  'library.suggestions.usageReferences':
+    'Usa los nombres de archivo. No consume uso de proveedores.',
+  'library.suggestions.introReferences': 'Referencias importadas, agrupadas por nombre de archivo.',
+  'library.suggestions.source': 'Qué agrupar',
+  'library.suggestions.outputs': 'Imágenes',
+  'library.suggestions.outputsTip': 'Imágenes generadas e importadas sin colección',
+  'library.suggestions.references': 'Referencias',
+  'library.suggestions.referencesTip':
+    'Referencias importadas sin colección, por nombre de archivo',
   'library.suggestions.moreGroups': { one: '{count} grupo más', other: '{count} grupos más' },
   'library.suggestions.moreGroupsHint':
     'Aplica estos grupos y vuelve a pulsar Sugerir para ver los siguientes.',

@@ -274,6 +274,8 @@ export interface CatalogOrganizeSuggestion {
   ungrouped: number;
   /** Prompt-start groups found but not shown; they come up after the shown ones are applied. */
   moreGroups: number;
+  /** References of the workspace in no collection; the dialog offers them when above zero. */
+  references: number;
   groups: {
     reason: string;
     collection: string;

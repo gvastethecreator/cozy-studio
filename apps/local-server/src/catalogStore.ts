@@ -91,7 +91,10 @@ export interface StudioCatalogStore {
   deleteCollection(id: string): boolean;
   /** One transaction: every image and change is checked first, so a rejection changes nothing. */
   organizeImages(input: CatalogOrganizeInput): CatalogOrganizeResult;
-  suggestOrganization(workspaceId: string): CatalogOrganizeSuggestion;
+  suggestOrganization(
+    workspaceId: string,
+    source?: 'outputs' | 'references',
+  ): CatalogOrganizeSuggestion;
   undoOrganize(operationId: string): CatalogOrganizeUndoResult | null;
   listOrganizeHistory(workspaceId: string, limit?: number): CatalogOrganizeHistoryEntry[];
   listTags(workspaceId: string): CatalogTag[];

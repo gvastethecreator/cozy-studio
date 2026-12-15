@@ -635,6 +635,13 @@ export const en = {
   'library.suggestions.collectionPlaceholder': 'Empty for tags only',
   'library.suggestions.tagPlaceholder': 'Add #tags',
   'library.suggestions.intro': 'Groups of images in no collection.',
+  'library.suggestions.usageReferences': 'Uses file names. No provider usage.',
+  'library.suggestions.introReferences': 'Imported references, grouped by file name.',
+  'library.suggestions.source': 'What to group',
+  'library.suggestions.outputs': 'Images',
+  'library.suggestions.outputsTip': 'Generated and imported images in no collection',
+  'library.suggestions.references': 'References',
+  'library.suggestions.referencesTip': 'Imported references in no collection, by file name',
   'library.suggestions.moreGroups': {
     one: '{count} more group',
     other: '{count} more groups',

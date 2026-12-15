@@ -101,7 +101,7 @@ From now on the branch takes only fixes, docs and release preparation. Features 
 
 All of the following must pass on the release branch:
 
-- `bun run validate` and `bun run validate:release` are green. `validate:release` includes the format check that public CI runs; fix formatting with `bun run fmt` before tagging.
+- `bun run validate` and `bun run validate:release` are green. `validate:release` includes the format check that public CI runs; fix formatting with `bun run fmt` before tagging. It also runs `bun run release:showcase:check`, which stops a broken [update showcase](#update-showcase) (wrong version, missing language, a scene that makes a request, a blank scene, or a last frame that differs from its still by more than 0.1% of the pixels). Review its film strips in `.scratch/showcase-film/` in light and dark.
 - CI on `origin` is green for the branch head.
 - **Upgrade test.** Install the latest public release ZIP, create a Library with a few images, jobs and settings, and back up its data folder. Start the new build on that data. Confirm that every database migration runs, that images, settings and credentials survive, and that the app starts cleanly. Restore the backup and repeat once to prove the backup works.
 - **Clean install smoke test** of the Windows x64 ZIP built by `bun run portable:build windows-x64`: extract it to a new folder, launch it, finish onboarding and generate one image.
@@ -113,6 +113,7 @@ On the release branch:
 
 - Set `version` in `package.json` to `X.Y.Z`. `release.yml` stops if the tag does not match it.
 - Add a `CHANGELOG.md` entry: highlights, breaking changes, migrations and known limits. It becomes the release notes.
+- Create the [update showcase](#update-showcase) from the finished entry.
 - Update `README.md` and the screenshots when the UI changed.
 - Write an upgrade guide for users and agents when the release changes setup, settings, data layout or the MCP surface.
 - Rerun `bun run validate:release` after these commits.
@@ -145,7 +146,7 @@ Push the tag only to `public`.
 
 `release.yml` runs `bun run validate:release`, builds the six portable ZIPs and `SHA256SUMS`, and creates a draft release.
 
-- Check that the draft has all six ZIPs and `SHA256SUMS`, and that each asset shows a `sha256:` digest. Portable auto-update rejects an asset without one.
+- Check that the draft has all six ZIPs and `SHA256SUMS`, plus `Cozy-Studio-Showcase.json` when the release has scenes: seven files, or eight with scenes. Each asset must show a `sha256:` digest. Portable auto-update rejects a ZIP without one, and Studio ignores a scenes file without one. A prerelease tag, a release with no scenes and a patch release that keeps the older showcase attach no scenes file, and that is correct. `SHA256SUMS` lists only the ZIPs.
 - Replace the generated notes with the changelog entry. Include the unsigned-ZIP [first-run steps](PLATFORMS.md#releases-and-updates) and which ZIPs are runtime-verified.
 - Approval 3: publish the draft.
 
@@ -162,6 +163,22 @@ If the run fails for a network error, rerun the job. If the tagged commit is wro
 
 - Merge `release/vX.Y.Z` into `main` so its fixes and version bump are not lost, then push `main` to `origin`.
 - Keep the release branch for hotfixes until the next minor release.
+
+## Update showcase
+
+The update showcase is the set of animated scenes that Studio shows with the release notes before an update, and in the update guide after it. Its source is `release/showcase/`: `manifest.json` and one SVG file for each scene. `bun run release:showcase` builds `showcase.json` from it, and `release.yml` attaches that file as `Cozy-Studio-Showcase.json`.
+
+A small release may have no scenes. For a fix release (same major and minor version as the manifest) the manifest may keep its older version; the workflow then attaches nothing and the guide does not open. A minor or major release needs a manifest for its own version, with scenes or an explicit `"scenes": []`. A prerelease tag never gets the asset, because Studio only offers stable versions.
+
+To create the scenes, after the changelog entry is final:
+
+1. Read the `CHANGELOG.md` entry. Choose 2 to 4 changes that a user can _see_. Skip internal work.
+2. For each, write one sentence of at most 90 characters and one action that tells it: cards dealt, a cable that lights up, pictures that move together. Write every title, sentence and alternative text in English and Spanish.
+3. Draw the final pose first. Then animate towards it with `from` keyframes.
+4. Run `bun run release:showcase` and `bun run release:showcase:check`, then review the film strips in light and dark.
+5. The owner approves the film strips together with the release notes.
+
+Quality limits: original art; one idea per scene; 5 to 8 seconds; at most 12 words in the art; readable at 360 px wide; both themes; no product or pack names; the picture must not promise something the release does not do.
 
 ## First release: one-time history replacement
 

@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
+import { processMark as defaultProcessMark } from './processMark';
 import {
   COMFY_INSTALL_ID_PATTERN,
   COMFY_LAUNCH_IDLE_MINUTES,
@@ -239,30 +240,6 @@ function defaultKillTree(pid: number) {
   }
   // defaultSpawn starts a private POSIX session. Only signal that child's group.
   process.kill(-pid, 'SIGKILL');
-}
-
-/**
- * When the OS started a live process, or null when there is none. The pid and this mark name one
- * process, so a pid that another process got later never matches.
- */
-function defaultProcessMark(pid: number): string | null {
-  try {
-    if (process.platform === 'linux') {
-      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
-      // `starttime`, counted after the name in parentheses, which may contain spaces.
-      const ticks = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
-      return ticks
-        ? `${readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()} ${ticks}`
-        : null;
-    }
-    const result = Bun.spawnSync(['/bin/ps', '-o', 'lstart=', '-p', String(pid)], {
-      env: { LC_ALL: 'C', TZ: 'UTC' },
-      stderr: 'ignore',
-    });
-    return result.stdout.toString().trim() || null;
-  } catch {
-    return null;
-  }
 }
 
 function defaultIsPortFree(port: number) {

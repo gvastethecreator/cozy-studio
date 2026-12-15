@@ -1,8 +1,11 @@
+import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stopStaleEngine } from './engine';
 import { createExtensionRuntimeManager, recommendedModelId } from './manager';
+import { processMark } from '../processMark';
 
 const sha = 'a'.repeat(64);
 const file = (fileName: string) => ({
@@ -72,6 +75,36 @@ async function setup() {
   };
   return { manager, ext, library, fetchImpl };
 }
+
+describe('stale engine cleanup', () => {
+  it('stops a left-over engine only while its start time still matches the record', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'studio-engine-'));
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    try {
+      const mark = processMark(child.pid!);
+      expect(mark).toBeTruthy();
+      const pidFile = path.join(dir, 'engine.pid');
+      const record = { pid: child.pid, executable: process.execPath };
+      // A reused pid has another start time, and a record without one cannot be trusted.
+      await writeFile(pidFile, JSON.stringify({ ...record, mark: 'another start' }));
+      stopStaleEngine(pidFile);
+      await writeFile(pidFile, JSON.stringify(record));
+      stopStaleEngine(pidFile);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(child.exitCode === null && child.signalCode === null).toBe(true);
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      await writeFile(pidFile, JSON.stringify({ ...record, mark }));
+      stopStaleEngine(pidFile);
+      await exited;
+    } finally {
+      child.kill();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+});
 
 describe('extension runtime manager', () => {
   it('keeps an agent request waiting until the user confirms it', async () => {

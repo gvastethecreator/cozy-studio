@@ -13,6 +13,7 @@ import {
   createProviderReadinessMaps,
   createProviderReadinessMapsFromPreflights,
 } from './providers/runtimeConfig';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 
 export interface ProviderExecutionBlocker {
   [key: string]: unknown;
@@ -74,10 +75,12 @@ export function getProviderExecutionBlocker(
   if (!capability) {
     return {
       error: 'Provider is not registered.',
+      errorText: serverText('provider.notRegistered'),
       code: 'provider_not_registered',
       providerId,
       status: 'unknown',
       detail: 'Add the provider to the backend capability catalog before creating jobs.',
+      detailText: serverText('provider.blockedNotRegisteredDetail'),
       diagnostics: [],
     };
   }
@@ -88,10 +91,13 @@ export function getProviderExecutionBlocker(
 
   return {
     error: 'Provider cannot execute jobs yet.',
+    errorText: serverText('provider.blocked'),
     code: 'provider_runtime_blocked',
     providerId,
     status: capability.status,
     detail: capability.detail,
+    detailText: capability.detailText,
     diagnostics: runtimePreflight?.diagnostics ?? [],
+    diagnosticTexts: runtimePreflight?.diagnosticTexts,
   };
 }

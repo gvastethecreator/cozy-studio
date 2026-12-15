@@ -20,6 +20,7 @@ import { readOAuthJson, safeOAuthText } from './oauthHttp';
 import type { AuthFetch } from './tokens';
 import { tokensFromOAuthPayload } from './tokens';
 import type { StoredSubscriptionTokens } from './store';
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 
 export type DeviceCodeProviderId = Exclude<SubscriptionProviderId, 'google'>;
 
@@ -155,17 +156,25 @@ async function startCodexDeviceCode({
     }
   }
   if (!response || !response.ok) {
-    throw new Error(
+    throw withServerText(
+      new Error(
+        response?.status === 429
+          ? 'OpenAI is rate-limiting ChatGPT login requests. Wait a minute and try again.'
+          : `ChatGPT device-code request failed (${response?.status ?? 'unknown'}).`,
+      ),
       response?.status === 429
-        ? 'OpenAI is rate-limiting ChatGPT login requests. Wait a minute and try again.'
-        : `ChatGPT device-code request failed (${response?.status ?? 'unknown'}).`,
+        ? serverText('auth.chatgptRateLimited')
+        : serverText('auth.chatgptCodeFailed', { status: String(response?.status ?? '?') }),
     );
   }
   const payload = await readOAuthJson(response);
   const userCode = asUserCode(payload.user_code);
   const deviceAuthId = asBoundedString(payload.device_auth_id, 4096);
   if (!userCode || !deviceAuthId) {
-    throw new Error('ChatGPT device-code response was incomplete.');
+    throw withServerText(
+      new Error('ChatGPT device-code response was incomplete.'),
+      serverText('auth.chatgptCodeIncomplete'),
+    );
   }
   const intervalMs = Math.max(3000, asPositiveInt(payload.interval, 5, 24 * 60 * 60) * 1000);
   const expiresAt = new Date(now() + CODEX_DEVICE_POLL_MAX_MS).toISOString();
@@ -198,13 +207,19 @@ async function startCodexDeviceCode({
         }
         if (pollResponse.status === 403 || pollResponse.status === 404) continue;
         if (!pollResponse.ok) {
-          throw new Error(`ChatGPT login poll failed (${pollResponse.status}).`);
+          throw withServerText(
+            new Error(`ChatGPT login poll failed (${pollResponse.status}).`),
+            serverText('auth.chatgptPollFailed', { status: String(pollResponse.status) }),
+          );
         }
         const codePayload = await readOAuthJson(pollResponse);
         const authorizationCode = asBoundedString(codePayload.authorization_code, 4096);
         const codeVerifier = asBoundedString(codePayload.code_verifier, 4096);
         if (!authorizationCode || !codeVerifier) {
-          throw new Error('ChatGPT login poll was missing authorization_code or code_verifier.');
+          throw withServerText(
+            new Error('ChatGPT login poll was missing authorization_code or code_verifier.'),
+            serverText('auth.chatgptPollIncomplete'),
+          );
         }
         const tokenResponse = await fetchImpl(CODEX_OAUTH_TOKEN_URL, {
           method: 'POST',
@@ -225,7 +240,10 @@ async function startCodexDeviceCode({
         });
         const tokenPayload = await readOAuthJson(tokenResponse);
         if (!tokenResponse.ok) {
-          throw new Error(`ChatGPT token exchange failed (${tokenResponse.status}).`);
+          throw withServerText(
+            new Error(`ChatGPT token exchange failed (${tokenResponse.status}).`),
+            serverText('auth.chatgptExchangeFailed', { status: String(tokenResponse.status) }),
+          );
         }
         return tokensFromOAuthPayload(
           tokenPayload,
@@ -237,7 +255,10 @@ async function startCodexDeviceCode({
           now(),
         );
       }
-      throw new Error('ChatGPT login timed out after 15 minutes.');
+      throw withServerText(
+        new Error('ChatGPT login timed out after 15 minutes.'),
+        serverText('auth.chatgptTimeout'),
+      );
     },
   };
 }
@@ -286,14 +307,20 @@ async function startXaiDeviceCode({
   });
   const payload = await readOAuthJson(response);
   if (!response.ok) {
-    throw new Error(`xAI device-code request failed (${response.status}).`);
+    throw withServerText(
+      new Error(`xAI device-code request failed (${response.status}).`),
+      serverText('auth.xaiCodeFailed', { status: String(response.status) }),
+    );
   }
   const userCode = asUserCode(payload.user_code);
   const deviceCode = asBoundedString(payload.device_code, 4096);
   const verificationUrl =
     asString(payload.verification_uri_complete) || asString(payload.verification_uri);
   if (!userCode || !deviceCode || !isAllowedXaiVerificationUrl(verificationUrl)) {
-    throw new Error('xAI device-code response was incomplete.');
+    throw withServerText(
+      new Error('xAI device-code response was incomplete.'),
+      serverText('auth.xaiCodeIncomplete'),
+    );
   }
   const intervalMs = Math.max(1000, asPositiveInt(payload.interval, 5, 24 * 60 * 60) * 1000);
   const expiresInMs =
@@ -354,13 +381,20 @@ async function startXaiDeviceCode({
           continue;
         }
         const providerDescription = safeOAuthText(tokenPayload.error_description, 270);
-        throw new Error(
+        throw withServerText(
+          new Error(
+            providerDescription
+              ? `xAI login failed: ${providerDescription}`
+              : `xAI login poll failed (${errorCode || pollResponse.status}).`,
+          ),
           providerDescription
-            ? `xAI login failed: ${providerDescription}`
-            : `xAI login poll failed (${errorCode || pollResponse.status}).`,
+            ? serverText('auth.xaiFailed', { message: providerDescription })
+            : serverText('auth.xaiPollFailed', {
+                status: String(errorCode || pollResponse.status),
+              }),
         );
       }
-      throw new Error('xAI login timed out.');
+      throw withServerText(new Error('xAI login timed out.'), serverText('auth.xaiTimeout'));
     },
   };
 }

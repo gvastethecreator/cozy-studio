@@ -60,6 +60,7 @@ import {
   CHATGPT_CREDIT_SPEND_POLICIES,
   type ChatgptCreditSpendPolicy,
 } from '../../packages/shared/src/chatgptUsage';
+import { localizedDiagnostics, localizedServerText } from '../../lib/serverText';
 
 const CREDIT_POLICY_LABEL_KEYS = {
   ask: 'settings.providers.creditPolicy.ask',
@@ -440,7 +441,7 @@ function resolveProviderAccountPresentation(
       : providerSecretLabel(preflight?.secretState, preflight?.secretSource);
   const readyLabel =
     provider.providerId === 'chatgpt' && provider.canExecute
-      ? 'Connected'
+      ? t('diag.connected')
       : providerReadyLabel({ canExecute: provider.canExecute, status: provider.status });
   const attention =
     provider.providerId === 'chatgpt'
@@ -453,10 +454,9 @@ function resolveProviderAccountPresentation(
         ? t('settings.providers.googleSetup')
         : provider.providerId === 'grok'
           ? t('settings.providers.grokSetup')
-          : provider.detail;
+          : localizedServerText(provider.detailText, provider.detail);
   const runtimeSummary = [runtimeLabel, secretLabel].filter(Boolean).join(' · ') || null;
-  const extraDiagnostics =
-    preflight?.diagnostics.filter((detail) => detail !== provider.detail).join(' ') || null;
+  const extraDiagnostics = localizedDiagnostics(preflight, provider.detail).join(' ') || null;
   return { subscriptionId, readyLabel, attention, runtimeSummary, extraDiagnostics };
 }
 
@@ -521,7 +521,9 @@ function ProviderConnectionDetails({
     <details className="settings-provider-details">
       <summary>{t('settings.providers.connectionDetails')}</summary>
       {runtimeSummary ? <p>{runtimeSummary}</p> : null}
-      {provider.canExecute ? <p>{provider.detail}</p> : null}
+      {provider.canExecute ? (
+        <p>{localizedServerText(provider.detailText, provider.detail)}</p>
+      ) : null}
       {extraDiagnostics ? <p>{extraDiagnostics}</p> : null}
     </details>
   );

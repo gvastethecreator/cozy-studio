@@ -7,6 +7,7 @@ import { getDb } from './db/connection';
 import { resolveMovedInputPath } from './inputStore';
 import { LIBRARY_FOLDERS, resolveLibraryPathFromRoot, resolvePublicLibraryPath } from './library';
 import { isAbsolutePlatformPath } from './platformHome';
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 
 export interface StudioLibrary {
   kind?: 'library' | 'output';
@@ -98,7 +99,11 @@ export function listLibraries(db?: Database) {
 
 /** Register a write destination without creating database or cache folders inside it. */
 export function registerOutputDirectory(directory: string) {
-  if (!isAbsolutePlatformPath(directory)) throw new Error('Choose an absolute output directory.');
+  if (!isAbsolutePlatformPath(directory))
+    throw withServerText(
+      new Error('Choose an absolute output directory.'),
+      serverText('settings.outputNotAbsolute'),
+    );
   const absolutePath = path.resolve(directory);
   const existing = listLibraries().find(
     (library) => path.relative(path.resolve(library.path), absolutePath) === '',

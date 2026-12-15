@@ -3,6 +3,7 @@ import { providerOperation, providerFetch, providerBody, providerTimeout } from 
 import { createHash } from 'node:crypto';
 import { isRecord, type ExternalProviderFetch } from '../externalProviderResults';
 import { readSavedComfyServerUrl } from './comfyConnection';
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 
 /** The Comfy server: `COMFY_API_URL` or `COMFYUI_API_URL`, else the URL saved in Settings. */
 export function resolveComfyRuntime(
@@ -85,8 +86,11 @@ export function validateComfyWorkflow(
         Array.isArray(workflow.nodes) ||
         Object.keys(workflow).length === 0
       ) {
-        throw new Error(
-          'Comfy requires an API workflow. Convert the UI workflow with the local Comfy CLI first.',
+        throw withServerText(
+          new Error(
+            'Comfy requires an API workflow. Convert the UI workflow with the local Comfy CLI first.',
+          ),
+          serverText('custom.comfyApiWorkflow'),
         );
       }
       const classes = new Set<string>();
@@ -103,10 +107,15 @@ export function validateComfyWorkflow(
           signal,
         );
         const definition = isRecord(info) && isRecord(info[name]) ? info[name] : null;
-        if (!definition) throw new Error(`Comfy node is not installed: ${name}.`);
+        if (!definition)
+          throw withServerText(
+            new Error(`Comfy node is not installed: ${name}.`),
+            serverText('custom.comfyNodeMissing', { node: name }),
+          );
         if (definition.api_node === true) {
-          throw new Error(
-            `Comfy partner node ${name} requires a separately authorized paid workflow.`,
+          throw withServerText(
+            new Error(`Comfy partner node ${name} requires a separately authorized paid workflow.`),
+            serverText('custom.comfyPartnerNode', { node: name }),
           );
         }
         const inputs = isRecord(definition.input) ? definition.input : {};
@@ -116,7 +125,10 @@ export function validateComfyWorkflow(
           if (!isRecord(node) || node.class_type !== name || !isRecord(node.inputs)) continue;
           for (const field of Object.keys(required)) {
             if (!(field in node.inputs))
-              throw new Error(`Comfy node ${name} is missing input ${field}.`);
+              throw withServerText(
+                new Error(`Comfy node ${name} is missing input ${field}.`),
+                serverText('custom.comfyNodeInput', { node: name, input: field }),
+              );
           }
           for (const [field, schema] of Object.entries({ ...required, ...optional })) {
             const value = node.inputs[field];
@@ -136,7 +148,10 @@ export function validateComfyWorkflow(
               !Array.isArray(value) &&
               comfyComboValues(schema)?.includes(value) === false
             ) {
-              throw new Error(`Comfy input ${name}.${field} is unavailable on this runtime.`);
+              throw withServerText(
+                new Error(`Comfy input ${name}.${field} is unavailable on this runtime.`),
+                serverText('custom.comfyInputUnavailable', { node: name, input: field }),
+              );
             }
           }
         }

@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
+  providerSecretInputText,
   validateProviderSecretInput,
   MAX_PROVIDER_SECRET_LENGTH,
   type ProviderSecretStatus,
@@ -11,6 +12,12 @@ import { t, useT } from '../../lib/i18n';
 import { removeProviderSecret, saveProviderSecret } from '../../services/studio-api/providers';
 import { StudioApiError } from '../../services/studio-api/http';
 import { SettingsInfo } from './SettingsLayout';
+import { localizedServerText } from '../../lib/serverText';
+
+function localizedSecretIssue(value: string) {
+  const issue = validateProviderSecretInput(value);
+  return issue && localizedServerText(providerSecretInputText(value), issue);
+}
 
 function sourceText(status: ProviderSecretStatus) {
   if (status.source === 'env')
@@ -60,7 +67,7 @@ export function ProviderApiKeyControls({
     ? value.length > MAX_PROVIDER_SECRET_LENGTH || !/^[!-~]+$/.test(value)
       ? t('extensions.provider.keyFormat', { max: String(MAX_PROVIDER_SECRET_LENGTH) })
       : null
-    : validateProviderSecretInput(value);
+    : localizedSecretIssue(value);
   const validationError = submitted ? inputError : null;
   const envList = status.envNames.join(` ${t('settings.apiKey.envOr')} `);
   // Custom providers have no environment variable; their key is only the saved one.

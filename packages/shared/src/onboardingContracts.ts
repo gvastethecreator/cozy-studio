@@ -1,4 +1,5 @@
 import type { GenerationProviderId } from './generationContracts';
+import { type ServerText } from './serverMessages';
 
 export type OnboardingPrimaryCta =
   | 'open_bun_install'
@@ -27,11 +28,12 @@ export interface OnboardingStagePayload {
   action: OnboardingStreamAction;
   stage: OnboardingStageId;
   message: string;
+  messageText?: ServerText;
 }
 
 export type OnboardingProgressEvent =
-  | { kind: 'stage'; stage: OnboardingStageId; message: string }
-  | { kind: 'log'; message: string; level?: 'info' | 'warn' | 'error' };
+  | { kind: 'stage'; stage: OnboardingStageId; message: string; messageText?: ServerText }
+  | { kind: 'log'; message: string; messageText?: ServerText; level?: 'info' | 'warn' | 'error' };
 
 export type OnboardingCheckId =
   | 'bun'
@@ -276,6 +278,7 @@ export interface OnboardingSetupErrorBody {
   error: string;
   code: 'consent_required' | 'cloud_sync_confirm_required' | 'invalid_library_path';
   cloudSyncProvider?: string;
+  errorText?: ServerText;
 }
 
 export interface OnboardingSetupResult {

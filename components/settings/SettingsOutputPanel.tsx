@@ -13,6 +13,7 @@ import {
   OUTPUT_FOLDER_TOKENS,
   OUTPUT_NAME_TOKENS,
   formatOutputRelativePath,
+  outputTemplateText,
   validateOutputTemplate,
 } from '../../packages/shared/src/outputLayout';
 import {
@@ -25,6 +26,7 @@ import { useT } from '../../lib/i18n';
 import { applyWorkspaceFolders, undoFileMoves } from '../../services/studio-api/catalog';
 import { FolderPicker } from '../FolderPicker';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
+import { localizedServerText } from '../../lib/serverText';
 
 const NAME_PRESETS = [
   {
@@ -102,7 +104,9 @@ export function SettingsOutputPanel({
   const selectedLevels = new Set(levels);
   const setLevels = (next: string[]) =>
     onChange((current) => ({ ...current, outputSubfolderPreset: next.join('/') }));
-  const error = validateOutputTemplate(value.outputFileNameTemplate);
+  const problem = validateOutputTemplate(value.outputFileNameTemplate);
+  const error =
+    problem && localizedServerText(outputTemplateText(value.outputFileNameTemplate), problem);
   const organization = buildStudioSettingsPatch(value)
     .outputOrganization as StudioOutputOrganizationSettings;
   const relative = error

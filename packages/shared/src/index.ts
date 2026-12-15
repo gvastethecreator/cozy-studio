@@ -16,6 +16,7 @@ export * from './workflowModules';
 export * from './outputSources';
 export * from './providerCapabilities';
 export * from './subscriptionAuth';
+export * from './serverMessages';
 export * from './recipeProviderDirectives';
 export * from './storageMaintenance';
 export * from './userStyles';

@@ -35,6 +35,8 @@ import {
 import { SettingsInfo } from './SettingsLayout';
 import { ComfyModelStatus, ProviderPresetGallery } from './ProviderPresetGallery';
 import { ComfySetupRequestCard } from './ComfyModelSetupDialog';
+import type { ServerText } from '../../packages/shared/src/serverMessages';
+import { localizedServerText } from '../../lib/serverText';
 
 type Capability = GenerationProviderCapabilitiesResponse['providers'][number];
 
@@ -362,7 +364,12 @@ function CustomProviderRow({
 }) {
   const { t } = useT();
   const { descriptor } = record;
-  const [test, setTest] = useState<{ ok: boolean; message: string; code?: string } | null>(null);
+  const [test, setTest] = useState<{
+    ok: boolean;
+    message: string;
+    messageText?: ServerText;
+    code?: string;
+  } | null>(null);
   const [testing, setTesting] = useState(false);
   const [checks, setChecks] = useState(0);
   const [modelCheck, setModelCheck] = useState<ComfyProviderCheckView | null>(null);
@@ -418,7 +425,7 @@ function CustomProviderRow({
           ) : modelCheck && modelCheck.code !== 'ready' ? (
             <Badge
               className={providerReadyPillClass({ canExecute: false, status: 'planned' })}
-              data-tooltip={modelCheck.message}
+              data-tooltip={localizedServerText(modelCheck.messageText, modelCheck.message)}
             >
               {t('settings.comfyModels.notReady')}
             </Badge>
@@ -503,7 +510,7 @@ function CustomProviderRow({
           role="status"
           className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}
         >
-          {test.message}
+          {localizedServerText(test.messageText, test.message)}
         </p>
       ) : null}
       {confirmRemove ? (

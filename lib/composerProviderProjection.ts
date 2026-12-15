@@ -66,6 +66,7 @@ import {
 import { resolveExtensionProviderBlock, type ProviderReadiness } from './providerReadiness';
 import type { ProviderComposerKind } from '../packages/shared/src/providers/manifest';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
+import { localizedDiagnostics } from './serverText';
 
 const EMPTY_CODEX_MODELS: CodexModel[] = [];
 
@@ -445,7 +446,11 @@ export function buildComposerProviderProjection({
     isAntigravity && !providerReadiness.canExecute
       ? {
           code: 'antigravity_not_ready',
-          message: providerReadiness.diagnostics?.[0] || t('composer.notice.antigravityLogin'),
+          message:
+            localizedDiagnostics({
+              diagnostics: providerReadiness.diagnostics ?? [],
+              diagnosticTexts: providerReadiness.diagnosticTexts,
+            })[0] || t('composer.notice.antigravityLogin'),
         }
       : isAntigravity && providerReadiness.antigravityExhausted
         ? {

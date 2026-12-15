@@ -17,6 +17,7 @@ import type { CodexExecutionPolicy } from './codexExecutionContract';
 import type { ChatgptUsageStatus } from './chatgptUsage';
 import type { CatalogOrigin } from './catalogOrigin';
 import type { CatalogPaletteColor } from './catalogColors';
+import type { ServerText } from './serverMessages';
 
 export type JobStatus =
   | 'queued'
@@ -202,7 +203,9 @@ export interface CodexRuntimeDoctorIssue {
   code: CodexRuntimeDoctorIssueCode;
   severity: 'error' | 'warning';
   message: string;
+  messageText?: ServerText;
   action: string;
+  actionText?: ServerText;
 }
 
 export interface CodexRuntimeDoctorCandidate {
@@ -222,6 +225,7 @@ export interface CodexRuntimeDoctorReport {
   selectedVersionNumber: string | null;
   appServerSupported: boolean;
   recommendedAction: string;
+  recommendedActionText?: ServerText;
   issues: CodexRuntimeDoctorIssue[];
   candidates: CodexRuntimeDoctorCandidate[];
 }
@@ -666,6 +670,7 @@ export interface SystemLog {
   level: 'debug' | 'info' | 'warn' | 'error';
   scope: string;
   message: string;
+  messageText?: ServerText;
   jobId: string | null;
   createdAt: string;
 }

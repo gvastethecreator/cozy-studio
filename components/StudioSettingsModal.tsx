@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from './CozyMascot';
 import { useTheme } from '../hooks/useTheme';
-import { validateOutputTemplate } from '../packages/shared/src/outputLayout';
+import { outputTemplateText, validateOutputTemplate } from '../packages/shared/src/outputLayout';
 import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
 import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
@@ -102,6 +102,7 @@ import { SettingsWildcardsPanel } from './settings/SettingsWildcardsPanel';
 import { SettingsHelpersPanel } from './settings/SettingsHelpersPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PortalContainerContext } from '@/lib/portal-container';
+import { localizedServerText } from '../lib/serverText';
 
 /** The duplicate import policy: one row per case, the first choice is the default. */
 const DUPLICATE_POLICY_ROWS = [
@@ -817,7 +818,10 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   useLayoutEffect(() => {
     dirtyRef.current = hasChanges;
   }, [hasChanges]);
-  const fileNameError = validateOutputTemplate(formState.outputFileNameTemplate);
+  const fileNameProblem = validateOutputTemplate(formState.outputFileNameTemplate);
+  const fileNameError =
+    fileNameProblem &&
+    localizedServerText(outputTemplateText(formState.outputFileNameTemplate), fileNameProblem);
 
   const { defaultProviderId, providerDefaults } = formState;
 

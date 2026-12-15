@@ -16,6 +16,7 @@ import type {
 } from '../../../../packages/shared/src';
 import { isAbsolutePlatformPath, resolveUserHome } from '../platformHome';
 import { STUDIO_OAUTH_FILE_NAME, STUDIO_OAUTH_STORE_VERSION } from './constants';
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 
 export interface StoredSubscriptionTokens {
   status: Exclude<SubscriptionAuthStatus, 'pending'>;
@@ -84,6 +85,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function invalidStoreField(field: string) {
+  return withServerText(
+    new Error(`Studio Sign in credential store has an invalid ${field} field.`),
+    serverText('auth.storeInvalidField', { field }),
+  );
+}
+
 function parseNullableString(
   value: unknown,
   field: string,
@@ -91,7 +99,7 @@ function parseNullableString(
 ) {
   if (value === null) return null;
   if (typeof value !== 'string') {
-    throw new Error(`Studio Sign in credential store has an invalid ${field} field.`);
+    throw invalidStoreField(field);
   }
   const trimmed = value.trim();
   if (!trimmed) return null;
@@ -100,21 +108,24 @@ function parseNullableString(
     /[\u0000-\u001f\u007f]/.test(trimmed) ||
     (!options.allowWhitespace && /\s/.test(trimmed))
   ) {
-    throw new Error(`Studio Sign in credential store has an invalid ${field} field.`);
+    throw invalidStoreField(field);
   }
   return trimmed;
 }
 
 function parseProvider(value: unknown): StoredSubscriptionTokens {
   if (!isRecord(value)) {
-    throw new Error('Studio Sign in credential store has an invalid provider record.');
+    throw withServerText(
+      new Error('Studio Sign in credential store has an invalid provider record.'),
+      serverText('auth.storeInvalidRecord'),
+    );
   }
   if (
     value.status !== 'logged_in' &&
     value.status !== 'refresh_failed' &&
     value.status !== 'logged_out'
   ) {
-    throw new Error('Studio Sign in credential store has an invalid status field.');
+    throw invalidStoreField('status');
   }
   const accessToken = parseNullableString(value.accessToken, 'accessToken', { maximum: 64 * 1024 });
   const refreshToken = parseNullableString(value.refreshToken, 'refreshToken', {
@@ -136,14 +147,14 @@ function parseProvider(value: unknown): StoredSubscriptionTokens {
   });
   const updatedAt = parseNullableString(value.updatedAt, 'updatedAt', { maximum: 64 });
   if (chatgptAccountId && !/^[A-Za-z0-9._:-]+$/.test(chatgptAccountId)) {
-    throw new Error('Studio Sign in credential store has an invalid chatgptAccountId field.');
+    throw invalidStoreField('chatgptAccountId');
   }
   if (
     (expiresAt && !Number.isFinite(Date.parse(expiresAt))) ||
     !updatedAt ||
     !Number.isFinite(Date.parse(updatedAt))
   ) {
-    throw new Error('Studio Sign in credential store has an invalid timestamp field.');
+    throw invalidStoreField('timestamp');
   }
   return {
     status: value.status,
@@ -162,14 +173,20 @@ function parseFile(raw: string, now: Date): SubscriptionAuthFile {
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch {
-    throw new Error('Studio Sign in credential store is corrupted. Sign in data was not changed.');
+    throw withServerText(
+      new Error('Studio Sign in credential store is corrupted. Sign in data was not changed.'),
+      serverText('auth.storeCorrupted'),
+    );
   }
   if (
     !isRecord(parsed) ||
     (parsed.version !== 1 && parsed.version !== STUDIO_OAUTH_STORE_VERSION) ||
     !isRecord(parsed.providers)
   ) {
-    throw new Error('Studio Sign in credential store has an unsupported format.');
+    throw withServerText(
+      new Error('Studio Sign in credential store has an unsupported format.'),
+      serverText('auth.storeUnsupported'),
+    );
   }
   return {
     version: STUDIO_OAUTH_STORE_VERSION,

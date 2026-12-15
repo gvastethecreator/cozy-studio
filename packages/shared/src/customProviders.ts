@@ -14,6 +14,7 @@ import {
   type ProviderFeature,
   type ProviderManifest,
 } from './providers/manifest';
+import { serverText } from './serverMessages';
 
 export const CUSTOM_PROVIDER_SCHEMA_VERSION = 1;
 export const CUSTOM_PROVIDER_ID_PREFIX = 'custom.';
@@ -1081,6 +1082,11 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
       activeDetail: comfy ? `ComfyUI workflow at ${host}.` : `Custom provider at ${host}.`,
       plannedDetail: comfy ? `ComfyUI workflow at ${host}.` : `Custom provider at ${host}.`,
       missingDetail: `Add an API key for ${descriptor.label} in Studio Settings.`,
+      texts: {
+        active: serverText(comfy ? 'detail.customComfy.ready' : 'detail.custom.ready', { host }),
+        planned: serverText(comfy ? 'detail.customComfy.ready' : 'detail.custom.ready', { host }),
+        missing: serverText('detail.custom.missing', { label: descriptor.label }),
+      },
     },
     tested: record.lastSuccessAt !== null,
     ...(comfy && descriptor.controls?.length

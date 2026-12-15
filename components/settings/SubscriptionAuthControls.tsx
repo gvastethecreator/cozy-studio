@@ -25,6 +25,7 @@ import {
   subscriptionAuthOpenLabel,
   subscriptionAuthStatusLabel,
 } from '../../lib/subscriptionAuthUi';
+import { localizedServerText } from '../../lib/serverText';
 
 export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
   const [status, setStatus] = useState<SubscriptionAuthPublicStatus | null>(null);
@@ -330,7 +331,7 @@ export function SubscriptionAuthControls({
       </span>
       {error || status?.lastError ? (
         <p role="alert" className="text-xs leading-relaxed text-[color:var(--wb-danger)] ">
-          {error || status?.lastError}
+          {error || localizedServerText(status?.lastErrorText, status?.lastError ?? '')}
         </p>
       ) : null}
       {providerId === 'google' && (

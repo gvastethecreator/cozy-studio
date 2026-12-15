@@ -21,11 +21,15 @@ import {
 } from '../../../packages/shared/src/antigravityUsage';
 import type { OnboardingHostActionResult } from '../../../packages/shared/src/onboardingContracts';
 import { applyOnboardingHostAction, OnboardingHostActionError } from './hostTerminal';
-import { validateProviderSecretInput } from '../../../packages/shared/src/providerSecrets';
+import {
+  providerSecretInputText,
+  validateProviderSecretInput,
+} from '../../../packages/shared/src/providerSecrets';
 import { getProviderSecretStore, type ProviderSecretStore } from './providers/secretStore';
 import type { ExtensionProviderSecrets } from './extensions/host/providerSecrets';
 import { findProviderApiKeySlot, listProviderSecretStatus } from './providers/providerSecretStatus';
 import { createCustomProviderRoutes, type ProviderPresetSource } from './customProviderRoutes';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 
 /** Provider status waits for each CLI's first probe, so it never reports a checking state. */
 const SETTLED_PROVIDERS = ['grok', 'antigravity'] as const;
@@ -106,7 +110,11 @@ export function createProviderRoutes({
       : undefined;
     if (!read)
       return c.json(
-        { error: 'This provider reports no usage.', code: 'provider_usage_unavailable' },
+        {
+          error: 'This provider reports no usage.',
+          code: 'provider_usage_unavailable',
+          errorText: serverText('provider.noUsage'),
+        },
         404,
       );
     return c.json(await read(c.req.query('force') === '1'));
@@ -120,6 +128,7 @@ export function createProviderRoutes({
   const changed = {
     error: 'Review the provider permissions again.',
     code: 'provider_approval_changed',
+    errorText: serverText('provider.approvalChanged'),
   };
   routes.get('/secrets', async (c) => {
     c.header('Cache-Control', 'no-store');
@@ -132,13 +141,21 @@ export function createProviderRoutes({
     const slot = c.req.param('slot');
     const extension = providerId.includes('/') ? extensionSecrets : null;
     if (!extension && !findProviderApiKeySlot(providerId, slot))
-      return c.json({ error: 'This provider has no key to save.', code: 'unknown_secret' }, 404);
+      return c.json(
+        {
+          error: 'This provider has no key to save.',
+          code: 'unknown_secret',
+          errorText: serverText('provider.noKeyToSave'),
+        },
+        404,
+      );
     const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
     if (!contentType.includes('application/json'))
       return c.json(
         {
           error: 'Key updates require Content-Type: application/json.',
           code: 'unsupported_media_type',
+          errorText: serverText('provider.jsonContentType'),
         },
         415,
       );
@@ -146,12 +163,28 @@ export function createProviderRoutes({
     try {
       body = await c.req.json();
     } catch {
-      return c.json({ error: 'Invalid JSON request body.', code: 'invalid_json' }, 400);
+      return c.json(
+        {
+          error: 'Invalid JSON request body.',
+          code: 'invalid_json',
+          errorText: serverText('provider.invalidJson'),
+        },
+        400,
+      );
     }
     const value = (body as { value?: unknown } | null)?.value;
     const issue = typeof value === 'string' ? validateProviderSecretInput(value) : 'Enter a key.';
+    const issueText =
+      typeof value === 'string' ? providerSecretInputText(value) : serverText('secret.empty');
     if (issue || typeof value !== 'string' || (extension && /[^\x21-\x7e]/.test(value.trim())))
-      return c.json({ error: issue ?? 'Enter a key.', code: 'invalid_secret' }, 400);
+      return c.json(
+        {
+          error: issue ?? 'Enter a key.',
+          code: 'invalid_secret',
+          errorText: issue ? issueText : serverText('secret.empty'),
+        },
+        400,
+      );
     try {
       if (extension) {
         if (!(await extension.change(providerId, slot, c.req.header('If-Match'), value.trim())))
@@ -159,7 +192,11 @@ export function createProviderRoutes({
       } else await secretStore.save(providerId, slot, value.trim());
     } catch {
       return c.json(
-        { error: 'Studio could not save the key.', code: 'secret_store_unavailable' },
+        {
+          error: 'Studio could not save the key.',
+          code: 'secret_store_unavailable',
+          errorText: serverText('provider.keySaveFailed'),
+        },
         503,
       );
     }
@@ -172,7 +209,14 @@ export function createProviderRoutes({
     const slot = c.req.param('slot');
     const extension = providerId.includes('/') ? extensionSecrets : null;
     if (!extension && !findProviderApiKeySlot(providerId, slot))
-      return c.json({ error: 'This provider has no key to remove.', code: 'unknown_secret' }, 404);
+      return c.json(
+        {
+          error: 'This provider has no key to remove.',
+          code: 'unknown_secret',
+          errorText: serverText('provider.noKeyToRemove'),
+        },
+        404,
+      );
     try {
       if (extension) {
         if (
@@ -188,7 +232,11 @@ export function createProviderRoutes({
       } else await secretStore.remove(providerId, slot);
     } catch {
       return c.json(
-        { error: 'Studio could not remove the key.', code: 'secret_store_unavailable' },
+        {
+          error: 'Studio could not remove the key.',
+          code: 'secret_store_unavailable',
+          errorText: serverText('provider.keyRemoveFailed'),
+        },
         503,
       );
     }
@@ -213,17 +261,29 @@ export function createProviderRoutes({
     c.header('Cache-Control', 'no-store');
     const contentType = c.req.header('content-type') ?? '';
     if (!contentType.toLowerCase().includes('application/json')) {
-      return c.json({ error: 'Antigravity login requires a JSON request body with consent.' }, 415);
+      return c.json(
+        {
+          error: 'Antigravity login requires a JSON request body with consent.',
+          errorText: serverText('provider.antigravityConsentBody'),
+        },
+        415,
+      );
     }
     let body: unknown;
     try {
       body = await c.req.json();
     } catch {
-      return c.json({ error: 'Invalid JSON request body.' }, 400);
+      return c.json(
+        { error: 'Invalid JSON request body.', errorText: serverText('provider.invalidJson') },
+        400,
+      );
     }
     if (!body || typeof body !== 'object' || (body as { consent?: unknown }).consent !== true) {
       return c.json(
-        { error: 'Explicit user consent is required to open the Antigravity login terminal.' },
+        {
+          error: 'Explicit user consent is required to open the Antigravity login terminal.',
+          errorText: serverText('provider.antigravityConsent'),
+        },
         400,
       );
     }
@@ -239,6 +299,8 @@ export function createProviderRoutes({
             error instanceof Error
               ? error.message
               : 'Could not open a terminal for Antigravity login.',
+          errorText:
+            error instanceof Error ? undefined : serverText('provider.antigravityTerminalFailed'),
         },
         500,
       );

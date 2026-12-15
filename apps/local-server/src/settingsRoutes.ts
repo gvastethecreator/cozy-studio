@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { Exit, Schema } from 'effect';
 import { parseOnboardingProgress, type EditableStudioSettings } from '../../../packages/shared/src';
+import { errorServerText, serverText } from '../../../packages/shared/src/serverMessages';
 
 interface SettingsRoutesDependencies {
   readSettings: () => EditableStudioSettings;
@@ -22,6 +23,7 @@ export function createSettingsRoutes({ readSettings, updateSettings }: SettingsR
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('settings.invalidBody'),
           code: 'invalid_json',
           reason: 'Request body must be valid JSON.',
         },
@@ -34,6 +36,7 @@ export function createSettingsRoutes({ readSettings, updateSettings }: SettingsR
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('settings.invalidBody'),
           code: 'invalid_request_body',
           reason: 'Settings patch must be a JSON object.',
         },
@@ -46,6 +49,7 @@ export function createSettingsRoutes({ readSettings, updateSettings }: SettingsR
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('settings.invalidBody'),
           code: 'invalid_request_body',
           reason: 'onboardingProgress has an unknown step or a wrong shape.',
         },
@@ -57,7 +61,11 @@ export function createSettingsRoutes({ readSettings, updateSettings }: SettingsR
       return c.json(updateSettings(decodedBody.value));
     } catch (error) {
       return c.json(
-        { error: error instanceof Error ? error.message : 'Unable to save settings.' },
+        {
+          error: error instanceof Error ? error.message : 'Unable to save settings.',
+          errorText:
+            error instanceof Error ? errorServerText(error) : serverText('settings.saveFailed'),
+        },
         400,
       );
     }

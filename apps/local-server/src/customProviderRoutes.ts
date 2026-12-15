@@ -27,6 +27,7 @@ import {
 } from './providers/custom/customComfyWorkflow';
 import { checkComfyProvider, type ComfyServerFetch } from './providers/comfy/comfyModelCheck';
 import type { ExtensionHost } from './extensions/host/extensionHost';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 
 /** The preset side of the extension host (API 1.4.0). */
 export type ProviderPresetSource = Pick<
@@ -72,14 +73,22 @@ function splitWorkflow(body: Record<string, unknown>) {
 
 const workflowTooLarge = {
   error: 'The workflow file is larger than 1 MB.',
+  errorText: serverText('custom.workflowTooLarge'),
   code: 'invalid_custom_provider',
   issues: [{ field: 'workflow', message: 'The workflow file is larger than 1 MB.' }],
 };
 
 const workflowMissing = {
   error: 'Choose the workflow file.',
+  errorText: serverText('custom.chooseWorkflow'),
   code: 'invalid_custom_provider',
   issues: [{ field: 'workflow', message: 'Choose the workflow file.' }],
+};
+
+const notFound = {
+  error: 'Custom provider not found.',
+  code: 'custom_provider_not_found',
+  errorText: serverText('custom.notFound'),
 };
 
 /** A free `custom.<slug>` id from the label: `custom.name`, `custom.name-2`, and so on. */
@@ -129,7 +138,14 @@ export function createCustomProviderRoutes({
     const parsed = await readJsonBody(c);
     const body = parsed.ok && isPlainObject(parsed.body) ? parsed.body : null;
     if (!body || typeof body.extensionId !== 'string' || typeof body.presetId !== 'string')
-      return c.json({ error: 'Send extensionId and presetId.', code: 'invalid_json' }, 400);
+      return c.json(
+        {
+          error: 'Send extensionId and presetId.',
+          code: 'invalid_json',
+          errorText: serverText('custom.presetIds'),
+        },
+        400,
+      );
     const preset = presets
       ? await presets.readProviderPreset(body.extensionId, body.presetId)
       : null;
@@ -137,6 +153,7 @@ export function createCustomProviderRoutes({
       return c.json(
         {
           error: 'This preset is not available. Turn its extension on, or update it.',
+          errorText: serverText('custom.presetUnavailable'),
           code: 'provider_preset_unavailable',
         },
         404,
@@ -150,7 +167,15 @@ export function createCustomProviderRoutes({
         ? body.baseUrl.trim()
         : ((await readComfyServerUrl()) ?? preset.descriptor.baseUrl);
     const id = freeIdFor(label);
-    if (!id) return c.json({ error: 'Choose another name.', code: 'custom_provider_exists' }, 409);
+    if (!id)
+      return c.json(
+        {
+          error: 'Choose another name.',
+          code: 'custom_provider_exists',
+          errorText: serverText('custom.chooseName'),
+        },
+        409,
+      );
     const { workflow } = splitWorkflow({ workflow: preset.workflow });
     const result = validateCustomProviderDescriptor(
       {
@@ -191,7 +216,14 @@ export function createCustomProviderRoutes({
   routes.post('/validate', async (c) => {
     const parsed = await readJsonBody(c);
     if (!parsed.ok)
-      return c.json({ error: 'Send the provider as JSON.', code: 'invalid_json' }, 400);
+      return c.json(
+        {
+          error: 'Send the provider as JSON.',
+          code: 'invalid_json',
+          errorText: serverText('custom.sendJson'),
+        },
+        400,
+      );
     if (!isPlainObject(parsed.body))
       return c.json({ ok: false, issues: [{ field: '', message: 'Invalid provider.' }] });
     const { descriptor: raw, workflow, tooLarge } = splitWorkflow(parsed.body);
@@ -217,15 +249,36 @@ export function createCustomProviderRoutes({
   routes.post('/', async (c) => {
     const parsed = await readJsonBody(c);
     if (!parsed.ok)
-      return c.json({ error: 'Send the provider as JSON.', code: 'invalid_json' }, 400);
+      return c.json(
+        {
+          error: 'Send the provider as JSON.',
+          code: 'invalid_json',
+          errorText: serverText('custom.sendJson'),
+        },
+        400,
+      );
     if (!isPlainObject(parsed.body))
-      return c.json({ error: 'Invalid provider.', code: 'invalid_custom_provider' }, 400);
+      return c.json(
+        {
+          error: 'Invalid provider.',
+          code: 'invalid_custom_provider',
+          errorText: serverText('custom.invalid'),
+        },
+        400,
+      );
     const { descriptor: raw, workflow, tooLarge } = splitWorkflow(parsed.body);
     if (tooLarge) return c.json(workflowTooLarge, 400);
     if (raw.id === undefined) {
       const id = typeof raw.label === 'string' ? freeIdFor(raw.label) : null;
       if (!id)
-        return c.json({ error: 'Choose another name.', code: 'custom_provider_exists' }, 409);
+        return c.json(
+          {
+            error: 'Choose another name.',
+            code: 'custom_provider_exists',
+            errorText: serverText('custom.chooseName'),
+          },
+          409,
+        );
       raw.id = id;
     }
     const result = validateCustomProviderDescriptor(raw, { workflow });
@@ -244,6 +297,7 @@ export function createCustomProviderRoutes({
       return c.json(
         {
           error: 'A custom provider with this id already exists. Remove it or edit it instead.',
+          errorText: serverText('custom.exists'),
           code: 'custom_provider_exists',
         },
         409,
@@ -261,14 +315,17 @@ export function createCustomProviderRoutes({
 
   routes.put('/:id', async (c) => {
     const id = c.req.param('id');
-    if (!customProviderExists(id))
-      return c.json(
-        { error: 'Custom provider not found.', code: 'custom_provider_not_found' },
-        404,
-      );
+    if (!customProviderExists(id)) return c.json(notFound, 404);
     const parsed = await readJsonBody(c);
     if (!parsed.ok || !isPlainObject(parsed.body))
-      return c.json({ error: 'Send the provider as JSON.', code: 'invalid_json' }, 400);
+      return c.json(
+        {
+          error: 'Send the provider as JSON.',
+          code: 'invalid_json',
+          errorText: serverText('custom.sendJson'),
+        },
+        400,
+      );
     const { descriptor: raw, workflow: sent, tooLarge } = splitWorkflow(parsed.body);
     if (tooLarge) return c.json(workflowTooLarge, 400);
     // Without a new workflow file, the saved one stays and the node map is checked against it.
@@ -308,11 +365,7 @@ export function createCustomProviderRoutes({
   /** Removes the provider and its key. Old jobs and images keep its id and label. */
   routes.delete('/:id', async (c) => {
     const id = c.req.param('id');
-    if (!removeCustomProvider(id))
-      return c.json(
-        { error: 'Custom provider not found.', code: 'custom_provider_not_found' },
-        404,
-      );
+    if (!removeCustomProvider(id)) return c.json(notFound, 404);
     removeCustomWorkflow(id);
     await secretStore()
       .remove(id, PROVIDER_API_KEY_SLOT)
@@ -326,11 +379,7 @@ export function createCustomProviderRoutes({
    */
   routes.get('/:id/export', (c) => {
     const record = getCustomProviderRecord(c.req.param('id'));
-    if (!record)
-      return c.json(
-        { error: 'Custom provider not found.', code: 'custom_provider_not_found' },
-        404,
-      );
+    if (!record) return c.json(notFound, 404);
     const fileName = `${record.descriptor.id.slice('custom.'.length)}.cozy-provider.json`;
     c.header('Content-Disposition', `attachment; filename="${fileName}"`);
     return c.json(
@@ -349,7 +398,11 @@ export function createCustomProviderRoutes({
     const record = getCustomProviderRecord(c.req.param('id'));
     if (!record || record.descriptor.kind !== 'comfy-workflow')
       return c.json(
-        { error: 'ComfyUI provider not found.', code: 'custom_provider_not_found' },
+        {
+          error: 'ComfyUI provider not found.',
+          code: 'custom_provider_not_found',
+          errorText: serverText('custom.comfyNotFound'),
+        },
         404,
       );
     const { descriptor } = record;
@@ -374,11 +427,7 @@ export function createCustomProviderRoutes({
   routes.post('/:id/test', async (c) => {
     c.header('Cache-Control', 'no-store');
     const record = getCustomProviderRecord(c.req.param('id'));
-    if (!record)
-      return c.json(
-        { error: 'Custom provider not found.', code: 'custom_provider_not_found' },
-        404,
-      );
+    if (!record) return c.json(notFound, 404);
     const apiKey =
       record.descriptor.auth.type === 'none'
         ? null

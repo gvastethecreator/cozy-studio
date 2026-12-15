@@ -4,6 +4,7 @@ import {
   readStoredGoogleCredentialsSafe,
   type GoogleCredentialsStore,
 } from './googleCredentials';
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 
 export interface GoogleOAuthClientCredentials {
   clientId: string;
@@ -19,7 +20,10 @@ export interface GoogleOAuthConfig extends GoogleOAuthClientCredentials {
 function boundedConfigValue(value: string | undefined, field: string, maximum = 4096) {
   const trimmed = value?.trim() ?? '';
   if (!trimmed || trimmed.length > maximum || /[\u0000-\u001f\u007f\s]/.test(trimmed)) {
-    throw new Error(`Google OAuth requires a valid ${field}.`);
+    throw withServerText(
+      new Error(`Google OAuth requires a valid ${field}.`),
+      serverText('auth.googleConfigField', { field }),
+    );
   }
   return trimmed;
 }
@@ -35,7 +39,10 @@ export function resolveGoogleOAuthEndpoint(value: string | undefined, fallback: 
   try {
     url = new URL(raw);
   } catch {
-    throw new Error('Google OAuth endpoint configuration is invalid.');
+    throw withServerText(
+      new Error('Google OAuth endpoint configuration is invalid.'),
+      serverText('auth.googleEndpointInvalid'),
+    );
   }
   if (
     url.username ||
@@ -44,7 +51,10 @@ export function resolveGoogleOAuthEndpoint(value: string | undefined, fallback: 
     url.hash ||
     (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopbackHost(url.hostname)))
   ) {
-    throw new Error('Google OAuth endpoint must use HTTPS or a credential-free loopback URL.');
+    throw withServerText(
+      new Error('Google OAuth endpoint must use HTTPS or a credential-free loopback URL.'),
+      serverText('auth.googleEndpointInsecure'),
+    );
   }
   return url.href.replace(/\/$/, '');
 }

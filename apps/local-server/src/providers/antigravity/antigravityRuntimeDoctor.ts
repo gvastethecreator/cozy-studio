@@ -11,6 +11,7 @@ import {
 } from './antigravityExecutable';
 import { runCliProbe, type CliProbeResult, type CliProbeRunner } from '../../cliProbe';
 import { createRuntimeDoctorCache } from '../../runtimeDoctorCache';
+import { serverText, type ServerText } from '../../../../../packages/shared/src/serverMessages';
 
 export type AntigravityRuntimeDoctorIssueCode =
   | 'antigravity_cli_unavailable'
@@ -23,6 +24,8 @@ export interface AntigravityRuntimeDoctorIssue {
   code: AntigravityRuntimeDoctorIssueCode;
   message: string;
   action: string;
+  messageText?: ServerText;
+  actionText?: ServerText;
 }
 
 export interface AntigravityRuntimeDoctorReport {
@@ -38,6 +41,7 @@ export interface AntigravityRuntimeDoctorReport {
   headlessSupported: boolean;
   generateImageSupported: boolean;
   recommendedAction: string;
+  recommendedActionText?: ServerText;
   issues: AntigravityRuntimeDoctorIssue[];
   candidates: Array<AntigravityExecutableCandidate & { exists: boolean; selected: boolean }>;
 }
@@ -144,12 +148,19 @@ async function inspectCandidate({
     issues.push({
       code: 'antigravity_cli_unavailable',
       message: 'Antigravity CLI is not available from the selected executable.',
+      messageText: serverText('antigravity.unavailable'),
+      actionText: serverText('antigravity.unavailableAction'),
       action: 'Install Antigravity CLI or configure STUDIO_ANTIGRAVITY_CLI_PATH.',
     });
   } else if (!isVersionAtLeast(selectedVersionNumber, MINIMUM_ANTIGRAVITY_VERSION)) {
     issues.push({
       code: 'antigravity_cli_outdated',
       message: `Antigravity CLI ${selectedVersionNumber ?? 'unknown'} is older than the verified ${MINIMUM_ANTIGRAVITY_VERSION} headless contract.`,
+      messageText: serverText('antigravity.outdated', {
+        version: selectedVersionNumber ?? '?',
+        minimum: MINIMUM_ANTIGRAVITY_VERSION,
+      }),
+      actionText: serverText('antigravity.outdatedAction'),
       action: 'Run `agy update`, then restart Studio.',
     });
   }
@@ -172,6 +183,8 @@ async function inspectCandidate({
       issues.push({
         code: 'antigravity_headless_unsupported',
         message: 'Antigravity CLI does not expose the required bounded headless controls.',
+        messageText: serverText('antigravity.headless'),
+        actionText: serverText('antigravity.headlessAction'),
         action: 'Update Antigravity CLI to a release with stream JSON and sandbox controls.',
       });
     }
@@ -190,6 +203,10 @@ async function inspectCandidate({
     if (models.status !== 0 || loginBlocked || availableModels.length === 0) {
       issues.push({
         code: loginBlocked ? 'antigravity_login_required' : 'antigravity_model_unavailable',
+        messageText: serverText(loginBlocked ? 'antigravity.loginRequired' : 'antigravity.noModel'),
+        actionText: serverText(
+          loginBlocked ? 'antigravity.loginRequiredAction' : 'antigravity.noModelAction',
+        ),
         message: loginBlocked
           ? 'Antigravity CLI does not have a usable local login.'
           : 'Antigravity CLI did not report an available reasoning model.',
@@ -260,6 +277,11 @@ export async function inspectAntigravityRuntime({
     recommendedAction: selected.canRunJobs
       ? 'Antigravity image generation is ready through the authenticated local CLI.'
       : (selected.issues[0]?.action ?? 'Install Antigravity CLI and complete its login.'),
+    recommendedActionText: selected.canRunJobs
+      ? serverText('antigravity.ready')
+      : selected.issues[0]
+        ? selected.issues[0].actionText
+        : serverText('antigravity.installAndLogin'),
     issues: selected.issues,
     candidates: candidates.map((candidate) => ({
       ...candidate,
@@ -283,6 +305,7 @@ function createCheckingAntigravityRuntimeReport(): AntigravityRuntimeDoctorRepor
     headlessSupported: false,
     generateImageSupported: false,
     recommendedAction: 'Antigravity CLI readiness is still being checked.',
+    recommendedActionText: serverText('antigravity.checking'),
     issues: [],
     candidates: [],
   };

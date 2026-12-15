@@ -35,6 +35,11 @@ import type { ProviderEnvRuntime } from './adapter';
 import { PROVIDER_API_KEY_SLOT } from '../../../../packages/shared/src/providerSecrets';
 import { missingProviderSecretMessage, resolveProviderSecret } from './secretStore';
 import { getProviderAdapter, listProviderAdapters } from './registry';
+import {
+  errorServerText,
+  serverText,
+  type ServerText,
+} from '../../../../packages/shared/src/serverMessages';
 
 /**
  * Providers that run on the external worker runtime: every built-in except Codex and dry run, and
@@ -143,28 +148,46 @@ function createPreflight(
     definition.localRuntimeEnvNames,
     localRuntimeEnvName ? (env[localRuntimeEnvName] ?? null) : savedLocalRuntimeUrl,
   );
-  const diagnostics: string[] = [];
+  const notes = createDiagnostics();
 
   if (secretState === 'missing') {
-    diagnostics.push(
-      definition.secretEnvNames.length > 0
-        ? missingProviderSecretMessage(definition.secretEnvNames)
-        : 'Missing Provider Secret: add an API key in Studio Settings.',
-    );
+    if (definition.secretEnvNames.length > 0)
+      notes.add(
+        missingProviderSecretMessage(definition.secretEnvNames),
+        serverText('provider.secretMissingEnv', { names: definition.secretEnvNames.join(', ') }),
+      );
+    else
+      notes.add(
+        'Missing Provider Secret: add an API key in Studio Settings.',
+        serverText('provider.secretMissing'),
+      );
   }
   if (localRuntimeState === 'missing') {
     const sources = definition.localRuntimeEnvNames.join(' or ');
-    diagnostics.push(
+    const names = definition.localRuntimeEnvNames.join(', ');
+    notes.add(
       definition.savedLocalRuntimeUrl
         ? `Missing local runtime endpoint: set a server URL in Studio Settings or set ${sources}.`
         : `Missing local runtime endpoint source: ${sources}.`,
+      serverText(
+        definition.savedLocalRuntimeUrl
+          ? 'provider.endpointMissing'
+          : 'provider.endpointSourceMissing',
+        { names },
+      ),
     );
   }
   if (localRuntimeState === 'invalid' && localRuntimeSource) {
-    diagnostics.push(`Invalid local runtime endpoint in ${localRuntimeSource}.`);
+    notes.add(
+      `Invalid local runtime endpoint in ${localRuntimeSource}.`,
+      serverText('provider.endpointInvalid', { source: localRuntimeSource }),
+    );
   }
   if (missingRequiredConfig.length > 0) {
-    diagnostics.push(`Missing provider config source: ${missingRequiredConfig.join(' or ')}.`);
+    notes.add(
+      `Missing provider config source: ${missingRequiredConfig.join(' or ')}.`,
+      serverText('provider.configMissing', { names: missingRequiredConfig.join(', ') }),
+    );
   }
 
   return {
@@ -181,7 +204,7 @@ function createPreflight(
       localRuntimeState !== 'missing' &&
       localRuntimeState !== 'invalid' &&
       missingRequiredConfig.length === 0,
-    diagnostics,
+    ...notes.result(),
   };
 }
 
@@ -206,11 +229,13 @@ export function createGoogleRuntimePreflight(
   const storedApiKeyReady = !apiKeyEnvSource && Boolean(storedCredentials.apiKey);
   const apiKeySource = apiKeyEnvSource ?? (storedApiKeyReady ? 'Studio Google API key' : null);
   let oauthConfigurationError: string | null = null;
+  let oauthConfigurationText: ServerText | undefined;
   try {
     readGoogleOAuthConfig(env);
   } catch (error) {
     oauthConfigurationError =
       error instanceof Error ? error.message : 'Google OAuth configuration is invalid.';
+    oauthConfigurationText = errorServerText(error);
   }
   const hasPartialOAuth = Boolean(
     env.GOOGLE_OAUTH_CLIENT_ID?.trim() ||
@@ -221,23 +246,36 @@ export function createGoogleRuntimePreflight(
   const storedAuthState = readStoredSubscriptionState('google');
   const oauthReady = !oauthConfigurationError && storedAuthState === 'logged_in';
   const credentialReady = Boolean(apiKeySource) || oauthReady;
-  const diagnostics: string[] = [];
+  const notes = createDiagnostics();
   if (apiKeyEnvSource) {
-    diagnostics.push(`Google API key detected in ${apiKeyEnvSource}.`);
+    notes.add(
+      `Google API key detected in ${apiKeyEnvSource}.`,
+      serverText('provider.googleKeyInEnv', { source: apiKeyEnvSource }),
+    );
   } else if (storedApiKeyReady) {
-    diagnostics.push('Google Gemini API key is saved in Studio.');
+    notes.add('Google Gemini API key is saved in Studio.', serverText('provider.googleKeySaved'));
   } else if (oauthReady) {
-    diagnostics.push('Google OAuth and Cloud billing project are ready.');
+    notes.add(
+      'Google OAuth and Cloud billing project are ready.',
+      serverText('provider.googleOauthReady'),
+    );
   } else if (oauthConfigurationError && hasPartialOAuth) {
-    diagnostics.push(oauthConfigurationError);
+    notes.add(oauthConfigurationError, oauthConfigurationText);
   } else if (storedAuthState === 'refresh_failed') {
-    diagnostics.push('Google OAuth refresh failed. Sign in to Google again in Studio Settings.');
+    notes.add(
+      'Google OAuth refresh failed. Sign in to Google again in Studio Settings.',
+      serverText('provider.googleOauthRefreshFailed'),
+    );
   } else if (!oauthConfigurationError) {
-    diagnostics.push(
+    notes.add(
       'Google OAuth is configured but disconnected. Connect Google in Studio Settings.',
+      serverText('provider.googleOauthDisconnected'),
     );
   } else {
-    diagnostics.push('Add a Gemini API key in Studio Settings, or configure Google Cloud OAuth.');
+    notes.add(
+      'Add a Gemini API key in Studio Settings, or configure Google Cloud OAuth.',
+      serverText('provider.googleNeedsKey'),
+    );
   }
   return {
     providerId: 'google',
@@ -248,7 +286,7 @@ export function createGoogleRuntimePreflight(
     localRuntimeState: 'not_required',
     localRuntimeSource: null,
     canAttemptExecution: credentialReady,
-    diagnostics,
+    ...notes.result(),
     availableModels: [...GOOGLE_IMAGE_MODELS],
     availableModelOptions: GOOGLE_IMAGE_MODEL_OPTIONS.map(({ id, displayName }) => ({
       id,
@@ -271,9 +309,21 @@ export function createCodexRuntimePreflight(
     localRuntimeState: codexRuntime.canRunJobs ? 'configured' : unavailable ? 'missing' : 'invalid',
     localRuntimeSource: codexRuntime.selectedExecutable,
     canAttemptExecution: codexRuntime.canRunJobs,
-    diagnostics: codexRuntime.canRunJobs
-      ? ['Codex app-server is ready. Live Codex models are available.']
-      : [...codexRuntime.issues.map((issue) => issue.message), codexRuntime.recommendedAction],
+    ...(codexRuntime.canRunJobs
+      ? {
+          diagnostics: ['Codex app-server is ready. Live Codex models are available.'],
+          diagnosticTexts: [[serverText('provider.codexReadyLive')]],
+        }
+      : {
+          diagnostics: [
+            ...codexRuntime.issues.map((issue) => issue.message),
+            codexRuntime.recommendedAction,
+          ],
+          diagnosticTexts: [
+            ...codexRuntime.issues.map((issue) => textParts(issue.messageText)),
+            textParts(codexRuntime.recommendedActionText),
+          ],
+        }),
   };
 }
 
@@ -295,6 +345,7 @@ export function createChatgptRuntimePreflight(
         ? 'ChatGPT session connected. Availability is checked when generating.'
         : 'Sign in with ChatGPT in Studio Settings.',
     ],
+    diagnosticTexts: [[serverText(httpReady ? 'detail.chatgpt.active' : 'detail.chatgpt.missing')]],
   };
 }
 
@@ -306,13 +357,17 @@ export function createGrokRuntimePreflight(
   const unavailable = grokRuntime.issues.some((issue) => issue.code === 'grok_cli_unavailable');
   const httpReady = options.httpReady ?? safeGrokHttpReady(env);
   const cliReady = grokRuntime.canRunJobs;
-  const diagnostics: string[] = [];
+  const notes = createDiagnostics();
   if (httpReady)
-    diagnostics.push('xAI HTTP credentials are ready. Grok Build CLI stays as fallback.');
+    notes.add(
+      'xAI HTTP credentials are ready. Grok Build CLI stays as fallback.',
+      serverText('detail.grok.subscription'),
+    );
   if (grokRuntime.issues.length > 0) {
-    diagnostics.push(...grokRuntime.issues.map((issue) => `${issue.message} ${issue.action}`));
+    for (const issue of grokRuntime.issues)
+      notes.add(`${issue.message} ${issue.action}`, issue.messageText, issue.actionText);
   } else if (!httpReady) {
-    diagnostics.push(grokRuntime.recommendedAction);
+    notes.add(grokRuntime.recommendedAction, grokRuntime.recommendedActionText);
   }
   const availableModels = uniqueStrings([
     ...(httpReady ? GROK_IMAGINE_HTTP_MODELS : []),
@@ -327,7 +382,7 @@ export function createGrokRuntimePreflight(
     localRuntimeState: cliReady ? 'configured' : unavailable ? 'missing' : 'invalid',
     localRuntimeSource: grokRuntime.selectedExecutable,
     canAttemptExecution: httpReady || cliReady,
-    diagnostics,
+    ...notes.result(),
     availableModels,
     defaultModel: httpReady ? DEFAULT_GROK_IMAGINE_HTTP_MODEL : grokRuntime.defaultModel,
   };
@@ -345,10 +400,17 @@ export function createAntigravityRuntimePreflight(
     localRuntimeState: runtime.canRunJobs ? 'configured' : unavailable ? 'missing' : 'invalid',
     localRuntimeSource: runtime.selectedExecutable,
     canAttemptExecution: runtime.canRunJobs,
-    diagnostics:
-      runtime.issues.length > 0
-        ? runtime.issues.map((issue) => `${issue.message} ${issue.action}`)
-        : [runtime.recommendedAction],
+    ...(runtime.issues.length > 0
+      ? {
+          diagnostics: runtime.issues.map((issue) => `${issue.message} ${issue.action}`),
+          diagnosticTexts: runtime.issues.map((issue) =>
+            textParts(issue.messageText, issue.actionText),
+          ),
+        }
+      : {
+          diagnostics: [runtime.recommendedAction],
+          diagnosticTexts: [textParts(runtime.recommendedActionText)],
+        }),
     availableModels: runtime.availableModels,
     availableModelOptions: runtime.availableModelOptions,
     defaultModel: runtime.defaultModel,
@@ -367,8 +429,26 @@ export function createDryRunRuntimePreflight(): GenerationProviderRuntimePreflig
     localRuntimeSource: null,
     canAttemptExecution: true,
     diagnostics: ['Diagnostic local adapter is available.'],
+    diagnosticTexts: [[serverText('detail.dry_run.active')]],
     availableModels: ['dry-run'],
     defaultModel: 'dry-run',
+  };
+}
+
+/** A diagnostic has a code only when every one of its sentences has one. */
+function textParts(...texts: Array<ServerText | undefined>) {
+  return texts.every(Boolean) ? (texts as ServerText[]) : [];
+}
+
+function createDiagnostics() {
+  const diagnostics: string[] = [];
+  const diagnosticTexts: ServerText[][] = [];
+  return {
+    add(english: string, ...texts: Array<ServerText | undefined>) {
+      diagnostics.push(english);
+      diagnosticTexts.push(textParts(...texts));
+    },
+    result: () => ({ diagnostics, diagnosticTexts }),
   };
 }
 

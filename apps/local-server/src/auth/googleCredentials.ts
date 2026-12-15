@@ -9,6 +9,7 @@ import { resolveGoogleApiBase } from '../providers/google/googleApiBase';
 import { studioUserAgent } from './constants';
 import { atomicWrite, resolveSubscriptionAuthFilePath } from './store';
 import type { AuthFetch } from './tokens';
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 
 const GOOGLE_CREDENTIALS_STORE_VERSION = 1;
 const GOOGLE_CREDENTIALS_FILE_NAME = 'google-credentials.json';
@@ -70,15 +71,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function cleanSecretField(value: unknown, field: string, maximum = 4096): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'string') {
-    throw new GoogleCredentialsError(`${field} must be a string.`, 400, 'invalid_credentials');
+    throw withServerText(
+      new GoogleCredentialsError(`${field} must be a string.`, 400, 'invalid_credentials'),
+      serverText('google.fieldNotString', { field }),
+    );
   }
   const trimmed = value.trim();
   if (!trimmed) return null;
   if (trimmed.length > maximum || /[\u0000-\u001f\u007f\s]/.test(trimmed)) {
-    throw new GoogleCredentialsError(
-      `${field} contains invalid characters or exceeds the safe length limit.`,
-      400,
-      'invalid_credentials',
+    throw withServerText(
+      new GoogleCredentialsError(
+        `${field} contains invalid characters or exceeds the safe length limit.`,
+        400,
+        'invalid_credentials',
+      ),
+      serverText('google.fieldInvalid', { field }),
     );
   }
   return trimmed;
@@ -89,17 +96,23 @@ function parseCredentialsFile(raw: string): StoredGoogleCredentials {
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch {
-    throw new GoogleCredentialsError(
-      'Google credential store is corrupted. Stored credentials were not changed.',
-      503,
-      'credential_store_corrupted',
+    throw withServerText(
+      new GoogleCredentialsError(
+        'Google credential store is corrupted. Stored credentials were not changed.',
+        503,
+        'credential_store_corrupted',
+      ),
+      serverText('google.storeCorrupted'),
     );
   }
   if (!isRecord(parsed) || parsed.version !== GOOGLE_CREDENTIALS_STORE_VERSION) {
-    throw new GoogleCredentialsError(
-      'Google credential store has an unsupported format.',
-      503,
-      'credential_store_corrupted',
+    throw withServerText(
+      new GoogleCredentialsError(
+        'Google credential store has an unsupported format.',
+        503,
+        'credential_store_corrupted',
+      ),
+      serverText('google.storeUnsupported'),
     );
   }
   const updatedAt =
@@ -172,10 +185,13 @@ export function createGoogleCredentialsStore({
         accessSync(directoryPath, constants.W_OK);
         if (existsSync(filePath)) accessSync(filePath, constants.R_OK | constants.W_OK);
       } catch {
-        throw new GoogleCredentialsError(
-          'Studio cannot write its private credential store. Repair app-data permissions before saving credentials.',
-          503,
-          'credential_store_not_writable',
+        throw withServerText(
+          new GoogleCredentialsError(
+            'Studio cannot write its private credential store. Repair app-data permissions before saving credentials.',
+            503,
+            'credential_store_not_writable',
+          ),
+          serverText('google.storeNotWritable'),
         );
       }
     },
@@ -285,7 +301,10 @@ export async function validateGoogleApiKeyLive(
 ) {
   const cleaned = cleanSecretField(apiKey, 'Google API key', 4096);
   if (!cleaned) {
-    throw new GoogleCredentialsError('Enter a Google Gemini API key.', 400, 'invalid_api_key');
+    throw withServerText(
+      new GoogleCredentialsError('Enter a Google Gemini API key.', 400, 'invalid_api_key'),
+      serverText('google.enterKey'),
+    );
   }
   const apiBase = resolveGoogleApiBase(env.GOOGLE_API_BASE);
   let response: Response;
@@ -301,10 +320,13 @@ export async function validateGoogleApiKeyLive(
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
-    throw new GoogleCredentialsError(
-      'Could not reach Google Gemini API to verify this key. Check your internet connection and try again.',
-      502,
-      'verification_unreachable',
+    throw withServerText(
+      new GoogleCredentialsError(
+        'Could not reach Google Gemini API to verify this key. Check your internet connection and try again.',
+        502,
+        'verification_unreachable',
+      ),
+      serverText('google.unreachable'),
     );
   }
   if (response.ok) return;
@@ -319,20 +341,33 @@ export async function validateGoogleApiKeyLive(
     detail = safeErrorSnippet(body, [cleaned]);
   }
   if (response.status === 400 || response.status === 401 || response.status === 403) {
-    throw new GoogleCredentialsError(
+    const rejected = new GoogleCredentialsError(
       detail
         ? `Google rejected this API key: ${detail}`
         : `Google rejected this API key (${response.status}). Check that it is an active Gemini API key.`,
       400,
       'invalid_api_key',
     );
+    throw withServerText(
+      rejected,
+      detail
+        ? serverText('google.keyRejected', { detail })
+        : serverText('google.keyRejectedStatus', { status: String(response.status) }),
+    );
   }
-  throw new GoogleCredentialsError(
+  const failed = new GoogleCredentialsError(
     detail
       ? `Google API verification failed (${response.status}): ${detail}`
       : `Google API verification failed (${response.status}).`,
     502,
     'verification_failed',
+  );
+  throw withServerText(
+    failed,
+    serverText('google.verifyFailed', {
+      status: String(response.status),
+      detail: detail ? `: ${detail}` : '.',
+    }),
   );
 }
 

@@ -37,6 +37,7 @@ import {
   publishOnboardingStage,
   reportOnboardingProgress,
 } from './onboardingEvents';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 
 interface RuntimeRoutesDependencies {
   readSettings: () => ReturnType<typeof getSettings>;
@@ -295,8 +296,8 @@ export function createRuntimeRoutes({
       if (error instanceof OnboardingSetupError) {
         return c.json(error.body, error.status);
       }
-      publishOnboardingStage('setup', 'failed', 'Setup failed.');
-      publishOnboardingLog('Setup failed.', 'error');
+      publishOnboardingStage('setup', 'failed', 'Setup failed.', serverText('setup.failed'));
+      publishOnboardingLog('Setup failed.', 'error', serverText('setup.failed'));
       throw error;
     }
   });

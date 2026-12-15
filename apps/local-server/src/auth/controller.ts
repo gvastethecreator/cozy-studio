@@ -18,6 +18,8 @@ import {
   type SubscriptionAuthStore,
 } from './store';
 import type { AuthFetch } from './tokens';
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
+import { authErrorText, rememberAuthError } from './authErrorText';
 
 export class SubscriptionAuthRouteError extends Error {
   readonly status: 409 | 503;
@@ -113,6 +115,7 @@ export function createSubscriptionAuthController({
       accountLabel: record.accountLabel,
       expiresAt: record.expiresAt,
       lastError: record.lastError,
+      lastErrorText: authErrorText(record.lastError),
       verificationUrl: null,
       authorizationUrl: null,
       userCode: null,
@@ -123,10 +126,13 @@ export function createSubscriptionAuthController({
     try {
       ensureCredentialStoreWritable();
     } catch {
-      throw new SubscriptionAuthRouteError(
-        'Studio cannot write its private credential store. Repair app-data permissions before Sign in.',
-        503,
-        'credential_store_not_writable',
+      throw withServerText(
+        new SubscriptionAuthRouteError(
+          'Studio cannot write its private credential store. Repair app-data permissions before Sign in.',
+          503,
+          'credential_store_not_writable',
+        ),
+        serverText('auth.storeNotWritable'),
       );
     }
   };
@@ -157,10 +163,13 @@ export function createSubscriptionAuthController({
       const epoch = store.generation(providerId);
       const current = store.readProvider(providerId);
       if (current.status === 'logged_in' && current.accessToken) {
-        throw new SubscriptionAuthRouteError(
-          'Already signed in. Sign out first to use a different account.',
-          409,
-          'already_signed_in',
+        throw withServerText(
+          new SubscriptionAuthRouteError(
+            'Already signed in. Sign out first to use a different account.',
+            409,
+            'already_signed_in',
+          ),
+          serverText('auth.alreadySignedIn'),
         );
       }
       let started: AuthFlowStart;
@@ -218,6 +227,7 @@ export function createSubscriptionAuthController({
             if (error instanceof Error && error.name === 'AbortError') return;
             const message =
               safeOAuthText(error instanceof Error ? error.message : '') || 'Sign in failed.';
+            rememberAuthError(message, error);
             if (issuedTokens) {
               try {
                 await revokeToken(providerId, issuedTokens, { fetch: fetchImpl, env });

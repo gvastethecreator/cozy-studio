@@ -437,6 +437,8 @@ async function releaseFixture(edit?: (zip: JSZip) => void) {
   const digest = createHash('sha256').update(bytes).digest('hex');
   const release = {
     tag_name: 'v0.1.2',
+    body: '## Fixes\n- Newest',
+    html_url: 'https://github.com/example/studio/releases/tag/v0.1.2',
     draft: false,
     prerelease: false,
     assets: [
@@ -448,8 +450,17 @@ async function releaseFixture(edit?: (zip: JSZip) => void) {
       },
     ],
   };
+  const listed = [
+    { tag_name: 'v0.1.2', body: 'dup', draft: false, prerelease: false },
+    { tag_name: 'v0.1.1', body: 'installed', draft: false, prerelease: false },
+    { tag_name: 'v0.1.3-rc', body: 'rc', draft: false, prerelease: true },
+  ];
   const fetchImpl = vi.fn(async (url: string) =>
-    url.endsWith('/releases/latest') ? Response.json(release) : new Response(new Uint8Array(bytes)),
+    url.endsWith('/releases/latest')
+      ? Response.json(release)
+      : url.includes('/releases?')
+        ? Response.json(listed)
+        : new Response(new Uint8Array(bytes)),
   );
   const restart = vi.fn();
   let jobs = 0;
@@ -491,6 +502,7 @@ describe('portable release updates', () => {
       latestVersion: '0.1.2',
       latestCommit: f.digest,
       canUpdate: true,
+      releaseNotes: [{ version: '0.1.2', body: '## Fixes\n- Newest' }],
     });
     f.setJobs(2);
     expect(() => f.updates.apply(f.digest)).toThrow('active jobs');

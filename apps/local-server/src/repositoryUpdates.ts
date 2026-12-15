@@ -72,6 +72,7 @@ export function createRepositoryUpdates({
     state.checkedAt = null;
     state.behind = 0;
     state.commits = [];
+    state.releaseNotes = undefined;
     state.canUpdate = false;
     state.blocker = null;
     state.error = null;
@@ -138,8 +139,9 @@ export function createRepositoryUpdates({
     state.latestVersion = null;
     state.behind = 0;
     state.commits = [];
+    state.releaseNotes = undefined;
     if (channel === 'releases') {
-      const release = await readRelease();
+      const release = await readRelease(undefined, state.currentVersion);
       await git(
         ['check-ref-format', `refs/tags/${release.tag}`],
         'The published Studio release has an invalid Git tag.',
@@ -159,6 +161,7 @@ export function createRepositoryUpdates({
         'The release tag does not point to a commit.',
       );
       state.latestVersion = release.version;
+      state.releaseNotes = release.notes;
     } else {
       await git(
         [

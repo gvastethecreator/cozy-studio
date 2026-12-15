@@ -19,6 +19,7 @@ import JSZip from 'jszip';
 import {
   compareStudioVersions,
   isStableStudioVersion,
+  type ReleaseNote,
   type RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
 
@@ -54,6 +55,52 @@ export interface PublishedStudioRelease {
   version: string;
   tag: string;
   assets: { name: string; browser_download_url: string; digest: string | null; size: number }[];
+  /** Newest first: this release, then the ones between the installed version and it. */
+  notes?: ReleaseNote[];
+}
+
+const MAX_NOTES = 10;
+const MAX_NOTE_CHARS = 20_000;
+
+function toNote(value: unknown, version: string): ReleaseNote {
+  const item = value as { body?: unknown; html_url?: unknown };
+  const url = typeof item.html_url === 'string' ? item.html_url : null;
+  return {
+    version,
+    url: url?.startsWith('https://') ? url : null,
+    body: typeof item.body === 'string' ? item.body.slice(0, MAX_NOTE_CHARS) : '',
+  };
+}
+
+/** The releases between the installed version and the latest, from the same GitHub API host. */
+async function readSkippedNotes(
+  base: string,
+  fetchImpl: FetchRelease,
+  since: string,
+  latest: string,
+): Promise<ReleaseNote[]> {
+  try {
+    const response = await fetchImpl(
+      `${base.replace(/\/$/, '')}/repos/gvastethecreator/cozy-studio/releases?per_page=${MAX_NOTES * 2}`,
+      {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cozy-Studio' },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    const list = JSON.parse((await readResponse(response, 2 * 1024 * 1024)).toString('utf8'));
+    if (!Array.isArray(list)) return [];
+    const notes: ReleaseNote[] = [];
+    for (const item of list) {
+      const version = typeof item?.tag_name === 'string' ? item.tag_name.replace(/^v/, '') : null;
+      if (item?.draft || item?.prerelease || !isStableStudioVersion(version)) continue;
+      if (compareStudioVersions(version, since) <= 0 || compareStudioVersions(version, latest) >= 0)
+        continue;
+      notes.push(toNote(item, version));
+    }
+    return notes.sort((a, b) => compareStudioVersions(b.version, a.version));
+  } catch {
+    return [];
+  }
 }
 
 function parseManifest(contents: string): PortableManifest {
@@ -93,6 +140,7 @@ async function readResponse(response: Response, limit: number) {
 
 export async function readPublishedStudioRelease(
   fetchImpl: FetchRelease = fetch,
+  sinceVersion?: string | null,
 ): Promise<PublishedStudioRelease> {
   const base = process.env.STUDIO_GITHUB_API_BASE ?? 'https://api.github.com';
   const response = await fetchImpl(
@@ -111,7 +159,10 @@ export async function readPublishedStudioRelease(
     !Array.isArray(value.assets)
   )
     throw new Error('The latest published Studio release has an invalid version.');
-  return { version, tag: value.tag_name, assets: value.assets };
+  const notes = [toNote(value, version)];
+  if (sinceVersion && isStableStudioVersion(sinceVersion))
+    notes.push(...(await readSkippedNotes(base, fetchImpl, sinceVersion, version)));
+  return { version, tag: value.tag_name, assets: value.assets, notes: notes.slice(0, MAX_NOTES) };
 }
 
 function contains(root: string, path: string) {
@@ -339,13 +390,14 @@ export function createReleaseUpdates({
     const blocked = blocker() ?? updateBusyReason(activeWork(), force);
     if (blocked) throw new Error(blocked);
   }
-  async function inspect() {
+  async function inspect(withNotes = false) {
     state.canUpdate = false;
     state.latestCommit = null;
     state.latestVersion = null;
     state.behind = 0;
+    if (withNotes) state.releaseNotes = undefined;
     assetUrl = null;
-    const release = await readPublishedStudioRelease(fetchImpl);
+    const release = await readPublishedStudioRelease(fetchImpl, withNotes ? current.version : null);
     const asset = release.assets.find((item) => item.name === `Cozy-Studio-${current.target}.zip`);
     if (
       !asset ||
@@ -369,6 +421,7 @@ export function createReleaseUpdates({
       throw new Error('The Studio release download must use HTTPS.');
     assetUrl = url.href;
     state.latestVersion = release.version;
+    if (withNotes) state.releaseNotes = release.notes;
     state.latestCommit = asset.digest!.slice(7).toLowerCase();
     state.behind = compareStudioVersions(release.version, current.version) > 0 ? 1 : 0;
     state.checkedAt = new Date().toISOString();
@@ -378,7 +431,7 @@ export function createReleaseUpdates({
     if (pending || state.phase === 'restarting') return status();
     state.phase = 'checking';
     state.error = null;
-    pending = inspect()
+    pending = inspect(true)
       .then(() => {
         state.phase = 'idle';
       })

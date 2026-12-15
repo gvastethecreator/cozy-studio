@@ -60,7 +60,7 @@ import { inferCatalogOrigin } from '../../../packages/shared/src/catalogOrigin';
 import { resolveLibraryPath } from './library';
 import { resetStudioData } from './reset';
 import { closeRotatingLogs } from './rotatingLog';
-import { createVectors } from './semantic/vectors';
+import { createVectors, fingerprint } from './semantic/vectors';
 import { moveLegacyInputs, readInputStoreStatus, resolveMovedInputPath } from './inputStore';
 
 /** A migrated database with one queued job and the asset, catalog, turn and event rows of it. */
@@ -1332,6 +1332,68 @@ describe('Input Store move', () => {
       expect(existsSync(created.store)).toBe(true);
     } finally {
       database.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('similarity index', () => {
+  it('indexes references first and never lets them into a search', async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'studio-semantic-'));
+    const db = new Database(':memory:');
+    db.run('CREATE TABLE libraries (id TEXT PRIMARY KEY, path TEXT)');
+    db.run(`CREATE TABLE catalog_images (id TEXT PRIMARY KEY, library_id TEXT, file_path TEXT,
+      content_sha256 TEXT, is_deleted INTEGER, origin TEXT, workspace_id TEXT)`);
+    db.query('INSERT INTO libraries VALUES (?, ?)').run('lib', root);
+    const vectors = createVectors(db);
+    try {
+      for (const [id, origin] of [
+        ['near', 'generated'],
+        ['far', 'imported'],
+        ['ref', 'input'],
+      ]) {
+        const file = path.join(root, `${id}.png`);
+        writeFileSync(file, id);
+        db.query('INSERT INTO catalog_images VALUES (?, ?, ?, ?, 0, ?, ?)').run(
+          id,
+          'lib',
+          file,
+          id,
+          origin,
+          'w',
+        );
+      }
+      expect(vectors.entries('w').map((row) => row.id)[0]).toBe('ref');
+      const unit = (...values: number[]) => {
+        const vector = new Float32Array(768);
+        values.forEach((value, index) => (vector[index] = value));
+        return vector;
+      };
+      const query = unit(1);
+      const search = async () =>
+        (
+          await vectors.nearest(
+            'w',
+            new Set(['near', 'far']),
+            query,
+            10,
+            new AbortController().signal,
+          )
+        ).map((hit) => hit.id);
+      for (const [id, vector] of [
+        ['near', unit(0.9, 0.1)],
+        ['far', unit(0.1, 0.9)],
+      ] as const)
+        vectors.write('w', id, (await fingerprint(vectors.find('w', id)!))!, vector);
+      const before = await search();
+      // The reference matches the query exactly, so it would lead any ranking that included it.
+      vectors.write('w', 'ref', (await fingerprint(vectors.find('w', 'ref')!))!, unit(1));
+      expect(vectors.counts('w').indexed).toBe(3);
+      expect(await search()).toEqual(before);
+      expect(before).toEqual(['near', 'far']);
+    } finally {
+      vectors.close();
+      db.close();
       rmSync(root, { recursive: true, force: true });
     }
   });

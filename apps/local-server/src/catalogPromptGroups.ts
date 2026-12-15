@@ -114,18 +114,23 @@ export function groupPromptStarts(prompts: readonly (string | null)[]): PromptSt
     .sort((a, b) => b.indices.length - a.indices.length || a.indices[0] - b.indices[0]);
 }
 
+/** The first word of a file name that is not a number or a hash, in lower case; empty if none. */
+export function fileNameWord(name: string | null) {
+  return (
+    (name ?? '')
+      .toLowerCase()
+      .replace(/\.(png|jpe?g|webp)$/, '')
+      .split(/[-_ ]+/)
+      .find((part) => part && !/^\d+$|^[0-9a-f]{8,}$/.test(part)) ?? ''
+  );
+}
+
 /**
  * Groups of 3 or more imported references that start with the same word of the file name, ignoring
  * numbers and hashes. A reference's prompt is its file name. Biggest first, each image at most once.
  */
 export function groupFileNames(names: readonly (string | null)[]): PromptStartGroup[] {
-  const word = (name: string | null) =>
-    (name ?? '')
-      .toLowerCase()
-      .replace(/\.(png|jpe?g|webp)$/, '')
-      .split(/[-_ ]+/)
-      .find((part) => part && !/^\d+$|^[0-9a-f]{8,}$/.test(part)) ?? '';
-  const words = names.map(word);
+  const words = names.map(fileNameWord);
   const usable = words.flatMap((value, index) => (value ? [index] : []));
   return partition(usable, (index) => words[index])
     .filter((part) => part.length >= MIN_GROUP)

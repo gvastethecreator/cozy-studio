@@ -10,7 +10,7 @@ import {
   listSuggestionImages,
   type CatalogSuggestionImage,
 } from './catalog';
-import { groupFileNames, groupPromptStarts } from './catalogPromptGroups';
+import { fileNameWord, groupFileNames, groupPromptStarts } from './catalogPromptGroups';
 import { listCatalogCollections } from './catalogCollections';
 import { listCatalogTags } from './catalogTags';
 
@@ -103,6 +103,8 @@ export function groupUnorganizedImages(
     if (groups.length >= MAX_GROUPS) continue;
     groups.push({
       reason: `Prompt start: ${start.name}`,
+      kind: 'start' as const,
+      detail: start.name,
       collection: start.name,
       tags: [],
       imageIds: start.indices.map((index) => images[index].id),
@@ -176,6 +178,8 @@ export function groupUnorganizedImages(
       }
       groups.push({
         reason: `${{ style: 'Style', recipe: 'Workflow', word: 'Prompt' }[token.kind]}: ${token.name}`,
+        kind: ({ style: 'style', recipe: 'workflow', word: 'word' } as const)[token.kind],
+        detail: token.name,
         collection: name,
         tags: [...tags],
         imageIds: indices.map((index) => images[index].id),
@@ -197,53 +201,118 @@ export function groupUnorganizedImages(
   };
 }
 
-/** References group only by the first word of their file name: prompt words would name "Png". */
+type SuggestedGroup = CatalogOrganizeSuggestion['groups'][number];
+type VisualResult = {
+  state: 'off' | 'indexing' | 'ready' | 'unavailable';
+  groups: string[][];
+  pending: number;
+};
+/** Groups imported references by look. `ids` is oldest first; it reads stored vectors only. */
+export type VisualGrouper = (workspaceId: string, ids: string[]) => Promise<VisualResult>;
+// The newest references that the visual pass reads; older ones keep their file-name groups.
+const VISUAL_LIMIT = 2000;
+
+/** References group by the first word of their file name; prompt words would name "Png". */
 function groupReferenceImages(
   images: readonly SuggestionImage[],
   collections: readonly Pick<CatalogCollection, 'name' | 'kind'>[],
-): CatalogOrganizeSuggestion {
+) {
   const known = new Map(collections.map((collection) => [fold(collection.name), collection]));
-  const starts = groupFileNames(images.map((image) => image.prompt)).flatMap((start) => {
+  const byName = groupFileNames(images.map((image) => image.prompt));
+  const starts = byName.flatMap((start) => {
     const existing = known.get(fold(start.name));
     return existing?.kind === 'smart' ? [] : [{ ...start, name: existing?.name ?? start.name }];
   });
-  const groups = starts.slice(0, MAX_GROUPS).map((start) => ({
-    reason: `File name: ${start.name}`,
-    collection: start.name,
+  const named = new Set(byName.flatMap((start) => start.indices));
+  const group = (kind: 'fileName' | 'visual', name: string, indices: number[]): SuggestedGroup => ({
+    reason: `${kind === 'fileName' ? 'File name' : 'Looks alike'}: ${name}`,
+    kind,
+    detail: name,
+    collection: name,
     tags: [],
-    imageIds: start.indices.map((index) => images[index].id),
-    previewUrls: spread(start.indices, PREVIEWS).flatMap((index) =>
+    imageIds: indices.map((index) => images[index].id),
+    previewUrls: spread(indices, PREVIEWS).flatMap((index) =>
       images[index].thumbnailUrl ? [images[index].thumbnailUrl!] : [],
     ),
-  }));
-  const grouped = groups.reduce((sum, group) => sum + group.imageIds.length, 0);
+  });
   return {
-    total: images.length,
+    fileGroups: starts.map((start) => group('fileName', start.name, start.indices)),
+    // A smart collection's name drops its group, but those images are not offered a second time.
+    left: images.flatMap((_, index) => (named.has(index) ? [] : [index])),
+    visualGroup: (indices: number[]) => {
+      const counts = new Map<string, number>();
+      for (const index of indices) {
+        const word = fileNameWord(images[index].prompt);
+        if (word) counts.set(word, (counts.get(word) ?? 0) + 1);
+      }
+      const top = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+      const label = top && top[0].toUpperCase() + top.slice(1);
+      const existing = label && known.get(fold(label));
+      return group('visual', existing ? existing.name : (label ?? ''), indices);
+    },
+    known,
+  };
+}
+
+/** Imported references in no collection: file-name groups first, then groups by look. */
+export async function suggestReferenceOrganization(
+  workspaceId: string,
+  visual?: VisualGrouper,
+): Promise<CatalogOrganizeSuggestion> {
+  const { images, total } = listSuggestionImages(workspaceId, SCAN_LIMIT, 'references');
+  const collections = listCatalogCollections(workspaceId);
+  const { fileGroups, left, visualGroup, known } = groupReferenceImages(images, collections);
+  const toGroup = left.slice(0, VISUAL_LIMIT);
+  const looked: VisualResult = visual
+    ? await visual(workspaceId, toGroup.map((index) => images[index].id).reverse()).catch(() => ({
+        state: 'off' as const,
+        groups: [],
+        pending: toGroup.length,
+      }))
+    : { state: 'off', groups: [], pending: toGroup.length };
+  const position = new Map(images.map((image, index) => [image.id, index]));
+  const used = new Set(fileGroups.map((item) => fold(item.collection)));
+  let unnamed = 0;
+  const visualGroups = looked.groups
+    .map((ids) => ids.flatMap((id) => (position.has(id) ? [position.get(id)!] : [])))
+    .filter((indices) => indices.length >= 3)
+    .map((indices) => {
+      const item = visualGroup(indices);
+      // A smart collection or an earlier name cannot take a second group: number it instead.
+      let name = item.collection;
+      const smart = name && known.get(fold(name))?.kind === 'smart';
+      if (!name || smart || used.has(fold(name))) {
+        // Skip numbers that an earlier run already turned into a collection.
+        do name = `References ${++unnamed}`;
+        while (used.has(fold(name)) || known.has(fold(name)));
+      }
+      used.add(fold(name));
+      return { ...item, reason: `Looks alike: ${name}`, collection: name, detail: name };
+    });
+  const all = [...fileGroups, ...visualGroups];
+  const groups = all.slice(0, MAX_GROUPS);
+  const grouped = groups.reduce((sum, item) => sum + item.imageIds.length, 0);
+  return {
+    total,
     scanned: images.length,
-    ungrouped: images.length - grouped,
-    moreGroups: starts.length - groups.length,
-    references: 0,
+    ungrouped: total - grouped,
+    moreGroups: all.length - groups.length,
+    references: total,
+    visual: { state: looked.state, pending: looked.pending, left: left.length },
     groups,
   };
 }
 
-export function suggestCatalogOrganization(
-  workspaceId: string,
-  source: 'outputs' | 'references' = 'outputs',
-): CatalogOrganizeSuggestion {
-  const { images, total } = listSuggestionImages(workspaceId, SCAN_LIMIT, source);
-  const collections = listCatalogCollections(workspaceId);
-  const suggestion =
-    source === 'references'
-      ? groupReferenceImages(images, collections)
-      : groupUnorganizedImages(images, {
-          tagNames: listCatalogTags(workspaceId).map((tag) => tag.name),
-          collections,
-        });
+export function suggestCatalogOrganization(workspaceId: string): CatalogOrganizeSuggestion {
+  const { images, total } = listSuggestionImages(workspaceId, SCAN_LIMIT);
+  const suggestion = groupUnorganizedImages(images, {
+    tagNames: listCatalogTags(workspaceId).map((tag) => tag.name),
+    collections: listCatalogCollections(workspaceId),
+  });
   return {
     ...suggestion,
     total,
     ungrouped: total - images.length + suggestion.ungrouped,
-    references: source === 'references' ? total : countSuggestionReferences(workspaceId),
+    references: countSuggestionReferences(workspaceId),
   };
 }

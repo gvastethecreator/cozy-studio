@@ -82,7 +82,7 @@ interface CatalogCommandsBoundary {
 }
 
 export interface CreateCatalogRoutesDependencies {
-  semanticSearch?: () => Pick<SemanticSearch, 'status' | 'act' | 'rank'>;
+  semanticSearch?: () => Pick<SemanticSearch, 'status' | 'act' | 'rank' | 'groups'>;
   catalogStore: StudioCatalogStore;
   catalogCommands: CatalogCommandsBoundary;
   checkRestoreDuplicates?: () => boolean;
@@ -458,13 +458,21 @@ export function createCatalogRoutes({
     }
   });
 
-  routes.get('/suggestions', (c) => {
+  routes.get('/suggestions', async (c) => {
     try {
       const workspaceId = validateCatalogCollectionWorkspaceId(c.req.query('workspace_id'));
       const source = c.req.query('source') ?? 'outputs';
       if (source !== 'outputs' && source !== 'references')
         throw new Error('Use source outputs or references.');
-      return c.json(catalogStore.suggestOrganization(workspaceId, source));
+      if (source === 'outputs') return c.json(catalogStore.suggestOrganization(workspaceId));
+      // Groups by look read stored vectors only; without the index the file-name groups stand alone.
+      const search = semanticSearch?.();
+      return c.json(
+        await catalogStore.suggestReferences(
+          workspaceId,
+          search && ((workspace, ids) => search.groups(workspace, ids)),
+        ),
+      );
     } catch (error) {
       return c.json(collectionError(error), 400);
     }

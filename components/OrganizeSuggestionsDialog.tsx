@@ -76,6 +76,9 @@ export function OrganizeSuggestionsDialog({
         if (cancelled) return;
         setSuggestion(next);
         if (next.references > 0) setHasReferences(true);
+        // Nothing to group among the images, but references wait: start on them.
+        if (source === 'outputs' && next.total === 0 && next.references > 0)
+          setSource('references');
         setGroups(next.groups.map((group) => ({ ...group, included: true, tagDraft: '' })));
         setCollections(existing);
         setPhase('review');
@@ -332,6 +335,25 @@ export function OrganizeSuggestionsDialog({
             {t('library.suggestions.remaining', { count: String(remaining) })}
           </p>
         )}
+        {source === 'references' &&
+          suggestion?.visual &&
+          suggestion.visual.left > 0 &&
+          ((suggestion.visual.state === 'off' && (
+            <Tooltip content={t('library.suggestions.visualOffHint')} position="top">
+              <p tabIndex={0} className="mt-1 w-fit text-xs text-[color:var(--wb-muted)]">
+                {t('library.suggestions.visualOff')}
+              </p>
+            </Tooltip>
+          )) ||
+            (suggestion.visual.state === 'indexing' && suggestion.visual.pending > 0 && (
+              <Tooltip content={t('library.suggestions.visualPendingHint')} position="top">
+                <p tabIndex={0} className="mt-1 w-fit text-xs text-[color:var(--wb-muted)]">
+                  {t('library.suggestions.visualPending', {
+                    count: String(suggestion.visual.pending),
+                  })}
+                </p>
+              </Tooltip>
+            )))}
         {suggestion && suggestion.moreGroups > 0 && phase !== 'done' && (
           <Tooltip content={t('library.suggestions.moreGroupsHint')} position="top">
             <p tabIndex={0} className="mt-1 w-fit text-xs text-[color:var(--wb-muted)]">
@@ -525,7 +547,11 @@ function OrganizeSuggestionGroupCard({
         </label>
         <span className="text-xs text-[color:var(--wb-muted)]">{statusText}</span>
       </div>
-      <p className="mt-2 text-xs text-[color:var(--wb-muted)]">{group.reason}</p>
+      <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
+        {group.kind
+          ? t(`library.suggestions.kind.${group.kind}`, { detail: group.detail })
+          : group.reason}
+      </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {group.tags.map((tag) => (
           <Button

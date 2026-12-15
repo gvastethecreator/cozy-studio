@@ -112,7 +112,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
         {isProcessing && (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
             <IconLoader className="w-10 h-10 text-app-accent mb-3" />
-            <span className="text-xs font-black uppercase tracking-[0.2em] text-app-accent animate-pulse">
+            <span className="text-xs font-semibold uppercase tracking-wide text-app-accent animate-pulse">
               {t('promptWizard.analysis.upload.processing')}
             </span>
           </div>
@@ -142,7 +142,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       </button>
       {error && (
         <div className="mt-3 p-3 bg-app-danger/20 border border-app-danger/30 rounded-xl flex items-center gap-3 animate-fade-in-up">
-          <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>
+          <div className="w-1.5 h-1.5 rounded-full bg-app-danger animate-pulse"></div>
           <p className="text-xs text-app-danger font-mono leading-tight uppercase tracking-tight">
             {error}
           </p>

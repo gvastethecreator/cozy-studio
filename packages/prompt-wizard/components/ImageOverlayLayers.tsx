@@ -247,7 +247,7 @@ export function ImageOverlayLayers({
                 height: `${(ymax - ymin) / 10}%`,
               }}
             >
-              <span className="absolute left-0 top-0 max-w-full truncate bg-sky-500 px-1 text-[9px] font-semibold leading-tight text-white">
+              <span className="absolute left-0 top-0 max-w-full truncate bg-sky-500 px-1 text-2xs font-semibold leading-tight text-white">
                 {element.label}
               </span>
             </button>

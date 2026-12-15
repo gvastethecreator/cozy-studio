@@ -30,6 +30,7 @@ import {
 import { inspectVisualClients } from '../services/visualAnalysisClient';
 import { useSettingsStore } from '../store/settingsStore';
 import { t, useT } from '../../../lib/i18n';
+import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group';
 import { Select } from './ui/Form';
@@ -642,11 +643,7 @@ function AgentRow({
         />
         <AnalysisAgentMark id={provider.id} size="sm" />
         <span className="min-w-0 shrink-0 font-semibold text-[color:var(--wb-ink)]">{title}</span>
-        {selected && (
-          <span className="shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-accent)]/40 px-1.5 text-[10px] font-semibold leading-4 text-[color:var(--wb-accent)]">
-            {t('promptWizard.settings.agent.defaultPill')}
-          </span>
-        )}
+        {selected && <Badge>{t('promptWizard.settings.agent.defaultPill')}</Badge>}
         <span className="min-w-0 flex-1 truncate text-[color:var(--wb-muted)]">
           {clientStatus(provider)}
         </span>

@@ -561,23 +561,19 @@ export function BreakdownBoard({
               <dl className="grid grid-cols-2 gap-1.5 rounded-lg bg-app-inset p-2">
                 {lighting.contrast && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">
-                      {t('promptWizard.report.contrast')}
-                    </dt>
+                    <dt className="text-2xs text-app-muted">{t('promptWizard.report.contrast')}</dt>
                     <dd className="font-medium text-app-text">{lighting.contrast}</dd>
                   </div>
                 )}
                 {lighting.falloff && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">
-                      {t('promptWizard.report.falloff')}
-                    </dt>
+                    <dt className="text-2xs text-app-muted">{t('promptWizard.report.falloff')}</dt>
                     <dd className="font-medium text-app-text">{lighting.falloff}</dd>
                   </div>
                 )}
                 {lighting.global_illumination && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">
+                    <dt className="text-2xs text-app-muted">
                       {t('promptWizard.report.illumination')}
                     </dt>
                     <dd className="font-medium text-app-text">{lighting.global_illumination}</dd>
@@ -585,7 +581,7 @@ export function BreakdownBoard({
                 )}
                 {typeof lighting.temperature_k === 'number' && (
                   <div>
-                    <dt className="text-[10px] text-app-muted">
+                    <dt className="text-2xs text-app-muted">
                       {t('promptWizard.report.temperature')}
                     </dt>
                     <dd className="font-mono font-medium text-app-text">
@@ -642,7 +638,7 @@ export function BreakdownBoard({
                         {surf.material} ·{' '}
                         <span className="font-normal text-app-muted">{surf.finish}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] text-app-muted">
+                      <span className="shrink-0 font-mono text-2xs text-app-muted">
                         R {Math.round(surf.roughness * 100)}% · M {Math.round(surf.metalness * 100)}
                         %
                       </span>
@@ -666,7 +662,7 @@ export function BreakdownBoard({
                           <div className="truncate text-xs font-medium text-app-text">
                             {crop.label}
                           </div>
-                          <div className="line-clamp-2 text-[10px] text-app-muted">
+                          <div className="line-clamp-2 text-2xs text-app-muted">
                             {crop.isolated_prompt}
                           </div>
                         </div>
@@ -711,7 +707,7 @@ export function BreakdownBoard({
                     ) : null}
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-app-text">{preset.name}</div>
-                      <div className="truncate text-[10px] text-app-muted">
+                      <div className="truncate text-2xs text-app-muted">
                         {[
                           preset.packName,
                           matchedTerms.join(', '),
@@ -993,7 +989,7 @@ export function BreakdownBoard({
                   <img
                     src={maps.notan3Url}
                     alt={t('promptWizard.report.threeLevels')}
-                    className="h-24 w-full object-contain bg-black"
+                    className="h-24 w-full object-contain bg-[var(--wb-well)]"
                   />
                   <div className="px-2 py-1 text-[11px] text-app-muted">
                     {t('promptWizard.report.threeTones')}
@@ -1010,7 +1006,7 @@ export function BreakdownBoard({
                   <img
                     src={maps.notan5Url}
                     alt={t('promptWizard.report.fiveLevels')}
-                    className="h-24 w-full object-contain bg-black"
+                    className="h-24 w-full object-contain bg-[var(--wb-well)]"
                   />
                   <div className="px-2 py-1 text-[11px] text-app-muted">
                     {t('promptWizard.report.fiveTones')}
@@ -1054,7 +1050,7 @@ export function BreakdownBoard({
               <img
                 src={maps.edgesUrl}
                 alt={t('promptWizard.report.edgeMap')}
-                className="h-28 w-full object-contain bg-black"
+                className="h-28 w-full object-contain bg-[var(--wb-well)]"
               />
               <div className="flex items-center justify-between px-2 py-1.5 text-[11px] text-app-muted">
                 <span>
@@ -1078,7 +1074,7 @@ export function BreakdownBoard({
           </header>
           <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.dimensions')}</dt>
+              <dt className="text-2xs text-app-muted">{t('promptWizard.report.dimensions')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {media?.width && media?.height
                   ? `${media.width}×${media.height}`
@@ -1086,33 +1082,29 @@ export function BreakdownBoard({
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.ratio')}</dt>
+              <dt className="text-2xs text-app-muted">{t('promptWizard.report.ratio')}</dt>
               <dd className="font-mono font-semibold text-app-text">{media?.aspectRatio ?? '—'}</dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.saturation')}</dt>
+              <dt className="text-2xs text-app-muted">{t('promptWizard.report.saturation')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts ? `${measured.facts.meanSaturation}%` : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">
-                {t('promptWizard.sheet.light.histogram')}
-              </dt>
+              <dt className="text-2xs text-app-muted">{t('promptWizard.sheet.light.histogram')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts ? `${measured.facts.meanBrightness}%` : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">
-                {t('promptWizard.report.colorfulness')}
-              </dt>
+              <dt className="text-2xs text-app-muted">{t('promptWizard.report.colorfulness')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts ? `${measured.facts.colorfulness}` : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
-              <dt className="text-[10px] text-app-muted">{t('promptWizard.report.topContrast')}</dt>
+              <dt className="text-2xs text-app-muted">{t('promptWizard.report.topContrast')}</dt>
               <dd className="font-mono font-semibold text-app-text">
                 {measured?.facts?.contrastRatioTopPair
                   ? `${measured.facts.contrastRatioTopPair}:1`
@@ -1142,7 +1134,7 @@ export function BreakdownBoard({
                 ] as const
               ).map(([band, items]) => (
                 <div key={band} className="rounded bg-app-inset px-2.5 py-1.5">
-                  <div className="text-[10px] font-semibold uppercase text-app-muted">{band}</div>
+                  <div className="text-2xs font-semibold uppercase text-app-muted">{band}</div>
                   <div className="mt-0.5 text-app-text">
                     {items.length ? items.map((n) => n.label).join(' · ') : '—'}
                   </div>
@@ -1414,7 +1406,7 @@ export function BreakdownBoard({
             <summary className="cursor-pointer text-app-muted hover:text-app-text">
               {t('promptWizard.report.details')}
             </summary>
-            <pre className="mt-2 max-h-40 overflow-auto rounded bg-app-inset p-2 font-mono text-[10px]">
+            <pre className="mt-2 max-h-40 overflow-auto rounded bg-app-inset p-2 font-mono text-2xs">
               {JSON.stringify(va ?? {}, null, 2)}
             </pre>
           </details>
@@ -1479,7 +1471,7 @@ export function BreakdownBoard({
                           />
                         </span>
                         <span
-                          className="text-center font-mono text-[10px] text-app-muted"
+                          className="text-center font-mono text-2xs text-app-muted"
                           aria-hidden="true"
                         >
                           {t('promptWizard.report.deltaE', { value: delta.toFixed(3) })}

@@ -19,7 +19,7 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-brand-500 animate-pulse shadow-[0_0_8px_rgba(var(--brand-500),0.8)]"></div>
-          <h4 className="text-xs font-black text-app-text uppercase tracking-widest">
+          <h4 className="text-xs font-semibold text-app-text uppercase tracking-wide">
             Historial de procesamiento
           </h4>
         </div>
@@ -31,14 +31,14 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-4">
           <div>
-            <span className="text-[8px] font-bold text-app-muted uppercase tracking-tighter block mb-1">
+            <span className="text-2xs font-bold text-app-muted uppercase tracking-tighter block mb-1">
               Pasos ejecutados
             </span>
             <div className="flex flex-wrap gap-1">
               {trace.appliedMethods?.map((m) => (
                 <span
                   key={m}
-                  className="px-1.5 py-0.5 rounded bg-app-surface border border-app-line text-[8px] text-app-muted flex items-center gap-1"
+                  className="px-1.5 py-0.5 rounded bg-app-surface border border-app-line text-2xs text-app-muted flex items-center gap-1"
                 >
                   <IconCheck className="w-2 h-2 text-app-accent" /> {m.replace(/-/g, ' ')}
                 </span>
@@ -49,14 +49,14 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
 
         <div className="space-y-4">
           <div>
-            <span className="text-[8px] font-bold text-app-accent uppercase tracking-tighter block mb-1">
+            <span className="text-2xs font-bold text-app-accent uppercase tracking-tighter block mb-1">
               Reglas aplicadas
             </span>
             <div className="flex flex-wrap gap-1">
               {(trace as any).locks?.map((lock: string) => (
                 <span
                   key={lock}
-                  className="px-1.5 py-0.5 rounded bg-brand-900/20 border border-brand-500/30 text-[8px] text-app-accent flex items-center gap-1 uppercase font-black"
+                  className="px-1.5 py-0.5 rounded bg-brand-900/20 border border-brand-500/30 text-2xs text-app-accent flex items-center gap-1 uppercase font-semibold"
                 >
                   <IconLayers className="w-2 h-2" /> {lock}
                 </span>
@@ -64,10 +64,10 @@ export const ExplainTracePanel: React.FC<ExplainTracePanelProps> = ({ trace, onC
               {trace.slotsFilled?.map((s) => (
                 <span
                   key={s}
-                  className="px-1.5 py-0.5 rounded bg-app-surface border border-app-line text-[8px] text-app-muted font-mono"
+                  className="px-1.5 py-0.5 rounded bg-app-surface border border-app-line text-2xs text-app-muted font-mono"
                 >
                   ${s.toUpperCase()}
-                  <span className="text-[6px] ml-1 text-app-muted">MOD</span>
+                  <span className="text-2xs ml-1 text-app-muted">MOD</span>
                 </span>
               ))}
             </div>

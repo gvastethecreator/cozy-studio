@@ -72,7 +72,7 @@ export const PromptArchiveCard: React.FC<PromptArchiveCardProps> = React.memo(
                   role="img"
                   aria-label={t('promptWizard.generate.imageMissing')}
                   title={t('promptWizard.generate.imageMissing')}
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-app-line bg-app-inset text-center text-[9px] leading-tight text-app-muted"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-app-line bg-app-inset text-center text-2xs leading-tight text-app-muted"
                 >
                   {t('promptWizard.archive.noImage')}
                 </div>
@@ -105,7 +105,7 @@ export const PromptArchiveCard: React.FC<PromptArchiveCardProps> = React.memo(
                       ? 'promptWizard.archive.unfavorite'
                       : 'promptWizard.archive.favorite',
                   )}
-                  className={`min-h-9 min-w-9 rounded-lg border border-app-line p-2 ${isFavorite ? 'text-pink-500' : 'text-app-muted hover:text-pink-400'}`}
+                  className={`min-h-9 min-w-9 rounded-lg border border-app-line p-2 ${isFavorite ? 'bg-accent-tint text-[color:var(--wb-ink)]' : 'text-app-muted hover:text-app-text'}`}
                 >
                   <IconHeart className="h-4 w-4" filled={isFavorite} />
                 </button>

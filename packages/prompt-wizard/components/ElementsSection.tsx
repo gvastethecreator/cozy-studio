@@ -369,7 +369,7 @@ function PieceThumb({ id }: { id: string }) {
   }, [id]);
   if (image === 'missing')
     return (
-      <span className="grid size-16 place-items-center rounded-md border border-app-line p-1 text-center text-[10px] text-app-muted">
+      <span className="grid size-16 place-items-center rounded-md border border-app-line p-1 text-center text-2xs text-app-muted">
         {t('promptWizard.generate.imageMissing')}
       </span>
     );

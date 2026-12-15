@@ -299,7 +299,7 @@ export function CozyStudioPanel({
   return (
     <section
       aria-label={t('promptWizard.generate.region')}
-      className="min-w-0 space-y-3 rounded-xl border border-app-line bg-black/25 p-3"
+      className="min-w-0 space-y-3 rounded-xl border border-app-line bg-[var(--wb-well)] p-3"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <Coffee aria-hidden="true" className="h-4 w-4 shrink-0 text-app-accent" />

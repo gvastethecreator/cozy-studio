@@ -606,7 +606,7 @@ export default function LocalModelsPanel() {
         {installed.length === 0 ? (
           <p className="text-app-muted">{t('promptWizard.localModels.installed.none')}</p>
         ) : (
-          <div className="divide-y divide-white/10">
+          <div className="divide-y divide-[color:var(--wb-line)]">
             {installed.map((entry) => {
               const external = entry.files.some((file) => file.external);
               const action = t(

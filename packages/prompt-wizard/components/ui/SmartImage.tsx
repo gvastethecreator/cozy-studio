@@ -33,19 +33,19 @@ export const SmartImage = forwardRef<HTMLImageElement, SmartImageProps>(
     return (
       <div className={`relative w-full h-full overflow-hidden ${containerClassName}`}>
         {!isLoaded && !hasError && (
-          <div className="absolute inset-0 bg-zinc-900 z-10 flex flex-col items-center justify-center gap-2 animate-pulse">
+          <div className="absolute inset-0 bg-[var(--wb-well)] z-10 flex flex-col items-center justify-center gap-2 animate-pulse">
             {preview ? (
               <img src={preview} className="w-full h-full object-cover blur-md opacity-30" alt="" />
             ) : (
-              <IconPhoto className="w-6 h-6 text-zinc-800 opacity-20" />
+              <IconPhoto className="w-6 h-6 text-[color:var(--wb-dim)] opacity-40" />
             )}
           </div>
         )}
 
         {hasError && (
-          <div className="absolute inset-0 bg-zinc-950 z-10 flex flex-col items-center justify-center border border-white/5 p-4 text-center">
-            <IconAlert className="w-6 h-6 text-zinc-800 mb-2" />
-            <span className="text-[8px] font-mono text-zinc-700 uppercase">
+          <div className="absolute inset-0 bg-[var(--wb-well)] z-10 flex flex-col items-center justify-center border border-[color:var(--wb-line)] p-4 text-center">
+            <IconAlert className="w-6 h-6 text-[color:var(--wb-dim)] mb-2" />
+            <span className="text-2xs font-mono text-[color:var(--wb-muted)] uppercase">
               {t('promptWizard.analysis.upload.noImage')}
             </span>
           </div>

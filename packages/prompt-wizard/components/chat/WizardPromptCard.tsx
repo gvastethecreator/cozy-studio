@@ -62,7 +62,7 @@ export function WizardPromptCard({
       <header className="flex items-baseline justify-between gap-2">
         <h4 className="min-w-0 truncate text-xs font-semibold text-app-text">{card.title}</h4>
         {card.format && card.format !== 'natural' && (
-          <span className="shrink-0 text-[10px] uppercase tracking-wider text-app-muted">
+          <span className="shrink-0 text-2xs uppercase tracking-wider text-app-muted">
             {card.format}
           </span>
         )}

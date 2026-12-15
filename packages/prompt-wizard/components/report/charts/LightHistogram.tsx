@@ -26,7 +26,7 @@ export function LightHistogram({ histogram }: { histogram: MeasuredImage['histog
   return (
     <div data-testid="light-histogram">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold text-app-muted">
+        <span className="text-2xs font-semibold text-app-muted">
           {t('promptWizard.sheet.light.histogram')}
         </span>
         <MeasuredBadge kind="measured" />
@@ -65,7 +65,7 @@ export function LightHistogram({ histogram }: { histogram: MeasuredImage['histog
           />
         ))}
       </svg>
-      <div className="mt-1 grid grid-cols-3 text-[10px] text-app-muted">
+      <div className="mt-1 grid grid-cols-3 text-2xs text-app-muted">
         {names.map((name, index) => (
           <span
             key={name}

@@ -81,7 +81,7 @@ export const TrashView: React.FC = () => {
                       </span>
                       <div className="w-20 h-1 bg-app-surface rounded-full mt-1.5 overflow-hidden">
                         <div
-                          className={`h-full ${days < 3 ? 'bg-red-500 animate-pulse' : 'bg-brand-500'}`}
+                          className={`h-full ${days < 3 ? 'bg-app-danger animate-pulse' : 'bg-brand-500'}`}
                           style={{ width: `${(days / RETENTION_DAYS) * 100}%` }}
                         ></div>
                       </div>

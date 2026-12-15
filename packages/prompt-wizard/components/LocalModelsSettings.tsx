@@ -11,6 +11,7 @@ import {
 } from '@tabler/icons-react';
 import { formatNumber, t, useT } from '../../../lib/i18n';
 import { getStudioApiBase, request, StudioApiError } from '../../../services/studio-api/http';
+import { Badge, type BadgeTone } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 
@@ -181,17 +182,15 @@ function engineLine(status: Status) {
 }
 
 function engineDotClass(state: EngineState): string {
-  if (state === 'ready' || state === 'sleeping') return 'bg-emerald-400';
-  if (state === 'failed' || state === 'unavailable') return 'bg-rose-400';
-  return 'bg-amber-400';
+  if (state === 'ready' || state === 'sleeping') return 'bg-[var(--wb-success)]';
+  if (state === 'failed' || state === 'unavailable') return 'bg-[var(--wb-danger)]';
+  return 'bg-[var(--wb-warning)]';
 }
 
-function enginePillClass(state: EngineState): string {
-  if (state === 'ready' || state === 'sleeping')
-    return 'border-emerald-500/20 bg-emerald-500/12 text-[color:var(--wb-success)]';
-  if (state === 'failed' || state === 'unavailable')
-    return 'border-rose-500/20 bg-rose-500/12 text-[color:var(--wb-danger)]';
-  return 'border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]';
+function engineTone(state: EngineState): BadgeTone {
+  if (state === 'ready' || state === 'sleeping') return 'success';
+  if (state === 'failed' || state === 'unavailable') return 'danger';
+  return 'warning';
 }
 
 function JobProgressView({ job, onCancel }: { job: Job; onCancel: () => void }) {
@@ -223,7 +222,7 @@ function JobProgressView({ job, onCancel }: { job: Job; onCancel: () => void }) 
               {title}
             </span>
             {job.phase === 'downloading' && job.totalBytes > 0 && (
-              <span className="font-mono text-[11px] text-[color:var(--wb-muted)]">
+              <span className="font-mono text-2xs text-[color:var(--wb-muted)]">
                 {job.bytesPerSecond > 0
                   ? t('promptWizard.localModels.progress', {
                       done: formatBytes(job.bytesDone),
@@ -497,17 +496,21 @@ export default function LocalModelsSettings() {
               <span
                 aria-hidden="true"
                 className={`size-2 shrink-0 rounded-full ${
-                  entry.installed ? 'bg-emerald-400' : downloading ? 'bg-amber-400' : 'bg-zinc-500'
+                  entry.installed
+                    ? 'bg-[var(--wb-success)]'
+                    : downloading
+                      ? 'bg-[var(--wb-warning)]'
+                      : 'bg-[var(--wb-dim)]'
                 }`}
               />
               <strong className="text-sm font-semibold text-[color:var(--wb-ink)]">
                 {entry.label}
               </strong>
               {isRecommended && (
-                <span className="inline-flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-accent)]/30 bg-[var(--accent-tint)] px-1.5 py-0.5 text-[11px] font-semibold text-[color:var(--wb-accent-ink)]">
+                <Badge tone="accent">
                   <IconSparkles className="size-3" aria-hidden="true" />
                   {t('promptWizard.localModels.recommended')}
-                </span>
+                </Badge>
               )}
             </div>
             <p className="text-[color:var(--wb-muted)]">
@@ -519,17 +522,9 @@ export default function LocalModelsSettings() {
                 ` · ${t(fit.mode === 'gpu' ? 'promptWizard.localModels.mode.gpu' : 'promptWizard.localModels.mode.cpuExperts')}`}
             </p>
           </div>
-          <span
-            className={`inline-flex h-6 shrink-0 items-center rounded-[var(--wb-radius)] border px-(--space-2) text-[11px] font-semibold ${
-              entry.installed
-                ? 'border-emerald-500/20 bg-emerald-500/12 text-[color:var(--wb-success)]'
-                : downloading
-                  ? 'border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]'
-                  : 'border-[color:var(--wb-line)] bg-[var(--wb-panel)] text-[color:var(--wb-muted)]'
-            }`}
-          >
+          <Badge tone={entry.installed ? 'success' : downloading ? 'warning' : 'neutral'}>
             {statusLabel}
-          </span>
+          </Badge>
         </div>
 
         {isRecommended && (
@@ -615,7 +610,7 @@ export default function LocalModelsSettings() {
               )}
             </div>
             {entry.installed && (
-              <span className="font-mono text-[11px] text-[color:var(--wb-muted)]">
+              <span className="font-mono text-2xs text-[color:var(--wb-muted)]">
                 {formatBytes(external ? entry.totalBytes : entry.folderBytes)} ·{' '}
                 {t('promptWizard.localModels.installed.verified')}
                 {external ? ` · ${t('promptWizard.localModels.installed.external')}` : ''}
@@ -650,16 +645,13 @@ export default function LocalModelsSettings() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-(--space-2)">
-          <span
-            role="status"
-            className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--wb-radius)] border px-(--space-2) text-[11px] font-semibold ${enginePillClass(engine.state)}`}
-          >
+          <Badge role="status" tone={engineTone(engine.state)} className="gap-1.5">
             <span
               aria-hidden="true"
               className={`size-1.5 rounded-full ${engineDotClass(engine.state)}`}
             />
             {engineLine(status)}
-          </span>
+          </Badge>
           {canReleaseGpu && (
             <Button
               type="button"
@@ -689,7 +681,7 @@ export default function LocalModelsSettings() {
             ? ` · ${t('promptWizard.localModels.engine.ram', { ram: formatMemory(engine.processRamBytes) })}`
             : ''}
         </span>
-        <span className="shrink-0 font-mono text-[11px]">
+        <span className="shrink-0 font-mono text-2xs">
           {free === null
             ? t('promptWizard.localModels.folder.unknownFree')
             : t('promptWizard.localModels.folder.free', { free: formatBytes(free) })}
@@ -718,7 +710,7 @@ export default function LocalModelsSettings() {
               <div className="flex flex-wrap items-center gap-(--space-2)">
                 <span
                   aria-hidden="true"
-                  className={`size-2 shrink-0 rounded-full ${engineEntry.installed ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                  className={`size-2 shrink-0 rounded-full ${engineEntry.installed ? 'bg-[var(--wb-success)]' : 'bg-[var(--wb-warning)]'}`}
                 />
                 <span className="font-semibold text-[color:var(--wb-ink)]">
                   {engineEntry.version
@@ -800,9 +792,7 @@ export default function LocalModelsSettings() {
             {t('promptWizard.localModels.folder.heading')}
           </span>
           {settings.folderIsDefault && (
-            <span className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-1.5 py-0.5 text-[11px] text-[color:var(--wb-muted)]">
-              {t('promptWizard.localModels.folder.default')}
-            </span>
+            <Badge>{t('promptWizard.localModels.folder.default')}</Badge>
           )}
         </div>
         {editingFolder ? (
@@ -836,7 +826,7 @@ export default function LocalModelsSettings() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
             <code
-              className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-1.5 font-mono text-[11px] text-[color:var(--wb-ink)]"
+              className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-1.5 font-mono text-2xs text-[color:var(--wb-ink)]"
               title={settings.folder}
             >
               {settings.folder}

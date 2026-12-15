@@ -27,7 +27,7 @@ export function MeasuredBadge({ kind, confidence }: MeasuredBadgeProps) {
       title={title}
       data-testid="measured-badge"
       data-kind={kind}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-semibold ${
         measured
           ? 'border-app-success/30 bg-app-success/10 text-app-success'
           : 'border-app-line bg-app-inset text-app-muted'

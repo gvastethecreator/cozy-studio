@@ -51,7 +51,7 @@ export const TechnicalSheet = memo(function TechnicalSheet({ session }: Technica
       data-testid="technical-sheet"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <h4 className="text-xs font-black uppercase tracking-[0.15em] text-app-muted">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-app-muted">
           {t('promptWizard.sheet.title')}
         </h4>
         {/* One step from the analysis to a Cozy style. */}
@@ -76,7 +76,7 @@ export const TechnicalSheet = memo(function TechnicalSheet({ session }: Technica
           ) : lighting ? (
             <div className="space-y-1" data-testid="light-text">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] text-app-muted">
+                <p className="text-2xs text-app-muted">
                   {t('promptWizard.sheet.light.textFallback')}
                 </p>
                 <MeasuredBadge kind="estimated" confidence={lighting.confidence} />
@@ -152,7 +152,7 @@ export const TechnicalSheet = memo(function TechnicalSheet({ session }: Technica
                     material: surface.material,
                     finish: surface.finish,
                   })}
-                  <span className="block text-[10px] text-app-muted">
+                  <span className="block text-2xs text-app-muted">
                     {t('promptWizard.sheet.technique.roughness', {
                       value: surface.roughness.toFixed(2),
                     })}

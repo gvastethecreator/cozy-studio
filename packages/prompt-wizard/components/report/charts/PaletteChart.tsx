@@ -132,7 +132,7 @@ export function PaletteChart({
         ))}
       </div>
 
-      <div className="flex items-center gap-1 text-[10px] text-app-muted">
+      <div className="flex items-center gap-1 text-2xs text-app-muted">
         <span>{t('promptWizard.sheet.palette.formatLabel')}</span>
         {FORMATS.map((item) => (
           <button
@@ -163,12 +163,12 @@ export function PaletteChart({
                 style={{ backgroundColor: item.hex }}
               />
               <span className="min-w-0 flex-1">
-                <span className="block break-all font-mono text-[10px] leading-tight text-app-text">
+                <span className="block break-all font-mono text-2xs leading-tight text-app-text">
                   {copied === item.hex
                     ? t('promptWizard.sheet.palette.copied')
                     : colorText(item.hex, format)}
                 </span>
-                <span className="block text-[10px] text-app-muted">
+                <span className="block text-2xs text-app-muted">
                   {pct(item.share || 0)}%{item.role ? ` · ${item.role}` : ''}
                 </span>
               </span>
@@ -179,12 +179,12 @@ export function PaletteChart({
 
       {pairs.length > 0 && (
         <div>
-          <p className="mb-1 text-[10px] font-semibold text-app-muted">
+          <p className="mb-1 text-2xs font-semibold text-app-muted">
             {t('promptWizard.sheet.palette.contrast')}
           </p>
           <ul className="space-y-1">
             {pairs.map((pair) => (
-              <li key={pair.a + pair.b} className="flex items-center gap-2 text-[10px]">
+              <li key={pair.a + pair.b} className="flex items-center gap-2 text-2xs">
                 <span className="flex">
                   <span
                     className="h-3.5 w-3.5 rounded-l border border-app-line"
@@ -209,7 +209,7 @@ export function PaletteChart({
 
       {warm !== null && (
         <div data-testid="warmth">
-          <div className="mb-1 flex justify-between text-[10px] text-app-muted">
+          <div className="mb-1 flex justify-between text-2xs text-app-muted">
             <span>{t('promptWizard.sheet.palette.cool')}</span>
             <span className="font-semibold text-app-text">
               {t('promptWizard.sheet.palette.warmth')}: {warmLabel}

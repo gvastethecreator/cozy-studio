@@ -248,7 +248,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
       {settingsError && (
         <p
           role="alert"
-          className="absolute left-4 top-4 z-[210] max-w-md rounded-xl border border-red-500/40 bg-red-950/90 px-4 py-3 text-sm text-red-100"
+          className="absolute left-4 top-4 z-[210] max-w-md rounded-xl border border-app-danger/40 bg-[color-mix(in_srgb,var(--wb-danger)_12%,var(--wb-panel))] px-4 py-3 text-sm text-[color:var(--wb-ink)]"
         >
           {settingsError}
         </p>

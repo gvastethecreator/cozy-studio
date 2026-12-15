@@ -41,7 +41,7 @@ export function LightDiagram({
   return (
     <div data-testid="light-diagram">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold text-app-muted">
+        <span className="text-2xs font-semibold text-app-muted">
           {t('promptWizard.sheet.light.diagram')}
         </span>
         <MeasuredBadge kind="estimated" confidence={confidence} />
@@ -109,7 +109,7 @@ export function LightDiagram({
             </text>
           </svg>
         )}
-        <div className="flex w-full flex-wrap gap-x-3 text-[10px] text-app-muted">
+        <div className="flex w-full flex-wrap gap-x-3 text-2xs text-app-muted">
           {hasDirection && (
             <p className="font-mono text-app-text">
               {t('promptWizard.sheet.light.direction', { degrees: Math.round(az) })}

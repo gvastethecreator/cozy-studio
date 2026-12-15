@@ -46,7 +46,7 @@ export function CameraCard({ camera }: { camera: VisualAnalysis['camera'] }) {
             key={cell.key}
             className="rounded-md border border-dashed border-app-line bg-app-inset px-2 py-1.5"
           >
-            <dt className="text-[10px] text-app-muted">{cell.label}</dt>
+            <dt className="text-2xs text-app-muted">{cell.label}</dt>
             <dd
               className={`text-sm font-semibold ${cell.value === none ? 'text-app-muted' : 'text-app-text'}`}
             >

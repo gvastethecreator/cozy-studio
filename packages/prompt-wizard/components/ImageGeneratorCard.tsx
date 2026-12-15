@@ -247,7 +247,7 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
         >
           <div className="absolute top-4 left-4 z-20 flex gap-2">
             {history.length > 1 && (
-              <div className="px-2.5 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-lg text-xs font-black text-white flex items-center shadow-lg">
+              <div className="px-2.5 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-lg text-xs font-semibold text-white flex items-center shadow-lg">
                 {t('promptWizard.card.variant', { index: safeIndex + 1, total: history.length })}
               </div>
             )}
@@ -355,7 +355,7 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
             </button>
             <button
               onClick={() => onToggleFavorite?.(prompt.id)}
-              className={`p-1.5 rounded-lg transition-all ${prompt.isFavorite ? 'text-pink-500 bg-pink-500/10' : 'text-app-muted hover:text-pink-400'}`}
+              className={`p-1.5 rounded-lg transition-all ${prompt.isFavorite ? 'bg-accent-tint text-[color:var(--wb-ink)]' : 'text-app-muted hover:text-app-text'}`}
               title={t('promptWizard.card.favorite')}
               aria-label={t('promptWizard.card.favorite')}
               aria-pressed={Boolean(prompt.isFavorite)}
@@ -399,7 +399,7 @@ const ImageGeneratorCardComponent: React.FC<ImageGeneratorCardProps> = ({
                 <textarea
                   value={currentEditableContent}
                   onChange={(e) => setContent(e.target.value)}
-                  className="w-full min-h-40 h-48 text-sm text-app-text bg-transparent outline-none resize-y leading-relaxed custom-scrollbar"
+                  className="w-full min-h-40 h-48 text-sm text-app-text bg-transparent outline-none focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus-ring focus-visible:outline-offset-2 resize-y leading-relaxed custom-scrollbar"
                   autoFocus
                   spellCheck={false}
                   aria-label={t('promptWizard.card.promptText')}

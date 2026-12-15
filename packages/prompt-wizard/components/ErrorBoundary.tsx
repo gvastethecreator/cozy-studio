@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="p-4 bg-app-danger/10 rounded-full mb-4 border border-app-danger/20">
             <IconAlert className="w-10 h-10 text-app-danger" />
           </div>
-          <h2 className="text-xl font-black uppercase tracking-widest text-app-text mb-2">
+          <h2 className="text-xl font-semibold uppercase tracking-wide text-app-text mb-2">
             {t('promptWizard.shell.errorBoundary.title')}
           </h2>
           <p className="text-xs font-mono mb-6 max-w-md opacity-70">
@@ -49,7 +49,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="flex items-center gap-2 px-6 py-3 bg-app-surface hover:bg-app-surface text-app-text text-xs font-black uppercase tracking-widest rounded-xl transition-transform shadow-lg active:scale-95 border border-app-line"
+            className="flex items-center gap-2 px-6 py-3 bg-app-surface hover:bg-app-surface text-app-text text-xs font-semibold uppercase tracking-wide rounded-xl transition-transform shadow-lg active:scale-95 border border-app-line"
           >
             <IconRotateCcw className="w-4 h-4" /> {t('promptWizard.shell.errorBoundary.reload')}
           </button>

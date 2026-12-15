@@ -352,7 +352,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('promptWizard.shell.welcome.search')}
                     aria-label={t('promptWizard.shell.welcome.filter')}
-                    className="h-9 max-w-full rounded-lg border border-app-line bg-app-inset px-3 text-xs text-app-text outline-none focus:border-[color:var(--wb-accent)]"
+                    className="h-9 max-w-full rounded-lg border border-app-line bg-app-inset px-3 text-xs text-app-text outline-none focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus-ring focus-visible:outline-offset-1"
                   />
                   <div className="flex rounded-lg border border-app-line bg-app-inset p-0.5 text-xs">
                     {(
@@ -465,7 +465,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                                 <IconGrid className="size-7" />
                               </div>
                             )}
-                            <span className="absolute left-2.5 top-2.5 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                            <span className="absolute left-2.5 top-2.5 rounded-full bg-black/65 px-2 py-0.5 text-2xs font-medium text-white backdrop-blur-sm">
                               {badge}
                             </span>
                           </div>

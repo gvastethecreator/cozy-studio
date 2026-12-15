@@ -1,3 +1,4 @@
+import { localizedServerText } from '../../lib/serverText';
 import React from 'react';
 import { IconX as X } from '@tabler/icons-react';
 
@@ -67,7 +68,8 @@ export function UpdateChangelogDialog({
         ? `${RELEASE_PAGE}v${targetVersion}`
         : null
       : null);
-  const blockedReason = updateStatus.blocker;
+  const blockedReason =
+    updateStatus.blocker && localizedServerText(updateStatus.blockerText, updateStatus.blocker);
   const canInstall = Boolean(updateStatus.latestCommit);
 
   return (
@@ -183,7 +185,7 @@ export function UpdateChangelogDialog({
             role="alert"
             className="m-0 border-t border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-5 py-2 text-2xs text-[color:var(--wb-danger)]"
           >
-            {error ?? updateStatus.error}
+            {error ?? localizedServerText(updateStatus.errorText, updateStatus.error ?? '')}
           </p>
         ) : null}
         {blockedReason ? (

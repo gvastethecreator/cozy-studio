@@ -1,3 +1,4 @@
+import type { ServerText } from './serverMessages';
 export const STUDIO_RESTART_EXIT_CODE = 75;
 export type RepositoryUpdateChannel = 'commits' | 'releases';
 
@@ -71,5 +72,8 @@ export interface RepositoryUpdateStatus {
   /** Queued and running jobs, which a restart interrupts and then resumes. */
   activeJobs: number;
   blocker: string | null;
+  /** The code of `blocker`, when the client has a text for it in the UI language. */
+  blockerText?: ServerText | null;
   error: string | null;
+  errorText?: ServerText | null;
 }

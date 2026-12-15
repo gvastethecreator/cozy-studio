@@ -13,6 +13,7 @@ import type {
   RepositoryUpdateStatus,
 } from '../../packages/shared/src/repositoryUpdates';
 import { ConfirmationModal } from '../ConfirmationModal';
+import { localizedServerText } from '../../lib/serverText';
 import { formatDateTime, t, useT } from '../../lib/i18n';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
 import { SettingsInfo } from './SettingsLayout';
@@ -117,7 +118,10 @@ function UpdateStatusSummary({
   ReturnType<typeof useRepositoryUpdates>,
   'status' | 'busy' | 'error' | 'connectionError' | 'updating'
 >) {
-  const displayedError = error || status?.error || connectionError;
+  const displayedError =
+    error ||
+    (status?.error && localizedServerText(status.errorText, status.error)) ||
+    connectionError;
   return (
     <>
       {(status?.currentCommit || status?.currentVersion) && (
@@ -140,7 +144,11 @@ function UpdateStatusSummary({
           {displayedError}
         </p>
       )}
-      {!updating && status?.blocker && <p className="studio-muted text-sm">{status.blocker}</p>}
+      {!updating && status?.blocker && (
+        <p className="studio-muted text-sm">
+          {localizedServerText(status.blockerText, status.blocker)}
+        </p>
+      )}
     </>
   );
 }

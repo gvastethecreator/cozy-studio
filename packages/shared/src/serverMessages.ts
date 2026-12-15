@@ -231,7 +231,11 @@ export type ServerMessageCode =
   | 'settings.templateTooLong'
   | 'settings.templateCharacters'
   | 'settings.templateUnknownToken'
-  | 'settings.templateBraces';
+  | 'settings.templateBraces'
+  // Why the update window cannot install or restart
+  | 'update.busy'
+  | 'update.launcher'
+  | 'update.dataFolder';
 
 export interface ServerText {
   code: ServerMessageCode;

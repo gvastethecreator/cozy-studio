@@ -1,3 +1,4 @@
+import { localizedServerText } from '../lib/serverText';
 import { useEffect } from 'react';
 import { rememberAppliedCommit } from '../lib/studioUpdateGuide';
 import {
@@ -83,7 +84,12 @@ export function useRepositoryUpdateNotifications(
           window.location.reload();
         } else if (status.phase === 'error') {
           forgetStudioRestart();
-          addToast(status.error ?? t('updates.notice.updateFailed'), 'error');
+          addToast(
+            status.error
+              ? localizedServerText(status.errorText, status.error)
+              : t('updates.notice.updateFailed'),
+            'error',
+          );
         }
       } catch {
         /* The server is expected to disconnect during restart. */

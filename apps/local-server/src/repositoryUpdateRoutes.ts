@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { errorServerText } from '../../../packages/shared/src/serverMessages';
 import type { RepositoryUpdates } from './repositoryUpdates';
 
 /** `stop` shuts Studio down the way Ctrl+C does; without it, Studio cannot stop itself. */
@@ -34,7 +35,7 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
     try {
       return c.json(updates.apply(body.commit, body.force === true), 202);
     } catch (error) {
-      return c.json({ error: (error as Error).message }, 409);
+      return c.json({ error: (error as Error).message, errorText: errorServerText(error) }, 409);
     }
   });
   routes.post('/restart', async (c) => {
@@ -42,7 +43,7 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
     try {
       return c.json(updates.restart(body?.force === true), 202);
     } catch (error) {
-      return c.json({ error: (error as Error).message }, 409);
+      return c.json({ error: (error as Error).message, errorText: errorServerText(error) }, 409);
     }
   });
   routes.post('/stop', (c) => {

@@ -359,6 +359,42 @@ interface LocalJobRequestOptions {
   providerId: GenerationProviderId;
   inputImage?: RunLocalGenerationOptions['inputImage'];
 }
+// The resolver words its reasons in English; known ones map to catalog keys.
+function localizeWildcardReason(reason: string): string {
+  const rules: [RegExp, (m: RegExpMatchArray) => string][] = [
+    [
+      /^The prompt uses more than (\d+) wildcard tokens\.$/,
+      (m) => t('wildcards.reason.tokens', { limit: m[1]! }),
+    ],
+    [
+      /^Wildcard lists nest deeper than (\d+) levels at (.+)\.$/,
+      (m) => t('wildcards.reason.depth', { limit: m[1]!, list: m[2]! }),
+    ],
+    [
+      /^The variable \$(.+) is used before .* defines it\.$/,
+      (m) => t('wildcards.reason.variable', { name: m[1]! }),
+    ],
+    [
+      /^The wildcard list (.+) has no entries\.$/,
+      (m) => t('wildcards.reason.empty', { list: m[1]! }),
+    ],
+    [
+      /^Wildcard lists call each other: (.+)\.$/,
+      (m) => t('wildcards.reason.cycle', { chain: m[1]! }),
+    ],
+    [/^Unknown wildcard list: (.+)\.$/, (m) => t('wildcards.reason.unknown', { list: m[1]! })],
+    [
+      /^The resolved prompt is longer than (\d+) characters\.$/,
+      (m) => t('wildcards.reason.long', { limit: m[1]! }),
+    ],
+  ];
+  for (const [pattern, build] of rules) {
+    const match = reason.match(pattern);
+    if (match) return build(match);
+  }
+  return reason;
+}
+
 async function buildLocalJobRequest({
   config: requestConfig,
   batchId,
@@ -427,7 +463,15 @@ async function buildLocalJobRequest({
     sourceSpec: requestSpec,
     prompt: claim ? requestSpec.prompt : taskPrompt,
     execution: resolveGenerationExecutionOverride(providerId, config),
-    ...(config.wildcardMode && { wildcards: { mode: config.wildcardMode } }),
+    ...(config.wildcardMode && {
+      // An edit runs one job, so it takes one new pick instead of every combination.
+      wildcards: {
+        mode:
+          inputImage && config.wildcardMode === 'everyCombination'
+            ? 'perImage'
+            : config.wildcardMode,
+      },
+    }),
     references: requestAssets.flatMap((asset) =>
       asset.dataUrl && isInlineAttachmentDataUrl(asset.dataUrl)
         ? [
@@ -542,9 +586,12 @@ export async function runLocalGeneration({
       : null;
     if (plan?.combinations.tooMany)
       throw new Error(
-        `This prompt has ${plan.combinations.count} combinations and a batch holds at most ${plan.combinations.limit} jobs. Pin a value or use fewer choices.`,
+        t('wildcards.combinations.tooMany', {
+          count: plan.combinations.count,
+          limit: plan.combinations.limit,
+        }),
       );
-    if (plan?.issues.length) throw new Error(plan.issues[0]!.reason);
+    if (plan?.issues.length) throw new Error(localizeWildcardReason(plan.issues[0]!.reason));
     throwIfGenerationAborted(signal);
     const defaults = plan ? settings.providerDefaults[providerId] : undefined;
     const imageModel =

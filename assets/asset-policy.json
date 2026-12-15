@@ -17,10 +17,6 @@
   },
   "optionalPacks": [
     {
-      "id": "character-lab-sources",
-      "version": "1.0.0"
-    },
-    {
       "id": "character-lab-authoring",
       "version": "1.0.0"
     }

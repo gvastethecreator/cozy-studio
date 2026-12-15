@@ -58,9 +58,14 @@ import {
 import { selectProviderReadiness } from '../../lib/providerReadiness';
 import {
   CHATGPT_CREDIT_SPEND_POLICIES,
-  CHATGPT_CREDIT_SPEND_POLICY_LABELS,
   type ChatgptCreditSpendPolicy,
 } from '../../packages/shared/src/chatgptUsage';
+
+const CREDIT_POLICY_LABEL_KEYS = {
+  ask: 'settings.providers.creditPolicy.ask',
+  use: 'settings.providers.creditPolicy.use',
+  stop: 'settings.providers.creditPolicy.stop',
+} as const satisfies Record<ChatgptCreditSpendPolicy, string>;
 
 interface SettingsProvidersPanelProps {
   formState: StudioSettingsFormState;
@@ -424,8 +429,8 @@ function resolveProviderAccountPresentation(
   const runtimeLabel =
     provider.providerId === 'comfy'
       ? provider.canExecute
-        ? 'Endpoint and workflow ready'
-        : 'Set an endpoint and workflow'
+        ? t('settings.providers.comfyReady')
+        : t('settings.providers.comfySetup')
       : ['codex', 'grok', 'antigravity'].includes(provider.providerId)
         ? providerRuntimeLabel(preflight?.localRuntimeState)
         : null;
@@ -630,6 +635,7 @@ function ProviderAccountAuthControls({
   apiKey?: ProviderSecretStatus;
   onApiKeyChanged?: (next: ProviderSecretStatusResponse) => void;
 }) {
+  const { t } = useT();
   return (
     <>
       {apiKey && onApiKeyChanged ? (
@@ -656,11 +662,14 @@ function ProviderAccountAuthControls({
       ) : null}
       {provider.providerId === 'chatgpt' ? (
         <Field className="settings-row settings-provider-credit-policy">
-          <FieldLabel aria-label="When the ChatGPT window is used up" className="block min-w-0">
-            <strong>When the ChatGPT window is used up</strong>
+          <FieldLabel
+            aria-label={t('settings.providers.creditPolicy.title')}
+            className="block min-w-0"
+          >
+            <strong>{t('settings.providers.creditPolicy.title')}</strong>
             <SettingsInfo
-              label="When the ChatGPT window is used up"
-              text="ChatGPT then spends the account's credits, which cost money. Studio, MCP and agents follow this setting."
+              label={t('settings.providers.creditPolicy.title')}
+              text={t('settings.providers.creditPolicy.info')}
             />
           </FieldLabel>
           <Select<string>
@@ -671,16 +680,16 @@ function ProviderAccountAuthControls({
             }
             items={CHATGPT_CREDIT_SPEND_POLICIES.map((policy) => ({
               value: String(policy),
-              label: String(CHATGPT_CREDIT_SPEND_POLICY_LABELS[policy]),
+              label: t(CREDIT_POLICY_LABEL_KEYS[policy]),
             }))}
           >
-            <SelectTrigger aria-label="When the ChatGPT window is used up">
+            <SelectTrigger aria-label={t('settings.providers.creditPolicy.title')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {CHATGPT_CREDIT_SPEND_POLICIES.map((policy) => (
                 <SelectItem key={policy} value={String(policy)}>
-                  {CHATGPT_CREDIT_SPEND_POLICY_LABELS[policy]}
+                  {t(CREDIT_POLICY_LABEL_KEYS[policy])}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { Motion, MotionPreference } from '@/lib/animation/motion';
 import { withMotionStyle } from '@/lib/animation/motion-style';
+import { t } from '../../lib/i18n';
 
 const skeletonVariants = cva('', {
   variants: {
@@ -1226,7 +1227,7 @@ function SkeletonBoundary({
     >
       {loading ? (
         <span className="sr-only" role="status" aria-busy="true">
-          {label ?? `Loading ${name}`}
+          {label ?? t('ui.loading.named', { name })}
         </span>
       ) : null}
       {hasFixture ? (

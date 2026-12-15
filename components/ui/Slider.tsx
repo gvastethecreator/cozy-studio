@@ -17,6 +17,7 @@ import { stepDecimals } from '@/lib/control-value';
 import { cn } from '@/lib/utils';
 import type { MotionPreference } from '@/lib/animation/motion';
 import { withMotionStyle } from '@/lib/animation/motion-style';
+import { t } from '../../lib/i18n';
 
 const trackVariants = cva(
   'relative grow overflow-visible rounded-full bg-(--track) shadow-(--well-shadow) transition-[box-shadow,background-color] duration-(--motion-duration) ease-(--motion-ease-out) motion-reduce:transition-none',
@@ -786,7 +787,7 @@ function SdkSlider({
               aria-labelledby={values.length === 1 ? handleLabelledBy : undefined}
               aria-label={
                 values.length > 1
-                  ? `${resolvedAriaLabel} handle ${index + 1}`
+                  ? t('ui.slider.handle', { label: resolvedAriaLabel, index: index + 1 })
                   : handleLabelledBy
                     ? undefined
                     : resolvedAriaLabel
@@ -965,7 +966,7 @@ function MotionSlider({
   const currentValue = isControlled ? value : internalValue;
   const safeStep = Math.max(step, Number.EPSILON);
   const valueRange = Math.max(max - min, safeStep);
-  const resolvedAriaLabel = ariaLabel ?? rootAriaLabel ?? 'Elastic slider';
+  const resolvedAriaLabel = ariaLabel ?? rootAriaLabel ?? t('ui.slider.default');
 
   const clampToStep = React.useCallback(
     (nextValue: number) => {
@@ -1631,7 +1632,7 @@ function PanelSlider({
     <SkeletonBoundary
       name="slider"
       loading={loading}
-      label="Loading slider"
+      label={t('ui.loading.slider')}
       animationEngine={effectiveAnimationEngine}
       motion={motion}
     >

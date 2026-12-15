@@ -538,7 +538,9 @@ export function useStudioSettings({
         if (isMountedRef.current) {
           setCompactResult(result);
           addToast?.(
-            result.mode === 'write' ? 'Storage compaction completed' : 'Storage compaction planned',
+            result.mode === 'write'
+              ? t('maintenance.compactDone')
+              : t('maintenance.compactPlanned'),
             result.mode === 'write' ? 'success' : 'info',
           );
         }
@@ -570,8 +572,8 @@ export function useStudioSettings({
           setThumbnailBackfillResult(result);
           addToast?.(
             result.mode === 'write'
-              ? `Backfilled ${result.wroteRows} thumbnail${result.wroteRows === 1 ? '' : 's'}`
-              : `Planned ${result.plannedRows} thumbnail${result.plannedRows === 1 ? '' : 's'}`,
+              ? t('maintenance.thumbnailsBackfilled', { count: result.wroteRows })
+              : t('maintenance.thumbnailsPlanned', { count: result.plannedRows }),
             result.errors > 0 ? 'info' : result.mode === 'write' ? 'success' : 'info',
           );
         }
@@ -603,10 +605,7 @@ export function useStudioSettings({
         const result = await pruneToolingLogsMaintenance(input);
         if (isMountedRef.current) {
           setToolingLogsPruneResult(result);
-          addToast?.(
-            `Pruned ${result.pruned} tooling log${result.pruned === 1 ? '' : 's'}`,
-            'success',
-          );
+          addToast?.(t('maintenance.logsPruned', { count: result.pruned }), 'success');
         }
         await refreshMaintenanceAudit();
       } catch (pruneError) {

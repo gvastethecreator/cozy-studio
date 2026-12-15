@@ -2,6 +2,7 @@ import React, { createContext, Suspense, useCallback, useContext, useState } fro
 import { createPortal } from 'react-dom';
 import type { GeneratedImage } from '../types';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { t } from '../lib/i18n';
 
 const ImageConversionModal = React.lazy(() => import('../components/ImageConversionModal'));
 
@@ -34,14 +35,14 @@ export function ImageConversionProvider({ children }: { children: React.ReactNod
       {children}
       {images &&
         createPortal(
-          <ErrorBoundary fallbackMessage="Could not load image conversion." onDismiss={close}>
+          <ErrorBoundary fallbackMessage={t('ui.loading.imageConversionFailed')} onDismiss={close}>
             <Suspense
               fallback={
                 <div
                   className="fixed inset-0 z-110 grid place-items-center studio-scrim"
                   role="status"
                 >
-                  Loading image conversion…
+                  {t('ui.loading.imageConversion')}
                 </div>
               }
             >

@@ -28,6 +28,7 @@ import { clampValue, FINE_DRAG_FACTOR, stepDecimals, valueToRatio } from '@/lib/
 import { cn } from '@/lib/utils';
 import type { MotionPreference } from '@/lib/animation/motion';
 import { withMotionStyle } from '@/lib/animation/motion-style';
+import { t } from '../../lib/i18n';
 
 /**
  * Instrument number field: a recessed well with machined − and + keys and a mono readout.
@@ -398,8 +399,8 @@ function NumberWell({
   formatOptions,
   prefix,
   suffix,
-  decrementAriaLabel = 'Decrease value',
-  incrementAriaLabel = 'Increase value',
+  decrementAriaLabel = t('ui.numberField.decrease'),
+  incrementAriaLabel = t('ui.numberField.increase'),
   loading = false,
   disabled: disabledProp = false,
   readOnly = false,
@@ -726,7 +727,7 @@ export function InputNumberField({
     .join(' ');
 
   return (
-    <SkeletonBoundary name="number-field" loading={loading} label="Loading number field">
+    <SkeletonBoundary name="number-field" loading={loading} label={t('ui.loading.numberField')}>
       <NumberWell
         {...props}
         value={shown}
@@ -820,7 +821,7 @@ function RangeNumberField({
   };
 
   return (
-    <SkeletonBoundary name="number-field" loading={loading} label="Loading number field">
+    <SkeletonBoundary name="number-field" loading={loading} label={t('ui.loading.numberField')}>
       <div
         id={id}
         role="group"
@@ -928,8 +929,8 @@ function StepperNumberField({
   loading = false,
   error,
   size = 'md',
-  decrementAriaLabel = 'Decrease quantity',
-  incrementAriaLabel = 'Increase quantity',
+  decrementAriaLabel = t('ui.numberField.decreaseQuantity'),
+  incrementAriaLabel = t('ui.numberField.increaseQuantity'),
   slotProps,
   className,
   style,
@@ -1025,7 +1026,7 @@ function StepperNumberField({
     !!(field?.props({}) as React.AriaAttributes | undefined)?.['aria-invalid'];
 
   return (
-    <SkeletonBoundary name="number-field" loading={loading} label="Loading number field">
+    <SkeletonBoundary name="number-field" loading={loading} label={t('ui.loading.numberField')}>
       <div
         className={cn(
           'inline-flex flex-col gap-2',

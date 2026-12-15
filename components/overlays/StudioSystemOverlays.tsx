@@ -128,7 +128,7 @@ export const StudioSystemOverlays: React.FC<
           <Suspense
             fallback={
               <LazySurfaceFallback
-                label="Loading setup"
+                label={t('ui.loading.setup')}
                 className="pointer-events-none fixed inset-0 z-50 grid place-items-center studio-scrim"
               />
             }
@@ -151,7 +151,7 @@ export const StudioSystemOverlays: React.FC<
           <Suspense
             fallback={
               <LazySurfaceFallback
-                label="Loading settings"
+                label={t('ui.loading.settings')}
                 className="fixed inset-0 z-50 grid place-items-center studio-scrim"
               />
             }

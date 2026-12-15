@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resetStudioData as requestStudioResetData } from '../services/studio-api/runtime';
 import { clearAll as clearAllIndexedDb } from '../utils/idb';
+import { t } from '../lib/i18n';
 
 interface UseStudioResetProps {
   addToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
@@ -63,13 +64,10 @@ export async function performStudioReset({
     });
 
     await refreshRuntime();
-    addToast(
-      'Studio reset complete. The Studio data folder, workspace cache, and database were rebuilt.',
-      'success',
-    );
+    addToast(t('studio.reset.done'), 'success');
     return true;
   } catch (error) {
-    addToast(error instanceof Error ? error.message : 'Studio reset failed', 'error');
+    addToast(error instanceof Error ? error.message : t('studio.reset.failed'), 'error');
     return false;
   }
 }

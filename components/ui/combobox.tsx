@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import type { MotionPreference } from '@/lib/animation/motion';
 import { withMotionStyle } from '@/lib/animation/motion-style';
 import { useMotion } from '@/lib/animation/runtime';
+import { t } from '../../lib/i18n';
 
 export interface ComboboxOption {
   value: string;
@@ -164,7 +165,7 @@ function ComboboxChip({
     >
       <span className="truncate">{option.label}</span>
       <ComboboxPrimitive.ComboboxChipRemove
-        aria-label={`Remove ${option.label}`}
+        aria-label={t('ui.combobox.removeOption', { label: option.label })}
         className="inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:bg-foreground/10 hover:text-foreground [&_svg]:size-3"
       >
         <AppIcon name="x" />
@@ -179,13 +180,13 @@ function Combobox(props: ComboboxProps) {
     placeholder,
     leading,
     creatable = false,
-    createLabel = (query) => <>Add “{query}”</>,
+    createLabel = (query) => <>{t('ui.combobox.add', { query })}</>,
     loading = false,
-    loadingLabel = 'Loading…',
+    loadingLabel = t('ui.combobox.loading'),
     error,
     onRetry,
-    retryLabel = 'Retry',
-    emptyLabel = 'No matches',
+    retryLabel = t('library.retry'),
+    emptyLabel = t('ui.combobox.empty'),
     renderOption,
     footer,
     filter,
@@ -200,8 +201,8 @@ function Combobox(props: ComboboxProps) {
     required,
     name,
     id,
-    clearLabel = 'Clear',
-    triggerLabel = 'Show options',
+    clearLabel = t('workspaces.clear'),
+    triggerLabel = t('ui.combobox.showOptions'),
     variant = 'default',
     size = 'default',
     className,
@@ -358,7 +359,7 @@ function Combobox(props: ComboboxProps) {
       )}
       {multiple ? (
         <ComboboxPrimitive.ComboboxChips
-          aria-label={many.length > 0 ? 'Selected values' : undefined}
+          aria-label={many.length > 0 ? t('ui.combobox.selectedValues') : undefined}
           className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
         >
           {(selected as ComboboxOption[]).map((option) => (

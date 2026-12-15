@@ -71,6 +71,7 @@ import {
 import type { EditableStudioSettings } from '../packages/shared/src/studioSettings';
 import type { GenerationProviderCapability } from '../packages/shared/src/providerCapabilities';
 import type { SetupReminderChipProps } from '../components/shell/SetupReminderChip';
+import { t } from '../lib/i18n';
 
 const EMPTY_RUNTIME_LOGS: LogEntry[] = [];
 const EMPTY_PROVIDERS: GenerationProviderCapability[] = [];
@@ -722,8 +723,8 @@ export function useStudioShell(): StudioShellController {
       config.handleUseAsSource(image);
       addToast(
         wasFull
-          ? `Source image updated. Up to ${config.maxAttachments - 1} previous references were kept.`
-          : 'Source image updated. It will be used first.',
+          ? t('studio.source.updatedKept', { count: config.maxAttachments - 1 })
+          : t('studio.source.updatedFirst'),
         'info',
       );
       if (!isCreateRoute) handleViewChange('recipes');
@@ -770,7 +771,7 @@ export function useStudioShell(): StudioShellController {
       }));
       handleCloseModal();
       if (!isCreateRoute) handleViewChange('recipes');
-      addToast('Ready to continue from this Nano Banana 3 result.', 'info');
+      addToast(t('studio.nanoBanana.continueReady'), 'info');
     },
     [
       activeProviderId,
@@ -803,7 +804,7 @@ export function useStudioShell(): StudioShellController {
       }));
       handleCloseModal();
       if (!isCreateRoute) handleViewChange('recipes');
-      addToast('Loaded image for Nano Banana 3 2K upscale.', 'info');
+      addToast(t('studio.nanoBanana.upscaleLoaded'), 'info');
     },
     [
       activeProviderId,

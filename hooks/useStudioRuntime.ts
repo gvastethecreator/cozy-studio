@@ -13,6 +13,7 @@ import { useLocalStudioSync } from './useLocalStudioSync';
 import { useStudioOnboarding, type StudioOnboardingController } from './useStudioOnboarding';
 import { useStudioReadiness } from './useStudioReadiness';
 import type { CatalogRefreshScope } from '../lib/catalogOperationResult';
+import { t } from '../lib/i18n';
 
 interface UseStudioRuntimeProps {
   logs: LogEntry[];
@@ -106,12 +107,12 @@ export function useStudioRuntime({
         runtime: onboarding.runtime,
       });
       addToast(
-        refreshed.isReady ? 'Local Codex session available' : refreshed.description,
+        refreshed.isReady ? t('codex.localSessionAvailable') : refreshed.description,
         refreshed.isReady ? 'success' : 'error',
       );
       log(`Codex readiness: stage=${refreshed.stage}, revision=${response.readiness.revision}`);
     } catch (error) {
-      addToast(error instanceof Error ? error.message : 'Could not verify local Codex', 'error');
+      addToast(error instanceof Error ? error.message : t('codex.localVerifyFailed'), 'error');
     }
   }, [addToast, log, onboarding.runtime, readinessState.refresh]);
 

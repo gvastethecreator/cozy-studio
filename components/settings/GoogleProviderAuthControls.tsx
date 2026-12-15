@@ -12,14 +12,15 @@ import {
 import { createStudioEventStream } from '../../services/studioEventSource';
 import { SettingsInfo } from './SettingsLayout';
 import { SubscriptionAuthControls } from './SubscriptionAuthControls';
+import { t } from '../../lib/i18n';
 
 const AI_STUDIO_KEY_URL = 'https://aistudio.google.com/apikey';
 
 function validateApiKeyInput(raw: string): string | null {
   const trimmed = raw.trim();
-  if (!trimmed) return 'Paste a Gemini API key from Google AI Studio.';
+  if (!trimmed) return t('settings.google.pasteKey');
   if (trimmed.length < 16 || /\s/.test(trimmed)) {
-    return 'That does not look like a valid Gemini API key.';
+    return t('settings.google.invalidKey');
   }
   return null;
 }
@@ -68,7 +69,7 @@ export function GoogleProviderAuthControls({
     } catch (loadError) {
       if (signal?.aborted) return;
       setServerError(
-        loadError instanceof Error ? loadError.message : 'Unable to load Google credential status.',
+        loadError instanceof Error ? loadError.message : t('settings.google.loadFailed'),
       );
     } finally {
       // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- aborted superseded requests must not clear active load
@@ -99,9 +100,9 @@ export function GoogleProviderAuthControls({
   const apiKeyValidationError =
     apiKeyTouched || apiKeySubmitted ? validateApiKeyInput(apiKeyInput) : null;
   const oauthClientError =
-    oauthSubmitted && !oauthClientIdInput.trim() ? 'Enter a Google OAuth Desktop Client ID.' : null;
+    oauthSubmitted && !oauthClientIdInput.trim() ? t('settings.google.enterClientId') : null;
   const cloudProjectError =
-    oauthSubmitted && !cloudProjectInput.trim() ? 'Enter a Google Cloud Project ID.' : null;
+    oauthSubmitted && !cloudProjectInput.trim() ? t('settings.google.enterProjectId') : null;
 
   const isBusy = busyAction !== null;
   const showApiKeyForm = !isLoading && (!credentials?.apiKeyConfigured || editingApiKey);
@@ -126,11 +127,11 @@ export function GoogleProviderAuthControls({
       setEditingApiKey(false);
       setApiKeyTouched(false);
       setApiKeySubmitted(false);
-      setStatusMessage('Gemini API key verified and saved.');
+      setStatusMessage(t('settings.google.keySaved'));
       await onCredentialsChanged?.();
     } catch (saveError) {
       setServerError(
-        saveError instanceof Error ? saveError.message : 'Unable to verify and save API key.',
+        saveError instanceof Error ? saveError.message : t('settings.google.keySaveFailed'),
       );
     } finally {
       setBusyAction(null);
@@ -145,11 +146,11 @@ export function GoogleProviderAuthControls({
       const next = await clearGoogleCredentials('api_key');
       setCredentials(next);
       setEditingApiKey(false);
-      setStatusMessage('Saved Gemini API key removed.');
+      setStatusMessage(t('settings.google.keyRemoved'));
       await onCredentialsChanged?.();
     } catch (clearError) {
       setServerError(
-        clearError instanceof Error ? clearError.message : 'Unable to remove saved API key.',
+        clearError instanceof Error ? clearError.message : t('settings.google.keyRemoveFailed'),
       );
     } finally {
       setBusyAction(null);
@@ -175,13 +176,11 @@ export function GoogleProviderAuthControls({
       setOAuthSecretInput('');
       setEditingOAuth(false);
       setOAuthSubmitted(false);
-      setStatusMessage('Google Cloud OAuth settings saved. You can sign in below.');
+      setStatusMessage(t('settings.google.oauthSaved'));
       await onCredentialsChanged?.();
     } catch (saveError) {
       setServerError(
-        saveError instanceof Error
-          ? saveError.message
-          : 'Unable to save Google Cloud OAuth settings.',
+        saveError instanceof Error ? saveError.message : t('settings.google.oauthSaveFailed'),
       );
     } finally {
       setBusyAction(null);
@@ -196,13 +195,11 @@ export function GoogleProviderAuthControls({
       const next = await clearGoogleCredentials('oauth');
       setCredentials(next);
       setEditingOAuth(false);
-      setStatusMessage('Saved Google Cloud OAuth settings removed.');
+      setStatusMessage(t('settings.google.oauthRemoved'));
       await onCredentialsChanged?.();
     } catch (clearError) {
       setServerError(
-        clearError instanceof Error
-          ? clearError.message
-          : 'Unable to remove Google Cloud OAuth settings.',
+        clearError instanceof Error ? clearError.message : t('settings.google.oauthRemoveFailed'),
       );
     } finally {
       setBusyAction(null);
@@ -214,11 +211,13 @@ export function GoogleProviderAuthControls({
       <div className="settings-google-key-header">
         <div className="settings-account-identity">
           <span className="flex items-center gap-1 settings-account-label">
-            Gemini API key
+            {t('settings.google.apiKeyTitle')}
             {!isLoading && credentials?.apiKeySource === 'env' ? (
               <SettingsInfo
-                text={`Loaded from your environment. Update or unset ${credentials.apiKeyEnvName ?? 'GEMINI_API_KEY'} to change it.`}
-                label="Gemini API key"
+                text={t('settings.google.envInfo', {
+                  name: credentials.apiKeyEnvName ?? 'GEMINI_API_KEY',
+                })}
+                label={t('settings.google.apiKeyTitle')}
               />
             ) : null}
           </span>
@@ -239,7 +238,7 @@ export function GoogleProviderAuthControls({
               }}
               size="sm"
             >
-              Replace
+              {t('settings.google.replace')}
             </Button>
             <Button
               variant="outline"
@@ -249,7 +248,9 @@ export function GoogleProviderAuthControls({
               size="sm"
               className="settings-auth-remove"
             >
-              {busyAction === 'clear-key' ? 'Removing…' : 'Remove'}
+              {busyAction === 'clear-key'
+                ? t('settings.apiKey.removing')
+                : t('settings.apiKey.remove')}
             </Button>
           </div>
         ) : null}
@@ -338,22 +339,26 @@ function GoogleApiKeyMeta({
   isLoading: boolean;
   credentials: GoogleCredentialsPublicStatus | null;
 }) {
-  if (isLoading) return <span className="settings-google-meta">Checking credentials…</span>;
+  if (isLoading)
+    return <span className="settings-google-meta">{t('settings.google.checking')}</span>;
   if (credentials?.apiKeySource === 'env') {
     return (
       <span className="settings-google-meta">
-        {credentials.apiKeyEnvName ?? 'GEMINI_API_KEY'} · {credentials.apiKeyHint ?? 'set'}
+        {credentials.apiKeyEnvName ?? 'GEMINI_API_KEY'} ·{' '}
+        {credentials.apiKeyHint ?? t('settings.google.hintSet')}
       </span>
     );
   }
   if (credentials?.apiKeySource === 'store') {
     return (
       <span className="settings-google-meta">
-        Saved in Studio · {credentials.apiKeyHint ?? 'configured'}
+        {t('settings.google.savedInStudio', {
+          hint: credentials.apiKeyHint ?? t('settings.google.hintConfigured'),
+        })}
       </span>
     );
   }
-  return <span className="settings-google-meta">Not configured</span>;
+  return <span className="settings-google-meta">{t('settings.google.notConfigured')}</span>;
 }
 
 function GoogleApiKeyForm({
@@ -392,12 +397,9 @@ function GoogleApiKeyForm({
       <div className="settings-google-field-top">
         <span className="flex items-center gap-1">
           <label htmlFor={apiKeyInputId} className="settings-google-field-label">
-            API key
+            {t('settings.google.keyLabel')}
           </label>
-          <SettingsInfo
-            text="Saved privately on this machine and verified before saving."
-            label="API key"
-          />
+          <SettingsInfo text={t('settings.google.keyInfo')} label={t('settings.google.keyLabel')} />
         </span>
         <a
           href={AI_STUDIO_KEY_URL}
@@ -405,7 +407,7 @@ function GoogleApiKeyForm({
           rel="noreferrer"
           className="settings-google-link"
         >
-          Get key in Google AI Studio
+          {t('settings.google.getKey')}
           <OpenNewWindow width={12} height={12} aria-hidden="true" />
         </a>
       </div>
@@ -430,15 +432,17 @@ function GoogleApiKeyForm({
           variant="ghost"
           type="button"
           aria-pressed={showApiKey}
-          aria-label={showApiKey ? 'Hide Gemini API key' : 'Show Gemini API key'}
+          aria-label={
+            showApiKey ? t('settings.google.hideKeyLabel') : t('settings.google.showKeyLabel')
+          }
           onClick={onToggleShow}
           size="sm"
         >
-          {showApiKey ? 'Hide' : 'Show'}
+          {showApiKey ? t('settings.apiKey.hide') : t('settings.apiKey.show')}
         </Button>
       </div>
       <span id={apiKeyHintId} className="sr-only">
-        Saved privately on this machine and verified before saving.
+        {t('settings.google.keyInfo')}
       </span>
       {apiKeyValidationError ? (
         <p id={apiKeyErrorId} className="settings-field-error">
@@ -447,11 +451,11 @@ function GoogleApiKeyForm({
       ) : null}
       <div className="settings-google-actions">
         <Button variant="default" type="submit" disabled={isBusy} size="sm">
-          {isSaving ? 'Verifying…' : 'Save & verify'}
+          {isSaving ? t('settings.google.verifying') : t('settings.google.saveVerify')}
         </Button>
         {editingApiKey ? (
           <Button variant="ghost" type="button" disabled={isBusy} onClick={onCancelEdit} size="sm">
-            Cancel
+            {t('settings.apiKey.cancel')}
           </Button>
         ) : null}
       </div>
@@ -509,11 +513,11 @@ function GoogleOAuthAdvancedSection({
   return (
     <details className="settings-provider-advanced">
       <summary>
-        <span>Google Cloud OAuth (Advanced)</span>
-        {credentials?.oauthConfigured ? <span> · Configured</span> : null}
+        <span>{t('settings.google.oauthTitle')}</span>
+        {credentials?.oauthConfigured ? <span>{t('settings.google.oauthConfigured')}</span> : null}
         <SettingsInfo
-          text="Optional. Sign in with a Google Cloud OAuth Desktop client and Cloud project instead of an AI Studio API key."
-          label="Google Cloud OAuth"
+          text={t('settings.google.oauthInfo')}
+          label={t('settings.google.oauthInfoLabel')}
         />
       </summary>
       <div className="settings-provider-advanced-body">
@@ -525,9 +529,15 @@ function GoogleOAuthAdvancedSection({
               optional={credentials.apiKeyConfigured}
             />
             <p className="settings-google-meta">
-              Client {credentials.oauthClientIdHint ?? 'set'} · Project{' '}
-              {credentials.cloudProjectId ?? 'set'}
-              {credentials.oauthSource === 'env' ? ' (environment)' : ''}
+              {t(
+                credentials.oauthSource === 'env'
+                  ? 'settings.google.oauthMetaEnv'
+                  : 'settings.google.oauthMeta',
+                {
+                  client: credentials.oauthClientIdHint ?? t('settings.google.hintSet'),
+                  project: credentials.cloudProjectId ?? t('settings.google.hintSet'),
+                },
+              )}
             </p>
             {credentials.oauthSource === 'store' && !editingOAuth ? (
               <div className="settings-google-actions">
@@ -538,7 +548,7 @@ function GoogleOAuthAdvancedSection({
                   onClick={onStartEditOAuth}
                   size="sm"
                 >
-                  Edit OAuth config
+                  {t('settings.google.editOauth')}
                 </Button>
                 <Button
                   variant="outline"
@@ -548,7 +558,9 @@ function GoogleOAuthAdvancedSection({
                   size="sm"
                   className="settings-auth-remove"
                 >
-                  {busyAction === 'clear-oauth' ? 'Removing…' : 'Clear OAuth config'}
+                  {busyAction === 'clear-oauth'
+                    ? t('settings.apiKey.removing')
+                    : t('settings.google.clearOauth')}
                 </Button>
               </div>
             ) : null}
@@ -558,7 +570,7 @@ function GoogleOAuthAdvancedSection({
         {showOAuthForm ? (
           <form className="settings-google-form" noValidate onSubmit={onSubmitOAuth}>
             <label htmlFor={oauthClientInputId} className="settings-google-field-label">
-              OAuth Client ID
+              {t('settings.google.oauthClientId')}
             </label>
             <Input
               id={oauthClientInputId}
@@ -582,7 +594,7 @@ function GoogleOAuthAdvancedSection({
             ) : null}
 
             <label htmlFor={cloudProjectInputId} className="settings-google-field-label">
-              Google Cloud Project ID
+              {t('settings.google.cloudProjectLabel')}
             </label>
             <Input
               id={cloudProjectInputId}
@@ -606,7 +618,7 @@ function GoogleOAuthAdvancedSection({
             ) : null}
 
             <label htmlFor={oauthSecretInputId} className="settings-google-field-label">
-              Client Secret (optional)
+              {t('settings.google.clientSecret')}
             </label>
             <Input
               id={oauthSecretInputId}
@@ -617,13 +629,15 @@ function GoogleOAuthAdvancedSection({
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="none"
-              placeholder="Optional for Desktop clients"
+              placeholder={t('settings.google.secretPlaceholder')}
               className="settings-google-input"
             />
 
             <div className="settings-google-actions">
               <Button variant="ghost" type="submit" disabled={isBusy} size="sm">
-                {busyAction === 'save-oauth' ? 'Saving…' : 'Save OAuth config'}
+                {busyAction === 'save-oauth'
+                  ? t('settings.apiKey.saving')
+                  : t('settings.google.saveOauth')}
               </Button>
               {editingOAuth ? (
                 <Button
@@ -633,7 +647,7 @@ function GoogleOAuthAdvancedSection({
                   onClick={onCancelEditOAuth}
                   size="sm"
                 >
-                  Cancel
+                  {t('settings.apiKey.cancel')}
                 </Button>
               ) : null}
             </div>

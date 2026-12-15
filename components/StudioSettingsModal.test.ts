@@ -153,7 +153,7 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   });
   fireEvent.click(screen.getByRole('button', { name: /^Exportar \/ importar espacio/ }));
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Export this workspace' }),
+    screen.getByRole('button', { name: t('settings.archive.exportLabel') }),
   );
 });
 

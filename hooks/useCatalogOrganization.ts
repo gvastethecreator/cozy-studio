@@ -96,14 +96,16 @@ export async function undoOrganization(operationIds: string | string[], summary:
     if (organizeToastId) removeToastFromStore(organizeToastId);
     organizeToastId = null;
     addToastToStore(
-      `${alreadyUndone ? 'Already undone' : 'Undid'}: ${summary}${skipped ? `. ${skipped} images skipped` : ''}`,
+      skipped
+        ? t(alreadyUndone ? 'catalog.undo.alreadySkipped' : 'catalog.undo.doneSkipped', {
+            summary,
+            count: skipped,
+          })
+        : t(alreadyUndone ? 'catalog.undo.already' : 'catalog.undo.done', { summary }),
       'success',
     );
   } catch (cause) {
-    addToastToStore(
-      cause instanceof Error ? cause.message : 'Could not undo this change.',
-      'error',
-    );
+    addToastToStore(cause instanceof Error ? cause.message : t('catalog.undoFailed'), 'error');
   }
 }
 
@@ -229,13 +231,13 @@ export function useCatalogOrganization(workspaceId: string, enabled = true) {
           nextTags.status === 'rejected'
             ? nextTags.reason instanceof Error
               ? nextTags.reason.message
-              : 'Could not load tags.'
+              : t('catalog.loadTagsFailed')
             : '',
         collection:
           nextCollections.status === 'rejected'
             ? nextCollections.reason instanceof Error
               ? nextCollections.reason.message
-              : 'Could not load collections.'
+              : t('catalog.loadCollectionsFailed')
             : '',
       });
     });

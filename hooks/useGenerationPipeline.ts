@@ -13,6 +13,7 @@ import type {
   LocalGenerationRunResult,
 } from '../services/localGenerationRun';
 import { useLatestRef } from './useLatestRef';
+import { t } from '../lib/i18n';
 
 async function runLocalGeneration(
   input: Parameters<
@@ -128,7 +129,7 @@ function handleNonCompletedGenerationOutcome({
     return true;
   }
   if (outcome.status === 'cancelled') {
-    addToast('Generation cancelled', 'info');
+    addToast(t('generation.cancelled'), 'info');
     log(`Generation cancelled: ${outcome.message}`);
     return true;
   }
@@ -268,7 +269,7 @@ export const useGenerationPipeline = ({
         }
 
         if (!isCompletedGenerationOutcome(outcome)) {
-          return { status: 'failed', message: 'Generation ended without a terminal outcome.' };
+          return { status: 'failed', message: t('generation.noOutcome') };
         }
 
         const result = outcome.result;
@@ -291,8 +292,15 @@ export const useGenerationPipeline = ({
         );
         addToastRef.current(
           outcome.status === 'partial'
-            ? `Partial result: ${generatedCount} asset${generatedCount === 1 ? '' : 's'} ready. ${result.batch ? `${result.batch.counts.failed} failed, ${result.batch.counts.cancelled} cancelled, ${result.batch.counts.needs_review} need review.` : 'Batch counts are unavailable.'} Open Queue to recover the batch.`
-            : `Generation complete: ${generatedCount} asset${generatedCount === 1 ? '' : 's'} ready in ${duration}s`,
+            ? result.batch
+              ? t('generation.partialCounts', {
+                  count: generatedCount,
+                  failed: result.batch.counts.failed,
+                  cancelled: result.batch.counts.cancelled,
+                  review: result.batch.counts.needs_review,
+                })
+              : t('generation.partialNoCounts', { count: generatedCount })
+            : t('generation.complete', { count: generatedCount, duration }),
           outcome.status === 'partial' ? 'info' : 'success',
         );
         return { status: outcome.status };
@@ -375,9 +383,7 @@ export const useGenerationPipeline = ({
           `Generated edit result: ${batchId} (${generatedCount} asset(s)) in ${duration}s`,
         );
         addToastRef.current(
-          outcome.status === 'partial'
-            ? 'Edited image is ready, but batch status needs reconciliation. Open Queue.'
-            : 'Image edit complete',
+          outcome.status === 'partial' ? t('generation.editPartial') : t('generation.editComplete'),
           outcome.status === 'partial' ? 'info' : 'success',
         );
       } catch (error) {

@@ -11,6 +11,7 @@ import {
   refreshRepositoryUpdateStatus,
   useRepositoryUpdateStatus,
 } from './useRepositoryUpdateStatus';
+import { t } from '../lib/i18n';
 
 /** The page's own origin: the Vite UI in development, the server for a built UI. */
 async function isStudioUiReachable() {
@@ -65,10 +66,7 @@ export function useRepositoryUpdateNotifications(
       if (!pending || polling) return;
       if (Date.now() - pending.startedAt > 8 * 60 * 1000) {
         forgetStudioRestart();
-        addToast(
-          'Studio did not reconnect. Check Settings → Help & updates or the launch terminal.',
-          'error',
-        );
+        addToast(t('updates.notice.noReconnect'), 'error');
         return;
       }
       polling = true;
@@ -85,10 +83,7 @@ export function useRepositoryUpdateNotifications(
           window.location.reload();
         } else if (status.phase === 'error') {
           forgetStudioRestart();
-          addToast(
-            status.error ?? 'Studio could not update. Open Settings → Help & updates.',
-            'error',
-          );
+          addToast(status.error ?? t('updates.notice.updateFailed'), 'error');
         }
       } catch {
         /* The server is expected to disconnect during restart. */

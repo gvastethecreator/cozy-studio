@@ -13,6 +13,7 @@ import {
   launchAntigravityLoginTerminal,
   refreshAntigravityProviderRuntime,
 } from '../../services/studio-api/providers';
+import { t } from '../../lib/i18n';
 
 export const ANTIGRAVITY_REFRESHED_EVENT = 'cozy:antigravity-refreshed';
 
@@ -84,14 +85,10 @@ export function AntigravityProviderControls({
     setStatusMessage(null);
     try {
       const result = await launchAntigravityLoginTerminal();
-      setStatusMessage(
-        `Opened a terminal running "${result.command}". Finish Google sign-in there, then press Refresh status.`,
-      );
+      setStatusMessage(t('settings.antigravity.terminalOpened', { command: result.command }));
     } catch (loginError) {
       setError(
-        loginError instanceof Error
-          ? loginError.message
-          : 'Could not launch Antigravity login terminal.',
+        loginError instanceof Error ? loginError.message : t('settings.antigravity.launchFailed'),
       );
     } finally {
       setBusyAction(null);
@@ -114,14 +111,14 @@ export function AntigravityProviderControls({
       )?.canExecute;
       setStatusMessage(
         ready
-          ? 'Antigravity status and quota refreshed.'
-          : 'Antigravity status refreshed. Finish signing in if still unavailable.',
+          ? t('settings.antigravity.refreshedQuota')
+          : t('settings.antigravity.refreshedPending'),
       );
     } catch (refreshError) {
       setError(
         refreshError instanceof Error
           ? refreshError.message
-          : 'Could not refresh Antigravity status.',
+          : t('settings.antigravity.refreshFailed'),
       );
     } finally {
       setBusyAction(null);
@@ -156,7 +153,9 @@ export function AntigravityProviderControls({
             onClick={() => void handleLaunchLogin()}
             size="sm"
           >
-            {busyAction === 'login' ? 'Opening terminal…' : 'Sign in with Antigravity'}
+            {busyAction === 'login'
+              ? t('settings.antigravity.openingTerminal')
+              : t('settings.antigravity.signIn')}
           </Button>
         ) : null}
         <Button
@@ -166,7 +165,9 @@ export function AntigravityProviderControls({
           onClick={() => void handleRefresh()}
           size="sm"
         >
-          {busyAction === 'refresh' ? 'Refreshing…' : 'Refresh status'}
+          {busyAction === 'refresh'
+            ? t('settings.antigravity.refreshing')
+            : t('settings.antigravity.refresh')}
         </Button>
       </div>
       <p

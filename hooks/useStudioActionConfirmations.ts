@@ -115,17 +115,16 @@ export function useStudioActionConfirmations({
 
       requestConfirmation(
         {
-          title: 'Delete workspace',
-          description:
-            'This deletes the workspace with its tags and collections. Its images move to Trash, where you can restore them.',
-          confirmLabel: 'Delete workspace',
+          title: t('workspaces.delete'),
+          description: t('workspaces.delete.description'),
+          confirmLabel: t('workspaces.delete'),
           tone: 'danger',
           details: [
-            `Workspace: ${workspaceLabel}`,
-            `${imageCount} image${imageCount === 1 ? '' : 's'} will move to Trash.`,
-            'Its tags and collections will be deleted.',
+            t('library.trash.confirm.workspace', { workspace: workspaceLabel }),
+            t('library.trash.confirm.moveCount', { count: imageCount }),
+            t('workspaces.delete.tagsNote'),
           ],
-          note: 'The default workspace is protected.',
+          note: t('workspaces.delete.defaultProtected'),
         },
         async () => {
           await runWorkspaceDeleteLifecycle({
@@ -166,16 +165,12 @@ export function useStudioActionConfirmations({
   const requestResetStudio = useCallback(() => {
     requestConfirmation(
       {
-        title: 'Rebuild Studio data',
-        description:
-          'Use this when the Studio data folder, queue state, or SQLite index got stuck and you want Cozy Studio to recreate a clean local workspace.',
-        confirmLabel: 'Rebuild local studio',
+        title: t('studio.reset.confirmTitle'),
+        description: t('studio.reset.confirmBody'),
+        confirmLabel: t('studio.reset.confirmLabel'),
         tone: 'danger',
-        details: [
-          'Local assets, thumbnails, references, masks, exports, transcripts, archived items, logs, and the SQLite database will be deleted and recreated.',
-          'The Studio UI cache and queue state will also be cleared, then diagnostics will refresh automatically.',
-        ],
-        note: 'Export a legacy workspace snapshot first if you need the current visual workspace metadata. This reset removes files in the Studio data folder from disk.',
+        details: [t('studio.reset.detailFiles'), t('studio.reset.detailCache')],
+        note: t('studio.reset.note'),
       },
       resetStudio,
     );

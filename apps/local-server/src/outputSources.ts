@@ -319,18 +319,20 @@ async function findImportedFile(
   sizeBytes: number,
   sourceFile: string,
   contentSha256?: string,
+  modifiedAt?: string | null,
 ) {
   if (!database) return null;
   // Only hash indexed candidates of matching size. A purged entry no longer counts.
   const row = database
     .query(
-      `SELECT i.source_sha256, i.catalog_image_id, c.content_sha256, c.file_path,
+      `SELECT i.source_sha256, i.modified_at, i.catalog_image_id, c.content_sha256, c.file_path,
               COALESCE(c.workspace_id, 'default') AS workspace_id, c.is_deleted
        FROM external_import_index i JOIN catalog_images c ON c.id = i.catalog_image_id
        WHERE i.source_id = ? AND i.relative_path = ? AND (i.size_bytes IS NULL OR i.size_bytes = ?)`,
     )
     .get(sourceId, relativePath, sizeBytes) as {
     source_sha256: string | null;
+    modified_at: string | null;
     catalog_image_id: string;
     content_sha256: string | null;
     file_path: string;
@@ -338,9 +340,24 @@ async function findImportedFile(
     is_deleted: number;
   } | null;
   if (!row) return null;
+  // Same size and same modification time as the recorded import: the file is unchanged.
+  // Listings then skip re-reading every imported file; a replacement changes its mtime.
+  const unchangedOnDisk = Boolean(modifiedAt) && row.modified_at === modifiedAt;
+  if (unchangedOnDisk && row.source_sha256 && contentSha256 === undefined) return row;
   const actual = contentSha256 ?? (await hashFileContent(sourceFile));
   if (!actual) return null;
   if (row.source_sha256) return actual === row.source_sha256 ? row : null;
+  if (unchangedOnDisk) {
+    // An import from before schema 44 whose copy later got embedded metadata: the source
+    // file itself is untouched, so its current bytes are the baseline.
+    database
+      .query(
+        `UPDATE external_import_index SET source_sha256 = ?
+         WHERE source_id = ? AND relative_path = ? AND catalog_image_id = ? AND source_sha256 IS NULL`,
+      )
+      .run(actual, sourceId, relativePath, row.catalog_image_id);
+    return row;
+  }
 
   // Before schema 44 the linked copy is the only evidence of the original bytes. Never
   // adopt a replacement in the external folder as the baseline for a previous import.
@@ -425,6 +442,8 @@ export async function listExternalOutputSourceFiles({
         relativePath,
         stat.size,
         entryPath,
+        undefined,
+        stat.mtime ? stat.mtime.toISOString() : null,
       );
       if (alreadyImported) {
         alreadyImportedCount += 1;
@@ -584,6 +603,7 @@ export async function importExternalOutputSourceFiles({
         stat.size,
         sourceFile,
         contentSha256,
+        stat.mtime ? stat.mtime.toISOString() : null,
       );
       // Incremental scans follow the source across workspaces. Explicit selections
       // honor the destination workspace, Trash and the user's copy policy.

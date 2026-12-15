@@ -1,8 +1,2 @@
-# Generated and integrity-locked by the maintain-code-map publisher.
-docs/codemap/codemap.html
-docs/codemap/codemap.json
-docs/codemap/codemap.md
-docs/codemap/codemap.lock
-
 # Landing page engine; it keeps its own style.
 landing/

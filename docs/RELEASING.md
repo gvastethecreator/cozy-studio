@@ -115,7 +115,6 @@ On the release branch:
 - Add a `CHANGELOG.md` entry: highlights, breaking changes, migrations and known limits. It becomes the release notes.
 - Update `README.md` and the screenshots when the UI changed.
 - Write an upgrade guide for users and agents when the release changes setup, settings, data layout or the MCP surface.
-- Refresh the code map if the release changes boundaries (see `AGENTS.md`).
 - Rerun `bun run validate:release` after these commits.
 
 ### 4. Audit

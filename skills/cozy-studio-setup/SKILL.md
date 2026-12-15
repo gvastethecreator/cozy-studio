@@ -85,8 +85,8 @@ Before changing repo files, read:
 2. `README.md`
 
 Read `docs/TROUBLESHOOTING.md` for a setup failure. For product UI/runtime changes,
-follow `AGENTS.md` and its code map to identify the affected onboarding flow; load
-only its needed components and hooks.
+follow `AGENTS.md` and `docs/ARCHITECTURE.md` to identify the affected onboarding
+flow; load only its needed components and hooks.
 
 ## Setup Workflow
 

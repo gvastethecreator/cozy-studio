@@ -210,7 +210,9 @@ Give these steps when the user wants to organize by hand, or when Agent access s
 
 To rename tags and collections, or to set tag colors and collection emojis, the user opens Settings > Library > **Tags & collections**. To delete a collection, the user opens **Collections** in the Library toolbar. Its images stay in the Library.
 
-For suggestions, turn on **Unorganized**, then click **Suggest**. Studio uses stored prompts, styles and workflows without provider usage. The user reviews and edits the proposed organization before applying it; suggestions do not change images by themselves. If the panel covers only the newest images, report its stated scope instead of treating it as a full-workspace review.
+For suggestions, click **Suggest** in a workspace of the Library, with or without the **Unorganized** filter. Studio reads the images that are in no collection (also when they have tags) and groups them by how their prompts start, then by style, workflow and single words, without provider usage. The user reviews and edits the proposed organization before applying it; suggestions do not change images by themselves. If the panel covers only the newest images, or lists "more groups", report that instead of treating it as a full-workspace review.
+
+An agent reads the same groups with `studio_suggest_groups` (`workspaceId`): each group has `name`, `reason`, `count` and `imageIds`, from the full prompts, not the 240 characters `studio_catalog` returns. A group can mix two subjects, so look at some of its images before you propose it. After the user confirms, apply a group with `studio_organize_images`, 100 images per call, and keep the `operationId` for `studio_undo_organize`. Applied groups leave the scope, so a second call returns the next groups.
 
 ## Cozy Organizer plans (`organizer_*` MCP tools)
 

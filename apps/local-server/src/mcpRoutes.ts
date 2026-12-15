@@ -71,6 +71,7 @@ import {
   parseCatalogSmartRule,
   validateCatalogCollectionName,
   type CatalogCollection,
+  type CatalogOrganizeSuggestion,
   type LibraryOrganization,
 } from '../../../packages/shared/src/catalogCollections';
 import { normalizeImageHashtag, type CatalogTag } from '../../../packages/shared/src/catalogTags';
@@ -1495,6 +1496,23 @@ export function createMcpRoutes({
           '/api/maintenance/catalog/duplicates',
           studioMcpTools.studio_find_duplicates.schema.parse(args),
         );
+      case 'studio_suggest_groups': {
+        const { workspaceId } = studioMcpTools.studio_suggest_groups.schema.parse(args);
+        const response = await get(
+          `/api/catalog/suggestions?workspace_id=${encodeURIComponent(workspaceId)}`,
+        );
+        if (!response.ok) return response;
+        const { groups, ...counts } = (await response.json()) as CatalogOrganizeSuggestion;
+        return c.json({
+          ...counts,
+          groups: groups.map((group) => ({
+            name: group.collection,
+            reason: group.reason,
+            count: group.imageIds.length,
+            imageIds: group.imageIds,
+          })),
+        });
+      }
       case 'studio_restore_images': {
         const { workspaceId, imageIds } = studioMcpTools.studio_restore_images.schema.parse(args);
         return post('/api/catalog/commands/restore', {

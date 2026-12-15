@@ -634,14 +634,20 @@ export const en = {
   'library.suggestions.close': 'Close suggested organization',
   'library.suggestions.collectionPlaceholder': 'Empty for tags only',
   'library.suggestions.tagPlaceholder': 'Add #tags',
-  'library.suggestions.intro': "Review groups from this workspace's unorganized images.",
+  'library.suggestions.intro': 'Groups of images in no collection.',
+  'library.suggestions.moreGroups': {
+    one: '{count} more group',
+    other: '{count} more groups',
+  },
+  'library.suggestions.moreGroupsHint':
+    'Apply these groups and run Suggest again to see the next ones.',
   'library.suggestions.finding': 'Finding groups…',
   'library.suggestions.retry': 'Retry',
   'library.suggestions.conflictHint':
     'Use Recent changes in Tags or Collections to undo newer changes first.',
   'library.suggestions.none': 'No groups found. Organize these images by hand.',
   'library.suggestions.existing': '(existing)',
-  'library.suggestions.usage': 'Uses prompts, styles and workflows. No provider usage.',
+  'library.suggestions.usage': 'Uses how prompts start, styles and workflows. No provider usage.',
   'library.suggestions.loadError': 'Could not load suggestions.',
   'library.suggestions.emptyGroup':
     'Add a collection name or at least one tag, or uncheck this group.',
@@ -682,11 +688,11 @@ export const en = {
     other: '{count} images could not be restored because they changed or are no longer available.',
   },
   'library.suggestions.remaining': {
-    one: '{count} images stay unorganized.',
-    other: '{count} images stay unorganized.',
+    one: '{count} image stays in no collection.',
+    other: '{count} images stay in no collection.',
   },
   'library.suggestions.coverage':
-    'Suggestions cover the newest {scanned} of {total} unorganized images.',
+    'Suggestions cover the newest {scanned} of {total} images in no collection.',
   'library.suggestions.unconfirmedError': '{name}: {error} The result could not be confirmed.',
   'library.suggestions.partialError':
     '{name}: {error} Completed groups are kept. Retry applies only the remaining groups.',

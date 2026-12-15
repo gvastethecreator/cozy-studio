@@ -52,7 +52,7 @@
     "GET /api/catalog/facets": "tool:studio_library_health",
     "GET /api/catalog/ids": "ui: Select-all ids for the batch bar. `studio_catalog` pages ids.",
     "GET /api/catalog/semantic": "tool:studio_catalog",
-    "GET /api/catalog/suggestions": "ui: the zero-cost Suggest panel; agents propose their own scheme",
+    "GET /api/catalog/suggestions": "tool:studio_suggest_groups",
     "GET /api/catalog/tags": "tool:studio_workspaces",
     "GET /api/catalog/unorganized-counts": "tool:studio_status",
     "GET /api/catalog/workspaces": "ui: Workspace summaries for the rail; `studio_workspaces` covers names and counts.",

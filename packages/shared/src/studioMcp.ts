@@ -563,6 +563,12 @@ export const studioMcpTools = {
       mode: z.enum(['exact', 'similar', 'both']).optional(),
     }),
   },
+  studio_suggest_groups: {
+    access: 'read',
+    description:
+      'Read the groups Studio suggests for one workspace, the same ones as Suggest in the Library. They cover the newest 5000 live images in no manual collection, tagged or not, and group them by how their prompts start (full prompts, not the 240 characters studio_catalog returns), then by style and workflow, then by single words of short prompts. Each group has name (the proposed collection name), reason, count and imageIds. total is the number of images in scope, scanned how many were read, ungrouped how many are in no shown group, and moreGroups how many prompt-start groups are not listed; they appear after the listed ones are organized. Changes nothing and uses no provider. A group can mix two subjects: look at some of its images (studio_catalog) before you propose it. After the user confirms, apply a group with studio_organize_images, 100 images per call.',
+    schema: z.strictObject({ workspaceId: id }),
+  },
   studio_restore_images: {
     access: 'organize',
     description:

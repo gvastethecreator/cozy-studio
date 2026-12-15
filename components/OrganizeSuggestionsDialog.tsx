@@ -12,6 +12,7 @@ import {
   type CatalogOrganizeResult,
   type CatalogOrganizeSuggestion,
 } from '../packages/shared/src';
+import Tooltip from './StudioTooltip';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import {
   getCatalogOrganizeSuggestions,
@@ -289,6 +290,13 @@ export function OrganizeSuggestionsDialog({
             {t('library.suggestions.remaining', { count: String(remaining) })}
           </p>
         )}
+        {suggestion && suggestion.moreGroups > 0 && phase !== 'done' && (
+          <Tooltip content={t('library.suggestions.moreGroupsHint')} position="top">
+            <p tabIndex={0} className="mt-1 w-fit text-xs text-[color:var(--wb-muted)]">
+              {t('library.suggestions.moreGroups', { count: String(suggestion.moreGroups) })}
+            </p>
+          </Tooltip>
+        )}
         <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
           {t('library.suggestions.usage')}
         </p>
@@ -466,7 +474,7 @@ function OrganizeSuggestionGroupCard({
             maxLength={80}
             placeholder={t('library.suggestions.collectionPlaceholder')}
             onChange={(event) => onUpdate(index, { collection: event.target.value })}
-            className="studio-well mt-1 w-full px-2 py-2"
+            className="studio-well mt-1 h-(--control-height) w-full px-2"
           />
         </label>
         <span className="text-xs text-[color:var(--wb-muted)]">{statusText}</span>
@@ -547,7 +555,7 @@ function OrganizeSuggestionsFooter({
           type="button"
           disabled={busy}
           onClick={onUndo}
-          className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+          className=" rounded border border-[color:var(--wb-line)] h-(--control-height) px-3 text-xs"
         >
           {phase === 'undoing'
             ? t('library.suggestions.undoing')
@@ -562,7 +570,7 @@ function OrganizeSuggestionsFooter({
           type="button"
           disabled={busy || !hasPending}
           onClick={onApply}
-          className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+          className=" rounded border border-[color:var(--wb-line)] h-(--control-height) px-3 text-xs"
         >
           {phase === 'applying'
             ? t('library.suggestions.applying')
@@ -576,7 +584,7 @@ function OrganizeSuggestionsFooter({
         type="button"
         disabled={busy}
         onClick={onClose}
-        className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+        className=" rounded border border-[color:var(--wb-line)] h-(--control-height) px-3 text-xs"
       >
         {hasUncertainGroup ? t('library.suggestions.closeToReview') : t('library.suggestions.done')}
       </Button>

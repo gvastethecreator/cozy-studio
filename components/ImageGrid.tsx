@@ -3311,22 +3311,26 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           </Toggle>
         </Tooltip>
       )}
-      {!model.isAllWorkspaces && !model.semantic && showUnorganizedOnly && imageCount > 0 && (
-        <Tooltip content={t('library.suggest')} position="bottom">
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            aria-label={t('library.suggest')}
-            onClick={(event) => {
-              event.stopPropagation();
-              (() => setSuggestionsWorkspace(model.workspaceId))();
-            }}
-          >
-            {<FolderPlus width={16} height={16} />}
-          </Button>
-        </Tooltip>
-      )}
+      {!model.isAllWorkspaces &&
+        !model.isTrash &&
+        model.originFilter !== 'input' &&
+        !model.semantic &&
+        imageCount > 0 && (
+          <Tooltip content={t('library.suggest')} position="bottom">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label={t('library.suggest')}
+              onClick={(event) => {
+                event.stopPropagation();
+                (() => setSuggestionsWorkspace(model.workspaceId))();
+              }}
+            >
+              {<FolderPlus width={16} height={16} />}
+            </Button>
+          </Tooltip>
+        )}
       {!model.isAllWorkspaces && suggestionsWorkspace === model.workspaceId && (
         <OrganizeSuggestionsDialog
           key={suggestionsWorkspace}

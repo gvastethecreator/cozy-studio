@@ -648,7 +648,10 @@ export const es: Dictionary = {
   'library.suggestions.close': 'Cerrar organización sugerida',
   'library.suggestions.collectionPlaceholder': 'Vacío para usar sólo etiquetas',
   'library.suggestions.tagPlaceholder': 'Añadir #etiquetas',
-  'library.suggestions.intro': 'Revisa grupos de imágenes sin organizar de este espacio.',
+  'library.suggestions.intro': 'Grupos de imágenes sin colección.',
+  'library.suggestions.moreGroups': { one: '{count} grupo más', other: '{count} grupos más' },
+  'library.suggestions.moreGroupsHint':
+    'Aplica estos grupos y vuelve a pulsar Sugerir para ver los siguientes.',
   'library.suggestions.finding': 'Buscando grupos…',
   'library.suggestions.retry': 'Reintentar',
   'library.suggestions.conflictHint':
@@ -656,7 +659,7 @@ export const es: Dictionary = {
   'library.suggestions.none': 'No se encontraron grupos. Organiza estas imágenes a mano.',
   'library.suggestions.existing': '(existente)',
   'library.suggestions.usage':
-    'Usa prompts, estilos y flujos de trabajo. No consume uso de proveedores.',
+    'Usa el inicio de los prompts, estilos y flujos de trabajo. No consume uso de proveedores.',
   'library.suggestions.loadError': 'No se pudieron cargar las sugerencias.',
   'library.suggestions.emptyGroup':
     'Añade un nombre de colección o al menos una etiqueta, o desmarca este grupo.',
@@ -694,11 +697,11 @@ export const es: Dictionary = {
     other: 'No se pudieron restaurar {count} imágenes porque cambiaron o ya no están disponibles.',
   },
   'library.suggestions.remaining': {
-    one: '{count} imagen queda sin organizar.',
-    other: '{count} imágenes quedan sin organizar.',
+    one: '{count} imagen queda sin colección.',
+    other: '{count} imágenes quedan sin colección.',
   },
   'library.suggestions.coverage':
-    'Las sugerencias incluyen las {scanned} imágenes más recientes de {total} sin organizar.',
+    'Las sugerencias incluyen las {scanned} imágenes más recientes de {total} sin colección.',
   'library.suggestions.unconfirmedError': '{name}: {error} No se pudo confirmar el resultado.',
   'library.suggestions.partialError':
     '{name}: {error} Se conservan los grupos completados. Reintentar sólo aplica los grupos pendientes.',

@@ -1229,6 +1229,7 @@ describe('catalog routes', () => {
       total: 1,
       scanned: 1,
       ungrouped: 1,
+      moreGroups: 0,
       groups: [],
     });
     const rejected = await routes.request('/collections', {
@@ -1250,7 +1251,7 @@ describe('catalog routes', () => {
     await expect(created.json()).resolves.toMatchObject({ name: 'Bosses', imageCount: 1 });
     await expect(
       (await routes.request('/suggestions?workspace_id=default')).json(),
-    ).resolves.toEqual({ total: 0, scanned: 0, ungrouped: 0, groups: [] });
+    ).resolves.toEqual({ total: 0, scanned: 0, ungrouped: 0, moreGroups: 0, groups: [] });
     const listed = await routes.request('/collections?workspace_id=default');
     const collections = (await listed.json()) as Array<{ id: string }>;
     expect(collections).toHaveLength(1);

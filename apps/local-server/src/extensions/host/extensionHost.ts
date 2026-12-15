@@ -350,6 +350,8 @@ export interface ExtensionHost {
   comfyLauncher(): Promise<ComfyLauncherSummary | null>;
   /** Create's Start ComfyUI: runs that extension's `comfyLauncher.start` (API 1.6.0). */
   startComfyLauncher(input: { installId?: string }): Promise<unknown>;
+  /** The user's Stop of a start that is still waiting. */
+  stopComfyStart(): Promise<void>;
   /** Titles of enabled extensions that hold `comfy.launch`, for the grant cards. */
   comfyLaunchTitles(): Promise<Map<string, string>>;
   processPid(id: string): number | null;
@@ -2070,6 +2072,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         extensionId: id,
         title,
         servers: options.comfy.servers(id),
+        starting: options.comfy.isStarting(id),
         grantRequest: request
           ? {
               id: request.id,
@@ -2087,6 +2090,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       const found = await findComfyLauncher();
       if (!found || !options.comfy) throw new ComfyLaunchError('launcher_unavailable');
       return supervisorFor(found).callLauncher(input);
+    },
+    async stopComfyStart() {
+      const found = await findComfyLauncher();
+      if (found) await options.comfy?.cancelStart(found.installed.manifest.id);
     },
     async comfyLaunchTitles() {
       const { evaluated } = await listEvaluated();

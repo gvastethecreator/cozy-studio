@@ -13,6 +13,7 @@ import {
   answerComfyLaunchRequest,
   getComfyLaunchState,
   revokeComfyLaunchGrant,
+  stopComfyLauncherStart,
 } from '../../services/studio-api/comfyLauncher';
 import { createStudioEventStream } from '../../services/studioEventSource';
 import { ComfyLaunchGrantCard } from './ComfyLaunchGrantCard';
@@ -120,6 +121,22 @@ export function ExtensionComfySection({
       )}
 
       <ComfyLaunchGrantCard request={request} busy={busy} onAnswer={answer} />
+
+      {mine?.starting ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-(--space-2)">
+          <p role="status" className={`text-xs ${INK}`}>
+            {t('create.comfyStarting')}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            onClick={() => void stopComfyLauncherStart().then(load, load)}
+          >
+            {t('comfyLaunch.stopStart')}
+          </Button>
+        </div>
+      ) : null}
 
       {grantsOnly && !expanded ? null : grants.length ? (
         <ul className={LIST} aria-label={t('comfyLaunch.section.allowed')}>

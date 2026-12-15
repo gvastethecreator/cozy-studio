@@ -30,6 +30,12 @@ export function getComfyLauncher() {
   return request<{ launcher: ComfyLauncherSummary | null }>('/api/comfy/launcher');
 }
 
+export function stopComfyLauncherStart() {
+  return request<{ launcher: ComfyLauncherSummary | null }>('/api/comfy/launcher/start', {
+    method: 'DELETE',
+  });
+}
+
 export function startComfyLauncher() {
   return request<{ result: ExtensionComfyStartResult }>('/api/comfy/launcher/start', {
     method: 'POST',

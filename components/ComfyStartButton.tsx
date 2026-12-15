@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { IconPlayerPlay } from '@tabler/icons-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 import { useT } from '../lib/i18n';
@@ -14,6 +14,7 @@ import {
   getComfyLaunchState,
   getComfyLauncher,
   startComfyLauncher,
+  stopComfyLauncherStart,
 } from '../services/studio-api/comfyLauncher';
 import { createStudioEventStream } from '../services/studioEventSource';
 import { ComfyLaunchGrantCard } from './extensions/ComfyLaunchGrantCard';
@@ -36,6 +37,9 @@ export function ComfyStartButton({
   const [note, setNote] = useState<string | null>(null);
   const [request, setRequest] = useState<ComfyLaunchGrantRequest | null>(null);
 
+  // A start the user stopped fails like any other; that failure is not news.
+  const stopped = useRef(false);
+
   const load = useCallback(() => {
     getComfyLauncher().then(
       ({ launcher: next }) => setLauncher(next),
@@ -57,6 +61,7 @@ export function ComfyStartButton({
   const start = async () => {
     setBusy(true);
     setNote(null);
+    stopped.current = false;
     try {
       const { result } = await startComfyLauncher();
       if (result.state === 'running') {
@@ -70,6 +75,7 @@ export function ComfyStartButton({
       const state = await getComfyLaunchState();
       setRequest(state.requests.find((entry) => entry.id === result.requestId) ?? null);
     } catch (error) {
+      if (stopped.current) return;
       setNote(
         t('create.comfyStartFailed', {
           reason: error instanceof Error ? error.message : String(error),
@@ -92,7 +98,13 @@ export function ComfyStartButton({
     if (allow) await start();
   };
 
+  const stop = () => {
+    stopped.current = true;
+    stopComfyLauncherStart().then(({ launcher: next }) => setLauncher(next), load);
+  };
+
   if (!launcher) return null;
+  const starting = busy || launcher.starting;
   return (
     <>
       <Button
@@ -102,15 +114,21 @@ export function ComfyStartButton({
         size="sm"
         data-comfy-start={launcher.extensionId}
         data-tooltip={t('create.comfyStartNote', { extension: launcher.title })}
-        disabled={busy}
-        aria-busy={busy}
+        disabled={starting}
+        aria-busy={starting}
         aria-haspopup="dialog"
         aria-expanded={request !== null}
         onClick={() => void start()}
       >
         <IconPlayerPlay aria-hidden="true" />
-        {busy ? t('create.comfyStarting') : t('create.comfyStart')}
+        {starting ? t('create.comfyStarting') : t('create.comfyStart')}
       </Button>
+      {launcher.starting ? (
+        <Button type="button" variant="secondary" size="sm" onClick={stop}>
+          <IconPlayerStop aria-hidden="true" />
+          {t('comfyLaunch.stopStart')}
+        </Button>
+      ) : null}
       {note ? <span className="basis-full">{note}</span> : null}
       <Popover open={request !== null} onOpenChange={(open) => !open && setRequest(null)}>
         <PopoverContent

@@ -17,6 +17,7 @@ export type ComfyStartEnv = { Bindings: { waitForComfyStart?: () => void } };
 export interface ComfyLauncherSource {
   comfyLauncher(): Promise<ComfyLauncherSummary | null>;
   startComfyLauncher(input: { installId?: string }): Promise<unknown>;
+  stopComfyStart(): Promise<void>;
 }
 
 /** Detection and, with `probe`, the running server: the same read as the ComfyUI card. */
@@ -198,6 +199,11 @@ export function createComfyStatusRoutes({
     } catch (error) {
       return answer(c, error);
     }
+  });
+
+  routes.delete('/launcher/start', async (c) => {
+    if (launcher) await launcher.stopComfyStart();
+    return c.json({ launcher: launcher ? await launcher.comfyLauncher() : null });
   });
 
   if (!downloads) return routes;

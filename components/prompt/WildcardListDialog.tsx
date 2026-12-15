@@ -91,7 +91,17 @@ export function WildcardListDialog({
     setError(null);
     setBusy(true);
     try {
-      const destination = { collection: collection.trim(), path: path.trim() };
+      // Studio reads a plain name as a new collection, so the visible name of an existing one
+      // goes as its id. An import always makes a new collection.
+      const typed = collection.trim();
+      const same = importing
+        ? undefined
+        : sources.find(
+            (source) =>
+              source.kind === 'user' &&
+              source.title.toLocaleLowerCase() === typed.toLocaleLowerCase(),
+          );
+      const destination = { collection: same?.id ?? typed, path: path.trim() };
       if (importing) onSaved(await importWildcardCollection(destination));
       else {
         const badLine = parseListText(text).firstSkippedLine;

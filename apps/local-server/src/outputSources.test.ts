@@ -559,6 +559,33 @@ describe('outputSources', () => {
         .get(),
     ).toEqual({ pending: 0 });
 
+    // A row from before file sizes were stored is found by reading the size from disk.
+    const legacy = 'legacy-no-size';
+    const legacyFile = path.join(libraryDir, 'legacy.webp');
+    writeFileSync(legacyFile, legacy);
+    database
+      .query(`INSERT INTO catalog_images
+      (id, library_id, workspace_id, file_path, public_url, file_size_bytes, mime_type, created_at)
+      VALUES (?, 'library-1', 'default', ?, '', NULL, 'image/webp', ?)`)
+      .run(legacy, legacyFile, legacy);
+    writeFileSync(path.join(sourceDir, 'legacy.webp'), legacy);
+    expect(await importFiles(['legacy.webp'], 'default')).toMatchObject({
+      ok: true,
+      result: { imported: [], skipped: [{ reason: 'already_in_library', duplicateOf: legacy }] },
+    });
+
+    // A row without a size whose file is gone is marked unreadable once, not stat again.
+    database
+      .query(`INSERT INTO catalog_images
+      (id, library_id, workspace_id, file_path, public_url, file_size_bytes, mime_type, created_at)
+      VALUES ('legacy-gone', 'library-1', 'default', ?, '', NULL, 'image/webp', 'legacy-gone')`)
+      .run(path.join(libraryDir, 'gone.webp'));
+    writeFileSync(path.join(sourceDir, 'fresh.webp'), 'fresh bytes');
+    expect(await importFiles(['fresh.webp'], 'default')).toMatchObject({ ok: true });
+    expect(
+      database.query("SELECT content_sha256 FROM catalog_images WHERE id = 'legacy-gone'").get(),
+    ).toEqual({ content_sha256: '' });
+
     // The ComfyUI output and Studio's metadata-bearing copy have different bytes. The import
     // keeps both without a warning, and the first review needs no further image decodes.
     const pixels = Buffer.from(Array.from({ length: 256 }, (_, index) => index));

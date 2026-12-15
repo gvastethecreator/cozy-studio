@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconAlertTriangleFilled as Alert,
   IconPuzzleFilled as Puzzle,
@@ -27,6 +27,12 @@ import {
   reloadCodeExtension,
   removeCodeExtension,
 } from '../../services/studio-api/codeExtensions';
+import { prefersReducedMotion } from '../../lib/motionPreference';
+import {
+  peekRequestedExtensionEntry,
+  subscribeExtensionEntry,
+  takeRequestedExtensionEntry,
+} from '../../lib/studioSettingsDomains';
 import { ExtensionRuntimeSection } from './ExtensionRuntimeSection';
 import { ExtensionComfySection } from './ExtensionComfySection';
 import { ExtensionSettingsPanel } from './ExtensionView';
@@ -49,6 +55,40 @@ const STATE_KEYS: Record<CodeExtensionListItem['state'], TranslationKey> = {
   blocked: 'extensions.state.blocked',
   enabled: 'extensions.state.enabled',
 };
+
+const ENTRY_FOCUS_MS = 6_000;
+
+/** The extension entry another surface asked Settings to show; it clears after a few seconds. */
+function useRequestedEntry() {
+  const [id, setId] = useState<string | null>(() => peekRequestedExtensionEntry());
+  useEffect(() => {
+    takeRequestedExtensionEntry();
+    const show = (next: string) => {
+      takeRequestedExtensionEntry();
+      setId(next);
+    };
+    return subscribeExtensionEntry((next) => show(next));
+  }, []);
+  useEffect(() => {
+    if (!id) return;
+    const timer = setTimeout(() => setId(null), ENTRY_FOCUS_MS);
+    return () => clearTimeout(timer);
+  }, [id]);
+  return id;
+}
+
+/** Scrolls an entry into view once when it becomes the requested one. */
+function useScrollWhenRequested(requested: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (requested)
+      ref.current?.scrollIntoView({
+        block: 'center',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+  }, [requested]);
+  return ref;
+}
 
 function formatBytes(value: number) {
   if (value < 1024) return `${value} B`;
@@ -297,15 +337,18 @@ function TrustDialog({
 function ExtensionRow({
   extension,
   keys,
+  requested,
   onTrust,
   onChanged,
 }: {
   extension: CodeExtensionListItem;
   keys: ExtensionKeyState;
+  requested: boolean;
   onTrust: () => void;
   onChanged: (error?: string) => void;
 }) {
   const { t, language } = useT();
+  const rowRef = useScrollWhenRequested(requested);
   const [confirm, setConfirm] = useState<'erase' | 'remove' | null>(null);
   const run = async (action: () => Promise<unknown>) => {
     try {
@@ -344,9 +387,11 @@ function ExtensionRow({
     : t('extensions.trust.noPermissions');
   return (
     <article
+      ref={rowRef}
       data-code-extension={extension.id}
       data-state={extension.state}
-      className="grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-(--space-3) py-(--space-3)"
+      data-requested={requested || undefined}
+      className={`grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-(--space-3) py-(--space-3) ${requested ? 'bg-[color:var(--accent-tint)]' : 'bg-[color:var(--wb-panel)]'}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-(--space-3)">
         <div className="flex min-w-0 items-start gap-(--space-3)">
@@ -580,7 +625,30 @@ function useInstallableCodeExtensions() {
   return { items, reload: load };
 }
 
-function AvailableCodeExtensions({ onChanged }: { onChanged: (error?: string) => void }) {
+function AvailableEntry({
+  requested,
+  children,
+  ...props
+}: { requested: boolean; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  const ref = useScrollWhenRequested(requested);
+  return (
+    <div
+      ref={ref as React.RefObject<HTMLDivElement>}
+      data-requested={requested || undefined}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
+function AvailableCodeExtensions({
+  onChanged,
+  requestedId,
+}: {
+  onChanged: (error?: string) => void;
+  requestedId: string | null;
+}) {
   const { t } = useT();
   const { items, reload } = useInstallableCodeExtensions();
   const [busy, setBusy] = useState<string | null>(null);
@@ -605,10 +673,11 @@ function AvailableCodeExtensions({ onChanged }: { onChanged: (error?: string) =>
       </p>
       <p className="text-xs text-[color:var(--wb-muted)]">{t('extensions.available.note')}</p>
       {items.map((item) => (
-        <div
+        <AvailableEntry
           key={`${item.sourceId}:${item.extension.id}`}
+          requested={requestedId === item.extension.id}
           data-available-code-extension={item.extension.id}
-          className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) text-xs"
+          className={`flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-(--space-3) py-(--space-2) text-xs ${requestedId === item.extension.id ? 'bg-[color:var(--accent-tint)]' : 'bg-[color:var(--wb-well)]'}`}
         >
           <span className="min-w-0 text-[color:var(--wb-ink)]">
             <span className="font-semibold">{item.extension.title}</span>{' '}
@@ -626,7 +695,7 @@ function AvailableCodeExtensions({ onChanged }: { onChanged: (error?: string) =>
               ? t('extensions.available.update', { version: item.extension.version })
               : t('extensions.available.install')}
           </Button>
-        </div>
+        </AvailableEntry>
       ))}
     </div>
   );
@@ -643,6 +712,7 @@ export function CodeExtensionsPanel({
   const [erasing, setErasing] = useState<string | null>(null);
   const [trusting, setTrusting] = useState<CodeExtensionListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const requestedId = useRequestedEntry();
   const refreshProviders = () => {
     invalidateGenerationProviderReads();
     void onRefreshProviders?.();
@@ -699,6 +769,7 @@ export function CodeExtensionsPanel({
               key={extension.id}
               extension={extension}
               keys={keys}
+              requested={requestedId === extension.id}
               onTrust={() => setTrusting(extension)}
               onChanged={changed}
             />
@@ -706,7 +777,7 @@ export function CodeExtensionsPanel({
         </div>
       )}
       <RetiredExtensionKeys state={keys} />
-      <AvailableCodeExtensions onChanged={changed} />
+      <AvailableCodeExtensions onChanged={changed} requestedId={requestedId} />
       {keptData.length ? (
         <div className="grid gap-(--space-2)">
           <p className="text-xs font-semibold text-[color:var(--wb-ink)]">

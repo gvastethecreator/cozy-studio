@@ -9,6 +9,7 @@ import {
   checkWorkflowContribution,
   checkWorkflowParams,
   compileWorkflowParamsSchema,
+  partitionWorkflowParams,
   workflowOutputBackground,
   workflowReferences,
 } from '../packages/shared/src/extensionApi/workflows';
@@ -73,13 +74,13 @@ export function readExtensionWorkflowParams(
   return defaults.ok ? defaults.value : {};
 }
 
-function withDeadline<T>(value: T | Promise<T>, title: string) {
+function withDeadline<T>(value: T | Promise<T>, title: string, action = 'build the spec') {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     Promise.resolve(value),
     new Promise<never>((_, reject) => {
       timer = setTimeout(
-        () => reject(new Error(`${title} took longer than 10 s to build the spec.`)),
+        () => reject(new Error(`${title} took longer than 10 s to ${action}.`)),
         BUILD_SPEC_DEADLINE_MS,
       );
     }),
@@ -131,4 +132,40 @@ export async function applyExtensionWorkflowSpec(
   const checked = checkWorkflowContribution(workflow, input, answer);
   if (!checked.ok) throw new Error(`${title} answered a spec Studio refuses: ${checked.message}`);
   return applyWorkflowContribution(spec, workflow, checkedParams.value, checked.value);
+}
+
+/**
+ * Load recipe for an image made with an older `paramsVersion` (ADR 0019 → D-e): runs the workflow's
+ * optional UI `upgradeParams` with the same page and 10 second limit as `buildSpec`. Returns null
+ * when the workflow has none. Throws a message the user can read when it throws, answers with
+ * something that is not an object, or takes too long; the caller then keeps the saved keys that
+ * still fit.
+ */
+export async function upgradeExtensionWorkflowParams(
+  { extension, workflow }: ExtensionWorkflowClaim,
+  controls: Record<string, unknown>,
+  fromVersion: number,
+): Promise<Record<string, unknown> | null> {
+  const { loadExtensionUi } = await import('../components/extensions/hostRuntime');
+  const part = (await loadExtensionUi(extension)).workflows?.[workflow.recipeId];
+  if (typeof part?.upgradeParams !== 'function') return null;
+  const answer = await withDeadline(
+    part.upgradeParams(structuredClone(controls), fromVersion),
+    extension.title,
+    'upgrade the settings',
+  );
+  if (!isRecord(answer) || Array.isArray(answer))
+    throw new Error('it answered something that is not a set of settings');
+  return answer;
+}
+
+/** The saved controls reduced to the keys the workflow's schema accepts, with the dropped names. */
+export function fitExtensionWorkflowParams(
+  workflow: CodeExtensionListWorkflow,
+  controls: Record<string, unknown>,
+) {
+  const schema = paramsSchema(workflow);
+  return schema
+    ? partitionWorkflowParams(schema, workflow.schema, controls)
+    : { params: controls, dropped: [] as string[] };
 }

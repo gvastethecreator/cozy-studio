@@ -330,7 +330,7 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - While the prompt has wildcards, a dice control beside the batch count sets how they pick: **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. A prompt over 16 combinations says so.
 - The dice button beside it previews the prompt: three sample prompts with the picked words tinted, and a button to roll again. It is only a sample and costs nothing; the real run picks again. With **Whole batch** it shows the one shared pick, and with **Every combination** the first combinations.
 - A list marked as a template in its collection's `collection.json` (`"kind": "template"`) holds whole prompts. Type `@` and pick one to insert its text as chips you can edit. In **All wildcards…**, **Save prompt as template** adds the current prompt to `templates/saved` in your **My Wildcards** collection.
-- Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks; the toast's **Same picks** restores the exact values.
+- Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks (when the image came from a workflow extension that is not installed or is off, the warning has a **Get** or **Enable** button that opens Settings → Extensions on it; nothing installs or turns on by itself); the toast's **Same picks** restores the exact values.
 
 ### Helpers
 

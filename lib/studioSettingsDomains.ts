@@ -49,3 +49,36 @@ export function openStudioSettings(target?: SettingsRequestTarget, row?: Setting
   if (target) requestStudioSettingsDomain(target, row);
   window.dispatchEvent(new Event(STUDIO_OPEN_SETTINGS_EVENT));
 }
+
+let requestedExtensionEntry: string | null = null;
+const extensionEntryListeners = new Set<(extensionId: string) => void>();
+
+/**
+ * Opens Settings → Extensions on one extension's entry: its row when it is installed, else the
+ * entry a source publishes. It only shows the entry; nothing installs or turns on.
+ */
+export function openStudioSettingsExtension(extensionId: string) {
+  requestedExtensionEntry = extensionId;
+  for (const listener of extensionEntryListeners) listener(extensionId);
+  openStudioSettings('extensions', 'codeExtensions');
+}
+
+/** The requested extension entry, without forgetting it (safe to call while rendering). */
+export function peekRequestedExtensionEntry() {
+  return requestedExtensionEntry;
+}
+
+/** Returns the requested extension entry once, then forgets it. */
+export function takeRequestedExtensionEntry() {
+  const id = requestedExtensionEntry;
+  requestedExtensionEntry = null;
+  return id;
+}
+
+/** Tells an open extensions panel which entry to show; returns the unsubscribe. */
+export function subscribeExtensionEntry(listener: (extensionId: string) => void) {
+  extensionEntryListeners.add(listener);
+  return () => {
+    extensionEntryListeners.delete(listener);
+  };
+}

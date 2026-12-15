@@ -4418,16 +4418,20 @@ export const es: Dictionary = {
   'imageRecipe.noMetadata': 'No se encontró configuración de generación en esta imagen.',
   'imageRecipe.loadFailed': 'No se pudo leer la configuración de generación de esta imagen.',
   'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',
-  'imageRecipe.missingWorkflow': 'flujo "{id}"',
+  'imageRecipe.missingWorkflow': 'flujo "{id}" (no disponible)',
   'imageRecipe.disabledWorkflow':
     'flujo "{id}", que está desactivado en Ajustes → Extensiones → Módulos de flujos',
-  'imageRecipe.workflowOff':
-    'flujo "{name}", que está desactivado: activa {extension} en Ajustes → Extensiones',
-  'imageRecipe.workflowGet': 'flujo "{name}": instala {extension} en Ajustes → Extensiones',
+  'imageRecipe.workflowOff': 'flujo "{name}", que está desactivado ({extension})',
+  'imageRecipe.workflowGet': 'flujo "{name}", que no está instalado',
+  'imageRecipe.getWorkflow': 'Obtener {name}',
+  'imageRecipe.enableWorkflow': 'Activar {name}',
+  'imageRecipe.workflowDropped': 'No se restauró: {keys}.',
+  'imageRecipe.workflowUpgradeFailed':
+    '{name} no pudo actualizar los ajustes de esta imagen ({reason}); solo se restauraron los que aún encajan.',
   'imageRecipe.workflowOlder':
     '{name} cambió desde que se hizo esta imagen; revisa sus ajustes antes de generar.',
   'imageRecipe.workflowNewer':
-    'Esta imagen se hizo con una versión más nueva de {name}; algunos ajustes pueden no cargarse. Actualízala en Ajustes → Extensiones.',
+    'Esta imagen se hizo con una versión más nueva de {name}; solo se restauraron los ajustes que encajan.',
   'imageRecipe.missingStylePacks': 'paquete(s) de estilos {packs}',
   'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
   'imageRecipe.unmatchedReferences': {

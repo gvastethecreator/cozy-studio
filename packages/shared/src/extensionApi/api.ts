@@ -9,6 +9,7 @@ import type {
 } from '../helpers/types';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
+import type { WorkflowLabels } from './workflowLabels';
 import type {
   ExtensionCredentialsApi,
   ExtensionProviderDefinition,
@@ -520,6 +521,16 @@ export interface ExtensionUiWorkflow {
   buildSpec(
     input: WorkflowBuildInput,
   ): WorkflowSpecContribution | Promise<WorkflowSpecContribution>;
+  /**
+   * API 1.21.0, optional. Load recipe calls it when an image's `paramsVersion` is older than the
+   * manifest's. Return the controls in the current shape (a pure function: no network, no files).
+   * It runs in the same place and with the same 10 second limit as `buildSpec`. A throw or an
+   * answer that is not an object makes Studio keep only the saved keys that still fit the schema.
+   */
+  upgradeParams?(
+    controls: Record<string, unknown>,
+    fromVersion: number,
+  ): Record<string, unknown> | Promise<Record<string, unknown>>;
 }
 
 export const EXTENSION_HOST_ICONS = [
@@ -661,5 +672,7 @@ export interface CodeExtensionsResponse {
   extensions: CodeExtensionListItem[];
   /** Data folders of extensions that are no longer installed. */
   keptData: { id: string; bytes: number }[];
+  /** API 1.21.0. The last label seen for each workflow id, kept after an uninstall. */
+  workflowLabels?: WorkflowLabels;
   invalid: { folder: string; issues: string[] }[];
 }

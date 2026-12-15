@@ -191,6 +191,7 @@ import { createReferenceRoutes } from './referenceRoutes';
 import { registerDraftInputs } from './draftInputs';
 import { createUserStyleRoutes } from './userStyleRoutes';
 import { createSavedStyleMixRoutes } from './savedStyleMixRoutes';
+import { createWorkflowLabelStore } from './workflowLabelStore';
 import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubStore';
 import { createExtensionRoutes } from './extensionRoutes';
 import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
@@ -445,6 +446,7 @@ export async function createStudioApp(
     trust: extensionTrust,
     official: OFFICIAL_CODE_EXTENSIONS,
     listRunJobs: jobStore.listRunJobs,
+    workflowLabels: createWorkflowLabelStore(resolve(extensionDataRoot, 'workflow-labels.json')),
     runActions: () => runActions,
     librarySave: createLibrarySave({
       getDb,

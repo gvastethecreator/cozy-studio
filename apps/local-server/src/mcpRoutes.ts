@@ -172,7 +172,73 @@ function workspaceIdForName(name: string) {
 type WorkflowDoor = Pick<
   ExtensionHost,
   'listWorkflows' | 'findWorkflow' | 'workflowSchema' | 'buildWorkflowSpec'
->;
+> &
+  Partial<Pick<ExtensionHost, 'workflowLabel'>>;
+
+/**
+ * What an agent says when a workflow id has no installed extension: the saved name when Studio
+ * saw it before, and what the user can do. Agents cannot install or enable extensions.
+ */
+function missingWorkflowMessage(workflows: WorkflowDoor | undefined, recipeId: string) {
+  const label = workflows?.workflowLabel?.(recipeId);
+  return label
+    ? `Workflow "${label.title.en}" (${recipeId}) is not installed; it comes from the extension "${label.extensionTitle}". Ask the user to get it in Settings > Extensions if a source publishes it. Agents cannot install extensions. Use studio_recipes for the workflows that are available.`
+    : `Workflow "${recipeId}" is not available: no installed extension declares it. Use studio_recipes for the workflows that are available; the user can look for an extension in Settings > Extensions.`;
+}
+
+/**
+ * The `workflow` note of studio_image: present only when the image's workflow is an extension's
+ * and load recipe could not restore everything (not installed, turned off, or another params
+ * version). It names the workflow and what the user can do.
+ */
+async function imageWorkflowNote(
+  workflows: WorkflowDoor | undefined,
+  recipe:
+    | {
+        recipeId?: string | null;
+        workflow?: { extensionId?: string; paramsVersion?: number } | null;
+      }
+    | null
+    | undefined,
+) {
+  const recipeId = recipe?.recipeId;
+  if (!recipeId || !workflows) return null;
+  const listing = await workflows.findWorkflow(recipeId);
+  if (!listing) {
+    if (RECIPE_DISCOVERY_CATALOG.some((entry) => entry.id === recipeId)) return null;
+    const label = workflows.workflowLabel?.(recipeId);
+    return {
+      recipeId,
+      title: label?.title.en ?? null,
+      extensionId: recipe.workflow?.extensionId ?? label?.extensionId ?? null,
+      state: 'not_installed',
+      hint: missingWorkflowMessage(workflows, recipeId),
+    };
+  }
+  const title = listing.workflow.labels.en.title;
+  if (!listing.enabled)
+    return {
+      recipeId,
+      title,
+      extensionId: listing.extensionId,
+      state: 'off',
+      hint: `Workflow "${title}" is turned off. Ask the user to enable ${listing.extensionTitle} in Settings > Extensions. Agents cannot enable extensions. Until then its settings do not apply.`,
+    };
+  const saved = recipe.workflow?.paramsVersion ?? 1;
+  const current = listing.workflow.paramsVersion;
+  if (saved === current) return null;
+  return {
+    recipeId,
+    title,
+    extensionId: listing.extensionId,
+    state: saved < current ? 'older_settings' : 'newer_settings',
+    paramsVersion: { saved, current },
+    hint:
+      saved < current
+        ? `This image was made with an older version of "${title}". Check the controls against studio_recipes {id} before you reuse them.`
+        : `This image was made with a newer version of "${title}". Controls that do not fit its current schema must be left out.`,
+  };
+}
 
 /**
  * Checks the params against the workflow's schema, runs its `buildSpec` in the extension's process
@@ -295,10 +361,10 @@ async function buildGenerationRequest(
   const workflow = claimed && (claimed.enabled || !builtIn) ? claimed : null;
   const recipe = workflow ? null : builtIn;
   if (input.recipeId && !recipe && !workflow)
-    return { error: 'Unknown workflow. Use studio_recipes.' };
+    return { error: missingWorkflowMessage(workflows, input.recipeId) };
   if (workflow && !workflow.enabled)
     return {
-      error: `${workflow.extensionTitle} ${workflow.reason ?? 'is turned off'}. Ask the user to enable it in Settings > Extensions. Agents cannot enable extensions.`,
+      error: `Workflow "${workflow.workflow.labels.en.title}" (${workflow.extensionTitle}) ${workflow.reason ?? 'is turned off'}. Ask the user to enable it in Settings > Extensions. Agents cannot enable extensions.`,
       code: 'workflow_unavailable',
     };
   if (workflow && input.referenceIds.length > (workflow.workflow.references?.max ?? 0))
@@ -1267,7 +1333,14 @@ export function createMcpRoutes({
           }
           const entry = builtIns.find((recipe) => recipe.id === recipeId);
           if (!entry)
-            return c.json({ error: 'Unknown workflow. Call studio_recipes without id.' }, 400);
+            return c.json(
+              {
+                error: extensionHost
+                  ? missingWorkflowMessage(extensionHost, recipeId)
+                  : 'Unknown workflow. Call studio_recipes without id.',
+              },
+              400,
+            );
           const helpers = await helperHints(helperQuery({ recipeId: entry.targetRecipeId }));
           return c.json({ ...entry, ...flags(entry.targetRecipeId), ...(helpers && { helpers }) });
         }
@@ -1444,7 +1517,11 @@ export function createMcpRoutes({
           if (!image) return c.json({ error: 'Unknown imageId.' }, 404);
           const recipe = await get(`/api/catalog/${imageId}/recipe`);
           if (!recipe.ok) return recipe;
-          return c.json({ image, ...((await recipe.json()) as object) });
+          const body = (await recipe.json()) as {
+            recipe?: Parameters<typeof imageWorkflowNote>[1];
+          };
+          const workflow = await imageWorkflowNote(extensionHost, body.recipe);
+          return c.json({ image, ...body, ...(workflow && { workflow }) });
         }
         let bytes: Buffer;
         try {
@@ -1452,11 +1529,17 @@ export function createMcpRoutes({
         } catch (error) {
           return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
         }
-        return request('/api/catalog/recipe/inspect', {
+        const inspected = await request('/api/catalog/recipe/inspect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/octet-stream' },
           body: new Uint8Array(bytes),
         });
+        if (!inspected.ok) return inspected;
+        const body = (await inspected.json()) as {
+          recipe?: Parameters<typeof imageWorkflowNote>[1];
+        };
+        const workflow = await imageWorkflowNote(extensionHost, body.recipe);
+        return c.json({ ...body, ...(workflow && { workflow }) });
       }
       case 'studio_library_health': {
         const [growth, storage, trash, inputStore] = await Promise.all([

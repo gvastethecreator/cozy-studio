@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.21.0
+
+- A workflow's Create part (`ExtensionUiWorkflow`) may export an optional pure `upgradeParams(controls, fromVersion)`. Load recipe calls it when an image was made with an older `paramsVersion`, in the page and with the same 10 second limit as the UI `buildSpec`. Return the controls in the current shape. A throw or an answer that is not an object makes Studio keep only the saved keys that still fit the schema and say so. Studio checks the answer against the schema again and drops, and names, any key the schema does not have.
+- Load recipe with a newer `paramsVersion` restores the keys that fit the schema and says the image was made with a newer version of the workflow. Nothing is installed or enabled by it; for a workflow that is not installed or is off, its warning offers a button that opens Settings → Extensions on that entry.
+- `GET /api/code-extensions` adds `workflowLabels`: the last label Studio saw for each workflow id, so names survive an uninstall. It holds titles only, at most 200 entries.
+
 ## 1.20.0
 
 - New permission `library.save`. It needs a `ui` entry and `catalog.read`. The extension's own view calls `host.library.saveResult({file, workspaceId, sourceImageId, title?, relation?})` with one static PNG (32 MiB, 8192 pixels a side and 16 million pixels at most). Studio opens its own dialog with a preview, the workspace and the source image. The user's click there is the only grant; the call resolves `{catalogId}`, or `null` when the user declines or dismisses it. A caller without the permission is refused with `permission_denied`.

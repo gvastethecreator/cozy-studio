@@ -4313,16 +4313,20 @@ export const en = {
   'imageRecipe.noMetadata': 'No generation setup was found in this image.',
   'imageRecipe.loadFailed': 'Could not read generation setup from this image.',
   'imageRecipe.partialRestore': 'Setup restored. Missing: {details}.',
-  'imageRecipe.missingWorkflow': 'workflow "{id}"',
+  'imageRecipe.missingWorkflow': 'workflow "{id}" (not available)',
   'imageRecipe.disabledWorkflow':
     'workflow "{id}", which is turned off in Settings → Extensions → Workflow modules',
-  'imageRecipe.workflowOff':
-    'workflow "{name}", which is turned off: turn on {extension} in Settings → Extensions',
-  'imageRecipe.workflowGet': 'workflow "{name}": get {extension} in Settings → Extensions',
+  'imageRecipe.workflowOff': 'workflow "{name}", which is turned off ({extension})',
+  'imageRecipe.workflowGet': 'workflow "{name}", which is not installed',
+  'imageRecipe.getWorkflow': 'Get {name}',
+  'imageRecipe.enableWorkflow': 'Enable {name}',
+  'imageRecipe.workflowDropped': 'Not restored: {keys}.',
+  'imageRecipe.workflowUpgradeFailed':
+    "{name} could not update this image's settings ({reason}); only the ones that still fit were restored.",
   'imageRecipe.workflowOlder':
     '{name} has changed since this image was made; check its settings before you generate.',
   'imageRecipe.workflowNewer':
-    'This image was made with a newer {name}; some settings may not load. Update it in Settings → Extensions.',
+    'This image was made with a newer version of {name}; only the settings that fit were restored.',
   'imageRecipe.missingStylePacks': 'style pack(s) {packs}',
   'imageRecipe.missingStylePresets': 'style preset(s) {presets}',
   'imageRecipe.unmatchedReferences': {

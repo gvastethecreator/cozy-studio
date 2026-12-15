@@ -1,3 +1,8 @@
+import {
+  findWorkflowLabel,
+  type WorkflowLabel,
+} from '../../../../../packages/shared/src/extensionApi/workflowLabels';
+import type { WorkflowLabelStore } from '../../workflowLabelStore';
 import { existsSync, statSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { createExtensionRuns, validRunId, type RunJobList } from './workflowRuns';
@@ -133,6 +138,8 @@ export interface ExtensionHostOptions {
   official: { sources: readonly string[]; publisher: string };
   catalog: ExtensionCatalogBackend;
   listRunJobs?: RunJobList;
+  /** The last workflow labels Studio saw (ADR 0019 → D-e); Studio keeps it across uninstalls. */
+  workflowLabels?: WorkflowLabelStore;
   runActions?: () => RunActionServices;
   /** `host.library.saveResult` (API 1.20.0): the review and the write behind Studio's dialog. */
   librarySave?: LibrarySave;
@@ -289,6 +296,8 @@ export interface ExtensionHost {
   ): Promise<unknown>;
   /** Workflows of every installed code extension, from manifests: never starts a process. */
   listWorkflows(): Promise<ExtensionWorkflowListing[]>;
+  /** The last label seen for a workflow id, also after its extension was removed. */
+  workflowLabel(recipeId: string): WorkflowLabel | null;
   /** The enabled owner of a recipe id, else its first claimant; null when no extension claims it. */
   findWorkflow(recipeId: string): Promise<ExtensionWorkflowListing | null>;
   runs: ReturnType<typeof createExtensionRuns>;
@@ -1211,7 +1220,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
 
   async function listWorkflows(): Promise<ExtensionWorkflowListing[]> {
     const { evaluated } = await listEvaluated();
-    return evaluated.flatMap((item) =>
+    const listings = evaluated.flatMap((item) =>
       (item.installed.manifest.code.contributes?.workflows ?? []).map((workflow) => ({
         extensionId: item.installed.manifest.id,
         extensionTitle: item.installed.manifest.title,
@@ -1221,6 +1230,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         workflow,
       })),
     );
+    options.workflowLabels?.record(listings);
+    return listings;
   }
 
   async function findWorkflow(recipeId: string) {
@@ -1462,6 +1473,15 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     async list() {
       const { listing, evaluated } = await listEvaluated(true);
       const installedIds = new Set(listing.codeExtensions.map((item) => item.manifest.id));
+      options.workflowLabels?.record(
+        evaluated.flatMap((item) =>
+          (item.installed.manifest.code.contributes?.workflows ?? []).map((workflow) => ({
+            extensionId: item.installed.manifest.id,
+            extensionTitle: item.installed.manifest.title,
+            workflow,
+          })),
+        ),
+      );
       const keptIds = existsSync(options.dataDir)
         ? (await readdir(options.dataDir, { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && entry.name !== BACKUPS_FOLDER)
@@ -1474,6 +1494,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         keptData: await Promise.all(
           keptIds.map(async (id) => ({ id, bytes: await folderBytes(dataDirOf(id)) })),
         ),
+        workflowLabels: options.workflowLabels?.read() ?? {},
         invalid: listing.invalid.map(({ folder, issues }) => ({
           folder: path.basename(folder),
           issues,
@@ -1989,6 +2010,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       );
     },
     listWorkflows,
+    workflowLabel: (recipeId) => findWorkflowLabel(options.workflowLabels?.read() ?? {}, recipeId),
     findWorkflow,
     workflowSchema,
     async buildWorkflowSpec(recipeId, input) {

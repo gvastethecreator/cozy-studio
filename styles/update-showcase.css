@@ -1,0 +1,354 @@
+/* The animated scenes view. The notes dialog and the update guide share it. */
+.us {
+  --us-ease: var(--wb-ease, cubic-bezier(0.16, 1, 0.3, 1));
+  /* The left and right edge that the title, the caption and the footer share. */
+  --us-edge: 20px;
+  container: us / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.us-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  min-height: 0;
+  flex: 1;
+  color: var(--wb-ink);
+  background: var(--wb-bg);
+}
+.us-show {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.us-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse at 50% 108%,
+      color-mix(in oklab, var(--wb-accent-fill) 34%, transparent),
+      transparent 62%
+    ),
+    var(--wb-panel);
+}
+.us-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--wb-ink) 17%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 14px 14px;
+  mask-image: radial-gradient(ellipse at 50% 100%, #000, transparent 78%);
+}
+.us-art {
+  position: absolute;
+  inset: 0;
+}
+.us-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.us .us-tool {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  color: var(--wb-muted);
+  background: color-mix(in oklab, var(--wb-bar) 82%, transparent);
+}
+.us-cap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+  min-height: 104px;
+  padding: var(--space-4) var(--us-edge);
+  border-top: 1px solid var(--wb-line);
+  background: var(--wb-bg);
+}
+.us-txt {
+  flex: 1;
+  min-width: 0;
+}
+.us-txt h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.us-txt p {
+  margin: 5px 0 0;
+  color: var(--wb-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.us-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.us-count {
+  min-width: 44px;
+  text-align: center;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+.us-dots {
+  display: none;
+}
+.us-side {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) 10px var(--space-6);
+  border-inline-start: 1px solid var(--wb-line);
+  background: var(--wb-bar);
+}
+.us-side:focus-visible,
+.us-row:focus-visible,
+.us-dots button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+.us-top {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--wb-line);
+}
+.us-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--wb-radius);
+  text-align: start;
+  font-size: var(--type-sm);
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 150ms var(--us-ease);
+}
+.us-row svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--wb-muted);
+}
+.us-row[aria-current='true'] {
+  background: var(--wb-segment-selected);
+  color: var(--wb-accent-ink);
+}
+.us-row[aria-current='true'] svg {
+  color: inherit;
+}
+.us-log {
+  padding: 0 10px;
+}
+.us-log h3 {
+  margin: 18px 0 6px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.us-log section:first-child h3 {
+  margin-top: 0;
+}
+.us-log ul {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.us-log li {
+  position: relative;
+  padding-inline-start: 14px;
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+.us-log li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 0.58em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--wb-accent-fill);
+}
+.us-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .us-row:hover {
+    background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+  }
+  .us-row[aria-current='true']:hover {
+    background: var(--wb-segment-selected);
+  }
+}
+@container us (min-width: 641px) and (max-width: 860px) {
+  .us-in {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .us-cap {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}
+/* Phone: one scroll, the stage first and the changes below. */
+@container us (max-width: 640px) {
+  .us-in {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .us-show {
+    display: block;
+  }
+  .us-stage {
+    aspect-ratio: 16 / 10.4;
+  }
+  .us-cap {
+    display: block;
+    min-height: 0;
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--us-edge);
+    border-bottom: 1px solid var(--wb-line);
+  }
+  .us-txt h2 {
+    font-size: 20px;
+  }
+  .us-txt p {
+    min-height: 40px;
+  }
+  .us-nav {
+    justify-content: space-between;
+    margin-top: var(--space-2);
+  }
+  .us-count {
+    display: none;
+  }
+  .us-dots {
+    display: flex;
+  }
+  .us-dots button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--wb-radius);
+    cursor: pointer;
+  }
+  .us-dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 9px;
+    background: color-mix(in oklab, var(--wb-ink) 24%, transparent);
+    transition:
+      width 200ms var(--us-ease),
+      background-color 200ms;
+  }
+  .us-dots [aria-current='true'] i {
+    width: 20px;
+    background: var(--wb-accent-fill);
+  }
+  .us-side {
+    overflow: visible;
+    padding: var(--space-2) 10px var(--space-6);
+    border: 0;
+    background: none;
+  }
+  .us-top {
+    display: none;
+  }
+}
+:root[data-motion='reduced'] .us *,
+:root[data-motion='reduced'] .us-dots i {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .us *,
+  .us-dots i {
+    transition: none !important;
+  }
+}
+
+/* The notes dialog with scenes: a fixed size, so it never jumps when the scenes appear. */
+.update-showcase-dialog {
+  width: min(1060px, calc(100vw - 2rem));
+  max-width: min(1060px, calc(100vw - 2rem));
+  height: min(650px, calc(100dvh - 2rem));
+}
+/* One quiet row: the title, then the versions. */
+.update-showcase-head[data-wide] {
+  align-items: center;
+  min-height: 54px;
+  padding-block: 0;
+  padding-inline: 20px var(--space-2);
+}
+.update-showcase-head[data-wide] > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.update-showcase-head[data-wide] > div:first-child > :last-child {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  .update-showcase-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+/* The guide with scenes: the same size on every page, so changing page never resizes it. */
+.studio-news.studio-news-wide {
+  width: min(1060px, calc(100vw - 2rem));
+  max-width: min(1060px, calc(100vw - 2rem));
+  height: min(650px, calc(100dvh - 2rem));
+  max-height: none;
+}
+.studio-news-wide .news-body {
+  flex: 1;
+  /* The tour sits in a centered column; the link and the title share its left edge. */
+  padding-inline: max(var(--space-6), calc((100% - 44rem) / 2));
+}
+.update-showcase-title:focus {
+  outline: none;
+}
+@media (max-width: 640px) {
+  .studio-news.studio-news-wide {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}

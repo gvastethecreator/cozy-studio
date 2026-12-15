@@ -20,6 +20,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { MotionDiv } from '../lib/gsapMotion';
 import { useT } from '../lib/i18n';
 import { studioUpdateGuide } from '../lib/studioUpdateGuide';
+import { bundledUpdateShowcase } from '../lib/updateShowcaseBundle';
+import type { UpdateShowcase } from '../packages/shared/src/updateShowcase';
+import { UpdateShowcaseView } from './updates/UpdateShowcaseView';
 import { CozyMascot } from './CozyMascot';
 import posterArt from '../assets/workflow-cards/camera.webp';
 import mosaicArt from '../assets/workflow-cards/layers.webp';
@@ -277,11 +280,18 @@ const demos = {
 export default function StudioUpdateGuide({
   onClose,
   onConfigure,
+  showcase: showcaseInput,
 }: {
   onClose: () => void;
   onConfigure: (tour: Tour) => void;
+  /** The scenes to show. This build's own scenes when omitted. */
+  showcase?: UpdateShowcase | null;
 }) {
   const { t } = useT();
+  const showcase = showcaseInput === undefined ? bundledUpdateShowcase() : showcaseInput;
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const sceneTour = showcase?.scenes[sceneIndex]?.tour;
+  const tryTour = tours.find((id) => id === sceneTour);
   const [open, setOpen] = useState(true);
   const destination = useRef<Tour | null>(null);
   const [{ page, direction }, setPage] = useState({ page: 0, direction: 1 });
@@ -310,7 +320,7 @@ export default function StudioUpdateGuide({
     >
       <DialogContent
         ref={content}
-        className="studio-news w-full sm:max-w-[44rem] p-0 gap-0 overflow-hidden"
+        className={`studio-news w-full sm:max-w-[44rem] p-0 gap-0 overflow-hidden${showcase ? ' studio-news-wide' : ''}`}
         initialFocus=".news-title"
         showCloseButton={false}
       >
@@ -331,44 +341,57 @@ export default function StudioUpdateGuide({
             <IconX aria-hidden="true" />
           </Button>
         </div>
-        <MotionDiv
-          key={page}
-          className="news-body custom-scrollbar"
-          initial={{ opacity: 0, x: 14 * direction }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          {!tour || !demo ? (
-            <Highlights onTry={(id) => go(tours.indexOf(id) + 1)} />
-          ) : (
-            <>
-              <DialogTitle tabIndex={-1} className="news-title">
-                {t(demo.title)}
-              </DialogTitle>
-              <DialogDescription className="news-copy">{t(demo.help)}</DialogDescription>
-              <div
-                className="news-example"
-                data-guide={!tried ? tour : undefined}
-                onClickCapture={() => setTried(true)}
-              >
-                <div className="news-caption">{t('news.simulation')}</div>
-                <demo.Example />
-              </div>
-              <Button
-                className="news-link"
-                type="button"
-                variant="link"
-                onClick={() => {
-                  destination.current = tour;
-                  setOpen(false);
-                }}
-              >
-                {t(demo.link)}
-                <IconArrowUpRight aria-hidden="true" />
-              </Button>
-            </>
-          )}
-        </MotionDiv>
+        {showcase && !tour ? (
+          <>
+            <DialogTitle tabIndex={-1} className="news-title sr-only">
+              {t('news.reopen')}
+            </DialogTitle>
+            <UpdateShowcaseView
+              showcase={showcase}
+              index={sceneIndex}
+              onIndexChange={setSceneIndex}
+            />
+          </>
+        ) : (
+          <MotionDiv
+            key={page}
+            className="news-body custom-scrollbar"
+            initial={{ opacity: 0, x: 14 * direction }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            {!tour || !demo ? (
+              <Highlights onTry={(id) => go(tours.indexOf(id) + 1)} />
+            ) : (
+              <>
+                <DialogTitle tabIndex={-1} className="news-title">
+                  {t(demo.title)}
+                </DialogTitle>
+                <DialogDescription className="news-copy">{t(demo.help)}</DialogDescription>
+                <div
+                  className="news-example"
+                  data-guide={!tried ? tour : undefined}
+                  onClickCapture={() => setTried(true)}
+                >
+                  <div className="news-caption">{t('news.simulation')}</div>
+                  <demo.Example />
+                </div>
+                <Button
+                  className="news-link"
+                  type="button"
+                  variant="link"
+                  onClick={() => {
+                    destination.current = tour;
+                    setOpen(false);
+                  }}
+                >
+                  {t(demo.link)}
+                  <IconArrowUpRight aria-hidden="true" />
+                </Button>
+              </>
+            )}
+          </MotionDiv>
+        )}
         <footer className="news-footer">
           {tour && (
             <Button type="button" variant="ghost" onClick={() => go(page - 1)}>
@@ -377,7 +400,12 @@ export default function StudioUpdateGuide({
             </Button>
           )}
           <div className="news-actions">
-            {!last && (
+            {showcase && !tour && tryTour && (
+              <Button type="button" variant="ghost" onClick={() => go(tours.indexOf(tryTour) + 1)}>
+                {t('news.tryIt')}
+              </Button>
+            )}
+            {!last && !(showcase && !tour) && (
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 {t('news.skip')}
               </Button>
@@ -388,9 +416,12 @@ export default function StudioUpdateGuide({
                 {t('news.repeat')}
               </Button>
             )}
-            <Button type="button" onClick={() => (last ? setOpen(false) : go(page + 1))}>
-              {t(last ? 'news.done' : tour ? 'news.next' : 'news.start')}
-              {!last && <IconArrowRight aria-hidden="true" />}
+            <Button
+              type="button"
+              onClick={() => (last || (showcase && !tour) ? setOpen(false) : go(page + 1))}
+            >
+              {t(last || (showcase && !tour) ? 'news.done' : tour ? 'news.next' : 'news.start')}
+              {!last && !(showcase && !tour) && <IconArrowRight aria-hidden="true" />}
             </Button>
           </div>
         </footer>

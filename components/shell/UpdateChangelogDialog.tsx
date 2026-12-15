@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { RepositoryUpdateStatus } from '../../packages/shared/src/repositoryUpdates';
+import type { UpdateShowcase } from '../../packages/shared/src/updateShowcase';
 import { t } from '../../lib/i18n';
 import { SafeMarkdown } from '../SafeMarkdown';
 import Tooltip from '../StudioTooltip';
+import { UpdateShowcaseView } from '../updates/UpdateShowcaseView';
 
 const RELEASE_PAGE = 'https://github.com/gvastethecreator/cozy-studio/releases/tag/';
 
@@ -30,6 +32,7 @@ export function UpdateChangelogDialog({
   onRetryCheck,
   onSkipVersion,
   onOpenUpdates,
+  showcase,
 }: {
   open: boolean;
   onClose: () => void;
@@ -47,8 +50,12 @@ export function UpdateChangelogDialog({
   onRetryCheck: () => void;
   onSkipVersion: () => void;
   onOpenUpdates: () => void;
+  /** The animated scenes of this release, once they are downloaded and checked. */
+  showcase?: UpdateShowcase | null;
 }) {
   const notes = updateStatus.releaseNotes ?? [];
+  const wide = Boolean(showcase?.scenes.length);
+  const [sceneIndex, setSceneIndex] = React.useState(0);
   const commits = updateStatus.commits;
   const loading = updateStatus.phase === 'checking';
   const offline = !loading && typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -68,14 +75,28 @@ export function UpdateChangelogDialog({
       <DialogContent
         showCloseButton={false}
         aria-label={title}
-        className="w-full max-w-lg gap-0 overflow-hidden p-0"
+        initialFocus={wide ? '.update-showcase-title' : undefined}
+        className={
+          wide
+            ? 'update-showcase-dialog flex flex-col gap-0 overflow-hidden p-0'
+            : 'w-full max-w-lg gap-0 overflow-hidden p-0'
+        }
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-5 py-4">
+        <div
+          className="update-showcase-head flex items-start justify-between gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-5 py-4"
+          data-wide={wide || undefined}
+        >
           <div className="min-w-0">
-            <DialogTitle className="text-sm font-medium tracking-normal text-[color:var(--wb-ink)]">
+            <DialogTitle
+              tabIndex={wide ? -1 : undefined}
+              className="update-showcase-title text-sm font-medium tracking-normal text-[color:var(--wb-ink)]"
+            >
               {title}
             </DialogTitle>
-            <DialogDescription className="mt-1 text-xs text-[color:var(--wb-muted)]">
+            <DialogDescription
+              render={<div />}
+              className="mt-1 text-xs text-[color:var(--wb-muted)]"
+            >
               <Tooltip content={t('statusBar.update.versionsHint')} position="bottom">
                 <span>
                   {currentVersionLabel}
@@ -95,50 +116,66 @@ export function UpdateChangelogDialog({
           </Button>
         </div>
 
-        <div
-          className="max-h-[min(50vh,22rem)] min-h-24 overflow-y-auto px-5 py-3"
-          tabIndex={0}
-          aria-label={t('statusBar.update.notes')}
-          aria-busy={loading}
-        >
-          {loading ? (
-            <div className="space-y-2" role="status" aria-label={t('statusBar.update.loading')}>
-              <Skeleton className="h-3 w-2/3" />
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-5/6" />
-            </div>
-          ) : offline && !hasNotes && commits.length === 0 ? (
-            <p className="m-0 text-xs text-[color:var(--wb-muted)]">
-              {t('statusBar.update.offline')}
-            </p>
-          ) : hasNotes ? (
-            notes.map((note, index) => (
-              <section
-                key={note.version}
-                className={index > 0 ? 'mt-3 border-t border-[color:var(--wb-line)] pt-3' : ''}
-              >
-                {notes.length > 1 ? (
-                  <div className="text-2xs font-medium text-[color:var(--wb-muted)]">
-                    {note.version}
-                  </div>
-                ) : null}
-                {note.body.trim() ? (
+        {wide && showcase ? (
+          <UpdateShowcaseView
+            showcase={showcase}
+            index={sceneIndex}
+            onIndexChange={setSceneIndex}
+            changesFallback={notes.map((note) =>
+              note.body.trim() ? (
+                <section key={note.version}>
+                  {notes.length > 1 ? <h3>{note.version}</h3> : null}
                   <SafeMarkdown source={note.body} className={NOTES_CLASS} />
-                ) : null}
-              </section>
-            ))
-          ) : commits.length > 0 ? (
-            <ul className={`${NOTES_CLASS} m-0 list-disc pl-4`}>
-              {commits.map((commit) => (
-                <li key={commit.commit}>{commit.title}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="m-0 text-xs text-[color:var(--wb-muted)]">
-              {t('statusBar.update.noNotes')}
-            </p>
-          )}
-        </div>
+                </section>
+              ) : null,
+            )}
+          />
+        ) : (
+          <div
+            className="max-h-[min(50vh,22rem)] min-h-24 overflow-y-auto px-5 py-3"
+            tabIndex={0}
+            aria-label={t('statusBar.update.notes')}
+            aria-busy={loading}
+          >
+            {loading ? (
+              <div className="space-y-2" role="status" aria-label={t('statusBar.update.loading')}>
+                <Skeleton className="h-3 w-2/3" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-5/6" />
+              </div>
+            ) : offline && !hasNotes && commits.length === 0 ? (
+              <p className="m-0 text-xs text-[color:var(--wb-muted)]">
+                {t('statusBar.update.offline')}
+              </p>
+            ) : hasNotes ? (
+              notes.map((note, index) => (
+                <section
+                  key={note.version}
+                  className={index > 0 ? 'mt-3 border-t border-[color:var(--wb-line)] pt-3' : ''}
+                >
+                  {notes.length > 1 ? (
+                    <div className="text-2xs font-medium text-[color:var(--wb-muted)]">
+                      {note.version}
+                    </div>
+                  ) : null}
+                  {note.body.trim() ? (
+                    <SafeMarkdown source={note.body} className={NOTES_CLASS} />
+                  ) : null}
+                </section>
+              ))
+            ) : commits.length > 0 ? (
+              <ul className={`${NOTES_CLASS} m-0 list-disc pl-4`}>
+                {commits.map((commit) => (
+                  <li key={commit.commit}>{commit.title}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0 text-xs text-[color:var(--wb-muted)]">
+                {t('statusBar.update.noNotes')}
+              </p>
+            )}
+          </div>
+        )}
 
         {error || updateStatus.error ? (
           <p

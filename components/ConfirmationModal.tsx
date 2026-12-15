@@ -96,6 +96,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             variant="ghost"
             type="button"
             aria-label={t('confirm.close')}
+            data-icon-action=""
             onClick={onClose}
             className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
           >

@@ -541,9 +541,6 @@
   padding: var(--space-3);
   gap: var(--space-2);
 }
-.workbench-config [data-composer-input] [aria-label^='Active recipe:'] {
-  display: none;
-}
 .workbench-config [data-composer-input] textarea {
   flex: 1 0 100%;
   width: 100%;
@@ -1945,7 +1942,7 @@
     .result-image-controls button,
     .studio-icon-action,
     .recipe-result-background button,
-    .recipe-result-zoom button:not(.recipe-result-scale):not([aria-label='Fit image'])
+    .recipe-result-zoom button:not(.recipe-result-scale):not([data-zoom-fit])
   ) {
   width: var(--studio-toolbar-control-height, 30px);
   min-width: var(--studio-toolbar-control-height, 30px);
@@ -1956,7 +1953,7 @@
 .studio-experience
   .recipe-result-toolbar-row
   .recipe-result-zoom
-  button:is(.recipe-result-scale, [aria-label='Fit image']) {
+  button:is(.recipe-result-scale, [data-zoom-fit]) {
   width: auto;
   min-width: var(--studio-toolbar-control-height, 30px);
   padding: 0 var(--space-2);
@@ -2016,15 +2013,15 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--wba-bg, #0a0a0a) 80%, transparent);
 }
-.recipe-result-background button[aria-label='Dark background'] {
+.recipe-result-background button[data-viewer-background='dark'] {
   background: #111;
   border: 1px solid #444;
 }
-.recipe-result-background button[aria-label='Light background'] {
+.recipe-result-background button[data-viewer-background='light'] {
   background: #f4f4f4;
   border: 1px solid #bbb;
 }
-.recipe-result-background button[aria-label='Checkered background'] {
+.recipe-result-background button[data-viewer-background='checkered'] {
   background-color: #ccc;
   background-image:
     linear-gradient(45deg, #999 25%, transparent 25%),
@@ -2755,9 +2752,7 @@
   :is(
     .studio-icon-action,
     .library-card-actions button,
-    button[aria-label^='Close']:not([aria-pressed]),
-    button[aria-label^='Enter fullscreen'],
-    button[aria-label^='Exit fullscreen']
+    button[data-icon-action]:not([aria-pressed])
   ) {
   width: var(--studio-action-height);
   min-width: var(--studio-action-height);

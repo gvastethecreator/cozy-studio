@@ -497,6 +497,7 @@ export default function ImageConversionModal({
             variant="ghost"
             type="button"
             aria-label={busy ? t('convert.stopAfterCurrentImage') : t('convert.close')}
+            data-icon-action={busy ? undefined : ''}
             onClick={close}
             disabled={preparingDownload}
             className="rounded-[var(--wb-radius)] p-2 hover:bg-white/5"

@@ -628,6 +628,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             size="icon"
             type="button"
             aria-label={t('styleEditor.close')}
+            data-icon-action=""
             data-style-editor-close
             onClick={closeDialog}
           >

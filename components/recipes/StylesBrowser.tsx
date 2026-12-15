@@ -2357,6 +2357,7 @@ function StyleCompositionControls({
                 size="icon"
                 type="button"
                 aria-label={t('styleBrowser.advanced.close')}
+                data-icon-action=""
                 onClick={() => {
                   setAdvancedOpen(false);
                   document.querySelector<HTMLElement>('[data-style-advanced-toggle]')?.focus();

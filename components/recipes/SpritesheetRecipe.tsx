@@ -132,6 +132,7 @@ function SpritesheetSidebar({
             variant="ghost"
             type="button"
             aria-label={t('recipe.spritesheet.closeCellEditor')}
+            data-icon-action=""
             onClick={onClose}
             className="ml-auto text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
           >

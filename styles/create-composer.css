@@ -222,6 +222,6 @@
   gap: 6px;
   font-weight: 400;
 }
-.animation-draft-preview [aria-label='Animation preview'] > div:first-child {
+.animation-draft-preview [data-animation-preview] > div:first-child {
   height: 76px;
 }

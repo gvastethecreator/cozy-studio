@@ -78,6 +78,7 @@ export function UsageStatusCard({
               variant="ghost"
               type="button"
               aria-label={t('header.usage.closeLabel')}
+              data-icon-action=""
               onClick={() => {
                 setIsOpen(false);
               }}

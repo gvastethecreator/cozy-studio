@@ -228,6 +228,7 @@ function StylePresetCatalogSearchSurfaceView({
           type="button"
           onClick={onClose}
           aria-label={t('styleCatalog.close')}
+          data-icon-action=""
           className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
           <X width={16} height={16} />
@@ -260,6 +261,7 @@ function StylePresetCatalogSearchSurfaceView({
                   size="icon"
                   type="button"
                   aria-label={t('styleCatalog.closeInfo')}
+                  data-icon-action=""
                   onClick={() => setInformation(null)}
                 >
                   <X width={16} height={16} />

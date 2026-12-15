@@ -733,6 +733,7 @@ function CompactStylePreview({
           variant="ghost"
           type="button"
           aria-label={t('styleCatalog.closePreview')}
+          data-icon-action=""
           onClick={() => closePreview(true)}
           className="cs-preview-close"
         >

@@ -112,6 +112,7 @@ export function StyleExampleModal({
               size="icon"
               type="button"
               aria-label={t('styleDetail.closeImage')}
+              data-icon-action=""
               onClick={onClose}
             >
               <Xmark width={20} />

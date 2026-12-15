@@ -336,6 +336,7 @@ export default function StudioUpdateGuide({
             size="icon-sm"
             variant="ghost"
             aria-label={t('news.close')}
+            data-icon-action=""
             onClick={() => setOpen(false)}
           >
             <IconX aria-hidden="true" />

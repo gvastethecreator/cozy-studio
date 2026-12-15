@@ -107,6 +107,7 @@ export function RuntimeStatusPanel({
           variant="ghost"
           type="button"
           aria-label={t('statusBar.runtime.close')}
+          data-icon-action=""
           onClick={onClose}
           className="studio-hit-target rounded-[var(--wb-radius)] p-1 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
         >

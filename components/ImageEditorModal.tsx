@@ -620,6 +620,29 @@ function useImageEditor({
   };
 }
 
+/**
+ * The editor hides the composer, so the reference's edit button does not exist while the dialog
+ * closes. Focus it when it is back, unless something else took the focus first.
+ */
+function useReturnFocusToReference(name: string | undefined) {
+  useEffect(() => {
+    if (!name) return;
+    return () => {
+      let frames = 30;
+      const focusWhenBack = () => {
+        const active = document.activeElement;
+        if (active && active !== document.body) return;
+        const button = document.querySelector<HTMLElement>(
+          `[data-reference-edit="${CSS.escape(name)}"]`,
+        );
+        if (button) button.focus();
+        else if ((frames -= 1) > 0) requestAnimationFrame(focusWhenBack);
+      };
+      requestAnimationFrame(focusWhenBack);
+    };
+  }, [name]);
+}
+
 export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   isOpen,
   onClose: onClosed,
@@ -634,6 +657,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   onDraftChange,
 }) => {
   const { t } = useT();
+  useReturnFocusToReference(image?.name);
   const [dialogOpen, setDialogOpen] = React.useState(true);
   const onClose = () => setDialogOpen(false);
   const {
@@ -685,7 +709,6 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
       <DialogContent
         showCloseButton={false}
         initialFocus="#image-editor-prompt"
-        finalFocus={image ? `[data-reference-edit="${CSS.escape(image.name)}"]` : undefined}
         aria-label={t('imageEditor.title')}
         className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none border-0 bg-[color:var(--wba-bg)] gap-0 p-0 studio-image-editor"
       >
@@ -712,6 +735,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               variant="ghost"
               type="button"
               aria-label={t('imageEditor.close')}
+              data-icon-action=""
               onClick={handleClose}
               size="icon-lg"
               className="text-muted-foreground hover:text-foreground"

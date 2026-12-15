@@ -109,6 +109,7 @@ export function UpdateChangelogDialog({
             variant="ghost"
             type="button"
             aria-label={t('confirm.close')}
+            data-icon-action=""
             onClick={onClose}
             className="size-8 shrink-0 p-0 text-[color:var(--wb-muted)]"
           >

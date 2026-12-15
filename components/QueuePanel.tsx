@@ -504,6 +504,7 @@ function LinkedBatch({
             variant="ghost"
             type="button"
             aria-label={t('queue.link.close')}
+            data-icon-action=""
             onClick={onDismiss}
             className="studio-hit-target rounded p-1 hover:text-[color:var(--wb-ink)]"
           >
@@ -766,6 +767,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
                 size="icon"
                 type="button"
                 aria-label={t('activityPanel.close')}
+                data-icon-action=""
                 data-tooltip={t('activityPanel.close')}
                 onClick={onClose}
                 className="studio-hit-target studio-panel-icon"
@@ -937,6 +939,7 @@ const RecentResultViewer: React.FC<{
               type="button"
               onClick={onClose}
               aria-label={t('queue.viewer.close')}
+              data-icon-action=""
               className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-ink)]/50 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
             >
               <XCircle width={18} height={18} />

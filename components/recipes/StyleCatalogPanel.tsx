@@ -884,6 +884,7 @@ function StyleCatalogHeader({
               type="button"
               data-close-style-catalog
               aria-label={t('styleCatalog.close')}
+              data-icon-action=""
               data-tooltip={t('viewer.closeShort')}
               onClick={closeStyleCatalog}
               className="style-catalog-control style-catalog-icon"

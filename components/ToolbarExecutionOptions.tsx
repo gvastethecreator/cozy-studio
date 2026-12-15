@@ -198,6 +198,7 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
           size="icon-xs"
           type="button"
           aria-label={t('composer.options.closeGeneration')}
+          data-icon-action=""
           onClick={() => setIsExecutionOpen(false)}
         >
           <Xmark width={13} height={13} />
@@ -551,6 +552,7 @@ export function ToolbarMobileSheet({
             type="button"
             onClick={onClose}
             aria-label={translate('composer.ui.closeGeneration')}
+            data-icon-action=""
           >
             <Xmark width={14} height={14} />
           </Button>
@@ -1078,6 +1080,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
           size="icon-xs"
           type="button"
           aria-label={t('composer.options.closeProvider')}
+          data-icon-action=""
           onClick={() => setIsTuningOpen(false)}
         >
           <Xmark width={13} height={13} />

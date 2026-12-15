@@ -619,6 +619,7 @@ export function StudioStatusBar({
                 ? translate('statusBar.activity.close', { summary: queueLabel })
                 : translate('statusBar.activity.open', { summary: queueLabel })
             }
+            data-icon-action={isQueueOpen ? '' : undefined}
             aria-pressed={isQueueOpen}
             className={cn(
               'studio-command-surface studio-hit-target studio-status-item justify-center transition-colors',

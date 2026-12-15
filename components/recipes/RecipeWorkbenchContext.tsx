@@ -212,6 +212,7 @@ export function RecipeOptionsPanel({
               variant="ghost"
               type="button"
               aria-label={t('recipe.workbench.closePanel', { title: title.toLowerCase() })}
+              data-icon-action=""
               className="shrink-0"
               onClick={() => {
                 setOpen(false);

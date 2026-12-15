@@ -42,6 +42,7 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
   return (
     <section
       aria-label={t('recipe.animationPreview.title')}
+      data-animation-preview=""
       className="mb-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-3"
     >
       <div className="grid h-[260px] place-items-center bg-[color:var(--wb-well)]">

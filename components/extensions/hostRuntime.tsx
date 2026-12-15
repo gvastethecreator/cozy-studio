@@ -37,6 +37,7 @@ import { notifyCatalogOrganizationChanged } from '../../services/studio-api/cata
 import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
 import { requestLibrarySave } from './LibrarySaveDialog';
 import { createStudioEventStream } from '../../services/studioEventSource';
+import { t } from '../../lib/i18n';
 
 // The UI side of the extension host (ADR 0016 → Extension API, UI side). Extension bundles import
 // React as bare externals; Studio serves shim modules that read the page's own React copy from
@@ -79,7 +80,7 @@ const ICONS: Record<ExtensionHostIcon, React.ComponentType<{ size?: number }>> =
 };
 
 function Loader({ label }: { label?: string }) {
-  return <CozyLoader size={20} role="status" aria-label={label ?? 'Loading'} />;
+  return <CozyLoader size={20} role="status" aria-label={label ?? t('library.loading')} />;
 }
 
 /** Private to the host kit. Extension views receive only the public view props. */

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useT } from '../../lib/i18n';
 import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
+import { t } from '../../lib/i18n';
 
 interface ControlDropdownProps {
   title?: string;
@@ -82,7 +83,7 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
           ref={triggerRef}
           type="button"
           style={{ backgroundColor: color }}
-          aria-label="Open color picker"
+          aria-label={t('recipe.colorPicker.open')}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={popoverId}
@@ -98,7 +99,7 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
         <PopoverContent
           id={popoverId}
           align="start"
-          aria-label="Color picker"
+          aria-label={t('recipe.colorPicker.title')}
           className="recipe-control-popover min-w-[200px] p-3"
         >
           <Button
@@ -108,14 +109,14 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
             onClick={() => nativePickerRef.current?.click()}
             className="flex h-8 w-full items-center justify-center gap-2 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
           >
-            <Pipette width={12} height={12} /> Custom Color
+            <Pipette width={12} height={12} /> {t('recipe.colorPicker.custom')}
           </Button>
           <Input
             ref={nativePickerRef}
             type="color"
             value={color}
             onChange={(e) => onChange(e.target.value)}
-            aria-label="Pick custom color"
+            aria-label={t('recipe.colorPicker.pickCustom')}
             className="pointer-events-none absolute opacity-0"
           />
         </PopoverContent>

@@ -2,6 +2,7 @@ import { getInstalledStylePackSummary } from '../../../../lib/installedStylePack
 import { styleCategoryImageKey } from '../../../../lib/recipeAssetKeys';
 import { getStyleThumbnailCatalog } from '../../../../lib/styleThumbnailCatalog';
 import type { StyleCollection, StyleCollectionEntry } from './styleCollectionTypes';
+import { t } from '../../../../lib/i18n';
 
 export const STYLE_FOLDER_FILE_LIMIT = 2;
 
@@ -50,7 +51,7 @@ function createFallbackStyleFolderFile(id: string): StyleFolderFile {
   return {
     id: `${id}-fallback`,
     src: null,
-    label: 'Style sample',
+    label: t('styleBrowser.folder.sample'),
   };
 }
 
@@ -118,7 +119,7 @@ export function getStyleFolderImages({
     selectedFiles.push({
       id: `${seedId}-fallback-${selectedFiles.length}`,
       src: null,
-      label: `Style sample ${selectedFiles.length + 1}`,
+      label: t('styleBrowser.folder.sampleN', { n: selectedFiles.length + 1 }),
     });
   }
 

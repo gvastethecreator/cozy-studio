@@ -441,7 +441,7 @@ function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewMode
     >
       {isGenerating && (
         <div className="recipe-result-progress" role="status">
-          Generating… Your result will appear here.
+          {t('recipe.result.generating')}
         </div>
       )}
       {!isStage ? <RecipeResultHeading model={model} /> : null}
@@ -682,7 +682,7 @@ function RecipeResultStageCanvas({
       className={`recipe-result-image is-${background}`}
       role="group"
       aria-label={t('create.preview.imageCanvas')}
-      aria-description="Drag to pan. Scroll or press + and - to zoom. Press 0 to fit the image."
+      aria-description={t('recipe.result.panZoomHelp')}
       tabIndex={src ? 0 : undefined}
       data-nav-side={navSide ?? undefined}
       {...panZoom.viewportProps}

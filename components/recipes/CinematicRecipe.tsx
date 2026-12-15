@@ -230,7 +230,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
         <ControlDropdown
           title={t('recipe.cinematic.sceneShot', { index: activeFrame + 1 })}
           icon={<Clapperboard width={14} height={14} />}
-          label={frameShots[activeFrame] || 'Auto'}
+          label={frameShots[activeFrame] || t('recipe.option.auto')}
           options={SHOT_TYPES}
           onSelect={(value) => setFrameShots((previous) => ({ ...previous, [activeFrame]: value }))}
         />

@@ -50,7 +50,7 @@ import {
   mergeUserStyleDraftWithDisabledFields,
   type UserStyleFieldRequest,
 } from './userStyleDraftBuilders';
-import { formatBytes, useT } from '../../lib/i18n';
+import { formatBytes, useT, type TranslationKey, t } from '../../lib/i18n';
 
 type UserStyleEditorMode = 'create' | 'edit';
 
@@ -74,11 +74,11 @@ interface UserStyleEditorSurfaceProps {
   onArchived: (style: UserStylePreset) => void;
 }
 
-const DRAFT_ACTIONS: Array<{ id: UserStyleDraftAction; label: string }> = [
-  { id: 'draft_from_description', label: 'Draft' },
-  { id: 'improve_draft', label: 'Improve' },
-  { id: 'make_transferable', label: 'Transfer' },
-  { id: 'audit_style_quality', label: 'Audit' },
+const DRAFT_ACTIONS: Array<{ id: UserStyleDraftAction; labelKey: TranslationKey }> = [
+  { id: 'draft_from_description', labelKey: 'styleEditor.action.draft' },
+  { id: 'improve_draft', labelKey: 'styleEditor.action.improve' },
+  { id: 'make_transferable', labelKey: 'styleEditor.action.transfer' },
+  { id: 'audit_style_quality', labelKey: 'styleEditor.action.audit' },
 ];
 
 const MAX_REFERENCE_IMAGES = 12;
@@ -86,14 +86,14 @@ const NO_PENDING_FIELDS: UserStyleVisualDnaKey[] = [];
 const DEFAULT_REFERENCE_ASSIST_PROMPT =
   'Distill these references into a transferable style preset. Extract visual DNA only; avoid source pose, exact composition, readable text, logos, or character likeness.';
 
-const DRAFT_FIELD_SWITCHES: Array<{ id: UserStyleDraftFieldId; label: string }> = [
-  { id: 'name', label: 'Name' },
-  { id: 'category', label: 'Category' },
-  { id: 'tags', label: 'Tags' },
-  { id: 'supportedTasks', label: 'Tasks' },
-  { id: 'creative_brief', label: 'Brief' },
-  ...USER_STYLE_DNA_FIELDS.map((field) => ({ id: field.key, label: field.label })),
-  { id: 'avoidRules', label: 'Avoid' },
+const DRAFT_FIELD_SWITCHES: Array<{ id: UserStyleDraftFieldId; labelKey: TranslationKey }> = [
+  { id: 'name', labelKey: 'styleEditor.field.name' },
+  { id: 'category', labelKey: 'styleEditor.field.category' },
+  { id: 'tags', labelKey: 'styleEditor.field.tags' },
+  { id: 'supportedTasks', labelKey: 'styleEditor.field.tasks' },
+  { id: 'creative_brief', labelKey: 'styleEditor.field.brief' },
+  ...USER_STYLE_DNA_FIELDS.map((field) => ({ id: field.key, labelKey: field.labelKey })),
+  { id: 'avoidRules', labelKey: 'styleEditor.field.avoid' },
 ];
 
 type ReferenceImageItem = CodexStyleReferenceImage & {
@@ -131,7 +131,7 @@ function uniqueTextList(values: string[]) {
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Style action failed.';
+  return error instanceof Error ? error.message : t('styleEditor.actionFailed');
 }
 
 function taskLabel(task: UserStylePresetTask) {
@@ -284,9 +284,7 @@ function useUserStyleEditorSessionController({
 
     const images = Array.from(files).filter((file) => file.type.startsWith('image/'));
     if (images.length === 0) {
-      setAssistWarnings((current) =>
-        uniqueTextList([...current, 'Only image files can be used as style references.']),
-      );
+      setAssistWarnings((current) => uniqueTextList([...current, t('styleEditor.onlyImages')]));
       return;
     }
 
@@ -590,7 +588,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
   const { t } = useT();
   const missingFieldSet = new Set(missingFields);
   const missingLabels = USER_STYLE_DNA_FIELDS.filter((field) => missingFieldSet.has(field.key)).map(
-    (field) => field.label,
+    (field) => t(field.labelKey),
   );
 
   return (
@@ -606,9 +604,9 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
     >
       <DialogContent
         showCloseButton={false}
-        initialFocus='[aria-label="Close style editor"]'
+        initialFocus="[data-style-editor-close]"
         data-user-style-editor
-        aria-label="Style editor"
+        aria-label={t('styleEditor.title')}
         className="studio-style-editor inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none p-0 gap-0"
       >
         <header className="user-style-header">
@@ -620,14 +618,17 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             />
           )}
           <div className="min-w-0 flex-1">
-            <p>{mode === 'edit' ? 'Custom style' : 'New custom style'}</p>
-            <h2>{draft.name || 'Untitled style'}</h2>
+            <p>
+              {mode === 'edit' ? t('styleEditor.customStyle') : t('styleEditor.newCustomStyle')}
+            </p>
+            <h2>{draft.name || t('styleEditor.untitled')}</h2>
           </div>
           <Button
             variant="ghost"
             size="icon"
             type="button"
-            aria-label="Close style editor"
+            aria-label={t('styleEditor.close')}
+            data-style-editor-close
             onClick={closeDialog}
           >
             <X width={18} height={18} />
@@ -637,7 +638,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
           <nav
             className="user-style-navigation"
             role="tablist"
-            aria-label="Style editor sections"
+            aria-label={t('styleEditor.sections')}
             aria-orientation="vertical"
           >
             {sections.map((id) => (
@@ -677,13 +678,13 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             ))}
           </nav>
           <UserStyleEditorForm model={model} />
-          <aside className="user-style-preview" aria-label="Style draft preview">
-            <h3>Prompt preview</h3>
-            <p>{normalizedDraft.category || 'Uncategorized'}</p>
+          <aside className="user-style-preview" aria-label={t('styleEditor.draftPreview')}>
+            <h3>{t('styleEditor.promptPreview')}</h3>
+            <p>{normalizedDraft.category || t('styleEditor.uncategorized')}</p>
             <pre>{previewPrompt}</pre>
             {normalizedDraft.avoidRules.length > 0 && (
               <>
-                <h4>Avoid</h4>
+                <h4>{t('styleEditor.avoid')}</h4>
                 <p>{normalizedDraft.avoidRules.join(', ')}</p>
               </>
             )}
@@ -705,7 +706,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
                   disabled={isSaving || isAssisting}
                 >
                   <Copy width={14} height={14} />
-                  Duplicate
+                  {t('settings.styles.duplicate')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -714,7 +715,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
                   disabled={isSaving || isAssisting}
                 >
                   <Trash2 width={14} height={14} />
-                  Archive
+                  {t('settings.styles.archive')}
                 </Button>
               </>
             )}
@@ -740,7 +741,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             className=""
           >
             <Save width={16} height={16} />
-            {isSaving ? 'Saving…' : 'Save style'}
+            {isSaving ? t('settings.chrome.saving') : t('styleEditor.save')}
           </Button>
         </footer>
       </DialogContent>
@@ -809,12 +810,13 @@ function UserStyleEditorForm({ model }: { model: UserStyleEditorFormModel }) {
 }
 
 function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
+  const { t } = useT();
   const { draft, updateDraft, tagsText, setTagsText, updateVisualDna, toggleTask } = model;
   return (
     <>
-      <h3>Give your style an identity</h3>
+      <h3>{t('styleEditor.identity')}</h3>
       <label>
-        Name
+        {t('library.row.name')}
         <Input
           value={draft.name}
           onChange={(event) => updateDraft('name', event.target.value)}
@@ -822,22 +824,22 @@ function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
         />
       </label>
       <label>
-        Category
+        {t('styleEditor.category')}
         <Input
           value={draft.category}
           onChange={(event) => updateDraft('category', event.target.value)}
         />
       </label>
       <label>
-        Tags
+        {t('library.organize.tags')}
         <Input
           value={tagsText}
           onChange={(event) => setTagsText(event.target.value)}
-          placeholder="Separate tags with commas"
+          placeholder={t('styleEditor.tagsHint')}
         />
       </label>
       <label>
-        Creative brief
+        {t('styleEditor.brief')}
         <Textarea
           value={draft.visualDna.creative_brief ?? ''}
           onChange={(event) => updateVisualDna('creative_brief', event.target.value)}
@@ -845,7 +847,7 @@ function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
         />
       </label>
       <fieldset>
-        <legend>Use this style for</legend>
+        <legend>{t('styleEditor.useFor')}</legend>
         <div className="user-style-chip-list">
           {USER_STYLE_SUPPORTED_TASKS.map((task) => (
             <Button
@@ -882,7 +884,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
   } = model;
   return (
     <>
-      <h3>Define the visual language</h3>
+      <h3>{t('styleEditor.defineLanguage')}</h3>
       {pendingFields.length > 0 && <p>{t('promptWizard.report.styleEditor.intro')}</p>}
       {missingFields.length > 0 && canRequestFields && (
         <div className="user-style-chip-list">
@@ -913,7 +915,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
           return (
             <label key={field.key}>
               <span>
-                {field.label}
+                {t(field.labelKey)}
                 {pending && (
                   <span
                     className={`ml-2 text-xs ${missing ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'}`}
@@ -939,7 +941,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
         })}
       </div>
       <label>
-        Avoid
+        {t('styleEditor.avoid')}
         <Textarea
           value={avoidRulesText}
           onChange={(event) => setAvoidRulesText(event.target.value)}
@@ -951,6 +953,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
 }
 
 function UserStyleReferencesTab({ model }: { model: UserStyleEditorFormModel }) {
+  const { t } = useT();
   const {
     handleReferenceFiles,
     includedReferenceImages,
@@ -960,14 +963,14 @@ function UserStyleReferencesTab({ model }: { model: UserStyleEditorFormModel }) 
   } = model;
   return (
     <>
-      <h3>Collect visual references</h3>
+      <h3>{t('styleEditor.collectReferences')}</h3>
       <label className="user-style-upload">
         <Upload width={24} height={24} />
-        Add reference images
+        {t('styleEditor.addReferences')}
         <FileUploadInput
           accept="image/*"
           multiple
-          aria-label="Add style reference images"
+          aria-label={t('styleEditor.addStyleReferences')}
           onChange={(event) => {
             handleReferenceFiles(event.target.files);
             event.target.value = '';
@@ -975,7 +978,10 @@ function UserStyleReferencesTab({ model }: { model: UserStyleEditorFormModel }) 
         />
       </label>
       <p>
-        {includedReferenceImages.length} of {MAX_REFERENCE_IMAGES} references included
+        {t('styleEditor.referencesIncluded', {
+          count: includedReferenceImages.length,
+          max: MAX_REFERENCE_IMAGES,
+        })}
       </p>
       <div className="user-style-reference-grid">
         {referenceImages.map((image) => (
@@ -992,7 +998,7 @@ function UserStyleReferencesTab({ model }: { model: UserStyleEditorFormModel }) 
                 aria-pressed={image.included}
                 onClick={() => updateReferenceImage(image.id, { included: !image.included })}
               >
-                {image.included ? 'Included' : 'Excluded'}
+                {image.included ? t('styleEditor.included') : t('styleEditor.excluded')}
               </Button>
               <Button
                 variant="ghost"
@@ -1003,20 +1009,22 @@ function UserStyleReferencesTab({ model }: { model: UserStyleEditorFormModel }) 
                   })
                 }
               >
-                {image.role === 'avoid_reference' ? 'Avoid' : 'Style reference'}
+                {image.role === 'avoid_reference'
+                  ? t('styleEditor.avoid')
+                  : t('styleEditor.reference')}
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 type="button"
-                aria-label={`Remove ${image.name}`}
+                aria-label={t('styleEditor.removeReference', { name: image.name })}
                 onClick={() => handleRemoveReferenceImage(image.id)}
               >
                 <X width={14} height={14} />
               </Button>
             </div>
             <label>
-              Reference notes
+              {t('styleEditor.referenceNotes')}
               <Input
                 value={image.notes ?? ''}
                 onChange={(event) => updateReferenceImage(image.id, { notes: event.target.value })}
@@ -1030,6 +1038,7 @@ function UserStyleReferencesTab({ model }: { model: UserStyleEditorFormModel }) 
 }
 
 function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
+  const { t } = useT();
   const {
     assistAction,
     setAssistAction,
@@ -1043,9 +1052,9 @@ function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
   } = model;
   return (
     <>
-      <h3>Develop your style</h3>
+      <h3>{t('styleEditor.develop')}</h3>
       <Field>
-        <FieldLabel className="block">Action</FieldLabel>
+        <FieldLabel className="block">{t('recipe.option.action')}</FieldLabel>
         <Select<string>
           modal={false}
           value={String(assistAction)}
@@ -1054,7 +1063,7 @@ function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
           }
           items={DRAFT_ACTIONS.map((action) => ({
             value: String(action.id),
-            label: String(action.label),
+            label: t(action.labelKey),
           }))}
         >
           <SelectTrigger>
@@ -1063,24 +1072,24 @@ function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
           <SelectContent>
             {DRAFT_ACTIONS.map((action) => (
               <SelectItem key={action.id} value={String(action.id)}>
-                {action.label}
+                {t(action.labelKey)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </Field>
       <label>
-        Instructions
+        {t('styleEditor.instructions')}
         <Textarea
-          aria-label="Style assistant instructions"
+          aria-label={t('styleEditor.assistantInstructions')}
           value={assistPrompt}
           onChange={(event) => setAssistPrompt(event.target.value)}
           rows={6}
-          placeholder="Describe the visual language you want to create or improve."
+          placeholder={t('styleEditor.assistantPlaceholder')}
         />
       </label>
       <details>
-        <summary>Fields the assistant can change</summary>
+        <summary>{t('styleEditor.assistantFields')}</summary>
         <div className="user-style-chip-list">
           {DRAFT_FIELD_SWITCHES.map((field) => (
             <Button
@@ -1090,7 +1099,7 @@ function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
               aria-pressed={!disabledDraftFieldSet.has(field.id)}
               onClick={() => toggleDraftField(field.id)}
             >
-              {field.label}
+              {t(field.labelKey)}
             </Button>
           ))}
         </div>
@@ -1103,7 +1112,7 @@ function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
         className=""
       >
         <Sparkles width={16} height={16} />
-        {isAssisting ? 'Working…' : 'Apply assistant draft'}
+        {isAssisting ? t('styleEditor.working') : t('styleEditor.applyDraft')}
       </Button>
     </>
   );

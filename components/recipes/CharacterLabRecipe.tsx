@@ -515,20 +515,28 @@ function AttachmentSetupSlot({
           event.preventDefault();
           onDrop(Array.from(event.dataTransfer.files));
         }}
-        aria-label={attachment ? `${label} attached` : `Add ${label}`}
+        aria-label={
+          attachment
+            ? t('recipe.characterLab.attached', { label })
+            : t('recipe.characterLab.add', { label })
+        }
         className="relative flex aspect-[4/5] w-full min-w-0 flex-col items-center justify-center overflow-hidden text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--wb-panel)] disabled:cursor-not-allowed"
       >
         {attachment ? (
           <img
             src={attachment.dataUrl}
-            alt={isSource ? 'Principal character source' : `${label} reference`}
+            alt={
+              isSource
+                ? t('recipe.characterLab.principalSource')
+                : t('recipe.characterLab.referenceAlt', { label })
+            }
             className="size-full object-cover outline outline-1 -outline-offset-1 outline-white/10 transition-transform duration-200 group-hover:scale-[1.025]"
           />
         ) : (
           <>
             <CharacterLabIcon id={isSource ? 'control:source' : 'control:reference'} size={42} />
             <span className="mt-1 max-w-full px-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
-              {isSource ? 'Main' : 'Ref'}
+              {isSource ? t('recipe.characterLab.main') : t('recipe.characterLab.ref')}
             </span>
           </>
         )}
@@ -545,7 +553,7 @@ function AttachmentSetupSlot({
             event.stopPropagation();
             onRemove();
           }}
-          aria-label={`Remove ${label}`}
+          aria-label={t('recipe.characterLab.remove', { label })}
           className="absolute right-1 top-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-popover)] p-1 text-[color:var(--wb-ink)] opacity-100 pointer-fine:opacity-0 transition-[opacity,color] duration-150 hover:text-[color:var(--wb-danger)]  group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)]"
         >
           <X width={11} height={11} />
@@ -562,7 +570,7 @@ function SourcePreviewCard({ source }: { source: Attachment | null }) {
         {source ? (
           <img
             src={source.dataUrl}
-            alt="Selected character source"
+            alt={t('recipe.characterLab.selectedSource')}
             className="size-full object-contain p-1 outline outline-1 -outline-offset-1 outline-white/10 transition-transform duration-300 group-hover:scale-[1.025]"
           />
         ) : (
@@ -570,15 +578,15 @@ function SourcePreviewCard({ source }: { source: Attachment | null }) {
         )}
         <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/[0.06]" />
         <span className="absolute left-3 top-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wba-bg)_72%,#000)] px-2 py-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-          Source Image
+          {t('recipe.characterLab.sourceImage')}
         </span>
       </div>
       <div className="min-w-0 px-0.5 pt-1.5">
         <div className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-          {source ? 'Source Attached' : 'Prompt Guided'}
+          {source ? t('recipe.characterLab.sourceAttached') : t('recipe.characterLab.promptGuided')}
         </div>
         <div className="mt-0.5 truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-          {source?.name ?? 'No image source'}
+          {source?.name ?? t('recipe.characterLab.noSource')}
         </div>
       </div>
     </div>
@@ -668,19 +676,19 @@ function describeCharacterSource(
       ? t('recipe.characterLab.sourceRequired')
       : t('recipe.characterLab.promptGuided');
   const workflowStateTitle = source
-    ? 'Reference attached'
+    ? t('recipe.characterLab.state.attached')
     : sourceRequired
-      ? 'Source Image Required'
+      ? t('recipe.characterLab.state.sourceRequired')
       : hasCharacterBrief
-        ? 'Brief Ready'
-        : 'Start With Source Or Brief';
+        ? t('recipe.characterLab.state.briefReady')
+        : t('recipe.characterLab.state.start');
   const workflowStateCopy = source
-    ? 'Identity source is loaded for the selected action.'
+    ? t('recipe.characterLab.state.attachedCopy')
     : sourceRequired
       ? sourceRequiredMessage()
       : hasCharacterBrief
-        ? 'Prompt-guided generation will use your character brief.'
-        : 'Prompt-guided works now; a source image improves identity consistency.';
+        ? t('recipe.characterLab.state.briefCopy')
+        : t('recipe.characterLab.state.startCopy');
 
   return { sourceLabel, workflowStateTitle, workflowStateCopy };
 }

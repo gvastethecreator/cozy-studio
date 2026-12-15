@@ -135,8 +135,10 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
     const workflowModule = findWorkflowModuleForRecipe(activeRecipe);
     return (
       <WorkflowStatus
-        title={`${workflowModule?.title ?? activeRecipe} is turned off`}
-        hint="Turn it on in Settings → Extensions → Workflow modules, then reload Studio. Its jobs and images stay in your library."
+        title={t('recipe.router.turnedOff', {
+          workflow: String(workflowModule?.title ?? activeRecipe ?? ''),
+        })}
+        hint={t('recipe.router.turnOn')}
       />
     );
   }
@@ -149,7 +151,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
       <React.Suspense
         fallback={
           <LazySurfaceFallback
-            label="Loading workflow"
+            label={t('recipe.router.loading')}
             className="grid h-full min-h-[420px] place-items-center bg-transparent text-[color:var(--wb-muted)]"
           />
         }

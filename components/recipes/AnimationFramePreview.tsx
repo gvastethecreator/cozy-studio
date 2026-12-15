@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/Slider';
 import { useEffect, useState } from 'react';
 import { useBoundedNumberInput } from './animationSequenceNumberInput';
+import { t } from '../../lib/i18n';
 
 interface PreviewFrame {
   id: string;
@@ -40,32 +41,32 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
   const available = frames.filter((item) => item.src).length;
   return (
     <section
-      aria-label="Animation preview"
+      aria-label={t('recipe.animationPreview.title')}
       className="mb-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-3"
     >
       <div className="grid h-[260px] place-items-center bg-[color:var(--wb-well)]">
         {src ? (
           <img
             src={src}
-            alt={`Preview frame ${currentIndex + 1}`}
+            alt={t('recipe.animationPreview.frameN', { index: currentIndex + 1 })}
             className="size-full object-contain"
           />
         ) : (
           <p className="p-4 text-center text-sm">
-            Frame {currentIndex + 1} ·{' '}
+            {t('recipe.animationPreview.frame')} {currentIndex + 1} ·{' '}
             {frame?.catalogImageId
               ? frame.unavailable
-                ? 'Image unavailable'
-                : 'Loading image'
-              : 'Not generated yet'}
+                ? t('library.card.unavailable')
+                : t('recipe.animationPreview.loadingImage')
+              : t('recipe.animationPreview.notGenerated')}
           </p>
         )}
       </div>
       <div className="mt-3 flex min-w-0 flex-wrap items-center gap-3 text-xs">
         <label className="flex shrink-0 items-center gap-1.5">
-          Preview FPS{' '}
+          {t('recipe.animationPreview.fps')}{' '}
           <Input
-            aria-label="Preview FPS"
+            aria-label={t('recipe.animationPreview.fps')}
             type="number"
             min={1}
             max={60}
@@ -75,7 +76,7 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
         </label>
         <label className="flex shrink-0 items-center gap-2">
           <Checkbox checked={loop} onCheckedChange={(nextChecked) => setLoop(nextChecked)} />
-          Loop preview
+          {t('recipe.animationPreview.loop')}
         </label>
         <Button
           variant="secondary"
@@ -84,11 +85,11 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
           onClick={() => setPlaying((value) => !value)}
           className="shrink-0 px-3 py-2"
         >
-          {playing ? 'Pause preview' : 'Play preview'}
+          {playing ? t('recipe.animationPreview.pause') : t('recipe.animationPreview.play')}
         </Button>
         <div className="min-w-[120px] flex-1">
           <Slider
-            aria-label="Preview frame"
+            aria-label={t('recipe.animationPreview.previewFrame')}
             min={1}
             max={Math.max(1, frames.length)}
             value={currentIndex + 1}
@@ -99,12 +100,17 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
           />
         </div>
         <span className="min-w-0">
-          {currentIndex + 1} / {frames.length} · {available} available · {frames.length - available}{' '}
-          gaps
+          {t('recipe.animationPreview.summary', {
+            index: currentIndex + 1,
+            total: frames.length,
+            available,
+            gaps: frames.length - available,
+            count: frames.length - available,
+          })}
         </span>
       </div>
       <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
-        Preview works with partial frames. GIF export requires every frame.
+        {t('recipe.animationPreview.partialNote')}
       </p>
     </section>
   );

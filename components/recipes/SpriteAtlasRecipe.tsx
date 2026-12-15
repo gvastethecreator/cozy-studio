@@ -831,8 +831,8 @@ function useSpriteAtlasRecipeController({
           blocked: {
             status: 'blocked',
             reasonKind: 'imagegen_unavailable',
-            userMessage: 'Image generation is unavailable for this row.',
-            suggestion: 'Reconnect Codex/imagegen or import a real generated row strip.',
+            userMessage: t('recipe.spriteAtlas.imagegenUnavailable'),
+            suggestion: t('recipe.spriteAtlas.imagegenSuggestion'),
           },
         }),
       t('recipe.atlas.message.rowBlocked'),

@@ -423,7 +423,11 @@ export const TcgComponentStudio: React.FC<TcgComponentStudioProps> = ({ packId, 
     atlas.finishes.length === 0 ||
     atlas.layouts.length === 0
   ) {
-    return <p className="text-xs text-[color:var(--wb-muted)]">Loading pack components…</p>;
+    return (
+      <p className="text-xs text-[color:var(--wb-muted)]">
+        {t('styleBrowser.loading.packComponents')}
+      </p>
+    );
   }
   return <TcgComponentStudioLoaded atlas={atlas} {...rest} />;
 };

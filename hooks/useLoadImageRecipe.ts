@@ -6,7 +6,14 @@ import {
 import type { StudioImageSize } from '../packages/shared/src';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { getLanguage, t } from '../lib/i18n';
-import { currentCodeExtensions } from '../lib/codeExtensionState';
+import { cachedWorkflowLabel, currentCodeExtensions } from '../lib/codeExtensionState';
+import { workflowLabelTitle } from '../packages/shared/src/extensionApi/workflowLabels';
+import { openStudioSettingsExtension } from '../lib/studioSettingsDomains';
+import {
+  fitExtensionWorkflowParams,
+  upgradeExtensionWorkflowParams,
+  type ExtensionWorkflowClaim,
+} from '../lib/workflowExtensions';
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import { isRegisteredRecipeId } from '../lib/recipeIds';
 import type {
@@ -63,7 +70,14 @@ export interface ImageRecipeWorkflowNotice {
    */
   kind: 'off' | 'get' | 'older' | 'newer';
   name: string;
+  /** The extension's title. */
   extension: string;
+  /** The extension's id, for the button that opens Settings → Extensions on its entry. */
+  extensionId: string;
+  /** Saved settings the workflow could not take, by key. */
+  dropped: string[];
+  /** Why `upgradeParams` did not give a usable answer; null when it ran or there was none. */
+  upgradeFailure: string | null;
 }
 
 export interface ImageRecipeRestoreWarnings {
@@ -87,6 +101,12 @@ export interface ImageRecipeRestorePlan {
 export interface BuildImageRecipeRestorePlanDeps {
   /** Installed code extensions; the loaded list by default. */
   extensions?: readonly CodeExtensionListItem[];
+  /** Runs the workflow's `upgradeParams`; null when it has none. Throws when it fails. */
+  upgradeParams?: (
+    claim: ExtensionWorkflowClaim,
+    controls: Record<string, unknown>,
+    fromVersion: number,
+  ) => Promise<Record<string, unknown> | null>;
   /** The title of an extension a source publishes, or null. */
   findAvailableExtension?: (extensionId: string) => Promise<string | null>;
   loadPack?: (packId: string) => Promise<StyleRuntimePack | null>;
@@ -159,6 +179,7 @@ export async function buildImageRecipeRestorePlan(
   let missingWorkflow: string | null = null;
   let disabledWorkflow: string | null = null;
   let workflowNotice: ImageRecipeWorkflowNotice | null = null;
+  let restoredControls: Record<string, unknown> = recipe.controls;
   const extensions = recipe.recipeId ? (deps.extensions ?? (await currentCodeExtensions())) : [];
   const owner = findWorkflowOwner(extensions, recipe.recipeId);
   if (owner && owner.extension.state === 'enabled') {
@@ -166,12 +187,34 @@ export async function buildImageRecipeRestorePlan(
     resolvedRecipeId = owner.workflow.recipeId;
     const saved = recipe.workflow?.paramsVersion ?? 1;
     const current = owner.workflow.paramsVersion;
-    if (saved !== current)
+    if (saved !== current) {
+      // Another params version: an older one goes through the workflow's `upgradeParams`; either
+      // way, only the keys the schema accepts are restored, and the rest are named.
+      let controls = recipe.controls;
+      let upgradeFailure: string | null = null;
+      if (saved < current && Object.keys(controls).length > 0) {
+        try {
+          const upgraded = await (deps.upgradeParams ?? upgradeExtensionWorkflowParams)(
+            owner,
+            controls,
+            saved,
+          );
+          if (upgraded) controls = upgraded;
+        } catch (error) {
+          upgradeFailure = error instanceof Error ? error.message : String(error);
+        }
+      }
+      const fit = fitExtensionWorkflowParams(owner.workflow, controls);
+      restoredControls = fit.params;
       workflowNotice = {
         kind: saved < current ? 'older' : 'newer',
         name: extensionWorkflowLabel(owner.workflow, getLanguage()).title,
         extension: owner.extension.title,
+        extensionId: owner.extension.id,
+        dropped: fit.dropped,
+        upgradeFailure,
       };
+    }
   } else if (recipe.recipeId && !isRegisteredRecipeId(recipe.recipeId)) {
     // Without its extension, the prompt, styles, size and references open in Default.
     const available =
@@ -180,15 +223,27 @@ export async function buildImageRecipeRestorePlan(
             recipe.workflow.extensionId,
           ).catch(() => null)
         : null;
+    const cached = cachedWorkflowLabel(recipe.recipeId);
+    const cachedName = cached ? workflowLabelTitle(cached, getLanguage()) : null;
     if (owner)
       workflowNotice = {
         kind: 'off',
         name: extensionWorkflowLabel(owner.workflow, getLanguage()).title,
         extension: owner.extension.title,
+        extensionId: owner.extension.id,
+        dropped: [],
+        upgradeFailure: null,
       };
-    else if (available)
-      workflowNotice = { kind: 'get', name: recipe.recipeId, extension: available };
-    else missingWorkflow = recipe.recipeId;
+    else if (available && recipe.workflow)
+      workflowNotice = {
+        kind: 'get',
+        name: cachedName ?? available,
+        extension: available,
+        extensionId: recipe.workflow.extensionId,
+        dropped: [],
+        upgradeFailure: null,
+      };
+    else missingWorkflow = cachedName ?? recipe.recipeId;
   } else if (recipe.recipeId) {
     if (!isRecipeEnabled(recipe.recipeId)) {
       disabledWorkflow = recipe.recipeId;
@@ -291,7 +346,7 @@ export async function buildImageRecipeRestorePlan(
     resolvedRecipeId = null;
   }
 
-  const baseControls = Object.keys(recipe.controls).length > 0 ? { ...recipe.controls } : null;
+  const baseControls = Object.keys(restoredControls).length > 0 ? { ...restoredControls } : null;
   const outputBackground =
     recipe.background === 'transparent' || recipe.background === 'workflow'
       ? recipe.background
@@ -354,13 +409,27 @@ export function formatImageRecipeRestoreWarning(
     parts.push(t('imageRecipe.disabledWorkflow', { id: warnings.disabledWorkflow }));
   }
   const notice = warnings.workflow;
-  if (notice?.kind === 'off') parts.push(t('imageRecipe.workflowOff', { ...notice }));
-  if (notice?.kind === 'get') parts.push(t('imageRecipe.workflowGet', { ...notice }));
+  if (notice?.kind === 'off')
+    parts.push(t('imageRecipe.workflowOff', { name: notice.name, extension: notice.extension }));
+  if (notice?.kind === 'get') parts.push(t('imageRecipe.workflowGet', { name: notice.name }));
   const changed =
     notice?.kind === 'older' || notice?.kind === 'newer'
-      ? t(notice.kind === 'older' ? 'imageRecipe.workflowOlder' : 'imageRecipe.workflowNewer', {
-          name: notice.name,
-        })
+      ? [
+          t(notice.kind === 'older' ? 'imageRecipe.workflowOlder' : 'imageRecipe.workflowNewer', {
+            name: notice.name,
+          }),
+          notice.upgradeFailure
+            ? t('imageRecipe.workflowUpgradeFailed', {
+                name: notice.name,
+                reason: notice.upgradeFailure,
+              })
+            : null,
+          notice.dropped.length
+            ? t('imageRecipe.workflowDropped', { keys: notice.dropped.join(', ') })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' ')
       : null;
   if (warnings.missingStylePacks.length > 0) {
     parts.push(
@@ -461,9 +530,34 @@ export function useLoadImageRecipe({
       if (!restored) return false;
 
       const warning = formatImageRecipeRestoreWarning(warnings);
+      const notice = warnings.workflow;
+      // Get or Enable only opens the extension's entry in Settings; nothing installs or turns on.
+      const workflowAction =
+        notice && (notice.kind === 'get' || notice.kind === 'off')
+          ? {
+              label: t(
+                notice.kind === 'get' ? 'imageRecipe.getWorkflow' : 'imageRecipe.enableWorkflow',
+                { name: notice.name },
+              ),
+              run: () => openStudioSettingsExtension(notice.extensionId),
+            }
+          : undefined;
       // The template comes back (New picks); the toast offers the same picks as pinned chips.
       const picks = inspection.recipe?.wildcards?.picks ?? [];
       const samePrompt = picks.length ? pinPicks(plan.config.prompt ?? '', picks) : null;
+      if (samePrompt && samePrompt !== plan.config.prompt && workflowAction) {
+        addToast(warning ?? t('imageRecipe.restored'), 'warning', 12_000, workflowAction);
+        addToast(t('imageRecipe.newPicks'), 'info', 10_000, {
+          label: t('imageRecipe.samePicks'),
+          run: async () => {
+            await handleLoadRecipe(
+              { ...generationConfigRef.current, prompt: samePrompt },
+              { quiet: true },
+            );
+          },
+        });
+        return true;
+      }
       if (samePrompt && samePrompt !== plan.config.prompt) {
         addToast(warning ?? t('imageRecipe.newPicks'), warning ? 'warning' : 'success', 10_000, {
           label: t('imageRecipe.samePicks'),
@@ -476,7 +570,12 @@ export function useLoadImageRecipe({
         });
         return true;
       }
-      addToast(warning ?? t('imageRecipe.restored'), warning ? 'warning' : 'success');
+      addToast(
+        warning ?? t('imageRecipe.restored'),
+        warning ? 'warning' : 'success',
+        workflowAction ? 12_000 : undefined,
+        workflowAction,
+      );
       return true;
     },
     [addToast, defaultStyleIntensity, generationConfigRef, handleLoadRecipe, maxAttachments],

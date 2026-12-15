@@ -13,6 +13,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useT } from '../lib/i18n';
+import { extensionWorkflowTitle, useCodeExtensions } from '../lib/codeExtensionState';
 import {
   CATALOG_COLORS,
   isCatalogColorName,
@@ -80,6 +81,8 @@ export function SmartCollectionDialog({
   const [dateMode, setDateMode] = useState(() =>
     rule.createdFrom || rule.createdTo ? 'range' : rule.withinDays ? String(rule.withinDays) : '',
   );
+  // Subscribing loads the extension list and its saved labels, so the filter names a workflow.
+  useCodeExtensions();
   const [facets, setFacets] = useState<CatalogFacets>({ providers: [], recipes: [], styles: [] });
   const [facetsLoading, setFacetsLoading] = useState(true);
   const [facetsError, setFacetsError] = useState('');
@@ -273,7 +276,7 @@ export function SmartCollectionDialog({
                 selectClass={selectClass}
                 options={facets.recipes.map((item) => ({
                   value: item.id,
-                  label: `${item.id} (${item.count})`,
+                  label: `${extensionWorkflowTitle(item.id) ?? item.id} (${item.count})`,
                 }))}
                 onChange={(nextValue) => setFilter('recipeId', nextValue)}
               />

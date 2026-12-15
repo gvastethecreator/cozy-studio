@@ -5,6 +5,12 @@ import type {
   ExtensionViewHandoff,
 } from '../packages/shared/src/extensionApi/api';
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
+import {
+  findWorkflowLabel,
+  workflowLabelTitle,
+  type WorkflowLabel,
+  type WorkflowLabels,
+} from '../packages/shared/src/extensionApi/workflowLabels';
 import { listCodeExtensions } from '../services/studio-api/codeExtensions';
 import { getLanguage } from './i18n';
 import { getExtensionRecipe, setExtensionRecipes } from './recipeIds';
@@ -14,6 +20,7 @@ import { getExtensionRecipe, setExtensionRecipes } from './recipeIds';
 
 let extensions: readonly CodeExtensionListItem[] = [];
 let keptData: CodeExtensionsResponse['keptData'] = [];
+let workflowLabels: WorkflowLabels = {};
 let loading: Promise<void> | null = null;
 let loadedOnce = false;
 const listeners = new Set<() => void>();
@@ -23,6 +30,7 @@ export function refreshCodeExtensions() {
     .then((response) => {
       extensions = response.extensions;
       keptData = response.keptData;
+      workflowLabels = response.workflowLabels ?? {};
       loadedOnce = true;
       setExtensionRecipes(extensions);
       for (const listener of listeners) listener();
@@ -56,7 +64,14 @@ export async function currentCodeExtensions() {
  */
 export function extensionWorkflowTitle(recipeId: unknown): string | null {
   const entry = getExtensionRecipe(recipeId);
-  return entry ? extensionWorkflowLabel(entry.workflow, getLanguage()).title : null;
+  if (entry) return extensionWorkflowLabel(entry.workflow, getLanguage()).title;
+  const cached = cachedWorkflowLabel(recipeId);
+  return cached ? workflowLabelTitle(cached, getLanguage()) : null;
+}
+
+/** The last label Studio saw for a workflow id, also after its extension was removed. */
+export function cachedWorkflowLabel(recipeId: unknown): WorkflowLabel | null {
+  return typeof recipeId === 'string' ? findWorkflowLabel(workflowLabels, recipeId) : null;
 }
 
 /** Data folders of code extensions that are no longer installed. */

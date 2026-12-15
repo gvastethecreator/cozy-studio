@@ -56,6 +56,49 @@ export function checkWorkflowParams(
   );
 }
 
+/**
+ * The saved controls that still fit the schema, for an image made with another `paramsVersion`
+ * (load recipe, ADR 0019 → D-e). `dropped` names the keys the schema does not have, then the keys
+ * whose value it refuses.
+ */
+export function partitionWorkflowParams(
+  schema: z.ZodType,
+  jsonSchema: unknown,
+  controls: Record<string, unknown>,
+): { params: Record<string, unknown>; dropped: string[] } {
+  const known =
+    isRecord(jsonSchema) && isRecord(jsonSchema.properties)
+      ? new Set(Object.keys(jsonSchema.properties))
+      : null;
+  const params: Record<string, unknown> = {};
+  const dropped: string[] = [];
+  for (const [key, value] of Object.entries(controls))
+    if (known && !known.has(key)) dropped.push(key);
+    else params[key] = value;
+  // Each pass removes the keys the schema names in its first issue per path; the loop is bounded.
+  for (let pass = 0; pass < Object.keys(controls).length; pass += 1) {
+    const parsed = schema.safeParse(params);
+    if (parsed.success) break;
+    const bad = new Set(
+      parsed.error.issues.flatMap((issue) =>
+        typeof issue.path[0] === 'string' && issue.path[0] in params ? [issue.path[0]] : [],
+      ),
+    );
+    if (bad.size === 0) {
+      for (const key of Object.keys(params)) {
+        dropped.push(key);
+        delete params[key];
+      }
+      break;
+    }
+    for (const key of bad) {
+      dropped.push(key);
+      delete params[key];
+    }
+  }
+  return { params, dropped };
+}
+
 const hasOnlyKeys = (value: Record<string, unknown>, keys: readonly string[]) =>
   Object.keys(value).every((key) => keys.includes(key));
 

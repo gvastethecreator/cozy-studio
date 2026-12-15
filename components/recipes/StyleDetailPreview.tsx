@@ -179,6 +179,7 @@ function StyleDetailPreviewContent({
           ref={closeRef}
           type="button"
           aria-label={t('styleDetail.close')}
+          data-icon-action=""
           onClick={onClose}
         >
           <X width={18} height={18} />

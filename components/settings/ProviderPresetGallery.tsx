@@ -88,6 +88,7 @@ export function ProviderPresetGallery({
           variant="ghost"
           size="icon-xs"
           aria-label={t('settings.providerPresets.close')}
+          data-icon-action=""
           data-tooltip={t('settings.providerPresets.close')}
           onClick={onClose}
         >

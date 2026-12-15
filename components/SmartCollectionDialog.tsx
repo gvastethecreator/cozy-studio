@@ -171,6 +171,7 @@ export function SmartCollectionDialog({
               variant="secondary"
               type="button"
               aria-label={t('smartCollection.close')}
+              data-icon-action=""
               disabled={busy}
               onClick={close}
               size="icon"

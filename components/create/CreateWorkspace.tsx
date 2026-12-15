@@ -444,6 +444,7 @@ function CreateSidePanel({
           variant="ghost"
           type="button"
           aria-label={t('create.workspace.closePanel')}
+          data-icon-action=""
           className="shrink-0"
           onClick={onClosePanel}
         >

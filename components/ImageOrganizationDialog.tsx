@@ -52,6 +52,7 @@ export function ImageOrganizationDialog({
             variant="secondary"
             type="button"
             aria-label={t('library.picker.close')}
+            data-icon-action=""
             onClick={onClose}
             size="icon"
           >

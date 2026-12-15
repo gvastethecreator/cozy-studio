@@ -255,6 +255,7 @@ export function OrganizeSuggestionsDialog({
             variant="secondary"
             type="button"
             aria-label={t('library.suggestions.close')}
+            data-icon-action=""
             disabled={busy}
             onClick={close}
             className=" rounded px-2 py-1"

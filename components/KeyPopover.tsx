@@ -44,6 +44,7 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
             size="icon-sm"
             type="button"
             aria-label={t('keyPopover.close')}
+            data-icon-action=""
             onClick={onClose}
             className="text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] transition-colors"
           >

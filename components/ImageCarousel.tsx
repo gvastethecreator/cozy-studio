@@ -476,6 +476,7 @@ function ViewerHeader({
           type="button"
           onClick={onToggleFullscreen}
           aria-label={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
+          data-icon-action=""
           data-tooltip={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
           className="viewer-hide-narrow"
         >
@@ -491,6 +492,7 @@ function ViewerHeader({
           type="button"
           onClick={onClose}
           aria-label={t('viewer.close')}
+          data-icon-action=""
           data-tooltip={`${t('viewer.closeShort')} (Esc)`}
         >
           <X width={16} height={16} aria-hidden="true" />

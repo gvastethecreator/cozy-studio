@@ -898,6 +898,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                 size="icon"
                 type="button"
                 aria-label={t('settings.chrome.closeSettings')}
+                data-icon-action=""
                 data-settings-close
                 onClick={requestClose}
               >

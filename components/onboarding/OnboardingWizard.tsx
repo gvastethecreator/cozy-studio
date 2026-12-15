@@ -126,6 +126,7 @@ export function OnboardingWizard({
             variant="ghost"
             size="icon-sm"
             aria-label={t('onboarding.close')}
+            data-icon-action=""
             onClick={controller.close}
           >
             <CloseIcon aria-hidden="true" />

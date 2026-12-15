@@ -543,6 +543,7 @@ function RecipeResultToolbar({
                 type="button"
                 aria-pressed={background === 'dark'}
                 aria-label={t('viewer.background.dark')}
+                data-viewer-background="dark"
                 onClick={() => setBackground('dark')}
               />
             </Tooltip>
@@ -553,6 +554,7 @@ function RecipeResultToolbar({
                 type="button"
                 aria-pressed={background === 'light'}
                 aria-label={t('viewer.background.light')}
+                data-viewer-background="light"
                 onClick={() => setBackground('light')}
               />
             </Tooltip>
@@ -563,6 +565,7 @@ function RecipeResultToolbar({
                 type="button"
                 aria-pressed={background === 'checkered'}
                 aria-label={t('viewer.background.checkered')}
+                data-viewer-background="checkered"
                 onClick={() => setBackground('checkered')}
               />
             </Tooltip>
@@ -595,6 +598,7 @@ function RecipeResultToolbar({
                 variant="ghost"
                 type="button"
                 aria-label={t('viewer.fitImage')}
+                data-zoom-fit=""
                 onClick={panZoom.fit}
               >
                 {t('viewer.fit')}

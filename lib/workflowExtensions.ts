@@ -15,6 +15,7 @@ import {
 } from '../packages/shared/src/extensionApi/workflows';
 import type { GenerationTaskSpec } from '../packages/shared/src/generationContracts';
 import { isRecord } from '../packages/shared/src/types';
+import { t } from './i18n';
 
 // Create's side of workflow extensions (ADR 0019 → D-c, D-d). An enabled extension that owns a
 // recipe id replaces that workflow's view, and its UI `buildSpec` proposes the spec; Studio checks
@@ -74,15 +75,16 @@ export function readExtensionWorkflowParams(
   return defaults.ok ? defaults.value : {};
 }
 
-function withDeadline<T>(value: T | Promise<T>, title: string, action = 'build the spec') {
+function withDeadline<T>(
+  value: T | Promise<T>,
+  title: string,
+  slowKey: 'extensions.run.slowSpec' | 'extensions.run.slowUpgrade' = 'extensions.run.slowSpec',
+) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     Promise.resolve(value),
     new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new Error(`${title} took longer than 10 s to ${action}.`)),
-        BUILD_SPEC_DEADLINE_MS,
-      );
+      timer = setTimeout(() => reject(new Error(t(slowKey, { title }))), BUILD_SPEC_DEADLINE_MS);
     }),
   ]).finally(() => clearTimeout(timer));
 }
@@ -102,15 +104,14 @@ export async function applyExtensionWorkflowSpec(
 ) {
   const title = extension.title;
   const schema = paramsSchema(workflow);
-  if (!schema) throw new Error(`${title} has no readable parameter schema for this workflow.`);
+  if (!schema) throw new Error(t('extensions.run.noSchema', { title }));
   const checkedParams = checkWorkflowParams(schema, params ?? {});
   if (!checkedParams.ok) throw new Error(`${title}: ${checkedParams.message}`);
   if (attachments.some(({ id }) => id.startsWith('mask-')))
-    throw new Error(`${title} takes reference images only. Remove the mask first.`);
+    throw new Error(t('extensions.run.noMask', { title }));
   const { loadExtensionUi } = await import('../components/extensions/hostRuntime');
   const part = (await loadExtensionUi(extension)).workflows?.[workflow.recipeId];
-  if (typeof part?.buildSpec !== 'function')
-    throw new Error(`${title} has no Create part for this workflow. Reload or disable it.`);
+  if (typeof part?.buildSpec !== 'function') throw new Error(t('extensions.run.noPart', { title }));
   const input: WorkflowBuildInput = {
     recipeId: workflow.recipeId,
     // A direct upscale already requires an edit. Otherwise the workflow chooses its task.
@@ -126,11 +127,14 @@ export async function applyExtensionWorkflowSpec(
     answer = await withDeadline(part.buildSpec(structuredClone(input)), title);
   } catch (error) {
     throw new Error(
-      `${title} could not build the spec: ${error instanceof Error ? error.message : String(error)}`,
+      t('extensions.run.buildFailed', {
+        title,
+        error: error instanceof Error ? error.message : String(error),
+      }),
     );
   }
   const checked = checkWorkflowContribution(workflow, input, answer);
-  if (!checked.ok) throw new Error(`${title} answered a spec Studio refuses: ${checked.message}`);
+  if (!checked.ok) throw new Error(t('extensions.run.refused', { title, error: checked.message }));
   return applyWorkflowContribution(spec, workflow, checkedParams.value, checked.value);
 }
 
@@ -152,10 +156,9 @@ export async function upgradeExtensionWorkflowParams(
   const answer = await withDeadline(
     part.upgradeParams(structuredClone(controls), fromVersion),
     extension.title,
-    'upgrade the settings',
+    'extensions.run.slowUpgrade',
   );
-  if (!isRecord(answer) || Array.isArray(answer))
-    throw new Error('it answered something that is not a set of settings');
+  if (!isRecord(answer) || Array.isArray(answer)) throw new Error(t('extensions.run.notSettings'));
   return answer;
 }
 

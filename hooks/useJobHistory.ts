@@ -4,6 +4,7 @@ import { listStudioJobs } from '../services/studio-api/jobs';
 import { createStudioEventStream } from '../services/studioEventSource';
 import { toShellActivityJob, type ShellActivityJob } from '../lib/shellActivityJob';
 import { useLatestRef } from './useLatestRef';
+import { t } from '../lib/i18n';
 
 interface HistoryState {
   key: string;
@@ -124,7 +125,7 @@ export function useJobHistory(
           ...previous,
           failedCursor: cursor,
           loading: false,
-          error: error instanceof Error ? error.message : 'Unable to load job history.',
+          error: error instanceof Error ? error.message : t('jobs.historyFailed'),
         }));
       } finally {
         if (pending.current === controller) pending.current = null;

@@ -1,4 +1,5 @@
 import { resolveStudioApiBase } from '../studioRuntime';
+import { t } from '../../lib/i18n';
 
 export class StudioApiError extends Error {
   readonly status: number;
@@ -27,7 +28,8 @@ export class StudioApiError extends Error {
 
 /** The code `request()` uses when Studio's local server does not answer at all. */
 export const STUDIO_OFFLINE = 'studio_offline';
-export const STUDIO_OFFLINE_MESSAGE = "Studio's local server is not responding.";
+/** A function so it follows the UI language; compare against its current answer. */
+export const studioOfflineMessage = () => t('api.offline');
 
 export function isStudioOfflineError(error: unknown) {
   return error instanceof StudioApiError && error.code === STUDIO_OFFLINE;
@@ -35,7 +37,7 @@ export function isStudioOfflineError(error: unknown) {
 
 function decodeLocalStudioError(text: string, status: number) {
   const trimmed = text.trim();
-  let message = trimmed || `Local studio request failed: ${status}`;
+  let message = trimmed || t('api.requestFailed', { status: String(status) });
   let code: string | null = null;
   let reason: string | null = null;
   let body: Record<string, unknown> | null = null;
@@ -50,7 +52,7 @@ function decodeLocalStudioError(text: string, status: number) {
       code = typeof payload.code === 'string' ? payload.code : null;
       reason = typeof payload.reason === 'string' ? payload.reason : null;
     } else if (value === null) {
-      message = `Local studio request failed: ${status}`;
+      message = t('api.requestFailed', { status: String(status) });
     }
   } catch {
     /* Plain-text errors retain the backend message. */
@@ -78,7 +80,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (error) {
     if (init?.signal?.aborted) throw error;
     // A network failure means the local server is down, not that the request was wrong.
-    throw new StudioApiError(STUDIO_OFFLINE_MESSAGE, { status: 0, code: STUDIO_OFFLINE });
+    throw new StudioApiError(studioOfflineMessage(), { status: 0, code: STUDIO_OFFLINE });
   }
 
   if (!response.ok) {

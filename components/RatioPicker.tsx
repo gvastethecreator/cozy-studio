@@ -8,6 +8,7 @@ import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGen
 import type { RatioOrientation } from '../utils/imageGenSizing';
 import { RatioGlyph } from './RatioGlyph';
 import { t } from '../lib/i18n';
+import type { MessageKey } from '../lib/i18n/en';
 
 export interface RatioPickerOption {
   ratio: string;
@@ -16,6 +17,24 @@ export interface RatioPickerOption {
   /** Pixel size shown in the tooltip, for example "1536x864". */
   size?: string;
 }
+
+/** Names of the standard ratios (utils/imageGenSizing); other providers keep their own label. */
+const RATIO_NAME_KEYS: Partial<Record<string, MessageKey>> = {
+  '21:9': 'ratio.name.ultrawide',
+  '16:9': 'ratio.name.wide',
+  '4:3': 'ratio.name.classic',
+  '3:2': 'ratio.name.landscape',
+  '5:4': 'ratio.name.frame',
+  '1:1': 'ratio.name.square',
+  '4:5': 'ratio.name.portraitFrame',
+  '2:3': 'ratio.name.portrait',
+  '3:4': 'ratio.name.classicPortrait',
+  '9:16': 'ratio.name.vertical',
+  '4:1': 'ratio.name.panorama',
+  '8:1': 'ratio.name.ultraPanorama',
+  '1:4': 'ratio.name.tall',
+  '1:8': 'ratio.name.ultraTall',
+};
 
 const GROUP_ORDER: RatioOrientation[] = ['landscape', 'square', 'portrait'];
 
@@ -124,7 +143,8 @@ export function RatioPicker({
               <div className="grid grid-cols-4 gap-1.5">
                 {options.map((option) => {
                   const selected = option.ratio === value;
-                  const tip = [option.label, option.size?.replace('x', '×')]
+                  const nameKey = RATIO_NAME_KEYS[option.ratio];
+                  const tip = [nameKey ? t(nameKey) : option.label, option.size?.replace('x', '×')]
                     .filter(Boolean)
                     .join(' · ');
                   return (

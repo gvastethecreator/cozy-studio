@@ -10,6 +10,7 @@ import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
 import { cn } from '../../lib/utils';
 import { useWorkerDiagnostics } from '../../hooks/useWorkerDiagnostics';
 import { ProviderBrandMark } from '../ProviderBrandMark';
+import { usageLimitLabel } from '../../lib/usageLabels';
 
 /** What the status button reports beyond the provider pills. */
 export interface RuntimeStatusDetails {
@@ -48,7 +49,7 @@ function usageLine(usage: StudioUsageSummary | undefined) {
   if (usage.tone === 'offline') return usage.tooltip;
   const limits = usage.limits.map((limit) =>
     [
-      limit.label,
+      usageLimitLabel(limit.label),
       t('statusBar.provider.percentLeft', { percent: Math.round(limit.availablePercent) }),
       limit.resetLabel,
     ]

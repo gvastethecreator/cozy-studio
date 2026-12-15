@@ -105,7 +105,7 @@ import {
   restoreCatalogByFilter,
   undoCatalogOrganize,
 } from '../services/studio-api/catalog';
-import { STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
+import { studioOfflineMessage } from '../services/studio-api/http';
 import { catalogImageOriginalUrl } from '../services/studio-api/imageRecipe';
 import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGenerationConfig';
 import { useToastUi } from '../contexts/GlobalContext';
@@ -2311,7 +2311,7 @@ function useImageGrid(props: ImageGridProps) {
     imageCount,
     generationPlaceholders,
     catalogError:
-      semantic && catalogError && catalogError !== STUDIO_OFFLINE_MESSAGE
+      semantic && catalogError && catalogError !== studioOfflineMessage()
         ? t('library.similar.searchError')
         : catalogError,
     onRetryCatalog,
@@ -3286,7 +3286,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
 function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const { catalogError, onRetryCatalog, isCatalogLoading } = model;
-  const offline = catalogError === STUDIO_OFFLINE_MESSAGE;
+  const offline = catalogError === studioOfflineMessage();
   if (catalogError)
     return (
       <EmptyState

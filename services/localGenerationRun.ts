@@ -260,7 +260,7 @@ export async function buildJobAssets({
 
   for (const [index, attachment] of queuedAttachments.entries()) {
     if (attachment.isProcessing) {
-      throw new Error('Wait for reference images to finish loading before generating.');
+      throw new Error(t('generation.refsLoading'));
     }
     const role =
       providerId === 'google' && config.googleImageOptions?.operation === 'upscale'
@@ -696,7 +696,7 @@ export async function runLocalGeneration({
     }
 
     if (batchImages.length === 0) {
-      throw new Error('No assets were synthesized. Please check your prompt or context.');
+      throw new Error(t('generation.noImages'));
     }
 
     const batch = await getStudioJobBatchSummary(accepted.id).catch((error) => {

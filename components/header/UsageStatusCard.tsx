@@ -6,6 +6,7 @@ import Tooltip from '../StudioTooltip';
 import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
 import { ChatgptCreditCost } from './ChatgptCreditCost';
 import { t } from '../../lib/i18n';
+import { usageLimitLabel } from '../../lib/usageLabels';
 
 interface UsageStatusCardProps {
   usage: StudioUsageSummary;
@@ -35,9 +36,12 @@ export function UsageStatusCard({
   const tooltip =
     usage.limits.length > 0
       ? `${usage.tooltip} · ${usage.limits
-          .map(
-            (limit) =>
-              `${getUsageDetailLabel(limit.label, usage.meta)}: ${Math.round(limit.availablePercent)}% available${limit.resetLabel ? `, ${limit.resetLabel}` : ''}`,
+          .map((limit) =>
+            t(limit.resetLabel ? 'usage.limitDetailReset' : 'usage.limitDetail', {
+              label: usageLimitLabel(getUsageDetailLabel(limit.label, usage.meta)),
+              percent: Math.round(limit.availablePercent),
+              reset: limit.resetLabel ?? '',
+            }),
           )
           .join(' · ')}`
       : usage.tooltip;
@@ -98,7 +102,7 @@ export function UsageStatusCard({
           {usage.limits.map((limit) => (
             <p key={limit.id} className="my-2 text-sm">
               {t('header.usage.limitLine', {
-                label: limit.label,
+                label: usageLimitLabel(limit.label),
                 percent: Math.round(limit.availablePercent),
                 reset: limit.resetLabel ?? '',
               })}

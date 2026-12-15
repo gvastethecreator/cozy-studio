@@ -6,6 +6,7 @@ import type {
 } from '../packages/shared/src';
 import { formatAntigravityWindowLabel } from '../packages/shared/src/antigravityUsage';
 import type { ChatgptUsageCopy } from '../packages/shared/src/chatgptUsage';
+import { t } from './i18n';
 
 export type StudioStatusTone = 'success' | 'warning' | 'danger';
 export type StudioUsageTone = 'available' | 'neutral' | 'offline';
@@ -60,7 +61,7 @@ interface BuildStudioDiagnosticsSnapshotArgs {
 }
 
 export function formatCodexPlan(planType: string | null | undefined) {
-  if (!planType) return 'Codex account';
+  if (!planType) return t('diag.codexAccount');
 
   return planType
     .replace(/chatgpt/gi, 'ChatGPT')
@@ -79,12 +80,12 @@ function formatResetLabel(resetsAt: number | null | undefined, now = Date.now())
   if (!Number.isFinite(resetMs)) return null;
 
   const remainingMinutes = Math.max(0, Math.ceil((resetMs - now) / 60000));
-  if (remainingMinutes < 60) return `${remainingMinutes}m reset`;
+  if (remainingMinutes < 60) return t('diag.reset.minutes', { value: remainingMinutes });
 
   const remainingHours = Math.ceil(remainingMinutes / 60);
-  if (remainingHours < 48) return `${remainingHours}h reset`;
+  if (remainingHours < 48) return t('diag.reset.hours', { value: remainingHours });
 
-  return `${Math.ceil(remainingHours / 24)}d reset`;
+  return t('diag.reset.days', { value: Math.ceil(remainingHours / 24) });
 }
 
 function summarizeProviderUsage(
@@ -103,18 +104,18 @@ function summarizeProviderUsage(
     })) ?? [];
   return {
     value: !connected
-      ? 'Offline'
+      ? t('diag.offline')
       : isLoading
-        ? 'Checking…'
-        : (session?.usage?.display ?? 'Unavailable'),
+        ? t('diag.checking')
+        : (session?.usage?.display ?? t('diag.unavailable')),
     meta: provider,
     tooltip: !connected
-      ? `${provider} usage is offline.`
+      ? t('diag.usage.offline', { provider })
       : session?.error
-        ? `${provider} usage unavailable: ${session.error}`
+        ? t('diag.usage.error', { provider, error: session.error })
         : session?.usage
-          ? `${provider} account · ${formatCodexPlan(session.planType)}`
-          : `${provider} usage is unavailable for this account.`,
+          ? t('diag.usage.account', { provider, plan: formatCodexPlan(session.planType) })
+          : t('diag.usage.none', { provider }),
     unitLabel: session?.usage?.unit === 'credits' ? 'credits' : null,
     limits,
     tone: !connected
@@ -159,24 +160,26 @@ export function summarizeAntigravityUsage(
   }));
   const creditsNote =
     usage?.remainingCredits !== null && usage?.remainingCredits !== undefined
-      ? `${usage.remainingCredits} G1 credits`
+      ? t('diag.g1Credits', { credits: usage.remainingCredits })
       : null;
   return {
     value: !connected
-      ? 'Offline'
+      ? t('diag.offline')
       : isLoading && !usage
-        ? 'Checking…'
+        ? t('diag.checking')
         : usage?.available && usage.tightestPercentLeft !== null
-          ? `${Math.round(usage.tightestPercentLeft)}% left`
-          : 'Unavailable',
+          ? t('statusBar.provider.percentLeft', {
+              percent: Math.round(usage.tightestPercentLeft),
+            })
+          : t('diag.unavailable'),
     meta: 'Antigravity',
     tooltip: !connected
-      ? 'Antigravity usage is offline.'
+      ? t('diag.usage.offline', { provider: 'Antigravity' })
       : usage?.error
-        ? `Antigravity usage unavailable: ${usage.error}`
+        ? t('diag.usage.error', { provider: 'Antigravity', error: usage.error })
         : usage?.available
-          ? ['Antigravity account', creditsNote].filter(Boolean).join(' · ')
-          : 'Antigravity usage is unavailable for this account.',
+          ? [t('diag.usage.antigravityAccount'), creditsNote].filter(Boolean).join(' · ')
+          : t('diag.usage.none', { provider: 'Antigravity' }),
     unitLabel: creditsNote ? 'G1 credits' : null,
     limits,
     tone: !connected
@@ -254,11 +257,11 @@ export function buildStudioDiagnosticsSnapshot({
   const statusItems: StudioRuntimeStatusItem[] = [
     {
       key: 'backend',
-      label: 'Backend',
-      value: isBackendConnected ? 'Connected' : 'Offline',
+      label: t('diag.backend'),
+      value: isBackendConnected ? t('diag.connected') : t('diag.offline'),
       detail: isBackendConnected
-        ? `HTTP API and live events are reachable on localhost:${health?.config.serverPort ?? 17223}.`
-        : 'The Studio UI cannot reach the local backend right now. Check whether the local server is still running.',
+        ? t('diag.backend.ok', { port: String(health?.config.serverPort ?? 17223) })
+        : t('diag.backend.down'),
       tone: isBackendConnected ? 'success' : 'danger',
     },
     {
@@ -332,31 +335,31 @@ export function buildStudioDiagnosticsSnapshot({
     ? formatCodexPlan(localCodexSession.planType)
     : null;
   const usageMeta = !isBackendConnected
-    ? 'Local backend offline'
+    ? t('diag.meta.backendOffline')
     : usagePlan
       ? [usagePlan, usageBucket].filter(Boolean).join(' · ')
       : httpCoversOnboarding
-        ? 'Studio Sign in'
+        ? t('diag.meta.studioSignIn')
         : localCodexSession?.reason === 'chatgpt_login_required'
-          ? 'ChatGPT login required'
+          ? t('diag.meta.loginRequired')
           : localCodexSession?.reason === 'api_key_not_supported'
-            ? 'Unsupported API key session'
-            : 'Local Codex session';
+            ? t('diag.meta.apiKey')
+            : t('diag.meta.localSession');
   const usageValue = !isBackendConnected
-    ? 'Offline'
+    ? t('diag.offline')
     : usageIsLoading
-      ? 'Checking…'
+      ? t('diag.checking')
       : (localCodexSession?.usage?.display ??
         (httpCoversOnboarding
-          ? 'Studio Sign in'
+          ? t('diag.meta.studioSignIn')
           : localCodexSession?.reason === 'chatgpt_login_required'
-            ? 'Sign in with ChatGPT'
-            : 'Unavailable'));
+            ? t('diag.signInChatgpt')
+            : t('diag.unavailable')));
   const usageTooltip = !isBackendConnected
-    ? 'Reconnect the local backend to refresh health, usage, and app-server status.'
+    ? t('diag.usage.reconnect')
     : localCodexSession?.error
-      ? `Usage unavailable: ${localCodexSession.error}`
-      : `Available usage for ${usageMeta}`;
+      ? t('diag.usage.unavailableError', { error: localCodexSession.error })
+      : t('diag.usage.availableFor', { meta: usageMeta });
   const usageTone: StudioUsageTone = !isBackendConnected
     ? 'offline'
     : localCodexSession?.usage?.display

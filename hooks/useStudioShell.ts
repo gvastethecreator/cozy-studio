@@ -57,7 +57,7 @@ import { useVaultTransfer } from './useVaultTransfer';
 import { useWorkspaceStrip } from './useWorkspaceStrip';
 import { usePreferredWorkflow } from './usePreferredWorkflow';
 import { selectProviderReadiness } from '../lib/providerReadiness';
-import { describeChatgptUsage } from '../packages/shared/src/chatgptUsage';
+import { localizedChatgptUsage } from '../lib/chatgptUsageCopy';
 import { GOOGLE_NANO_BANANA_3_MODEL } from '../packages/shared/src/googleImageContract';
 import { runWorkspaceSwitchLifecycle } from '../lib/workspaceLifecycle';
 import { buildStudioGenerationPlaceholders } from '../lib/studioGenerationPlaceholders';
@@ -72,6 +72,7 @@ import type { EditableStudioSettings } from '../packages/shared/src/studioSettin
 import type { GenerationProviderCapability } from '../packages/shared/src/providerCapabilities';
 import type { SetupReminderChipProps } from '../components/shell/SetupReminderChip';
 import { t } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 
 const EMPTY_RUNTIME_LOGS: LogEntry[] = [];
 const EMPTY_PROVIDERS: GenerationProviderCapability[] = [];
@@ -184,6 +185,7 @@ function useShellProviderUsage({
   >['data']['providerDomain']['capabilities'];
   chatgptCreditSpend: EditableStudioSettings['chatgptCreditSpend'];
 }) {
+  const { language } = useT(); // the usage wording below is memoized
   const antigravityCanExecute = Boolean(
     providerCapabilities?.providers.find((provider) => provider.providerId === 'antigravity')
       ?.canExecute,
@@ -194,9 +196,9 @@ function useShellProviderUsage({
   const chatgptUsageCopy = useMemo(
     () =>
       diagnosticsProviderUsage.chatgpt?.usageStatus
-        ? describeChatgptUsage(diagnosticsProviderUsage.chatgpt.usageStatus, chatgptCreditSpend)
+        ? localizedChatgptUsage(diagnosticsProviderUsage.chatgpt.usageStatus, chatgptCreditSpend)
         : null,
-    [diagnosticsProviderUsage.chatgpt?.usageStatus, chatgptCreditSpend],
+    [diagnosticsProviderUsage.chatgpt?.usageStatus, chatgptCreditSpend, language],
   );
   const antigravityUsageSummary = useMemo(
     () =>
@@ -207,7 +209,13 @@ function useShellProviderUsage({
             isLoadingAntigravityUsage,
           )
         : undefined,
-    [antigravityCanExecute, antigravityUsageRaw, backendConnected, isLoadingAntigravityUsage],
+    [
+      antigravityCanExecute,
+      antigravityUsageRaw,
+      backendConnected,
+      isLoadingAntigravityUsage,
+      language,
+    ],
   );
   const providerUsage = useMemo(
     () => ({

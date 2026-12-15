@@ -3,26 +3,29 @@ import {
   projectSubscriptionHttpDiagnostic,
   type SubscriptionHttpDiagnostic,
 } from '../packages/shared/src/subscriptionHttpDiagnostic';
+import { getLanguage, t } from './i18n';
+import type { MessageKey } from './i18n/en';
 
-const CATEGORY_LABEL: Record<SubscriptionHttpDiagnostic['classification']['category'], string> = {
-  source_limit: 'Usage limit',
-  rate_limit: 'Request rate limit',
-  invalid_grant: 'Authorization',
-  entitlement_denied: 'Access denied',
-  moderation: 'Moderation',
-  http_error: 'Service error',
-  invalid_request: 'Invalid request',
-  unknown: 'Unknown',
+const CATEGORY_LABEL: Record<SubscriptionHttpDiagnostic['classification']['category'], MessageKey> =
+  {
+    source_limit: 'httpDiag.category.sourceLimit',
+    rate_limit: 'httpDiag.category.rateLimit',
+    invalid_grant: 'httpDiag.category.invalidGrant',
+    entitlement_denied: 'httpDiag.category.denied',
+    moderation: 'httpDiag.category.moderation',
+    http_error: 'httpDiag.category.httpError',
+    invalid_request: 'httpDiag.category.invalidRequest',
+    unknown: 'httpDiag.unknown',
+  };
+
+const BASIS_LABEL: Record<SubscriptionHttpDiagnostic['classification']['basis'], MessageKey> = {
+  structured_code: 'httpDiag.basis.code',
+  http_status: 'httpDiag.basis.status',
+  message_heuristic: 'httpDiag.basis.message',
+  none: 'httpDiag.basis.none',
 };
 
-const BASIS_LABEL: Record<SubscriptionHttpDiagnostic['classification']['basis'], string> = {
-  structured_code: 'Structured provider code',
-  http_status: 'HTTP status only',
-  message_heuristic: 'Message text, low confidence',
-  none: 'None',
-};
-
-const REPORTED_INSTANT_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+const INSTANT_FORMAT: Intl.DateTimeFormatOptions = {
   timeZone: 'America/Argentina/Buenos_Aires',
   hour: '2-digit',
   minute: '2-digit',
@@ -30,7 +33,7 @@ const REPORTED_INSTANT_FORMATTER = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
   year: 'numeric',
   hourCycle: 'h23',
-});
+};
 
 export function readLatestSubscriptionHttpDiagnostic(
   events: readonly Pick<JobEventRecord, 'type' | 'metadata'>[],
@@ -46,7 +49,10 @@ export function readLatestSubscriptionHttpDiagnostic(
 function formatReportedInstant(iso: string) {
   const utc = `${iso} UTC`;
   try {
-    const local = REPORTED_INSTANT_FORMATTER.format(new Date(iso));
+    const local = new Intl.DateTimeFormat(
+      getLanguage() === 'es' ? 'es' : 'en-GB',
+      INSTANT_FORMAT,
+    ).format(new Date(iso));
     return `${utc} (${local}, America/Argentina/Buenos_Aires)`;
   } catch {
     return utc;
@@ -56,9 +62,9 @@ function formatReportedInstant(iso: string) {
 function reportedWindow(minutes: number) {
   const days = minutes / 1440;
   if (Number.isInteger(days) && days > 0) {
-    return `${minutes} minutes (${days} ${days === 1 ? 'day' : 'days'})`;
+    return t('httpDiag.minutesDays', { minutes: String(minutes), count: days });
   }
-  return `${minutes} minutes`;
+  return t('httpDiag.minutes', { minutes: String(minutes) });
 }
 
 export function describeSubscriptionHttpDiagnostic(value: unknown, nowMs = Date.now()) {
@@ -66,23 +72,26 @@ export function describeSubscriptionHttpDiagnostic(value: unknown, nowMs = Date.
   if (!diagnostic) return null;
   const { classification, retryAfter, reset, httpStatus } = diagnostic;
   const providerTokens = [
-    classification.providerCode ? `code ${classification.providerCode}` : '',
-    classification.providerType ? `type ${classification.providerType}` : '',
+    classification.providerCode ? t('httpDiag.code', { code: classification.providerCode }) : '',
+    classification.providerType ? t('httpDiag.type', { type: classification.providerType }) : '',
   ].filter(Boolean);
   const minimumWait =
     retryAfter.status === 'parsed'
-      ? `${retryAfter.seconds} seconds from the response headers (${formatReportedInstant(retryAfter.notBeforeUtc ?? diagnostic.receivedAt)}). This is a minimum wait, not a quota reset.`
+      ? t('httpDiag.wait.parsed', {
+          seconds: String(retryAfter.seconds),
+          when: formatReportedInstant(retryAfter.notBeforeUtc ?? diagnostic.receivedAt),
+        })
       : retryAfter.status === 'invalid'
-        ? 'A Retry-After header was present but could not be read. This is not a quota reset.'
-        : 'Not reported.';
+        ? t('httpDiag.wait.invalid')
+        : t('httpDiag.wait.none');
   const unverifiedResetPaths = reset.candidates
     .filter((candidate) => candidate.status === 'unit_unknown')
     .map((candidate) => candidate.path);
-  let resetText = 'Unknown. No reset time was reported.';
+  let resetText = t('httpDiag.reset.none');
   if (reset.status === 'conflicting' || reset.agreement === 'conflicting') {
-    resetText = 'The response reported disagreeing reset fields. No single reset time is shown.';
+    resetText = t('httpDiag.reset.conflict');
   } else if (reset.status === 'unknown' && unverifiedResetPaths.length > 0) {
-    resetText = `A numeric reset field was reported (${unverifiedResetPaths.join(', ')}). Its unit is not verified, so no reset time is shown.`;
+    resetText = t('httpDiag.reset.unit', { fields: unverifiedResetPaths.join(', ') });
   } else if (
     reset.atUtc &&
     (reset.status === 'reported_future' || reset.status === 'reported_past')
@@ -90,24 +99,31 @@ export function describeSubscriptionHttpDiagnostic(value: unknown, nowMs = Date.
     const when = formatReportedInstant(reset.atUtc);
     resetText =
       Date.parse(reset.atUtc) <= nowMs
-        ? `Reported reset time has passed (${when}). Availability is not verified.`
-        : `Reported reset: ${when}. Later availability is not verified. Automatic retries will not be sent.`;
+        ? t('httpDiag.reset.passed', { when })
+        : t('httpDiag.reset.future', { when });
   }
-  const tokenText = providerTokens.length ? `. Provider ${providerTokens.join('; ')}` : '';
+  const tokenText = providerTokens.length
+    ? `. ${t('httpDiag.provider', { details: providerTokens.join('; ') })}`
+    : '';
+  const scope =
+    reset.windowMinutes === null
+      ? t('httpDiag.unknown')
+      : [
+          t('httpDiag.scope.window', { window: reportedWindow(reset.windowMinutes) }),
+          reset.primaryUsedPercent === null
+            ? ''
+            : t('httpDiag.scope.used', { percent: String(reset.primaryUsedPercent) }),
+          t('httpDiag.scope.bucket'),
+        ]
+          .filter(Boolean)
+          .join(' ');
   return {
-    classification: `${CATEGORY_LABEL[classification.category]} (${classification.category}, ${classification.confidence})${tokenText}`,
-    basis: BASIS_LABEL[classification.basis],
-    httpStatus: httpStatus === null ? 'Unknown' : String(httpStatus),
+    classification: `${t(CATEGORY_LABEL[classification.category])} (${classification.category}, ${classification.confidence})${tokenText}`,
+    basis: t(BASIS_LABEL[classification.basis]),
+    httpStatus: httpStatus === null ? t('httpDiag.unknown') : String(httpStatus),
     minimumWait,
     reset: resetText,
-    scope:
-      reset.windowMinutes === null
-        ? 'Unknown'
-        : `Reported window: ${reportedWindow(reset.windowMinutes)}.${
-            reset.primaryUsedPercent === null
-              ? ''
-              : ` Primary window use: ${reset.primaryUsedPercent}%.`
-          } This does not name which product bucket resets.`,
+    scope,
     copyText: JSON.stringify(diagnostic, null, 2),
   };
 }

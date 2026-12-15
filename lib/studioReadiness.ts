@@ -6,6 +6,7 @@ import type {
   StudioReadinessSnapshot,
 } from '../packages/shared/src';
 import type { StudioRuntimeInfo } from '../services/studioRuntime';
+import { t } from './i18n';
 
 interface BuildStudioReadinessSnapshotArgs {
   health: HealthResponse | null;
@@ -80,34 +81,34 @@ function resolveNextAction(
 function buildTitle(nextAction: StudioReadinessAction, runtimeLabel: string) {
   switch (nextAction) {
     case 'install-codex':
-      return 'Repair Codex CLI';
+      return t('readiness.title.codex');
     case 'start-app-server':
-      return 'Start codex app-server';
+      return t('readiness.title.appServer');
     case 'login-chatgpt':
-      return 'Sign in with ChatGPT';
+      return t('readiness.title.login');
     case 'fix-library':
-      return 'Repair the Studio data folder';
+      return t('readiness.title.library');
     case 'retry':
-      return 'Reconnect the local backend';
+      return t('readiness.title.retry');
     default:
-      return `${runtimeLabel} ready`;
+      return t('readiness.title.ready', { runtime: runtimeLabel });
   }
 }
 
 function buildDescription(nextAction: StudioReadinessAction, runtimeLabel: string) {
   switch (nextAction) {
     case 'install-codex':
-      return 'Install, update, or reprioritize the local Codex CLI before running a Local Generation Run.';
+      return t('readiness.desc.codex');
     case 'start-app-server':
-      return 'The backend is reachable, but the App-Server Lifecycle still needs to start `codex app-server`.';
+      return t('readiness.desc.appServer');
     case 'login-chatgpt':
-      return 'Sign in from Studio Settings and use the ChatGPT provider. Use `codex login` only for an explicit Codex app-server job.';
+      return t('readiness.desc.login');
     case 'fix-library':
-      return 'The Studio data folder is missing folders or write access, so Local Assets cannot be persisted safely.';
+      return t('readiness.desc.library');
     case 'retry':
-      return 'The local backend or app-server is unavailable. Refresh after the local runtime comes back.';
+      return t('readiness.desc.retry');
     default:
-      return `${runtimeLabel} is ready for Local Generation Runs.`;
+      return t('readiness.desc.ready', { runtime: runtimeLabel });
   }
 }
 
@@ -200,9 +201,8 @@ export function buildStudioReadinessSnapshot({
       stage: 'checking',
       isReady: false,
       nextAction: null,
-      title: `${runtime.label} checking`,
-      description:
-        'Refreshing backend health, app-server diagnostics, and the Local Codex Session.',
+      title: t('readiness.title.checking', { runtime: runtime.label }),
+      description: t('readiness.desc.checking'),
       checks,
     };
   }

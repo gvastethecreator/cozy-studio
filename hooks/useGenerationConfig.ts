@@ -227,7 +227,7 @@ export const useGenerationConfig = ({
         ...(workspaceId && { workspaceId }),
       });
       const reference = handoff.references[0];
-      if (!reference) throw new Error('Studio did not return a saved reference.');
+      if (!reference) throw new Error(t('reference.noSaved'));
       const sourceUrl = toStudioAssetUrl(reference.publicUrl);
       return {
         ...attachment,
@@ -284,7 +284,7 @@ export const useGenerationConfig = ({
         }));
         setReferenceSaveFailures((current) => ({
           ...current,
-          [id]: `Reference could not be saved to Studio: ${formatErrorMessage(failure)}. Keep a copy before closing this tab.`,
+          [id]: t('reference.saveFailed', { error: formatErrorMessage(failure) }),
         }));
       }
     },
@@ -524,7 +524,9 @@ export const useGenerationConfig = ({
                 } catch (err) {
                   setReferenceSaveFailures((current) => ({
                     ...current,
-                    [browserAttachment.id]: `Reference could not be saved to Studio: ${formatErrorMessage(err)}. Keep a copy before closing this tab.`,
+                    [browserAttachment.id]: t('reference.saveFailed', {
+                      error: formatErrorMessage(err),
+                    }),
                   }));
                   log(
                     `Reference handoff failed for "${file.name}": ${formatErrorMessage(err)}. The WebP image will remain browser-only until generation starts.`,

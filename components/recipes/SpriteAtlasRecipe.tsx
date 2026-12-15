@@ -70,6 +70,7 @@ import {
 } from '../../services/studio-api/spriteAtlas';
 import { createStudioEventStream } from '../../services/studioEventSource';
 import { formatDateTime, t, useT, type TranslationKey } from '../../lib/i18n';
+import { getProviderFacts } from '../../packages/shared/src/providerCapabilities';
 
 interface SpriteAtlasRecipeProps {
   images?: GeneratedImageWithConfig[];
@@ -90,6 +91,10 @@ interface SpriteAtlasRecipeProps {
   ) => void;
   activeProviderId?: GenerationProviderId | null;
   isGenerating: boolean;
+}
+
+function providerName(id: GenerationProviderId) {
+  return getProviderFacts(id)?.label ?? id;
 }
 
 const STAGE_LABEL_KEYS: Record<SpriteAtlasRun['status'], TranslationKey> = {
@@ -1475,7 +1480,7 @@ function AtlasRowGuideTab({
                   selectedRow.status === 'blocked'
                     ? 'recipe.atlas.retryWith'
                     : 'recipe.atlas.queueWith',
-                  { provider: activeProviderId },
+                  { provider: providerName(activeProviderId) },
                 )
               : t('recipe.atlas.chooseProvider')}
           </span>
@@ -2180,7 +2185,7 @@ const AtlasRunActions = React.memo(function AtlasRunActions({
       <IconButton
         label={
           activeProviderId
-            ? t('recipe.atlas.queueSelectedWith', { provider: activeProviderId })
+            ? t('recipe.atlas.queueSelectedWith', { provider: providerName(activeProviderId) })
             : t('recipe.atlas.chooseProvider')
         }
         onClick={handleQueueRow}

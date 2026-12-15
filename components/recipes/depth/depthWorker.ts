@@ -24,7 +24,14 @@ export type DepthWorkerResponse =
       backend: 'webgpu' | 'wasm';
       ms: number;
     }
-  | { id: number; ok: false; error: string };
+  /** `status` marks the failure a person can fix: the main thread words it. */
+  | { id: number; ok: false; error: string; status?: number };
+
+class ModelUnavailable extends Error {
+  constructor(readonly status: number) {
+    super(`The depth model is not available (${status}).`);
+  }
+}
 
 let session: Promise<{ session: ort.InferenceSession; backend: 'webgpu' | 'wasm' }> | null = null;
 
@@ -34,7 +41,7 @@ async function createSession(modelUrl: string) {
     ? Math.min(4, navigator.hardwareConcurrency || 1)
     : 1;
   const response = await fetch(modelUrl, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`The depth model is not available (${response.status}).`);
+  if (!response.ok) throw new ModelUnavailable(response.status);
   const bytes = new Uint8Array(await response.arrayBuffer());
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
   if (gpu && (await gpu.requestAdapter().catch(() => null))) {
@@ -99,6 +106,7 @@ self.onmessage = async (event: MessageEvent<DepthWorkerRequest>) => {
       id,
       ok: false,
       error: error instanceof Error ? error.message : String(error),
+      status: error instanceof ModelUnavailable ? error.status : undefined,
     };
     (self as unknown as Worker).postMessage(response);
   }

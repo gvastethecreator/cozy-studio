@@ -3,6 +3,7 @@ import type { StudioRuntimeSnapshotResponse } from '../packages/shared/src';
 import { getStudioRuntimeSnapshot, refreshStudioReadiness } from '../services/studio-api/runtime';
 import { createStudioDiagnosticsRefreshPolicy } from './studioDiagnosticsRefreshPolicy';
 import { createStudioReadinessPublicationPolicy } from './studioReadinessPublicationPolicy';
+import { t } from '../lib/i18n';
 
 export function useStudioReadiness(refreshIntervalMs = 30_000) {
   const [response, setResponse] = useState<StudioRuntimeSnapshotResponse | null>(null);
@@ -48,7 +49,7 @@ export function useStudioReadiness(refreshIntervalMs = 30_000) {
       return next;
     } catch (refreshError) {
       const message =
-        refreshError instanceof Error ? refreshError.message : 'Could not refresh Studio Readiness';
+        refreshError instanceof Error ? refreshError.message : t('readiness.refreshFailed');
       if (
         mountedRef.current &&
         publicationPolicyRef.current!.shouldPublishRefresh(refreshRequestId)
@@ -77,7 +78,7 @@ export function useStudioReadiness(refreshIntervalMs = 30_000) {
       return next;
     } catch (refreshError) {
       const message =
-        refreshError instanceof Error ? refreshError.message : 'Could not refresh Studio Readiness';
+        refreshError instanceof Error ? refreshError.message : t('readiness.refreshFailed');
       if (
         mountedRef.current &&
         publicationPolicyRef.current!.shouldPublishRefresh(refreshRequestId)

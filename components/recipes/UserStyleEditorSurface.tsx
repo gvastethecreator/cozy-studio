@@ -51,6 +51,7 @@ import {
   type UserStyleFieldRequest,
 } from './userStyleDraftBuilders';
 import { formatBytes, useT, type TranslationKey, t } from '../../lib/i18n';
+import type { MessageKey } from '../../lib/i18n/en';
 
 type UserStyleEditorMode = 'create' | 'edit';
 
@@ -134,9 +135,14 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : t('styleEditor.actionFailed');
 }
 
-function taskLabel(task: UserStylePresetTask) {
-  return task.replace(/_/g, ' ');
-}
+/** Names of the stored task ids. */
+const TASK_LABEL_KEYS: Record<UserStylePresetTask, MessageKey> = {
+  image_generate: 'styleEditor.task.imageGenerate',
+  image_edit: 'styleEditor.task.imageEdit',
+  style_preset_card: 'styleEditor.task.styleCard',
+  sprite_sheet: 'styleEditor.task.spriteSheet',
+  texture_generate: 'styleEditor.task.texture',
+};
 
 function stripReferenceImage(item: ReferenceImageItem): CodexStyleReferenceImage {
   return {
@@ -858,7 +864,7 @@ function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
               aria-pressed={draft.supportedTasks.includes(task)}
               onClick={() => toggleTask(task)}
             >
-              {taskLabel(task)}
+              {t(TASK_LABEL_KEYS[task])}
             </Button>
           ))}
         </div>

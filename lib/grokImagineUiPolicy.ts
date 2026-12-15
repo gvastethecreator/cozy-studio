@@ -41,15 +41,15 @@ export function describeImageEditNotice(
     );
   }
   if (providerId === 'grok') {
-    return 'Grok Imagine edits the library image from your prompt. It does not use the painted mask.';
+    return t('imageEdit.notice.grok');
   }
   if (providerId === 'antigravity') {
-    return 'Antigravity edits the image from your prompt via agy. Painted masks are not used.';
+    return t('imageEdit.notice.antigravity');
   }
   if (providerId === 'google') {
     return resolveGoogleImageModel(googleModel) === GOOGLE_NANO_BANANA_3_MODEL
-      ? 'Nano Banana 3 hard-mask edit: painted areas change while untouched pixels stay locked (lossless PNG).'
-      : 'This Google model edits from your prompt without a mask. Switch to Nano Banana 3 for pixel-exact hard-mask editing.';
+      ? t('imageEdit.notice.hardMask')
+      : t('imageEdit.notice.noMask');
   }
   return null;
 }
@@ -61,30 +61,43 @@ export function describeGrokImagineEditNotice(
   return describeImageEditNotice(providerId, googleModel);
 }
 
-export function summarizeGrokProviderStatusLine({
-  canExecute,
-  status,
-  diagnostics,
-  subscriptionAuthState,
-}: {
+type GrokStatus =
+  | 'ready'
+  | 'checking'
+  | 'signIn'
+  | 'cliLogin'
+  | 'install'
+  | 'update'
+  | 'model'
+  | 'setup';
+
+interface GrokStatusInput {
   canExecute: boolean;
   status: string;
   diagnostics: string[];
   subscriptionAuthState?: string;
-}) {
-  if (canExecute) return 'Ready';
-  if (status === 'unknown') return 'Checking runtime';
+}
+
+/** Reads the server's (English) diagnostics; only the answer is translated. */
+function grokStatus({
+  canExecute,
+  status,
+  diagnostics,
+  subscriptionAuthState,
+}: GrokStatusInput): GrokStatus {
+  if (canExecute) return 'ready';
+  if (status === 'unknown') return 'checking';
   const text = diagnostics.join(' ');
-  if (/Sign in with xAI/i.test(text)) return 'Sign in with xAI';
-  if (/login/i.test(text)) {
-    return subscriptionAuthState === 'logged_in' ? 'Run grok login' : 'Sign in with xAI';
-  }
-  if (/Install Grok Build|grok_cli_unavailable/i.test(text)) return 'Install Grok Build';
-  if (/Update Grok Build|Imagine|outdated|headless/i.test(text)) return 'Update Grok Build';
-  if (/available model|current Grok model|grok_model_unavailable/i.test(text)) {
-    return 'Choose a current Grok model';
-  }
-  return 'Needs setup';
+  if (/Sign in with xAI/i.test(text)) return 'signIn';
+  if (/login/i.test(text)) return subscriptionAuthState === 'logged_in' ? 'cliLogin' : 'signIn';
+  if (/Install Grok Build|grok_cli_unavailable/i.test(text)) return 'install';
+  if (/Update Grok Build|Imagine|outdated|headless/i.test(text)) return 'update';
+  if (/available model|current Grok model|grok_model_unavailable/i.test(text)) return 'model';
+  return 'setup';
+}
+
+export function summarizeGrokProviderStatusLine(input: GrokStatusInput) {
+  return t(`grok.status.${grokStatus(input)}`);
 }
 
 export function formatGrokImagineNotReadyMessage({
@@ -96,19 +109,10 @@ export function formatGrokImagineNotReadyMessage({
   diagnostics?: string[];
   subscriptionAuthState?: string;
 } = {}) {
-  const action = summarizeGrokProviderStatusLine({
-    canExecute: false,
-    status,
-    diagnostics,
-    subscriptionAuthState,
-  });
-  if (action === 'Sign in with xAI') {
-    return 'Grok Imagine is blocked. Sign in with xAI in Studio Settings, then retry.';
-  }
-  if (action === 'Run grok login') {
-    return 'Grok Imagine is blocked. Run `grok login`, then retry.';
-  }
-  return `Grok Imagine is blocked. ${action}.`;
+  const state = grokStatus({ canExecute: false, status, diagnostics, subscriptionAuthState });
+  if (state === 'signIn') return t('grok.blocked.signIn');
+  if (state === 'cliLogin') return t('grok.blocked.cliLogin');
+  return t('grok.blocked.other', { action: t(`grok.status.${state}`) });
 }
 
 export function resolveImageEditorRequiresMask(
@@ -169,14 +173,16 @@ export function resolveGrokImagineGenerateBlock({
   if (recipeId && !isGrokImagineRecipeId(recipeId)) {
     return {
       code: 'unsupported_grok_recipe',
-      message: 'This workflow uses Codex. Switch provider or open a Grok workflow.',
+      message: t('grok.block.recipe'),
     };
   }
 
   if (aspectRatio && !isGrokImagineAspectRatio(aspectRatio)) {
     return {
       code: 'invalid_grok_aspect_ratio',
-      message: `Grok Imagine accepts ${GROK_IMAGINE_ASPECT_RATIO_VALUES.filter((value) => value !== 'auto').join(', ')}, or Auto.`,
+      message: t('grok.block.ratio', {
+        ratios: GROK_IMAGINE_ASPECT_RATIO_VALUES.filter((value) => value !== 'auto').join(', '),
+      }),
     };
   }
 
@@ -184,14 +190,14 @@ export function resolveGrokImagineGenerateBlock({
   if (refs.length > MAX_GROK_IMAGINE_SOURCE_IMAGES) {
     return {
       code: 'invalid_grok_source_count',
-      message: `Grok Imagine accepts up to ${MAX_GROK_IMAGINE_SOURCE_IMAGES} library images.`,
+      message: t('grok.block.sources', { max: MAX_GROK_IMAGINE_SOURCE_IMAGES }),
     };
   }
 
   if (refs.some((attachment) => attachment.sourceUrl && !attachment.localPath)) {
     return {
       code: 'unresolved_grok_source',
-      message: 'Import the image into Studio first.',
+      message: t('grok.block.import'),
     };
   }
 

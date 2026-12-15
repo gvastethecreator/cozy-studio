@@ -1,4 +1,5 @@
 import { runtimeLogger } from './runtimeLogger';
+import { t } from '../lib/i18n';
 
 export const CONTEXT_IMAGE_MAX_EDGE = 2048;
 export const CONTEXT_IMAGE_WEBP_QUALITY = 0.82;
@@ -35,11 +36,11 @@ function createImageElement(dataUrl: string) {
     };
     img.onerror = () => {
       cleanup();
-      reject(new Error('Image could not be loaded for WebP conversion.'));
+      reject(new Error(t('image.webpLoad')));
     };
     timeoutId = window.setTimeout(() => {
       cleanup();
-      reject(new Error('Image conversion timed out.'));
+      reject(new Error(t('image.convertTimeout')));
     }, 5000);
     img.src = dataUrl;
   });
@@ -65,7 +66,7 @@ async function renderImageDataUrl(
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('Canvas context unavailable for image conversion.');
+    throw new Error(t('image.convertCanvas'));
   }
 
   ctx.imageSmoothingEnabled = true;
@@ -74,7 +75,7 @@ async function renderImageDataUrl(
 
   const converted = canvas.toDataURL(options.mimeType, options.quality);
   if (!converted.startsWith(`data:${options.mimeType}`)) {
-    throw new Error(`${options.mimeType} conversion is not supported in this browser.`);
+    throw new Error(t('image.convertUnsupported', { type: options.mimeType }));
   }
 
   return {

@@ -157,7 +157,7 @@ describe('SpriteAtlasRecipe', () => {
     );
     fireEvent.keyDown(screen.getByRole('option', { name: /^idle · / }), { key: 'Escape' });
     fireEvent.click((await screen.findByText('run')).closest('button')!);
-    const queue = screen.getByRole('button', { name: 'Queue with chatgpt' });
+    const queue = screen.getByRole('button', { name: 'Queue with ChatGPT' });
     // The previous row's prompt must not be sent while this row's prompt loads.
     expect(queue.hasAttribute('disabled')).toBe(true);
     resolveRunPrompt({ rowId: 'run', prompt: 'Row: run', promptPath: '/run/prompts/run.txt' });

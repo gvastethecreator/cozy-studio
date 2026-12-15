@@ -157,6 +157,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   ? t('promptWizard.shell.bar.inspectorClose')
                   : t('promptWizard.shell.bar.inspectorOpen')
               }
+              data-icon-action={isInspectorOpen ? '' : undefined}
               aria-pressed={isInspectorOpen}
               data-analysis-return-focus
               className={utilityButton}

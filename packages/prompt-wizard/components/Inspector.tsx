@@ -139,6 +139,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                   type="button"
                   onClick={toggleInspector}
                   aria-label={t('promptWizard.report.inspector.close')}
+                  data-icon-action=""
                   className="studio-ghost-control wizard-inspector-close"
                 >
                   <IconSidebar className="size-4" aria-hidden="true" />

@@ -17,6 +17,7 @@ import type {
 import type { ProviderPausedEventPayload } from '../packages/shared/src/workerContracts';
 import { getStudioApiBase } from './studio-api/http';
 import { getStudioJobStatus } from './studio-api/jobs';
+import { t } from '../lib/i18n';
 
 type Unsubscribe = () => void;
 type Listener<T> = (payload: T) => void;
@@ -71,7 +72,7 @@ export class JobNeedsReviewError extends Error {
     readonly jobId: string,
     message?: string | null,
   ) {
-    super(message || `Job ${jobId} needs review. Inspect its provider result in Queue.`);
+    super(message || t('api.jobNeedsReview', { id: jobId }));
     this.name = 'JobNeedsReviewError';
   }
 }
@@ -88,7 +89,7 @@ export function createJobTerminalStatusError(job: JobStatusSnapshot) {
   if (job.status === 'cancelled') {
     return new JobWatchCancelledError();
   }
-  return new Error(job.error || `Local studio job ${job.status}`);
+  return new Error(job.error || t('api.jobStatus', { status: job.status }));
 }
 
 export interface StudioEventStream {

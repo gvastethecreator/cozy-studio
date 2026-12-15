@@ -270,6 +270,7 @@ export function BatchGenerateBar() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('promptWizard.batch.close')}
+              data-icon-action=""
               className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-app-muted hover:bg-app-inset hover:text-app-text"
             >
               <Xmark className="h-4 w-4" />

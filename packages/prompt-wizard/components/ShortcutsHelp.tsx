@@ -29,6 +29,7 @@ export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose })
         type="button"
         tabIndex={-1}
         aria-label={t('promptWizard.shell.shortcuts.closeDialog')}
+        data-icon-action=""
         onClick={onClose}
         className="fixed inset-0 cursor-default"
       />
@@ -58,6 +59,7 @@ export const ShortcutsHelp: React.FC<ShortcutsHelpProps> = ({ isOpen, onClose })
           type="button"
           onClick={onClose}
           aria-label={t('promptWizard.shell.shortcuts.close')}
+          data-icon-action=""
           className="studio-ghost-control absolute right-3 top-3"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

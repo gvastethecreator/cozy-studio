@@ -3,6 +3,7 @@ import { DEPTH_MODEL } from '../../../packages/shared/src/depthModel';
 import { depthModelFileUrl } from '../../../services/studio-api/depthModel';
 import type { DepthWorkerRequest, DepthWorkerResponse } from './depthWorker';
 import { normalizeDepth, resampleDepth, type DepthField } from './depthField';
+import { t } from '../../../lib/i18n';
 
 /** Longest side the workflow cuts and fills at. Larger sources are scaled down once. */
 export const DEPTH_WORKING_MAX_SIDE = 2048;
@@ -18,7 +19,7 @@ function createCanvas(width: number, height: number) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) throw new Error('Canvas 2D is not available.');
+  if (!context) throw new Error(t('depth.error.canvas'));
   return { canvas, context };
 }
 
@@ -28,7 +29,7 @@ export function loadHtmlImage(src: string) {
     image.crossOrigin = 'anonymous';
     image.decoding = 'async';
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('The image could not be loaded.'));
+    image.onerror = () => reject(new Error(t('depth.error.load')));
     image.src = src;
   });
 }
@@ -71,7 +72,7 @@ export function rgbaToPngDataUrl(image: RgbaImage) {
 export function rgbaToPngBlob(image: RgbaImage) {
   return new Promise<Blob>((resolve, reject) =>
     rgbaToCanvas(image).toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed.'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(t('depth.error.png')))),
       'image/png',
     ),
   );
@@ -128,7 +129,13 @@ export async function estimateLocalDepth(image: RgbaImage) {
     };
     target.postMessage(message, [rgba.buffer]);
   });
-  if (!response.ok) throw new Error(response.error);
+  if (!response.ok) {
+    throw new Error(
+      response.status
+        ? t('depth.error.model', { status: String(response.status) })
+        : response.error,
+    );
+  }
   const field: DepthField = {
     width: response.size,
     height: response.size,

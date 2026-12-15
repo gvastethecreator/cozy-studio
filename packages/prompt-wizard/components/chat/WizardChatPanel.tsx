@@ -175,6 +175,7 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
               size="icon-sm"
               variant="ghost"
               aria-label={t('promptWizard.chat.close')}
+              data-icon-action=""
               onClick={onClose}
             >
               <IconX />

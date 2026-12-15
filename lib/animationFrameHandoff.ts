@@ -64,7 +64,7 @@ export function createAnimationFrameHandoff({
     correctionMode && !currentFrameAsset
       ? t('animationHandoff.needsFrame')
       : unresolvedReferenceFrameIds.length > 0
-        ? `Generate required reference frames first: ${unresolvedReferenceFrameIds.join(', ')}.`
+        ? t('animationHandoff.needsReferences', { frames: unresolvedReferenceFrameIds.join(', ') })
         : null;
   const task = correctionMode ? 'image_edit' : 'image_generate';
   const recipeParams = {

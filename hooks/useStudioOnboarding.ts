@@ -29,7 +29,7 @@ import { deriveOnboardingSteps, type OnboardingStepsModel } from '../lib/onboard
 import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { useSubscriptionAuth } from '../components/settings/SubscriptionAuthControls';
 import { requestDefaultStylePack } from '../services/studio-api/extensions';
-import { getStudioApiBase, STUDIO_OFFLINE_MESSAGE } from '../services/studio-api/http';
+import { getStudioApiBase, studioOfflineMessage } from '../services/studio-api/http';
 import { getExternalOutputSources } from '../services/studio-api/outputSources';
 import { resolveStudioRuntime } from '../services/studioRuntime';
 import type { Toast } from '../types';
@@ -360,7 +360,7 @@ export function useStudioOnboarding({
     apiBase,
     health,
     probe,
-    isOffline: healthError === STUDIO_OFFLINE_MESSAGE,
+    isOffline: healthError === studioOfflineMessage(),
     isChecking: isCheckingHealth,
     refresh: refreshHealth,
     settings,

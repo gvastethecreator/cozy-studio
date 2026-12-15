@@ -45,6 +45,48 @@ export function answerWorkflowOutput(id: string, reviewId: string, accept: boole
   });
 }
 
+export interface LibrarySaveReview {
+  reviewId: string;
+  width: number;
+  height: number;
+  bytes: number;
+  title: string | null;
+  relation: string | null;
+  workspaceId: string;
+  workspaceName: string;
+  source: { id: string; name: string; thumbnailUrl: string | null } | null;
+  thumbnail: string;
+}
+
+// API 1.20.0: Studio's own save dialog. The review id stays in Studio's page.
+export function reviewLibrarySave(
+  id: string,
+  input: {
+    file: Blob;
+    workspaceId: string;
+    sourceImageId: string | null;
+    title?: string;
+    relation?: string;
+  },
+) {
+  const query = new URLSearchParams({ workspaceId: input.workspaceId });
+  if (input.sourceImageId) query.set('sourceImageId', input.sourceImageId);
+  if (input.title) query.set('title', input.title);
+  if (input.relation) query.set('relation', input.relation);
+  return request<LibrarySaveReview>(hostPath(id, 'library-save/review') + '?' + query, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/png' },
+    body: input.file,
+  });
+}
+
+export function answerLibrarySave(id: string, reviewId: string, accept: boolean) {
+  return request<{ catalogId: string } | null>(hostPath(id, 'library-save/answer'), {
+    method: 'POST',
+    body: JSON.stringify({ reviewId, accept }),
+  });
+}
+
 /** The user's answer in the trust dialog: exactly the version and permissions it showed. */
 export function enableCodeExtension(
   extension: Pick<CodeExtensionListItem, 'id' | 'version' | 'permissions'>,

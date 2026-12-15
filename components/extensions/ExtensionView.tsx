@@ -20,6 +20,7 @@ import {
   reloadCodeExtension,
 } from '../../services/studio-api/codeExtensions';
 import { forgetExtensionUi, loadExtensionUi } from './hostRuntime';
+import { LibrarySaveHost } from './LibrarySaveDialog';
 
 // A code extension's rail view (ADR 0016). It loads on first visit inside an error boundary: a
 // crash shows an error card with Reload and Disable, never a blank Studio.
@@ -225,6 +226,7 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
           ...(handoff ? { handoff } : {}),
         })}
       </ExtensionErrorBoundary>
+      <LibrarySaveHost extensionId={extension.id} />
     </div>
   );
 }

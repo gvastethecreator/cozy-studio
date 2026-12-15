@@ -26,6 +26,7 @@ import { formatBytes, formatDateTime, useT } from '../lib/i18n';
 import { readAppliedStyles } from '../utils/catalogImageGenerationConfig';
 import * as promptWizardModule from './prompt-wizard/module';
 import { imageChatRequest } from './prompt-wizard/chatContext';
+import { DerivedFromLink } from './DerivedFromLink';
 
 /** A prompt longer than this starts folded, with a button to show the rest. */
 const FOLDED_PROMPT_LENGTH = 320;
@@ -277,6 +278,7 @@ export function CarouselImageDetails({
           </p>
           {favorite}
         </div>
+        {!hidden && <DerivedFromLink imageId={image.id} />}
         {prompt ? (
           <section className="viewer-section" aria-label={t('viewer.details.fullPrompt')}>
             <header className="viewer-section-head">

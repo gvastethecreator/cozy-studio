@@ -162,6 +162,7 @@ import { createJobRoutes } from './jobRoutes';
 import { createPersistentJobIntake } from './persistentJobIntake';
 import type { RunActionServices } from './extensions/host/workflowActions';
 import { createWorkflowOutputCapture } from './extensions/host/workflowOutputCapture';
+import { createLibrarySave } from './extensions/host/librarySave';
 import { createWildcardRoutes } from './wildcards/routes';
 import { createExtensionWildcardReader } from './wildcards/extensionLists';
 import { createWildcardIndex } from './wildcards/index';
@@ -445,6 +446,11 @@ export async function createStudioApp(
     official: OFFICIAL_CODE_EXTENSIONS,
     listRunJobs: jobStore.listRunJobs,
     runActions: () => runActions,
+    librarySave: createLibrarySave({
+      getDb,
+      readLibraryContext: (workspaceId) => readLibraryContext(workspaceId),
+      publishEvent,
+    }),
     runMigration: {
       library: () => ensureDefaultLibrary(),
       drain: (): Promise<void> => workflowRuns.drain(),

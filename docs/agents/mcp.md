@@ -369,6 +369,7 @@ A code extension with a model runtime (for example the Cozy Organizer's local ta
 - A download needs the user: agents never start, cancel or remove one directly, and never set the folder. A folder inside a Library is refused with `folder_in_library`; a network path with `folder_invalid`.
 - The extension starts and stops the engine itself through `ctx.runtime`; agents do not.
 - A runtime of kind `files` (Extension API 1.19.0, for example Cutout's background model) has no engine: its status has `kind: "files"`, `engine: null`, `available: true` and each model lists `files`. The same tools ask for it and the same confirmation applies. The extension's own view can also start the download with its button; agents do not use that route and still ask with `studio_request_extension_runtime`.
+- An extension view with `library.save` (Extension API 1.20.0, for example Cutout's **Save to Library**) can add one PNG to the Library only after the user confirms it in Studio's own dialog. Agents have no tool for this and cannot call its routes; use the import tools to add images.
 
 ### Import an image reference
 

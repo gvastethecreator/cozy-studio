@@ -17,4 +17,5 @@ export const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = 
   'helpers.read': 'extensions.permission.helpersRead',
   'comfy.launch': 'extensions.permission.comfyLaunch',
   'images.process': 'extensions.permission.imagesProcess',
+  'library.save': 'extensions.permission.librarySave',
 };

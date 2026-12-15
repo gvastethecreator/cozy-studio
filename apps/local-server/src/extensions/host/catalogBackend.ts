@@ -47,6 +47,15 @@ export interface ExtensionCatalogBackend {
   checkUndo(operationIds: string[]): ExtensionUndoCheck;
 }
 
+/** A rename's title, else the file name without its folder or extension; never a path. */
+export function catalogImageName(image: Pick<CatalogImage, 'id' | 'title' | 'filePath'>) {
+  const file = image.filePath
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/\.[^.]*$/, '');
+  return image.title || file || image.id;
+}
+
 /** Ids and metadata only: an extension never sees a file path. */
 export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogImage {
   return {
@@ -61,6 +70,7 @@ export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogIm
     createdAt: image.createdAt,
     // Imported images have no thumbnail file; `host.library.thumbnail` resizes the image itself.
     thumbnailUrl: image.thumbnailUrl ?? image.publicUrl ?? null,
+    name: catalogImageName(image),
   };
 }
 

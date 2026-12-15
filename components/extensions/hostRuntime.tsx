@@ -35,6 +35,7 @@ import { STUDIO_EXTENSION_API_VERSION } from '../../packages/shared/src/extensio
 import { toStudioAssetUrl } from '../../services/studio-api/assetUrls';
 import { notifyCatalogOrganizationChanged } from '../../services/studio-api/catalog';
 import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
+import { requestLibrarySave } from './LibrarySaveDialog';
 import { createStudioEventStream } from '../../services/studioEventSource';
 
 // The UI side of the extension host (ADR 0016 → Extension API, UI side). Extension bundles import
@@ -311,6 +312,11 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
       changed: () => notifyCatalogOrganizationChanged(),
       thumbnail: (thumbnailUrl, maxEdge = 160) =>
         toStudioAssetUrl(thumbnailUrl, { variant: 'thumb', maxEdge }),
+      saveResult: (input) => {
+        if (!extension.permissions.includes('library.save'))
+          return Promise.reject(new Error('Needs the library.save permission.'));
+        return requestLibrarySave(extension.id, input as Parameters<typeof requestLibrarySave>[1]);
+      },
     },
     ui: {
       Button: Button as never,

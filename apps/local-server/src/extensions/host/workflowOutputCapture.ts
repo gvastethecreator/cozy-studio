@@ -43,7 +43,7 @@ interface Output {
   isCurrent: () => boolean;
 }
 
-function deny(): never {
+export function deny(): never {
   throw new ExtensionHostError(
     'permission_denied',
     'This workflow output is not available for capture.',
@@ -94,7 +94,8 @@ function previous(db: Database, identity: string, workspaceId: string) {
   return { catalogId: entry.id };
 }
 
-function destination(db: Database, context: JobLibraryContext) {
+/** The Library root a host-saved output may use, checked again at each write. */
+export function destination(db: Database, context: JobLibraryContext) {
   const library = getLibrary(context.libraryId, db);
   if (
     !library?.isDefault ||

@@ -118,6 +118,11 @@ describe('parseCodeExtensionManifest', () => {
       'credentials.broker',
     ],
     ['aliases of another workflow', withWorkflow({ aliases: ['character-scenes'] }), 'aliases'],
+    [
+      'saving to the Library without a source to read',
+      withCode({ permissions: ['library.save'] }),
+      'library.save needs',
+    ],
     ['image processing without storage', withCode({ permissions: ['images.process'] }), 'storage'],
     [
       'the reserved iframe mode',

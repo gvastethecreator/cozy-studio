@@ -59,6 +59,8 @@ export interface ExtensionCatalogImage {
   createdAt: string;
   /** Studio's own URL of the thumbnail (or of the image when it has none), for `host.library.thumbnail`. */
   thumbnailUrl: string | null;
+  /** API 1.20.0. A readable name: the title a rename gave, else the file name without folder or extension. */
+  name: string;
 }
 
 export interface ExtensionCatalogPage {
@@ -553,6 +555,21 @@ export interface ExtensionUiHost {
     changed(): void;
     /** A loadable URL for an image's `thumbnailUrl`, at most `maxEdge` pixels on its long side. */
     thumbnail(thumbnailUrl: string, maxEdge?: number): string;
+    /**
+     * API 1.20.0. Needs `library.save`. Studio shows its own dialog with a preview, the workspace
+     * and the source image; only the user's answer saves. Resolves `{catalogId}`, or null when the
+     * user declines or the dialog is dismissed. `file` is one static PNG up to 32 MiB, 8192 pixels
+     * a side and 16 million pixels; Studio keeps it as it is. `sourceImageId` is the Library image
+     * it came from, or null for a local file.
+     */
+    saveResult(input: {
+      file: { readonly size: number; readonly type: string };
+      workspaceId: string;
+      sourceImageId: string | null;
+      title?: string;
+      /** One short word for how it relates to its source, such as "Cutout" (32 characters at most). */
+      relation?: string;
+    }): Promise<{ catalogId: string } | null>;
   };
   readonly ui: ExtensionUiPrimitives;
   /** API 1.3.1. */

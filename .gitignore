@@ -30,6 +30,7 @@ $null
 __pycache__/
 *.py[cod]
 .scratch/
+assets/recipes/character-lab/sources/
 .snapshots/
 
 # Local DB / WAL

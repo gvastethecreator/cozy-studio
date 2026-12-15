@@ -19,11 +19,6 @@
   },
   "optionalPacks": [
     {
-      "id": "character-lab-sources",
-      "version": "1.0.0",
-      "includePrefixes": ["assets/recipes/character-lab/sources/"]
-    },
-    {
       "id": "character-lab-authoring",
       "version": "1.0.0",
       "includePrefixes": ["assets/recipes/character-lab/"]

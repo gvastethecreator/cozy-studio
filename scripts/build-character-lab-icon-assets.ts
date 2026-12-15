@@ -7,6 +7,12 @@ import {
   type OutputInfo,
   type OverlayOptions,
 } from '../apps/local-server/src/sharpAuthoringAdapter';
+import {
+  isInsideSourcesDir,
+  recordSourcePath,
+  resolveCharacterLabSourcesDir,
+  resolveRecordedPath,
+} from './characterLabSources';
 
 const repoRoot = process.cwd();
 const assetDir = path.join(repoRoot, 'assets', 'recipes', 'character-lab');
@@ -14,7 +20,8 @@ const sourcePath = path.join(assetDir, 'character-lab-control-atlas.source.json'
 const manifestPath = path.join(assetDir, 'character-lab-control-atlas.manifest.json');
 const reportPath = path.join(assetDir, 'character-lab-control-atlas.report.json');
 const runtimeAtlasPath = path.join(assetDir, 'character-lab-control-atlas.webp');
-const source512Dir = path.join(assetDir, 'sources', 'mannequin-v1-512');
+const sourcesDir = resolveCharacterLabSourcesDir();
+const source512Dir = path.join(sourcesDir, 'mannequin-v1-512');
 const qaPath = path.join(assetDir, 'character-lab-icon-assets.qa.json');
 
 const sourceFrameDir = path.join(
@@ -119,6 +126,9 @@ interface ComponentBounds extends Bounds {
 }
 
 function relativePath(filePath: string) {
+  if (isInsideSourcesDir(sourcesDir, filePath)) {
+    return recordSourcePath(sourcesDir, filePath);
+  }
   return path.relative(repoRoot, filePath).replaceAll(path.sep, '/');
 }
 
@@ -581,7 +591,10 @@ async function main() {
 
   const sourceSheetHashes = Object.fromEntries(
     await Promise.all(
-      sourceImages512.map(async (file) => [file, await sha256(path.join(repoRoot, file))]),
+      sourceImages512.map(async (file) => [
+        file,
+        await sha256(resolveRecordedPath(repoRoot, sourcesDir, file)),
+      ]),
     ),
   );
   const centerStats = reportCenterStats(qaFrames);

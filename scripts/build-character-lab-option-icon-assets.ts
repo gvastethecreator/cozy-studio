@@ -7,10 +7,17 @@ import {
   type OutputInfo,
   type OverlayOptions,
 } from '../apps/local-server/src/sharpAuthoringAdapter';
+import {
+  isInsideSourcesDir,
+  recordSourcePath,
+  resolveCharacterLabSourcesDir,
+  resolveRecordedPath,
+} from './characterLabSources';
 
 const repoRoot = process.cwd();
 const assetDir = path.join(repoRoot, 'assets', 'recipes', 'character-lab');
-const sourceSheetDir = path.join(assetDir, 'sources', 'option-icons-v1');
+const sourcesDir = resolveCharacterLabSourcesDir();
+const sourceSheetDir = path.join(sourcesDir, 'option-icons-v1');
 const sourceFrameDir = path.join(sourceSheetDir, 'frames-512');
 const tempPlanPath = path.join(
   repoRoot,
@@ -95,6 +102,9 @@ interface FrameRecord {
 }
 
 function relativePath(filePath: string) {
+  if (isInsideSourcesDir(sourcesDir, filePath)) {
+    return recordSourcePath(sourcesDir, filePath);
+  }
   return path.relative(repoRoot, filePath).replaceAll(path.sep, '/');
 }
 
@@ -534,8 +544,8 @@ async function main() {
   const sourceSheetHashes = Object.fromEntries(
     await Promise.all(
       sourceSheets
-        .filter((file) => existsSync(path.join(repoRoot, file)))
-        .map(async (file) => [file, await sha256(path.join(repoRoot, file))]),
+        .filter((file) => existsSync(resolveRecordedPath(repoRoot, sourcesDir, file)))
+        .map(async (file) => [file, await sha256(resolveRecordedPath(repoRoot, sourcesDir, file))]),
     ),
   );
   const stats = centerStats(frames);

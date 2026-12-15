@@ -2,13 +2,6 @@
   "schemaVersion": 1,
   "packs": [
     {
-      "id": "character-lab-sources",
-      "version": "1.0.0",
-      "sha256": "7ccd0fc18c6338fa758ee59735aebb736838a99edd191bfda2cfd5deb5530547",
-      "fileCount": 274,
-      "totalBytes": 195998487
-    },
-    {
       "id": "character-lab-authoring",
       "version": "1.0.0",
       "sha256": "c5589ef1b2c425afbeff520a1a9e5dc953037c13820f5c3c88e56e58e3ce0e7e",

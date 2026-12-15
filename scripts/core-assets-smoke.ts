@@ -53,7 +53,6 @@ function shouldCopy(source: string) {
   ) {
     return false;
   }
-  if (relative.startsWith('assets/recipes/character-lab/sources/')) return false;
   if (
     relative.startsWith('assets/recipes/character-lab/character-lab-') &&
     !relative.endsWith('-atlas.webp')

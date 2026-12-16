@@ -623,6 +623,12 @@ export async function runLocalGeneration({
           }),
         ),
       );
+      const creditSpend = {
+        images: batchCount,
+        imageModel: resolveCodexHttpImageModel(
+          config.codexImageModel ?? settings.providerDefaults[providerId]?.imageModel,
+        ),
+      };
       return withCreditSpendConfirmation(async (confirmCreditSpend) => {
         throwIfGenerationAborted(signal);
         // A wildcard preview or spend confirmation can outlive an approval or key.
@@ -651,7 +657,7 @@ export async function runLocalGeneration({
             }),
           })),
         });
-      });
+      }, creditSpend);
     };
     const accepted = plan
       ? await withWildcardConfirmation(

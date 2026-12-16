@@ -34,6 +34,14 @@ export async function toGenerationDataUrl(src: string) {
   });
 }
 
+/** The user kept their credits or stopped a large batch: their answer, not a failure. */
+const DECLINED_ERRORS = new Set(['CreditSpendDeclinedError', 'WildcardCombinationsDeclinedError']);
+
 export function isGenerationCancellationError(error: unknown) {
-  return error instanceof Error && (error.name === 'AbortError' || /cancel/i.test(error.message));
+  return (
+    error instanceof Error &&
+    (error.name === 'AbortError' ||
+      DECLINED_ERRORS.has(error.name) ||
+      /cancel/i.test(error.message))
+  );
 }

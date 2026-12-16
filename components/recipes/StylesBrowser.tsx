@@ -8,7 +8,6 @@ import { runtimeLogger } from '../../utils/runtimeLogger';
 import { AnimatePresence } from '../../lib/gsapMotion';
 import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
 import {
-  IconCheck as Check,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
   IconLayoutGridFilled as LayoutGrid,
@@ -2540,6 +2539,12 @@ function StyleTargetFields({
   ));
 }
 
+const STYLE_MODE_LABELS = {
+  generate: 'styleBrowser.modeNewImage',
+  preserve: 'settings.general.referencePreserve',
+  reinterpret: 'settings.general.referenceReinterpret',
+} as const;
+
 function StyleApplicationMode({
   model,
 }: {
@@ -2548,33 +2553,32 @@ function StyleApplicationMode({
   const { t } = useT();
   const { intentionalStylesV1, intentionalMode, setIntentionalMode } = model;
   return (
-    <div role="group" aria-label={t('styleBrowser.applicationMode')} className="flex gap-1">
-      {(intentionalStylesV1
-        ? (['generate', 'preserve', 'reinterpret'] as const)
-        : (['preserve', 'reinterpret'] as const)
-      ).map((mode) => {
-        const isActive = intentionalMode === mode;
-
-        return (
+    <div className="style-reference-mode">
+      <span data-tooltip={t('settings.general.referenceModeHint')}>
+        {t('styleBrowser.applicationMode')}
+      </span>
+      <div
+        role="radiogroup"
+        aria-label={t('styleBrowser.applicationMode')}
+        className="settings-segmented"
+      >
+        {(intentionalStylesV1
+          ? (['generate', 'preserve', 'reinterpret'] as const)
+          : (['preserve', 'reinterpret'] as const)
+        ).map((mode) => (
           <Button
-            variant="default"
+            variant="ghost"
             key={mode}
             type="button"
-            aria-pressed={isActive}
+            role="radio"
+            aria-checked={intentionalMode === mode}
             onClick={() => setIntentionalMode(mode)}
-            className="min-h-8 flex-1 gap-1.5 px-2 text-xs font-semibold capitalize transition-[background-color,border-color,color,box-shadow]"
+            className="studio-segment"
           >
-            <Check
-              width={14}
-              height={14}
-              strokeWidth={3}
-              aria-hidden="true"
-              className={isActive ? 'opacity-100' : 'opacity-0'}
-            />
-            <span>{mode}</span>
+            {t(STYLE_MODE_LABELS[mode])}
           </Button>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }

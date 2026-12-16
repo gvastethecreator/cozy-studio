@@ -523,7 +523,6 @@
   background: var(--wb-panel);
 }
 .ob-workflow-card[data-enabled='true'] {
-  border-color: color-mix(in oklab, var(--wb-accent-fill) 42%, var(--wb-line));
   background: color-mix(in oklab, var(--wb-segment-selected) 45%, var(--wb-panel));
 }
 .ob-workflow-card[data-enabled='false'] .ob-workflow-art {
@@ -569,7 +568,7 @@
 }
 .ob-radio:has(input:checked) {
   background: var(--wb-segment-selected);
-  border-color: var(--wb-accent-fill);
+  border-color: transparent;
 }
 .ob-radio input {
   width: 16px;
@@ -689,7 +688,7 @@
   }
   .ob-phone-nav > .ob-steps {
     width: 100%;
-    max-height: min(35dvh, 300px);
+    max-height: 50dvh;
     overflow-y: auto;
     padding: var(--space-1);
   }
@@ -823,7 +822,7 @@
   }
   .ob-radio:hover,
   .ob-workflow-card:hover {
-    border-color: var(--wb-accent-fill);
+    border-color: color-mix(in oklab, var(--wb-ink) 22%, var(--wb-line));
   }
 }
 @media (prefers-reduced-motion: no-preference) {

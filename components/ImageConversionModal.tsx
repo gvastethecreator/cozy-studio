@@ -11,7 +11,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/Slider';
 import { Button } from '@/components/ui/button';
 import React, { useRef, useState } from 'react';
-import { IconX as X } from '@tabler/icons-react';
+import {
+  IconAlertTriangleFilled as AlertTriangle,
+  IconCheck as Check,
+  IconClock as Clock,
+  IconPhotoDown as PhotoDown,
+  IconX as X,
+} from '@tabler/icons-react';
 import type { GeneratedImage } from '../types';
 import {
   DEFAULT_IMAGE_CONVERSION_OPTIONS,
@@ -25,6 +31,10 @@ import {
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { downloadBlob } from '../utils/fileUtils';
 import { formatBytes, formatPercent, t } from '../lib/i18n';
+import { WidgetNotice, WidgetRow, WidgetRows } from './shell/widgetParts';
+import { SettingsInfo } from './settings/SettingsLayout';
+import { ProgressBar } from './ui/progress-bar';
+import { CozyLoader } from './CozyMascot';
 
 type ConversionItem = {
   image: GeneratedImage;
@@ -44,32 +54,33 @@ function sizeChange(source: number, output: number) {
   if (source <= 0) return formatBytes(output);
   const difference = output - source;
   const percent = Math.trunc((Math.abs(difference) / source) * 1000) / 10;
+  const amount =
+    percent === 0
+      ? `<${formatPercent(0.1, { maximumFractionDigits: 1 })}`
+      : formatPercent(percent, { maximumFractionDigits: 1 });
   const change =
     difference === 0
-      ? 'same size'
-      : `${percent === 0 ? `<${formatPercent(0.1, { maximumFractionDigits: 1 })}` : formatPercent(percent, { maximumFractionDigits: 1 })} ${difference < 0 ? 'smaller' : 'larger'}`;
+      ? t('convert.change.same')
+      : t(difference < 0 ? 'convert.change.smaller' : 'convert.change.larger', { percent: amount });
   return `${formatBytes(source)} → ${formatBytes(output)} (${change})`;
 }
 
 const fieldClass = 'studio-field min-h-(--control-height-lg) w-full px-3 py-1.5 text-sm';
-const buttonClass =
-  'h-(--control-height-lg) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] px-4 py-0 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed';
+const FORMAT_LABELS = { jpeg: 'JPG', webp: 'WebP', png: 'PNG' } as const;
 
 function ConversionOptionsFields({
-  started,
   options,
   setOptions,
   destination,
   setDestination,
 }: {
-  started: boolean;
   options: ImageConversionOptions;
   setOptions: React.Dispatch<React.SetStateAction<ImageConversionOptions>>;
   destination: ImageConversionRequest['destination'];
   setDestination: React.Dispatch<React.SetStateAction<ImageConversionRequest['destination']>>;
 }) {
   return (
-    <fieldset disabled={started} className="space-y-5 disabled:opacity-70">
+    <fieldset className="space-y-5">
       <legend className="sr-only">{t('convert.options')}</legend>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field className="space-y-2 text-sm">
@@ -109,8 +120,8 @@ function ConversionOptionsFields({
               setDestination((nextValue ?? '') as ImageConversionRequest['destination'])
             }
             items={[
-              { value: String('library'), label: 'Save copies in Library' },
-              { value: String('download'), label: 'Download' },
+              { value: String('library'), label: t('convert.destination.library') },
+              { value: String('download'), label: t('imageMenu.download') },
             ]}
           >
             <SelectTrigger className={fieldClass}>
@@ -124,21 +135,25 @@ function ConversionOptionsFields({
         </Field>
       </div>
       {options.format === 'webp' && (
-        <label className="flex items-center gap-3 text-sm">
-          <Checkbox
-            checked={options.lossless}
-            onCheckedChange={(nextChecked) =>
-              setOptions((current) => ({ ...current, lossless: nextChecked }))
-            }
-          />{' '}
-          {t('convert.losslessWebp')}
-        </label>
+        <div className="flex items-center gap-1 text-sm">
+          <label className="flex items-center gap-3">
+            <Checkbox
+              checked={options.lossless}
+              onCheckedChange={(nextChecked) =>
+                setOptions((current) => ({ ...current, lossless: nextChecked }))
+              }
+            />
+            {t('convert.losslessWebp')}
+          </label>
+          <SettingsInfo label={t('convert.losslessWebp')} text={t('convert.losslessWebp.help')} />
+        </div>
       )}
       {options.format === 'jpeg' || (options.format === 'webp' && !options.lossless) ? (
         <div className="space-y-2">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1 text-sm">
               <span>{t('convert.quality')}</span>
+              <SettingsInfo label={t('convert.quality')} text={t('convert.quality.help')} />
             </div>
             <Slider
               showValue
@@ -149,14 +164,17 @@ function ConversionOptionsFields({
               onValueChange={(quality) => setOptions((current) => ({ ...current, quality }))}
             />
           </div>
-          <p className="text-xs text-[color:var(--wb-muted)]">{t('convert.quality.help')}</p>
         </div>
       ) : null}
       {options.format === 'png' && (
         <div className="space-y-2">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1 text-sm">
               <span>{t('convert.pngCompression')}</span>
+              <SettingsInfo
+                label={t('convert.pngCompression')}
+                text={t('convert.pngCompression.help')}
+              />
             </div>
             <Slider
               showValue
@@ -169,107 +187,113 @@ function ConversionOptionsFields({
               }
             />
           </div>
-          <p className="text-xs text-[color:var(--wb-muted)]">{t('convert.pngCompression.help')}</p>
         </div>
       )}
-      {options.format === 'webp' && options.lossless && (
-        <p className="text-xs text-[color:var(--wb-muted)]">{t('convert.losslessWebp.help')}</p>
-      )}
       {options.format === 'jpeg' && (
-        <label className="flex flex-wrap items-center gap-3 text-sm">
-          <span>{t('convert.jpgBackground')}</span>
-          <Input
-            type="color"
-            aria-label={t('convert.jpgBackground')}
-            value={options.background}
-            onChange={(event) =>
-              setOptions((current) => ({ ...current, background: event.target.value }))
-            }
-            className="h-9 w-14 cursor-pointer rounded"
-          />
-          <span className="text-xs text-[color:var(--wb-muted)]">
-            {t('convert.jpgBackground.help')}
-          </span>
-        </label>
+        <div className="flex items-center gap-1 text-sm">
+          <label className="flex items-center gap-3">
+            <Input
+              type="color"
+              aria-label={t('convert.jpgBackground')}
+              value={options.background}
+              onChange={(event) =>
+                setOptions((current) => ({ ...current, background: event.target.value }))
+              }
+              className="h-8 w-12 cursor-pointer rounded p-1"
+            />
+            {t('convert.jpgBackground')}
+          </label>
+          <SettingsInfo label={t('convert.jpgBackground')} text={t('convert.jpgBackground.help')} />
+        </div>
       )}
-      <label className="flex items-start gap-3 text-sm">
-        <Checkbox
-          checked={options.preserveMetadata}
-          className="mt-1"
-          onCheckedChange={(nextChecked) =>
-            setOptions((current) => ({ ...current, preserveMetadata: nextChecked }))
-          }
-        />
-        <span>
+      <div className="flex items-center gap-1 text-sm">
+        <label className="flex items-center gap-3">
+          <Checkbox
+            checked={options.preserveMetadata}
+            onCheckedChange={(nextChecked) =>
+              setOptions((current) => ({ ...current, preserveMetadata: nextChecked }))
+            }
+          />
           {t('convert.metadata')}
-          <span className="mt-1 block text-xs text-[color:var(--wb-muted)]">
-            {t('convert.metadata.help')}
-          </span>
-        </span>
-      </label>
+        </label>
+        <SettingsInfo label={t('convert.metadata')} text={t('convert.metadata.help')} />
+      </div>
     </fieldset>
   );
 }
 
+function ConversionStatusIcon({ status }: { status: ConversionItem['status'] }) {
+  if (status === 'processing') return <CozyLoader size={16} />;
+  if (status === 'complete')
+    return <Check aria-hidden="true" className="size-4 text-[color:var(--wb-success)]" />;
+  if (status === 'error')
+    return <AlertTriangle aria-hidden="true" className="size-4 text-[color:var(--wb-danger)]" />;
+  return <Clock aria-hidden="true" className="size-4 text-[color:var(--wb-muted)]" />;
+}
+
+/** What runs, with the choices that made it; the options cannot change once it started. */
 function ConversionResults({
-  started,
-  stopping,
   busy,
   completedCount,
   items,
+  options,
   destination,
 }: {
-  started: boolean;
-  stopping: boolean;
   busy: boolean;
   completedCount: number;
   items: ConversionItem[];
+  options: ImageConversionOptions;
   destination: ImageConversionRequest['destination'];
 }) {
   return (
-    <>
-      {started && (
-        <div className="space-y-3">
-          <p role="status" className="text-sm">
-            {stopping
-              ? t('convert.status.stopping')
-              : busy
-                ? t('convert.progress.running', { done: completedCount, total: items.length })
-                : t(
-                    destination === 'library'
-                      ? 'convert.progress.savedLibrary'
-                      : 'convert.progress.readyDownload',
-                    { done: completedCount, total: items.length },
-                  )}
-          </p>
-          <ul aria-label={t('convert.results')} className="space-y-3">
-            {items.map((item) => (
-              <li
-                key={item.image.id}
-                className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-3 text-sm"
-              >
-                <p className="break-all font-medium">{item.filename ?? imageName(item.image)}</p>
+    <div className="flex flex-col gap-4 text-sm">
+      {busy && (
+        <ProgressBar
+          // One image has no steps to count.
+          value={items.length === 1 ? null : (completedCount / items.length) * 100}
+          label={t('convert.status.converting')}
+          className="w-full"
+        />
+      )}
+      <WidgetRows>
+        <WidgetRow label={t('composer.options.format')}>{FORMAT_LABELS[options.format]}</WidgetRow>
+        <WidgetRow label={t('convert.destination')}>
+          {t(destination === 'library' ? 'convert.destination.library' : 'imageMenu.download')}
+        </WidgetRow>
+      </WidgetRows>
+      <ul aria-label={t('convert.results')} className="space-y-3">
+        {items.map((item) => {
+          const name = item.filename ?? imageName(item.image);
+          return (
+            <li key={item.image.id} className="flex items-start gap-3">
+              <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
+                <ConversionStatusIcon status={item.status} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium" title={name}>
+                  {name}
+                </p>
                 {item.status === 'complete' ? (
-                  <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
+                  <p className="text-xs text-[color:var(--wb-muted)] tabular-nums">
                     {sizeChange(item.sourceBytes!, item.outputBytes!)}
                   </p>
                 ) : item.status === 'error' ? (
-                  <p role="alert" className="mt-1 text-xs text-[color:var(--wb-danger)]">
+                  <p role="alert" className="text-xs [overflow-wrap:anywhere]">
                     {item.error}
                   </p>
                 ) : (
-                  <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
+                  <p className="text-xs text-[color:var(--wb-muted)]">
                     {item.status === 'processing'
                       ? t('convert.status.converting')
-                      : t('onboarding.providers.status.wait')}
+                      : t('convert.status.waiting')}
                   </p>
                 )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -281,17 +305,14 @@ function conversionActionLabel(
   destination: ImageConversionRequest['destination'],
   imageCount: number,
 ) {
-  return busy
-    ? 'Converting…'
-    : started
-      ? failed.length === remaining.length
-        ? 'Retry failed images'
-        : 'Continue conversion'
-      : destination === 'library'
-        ? imageCount === 1
-          ? 'Save copy'
-          : 'Save copies'
-        : 'Convert for download';
+  if (busy) return t('convert.status.converting');
+  if (started)
+    return t(
+      failed.length === remaining.length ? 'convert.action.retryFailed' : 'convert.action.continue',
+    );
+  return destination === 'library'
+    ? t(imageCount === 1 ? 'convert.action.saveCopy' : 'convert.action.saveCopies')
+    : t('convert.action.forDownload');
 }
 
 function ConversionActions({
@@ -321,24 +342,24 @@ function ConversionActions({
   download: () => Promise<void>;
   convert: () => Promise<void>;
 }) {
+  const canDownload = destination === 'download' && completed.length > 0 && !busy;
   return (
-    <div className="flex flex-wrap justify-end gap-3 border-t border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-6">
+    <div className="flex flex-wrap justify-end gap-2 border-t border-[color:var(--wb-line)] px-5 py-4">
       <Button
-        variant="ghost"
+        // With nothing left to convert or download, closing is the main action.
+        variant={started && !busy && !remaining.length && !canDownload ? 'default' : 'ghost'}
         type="button"
         onClick={close}
         disabled={stopping || preparingDownload}
-        className={buttonClass}
       >
         {busy ? t('convert.stopAfterCurrent') : started ? t('news.done') : t('confirm.cancel')}
       </Button>
-      {destination === 'download' && completed.length > 0 && !busy && (
+      {canDownload && (
         <Button
-          variant="ghost"
+          variant={remaining.length ? 'secondary' : 'default'}
           type="button"
           onClick={() => void download()}
           disabled={preparingDownload}
-          className={buttonClass}
         >
           {preparingDownload
             ? t('convert.preparing')
@@ -349,11 +370,10 @@ function ConversionActions({
       )}
       {remaining.length > 0 && (
         <Button
-          variant="ghost"
+          variant="default"
           type="button"
           onClick={() => void convert()}
           disabled={busy || preparingDownload}
-          className={`${buttonClass} bg-accent-tint text-[color:var(--wb-ink)] hover:bg-[color-mix(in_oklab,var(--accent-tint),var(--wb-ink)_6%)]`}
         >
           {conversionActionLabel(busy, started, failed, remaining, destination, imageCount)}
         </Button>
@@ -428,7 +448,7 @@ export default function ImageConversionModal({
         } catch (error) {
           patchItem(item.image.id, {
             status: 'error',
-            error: error instanceof Error ? error.message : 'Could not convert this image.',
+            error: error instanceof Error ? error.message : t('convert.error.convert'),
           });
         }
       }
@@ -460,7 +480,7 @@ export default function ImageConversionModal({
         );
       }
     } catch (error) {
-      setDownloadError(error instanceof Error ? error.message : 'Could not prepare the download.');
+      setDownloadError(error instanceof Error ? error.message : t('convert.error.download'));
     } finally {
       setPreparingDownload(false);
     }
@@ -481,49 +501,65 @@ export default function ImageConversionModal({
         showCloseButton={false}
         initialFocus={'[name="conversion-format"]'}
         aria-labelledby="conversion-title"
-        className="max-w-2xl sm:max-w-2xl max-h-[90vh] overflow-hidden gap-0 p-0"
+        className="max-w-xl sm:max-w-xl max-h-[90vh] overflow-hidden gap-0 p-0"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[color:var(--wb-line)] p-6">
-          <div>
-            <h2 id="conversion-title" className="text-base font-semibold">
+        <div className="flex items-center gap-3 border-b border-[color:var(--wb-line)] px-5 py-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] shadow-[var(--shadow-raised)]">
+            <PhotoDown aria-hidden="true" className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id="conversion-title" className="text-sm font-semibold">
               {t('convert.title')}
             </h2>
-            <p className="mt-2 text-sm text-[color:var(--wb-muted)]">
-              {t('convert.selected', { count: images.length })}
+            <p role="status" className="text-xs text-[color:var(--wb-muted)]">
+              {stopping
+                ? t('convert.status.stopping')
+                : busy
+                  ? t('convert.progress.running', { done: completed.length, total: items.length })
+                  : started
+                    ? t(
+                        destination === 'library'
+                          ? 'convert.progress.savedLibrary'
+                          : 'convert.progress.readyDownload',
+                        { done: completed.length, total: items.length },
+                      )
+                    : t('convert.selected', { count: images.length })}
             </p>
           </div>
           <Button
             variant="ghost"
+            size="icon-sm"
             type="button"
             aria-label={busy ? t('convert.stopAfterCurrentImage') : t('convert.close')}
-            data-icon-action={busy ? undefined : ''}
+            data-tooltip={busy ? t('convert.stopAfterCurrentImage') : t('convert.close')}
             onClick={close}
             disabled={preparingDownload}
-            className="rounded-[var(--wb-radius)] p-2 hover:bg-white/5"
+            className="self-start"
           >
-            <X width={18} height={18} />
+            <X aria-hidden="true" />
           </Button>
         </div>
-        <div className="min-h-0 overflow-y-auto p-6 space-y-5">
-          <ConversionOptionsFields
-            started={started}
-            options={options}
-            setOptions={setOptions}
-            destination={destination}
-            setDestination={setDestination}
-          />
-          <ConversionResults
-            started={started}
-            stopping={stopping}
-            busy={busy}
-            completedCount={completed.length}
-            items={items}
-            destination={destination}
-          />
+        <div className="min-h-0 space-y-4 overflow-y-auto p-5">
+          {started ? (
+            <ConversionResults
+              busy={busy}
+              completedCount={completed.length}
+              items={items}
+              options={options}
+              destination={destination}
+            />
+          ) : (
+            <ConversionOptionsFields
+              options={options}
+              setOptions={setOptions}
+              destination={destination}
+              setDestination={setDestination}
+            />
+          )}
           {downloadError && (
-            <p role="alert" className="text-sm text-[color:var(--wb-danger)]">
+            <WidgetNotice tone="danger" alert>
               {downloadError}
-            </p>
+            </WidgetNotice>
           )}
         </div>
         <ConversionActions

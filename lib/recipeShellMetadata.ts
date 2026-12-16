@@ -1,5 +1,6 @@
 import type { RecipeId } from '../types';
 import { extractRecipeIdFromRecipeContext } from '../packages/shared/src/promptTransport';
+import type { WORKFLOW_MODULES } from '../packages/shared/src/workflowModules';
 import { isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
 import { extensionWorkflowTitle } from './codeExtensionState';
 import { t, type TranslationKey } from './i18n';
@@ -19,6 +20,8 @@ export function getRecipeShellTitle(recipeId: string, aliasId?: string | null) {
   if (!isRegisteredRecipeId(recipeId)) return extensionWorkflowTitle(recipeId) ?? recipeId;
   return recipeId === 'styles' ? t('nav.styles') : t(`create.workflow.title.${recipeId}`);
 }
+
+/** The name of a built-in workflow module in the UI language. */
 
 export function getRecipePromptPlaceholder(recipeId: string | null | undefined) {
   const key = isRegisteredRecipeId(recipeId) ? RECIPE_PROMPT_PLACEHOLDERS[recipeId] : undefined;

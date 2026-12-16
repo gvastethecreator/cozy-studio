@@ -112,7 +112,7 @@ export function Disclosure({
   open?: boolean;
 }) {
   return (
-    <details className="ob-disclosure" open={open}>
+    <details className="ob-disclosure studio-disclosure" open={open}>
       <summary>{label}</summary>
       <div className="ob-disclosure-body">{children}</div>
     </details>

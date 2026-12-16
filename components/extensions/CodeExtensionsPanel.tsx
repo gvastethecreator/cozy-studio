@@ -16,7 +16,6 @@ import { SettingsInfo } from '../settings/SettingsLayout';
 import { WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
 import { formatBytes, useT } from '../../lib/i18n';
 import { extensionIcon } from '../../lib/extensionIcons';
-import { getRecipeShellTitle } from '../../lib/recipeShellMetadata';
 import { invalidateGenerationProviderReads } from '../../services/studio-api/providers';
 import {
   refreshCodeExtensions,
@@ -232,9 +231,6 @@ function ListRow({
       ) : null}
     </article>
   );
-}
-
-function moduleTitle(module: Module, t: ReturnType<typeof useT>['t']) {
 }
 
 /** The name the rest of Studio shows. Only an official extension may rename itself this way. */
@@ -776,7 +772,7 @@ export function CodeExtensionsPanel({
   const entries = [
     ...WORKFLOW_MODULES.filter((module) => !replaced.has(module)).map((module) => ({
       key: `module:${module.id}`,
-      name: moduleTitle(module, t),
+      name: getWorkflowModuleTitle(module),
       on: modules.isOn(module.id),
       due: false,
       row: <ModuleRow module={module} modules={modules} />,

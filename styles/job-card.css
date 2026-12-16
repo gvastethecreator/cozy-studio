@@ -1,0 +1,397 @@
+/*
+ * The job card and the group heading that Activity and Jobs share (`components/jobs/JobCard.tsx`),
+ * the batch and worker rows beside them, and the header of the job detail.
+ */
+.job-card {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border-radius: var(--wb-radius);
+  background: var(--job-surface);
+  box-shadow: var(--job-shadow);
+  transition: background-color var(--dur-fast) var(--ease-ui);
+}
+/* A card lies on top of the list: lighter than the list in the light theme, a lit tint in the dark. */
+:is(.job-card, .job-review-bar) {
+  --job-surface: var(--wb-panel);
+  --job-surface-hover: color-mix(in oklab, var(--wb-panel) 60%, white);
+  --job-shadow: 0 1px 2px color-mix(in oklab, var(--wb-ink) 12%, transparent);
+}
+.dark :is(.job-card, .job-review-bar) {
+  --job-surface: color-mix(in oklab, var(--wb-ink) 5%, transparent);
+  --job-surface-hover: color-mix(in oklab, var(--wb-ink) 8%, transparent);
+  --job-shadow: none;
+}
+/* The surfaces here are lifted, so the plain secondary fill and the checkbox well would sink in. */
+:is(.job-card, .job-batch, .job-group-header, .job-review-bar) {
+  --secondary: color-mix(in oklab, var(--wb-ink) 11%, transparent);
+  --control-top: var(--secondary);
+  --control-bottom: var(--secondary);
+}
+:is(.job-card, .job-review-bar) [role='checkbox'] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wb-ink) 32%, transparent);
+}
+:is(.job-card-actions, .job-batch, .job-group-header, .job-review-bar) button:not([role]) {
+  gap: 6px;
+  min-height: 30px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+:is(.job-card-actions, .job-batch, .job-group-header, .job-review-bar) button > svg {
+  width: 14px;
+  height: 14px;
+}
+.job-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 12px;
+  border-radius: var(--wb-radius);
+  font-size: 12.5px;
+  color: var(--wb-ink);
+  background: var(--job-surface);
+  box-shadow: var(--job-shadow);
+}
+.job-review-bar > label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.job-review-bar > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--wb-danger);
+}
+.job-card:hover {
+  background: var(--job-surface-hover);
+}
+.job-card[data-selected] {
+  background: var(--accent-tint);
+  box-shadow: none;
+}
+/* The whole card opens the job; only the checkbox, the actions and the batch sit above this button. */
+.job-card-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.job-card-open:active {
+  scale: 1;
+}
+.job-card :is(.job-card-check, .job-card-actions, details) {
+  position: relative;
+  z-index: 1;
+}
+.job-card > :is(.job-card-prompt, .job-card-reason, .job-card-workflow),
+.job-card-head > :not(.job-card-check) {
+  position: relative;
+  pointer-events: none;
+}
+.job-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+.job-card-head > time {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-muted);
+}
+.job-card-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.job-card-prompt > img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.job-card p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.job-card-prompt > p {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--wb-ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.job-card-workflow,
+.job-card-reason {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--wb-muted);
+}
+.job-card-reason {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.job-card-reason[data-tone='danger'] {
+  color: var(--wb-danger);
+}
+.job-card-reason[data-tone='warning'] {
+  color: var(--wb-warning);
+}
+.job-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-top: 4px;
+}
+/* A plain button has no box at rest, so its icon, not its padding, sits on the edge. */
+.job-card-actions > .job-card-quiet:first-child {
+  margin-left: -8px;
+}
+.job-card-actions:has(> .job-card-quiet:only-child) {
+  margin-block: 0 -6px;
+}
+.job-card > .studio-disclosure {
+  margin-top: 2px;
+}
+
+.job-group-header {
+  display: grid;
+  gap: 4px;
+  padding-top: 4px;
+}
+.job-group-header > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 30px;
+}
+.job-group-header p {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 550;
+  color: var(--wb-ink);
+}
+.job-group-header p > span {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--wb-muted);
+}
+.job-group-header .job-group-prompt {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--wb-muted);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Folded facts in Activity: the batch of a group and the worker capacity. */
+:is(.jobs-rail-panel, [data-jobs-view]) .studio-disclosure > summary {
+  width: fit-content;
+  min-height: 30px;
+  padding-right: 8px;
+  border-radius: var(--radius-control-sm);
+  font-size: 12.5px;
+  color: var(--wb-muted);
+}
+:is(.jobs-rail-panel, [data-jobs-view]) .studio-disclosure > summary:hover {
+  color: var(--wb-ink);
+}
+.job-facts {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.job-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 2px;
+}
+.job-facts dt {
+  min-width: 0;
+  color: var(--wb-muted);
+  overflow-wrap: anywhere;
+}
+.job-facts dd {
+  flex: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-ink);
+}
+.studio-disclosure > .job-facts,
+.studio-disclosure > .job-batch {
+  margin: 2px 0 4px 20px;
+}
+.job-batch {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.job-batch[data-framed] {
+  padding: 10px 12px 12px;
+  border-radius: var(--wb-radius);
+  background: color-mix(in oklab, var(--wb-ink) 5%, transparent);
+}
+.job-batch-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wb-ink);
+}
+.job-batch > button {
+  justify-self: start;
+}
+.job-batch > p {
+  margin: 0;
+  color: var(--wb-muted);
+}
+.job-batch > p[data-tone='danger'] {
+  color: var(--wb-danger);
+}
+
+/* Job detail header: the actions go beside the title only when the panel, not the window, has room. */
+.job-detail {
+  container: job-detail / inline-size;
+}
+.job-detail-header {
+  display: grid;
+  gap: 14px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--wb-line);
+}
+.job-detail-title {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.job-detail-title h2 {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  max-width: 64ch;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 25px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  color: var(--wb-ink);
+}
+.job-detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  color: var(--wb-muted);
+}
+.job-detail-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--wb-ink);
+}
+.job-detail-facts > time {
+  font-variant-numeric: tabular-nums;
+}
+.job-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.job-detail-title .studio-disclosure {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--wb-muted);
+}
+.job-detail-title .studio-disclosure > p {
+  margin: 0 0 4px 20px;
+}
+@container job-detail (min-width: 880px) {
+  .job-detail-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 32px;
+  }
+  .job-detail-actions {
+    justify-content: flex-end;
+    max-width: 420px;
+  }
+}
+@container job-detail (max-width: 520px) {
+  .job-detail-header {
+    padding: 16px;
+  }
+}
+
+/* The three cards of the Execution tab. */
+.job-fact-card {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+}
+.job-fact-card > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--wb-ink);
+}
+.job-fact-card > h3 > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--wb-muted);
+}
+.job-fact-card > dl {
+  margin: 0;
+}
+.job-fact-card > dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 26px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.job-fact-card dt {
+  color: var(--wb-muted);
+}
+.job-fact-card dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--wb-ink);
+}

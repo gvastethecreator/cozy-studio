@@ -7,15 +7,6 @@ import { StudioApiError } from '../services/studio-api/http';
 import { CozyLoader } from './CozyMascot';
 import { t, type TranslationKey } from '../lib/i18n';
 
-const BATCH_COUNT_KEYS: Record<keyof JobBatchSummary['counts'], TranslationKey> = {
-  queued: 'queue.batchCard.count.queued',
-  running: 'queue.batchCard.count.running',
-  needs_review: 'queue.batchCard.count.needs_review',
-  completed: 'queue.batchCard.count.completed',
-  failed: 'queue.batchCard.count.failed',
-  cancelled: 'queue.batchCard.count.cancelled',
-};
-
 const BATCH_STATUS_KEYS: Record<JobBatchSummary['status'], TranslationKey> = {
   queued: 'jobs.status.queued',
   running: 'jobs.status.running',
@@ -81,27 +72,18 @@ function batchSettledPercent(batch: JobBatchSummary) {
   return Math.min(100, Math.max(0, ((total - open) / batch.requestedCount) * 100));
 }
 
-function BatchCounts({ batch, error }: { batch: JobBatchSummary | null; error: string | null }) {
-  if (!batch) return null;
-  return (
-    <p>
-      {t('queue.batchCard.completed', {
-        done: batch.counts.completed,
-        total: batch.requestedCount,
-      })}
-      {Object.entries(batch.counts)
-        .filter(([status, count]) => status !== 'completed' && count > 0)
-        .map(
-          ([status, count]) =>
-            ` · ${t(BATCH_COUNT_KEYS[status as keyof JobBatchSummary['counts']], { count })}`,
-        )
-        .join('')}
-      {error ? ` ${t('queue.batchCard.lastConfirmed')}` : ''}
-    </p>
-  );
-}
+const BATCH_COUNT_ORDER = ['running', 'queued', 'needs_review', 'failed', 'cancelled'] as const;
 
-export function QueueBatchCard({ batchId, revision }: { batchId: string; revision: string }) {
+export function QueueBatchCard({
+  batchId,
+  revision,
+  framed = false,
+}: {
+  batchId: string;
+  revision: string;
+  /** Its own surface, where the batch stands alone instead of inside a card or a group. */
+  framed?: boolean;
+}) {
   const { batch, error, retryError, busy, retryRequest, setRefresh, retryFailed } = useJobBatch(
     batchId,
     revision,
@@ -110,43 +92,60 @@ export function QueueBatchCard({ batchId, revision }: { batchId: string; revisio
   return (
     <section
       aria-label={t('queue.batchCard.aria', { id: batchId })}
-      className="space-y-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] p-2 text-[11px] text-[color:var(--wb-muted)]"
+      className="job-batch"
+      data-framed={framed ? '' : undefined}
     >
-      <div className="flex justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5">
+      {framed ? (
+        <div className="job-batch-head">
           {batch ? <CozyLoader size={16} value={batchSettledPercent(batch)} /> : null}
           {t('queue.batchCard.requested', { count: batch?.requestedCount ?? '—' })}
-        </span>
-        <strong className="capitalize">
-          {batch ? t(BATCH_STATUS_KEYS[batch.status]) : t('inspector.duration.unavailable')}
-        </strong>
-      </div>
-      <BatchCounts batch={batch} error={error} />
+        </div>
+      ) : null}
+      {batch ? (
+        <dl className="job-facts">
+          <div>
+            <dt>{t('queue.history.status')}</dt>
+            <dd>{t(BATCH_STATUS_KEYS[batch.status])}</dd>
+          </div>
+          <div>
+            <dt>{t(BATCH_STATUS_KEYS.completed)}</dt>
+            <dd>
+              {batch.counts.completed} / {batch.requestedCount}
+            </dd>
+          </div>
+          {BATCH_COUNT_ORDER.filter((status) => batch.counts[status] > 0).map((status) => (
+            <div key={status}>
+              <dt>{t(BATCH_STATUS_KEYS[status])}</dt>
+              <dd>{batch.counts[status]}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {error ? (
         <p role="alert">
-          {error}{' '}
+          {error} {batch ? t('queue.batchCard.lastConfirmed') : ''}{' '}
           <Button
             variant="ghost"
+            size="sm"
             type="button"
             onClick={() => setRefresh((value) => value + 1)}
-            className="underline"
           >
             {t('queue.batchCard.refresh')}
           </Button>
         </p>
       ) : null}
       {retryError ? (
-        <p role="alert" className="text-[color:var(--wb-danger)] ">
+        <p role="alert" data-tone="danger">
           {retryError}
         </p>
       ) : null}
       {batch && (batch.retryable.length > 0 || retryRequest.current) ? (
         <Button
-          variant="ghost"
+          variant="secondary"
+          size="sm"
           type="button"
           disabled={busy || Boolean(error)}
           onClick={() => void retryFailed()}
-          className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-2 py-1 "
         >
           {busy
             ? t('queue.batchCard.queuingRetry')

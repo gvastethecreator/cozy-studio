@@ -1,4 +1,3 @@
-import { JobStatusBadge } from './jobs/JobStatusBadge';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -8,28 +7,23 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
   IconStack2Filled as Layers,
   IconArrowsMaximize as Maximize2,
-  IconRefresh as RotateCcw,
   IconCircleXFilled as XCircle,
   IconX as X,
 } from '@tabler/icons-react';
 
-import { getActiveRecipeIndicator } from '../lib/activeRecipeIndicator';
 import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
 import { summarizePersistentJobs } from '../lib/persistentJobSummary';
-import { canRetryStudioJob, canResumeStudioJob, readableJobError } from '../lib/studioJobRetry';
 import type { StudioQueueResultPreview } from '../lib/studioQueueResults';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
 import { cn } from '../lib/utils';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useLatestRef } from '../hooks/useLatestRef';
-import { isRegisteredRecipeId } from '../lib/recipeIds';
 import { useJobHistory } from '../hooks/useJobHistory';
 import { useStudioJobsListClearedAt } from '../hooks/useStudioJobsListClearedAt';
 import { useWorkerDiagnostics } from '../hooks/useWorkerDiagnostics';
@@ -37,21 +31,14 @@ import {
   isStudioJobVisibleAfterAttentionClear,
   isStudioJobVisibleAfterListClear,
 } from '../lib/studioJobsListClear';
+import { JobCard, JobGroupHeader } from './jobs/JobCard';
 import { QueueBatchCard } from './QueueBatchCard';
 import { QueueReviewBulkBar } from './QueueReviewBulkBar';
 import type { QueueLink } from '../hooks/useJobsDeepLink';
 import type { TerminalJobStatus } from '../packages/shared/src';
-import { formatDateTime, useT } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { EmptyState } from './EmptyState';
-import {
-  formatDurationMs,
-  formatWaitReason,
-  jobNameForLabel,
-  jobTimeLabel,
-  resolveQueueRecipeLabel,
-  splitSharedPromptOpening,
-  toEpochMs,
-} from './jobs/jobListModel';
+import { formatWaitReason, splitSharedPromptOpening } from './jobs/jobListModel';
 
 interface QueuePanelProps {
   results?: StudioQueueResultPreview[];
@@ -168,7 +155,7 @@ function QueueNavigation({
             className={cn(
               'min-h-(--control-height) rounded-[var(--wb-radius)] px-1 text-xs transition-colors',
               view === item
-                ? 'bg-accent-tint text-[color:var(--wb-ink)]'
+                ? 'bg-accent-tint text-[color:var(--wb-ink)] hover:bg-accent-tint'
                 : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]',
             )}
           >
@@ -241,8 +228,8 @@ function QueueHistoryFilters({
         </Select>
       </Field>
       {results.length > 0 ? (
-        <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] p-2 text-xs text-[color:var(--wb-muted)]">
-          <summary className="cursor-pointer py-1">{t('queue.history.recentImages')}</summary>
+        <details className="studio-disclosure">
+          <summary>{t('queue.history.recentImages')}</summary>
           <div className="mt-2 grid grid-cols-4 gap-1">
             {results.map((result) => (
               <Button
@@ -283,32 +270,33 @@ function QueueHistoryFilters({
 function QueueWorkerDetails({ worker }: { worker: ReturnType<typeof useWorkerDiagnostics> }) {
   const { t } = useT();
   return (
-    <details className="border-t border-[color:var(--wb-border)] pt-3 text-xs text-[color:var(--wb-muted)]">
-      <summary className="cursor-pointer py-1">{t('queue.worker.details')}</summary>
-      <div className="mt-2 space-y-1" aria-label={t('queue.worker.capacity')}>
-        {worker.status ? (
-          <>
-            <p>
-              {t('queue.worker.slots', {
-                active: worker.status.activeWorkerCount,
-                max: worker.status.maxConcurrentJobs,
-              })}
+    <details className="studio-disclosure">
+      <summary>{t('queue.worker.details')}</summary>
+      {worker.status ? (
+        <dl className="job-facts" aria-label={t('queue.worker.capacity')}>
+          <div>
+            <dt>
+              {t('queue.worker.slots')}
               {worker.status.stopping ? ` · ${t('queue.worker.stopping')}` : ''}
-            </p>
-            {Object.entries(worker.status.providerLimits).map(([providerId, limit]) => (
-              <p key={providerId}>
-                {t('queue.worker.provider', {
-                  provider: getProviderFacts(providerId)?.label ?? providerId,
-                  active: worker.status?.activeByProvider[providerId] ?? 0,
-                  limit,
-                })}
-              </p>
-            ))}
-          </>
-        ) : (
-          <p>{worker.error ? t('queue.worker.unavailable') : t('queue.worker.reading')}</p>
-        )}
-      </div>
+            </dt>
+            <dd>
+              {worker.status.activeWorkerCount} / {worker.status.maxConcurrentJobs}
+            </dd>
+          </div>
+          {Object.entries(worker.status.providerLimits).map(([providerId, limit]) => (
+            <div key={providerId}>
+              <dt>{getProviderFacts(providerId)?.label ?? providerId}</dt>
+              <dd>
+                {worker.status?.activeByProvider[providerId] ?? 0} / {limit}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="job-facts">
+          {worker.error ? t('queue.worker.unavailable') : t('queue.worker.reading')}
+        </p>
+      )}
     </details>
   );
 }
@@ -512,8 +500,21 @@ function LinkedBatch({
           </Button>
         ) : null}
       </div>
-      <QueueBatchCard batchId={batchId} revision={revision} />
+      <QueueBatchCard batchId={batchId} revision={revision} framed />
     </div>
+  );
+}
+
+/** The counts of the batch that a job belongs to, read when the user opens them. */
+function JobBatchDisclosure({ job }: { job: StudioJob }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  if (!job.batchId) return null;
+  return (
+    <details className="studio-disclosure" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{t('queue.batch')}</summary>
+      {open ? <QueueBatchCard batchId={job.batchId} revision={job.updatedAt} /> : null}
+    </details>
   );
 }
 
@@ -590,50 +591,40 @@ function QueueJobList({
           return (
             <div key={groupId} className="space-y-2">
               {group.length > 1 && (
-                <header className="space-y-1 pt-2">
-                  <div className="flex items-center justify-between gap-2 text-sm text-[color:var(--wb-ink)]">
-                    <p>
-                      {resolveQueueRecipeLabel(group[0].recipeId, group[0].kind)} ·{' '}
-                      {t('jobs.group.jobsCount', { count: group.length })}
-                    </p>
-                    {selectReview ? (
+                <JobGroupHeader
+                  group={group}
+                  opening={opening}
+                  actions={
+                    selectReview && jobGroups.length > 1 ? (
                       <Button
                         variant="ghost"
+                        size="sm"
                         type="button"
                         onClick={() => toggleReview(group.map((job) => job.id))}
-                        className="min-h-8 rounded-[var(--wb-radius)] px-2 hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
                       >
                         {group.every((job) => selectedReviewIds.has(job.id))
                           ? t('jobs.group.clear')
                           : t('jobs.group.select')}
                       </Button>
-                    ) : null}
-                  </div>
-                  {opening && (
-                    <div className="rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] px-3 py-2 text-sm">
-                      <span className="text-xs text-[color:var(--wb-muted)]">
-                        {t('queue.sharedPrompt')}
-                      </span>
-                      <p className="line-clamp-3 break-words" data-tooltip={opening}>
-                        {opening}
-                      </p>
-                    </div>
-                  )}
-                </header>
+                    ) : undefined
+                  }
+                >
+                  <JobBatchDisclosure job={group[0]} />
+                </JobGroupHeader>
               )}
               {group.map((job, index) => (
-                <ServerJobItem
+                <JobCard
                   key={job.id}
                   job={job}
-                  showBatch={index === 0}
-                  showRecipe={group.length === 1}
+                  showWorkflow={group.length === 1}
+                  showDetailsAction
                   promptText={
                     opening ? t('jobs.row.variation', { text: tails[index]! }) : tails[index]!
                   }
                   waitReason={
                     job.status === 'queued' && waitReasons.has(job.id)
                       ? formatWaitReason(waitReasons.get(job.id)!)
-                      : undefined
+                      : null
                   }
                   previewSrc={resultsByJobId.get(job.id) ?? null}
                   nowMs={nowMs}
@@ -649,7 +640,9 @@ function QueueJobList({
                   onInspect={() => onInspectJob(job.id)}
                   onRetry={onRetryServerJob ? () => onRetryServerJob(job.id) : undefined}
                   onCancel={() => onCancelServerJob(job.id)}
-                />
+                >
+                  {group.length === 1 ? <JobBatchDisclosure job={job} /> : null}
+                </JobCard>
               ))}
             </div>
           );
@@ -976,191 +969,5 @@ const RecentResultViewer: React.FC<{
         </div>
       </DialogContent>
     </Dialog>
-  );
-};
-
-function JobItemActions({
-  job,
-  onRetry,
-  onCancel,
-}: {
-  job: StudioJob;
-  onRetry?: () => void;
-  onCancel: () => void;
-}) {
-  const { t } = useT();
-  const canCancel = job.status === 'queued' || job.status === 'running';
-  const canResume = canResumeStudioJob(job);
-  const canRetry = Boolean(onRetry) && (canRetryStudioJob(job) || canResume);
-  if (!canCancel && !canRetry) return null;
-  const prompt = jobNameForLabel(job.originalPrompt || t('jobs.row.untitled'));
-  return (
-    <div className="flex shrink-0 justify-end">
-      {canCancel ? (
-        <Button
-          variant="ghost"
-          type="button"
-          aria-label={t('jobs.row.cancelJob', { prompt })}
-          data-tooltip={t('jobs.row.cancel')}
-          onClick={onCancel}
-          className="min-h-(--control-height) rounded-[var(--wb-radius)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
-        >
-          {t('queue.cancel')}
-        </Button>
-      ) : null}
-      {canRetry ? (
-        <Button
-          variant="ghost"
-          type="button"
-          aria-label={
-            canResume ? t('jobs.row.resumeJob', { prompt }) : t('jobs.row.retryJob', { prompt })
-          }
-          onClick={onRetry}
-          data-tooltip={canResume ? t('queue.resumeTooltip') : t('queue.retryTooltip')}
-          className="flex min-h-(--control-height) items-center gap-1.5 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-2 text-xs text-[color:var(--wb-ink)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
-        >
-          <RotateCcw width={13} height={13} />
-          {canResume ? t('queue.resume') : t('queue.retry')}
-        </Button>
-      ) : null}
-    </div>
-  );
-}
-
-const ServerJobItem: React.FC<{
-  job: StudioJob;
-  showBatch?: boolean;
-  showRecipe: boolean;
-  /** The prompt as the card shows it: the part that differs from the rest of its group. */
-  promptText: string;
-  waitReason?: string;
-  previewSrc: string | null;
-  nowMs: number;
-  isSelected: boolean;
-  /** A Review checkbox for the bulk actions. */
-  selection?: { checked: boolean; onToggle: () => void };
-  onInspect: () => void;
-  onRetry?: () => void;
-  onCancel: () => void;
-}> = ({
-  job,
-  showBatch = true,
-  showRecipe,
-  promptText,
-  waitReason,
-  previewSrc,
-  nowMs,
-  isSelected,
-  selection,
-  onInspect,
-  onRetry,
-  onCancel,
-}) => {
-  const { t } = useT();
-  const [batchOpen, setBatchOpen] = useState(false);
-  const recipeLabel = resolveQueueRecipeLabel(job.recipeId, job.kind);
-  const createdAtMs = toEpochMs(job.createdAt);
-  const errorText = readableJobError(job);
-  const needsReview = job.status === 'needs_review';
-  const isActive = job.status === 'queued' || job.status === 'running';
-  const recoveryHint = needsReview
-    ? canResumeStudioJob(job)
-      ? t('queue.resumeHint')
-      : t('queue.markFailedHint')
-    : null;
-
-  return (
-    <article
-      className={cn(
-        'overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] p-2',
-        isSelected ? 'bg-accent-tint' : 'bg-[color:var(--wb-panel)]',
-      )}
-    >
-      <div className={cn('flex gap-2', isActive ? 'items-center' : 'items-start')}>
-        {selection ? (
-          <Checkbox
-            checked={selection.checked}
-            aria-label={t('jobs.row.selectJob', {
-              prompt: job.originalPrompt || t('jobs.row.untitled'),
-            })}
-            className="mt-3 size-4 shrink-0"
-            onCheckedChange={selection.onToggle}
-          />
-        ) : null}
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={onInspect}
-          aria-label={t('queue.inspectJob', {
-            prompt: jobNameForLabel(job.originalPrompt || t('jobs.row.untitled')),
-          })}
-          className="block h-auto min-h-(--control-height) min-w-0 flex-1 whitespace-normal rounded px-2 py-1.5 text-left"
-        >
-          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-            <JobStatusBadge status={job.status} />
-            <time
-              dateTime={job.createdAt}
-              title={formatDateTime(job.createdAt)}
-              className="shrink-0 tabular-nums text-[color:var(--wb-muted)]"
-            >
-              {jobTimeLabel(job, nowMs, createdAtMs)}
-            </time>
-          </div>
-          <div className="flex items-start gap-2">
-            {previewSrc ? (
-              <img
-                src={previewSrc}
-                alt=""
-                width={36}
-                height={36}
-                className="size-9 shrink-0 rounded object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : null}
-            <p
-              data-tooltip={job.originalPrompt || undefined}
-              className="line-clamp-2 min-w-0 break-words text-sm leading-snug text-[color:var(--wb-ink)]"
-            >
-              {promptText}
-            </p>
-          </div>
-          {needsReview || job.status === 'failed' ? (
-            <span className="mt-1 block text-sm text-[color:var(--wb-ink)] underline underline-offset-2">
-              {t('queue.inspectDetails')}
-            </span>
-          ) : null}
-        </Button>
-        {isActive && <JobItemActions job={job} onCancel={onCancel} />}
-      </div>
-      {waitReason ? (
-        <p className="mt-2 text-xs text-[color:var(--wb-warning)] ">{waitReason}</p>
-      ) : null}
-      {errorText ? (
-        <p className="mt-2 break-words text-sm leading-snug text-[color:var(--wb-danger)]">
-          {errorText}
-        </p>
-      ) : null}
-      {recoveryHint && (
-        <p className="mt-1 text-sm leading-snug text-[color:var(--wb-muted)]">{recoveryHint}</p>
-      )}
-      {(!isActive || showRecipe) && (
-        <div className="flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-xs text-[color:var(--wb-muted)]">
-            {showRecipe ? recipeLabel : null}
-          </span>
-          {!isActive && <JobItemActions job={job} onRetry={onRetry} onCancel={onCancel} />}
-        </div>
-      )}
-      {job.batchId && showBatch ? (
-        <details
-          onToggle={(event) => setBatchOpen(event.currentTarget.open)}
-          className="mt-2 border-t border-[color:var(--wb-border)] pt-1 text-[11px] text-[color:var(--wb-muted)]"
-        >
-          <summary className="cursor-pointer py-1">{t('queue.batch')}</summary>
-          {batchOpen ? <QueueBatchCard batchId={job.batchId} revision={job.updatedAt} /> : null}
-        </details>
-      ) : null}
-    </article>
   );
 };

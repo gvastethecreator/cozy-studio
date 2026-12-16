@@ -5,7 +5,6 @@ import type {
   CodexHttpImageModel,
   CodexReasoningEffort,
   CodexServiceTier,
-  JobStatus,
   StudioImageSize,
   WorkspaceAccent,
   WorkspaceStyleRef,
@@ -153,14 +152,6 @@ export interface Workspace {
   folderName?: string;
   /** New images with a collection save in its folder inside the Workspace Folder (ADR 0018). */
   collectionFolders?: boolean;
-}
-
-export interface StudioGenerationPlaceholder {
-  id: string;
-  status: JobStatus;
-  aspectRatio: string;
-  prompt: string;
-  createdAt: number;
 }
 
 export interface LogEntry {

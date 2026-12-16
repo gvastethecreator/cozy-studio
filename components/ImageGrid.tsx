@@ -23,12 +23,7 @@ import React, {
   useMemo,
   useSyncExternalStore,
 } from 'react';
-import type {
-  GeneratedImageWithConfig,
-  ImageGenerationConfig,
-  StudioGenerationPlaceholder,
-  Workspace,
-} from '../types';
+import type { GeneratedImageWithConfig, ImageGenerationConfig, Workspace } from '../types';
 import {
   IconDownloadFilled as Download,
   IconCirclePlusFilled as PlusCircle,
@@ -246,7 +241,6 @@ const ImageItem: React.FC<ImageItemProps> = React.memo((props) => {
   return <ImageItemView model={model} />;
 });
 
-const EMPTY_GENERATION_PLACEHOLDERS: StudioGenerationPlaceholder[] = [];
 const IMAGE_GRID_SORT_OPTIONS = [
   {
     value: 'deleted_desc',
@@ -332,7 +326,6 @@ export interface ImageGridProps {
   semantic?: SemanticQuery;
   onSemanticChange?: (query: SemanticQuery | null) => void;
   images: GeneratedImageWithConfig[];
-  generationPlaceholders?: StudioGenerationPlaceholder[];
   selectedImageIds: string[];
   selectedImages: GeneratedImageWithConfig[];
   isExporting?: boolean;
@@ -346,7 +339,6 @@ export interface ImageGridProps {
   onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
-  isGenerating: boolean;
   transitioningImageId: string | null;
   activeModalImageId?: string | null;
   onSelectAll: (images: GeneratedImageWithConfig[]) => void;
@@ -364,7 +356,6 @@ export interface ImageGridProps {
   libraryFilters: LibraryFilters;
   onLibraryFiltersChange: (filters: Partial<LibraryFilters>) => void;
   onCreate?: () => void;
-  onOpenJobs?: () => void;
   catalogTotal?: number;
   /** Images whose palette Studio is still reading for the active color filter or sort. */
   catalogColorPending?: number;
@@ -1276,7 +1267,6 @@ function useImageGrid(props: ImageGridProps) {
     },
     onLibraryFiltersChange,
     onCreate,
-    onOpenJobs,
     catalogTotal,
     catalogColorPending = 0,
     hasMore = false,
@@ -1287,7 +1277,6 @@ function useImageGrid(props: ImageGridProps) {
     otherWorkspaceImageCount = 0,
     workspaceAccent = null,
     workspaces = [],
-    generationPlaceholders = EMPTY_GENERATION_PLACEHOLDERS,
     detailsPanel = false,
     onDetailsPanelChange,
   } = props;
@@ -2378,7 +2367,6 @@ function useImageGrid(props: ImageGridProps) {
     viewportHeight,
     thumbnailSize,
     imageCount,
-    generationPlaceholders,
     catalogError:
       semantic && catalogError && catalogError !== studioOfflineMessage()
         ? t('library.similar.searchError')
@@ -2408,7 +2396,6 @@ function useImageGrid(props: ImageGridProps) {
     workspacesById,
     onLibraryFiltersChange,
     onCreate,
-    onOpenJobs,
     selectedImageCount,
     totalCount,
     sourceImageCount,
@@ -2489,7 +2476,6 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
     imageCount,
-    generationPlaceholders,
     selectedImageCount,
     scrollContainerRef,
     surfaceRef,

@@ -225,3 +225,32 @@
 .animation-draft-preview [data-animation-preview] > div:first-child {
   height: 76px;
 }
+
+/* How the styles treat the reference image: a quiet label and one choice. */
+.style-reference-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--type-xs);
+  color: var(--wb-muted);
+}
+.style-reference-mode .settings-segmented .studio-segment.studio-segment {
+  padding-inline: var(--space-3);
+  font-size: var(--type-xs);
+}
+/* Three modes take the whole row under the label and stay on one line. */
+.style-reference-mode .settings-segmented:has(> :nth-child(3)) {
+  flex: 1 0 100%;
+  flex-wrap: nowrap;
+}
+.style-reference-mode .settings-segmented:has(> :nth-child(3)) .studio-segment.studio-segment {
+  flex: 1 1 auto;
+  padding-inline: var(--space-1);
+}
+/* The fix sits beside a short reason, so it is a size smaller than the controls above. */
+.create-workspace .create-footer-meta [data-slot='button'] {
+  padding-inline: 10px;
+  font-size: var(--type-xs);
+}

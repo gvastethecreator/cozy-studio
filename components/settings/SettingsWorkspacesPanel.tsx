@@ -2,11 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-  IconFolderFilled as Folder,
-  IconPaletteFilled as Palette,
-  IconPlus as Plus,
-} from '@tabler/icons-react';
+import { IconFolderFilled as Folder, IconPlus as Plus } from '@tabler/icons-react';
 import { useState, type FormEvent } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useT } from '../../lib/i18n';
@@ -82,14 +78,11 @@ function WorkspaceSettingsRow({
   const appearanceControl = (
     <Popover>
       <PopoverTrigger
-        render={<Button variant="secondary" size="icon" type="button" />}
+        render={<Button variant="ghost" size="icon" type="button" />}
         aria-label={t('settings.workspaces.appearanceLabel', { name: displayName })}
+        data-tooltip={t('settings.workspaces.appearanceLabel', { name: displayName })}
       >
-        {workspace.accent || workspace.emoji ? (
-          <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="sm" />
-        ) : (
-          <Palette width={15} height={15} aria-hidden="true" />
-        )}
+        <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="lg" keepEmpty />
       </PopoverTrigger>
       <PopoverContent
         side="bottom"
@@ -147,7 +140,9 @@ function WorkspaceSettingsRow({
         {appearanceControl}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-(--space-2)">
-            <span className="truncate font-medium text-[color:var(--wb-ink)]">{displayName}</span>
+            <span className="min-w-0 break-words font-medium text-[color:var(--wb-ink)]">
+              {displayName}
+            </span>
             {isDefault ? (
               <span className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
                 {t('settings.workspaces.defaultBadge')}
@@ -159,10 +154,7 @@ function WorkspaceSettingsRow({
               </span>
             ) : null}
           </div>
-          <div
-            className="mt-0.5 truncate font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]"
-            title={folderPath}
-          >
+          <div className="mt-0.5 break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
             {folderPath}
           </div>
         </div>
@@ -188,10 +180,19 @@ function WorkspaceSettingsRow({
           />
           {t('settings.workspaces.collectionFolders')}
         </label>
-        {!isActive && onSwitch ? (
-          <Button variant="secondary" type="button" onClick={() => onSwitch(workspace.id)}>
-            {t('settings.workspaces.switch')}
-          </Button>
+        {onSwitch ? (
+          // The active row keeps its button, so the rows stay aligned and it says why it is off.
+          <span data-tooltip={isActive ? t('settings.workspaces.alreadyOpen') : undefined}>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={isActive}
+              aria-description={isActive ? t('settings.workspaces.alreadyOpen') : undefined}
+              onClick={() => onSwitch(workspace.id)}
+            >
+              {t('settings.workspaces.switch')}
+            </Button>
+          </span>
         ) : null}
         <Button
           variant="secondary"
@@ -265,14 +266,16 @@ export function SettingsWorkspacesPanel({
         <SettingsRow id="workspacesList" layout="stack">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3)">
             <form className="flex flex-wrap items-center gap-(--space-2)" onSubmit={handleCreate}>
-              <Input
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                aria-label={t('settings.workspaces.create')}
-                placeholder={t('settings.workspaces.newPlaceholder')}
-                maxLength={80}
-                className="min-w-[12rem] flex-1"
-              />
+              <div className="min-w-0 flex-[1_1_14rem]">
+                <Input
+                  value={newName}
+                  onChange={(event) => setNewName(event.target.value)}
+                  aria-label={t('settings.workspaces.create')}
+                  placeholder={t('settings.workspaces.newPlaceholder')}
+                  maxLength={80}
+                  className="w-full"
+                />
+              </div>
               <Button variant="secondary" type="submit" disabled={!newName.trim()}>
                 <Plus width={15} height={15} aria-hidden="true" />
                 {t('settings.workspaces.create')}

@@ -4896,6 +4896,7 @@ export const es: Dictionary = {
   'settings.workspaces.defaultBadge': 'Predeterminado',
   'settings.workspaces.activeBadge': 'Activo',
   'settings.workspaces.switch': 'Abrir',
+  'settings.workspaces.alreadyOpen': 'Este espacio de trabajo ya está abierto',
   'settings.workspaces.edit': 'Editar',
   'settings.workspaces.save': 'Guardar',
   'settings.workspaces.cancel': 'Cancelar',

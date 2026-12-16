@@ -42,6 +42,7 @@ import {
 } from '../ui/menu';
 import { formatBytes, formatDate, formatNumber, useT } from '../../lib/i18n';
 import { WorkspaceAppearancePicker } from '../workspaces/WorkspaceAppearancePicker';
+import { WorkspaceMark } from '../workspaces/WorkspaceMark';
 
 interface WorkspaceStripWorkspace extends Workspace {
   lastImage?: string;
@@ -309,7 +310,7 @@ export function WorkspaceStrip({
                     }}
                   >
                     <span className="workspace-item-body">
-                      <span className="workspace-tile">
+                      <span className="workspace-mark" data-size="lg" aria-hidden="true">
                         <GridIcon width={16} height={16} aria-hidden="true" />
                       </span>
                       <span className="workspace-item-name">{t('workspaces.all')}</span>
@@ -349,18 +350,6 @@ export function WorkspaceStrip({
         )}
       </div>
     </div>
-  );
-}
-
-function WorkspaceTile({ workspace }: { workspace: WorkspaceStripWorkspace }) {
-  return (
-    <span className="workspace-tile" aria-hidden="true">
-      {workspace.emoji ? (
-        <span className="workspace-tile-emoji">{workspace.emoji}</span>
-      ) : (
-        <Folder width={16} height={16} />
-      )}
-    </span>
   );
 }
 
@@ -485,7 +474,7 @@ function WorkspaceItem({
       >
         {view === 'grid' ? <WorkspaceCover workspace={workspace} /> : null}
         <span className="workspace-item-body">
-          <WorkspaceTile workspace={workspace} />
+          <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="lg" keepEmpty />
           <span className="workspace-item-name">{name}</span>
           {view === 'list' && thumbs.length ? (
             <span className="workspace-item-thumbs" aria-hidden="true">

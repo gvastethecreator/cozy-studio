@@ -4784,6 +4784,7 @@ export const en = {
   'settings.workspaces.defaultBadge': 'Default',
   'settings.workspaces.activeBadge': 'Active',
   'settings.workspaces.switch': 'Open',
+  'settings.workspaces.alreadyOpen': 'This workspace is already open',
   'settings.workspaces.edit': 'Edit',
   'settings.workspaces.save': 'Save',
   'settings.workspaces.cancel': 'Cancel',

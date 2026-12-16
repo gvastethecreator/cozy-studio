@@ -81,6 +81,7 @@ export function createWorkflowOfferRoutes({
       const offer: WorkflowOffer = {
         id: entry.id,
         title: entry.title,
+        ...(entry.labels && { labels: entry.labels }),
         version: entry.version,
         sha256: entry.sha256,
         publisher: OFFICIAL_CODE_EXTENSIONS.publisher,

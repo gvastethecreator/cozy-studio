@@ -11,6 +11,7 @@ import {
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
 import type { WildcardSettings } from '../../packages/shared/src/studioSettings';
 import type {
@@ -49,6 +50,7 @@ const SOURCE_KIND_KEYS = {
 
 export function SettingsWildcardsPanel() {
   const { t } = useT();
+  const extensionTitle = useExtensionTitle();
   const [settings, setSettings] = useState<WildcardSettings | null>(null);
   const [sources, setSources] = useState<WildcardSourceSummary[] | null>(null);
   /** What failed and how to do it again; the server's own words never reach the person. */
@@ -245,7 +247,7 @@ export function SettingsWildcardsPanel() {
                   >
                     <Icon width={14} height={14} aria-hidden="true" />
                     <span className="settings-wildcard-source-name" data-tooltip={source.id}>
-                      {source.title}
+                      {extensionTitle(source.id, source.title)}
                     </span>
                     <span className="settings-wildcard-source-meta">
                       {t(SOURCE_KIND_KEYS[source.kind])} ·{' '}
@@ -267,7 +269,9 @@ export function SettingsWildcardsPanel() {
                     ) : null}
                     <Switch
                       className="ms-auto shrink-0"
-                      aria-label={t('settings.wildcards.sourceSwitch', { name: source.title })}
+                      aria-label={t('settings.wildcards.sourceSwitch', {
+                        name: extensionTitle(source.id, source.title),
+                      })}
                       checked={source.enabled}
                       disabled={!settings || busy}
                       onCheckedChange={(enabled) => toggleSource(source.id, enabled)}

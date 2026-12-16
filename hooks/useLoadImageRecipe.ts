@@ -14,7 +14,10 @@ import {
   upgradeExtensionWorkflowParams,
   type ExtensionWorkflowClaim,
 } from '../lib/workflowExtensions';
-import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
+import {
+  extensionWorkflowLabel,
+  localizeExtension,
+} from '../packages/shared/src/extensionApi/manifest';
 import { isRegisteredRecipeId } from '../lib/recipeIds';
 import type {
   CodeExtensionListItem,
@@ -472,7 +475,8 @@ async function findAvailableExtension(extensionId: string) {
   const { sources } = await listAvailableExtensions();
   for (const source of sources)
     for (const entry of source.extensions)
-      if (entry.id === extensionId && !entry.installedVersion) return entry.title ?? entry.id;
+      if (entry.id === extensionId && !entry.installedVersion)
+        return localizeExtension(entry, getLanguage()).title;
   return null;
 }
 

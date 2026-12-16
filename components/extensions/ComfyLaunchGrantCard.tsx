@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { IconPlayerPlay as Play } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { SettingsInfo } from '../settings/SettingsLayout';
+import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
 import type { ComfyLaunchGrantRequest } from '../../packages/shared/src/extensionApi/comfyLauncher';
 
@@ -38,6 +39,7 @@ export function ComfyLaunchGrantCard({
   inPopover?: boolean;
 }) {
   const { t } = useT();
+  const extensionTitle = useExtensionTitle();
   // Keep the last card while it closes.
   const [last, setLast] = useState(request);
   useEffect(() => {
@@ -45,7 +47,10 @@ export function ComfyLaunchGrantCard({
   }, [request]);
   const shown = request ?? last;
   const question = shown
-    ? t('comfyLaunch.grant.ask', { extension: shown.extensionTitle, label: shown.label })
+    ? t('comfyLaunch.grant.ask', {
+        extension: extensionTitle(shown.extensionId, shown.extensionTitle),
+        label: shown.label,
+      })
     : '';
   const card = shown ? (
     <div

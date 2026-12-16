@@ -3,6 +3,7 @@ import { IconChevronDown, IconX as Revoke } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SettingsInfo } from '../settings/SettingsLayout';
+import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
 import {
   COMFY_LAUNCHER_EVENT,
@@ -45,6 +46,7 @@ export function ExtensionComfySection({
   onNotice?: (notice: ExtensionNotice | null) => void;
 }) {
   const { t } = useT();
+  const extensionTitle = useExtensionTitle();
   const headingId = useId();
   const [state, setState] = useState<ComfyLaunchStateResponse | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,7 +87,10 @@ export function ExtensionComfySection({
 
   const pending = state?.requests.find((entry) => entry.extensionId === extensionId);
   const question = pending
-    ? t('comfyLaunch.grant.ask', { extension: pending.extensionTitle, label: pending.label })
+    ? t('comfyLaunch.grant.ask', {
+        extension: extensionTitle(pending.extensionId, pending.extensionTitle),
+        label: pending.label,
+      })
     : null;
   useEffect(() => {
     onNotice?.(question ? { text: question, tone: 'warning', ask: true } : null);

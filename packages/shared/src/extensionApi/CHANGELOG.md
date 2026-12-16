@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.23.0
+
+- `labels.es` (`{title, description?}`) at the top of `extension.json` gives the extension's name and summary in Spanish. Studio shows it when its interface is in Spanish: Settings → Extensions, the trust dialog, the rail, the Library actions and the workflow offer. `title` and `description` stay the English texts and the fallback. The trust dialog always shows the extension id and publisher as they are.
+- A release index entry may carry the same `labels`, so Studio can show an extension in Spanish before it is installed. For a workflow offer they must match the manifest inside the archive.
+- An older Studio ignores the field, so a manifest may use it without raising `studioApi`.
+
 ## 1.22.0
 
 - `table` joins the workflow icons (`code.contributes.workflows[].icon`). An older Studio shows its neutral icon for it, so a manifest may name it without raising `studioApi`.

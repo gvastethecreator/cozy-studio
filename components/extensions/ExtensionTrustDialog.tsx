@@ -256,6 +256,9 @@ export function ExtensionTrustDialog({
         <div className="grid min-h-0 content-start gap-(--space-4) overflow-y-auto px-6 py-5 text-xs leading-relaxed">
           {review?.status === 'review' && <ProviderDestinations review={review} />}
           <WidgetRows>
+            <WidgetRow label={t('extensions.row.extension')} className="[overflow-wrap:anywhere]">
+              <code>{extension.id}</code>
+            </WidgetRow>
             <WidgetRow label={t('extensions.trust.publisher')} className="[overflow-wrap:anywhere]">
               {extension.publisher}
             </WidgetRow>

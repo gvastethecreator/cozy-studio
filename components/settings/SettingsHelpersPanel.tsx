@@ -12,6 +12,7 @@ import {
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
 import { CORE_HELPER_ID } from '../../packages/shared/src/helpers/coreHelperText';
 import type { HelperSourceKind } from '../../packages/shared/src/helpers/types';
@@ -45,6 +46,7 @@ function errorText(reason: unknown) {
 
 export function SettingsHelpersPanel() {
   const { t } = useT();
+  const extensionTitle = useExtensionTitle();
   const titleOf = (helper: HelperListItem) =>
     helper.id === CORE_HELPER_ID ? t('helpers.core.title') : helper.title;
   const settings = useHelperSettings();
@@ -126,7 +128,7 @@ export function SettingsHelpersPanel() {
                       <header className="settings-helper-source-head">
                         <Icon width={14} height={14} aria-hidden="true" />
                         <span className="settings-wildcard-source-name" data-tooltip={source.id}>
-                          {source.title}
+                          {extensionTitle(source.id, source.title)}
                         </span>
                         <span className="settings-wildcard-source-meta">
                           {t(SOURCE_KIND_KEYS[source.kind])}

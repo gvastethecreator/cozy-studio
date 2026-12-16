@@ -8,7 +8,11 @@ import type {
   HelperText,
 } from '../helpers/types';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
-import type { CodeExtensionPermission, CodeExtensionWorkflow } from './manifest';
+import type {
+  CodeExtensionPermission,
+  CodeExtensionWorkflow,
+  ExtensionTranslations,
+} from './manifest';
 import type { WorkflowLabels } from './workflowLabels';
 import type {
   ExtensionCredentialsApi,
@@ -625,6 +629,8 @@ export interface CodeExtensionListItem {
   id: string;
   title: string;
   description: string | null;
+  /** API 1.23.0: the manifest's translated title and description. */
+  labels?: ExtensionTranslations;
   publisher: string;
   version: string;
   origin: 'installed' | 'dev';

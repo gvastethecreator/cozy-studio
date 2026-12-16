@@ -13,6 +13,7 @@ import {
   listProviderPresets,
   type ComfyProviderCheckView,
 } from '../../services/studio-api/providers';
+import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
 import { issuesFromError } from './CustomProviderPage';
 import { ComfyModelSetupDialog, ModelLicense, useComfyModelsEvents } from './ComfyModelSetupDialog';
@@ -38,6 +39,7 @@ export function ProviderPresetGallery({
   onClose: () => void;
 }) {
   const { t, language, formatBytes } = useT();
+  const extensionTitle = useExtensionTitle();
   const [state, setState] = useState<
     | { kind: 'loading' }
     | { kind: 'error'; message: string }
@@ -117,7 +119,7 @@ export function ProviderPresetGallery({
               <li key={key} className="settings-provider-preset" data-preset={key}>
                 <div className="settings-provider-preset-title">
                   <strong>{label.title}</strong>
-                  <small>{listing.extensionTitle}</small>
+                  <small>{extensionTitle(listing.extensionId, listing.extensionTitle)}</small>
                 </div>
                 <p className="settings-provider-preset-description">{label.description}</p>
                 {meta ? (

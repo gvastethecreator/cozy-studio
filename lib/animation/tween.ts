@@ -76,7 +76,7 @@ export function animateFromTo(
   // The animation takes over from here, so the pending rewrite of `from` is dropped.
   pending.set(element, (pending.get(element) ?? 0) + 1);
   // The CSS route transitions from the computed frame, so commit `from` before `to` lands.
-  void (element as HTMLElement).offsetWidth;
+  element.getBoundingClientRect();
   const paired = engine === 'motion' || engine === 'animejs' || engine === 'waapi';
   const props = paired
     ? Object.fromEntries(Object.entries(to).map(([key, value]) => [key, [from[key], value]]))

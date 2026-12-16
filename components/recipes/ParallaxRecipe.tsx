@@ -169,11 +169,12 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
   }, [activeProviderId, applyNb3, isNb3]);
 
   const cuts = normalizeThresholds(thresholds, layerCount);
+  const cutsKey = cuts.join(',');
   const labels = useMemo(
     () => (depth ? assignLayers(depth.field.values, cuts) : null),
     // `cuts` is rebuilt each render; its values are the dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [depth, cuts.join(',')],
+    [depth, cutsKey],
   );
   const fillKey = depth
     ? `${depth.id}|${layerCount}|${cuts.map((v) => v.toFixed(3)).join(',')}`

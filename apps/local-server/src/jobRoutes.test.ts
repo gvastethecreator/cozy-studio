@@ -11,9 +11,8 @@ import { createDefaultEditableStudioSettings } from '../../../packages/shared/sr
 import { createJobRoutes } from './jobRoutes';
 
 function isReferenceProcessingError(
-  error: unknown,
-): error is { message: string; referenceName: string | null; reason: string } {
-  void error;
+  _error: unknown,
+): _error is { message: string; referenceName: string | null; reason: string } {
   return false;
 }
 

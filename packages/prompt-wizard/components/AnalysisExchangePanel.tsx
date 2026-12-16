@@ -201,7 +201,11 @@ export function AnalysisExchangePanel() {
             size="sm"
             variant={waiting ? 'ghost' : 'secondary'}
             disabled={busy}
-            onClick={() => void run(async () => void (await prepare(true)))}
+            onClick={() =>
+              void run(async () => {
+                await prepare(true);
+              })
+            }
           >
             {exchange
               ? t('promptWizard.exchange.prepareAgain')

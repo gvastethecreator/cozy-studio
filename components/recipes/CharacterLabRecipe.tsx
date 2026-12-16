@@ -1453,7 +1453,6 @@ function CharacterExecutionControls({
 /** Takes the field's value, not the whole view, so typing the brief or prompt skips every field. */
 const CharacterLabControlField = memo(function CharacterLabControlField({
   control,
-  wide,
   outputBackground,
   sourceAttached,
   selectedMode,
@@ -1541,7 +1540,6 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
     },
   };
   const field = fields[control];
-  void wide;
   return (
     <SelectField
       key={control}

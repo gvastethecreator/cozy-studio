@@ -755,7 +755,6 @@ export const es: Dictionary = {
   'settings.group.tags': 'Etiquetas y colecciones',
   'settings.group.archive': 'Copia y exportación',
   'settings.group.packs': 'Packs de estilos',
-  'settings.group.modules': 'Módulos de flujos',
   'settings.group.updates': 'Actualizaciones',
   'settings.group.guide': 'Primeros pasos',
   'settings.row.theme': 'Tema',
@@ -851,13 +850,10 @@ export const es: Dictionary = {
   'settings.row.stylePacks': 'Packs de estilos',
   'settings.tip.stylePacks':
     'Instala packs publicados en GitHub o en un hub privado. Studio revisa cada descarga antes de reemplazar la versión instalada.',
-  'settings.row.workflowModules': 'Módulos de flujos',
-  'settings.tip.workflowModules':
-    'Oculta los flujos que no usas. Los trabajos e imágenes existentes siguen en la Biblioteca. Crear y Estilos siempre están activos.',
-  'settings.group.codeExtensions': 'Extensiones con código',
-  'settings.row.codeExtensions': 'Extensiones con código',
+  'settings.group.codeExtensions': 'Extensiones',
+  'settings.row.codeExtensions': 'Extensiones',
   'settings.tip.codeExtensions':
-    'Extensiones que ejecutan su propio código en este equipo. Se instalan desactivadas; apruebas lo que puede hacer cada una antes de que se ejecute.',
+    'Flujos, vistas y herramientas que puedes desactivar. Los trabajos e imágenes existentes siguen en la Biblioteca. Una extensión ejecuta su propio código en este equipo, y solo después de que la actives.',
   'nav.extensionOpen': 'Abrir {name}',
   'extensions.view.reload': 'Recargar',
   'extensions.view.disable': 'Desactivar',
@@ -1036,10 +1032,8 @@ export const es: Dictionary = {
     'Revocar: detiene el ComfyUI que inició Studio y la extensión vuelve a preguntar antes de iniciarlo',
   'comfyLaunch.section.none':
     'Aún no hay instalaciones permitidas. Studio te pregunta la primera vez que esta extensión inicie una.',
-  'extensions.state.disabled': 'Desactivada',
   'extensions.state.needsApproval': 'Requiere aprobación',
   'extensions.state.blocked': 'No compatible',
-  'extensions.state.enabled': 'Activada',
   'extensions.origin.devFolder': 'Carpeta de desarrollo: {folder}',
   'extensions.origin.installed': 'Instalada',
   'extensions.origin.official': 'Versión oficial',
@@ -1144,6 +1138,7 @@ export const es: Dictionary = {
   'extensions.runtime.unavailable': 'Aún no está disponible en este equipo ({platform}).',
   'extensions.runtime.badge.notSetUp': 'Sin configurar',
   'extensions.runtime.badge.downloading': 'Descargando {percent}',
+  'extensions.runtime.badge.failed': 'Descarga fallida',
   'extensions.runtime.badge.ready': 'Listo',
   'extensions.runtime.badge.request': 'Petición de un agente',
   'extensions.runtime.badge.unavailable': 'No disponible',
@@ -1234,6 +1229,15 @@ export const es: Dictionary = {
   'extensions.runtime.error.crashed': 'El motor se detuvo de forma inesperada.',
   'extensions.runtime.error.requestGone': 'Esa petición ya no está abierta.',
   'extensions.runtime.error.generic': 'Algo salió mal.',
+  'extensions.row.extension': 'Extensión',
+  'extensions.row.details': 'Detalles de {name}',
+  'extensions.row.usesBuiltIn': 'Crear usa la versión integrada',
+  'extensions.row.builtIn': 'Versión integrada',
+  'extensions.row.builtInNote':
+    'Crear la usa mientras esta extensión está desactivada. El cambio necesita recargar Studio.',
+  'extensions.row.builtInSwitch': 'Versión integrada de {name}',
+  'extensions.origin.notOfficial': 'No oficial',
+  'extensions.action.reloadNote': 'Vuelve a iniciar su proceso',
   'extensions.row.lastError': 'Último error',
   'extensions.action.disable': 'Desactivar',
   'extensions.action.enable': 'Activar',
@@ -1247,9 +1251,6 @@ export const es: Dictionary = {
   'extensions.confirm.eraseTitle': '¿Borrar los datos de {name}?',
   'extensions.confirm.eraseDetail':
     'Studio primero hace una copia de la carpeta de datos y luego quita los datos y ajustes de esta extensión.',
-  'extensions.panel.lead':
-    'Las extensiones con código añaden vistas y herramientas para agentes. Cada una se ejecuta en su propio proceso después de que la apruebes.',
-  'extensions.panel.empty': 'No hay extensiones con código instaladas.',
   'extensions.available.title': 'Disponibles en tus fuentes',
   'extensions.available.install': 'Instalar',
   'extensions.available.update': 'Actualizar a {version}',
@@ -2690,11 +2691,6 @@ export const es: Dictionary = {
   'settings.modules.openSettings': 'Ajustes de {name}',
   'settings.modules.offSettings':
     'Este módulo está desactivado. Actívalo y recarga Studio para ver todos sus ajustes. Su biblioteca sigue en el disco.',
-  'settings.modules.optionalAddOn': 'Complemento opcional',
-  'settings.modules.tipDefaultOff':
-    'Empieza desactivado. Actívalo y recarga Studio para usar su espacio y sus ajustes.',
-  'settings.modules.tipOff':
-    'Al desactivarlo se ocultan sus flujos. Los trabajos y las imágenes de la Biblioteca se quedan.',
   'settings.modules.switch': '{name} activado',
   'settings.packs.invalid': {
     one: 'No se pudo leer {count} carpeta como paquete',
@@ -2777,14 +2773,14 @@ export const es: Dictionary = {
   'settings.packs.retry': 'Volver a cargar la vista previa de {name}',
   'settings.packs.categories': 'Categorías',
   'settings.packs.sample': 'Muestra de estilos',
-  'settings.modules.filter': 'Filtrar módulos',
-  'settings.modules.filterAll': 'Todos ({count})',
-  'settings.modules.filterOn': 'Activados ({count})',
-  'settings.modules.filterOff': 'Desactivados ({count})',
-  'settings.modules.reloadHint': 'Recarga Studio para aplicar los cambios de módulos.',
+  'settings.modules.filter': 'Filtrar extensiones',
+  'settings.modules.filterAll': 'Todas ({count})',
+  'settings.modules.filterOn': 'Activadas ({count})',
+  'settings.modules.filterOff': 'Desactivadas ({count})',
+  'settings.modules.reloadHint': 'Recarga Studio para aplicar el cambio.',
   'settings.modules.reloadNow': 'Recargar ahora',
-  'settings.modules.noneOn': 'No hay módulos activados.',
-  'settings.modules.noneOff': 'Todos los módulos están activados.',
+  'settings.modules.noneOn': 'No hay nada activado.',
+  'settings.modules.noneOff': 'Todo está activado.',
   'settings.guide.workflowTitle': 'Elige un flujo',
   'settings.guide.workflowBody':
     'Usa Predeterminado para una imagen nueva o una edición. Elige un flujo especializado para personajes, vistas de cámara o secuencias.',
@@ -3414,7 +3410,7 @@ export const es: Dictionary = {
   'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',
   'imageRecipe.missingWorkflow': 'flujo "{id}" (no disponible)',
   'imageRecipe.disabledWorkflow':
-    'flujo "{id}", que está desactivado en Ajustes → Extensiones → Módulos de flujos',
+    'flujo "{id}", que está desactivado en Ajustes → Extensiones',
   'imageRecipe.workflowOff': 'flujo "{name}", que está desactivado ({extension})',
   'imageRecipe.workflowGet': 'flujo "{name}", que no está instalado',
   'imageRecipe.getWorkflow': 'Obtener {name}',
@@ -4662,7 +4658,7 @@ export const es: Dictionary = {
   'styleEditor.working': 'Trabajando…',
   'styleEditor.applyDraft': 'Aplicar el borrador del asistente',
   'recipe.router.turnOn':
-    'Actívalo en Ajustes → Extensiones → Módulos de flujos y vuelve a cargar Studio. Sus trabajos e imágenes se quedan en tu biblioteca.',
+    'Actívalo en Ajustes → Extensiones y vuelve a cargar Studio. Sus trabajos e imágenes se quedan en tu biblioteca.',
   'recipe.router.loading': 'Cargando el flujo',
   'recipe.list.choose': 'Elige un flujo guiado.',
   'create.workflow.controlsLabel': 'Controles de {workflow}',

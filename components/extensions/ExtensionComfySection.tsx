@@ -16,6 +16,7 @@ import {
   stopComfyLauncherStart,
 } from '../../services/studio-api/comfyLauncher';
 import { createStudioEventStream } from '../../services/studioEventSource';
+import type { ExtensionNotice } from './CodeExtensionsPanel';
 import { ComfyLaunchGrantCard } from './ComfyLaunchGrantCard';
 
 // Settings → Extensions → the ComfyUI launcher of one enabled extension with `comfy.launch`
@@ -36,9 +37,12 @@ const CHIP_IDLE = 'border-transparent bg-[color:var(--wb-line)] text-[color:var(
 export function ExtensionComfySection({
   extensionId,
   grantsOnly = false,
+  onNotice,
 }: {
   extensionId: string;
   grantsOnly?: boolean;
+  /** What the closed row says while a start waits for the user's answer. */
+  onNotice?: (notice: ExtensionNotice | null) => void;
 }) {
   const { t } = useT();
   const headingId = useId();
@@ -79,9 +83,17 @@ export function ExtensionComfySection({
   const answer = (request: ComfyLaunchGrantRequest, allow: boolean) =>
     void act(() => answerComfyLaunchRequest(request.id, allow));
 
+  const pending = state?.requests.find((entry) => entry.extensionId === extensionId);
+  const question = pending
+    ? t('comfyLaunch.grant.ask', { extension: pending.extensionTitle, label: pending.label })
+    : null;
+  useEffect(() => {
+    onNotice?.(question ? { text: question, tone: 'warning', ask: true } : null);
+  }, [onNotice, question]);
+
   if (!state) return null;
   const mine = state.extensions.find((entry) => entry.extensionId === extensionId);
-  const request = state.requests.find((entry) => entry.extensionId === extensionId) ?? null;
+  const request = pending ?? null;
   const grants = mine?.grants ?? [];
   const servers = mine?.servers ?? [];
   const title = t(grantsOnly ? 'comfyLaunch.section.allowed' : 'comfyLaunch.section.title');

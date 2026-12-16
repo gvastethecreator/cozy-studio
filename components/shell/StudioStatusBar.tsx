@@ -401,7 +401,8 @@ export function StudioStatusBar({
 
   // The provider projection marks every provider offline when the live connection to the local
   // server drops. Say that the server is down, not the provider, and announce the return.
-  // The first connect at startup is silent: only a drop after the connection opened is announced.
+  // While connecting, nothing is offline, so a normal start is silent. A server that is down from the
+  // start is announced like a drop.
   const serverOffline = selected.status === 'offline';
   const [serverConnected, setServerConnected] = useState(!serverOffline);
   const [serverWasOffline, setServerWasOffline] = useState(false);

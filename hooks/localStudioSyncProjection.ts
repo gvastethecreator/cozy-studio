@@ -10,7 +10,8 @@ import {
 export interface LocalStudioSyncBackendState {
   jobs: ShellActivityJob[];
   logs: StudioLog[];
-  connected: boolean;
+  /** Null while connecting: the first attempt has no answer yet, so the server is not offline. */
+  connected: boolean | null;
   eventVersion: number;
   jobEventVersions: Record<string, number>;
 }
@@ -18,7 +19,7 @@ export interface LocalStudioSyncBackendState {
 export const INITIAL_LOCAL_STUDIO_SYNC_BACKEND_STATE: LocalStudioSyncBackendState = {
   jobs: [],
   logs: [],
-  connected: false,
+  connected: null,
   eventVersion: 0,
   jobEventVersions: {},
 };

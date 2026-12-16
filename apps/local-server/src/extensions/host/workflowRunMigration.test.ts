@@ -64,7 +64,11 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
   expect(await readdir(config.backupDir)).toEqual([folder]);
   expect(await migrateWorkflowRuns(config)).toEqual({ status: 'conflict' });
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
+});
 
+it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'migration-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   const sprite = options(root, 'sprite-atlas');
   expect(await migrateWorkflowRuns(sprite)).toMatchObject({ status: 'copied', runs: 1 });
   const record = JSON.parse(

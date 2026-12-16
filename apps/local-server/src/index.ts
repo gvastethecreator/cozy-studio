@@ -1,6 +1,18 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { getSettings, resolveStudioDataRoot } from './config';
 import { listRecoverableJobs } from './db/jobs';
 import { createStudioApp } from './appFactory';
+import {
+  readLibraryLanguage,
+  readyLibraryFolder,
+  noteRetiredLine,
+  removeLibraryLine,
+  samePath,
+  STALE_LINE_ENV,
+} from './libraryLocation';
+import { createLibraryHoldApp } from './libraryLocationHold';
+import { runLibraryWorker } from './libraryLocationRun';
 import { getProviderSecretStore } from './providers/secretStore';
 import {
   listCustomProviderSecretNames,
@@ -28,6 +40,91 @@ import studioPackage from '../../../package.json';
 
 export { createStudioApp } from './appFactory';
 
+/**
+ * Listens at once with the small app of the data folder, while a child process repairs, updates or
+ * asks. Returns when the folder is ready; `release` closes the small app.
+ */
+async function prepareLibrary(opened: string) {
+  const { promise, resolve } = Promise.withResolvers<string>();
+  // The portable launcher restores the previous app when an update cannot start.
+  const updating = existsSync(path.join(process.cwd(), '.update-pending'));
+  const hold = createLibraryHoldApp({
+    opened,
+    language: readLibraryLanguage(opened),
+    run: (choice, onStep) => runLibraryWorker(opened, choice, onStep),
+    onReady: (result) => resolve(result.folder),
+    onFailed: updating
+      ? (question) => {
+          console.error(
+            `Cozy Studio could not update its data folder: ${question.error?.detail ?? question.error?.code}`,
+          );
+          process.exit(1);
+        }
+      : undefined,
+  });
+  const { server, port } = serveWithPortFallback({
+    hostname: '127.0.0.1',
+    port: getSettings().serverPort,
+    fetch: (req: Request) => hold.fetch(req),
+    onPortConflict,
+  });
+  const dataRoot = resolveStudioDataRoot();
+  if (isStudioServerDiscoveryEnabled(process.env)) {
+    try {
+      writeStudioServerDiscovery(dataRoot, {
+        port,
+        pid: process.pid,
+        startedAt: new Date().toISOString(),
+        version: studioPackage.version,
+      });
+    } catch {
+      // Agents then find Studio on its default port only.
+    }
+  }
+  // The portable launcher opens the browser when it reads this line, and waits for "ready".
+  console.log(`Cozy Studio local-server listening on http://127.0.0.1:${port}`);
+  console.log('[library] Working on the data folder. The Studio page shows the progress.');
+  hold.begin();
+  const folder = await promise;
+  return {
+    folder,
+    port,
+    release: async () => {
+      // Let the page read the answer before the connection closes.
+      await Bun.sleep(800);
+      await server.stop(true);
+    },
+  };
+}
+
+/** The launcher did not use this old path line; drop it once the folder is settled elsewhere. */
+function retireStaleLine(folder: string) {
+  const line = process.env[STALE_LINE_ENV];
+  delete process.env[STALE_LINE_ENV];
+  if (!line || samePath(line, folder)) return;
+  try {
+    removeLibraryLine(path.join(process.cwd(), '.env.local'), line);
+    console.log('[library] The data folder moved with Studio. Removed the old path line.');
+  } catch (error) {
+    log('warn', 'server', `Could not remove the old data folder line: ${String(error)}`);
+    try {
+      noteRetiredLine(folder, line);
+    } catch (noteError) {
+      log('warn', 'server', `Could not note the old data folder line: ${String(noteError)}`);
+    }
+  }
+}
+
+/** A managed launcher outside the portable ZIP calls one port, so Studio must not take another. */
+function onPortConflict(attemptedPort: number, nextPort: number) {
+  if (process.env.STUDIO_MANAGED_RESTART === '1' && process.env.STUDIO_PORTABLE !== '1') {
+    throw new Error(
+      `Studio backend port ${attemptedPort} is already in use. Close the conflicting server and restart Studio. The managed launcher must keep its configured API port.`,
+    );
+  }
+  log('warn', 'server', `Port ${attemptedPort} is in use; attempting next port ${nextPort}...`);
+}
+
 if (import.meta.main) {
   if (Bun.semver.order(Bun.version, MIN_BUN_VERSION) < 0) {
     console.error(
@@ -39,6 +136,13 @@ if (import.meta.main) {
   await getProviderSecretStore()
     .load(listProviderSecretNames())
     .catch(() => log('warn', 'server', 'Saved provider keys could not be read.'));
+  // Before anything opens the database. A normal start only looks; anything more goes to a child.
+  const opened = getSettings().libraryDir;
+  const readyFolder = readyLibraryFolder(opened);
+  const prepared = readyFolder === null ? await prepareLibrary(opened) : null;
+  const folder = prepared?.folder ?? readyFolder!;
+  if (folder !== opened) process.env.STUDIO_LIBRARY_DIR = folder;
+  retireStaleLine(folder);
   const studio = await createStudioApp({
     checkUpdatesOnStart: true,
     offerDefaultWorkflows: true,
@@ -62,21 +166,16 @@ if (import.meta.main) {
   await getProviderSecretStore()
     .load(listCustomProviderSecretNames())
     .catch(() => log('warn', 'server', 'Saved custom provider keys could not be read.'));
-  const configuredPort = getSettings().serverPort;
+  // The page that waited is still open, so keep its port.
+  await prepared?.release();
+  const configuredPort = prepared?.port ?? getSettings().serverPort;
   const hostname = '127.0.0.1';
 
   const { server, port: boundPort } = serveWithPortFallback({
     hostname,
     port: configuredPort,
     maxRequestBodySize: Math.max(LOCAL_EXTENSION_BODY_LIMIT, LIBRARY_ARCHIVE_MAX_BYTES + 64 * 1024),
-    onPortConflict(attemptedPort, nextPort) {
-      if (process.env.STUDIO_MANAGED_RESTART === '1' && process.env.STUDIO_PORTABLE !== '1') {
-        throw new Error(
-          `Studio backend port ${attemptedPort} is already in use. Close the conflicting server and restart Studio. The managed launcher must keep its configured API port.`,
-        );
-      }
-      log('warn', 'server', `Port ${attemptedPort} is in use; attempting next port ${nextPort}...`);
-    },
+    onPortConflict,
     fetch(req: Request, server: any) {
       const pathname = new URL(req.url).pathname;
       if (
@@ -110,6 +209,7 @@ if (import.meta.main) {
   );
 
   console.log(`Cozy Studio local-server listening on http://${hostname}:${boundPort}`);
+  console.log('Cozy Studio local-server ready');
   startEventLoopMonitor((lagMs, requests) =>
     log(
       'warn',

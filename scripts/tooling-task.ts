@@ -71,6 +71,7 @@ const BUN_TEST_FILES = [
   'apps/local-server/src/dbMigration.bun.test.ts',
   'apps/local-server/src/extensions/host/extensionHost.bun.test.ts',
   'apps/local-server/src/imagePipeline.bun.test.ts',
+  'apps/local-server/src/libraryLocation.bun.test.ts',
   'apps/local-server/src/mcpRoutes.bun.test.ts',
 ];
 

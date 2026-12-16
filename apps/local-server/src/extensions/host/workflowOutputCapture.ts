@@ -99,7 +99,8 @@ export function destination(db: Database, context: JobLibraryContext) {
   const library = getLibrary(context.libraryId, db);
   if (
     !library?.isDefault ||
-    library.path !== context.rootPath ||
+    // A repaired row can end in a separator; it names the same folder.
+    path.relative(library.path, context.rootPath) !== '' ||
     !isPathInside(library.path, path.join(library.path, '.studio', 'state', 'output-reservations'))
   )
     return deny();
@@ -109,7 +110,8 @@ export function destination(db: Database, context: JobLibraryContext) {
     return { rootPath, libraryId: library.id };
   }
   const output = getLibrary(context.output.libraryId, db);
-  if (output?.kind !== 'output' || output.path !== context.output.rootPath) return deny();
+  if (output?.kind !== 'output' || path.relative(output.path, context.output.rootPath) !== '')
+    return deny();
   return context.output;
 }
 

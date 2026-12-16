@@ -20,6 +20,8 @@ Find the error text, then do the action. Text in `<>` changes per call. A Studio
 
 ## Access and arguments
 
+- 409 `Studio is waiting for the user to choose a data folder in the Studio page. ...`, or `studio_status` returns `waitingForUser`: the data folder was copied or is incomplete. Only the user can answer, in the Studio page. Tell them both folders from `studio_status`; do not move or edit any file. Send the call again after they answer.
+- 409 `Studio is updating its data folder. ...`, or `studio_status` returns `updating`: a repair or database update is running and can take minutes. Wait, call `studio_status` again, and do not stop or restart Studio.
 - 403 `This tool needs <level> access. Agent access is <label>. ...` with `access` and `required`: Agent access is too low. Tell the user which level to set and where: [configure.md](configure.md).
 - 400 `Invalid tool arguments` with `issues: [{path, message}]`: the input does not match the tool schema. Fix each field in `issues`, then send the call again.
 - `issues` names an unknown key on `studio_update_settings`: that setting is user-only or does not exist. See [configure.md](configure.md).

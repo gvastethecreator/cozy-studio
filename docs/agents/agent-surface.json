@@ -1,6 +1,7 @@
 {
   "$comment": "Agent decision for every API route and editable setting (AGENTS.md > Code). Values: tool:<name>[,<name>][, agent-http] | agent-http | ui: <reason> | user: <reason> | internal: <reason> | pending: <reason>. A key may use * as the method or end in * to cover a family. Checked by scripts/check-agent-surface.ts.",
   "routes": {
+    "* /api/library-location*": "user: which data folder Studio opens decides where the user's images are saved, so only the user answers, in the Studio page; while it waits, studio_status says so and every other tool is refused. The notice after a repair is for the user",
     "* /api/animation-sequence/*": "ui: Animation Sequence runs coordinate frames in the Studio UI (D6); studio_recipes marks it uiOnly",
     "* /api/auth/google/credentials": "user: Provider Secret values never pass through an agent",
     "* /api/providers/:id/secrets/:slot": "user: Provider Secret values never pass through an agent",

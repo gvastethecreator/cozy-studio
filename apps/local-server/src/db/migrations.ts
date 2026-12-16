@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { workspaceOutputSlugMap } from '../outputOrganization';
 import { getDb } from './connection';
@@ -815,6 +815,20 @@ export function readSchemaVersion(database: Database) {
   return versions.length ? Math.max(...versions) : null;
 }
 
+/**
+ * What opening this database would do, without doing it: nothing, pending migrations, or a
+ * refusal because a newer Studio updated it or it predates the baseline.
+ */
+export function readSchemaState(database: Database): 'current' | 'pending' | 'newer' | 'too-old' {
+  const applied = readAppliedVersions(database);
+  if (applied.size && Math.max(...applied) > LATEST_DATABASE_SCHEMA_VERSION) return 'newer';
+  if (!applied.has(BASELINE_SCHEMA_VERSION))
+    return applied.size === 0 && !hasStudioTables(database) ? 'pending' : 'too-old';
+  return DATABASE_MIGRATIONS.some((migration) => !applied.has(migration.version))
+    ? 'pending'
+    : 'current';
+}
+
 /** The newest pre-migration copy that this Studio can open, or null. */
 function findOpenablePreMigrationBackup(databasePath: string) {
   const backupDir = path.join(path.dirname(databasePath), PRE_MIGRATION_BACKUP_DIR);
@@ -885,12 +899,15 @@ function writePreMigrationBackup(database: Database, fromVersion: number) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   // Timestamp first, so name order is time order for the retention below.
   const backupPath = path.join(backupDir, `${baseName}-${stamp}-schema-v${fromVersion}.sqlite`);
+  // It takes its final name when it is complete, so a stopped start leaves no false backup.
+  const partialPath = `${backupPath}.tmp`;
   try {
     mkdirSync(backupDir, { recursive: true });
-    database.query('VACUUM INTO ?').run(backupPath);
+    database.query('VACUUM INTO ?').run(partialPath);
+    renameSync(partialPath, backupPath);
   } catch (error) {
     try {
-      if (existsSync(backupPath)) rmSync(backupPath, { force: true });
+      rmSync(partialPath, { force: true });
     } catch {
       // A locked partial copy must not hide the backup error below.
     }
@@ -915,7 +932,11 @@ function writePreMigrationBackup(database: Database, fromVersion: number) {
   }
 }
 
-export function migrateDatabase(database: Database) {
+export function migrateDatabase(
+  database: Database,
+  /** Told what comes next, so a page can say it. It changes nothing of the migration. */
+  onStep?: (step: 'backup' | 'database') => void,
+) {
   const appliedVersions = readAppliedVersions(database);
   assertSupportedSchema(database, appliedVersions);
   const needsBaseline = !appliedVersions.has(BASELINE_SCHEMA_VERSION);
@@ -924,7 +945,11 @@ export function migrateDatabase(database: Database) {
   );
   if (!needsBaseline && pending.length === 0) return;
   // A new database has nothing to protect; an existing one is at the baseline or later here.
-  if (!needsBaseline) writePreMigrationBackup(database, Math.max(...appliedVersions));
+  if (!needsBaseline) {
+    onStep?.('backup');
+    writePreMigrationBackup(database, Math.max(...appliedVersions));
+  }
+  onStep?.('database');
 
   database.transaction(() => {
     if (needsBaseline) {

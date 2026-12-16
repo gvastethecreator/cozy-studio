@@ -98,7 +98,9 @@ describe('portable launchers', () => {
         return {
           stdout: {
             on(_event: string, callback: (chunk: string) => void) {
-              callback('Cozy Studio local-server listening on http://127.0.0.1:17229\n');
+              callback(
+                'Cozy Studio local-server listening on http://127.0.0.1:17229\nCozy Studio local-server ready\n',
+              );
             },
           },
           stderr: { on() {} },
@@ -165,7 +167,9 @@ describe('portable launchers', () => {
             stdout: {
               on(_event: string, receive: (chunk: string) => void) {
                 expect(existsSync(pending)).toBe(true);
-                receive('Cozy Studio local-server listening on http://127.0.0.1:17229\n');
+                receive(
+                  'Cozy Studio local-server listening on http://127.0.0.1:17229\nCozy Studio local-server ready\n',
+                );
               },
             },
             stderr: { on() {} },
@@ -272,7 +276,7 @@ describe('portable launchers', () => {
             once() {},
             stdout: {
               on: (_event: string, receive: (chunk: string) => void) =>
-                receive('http://127.0.0.1:17229'),
+                receive('http://127.0.0.1:17229\nCozy Studio local-server ready\n'),
             },
             stderr: { on() {} },
             exitCode: null,

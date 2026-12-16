@@ -178,6 +178,9 @@ import { readChatgptCreditCosts } from './db/chatgptCredits';
 import { createAssetLogRoutes } from './assetLogRoutes';
 import type { StudioStorage } from './studioStorage';
 import { createRuntimeRoutes } from './runtimeRoutes';
+import { LIBRARY_REPAIR_NOTICE_KEY } from './libraryLocation';
+import { createLibraryLocationRoutes } from './libraryLocationRoutes';
+import type { LibraryRepairNotice } from '../../../packages/shared/src/libraryLocation';
 import { createStudioControlRoutes } from './studioControlRoutes';
 import { createRepositoryUpdates } from './repositoryUpdates';
 import { createReleaseShowcases } from './releaseShowcase';
@@ -834,6 +837,17 @@ export async function createStudioApp(
 
   app.route('/api/auth', createSubscriptionAuthRoutes());
   app.route('/api/system', createSystemRoutes());
+  app.route(
+    '/api/library-location',
+    createLibraryLocationRoutes({
+      readNotice: () => {
+        const value = getSettingValue(LIBRARY_REPAIR_NOTICE_KEY);
+        return value ? (JSON.parse(value) as LibraryRepairNotice) : null;
+      },
+      dismissNotice: () =>
+        void getDb().query('DELETE FROM settings WHERE key = ?').run(LIBRARY_REPAIR_NOTICE_KEY),
+    }),
+  );
   app.route('/api/agents', createAgentConnectRoutes());
   app.route(
     '/api/style-authoring',

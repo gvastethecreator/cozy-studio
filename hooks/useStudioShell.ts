@@ -55,6 +55,7 @@ import {
 import { useAntigravityUsage } from './useAntigravityUsage';
 import { summarizeAntigravityUsage } from '../lib/studioDiagnostics';
 import { useRepositoryUpdateNotifications } from './useRepositoryUpdateNotifications';
+import { useLibraryRepairNotice } from './useLibraryRepairNotice';
 import { useSettingsSurface } from './useSettingsSurface';
 import { useStudioJobsListClearedAt } from './useStudioJobsListClearedAt';
 import { useStudioViewState } from './useStudioViewState';
@@ -282,6 +283,7 @@ export function useStudioShell(): StudioShellController {
   );
   const viewState = useStudioViewState({ closeOverlay });
   const studioSettings = useStudioSettings({ addToast });
+  useLibraryRepairNotice(addToast);
   useRepositoryUpdateNotifications(
     studioSettings.data.settingsDomain.settings?.notifyOnUpdates ?? false,
     addToast,
@@ -315,7 +317,6 @@ export function useStudioShell(): StudioShellController {
     trashSummary,
     catalogVisualGroupCount,
     queueResults,
-    queueResultPreviews,
     refreshCatalogs,
     deleteCatalogImage,
     deleteCatalogImages,

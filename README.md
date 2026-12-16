@@ -28,15 +28,15 @@
 - **Workflows beyond a prompt box.** Remaster, Visual Perception, Parallax 2.5D, Relight, Layers, New view, Character Lab, Camera View, Cinematic Storyboard, Timeline Frame, Animation Sequence with GIF export, Sprite Sheet and Sprite Atlas.
 - **Other providers when you want them.** Codex app-server, Grok Imagine, Google Nano Banana and Antigravity sit behind the same backend.
 
-| Create                                                                                                                          | Style explorer                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/screenshots/create.webp" alt="Create with prompt, format controls and a ballerina mouse illustration" />  | <img src="docs/assets/screenshots/styles.webp" alt="Style explorer with sample images and a selected style's details" />     |
-| **Style packs**                                                                                                                 | **Files and naming**                                                                                                         |
-| <img src="docs/assets/screenshots/packs.webp" alt="Installed style packs in Settings, Styles and workflows" />                  | <img src="docs/assets/screenshots/output.webp" alt="Files and naming settings with output folder and filename preview" />    |
-| **Workflow picker**                                                                                                             | **Image viewer**                                                                                                             |
-| <img src="docs/assets/screenshots/workflows.webp" alt="Visual workflow picker for creation, remastering and character tools" /> | <img src="docs/assets/screenshots/viewer.webp" alt="Image viewer with a collage whale, image details and reusable prompt" /> |
+| Create                                                                                                                                      | Styles                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/assets/screenshots/create.webp" alt="Create with prompt, style mix, format controls and a stained-glass cat illustration" /> | <img src="docs/assets/screenshots/styles.webp" alt="Styles view with pack navigation, searchable style cards and selection" />                          |
+| **Style packs**                                                                                                                             | **Generation and output**                                                                                                                               |
+| <img src="docs/assets/screenshots/packs.webp" alt="Installed style packs in Settings, Styles" />                                            | <img src="docs/assets/screenshots/output.webp" alt="Generation and output settings with output folder and filename preview" />                          |
+| **Workflow picker**                                                                                                                         | **Image viewer**                                                                                                                                        |
+| <img src="docs/assets/screenshots/workflows.webp" alt="Visual workflow picker for creation, relighting, layers and character tools" />      | <img src="docs/assets/screenshots/viewer.webp" alt="Image viewer with a stained-glass cat illustration, inspector details, tags and reusable prompt" /> |
 
-Screenshots show the desktop interface on October 8, 2026. Installed packs and results depend on your local library.
+Screenshots show the desktop interface on December 16, 2026. Installed packs and results depend on your local library.
 
 ## Quick start
 

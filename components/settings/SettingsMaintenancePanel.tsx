@@ -804,7 +804,7 @@ export function SettingsMaintenancePanel({
                         size: formatBytes(inputStore.store.bytes),
                       })
                   : null}
-                {inputReview && (
+                {!!inputReview?.withoutKnownServerReference.files && (
                   <div>
                     {t('settings.health.detail.inputsReview', {
                       count: inputReview.withoutKnownServerReference.files,

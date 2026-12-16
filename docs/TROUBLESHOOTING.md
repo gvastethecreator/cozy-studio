@@ -196,6 +196,16 @@ Symptoms: startup stops with "Studio did not update the database".
 
 Before Studio changes the database for a new version, it keeps a copy of the old database in `.studio/state/pre-migration/` inside your Studio data folder (the newest 3 copies). If that copy cannot be written, Studio does not update the database and does not start. Free disk space or fix access to that folder, then start Studio again. If Studio still does not start, stop it and ask for help before you replace any file.
 
+### Studio 0.3.0 does not update to 1.0.0
+
+Symptoms: a Git checkout says that local commits differ from the update target, or `git pull` refuses to merge unrelated histories. A portable install says **The Studio release contains too many files.**
+
+Neither one changes your files. Follow the [upgrade guide](UPGRADING.md).
+
+### Studio says a newer Studio updated the database
+
+An older Studio is opening data that a newer one already updated. Studio does not change it. Start the newer version, or restore the backup from before the update.
+
 ### Studio does not open an older database
 
 Symptoms: startup stops with "Studio cannot open the database … it has schema version N" (N is 19 or lower), or "it has no schema version".

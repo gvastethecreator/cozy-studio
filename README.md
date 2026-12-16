@@ -21,11 +21,11 @@
 ## What you get
 
 - **Styles catalog.** Browse installed presets by pack or category, find filters by typing, and resize the preview next to the grid. Mix up to five styles in Default Create, or add a preset's visual directions to any workflow prompt. When a configured extension source marks a starter pack as default, Studio installs it on first start.
-- **Prompt Wizard (optional module, off by default).** Turn it on in Settings → Extensions. It reads a reference image into a technical sheet, a report and prompts for the pieces it contains, in image or video format. It compares a result with its reference, turns an analysis into a Cozy style, and generates through Cozy, filing results in the `Prompt Wizard` workspace. Open it from the Studio toolbar or at `/prompt-wizard.html`.
+- **Prompt Wizard (optional module, off by default).** Turn it on in Settings → Extensions. It reads a reference image into a technical sheet, a report and prompts for the pieces it contains, in image or video format. It compares a result with its reference, turns an analysis into a Cozy style, and generates through Cozy, filing results in the `Prompt Wizard` workspace. Open it from the navigation rail or at `/prompt-wizard.html`.
 - **Your ChatGPT plan, no API key.** Sign in from Studio Settings and generate with GPT Image models over ChatGPT's own HTTP path. You do not need `OPENAI_API_KEY`, and ordinary jobs do not start `codex app-server`.
 - **Files you can find.** Images go to a `Cozy Studio` folder in your Pictures folder, all in one place, named `{timestampUtc}_{generation}_{style}_{prompt}`, for example `2026-10-03_183042Z_000127_kodak-portra-400_retired-lighthouse-keeper-selling-handmade-kites.png`. Sorting by name follows the generation date, time and sequence.
 - **Private by default.** The database, thumbnails, logs and sign-in tokens stay in a private app-data folder on your machine. Nothing goes to a hosted library.
-- **Workflows beyond a prompt box.** Remaster, Character Lab, Camera View, Cinematic Storyboard, Timeline Frame, Animation Sequence with GIF export, Sprite Sheet and Sprite Atlas.
+- **Workflows beyond a prompt box.** Remaster, Visual Perception, Parallax 2.5D, Relight, Layers, New view, Character Lab, Camera View, Cinematic Storyboard, Timeline Frame, Animation Sequence with GIF export, Sprite Sheet and Sprite Atlas.
 - **Other providers when you want them.** Codex app-server, Grok Imagine, Google Nano Banana and Antigravity sit behind the same backend.
 
 | Create                                                                                                                          | Style explorer                                                                                                               |
@@ -66,7 +66,7 @@ Prompt Wizard starts off. Turn it on in **Settings → Extensions**; until then 
 
 In Prompt Wizard, use **Settings → Clients** to check the analysis provider. Claude Code requires a verified native Claude session. If it is signed out, run `claude auth login` in your terminal and check again. Private Ollama requires 0.40.19 or newer and an installed local vision model that you select in Wizard.
 
-**Portable ZIP.** No portable ZIPs are published yet. To get one, prepare a portable UI with `bun run validate:release` and then run `bun run portable:build`. The release gate makes the UI use its own server's port. [Tooling](docs/TOOLING.md) lists the targets for each OS and CPU. Extract the ZIP and follow [PORTABLE.txt](PORTABLE.txt) to launch it. [Platform support](docs/PLATFORMS.md) lists the OS requirements.
+**Portable ZIP.** Download the ZIP for your OS and CPU from [Releases](https://github.com/gvastethecreator/cozy-studio/releases), extract it and follow [PORTABLE.txt](PORTABLE.txt). [Platform support](docs/PLATFORMS.md) lists the OS requirements. To build your own, run `bun run validate:release` and then `bun run portable:build`; [Tooling](docs/TOOLING.md) lists the targets.
 
 The portable root launcher starts `app/`; its default Studio data folder stays beside that folder. Portable updates use published releases, verify the ZIP and replace only `app/`. The ZIPs are unsigned. Read the [first-run and recovery steps](docs/PLATFORMS.md#releases-and-updates).
 
@@ -93,6 +93,7 @@ Original PNG, JPEG and WebP files can contain the generation prompt and model as
 ## Documentation
 
 - [User guide](docs/USER_GUIDE.md): Settings, Library, files, style packs, providers, jobs and updates
+- [Changelog](CHANGELOG.md) and [upgrade guide](docs/UPGRADING.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md): blocked setup, provider errors and recovery
 - [Contributing](CONTRIBUTING.md) and [Tooling](docs/TOOLING.md): start the app, checks and portable builds
 - [All documentation](docs/README.md)

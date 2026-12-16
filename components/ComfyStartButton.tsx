@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react';
+import { IconPlayerStop } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 import { useT } from '../lib/i18n';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { useComfyServer } from '../hooks/useComfyServer';
 import { useComfyStart } from '../hooks/useComfyStart';
+import { ComfyIcon, ComfyOpenLogButton } from './comfy/comfyParts';
 import { ComfyLaunchGrantCard } from './extensions/ComfyLaunchGrantCard';
 
 /**
@@ -41,7 +42,7 @@ export function ComfyStartButton({
         aria-expanded={request !== null}
         onClick={() => void start()}
       >
-        <IconPlayerPlay aria-hidden="true" />
+        <ComfyIcon size={14} />
         {starting ? t('create.comfyStarting') : t('create.comfyStart')}
       </Button>
       {launcher.starting ? (
@@ -51,6 +52,7 @@ export function ComfyStartButton({
         </Button>
       ) : null}
       {note ? <span className="basis-full">{note}</span> : null}
+      {note && launcher.failure?.log ? <ComfyOpenLogButton /> : null}
       <Popover open={request !== null} onOpenChange={(open) => !open && dismiss()}>
         <PopoverContent
           anchor={anchor ?? undefined}

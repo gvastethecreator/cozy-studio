@@ -1,5 +1,6 @@
 import type { RecipeId } from '../types';
 import { extractRecipeIdFromRecipeContext } from '../packages/shared/src/promptTransport';
+import type { WORKFLOW_MODULES } from '../packages/shared/src/workflowModules';
 import { isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
 import { extensionWorkflowTitle } from './codeExtensionState';
 import { resolveRecipeAlias } from './recipeAliases';
@@ -26,6 +27,13 @@ export function getRecipeShellTitle(recipeId: string, aliasId?: string | null) {
     return alias ? t(`recipe.characterLab.title.${alias.view}`) : t('recipe.characterLab.title');
   }
   return recipeId === 'styles' ? t('nav.styles') : t(`create.workflow.title.${recipeId}`);
+}
+
+/** The name of a built-in workflow module in the UI language. */
+export function getWorkflowModuleTitle(module: (typeof WORKFLOW_MODULES)[number]) {
+  return module.id === 'prompt-wizard'
+    ? t('nav.promptWizard')
+    : getRecipeShellTitle(module.recipeIds[0]!);
 }
 
 export function getRecipePromptPlaceholder(recipeId: string | null | undefined) {

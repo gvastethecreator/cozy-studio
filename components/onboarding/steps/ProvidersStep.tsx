@@ -50,6 +50,7 @@ function ChatgptCard({
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
   const auth = controller.chatgptAuth;
   const status = auth.status?.status ?? null;
+  const checkFailed = status === null && Boolean(auth.error) && !auth.isLoadingStatus;
   const usage = controller.chatgptUsage;
   const usedUp = usage?.state === 'credits' || usage?.state === 'exhausted';
   const reset = usage ? chatgptResetLabel(usage) : null;
@@ -65,7 +66,9 @@ function ChatgptCard({
         : status === 'refresh_failed'
           ? { tone: 'warn', label: t('onboarding.providers.status.exp') }
           : status === null
-            ? { tone: 'neutral', label: t('onboarding.providers.status.checking') }
+            ? checkFailed
+              ? { tone: 'warn', label: t('onboarding.providers.status.unknown') }
+              : { tone: 'neutral', label: t('onboarding.providers.status.checking') }
             : { tone: 'neutral', label: t('onboarding.providers.status.out') };
 
   const signInButton = (label: string) => (
@@ -93,7 +96,7 @@ function ChatgptCard({
       </div>
 
       {status === null ? (
-        auth.error && !auth.isLoadingStatus ? (
+        checkFailed ? (
           <Note tone="bad" role="alert">
             {t('onboarding.providers.statusError')}{' '}
             <Button type="button" variant="link" onClick={() => void auth.loadStatus()}>

@@ -3,10 +3,16 @@ import { Slider } from '@/components/ui/Slider';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from './CozyMascot';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import {
-  IconPencilFilled as Brush,
+  IconArrowBackUp as Undo,
+  IconBrush as Brush,
+  IconBucketDroplet as Fill,
+  IconContrast as Invert,
   IconEraser as Eraser,
+  IconRestore as Restore,
   IconSparklesFilled as Sparkles,
+  IconTrash as Trash,
   IconX as X,
 } from '@tabler/icons-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,6 +20,7 @@ import { isImageEditorApplyDisabled } from '../lib/grokImagineUiPolicy';
 import { useT } from '../lib/i18n';
 import type { Attachment } from '../types';
 import { useLatestRef } from '../hooks/useLatestRef';
+import { SettingsInfo } from './settings/SettingsLayout';
 
 type MaskToolMode = 'brush' | 'eraser';
 
@@ -90,149 +97,132 @@ function ImageEditorControlsPanel({
         ? t('editor.nextStepPrompt')
         : null;
   return (
-    <div className="studio-inspector custom-scrollbar flex max-h-[44vh] w-full flex-col gap-5 overflow-y-auto bg-[color:var(--wb-panel)] p-4 sm:p-5 md:max-h-none md:w-80 md:gap-6 md:p-5">
-      {notice ? (
-        <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
-          <p
-            role="status"
-            className="text-2xs font-medium leading-relaxed text-[color:var(--wb-muted)]"
-          >
-            {notice}
-          </p>
-          {onSwitchToNanoBanana3 ? (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={onSwitchToNanoBanana3}
-              className="w-full text-2xs"
+    <div className="studio-inspector flex max-h-[52dvh] w-full flex-col bg-[color:var(--wb-panel)] md:max-h-none md:w-80">
+      {/* The controls scroll; the main action below them stays in view. */}
+      <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 md:p-5">
+        {notice ? (
+          <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
+            <p
+              role="status"
+              className="text-2xs font-medium leading-relaxed text-[color:var(--wb-muted)]"
             >
-              {t('editor.switchToNb3')}
-            </Button>
-          ) : null}
+              {notice}
+            </p>
+            {onSwitchToNanoBanana3 ? (
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={onSwitchToNanoBanana3}
+                className="w-full text-2xs"
+              >
+                {t('editor.switchToNb3')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        <div>
+          <label
+            htmlFor="image-editor-prompt"
+            className="mb-2.5 block text-xs font-medium text-[color:var(--wb-muted)]"
+          >
+            {t('imageEditor.promptLabel')}
+          </label>
+          <Textarea
+            id="image-editor-prompt"
+            ref={textareaRef}
+            value={editPrompt}
+            onChange={(e) => onEditPromptChange(e.target.value)}
+            placeholder={t('imageEditor.promptPlaceholder')}
+            aria-label={t('imageEditor.promptAria')}
+            className="w-full min-h-24! max-h-44 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] p-3 text-ui leading-relaxed resize-none placeholder:text-[color:var(--wb-dim)] custom-scrollbar md:max-h-75"
+          />
         </div>
-      ) : null}
-      <div className="space-y-3 sm:space-y-4">
-        <label
-          htmlFor="image-editor-prompt"
-          className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal"
-        >
-          {t('imageEditor.promptLabel')}
-        </label>
-        <Textarea
-          id="image-editor-prompt"
-          ref={textareaRef}
-          value={editPrompt}
-          onChange={(e) => onEditPromptChange(e.target.value)}
-          placeholder={t('imageEditor.promptPlaceholder')}
-          aria-label={t('imageEditor.promptAria')}
-          className="w-full min-h-24 max-h-44 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] p-4 text-ui leading-relaxed resize-none placeholder:text-[color:var(--wb-dim)] custom-scrollbar sm:min-h-40 sm:max-h-75 sm:p-5"
-        />
+
+        {requireMask ? (
+          <div className="space-y-4">
+            <ToggleGroup
+              aria-label={t('imageEditor.maskTool')}
+              required
+              value={[toolMode]}
+              onValueChange={(next: string[]) => onToolModeChange(next[0] as MaskToolMode)}
+              className="w-full"
+            >
+              <Toggle value="brush" className="gap-1.5 text-xs">
+                <Brush width={16} height={16} aria-hidden="true" />
+                {t('editor.brush')}
+              </Toggle>
+              <Toggle value="eraser" className="gap-1.5 text-xs">
+                <Eraser width={16} height={16} aria-hidden="true" />
+                {t('editor.eraser')}
+              </Toggle>
+            </ToggleGroup>
+
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{t('imageEditor.brushSize')}</span>
+              </div>
+              <Slider
+                showValue
+                aria-label={t('imageEditor.brushSize')}
+                value={brushSize}
+                min={5}
+                max={180}
+                step={5}
+                onValueChange={onBrushSizeChange}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{t('editor.maskOpacity')}</span>
+              </div>
+              <Slider
+                showValue
+                aria-label={t('editor.maskOpacity')}
+                value={maskOpacity}
+                min={20}
+                max={90}
+                step={5}
+                onValueChange={onMaskOpacityChange}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="secondary" size="sm" type="button" onClick={onInvert}>
+                <Invert aria-hidden="true" />
+                {t('editor.invertMask')}
+              </Button>
+              <Button variant="secondary" size="sm" type="button" onClick={onFill}>
+                <Fill aria-hidden="true" />
+                {t('editor.fillMask')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={onUndo}
+                disabled={historyIndex < 0}
+              >
+                <Undo aria-hidden="true" />
+                {t('library.batch.undo')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={onReset}
+                disabled={historyIndex < 0}
+              >
+                <Restore aria-hidden="true" />
+                {t('composer.options.workflowReset')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {backgroundControl}
       </div>
-
-      {requireMask ? (
-        <div className="space-y-4">
-          <div
-            role="group"
-            aria-label={t('imageEditor.maskTool')}
-            className="grid grid-cols-2 gap-2"
-          >
-            <Button
-              variant={toolMode === 'brush' ? 'default' : 'ghost'}
-              type="button"
-              aria-pressed={toolMode === 'brush'}
-              onClick={() => onToolModeChange('brush')}
-              className="h-9 justify-center gap-1.5 text-xs"
-            >
-              <Brush width={14} height={14} aria-hidden="true" />
-              <span>{t('editor.brush')}</span>
-            </Button>
-            <Button
-              variant={toolMode === 'eraser' ? 'default' : 'ghost'}
-              type="button"
-              aria-pressed={toolMode === 'eraser'}
-              onClick={() => onToolModeChange('eraser')}
-              className="h-9 justify-center gap-1.5 text-xs"
-            >
-              <Eraser width={14} height={14} aria-hidden="true" />
-              <span>{t('editor.eraser')}</span>
-            </Button>
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Brush className="size-4 text-[color:var(--wb-dim)]" aria-hidden="true" />
-              <span>{t('imageEditor.brushSize')}</span>
-            </div>
-            <Slider
-              showValue
-              aria-label={t('imageEditor.brushSize')}
-              value={brushSize}
-              min={5}
-              max={180}
-              step={5}
-              onValueChange={onBrushSizeChange}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{t('editor.maskOpacity')}</span>
-            </div>
-            <Slider
-              showValue
-              aria-label={t('editor.maskOpacity')}
-              value={maskOpacity}
-              min={20}
-              max={90}
-              step={5}
-              onValueChange={onMaskOpacityChange}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onInvert}
-              size="lg"
-              className="bg-well text-xs font-semibold"
-            >
-              {t('editor.invertMask')}
-            </Button>
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onFill}
-              size="lg"
-              className="bg-well text-xs font-semibold"
-            >
-              {t('editor.fillMask')}
-            </Button>
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onUndo}
-              disabled={historyIndex < 0}
-              size="lg"
-              className="bg-well text-xs font-semibold"
-            >
-              {t('library.batch.undo')}
-            </Button>
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onReset}
-              size="lg"
-              className="bg-destructive-text/5 text-xs font-semibold text-foreground hover:bg-destructive-text/10"
-            >
-              {t('composer.options.workflowReset')}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {backgroundControl}
-      <div className="mt-auto">
+      <div className="shrink-0 border-t border-[color:var(--wb-line)] p-4 md:px-5">
         {/* A disabled button says nothing on its own, so name the next step. */}
         {missingStep ? (
           <p
@@ -660,6 +650,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   useReturnFocusToReference(image?.name);
   const [dialogOpen, setDialogOpen] = React.useState(true);
   const onClose = () => setDialogOpen(false);
+  const title = t(requireMask ? 'imageMenu.editMask' : 'imageEditor.promptEdit');
   const {
     canvasRef,
     containerRef,
@@ -709,45 +700,54 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
       <DialogContent
         showCloseButton={false}
         initialFocus="#image-editor-prompt"
-        aria-label={t('imageEditor.title')}
+        aria-label={title}
         className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none border-0 bg-[color:var(--wba-bg)] gap-0 p-0 studio-image-editor"
       >
-        <div className="studio-bar flex shrink-0 min-h-16 w-full items-center justify-between gap-3 border-b border-[color:var(--wb-line)] px-4 py-3 sm:h-20 sm:px-10 sm:py-0">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-            <div className="rounded-[var(--wb-radius)] bg-accent-tint p-2 sm:p-2.5">
-              <Sparkles width={18} height={18} className="text-signal-text sm:size-5" />
+        <div className="studio-bar flex min-h-14 w-full shrink-0 items-center gap-3 border-b border-[color:var(--wb-line)] px-4 py-2.5 md:px-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] shadow-[var(--shadow-raised)]">
+            {requireMask ? (
+              <Brush aria-hidden="true" className="size-5" />
+            ) : (
+              <Sparkles aria-hidden="true" className="size-5" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1">
+              <h2 className="truncate text-sm font-semibold text-[color:var(--wb-ink)]">{title}</h2>
+              <SettingsInfo label={title} text={t('imageEditor.draftHelp')} />
             </div>
-            <div className="min-w-0">
-              <h2 className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)] sm:text-sm">
-                {requireMask ? t('imageEditor.inpaint') : t('imageEditor.promptEdit')}
-              </h2>
-              <p className="hidden text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-semibold tracking-tight sm:block">
-                {requireMask ? t('imageEditor.inpaintHelp') : t('imageEditor.promptEditHelp')}
-              </p>
-              <p className="text-xs text-[color:var(--wb-muted)]">{t('imageEditor.draftHelp')}</p>
-            </div>
+            <p className="hidden truncate text-xs text-[color:var(--wb-muted)] sm:block">
+              {requireMask ? t('imageEditor.inpaintHelp') : t('imageEditor.promptEditHelp')}
+            </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" type="button" onClick={discardDraft} disabled={isGenerating}>
-              {t('imageEditor.discardDraft')}
-            </Button>
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={t('imageEditor.close')}
-              data-icon-action=""
-              onClick={handleClose}
-              size="icon-lg"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <X width={24} height={24} />
-            </Button>
-          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            aria-label={t('imageEditor.discardDraft')}
+            data-tooltip={t('imageEditor.discardDraft')}
+            onClick={discardDraft}
+            disabled={isGenerating}
+          >
+            <Trash aria-hidden="true" />
+            <span className="hidden sm:inline">{t('imageEditor.discardDraft')}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            aria-label={t('imageEditor.close')}
+            data-tooltip={t('imageEditor.close')}
+            data-icon-action=""
+            onClick={handleClose}
+          >
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <div
-            className="relative flex min-h-[42vh] min-w-0 flex-1 items-center justify-center overflow-hidden bg-[color:var(--wb-canvas)] p-6"
+            className="relative flex min-h-[30dvh] min-w-0 flex-1 items-center justify-center overflow-hidden bg-[color:var(--wb-canvas)] p-6"
             ref={containerRef}
           >
             {image && (

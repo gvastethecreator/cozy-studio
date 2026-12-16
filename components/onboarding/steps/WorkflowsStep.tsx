@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import WorkflowOfferDialog from '../../extensions/WorkflowOfferDialog';
 import type { StudioOnboardingController } from '../../../hooks/useStudioOnboarding';
 import { useT } from '../../../lib/i18n';
+import { getWorkflowModuleTitle } from '../../../lib/recipeShellMetadata';
 import type { PreferredWorkflow } from '../../../packages/shared/src/workflowCatalog';
 import { WORKFLOW_MODULES } from '../../../packages/shared/src/workflowModules';
 import { WorkflowCardArt } from '../../create/WorkflowCardArt';
@@ -61,7 +62,7 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
                 </span>
                 <span className="ob-workflow-text">
                   <span id={titleId} className="ob-title">
-                    {module.title}
+                    {getWorkflowModuleTitle(module)}
                   </span>
                   <span className="ob-sub">{t(`onboarding.workflows.desc.${module.id}`)}</span>
                 </span>

@@ -1,4 +1,8 @@
+import { JobCancelButton, JobRetryButton } from './jobs/JobCard';
 import { JobStatusBadge } from './jobs/JobStatusBadge';
+import { resolveQueueRecipeLabel } from './jobs/jobListModel';
+import { ProviderGlyph } from './ProviderBrandMark';
+import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import React, { useMemo, useState } from 'react';
@@ -14,18 +18,17 @@ import {
   IconActivity as Activity,
   IconAlertCircleFilled as AlertCircle,
   IconBrain as BrainCircuit,
-  IconClockFilled as Clock3,
+  IconClock as Clock3,
   IconEyeFilled as Eye,
   IconFileFilled as FileText,
   IconPhotoFilled as MediaImage,
   IconLayersIntersect as Layers3,
   IconLink as Link2,
   IconMessageCircleFilled as MessageSquare,
-  IconRefresh as RotateCcw,
   IconToolFilled as Wrench,
 } from '@tabler/icons-react';
 
-import type { Job as StudioJob, JobDetailResponse } from '../packages/shared/src';
+import type { JobDetailResponse } from '../packages/shared/src';
 import {
   describeCodexExecution,
   CODEX_HTTP_REASONING,
@@ -50,7 +53,7 @@ import { readLatestSubscriptionHttpDiagnostic } from '../lib/subscriptionHttpDia
 import { SubscriptionHttpDiagnosticNotice } from './SubscriptionHttpDiagnosticNotice';
 import { formatDateTime, formatNumber, useT } from '../lib/i18n';
 import { EmptyState } from './EmptyState';
-import { formatJobStatusLabel, formatQueueTaskLabel } from './jobs/jobListModel';
+import { formatJobStatusLabel } from './jobs/jobListModel';
 
 type Translate = ReturnType<typeof useT>['t'];
 
@@ -252,33 +255,38 @@ function TimelineIcon({ item }: { item: JobInspectorTimelineItem }) {
   return <FileText width={16} height={16} />;
 }
 
-function SectionCard({
+/** One card of the Execution tab: a title and aligned label and value rows. */
+function FactCard({
   title,
-  eyebrow,
+  hint,
   icon,
-  children,
-  className,
+  rows,
 }: {
   title: string;
-  eyebrow?: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
+  hint?: string;
+  icon: React.ReactNode;
+  rows: readonly (readonly [label: string, value: React.ReactNode] | string[])[];
 }) {
   return (
-    <section className={cn('space-y-3', className)}>
-      <div className="mb-3 flex items-center gap-3">
-        {icon ? <span className="text-accent-ink">{icon}</span> : null}
-        <div>
-          {eyebrow ? (
-            <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              {eyebrow}
-            </p>
-          ) : null}
-          <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]">{title}</h3>
-        </div>
-      </div>
-      {children}
+    <section className="job-fact-card">
+      <h3>
+        {icon}
+        {hint ? (
+          <span tabIndex={0} data-tooltip={hint}>
+            {title}
+          </span>
+        ) : (
+          title
+        )}
+      </h3>
+      <dl>
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -457,70 +465,37 @@ function FactGrid({ facts }: { facts: JobInspectorTimelineItem['facts'] }) {
   );
 }
 
-function TaskMetricSummary({ metrics }: { metrics: JobDetailResponse['metrics'] }) {
-  const { t } = useT();
-  const queuedMs = findTiming(metrics.timings, 'queued');
-  const providerMs = findTiming(metrics.timings, 'provider');
-  const assetImportMs = findTiming(metrics.timings, 'asset_import');
-
-  return (
-    <SectionCard
-      title={t('inspector.runtime.title')}
-      eyebrow={t('inspector.runtime.eyebrow')}
-      icon={<Clock3 width={16} height={16} />}
-    >
-      <p className="mb-2 text-xs text-[color:var(--wb-muted)]">
-        {t('inspector.runtime.summary', {
-          attempt: metrics.attempt ?? t('inspector.runtime.attemptUnknown'),
-          transport: metrics.transport ?? t('inspector.runtime.transportUnavailable'),
-        })}
-      </p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
-          <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            {t('inspector.runtime.attemptElapsed')}
-          </div>
-          <div className="mt-1.5 font-mono text-xl font-semibold text-[color:var(--wb-ink)]">
-            {formatDuration(findTiming(metrics.timings, 'total'))}
-          </div>
-        </div>
-        <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3.5">
-          <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-            {t('inspector.runtime.tokensSpent')}
-          </div>
-          <div className="mt-1.5 font-mono text-xl font-semibold text-accent-ink">
-            {formatTokenCount(metrics.tokenUsage?.totalTokens)}
-          </div>
-          <div className="mt-1 text-xs text-[color:var(--wb-muted)]">
-            {t('inspector.runtime.tokensInOut', {
-              input: formatTokenCount(metrics.tokenUsage?.inputTokens),
-              output: formatTokenCount(metrics.tokenUsage?.outputTokens),
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-2 grid gap-2 sm:grid-cols-3">
-        {[
-          [t('inspector.runtime.queueWait'), formatDuration(queuedMs)],
-          [t('inspector.runtime.providerExecution'), formatDuration(providerMs)],
-          [t('inspector.runtime.assetImport'), formatDuration(assetImportMs)],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-3 py-2.5"
-          >
-            <div className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-              {label}
-            </div>
-            <div className="mt-1 font-mono text-[length:var(--type-ui)] font-semibold text-[color:var(--wb-ink)]">
-              {value}
-            </div>
-          </div>
-        ))}
-      </div>
-    </SectionCard>
-  );
+function runtimeFacts(metrics: JobDetailResponse['metrics'], t: Translate) {
+  const usage = metrics.tokenUsage;
+  return [
+    [t('inspector.runtime.attempt'), metrics.attempt ?? '—'],
+    [t('inspector.runtime.transport'), metrics.transport ?? '—'],
+    [t('inspector.runtime.attemptElapsed'), formatDuration(findTiming(metrics.timings, 'total'))],
+    [t('inspector.runtime.queueWait'), formatDuration(findTiming(metrics.timings, 'queued'))],
+    [
+      t('inspector.runtime.providerExecution'),
+      formatDuration(findTiming(metrics.timings, 'provider')),
+    ],
+    [
+      t('inspector.runtime.assetImport'),
+      formatDuration(findTiming(metrics.timings, 'asset_import')),
+    ],
+    [
+      t('inspector.runtime.tokensSpent'),
+      usage ? (
+        <span
+          data-tooltip={t('inspector.runtime.tokensInOut', {
+            input: formatTokenCount(usage.inputTokens),
+            output: formatTokenCount(usage.outputTokens),
+          })}
+        >
+          {formatTokenCount(usage.totalTokens)}
+        </span>
+      ) : (
+        '—'
+      ),
+    ],
+  ] as const;
 }
 
 function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
@@ -566,9 +541,11 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
             <Badge>{formatTimestamp(item.timestamp, t)}</Badge>
           </div>
 
-          <p className="max-w-4xl text-xs leading-5 text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
-            {truncateHeadline(previewText, 180)}
-          </p>
+          {previewText !== item.title ? (
+            <p className="max-w-4xl text-xs leading-5 text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
+              {truncateHeadline(previewText, 180)}
+            </p>
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
             <span>{t('inspector.timeline.facts', { count: item.facts.length })}</span>
@@ -606,13 +583,13 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
           ) : null}
 
           {item.rawJson && item.tone !== 'reasoning' && item.tone !== 'message' ? (
-            <details className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3">
-              <summary className="cursor-pointer text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+            <details className="studio-disclosure">
+              <summary>
                 {item.tone === 'tool'
                   ? t('inspector.timeline.toolPayload')
                   : t('inspector.timeline.eventPayload')}
               </summary>
-              <pre className="custom-scrollbar mt-3 max-h-72 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]">
+              <pre className="custom-scrollbar mt-1 max-h-72 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]">
                 {item.rawJson}
               </pre>
             </details>
@@ -652,7 +629,7 @@ function JobOutputPreview({
     <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
       <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] px-4 py-3">
         <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
-          <MediaImage width={14} height={14} className="text-[color:var(--wb-success)]" />
+          <MediaImage width={14} height={14} className="text-[color:var(--wb-muted)]" />
           <span>
             {pending ? t('inspector.output.pending') : t('inspector.output.returnedImage')}
           </span>
@@ -817,12 +794,10 @@ function JobAttemptHistory({ detail }: { detail: JobDetailResponse }) {
   return (
     <>
       {detail.attempts?.length ? (
-        <details className="mt-2 text-xs text-[color:var(--wb-muted)]">
-          <summary className="cursor-pointer">
-            {t('inspector.attempts.summary', { count: detail.attempts.length })}
-          </summary>
+        <details className="studio-disclosure">
+          <summary>{t('inspector.attempts.summary', { count: detail.attempts.length })}</summary>
           {detail.attempts.map((attempt) => (
-            <p key={attempt.attempt} className="mt-1">
+            <p key={attempt.attempt}>
               {t('inspector.attempts.line', {
                 attempt: attempt.attempt,
                 status: formatJobStatusLabel(attempt.job.status),
@@ -861,12 +836,7 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
   };
   return (
     <>
-      <Button
-        variant="ghost"
-        type="button"
-        onClick={() => setIsConfirming(true)}
-        className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-4 py-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] cursor-pointer"
-      >
+      <Button variant="secondary" type="button" onClick={() => setIsConfirming(true)}>
         {t('inspector.markFailed.action')}
       </Button>
       {error ? (
@@ -893,98 +863,79 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
 
 function JobInspectorHeader({
   detail,
-  model,
   onClearSelectedJob,
   onRetryJob,
   onCancelJob,
   onRetryFailedBatch,
   onOpenInLibrary,
-}: JobInspectorDetailProps & { model: ReturnType<typeof buildJobInspectorDetailModel> }) {
+}: JobInspectorDetailProps) {
   const { t } = useT();
-  const titlePrompt = detail.job.finalPromptUsed || detail.job.originalPrompt;
-  const isActive = detail.job.status === 'queued' || detail.job.status === 'running';
+  const { job } = detail;
+  const titlePrompt = job.finalPromptUsed || job.originalPrompt;
+  const isActive = job.status === 'queued' || job.status === 'running';
+  const hasOutput = detail.catalogImages.length > 0;
   return (
-    <div className="border-b border-[color:var(--wb-line)] px-5 py-4 sm:px-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <JobStatusBadge status={detail.job.status} />
-            <Badge>{formatQueueTaskLabel(detail.job.kind)}</Badge>
-            <Badge>{detail.job.providerId ?? t('inspector.header.providerUnknown')}</Badge>
-          </div>
-
-          <h2 className="max-w-5xl text-xl font-semibold leading-tight text-[color:var(--wb-ink)]">
-            {truncateHeadline(titlePrompt)}
-          </h2>
-          <JobAttemptHistory detail={detail} />
-          <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
-            {t('inspector.header.acceptedExecution', {
-              details: detail.job.execution?.providerOptions?.codex
-                ? describeCodexExecution(detail.job.execution.providerOptions.codex)
-                : `${detail.job.providerId ?? t('inspector.fact.provider')} · ${isActive ? t('inspector.header.detailsPending') : t('inspector.header.transportNotRecorded')}`,
-            })}
-          </p>
+    <div className="job-detail-header">
+      <div className="job-detail-title">
+        <div className="job-detail-facts">
+          <JobStatusBadge status={job.status} />
+          {job.providerId ? (
+            <span className="job-detail-provider">
+              <ProviderGlyph providerId={job.providerId} size={18} />
+              {getProviderFacts(job.providerId)?.label ??
+                job.execution?.providerOptions?.custom?.label ??
+                t('inspector.header.providerUnknown')}
+            </span>
+          ) : null}
+          <span>{resolveQueueRecipeLabel(job.recipeId, job.kind)}</span>
+          <time dateTime={job.createdAt}>
+            {formatDateTime(job.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
+          </time>
         </div>
+        <h2 data-tooltip={titlePrompt}>{titlePrompt}</h2>
+        <JobAttemptHistory detail={detail} />
+      </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {onOpenInLibrary && detail.catalogImages.length > 0 ? (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => onOpenInLibrary(detail.job)}
-              className="studio-ghost-control inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium"
-            >
-              <MediaImage width={14} height={14} />
-              <span>{t('inspector.header.openInLibrary')}</span>
-            </Button>
-          ) : null}
-          {onCancelJob && isActive ? (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => onCancelJob(detail.job.id)}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-danger)] hover:bg-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)]"
-            >
-              {t('jobs.row.cancel')}
-            </Button>
-          ) : null}
-          {onRetryJob && (canRetryStudioJob(detail.job) || canResumeStudioJob(detail.job)) ? (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => onRetryJob(detail.job.id)}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-accent-tint px-3.5 py-2 text-xs font-semibold text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--wb-border)]"
-            >
-              <RotateCcw width={14} height={14} />
-              <span>
-                {canResumeStudioJob(detail.job) ? t('jobs.row.resume') : t('jobs.row.retry')}
-              </span>
-            </Button>
-          ) : null}
-          {onRetryFailedBatch && detail.job.batchId && detail.job.status === 'failed' ? (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => onRetryFailedBatch(detail.job.batchId!)}
-              className="studio-ghost-control px-3 py-2 text-xs font-medium"
-            >
-              {t('inspector.header.retryBatch')}
-            </Button>
-          ) : null}
-          {canMarkStudioJobFailed(detail.job) ? (
-            <MarkJobFailedAction jobId={detail.job.id} prompt={titlePrompt} />
-          ) : null}
-          {onClearSelectedJob ? (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onClearSelectedJob}
-              className="studio-ghost-control px-3 py-2 text-xs"
-            >
-              {t('inspector.header.clearSelection')}
-            </Button>
-          ) : null}
-        </div>
+      <div className="job-detail-actions">
+        {onRetryJob && (canRetryStudioJob(job) || canResumeStudioJob(job)) ? (
+          <JobRetryButton
+            job={job}
+            variant="default"
+            size="default"
+            onClick={() => onRetryJob(job.id)}
+          />
+        ) : null}
+        {onOpenInLibrary && hasOutput ? (
+          <Button variant="secondary" type="button" onClick={() => onOpenInLibrary(job)}>
+            <MediaImage aria-hidden="true" />
+            {t('inspector.header.openInLibrary')}
+          </Button>
+        ) : null}
+        {onRetryFailedBatch && job.batchId && job.status === 'failed' ? (
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => onRetryFailedBatch(job.batchId!)}
+          >
+            {t('inspector.header.retryBatch')}
+          </Button>
+        ) : null}
+        {canMarkStudioJobFailed(job) ? (
+          <MarkJobFailedAction jobId={job.id} prompt={titlePrompt} />
+        ) : null}
+        {onCancelJob && isActive ? (
+          <JobCancelButton
+            job={job}
+            variant="secondary"
+            size="default"
+            onClick={() => onCancelJob(job.id)}
+          />
+        ) : null}
+        {onClearSelectedJob ? (
+          <Button variant="ghost" type="button" onClick={onClearSelectedJob}>
+            {t('inspector.header.clearSelection')}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -1149,10 +1100,9 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
   ];
 
   return (
-    <section className="overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
+    <section className="job-detail overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
       <JobInspectorHeader
         detail={detail}
-        model={model}
         onClearSelectedJob={onClearSelectedJob}
         onRetryJob={onRetryJob}
         onCancelJob={onCancelJob}
@@ -1230,47 +1180,22 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
         {activeTab === 'execution' ? (
           <div className="grid gap-4 xl:grid-cols-3">
-            <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4">
-              <TaskMetricSummary metrics={detail.metrics} />
-            </section>
-
-            <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                <BrainCircuit width={14} height={14} className="text-[color:var(--wb-success)]" />
-                <span>{t('inspector.exec.title')}</span>
-              </div>
-              <dl className="space-y-2.5">
-                {executionItems.map(([label, value]) => (
-                  <div key={label} className="flex items-start justify-between gap-3">
-                    <dt className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                      {label}
-                    </dt>
-                    <dd className="text-right text-xs leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-
-            <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                <Layers3 width={14} height={14} className="text-[color:var(--wb-warning)]" />
-                <span>{t('inspector.snapshot.title')}</span>
-              </div>
-              <dl className="space-y-2.5">
-                {snapshotItems.map(([label, value]) => (
-                  <div key={label} className="flex items-start justify-between gap-3">
-                    <dt className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                      {label}
-                    </dt>
-                    <dd className="text-right text-xs leading-5 text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
+            <FactCard
+              title={t('inspector.runtime.title')}
+              hint={t('inspector.runtime.hint')}
+              icon={<Clock3 aria-hidden="true" />}
+              rows={runtimeFacts(detail.metrics, t)}
+            />
+            <FactCard
+              title={t('inspector.exec.title')}
+              icon={<BrainCircuit aria-hidden="true" />}
+              rows={executionItems}
+            />
+            <FactCard
+              title={t('inspector.snapshot.title')}
+              icon={<Layers3 aria-hidden="true" />}
+              rows={snapshotItems}
+            />
           </div>
         ) : null}
 

@@ -119,7 +119,8 @@ export function splitSharedPromptOpening(prompts: string[]) {
   const cut = boundary >= 0 ? boundary + 2 : shared.lastIndexOf(' ') + 1;
   if (cut < 24) return { opening: '', tails: prompts };
   return {
-    opening: shared.slice(0, cut).trim(),
+    // The cut often falls after a comma, which reads as a mistake on its own line.
+    opening: shared.slice(0, cut).replace(/[\s,;:–—-]+$/, ''),
     tails: prompts.map((prompt) => prompt.slice(cut).trim() || prompt),
   };
 }

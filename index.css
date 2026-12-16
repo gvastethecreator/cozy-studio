@@ -19,5 +19,6 @@
 @import './styles/image-viewer.css';
 @import './styles/empty-state.css';
 @import './styles/studio-panel.css';
+@import './styles/job-card.css';
 @import './styles/prompt-editor.css';
 @import './packages/prompt-wizard/theme.css';

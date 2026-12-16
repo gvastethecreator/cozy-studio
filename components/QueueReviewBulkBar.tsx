@@ -55,8 +55,8 @@ export function QueueReviewBulkBar({
   };
 
   return (
-    <div className="batch-actions-bar flex flex-wrap items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 py-2 text-xs text-[color:var(--wb-ink)]">
-      <label className="flex min-h-8 items-center gap-2">
+    <div className="job-review-bar">
+      <label>
         <Checkbox
           aria-label={t('queue.bulk.selectAllAria')}
           checked={allSelected}
@@ -71,34 +71,23 @@ export function QueueReviewBulkBar({
             : t('queue.bulk.selectAll', { count: jobs.length })}
         </span>
       </label>
-      <span className="flex-1" />
       {onResume && resumable.length > 0 ? (
-        <Button
-          variant="ghost"
-          type="button"
-          disabled={isWorking}
-          onClick={resume}
-          className="studio-ghost-control min-h-8 px-2.5 text-xs"
-        >
+        <Button variant="secondary" size="sm" type="button" disabled={isWorking} onClick={resume}>
           {t('queue.bulk.resume', { count: resumable.length })}
         </Button>
       ) : null}
       {failable.length > 0 ? (
         <Button
           variant="ghost"
+          size="sm"
           type="button"
           disabled={isWorking}
           onClick={() => setIsConfirming(true)}
-          className="studio-ghost-control min-h-8 px-2.5 text-xs"
         >
           {isWorking ? t('queue.bulk.marking') : t('queue.bulk.mark', { count: failable.length })}
         </Button>
       ) : null}
-      {error ? (
-        <p role="alert" className="basis-full text-[color:var(--wb-danger)]">
-          {error}
-        </p>
-      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
       <ConfirmationModal
         isOpen={isConfirming}
         title={t('queue.bulk.confirmTitle', { count: failable.length })}

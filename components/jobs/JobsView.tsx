@@ -1,6 +1,5 @@
-import { JobStatusBadge } from './JobStatusBadge';
+import { JobCard, JobGroupHeader } from './JobCard';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -12,11 +11,9 @@ import {
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   IconArrowLeft as ArrowLeft,
-  IconRefresh as RotateCcw,
   IconSearchFilled as SearchIcon,
   IconX as Xmark,
   IconStack2Filled as Layers,
-  IconCircleXFilled as XCircle,
 } from '@tabler/icons-react';
 
 import type { JobDetailResponse } from '../../packages/shared/src';
@@ -25,7 +22,7 @@ import { useRuntimeLogs } from '../../contexts/GlobalContext';
 import { useJobHistory } from '../../hooks/useJobHistory';
 import { useWorkerDiagnostics } from '../../hooks/useWorkerDiagnostics';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
-import { canRetryStudioJob, canResumeStudioJob, readableJobError } from '../../lib/studioJobRetry';
+import { canRetryStudioJob } from '../../lib/studioJobRetry';
 import type { StudioQueueResultPreview } from '../../lib/studioQueueResults';
 import { cn } from '../../lib/utils';
 import { getStudioJobBatchSummary, retryStudioJobBatch } from '../../services/studio-api/jobs';
@@ -39,9 +36,6 @@ import { formatDateTime, formatTime, useT } from '../../lib/i18n';
 import {
   formatWaitReason,
   groupJobsForList,
-  jobNameForLabel,
-  jobTimeLabel,
-  resolveQueueRecipeLabel,
   splitSharedPromptOpening,
   toEpochMs,
   type JobsSegment,
@@ -435,7 +429,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
                 <JobsGroupSection
                   key={groupId}
                   group={group}
-                  segment={segment}
+                  canSelectGroup={segment === 'review' && jobGroups.length > 1}
                   showReviewCheckboxes={segment === 'review' && filteredJobs.length > 1}
                   selectedJobId={selectedJobId}
                   selectedReviewIds={selectedReviewIds}
@@ -701,7 +695,7 @@ function JobsEmptyListState({
 
 function JobsGroupSection({
   group,
-  segment,
+  canSelectGroup,
   showReviewCheckboxes,
   selectedJobId,
   selectedReviewIds,
@@ -716,7 +710,7 @@ function JobsGroupSection({
   onCancelJob,
 }: {
   group: StudioJob[];
-  segment: JobsSegment;
+  canSelectGroup: boolean;
   showReviewCheckboxes: boolean;
   selectedJobId: string | null;
   selectedReviewIds: Set<string>;
@@ -741,54 +735,56 @@ function JobsGroupSection({
   return (
     <div className="space-y-1.5">
       {group.length > 1 && (
-        <header className="space-y-1 pt-1">
-          <div className="flex items-center justify-between gap-2 text-xs text-[color:var(--wb-muted)]">
-            <span>
-              {resolveQueueRecipeLabel(group[0]?.recipeId, group[0]?.kind)} ·{' '}
-              {t('jobs.group.jobsCount', { count: group.length })}
-            </span>
-            {segment === 'review' && (
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => onToggleReview(group.map((j) => j.id))}
-                className="min-h-7 px-2 text-xs"
-              >
-                {group.every((j) => selectedReviewIds.has(j.id))
-                  ? t('jobs.group.clear')
-                  : t('jobs.group.select')}
-              </Button>
-            )}
-            {batchId && retryableFailures.length > 1 && (
-              <Button
-                variant="ghost"
-                type="button"
-                disabled={retryingBatchId === batchId}
-                onClick={() => onRetryFailedBatch(batchId)}
-                className="min-h-7 px-2 text-xs text-accent-ink hover:underline"
-              >
-                {retryingBatchId === batchId
-                  ? t('jobs.group.retryingBatch')
-                  : t('jobs.group.retryFailed', { count: retryableFailures.length })}
-              </Button>
-            )}
-          </div>
-          {opening && (
-            <p className="line-clamp-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] px-2.5 py-1.5 text-xs text-[color:var(--wb-muted)]">
-              {opening}
-            </p>
-          )}
-        </header>
+        <JobGroupHeader
+          group={group}
+          opening={opening}
+          actions={
+            <>
+              {canSelectGroup && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={() => onToggleReview(group.map((j) => j.id))}
+                >
+                  {group.every((j) => selectedReviewIds.has(j.id))
+                    ? t('jobs.group.clear')
+                    : t('jobs.group.select')}
+                </Button>
+              )}
+              {batchId && retryableFailures.length > 1 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={retryingBatchId === batchId}
+                  onClick={() => onRetryFailedBatch(batchId)}
+                >
+                  {retryingBatchId === batchId
+                    ? t('jobs.group.retryingBatch')
+                    : t('jobs.group.retryFailed', { count: retryableFailures.length })}
+                </Button>
+              )}
+            </>
+          }
+        />
       )}
 
       {group.map((job, idx) => (
-        <JobsListRow
+        <JobCard
           key={job.id}
           job={job}
+          showWorkflow={group.length === 1}
           promptText={opening ? t('jobs.row.variation', { text: tails[idx]! }) : tails[idx]!}
           isSelected={selectedJobId === job.id}
-          showReviewCheckbox={showReviewCheckboxes}
-          isReviewChecked={selectedReviewIds.has(job.id)}
+          selection={
+            showReviewCheckboxes
+              ? {
+                  checked: selectedReviewIds.has(job.id),
+                  onToggle: () => onToggleReview([job.id]),
+                }
+              : undefined
+          }
           previewSrc={resultsByJobId.get(job.id) ?? null}
           waitReason={
             job.status === 'queued' && waitReasons.has(job.id)
@@ -796,145 +792,12 @@ function JobsGroupSection({
               : null
           }
           nowMs={nowMs}
-          onToggleReview={() => onToggleReview([job.id])}
           onInspect={() => onInspectJob(job.id)}
           onRetry={() => onRetryJob(job.id)}
           onCancel={() => onCancelJob(job.id)}
         />
       ))}
     </div>
-  );
-}
-
-function JobsListRow({
-  job,
-  promptText,
-  isSelected,
-  showReviewCheckbox,
-  isReviewChecked,
-  previewSrc,
-  waitReason,
-  nowMs,
-  onToggleReview,
-  onInspect,
-  onRetry,
-  onCancel,
-}: {
-  job: StudioJob;
-  promptText: string;
-  isSelected: boolean;
-  showReviewCheckbox: boolean;
-  isReviewChecked: boolean;
-  previewSrc: string | null;
-  waitReason: string | null;
-  nowMs: number;
-  onToggleReview: () => void;
-  onInspect: () => void;
-  onRetry: () => void;
-  onCancel: () => void;
-}) {
-  const { t } = useT();
-  const createdAtMs = toEpochMs(job.createdAt);
-  const isActive = job.status === 'queued' || job.status === 'running';
-  const errorText = readableJobError(job);
-  const canRetryOrResume = canRetryStudioJob(job) || canResumeStudioJob(job);
-  const fullPrompt = job.originalPrompt || t('jobs.row.untitled');
-  const promptLabel = jobNameForLabel(fullPrompt);
-
-  return (
-    <article
-      className={cn(
-        'rounded-[var(--wb-radius)] border p-2.5 transition-colors',
-        isSelected
-          ? 'border-[color:var(--wb-border)] bg-accent-tint'
-          : 'border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-ink)]/25',
-      )}
-    >
-      <div className="flex items-start gap-2">
-        {showReviewCheckbox ? (
-          <Checkbox
-            checked={isReviewChecked}
-            aria-label={t('jobs.row.selectJob', {
-              prompt: job.originalPrompt || t('jobs.row.untitled'),
-            })}
-            className="mt-1 shrink-0"
-            onCheckedChange={onToggleReview}
-          />
-        ) : null}
-        <button
-          type="button"
-          onClick={onInspect}
-          aria-current={isSelected ? 'true' : undefined}
-          data-tooltip={fullPrompt}
-          className="min-w-0 flex-1 rounded-[var(--wb-radius)] text-left outline-hidden focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-solid focus-visible:outline-focus-ring"
-        >
-          <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
-            <JobStatusBadge status={job.status} />
-            <time
-              dateTime={job.createdAt}
-              title={formatDateTime(job.createdAt)}
-              className="tabular-nums text-[color:var(--wb-muted)]"
-            >
-              {jobTimeLabel(job, nowMs, createdAtMs)}
-            </time>
-          </div>
-          <div className="flex items-start gap-2">
-            {previewSrc ? (
-              <img
-                src={previewSrc}
-                alt=""
-                width={36}
-                height={36}
-                className="size-9 shrink-0 rounded object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : null}
-            <p className="line-clamp-2 min-w-0 text-xs leading-snug text-[color:var(--wb-ink)]">
-              {promptText}
-            </p>
-          </div>
-          {waitReason ? (
-            <p className="mt-1 text-[11px] text-[color:var(--wb-warning)]">{waitReason}</p>
-          ) : null}
-          {errorText ? (
-            <p className="mt-1 line-clamp-2 text-[11px] text-[color:var(--wb-danger)]">
-              {errorText}
-            </p>
-          ) : null}
-        </button>
-
-        <div className="flex shrink-0 flex-col gap-1">
-          {isActive ? (
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={t('jobs.row.cancelJob', { prompt: promptLabel })}
-              data-tooltip={t('jobs.row.cancel')}
-              onClick={onCancel}
-              className="size-7 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-danger)]"
-            >
-              <XCircle width={15} height={15} />
-            </Button>
-          ) : canRetryOrResume ? (
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={
-                canResumeStudioJob(job)
-                  ? t('jobs.row.resumeJob', { prompt: promptLabel })
-                  : t('jobs.row.retryJob', { prompt: promptLabel })
-              }
-              data-tooltip={canResumeStudioJob(job) ? t('jobs.row.resume') : t('jobs.row.retry')}
-              onClick={onRetry}
-              className="size-7 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
-            >
-              <RotateCcw width={15} height={15} />
-            </Button>
-          ) : null}
-        </div>
-      </div>
-    </article>
   );
 }
 

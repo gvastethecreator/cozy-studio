@@ -804,10 +804,10 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     if (isOpen && settings) {
       const next = getStudioSettingsFormState(settings);
       const reopening = !wasOpen.current;
+      // Read before the ref moves: React can run the updater later.
+      const previous = savedFormRef.current;
       setFormState((current) =>
-        reopening || JSON.stringify(current) === JSON.stringify(savedFormRef.current)
-          ? next
-          : current,
+        reopening || JSON.stringify(current) === JSON.stringify(previous) ? next : current,
       );
       savedFormRef.current = next;
       setSavedForm(next);

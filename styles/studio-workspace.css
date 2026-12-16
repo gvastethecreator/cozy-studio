@@ -24,7 +24,7 @@
 .studio-skip-link:focus-visible {
   transform: none;
 }
-/* Before the first workspace loads: a centered title, one hint and Retry. */
+/* Before the first workspace loads: one quiet line, or the state that says what went wrong. */
 .studio-startup-state {
   display: flex;
   flex-direction: column;
@@ -38,17 +38,11 @@
   font: var(--type-ui) / var(--type-ui-leading) var(--wb-font);
   text-align: center;
 }
-.studio-startup-state strong {
-  font-size: var(--type-lg);
-  font-weight: 600;
-}
-.studio-startup-state span {
-  max-width: 44ch;
+.studio-startup-state > span {
   color: var(--wb-muted);
 }
-.studio-startup-state button {
-  min-height: var(--control-height);
-  margin-top: var(--space-2);
+.studio-startup-state > .es {
+  flex: 1;
 }
 /* The status bar is one quiet 26 px line: workspace and Library count on the left, providers and
    system items on the right, groups parted by hairlines. Details live in tooltips and popovers. */
@@ -3121,47 +3115,6 @@ html[data-theme='paper'] .cozy-mark {
   gap: var(--space-2);
   flex-shrink: 0;
 }
-.library-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  flex-shrink: 0;
-  min-width: 0;
-  max-width: 100%;
-  padding: var(--gutter);
-  border-bottom: var(--wb-border-width) solid var(--wb-line);
-}
-.library-search {
-  flex: 1 1 240px;
-  min-width: 180px;
-}
-.library-search input {
-  width: 100%;
-  padding-inline: var(--space-3);
-}
-.library-toolbar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  min-width: 0;
-  max-width: 100%;
-  margin-inline-start: auto;
-}
-.library-toolbar-actions > [role='group'],
-.library-toolbar-actions > .tooltip {
-  flex-shrink: 0;
-}
-@media (max-width: 639px) {
-  .library-toolbar-actions {
-    gap: 6px;
-  }
-  .library-toolbar-actions input[type='range'] {
-    width: 48px;
-  }
-}
 @container result-stage (max-width: 580px) {
   .result-view-controls {
     flex-basis: 100%;
@@ -3430,6 +3383,26 @@ html[data-theme='paper'] .cozy-mark {
   translate: 0 0;
   pointer-events: auto;
 }
+/* Over the image, the strip measures the card: one lower than 80px has room for More alone. */
+.library-card[data-toolbar='image'] .library-card-toolbar {
+  inset: 6px;
+  align-items: flex-start;
+  pointer-events: none;
+  container: library-card-tools / size;
+}
+@container library-card-tools (max-height: 68px) {
+  .library-card-toolbar .library-card-actions {
+    align-self: center;
+    padding: 0;
+  }
+  .library-card-toolbar .library-card-actions > :not(.library-card-menu) {
+    display: none;
+  }
+  .studio-experience .library-card-toolbar .library-card-menu > button {
+    min-height: 0;
+    height: 24px;
+  }
+}
 .library-card-toolbar .library-card-actions {
   min-height: 0;
   max-width: 100%;
@@ -3589,6 +3562,21 @@ html[data-theme='paper'] .cozy-mark {
 .library-card-overlay-caption .library-card-caption-title {
   -webkit-line-clamp: 1;
   line-clamp: 1;
+}
+.library-card[data-caption='overlay'] .library-card-frame {
+  container: library-card-frame / size;
+}
+@container library-card-frame (max-height: 80px) {
+  /* Room for one line: the title, clear of More. */
+  .library-card-overlay-caption {
+    inset: 0;
+    justify-content: center;
+    padding-block: 0;
+    padding-inline-end: 48px;
+  }
+  .library-card-overlay-caption > :not(.library-card-caption-title) {
+    display: none;
+  }
 }
 .library-card:is(:hover, :focus-within) .library-card-overlay-caption,
 .library-card[data-menu-open='true'] .library-card-overlay-caption {

@@ -3,11 +3,13 @@ import {
   IconArrowsMaximize as OpenViewer,
   IconHistory as ClockRotateRight,
   IconCopy as Copy,
+  IconDots as Dots,
   IconDownload as Download,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
   IconLayoutColumns as ViewColumns2,
   IconPhoto as Photo,
+  IconTrash as Trash2,
   IconX as Xmark,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
@@ -17,10 +19,12 @@ import { libraryCardTitle } from '../lib/libraryCardTitle';
 import { prefersReducedMotion } from '../lib/motionPreference';
 import { providerBrandChipLabel } from '../lib/providerBrand';
 import { tagChipProps } from '../lib/tagColor';
-import { CarouselImageDetails, isSourceTag } from './CarouselImageDetails';
+import { isSourceTag } from '../lib/sourceTags';
+import { CarouselImageDetails } from './CarouselImageDetails';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import Tooltip from './StudioTooltip';
 import type { BatchAction } from './ui/batch-actions-bar';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from './ui/menu';
 
 /** Matches the panel's exit in studio-panel.css. */
 const EXIT_MS = 220;
@@ -64,6 +68,9 @@ export function summarizeLibrarySelection(
       images.flatMap((image) =>
         image.providerId ? [providerBrandChipLabel(image.providerId)] : [],
       ),
+    ),
+    importSources: countBy(
+      images.flatMap((image) => (image.importedFrom ? [image.importedFrom.label] : [])),
     ),
     formats: countBy(
       images.flatMap((image) => {
@@ -224,9 +231,9 @@ function SingleImageDetails({
   const favorite = Boolean(image.isFavorite);
   const restore = actions.find((action) => action.id === 'restore');
   const purge = actions.find((action) => action.id === 'purge');
-  // Organize, export and Trash have their own places above; the rest sit in the footer.
-  const extensionActions = actions.filter(
-    (action) => action.id === 'move' || action.id === 'analyze' || action.id.startsWith('ext|'),
+  // Organize, export and Trash have their own places; the rest sit in the footer's menu.
+  const moreActions = actions.filter(
+    (action) => ['move', 'rename', 'analyze'].includes(action.id) || action.id.startsWith('ext|'),
   );
 
   return (
@@ -372,23 +379,6 @@ function SingleImageDetails({
                 </div>
               ) : (
                 <>
-                  <div className="studio-panel-footer-tools">
-                    {extensionActions.map((action) => (
-                      <Tooltip key={action.id} content={action.label} position="top">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="studio-panel-icon"
-                          aria-label={action.label}
-                          disabled={busy || action.disabled}
-                          onClick={() => onAction(action.id)}
-                        >
-                          {action.icon}
-                        </Button>
-                      </Tooltip>
-                    ))}
-                  </div>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -397,9 +387,32 @@ function SingleImageDetails({
                     disabled={busy}
                     onClick={() => onAction('archive')}
                   >
-                    {actions.find((action) => action.id === 'archive')?.icon}
+                    <Trash2 width={15} height={15} aria-hidden="true" />
                     {t('viewer.moveToTrash')}
                   </Button>
+                  <Menu modal={false}>
+                    <MenuTrigger
+                      render={<Button variant="ghost" size="sm" />}
+                      type="button"
+                      aria-label={t('viewer.moreActions')}
+                      disabled={busy}
+                    >
+                      <Dots width={16} height={16} aria-hidden="true" />
+                      {t('viewer.more')}
+                    </MenuTrigger>
+                    <MenuContent side="top" align="end" className="w-60 p-1.5">
+                      {moreActions.map((action) => (
+                        <MenuItem
+                          key={action.id}
+                          disabled={action.disabled}
+                          onClick={() => onAction(action.id)}
+                        >
+                          {action.icon}
+                          <span className="truncate">{action.label}</span>
+                        </MenuItem>
+                      ))}
+                    </MenuContent>
+                  </Menu>
                 </>
               )}
             </footer>
@@ -429,10 +442,6 @@ function SelectionSummary({
   const regular = actions.filter((action) => !action.destructive);
   const destructive = actions.filter((action) => action.destructive);
   const hiddenThumbs = Math.max(0, selectedCount - MOSAIC_LIMIT);
-  const facts = [
-    t('library.batch.count', { count: String(selectedCount) }),
-    summary.totalBytes > 0 ? formatBytes(summary.totalBytes) : null,
-  ].filter(Boolean);
   const dateLine = summary.created
     ? [summary.created.first, summary.created.last]
         .map((value) => formatDate(value, { year: 'numeric', month: 'short', day: 'numeric' }))
@@ -442,7 +451,9 @@ function SelectionSummary({
   const rows: [string, string | null][] = [
     [t('library.panel.workspaces'), countLine(summary.workspaces) || null],
     [t('library.row.source'), countLine(summary.sources) || null],
+    [t('viewer.details.importSource'), countLine(summary.importSources) || null],
     [t('library.panel.formats'), countLine(summary.formats) || null],
+    [t('library.panel.size'), summary.totalBytes > 0 ? formatBytes(summary.totalBytes) : null],
     [t('library.row.created'), dateLine],
     [t('library.panel.favorites'), summary.favorites > 0 ? String(summary.favorites) : null],
   ];
@@ -464,11 +475,6 @@ function SelectionSummary({
             </span>
           ))}
         </div>
-        <p className="viewer-facts">
-          {facts.map((fact) => (
-            <span key={fact}>{fact}</span>
-          ))}
-        </p>
         {images.length < selectedCount ? (
           <p className="viewer-empty">
             {t('library.panel.partial', { count: String(images.length) })}
@@ -488,30 +494,40 @@ function SelectionSummary({
           <section className="viewer-section" aria-labelledby="library-summary-organize">
             <h3 id="library-summary-organize">{t('viewer.section.organize')}</h3>
             {summary.tags.length > 0 ? (
-              <div className="viewer-chips" role="group" aria-label={t('viewer.details.tags')}>
-                {summary.tags.slice(0, TAG_LIMIT).map(({ name, count }) => (
-                  <span key={name} className="viewer-chip" {...tagChipProps(tagColors.get(name))}>
-                    #{name}
-                    <span className="studio-panel-count">{count}</span>
-                  </span>
-                ))}
-                {summary.tags.length > TAG_LIMIT ? (
-                  <span className="viewer-chip is-quiet">+{summary.tags.length - TAG_LIMIT}</span>
-                ) : null}
+              <div
+                className="viewer-organize-group"
+                role="group"
+                aria-label={t('viewer.details.tags')}
+              >
+                <span className="viewer-organize-label">{t('viewer.details.tags')}</span>
+                <div className="viewer-chips">
+                  {summary.tags.slice(0, TAG_LIMIT).map(({ name, count }) => (
+                    <span key={name} className="viewer-chip" {...tagChipProps(tagColors.get(name))}>
+                      #{name}
+                      <span className="studio-panel-count">{count}</span>
+                    </span>
+                  ))}
+                  {summary.tags.length > TAG_LIMIT ? (
+                    <span className="viewer-chip is-quiet">+{summary.tags.length - TAG_LIMIT}</span>
+                  ) : null}
+                </div>
               </div>
             ) : null}
             {summary.collections.length > 0 ? (
               <div
-                className="viewer-chips"
+                className="viewer-organize-group"
                 role="group"
                 aria-label={t('viewer.details.collections')}
               >
-                {summary.collections.map(({ name, count }) => (
-                  <span key={name} className="viewer-chip">
-                    📁 {name}
-                    <span className="studio-panel-count">{count}</span>
-                  </span>
-                ))}
+                <span className="viewer-organize-label">{t('viewer.details.collections')}</span>
+                <div className="viewer-chips">
+                  {summary.collections.map(({ name, count }) => (
+                    <span key={name} className="viewer-chip">
+                      📁 {name}
+                      <span className="studio-panel-count">{count}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             ) : null}
           </section>
@@ -549,7 +565,7 @@ function SelectionSummary({
                 <span className="truncate">
                   {selectedCount > COMPARE_MAX_IMAGES
                     ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
-                    : t('library.compareCount', { count: String(selectedCount) })}
+                    : t('library.compare')}
                 </span>
               </Button>
             ) : null}
@@ -562,9 +578,7 @@ function SelectionSummary({
                 onClick={() => onAction('convert')}
               >
                 <Photo width={16} height={16} aria-hidden="true" />
-                <span className="truncate">
-                  {t('library.convertSelected', { count: String(selectedCount) })}
-                </span>
+                <span className="truncate">{t('imageMenu.convert')}</span>
               </Button>
             ) : null}
           </div>

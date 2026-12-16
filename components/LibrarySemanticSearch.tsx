@@ -120,7 +120,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
     </Button>
   );
   return (
-    <div className={query ? 'library-search flex items-center gap-1' : 'flex shrink-0'}>
+    <div className={query ? 'library-similar is-active' : 'library-similar'}>
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -134,11 +134,12 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
       >
         <Tooltip content={title} position="bottom" className={query ? 'min-w-0 flex-1' : ''}>
           <PopoverTrigger
-            render={<Button variant="secondary" size={query ? 'default' : 'icon'} />}
+            render={<Button variant="ghost" size="sm" />}
             type="button"
             aria-label={title}
             aria-expanded={open}
-            className={query ? 'min-w-0 flex-1 shrink justify-start bg-accent-tint' : ''}
+            className={query ? 'library-tool min-w-0 flex-1 shrink justify-start' : 'library-tool'}
+            data-active={query ? '' : undefined}
           >
             <IconPhotoSearch aria-hidden="true" />
             {query && (

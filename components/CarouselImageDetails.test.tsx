@@ -155,7 +155,7 @@ it('keeps a lost organize response uncertain instead of retrying it as a no-op a
     });
   const onClose = vi.fn();
   render(<OrganizeSuggestionsDialog workspaceId="default" onClose={onClose} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Create 2 collections' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Retry Apply' }));
   const notice = await screen.findByText(
     'Unknown result for Lost. This group may have been organized.',
@@ -163,7 +163,7 @@ it('keeps a lost organize response uncertain instead of retrying it as a no-op a
   expect(stored).toEqual(new Set(['Known', 'Lost']));
   expect(organizeCatalogImages).toHaveBeenCalledTimes(3);
   expect(screen.queryByRole('button', { name: 'Retry Apply' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Create/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Undo stopped.'));
   expect(screen.getByRole('alert').textContent).toContain('organize-lost');

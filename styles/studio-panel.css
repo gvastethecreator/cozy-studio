@@ -111,11 +111,6 @@
   border-top: 1px solid var(--studio-panel-line);
   background: var(--studio-panel-surface);
 }
-.studio-panel-footer-tools {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
 
 /* Library details panel */
 .library-body {

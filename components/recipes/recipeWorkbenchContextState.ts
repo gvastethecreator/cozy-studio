@@ -92,6 +92,8 @@ export const RecipeWorkbenchContext = createContext<{
   setGenerateBlock?: (message: string | null) => void;
   stylesOpen?: boolean;
   catalogExpanded?: boolean;
+  /** A workflow with its own editor in the stage claims room for it while it is mounted. */
+  claimEditorRoom?: () => () => void;
   openStyles?: (expanded?: boolean) => void;
   closeStyles?: () => void;
   compactControls?: HTMLElement | null;

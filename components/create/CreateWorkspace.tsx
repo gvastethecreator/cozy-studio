@@ -26,6 +26,9 @@ function preloadStudioViewportPlan(plan: RoutePreloadPlan) {
 
 // Workspace width of a 2400px window after the rail and gutters.
 const ULTRAWIDE_WORKSPACE_WIDTH = 2280;
+// The narrowest workspace that shows every column. Below it the composer and the panel share one
+// column, so that the Styles column or a workflow's own editor keeps a usable width.
+const WIDE_WORKSPACE_WIDTH = { styles: 1520, editor: 1380, default: 1120 };
 let lastMeasuredWorkspaceWidth: number | null = null;
 
 function readInitialWorkspaceWidth() {
@@ -95,6 +98,11 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     workflowName ? 'workflow' : 'prompt',
   );
   const [panelExpanded, setPanelExpanded] = useState(false);
+  const [editors, setEditors] = useState(0);
+  const claimEditorRoom = React.useCallback(() => {
+    setEditors((count) => count + 1);
+    return () => setEditors((count) => count - 1);
+  }, []);
   const [syncedRouteKey, setSyncedRouteKey] = useState(routeKey);
   if (syncedRouteKey !== routeKey) {
     setSyncedRouteKey(routeKey);
@@ -145,7 +153,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   }, [restoreControlsFocus]);
   const layout =
     workspaceWidth >=
-    (pane === 'styles' ? 1520 : routeKey === 'recipe-animation-sequence' ? 1380 : 1120)
+    WIDE_WORKSPACE_WIDTH[pane === 'styles' ? 'styles' : editors > 0 ? 'editor' : 'default']
       ? 'wide'
       : workspaceWidth >= 720
         ? 'split'
@@ -182,12 +190,13 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const workbench = React.useMemo(
     () => ({
       ...context,
+      claimEditorRoom,
       stylesOpen,
       catalogExpanded: panelExpanded,
       openStyles,
       closeStyles,
     }),
-    [closeStyles, context, openStyles, panelExpanded, stylesOpen],
+    [claimEditorRoom, closeStyles, context, openStyles, panelExpanded, stylesOpen],
   );
   useLayoutEffect(() => {
     const element = workspaceRef.current;

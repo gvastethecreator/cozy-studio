@@ -288,8 +288,11 @@ describe('CreateWorkspace', () => {
         </RecipeWorkbenchContext>
       );
     }
+    // A workflow with its own editor shows every column only from 1380 px.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1400);
     const { rerender } = render(<Workspace resultId="old" />);
     const rail = screen.getByRole('complementary', { name: 'Create tools' });
+    expect(rail.closest('.create-workspace')?.getAttribute('data-layout')).toBe('wide');
     expect(
       screen
         .getByRole('tabpanel', { name: 'Camera controls' })

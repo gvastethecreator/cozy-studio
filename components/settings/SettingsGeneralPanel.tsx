@@ -19,7 +19,7 @@ import { isWorkflowEnabled } from '../../lib/workflowModuleState';
 import { RECIPE_DISCOVERY_CATALOG } from '../../lib/recipeCatalog';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
 import type { StudioLanguage } from '../../packages/shared/src/studioSettings';
-import { useT } from '../../lib/i18n';
+import { formatPercent, useT } from '../../lib/i18n';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 // Each language is named in itself so a user can find theirs whatever the current language is.
@@ -144,7 +144,7 @@ export function SettingsGeneralPanel({
         <SettingsRow id="styleIntensity">
           <Slider
             aria-label={t('settings.general.styleIntensity')}
-            aria-valuetext={`${Math.round(value.defaultStyleIntensity * 100)}%`}
+            aria-valuetext={formatPercent(value.defaultStyleIntensity * 100)}
             min={0.1}
             max={1}
             step={0.05}
@@ -157,7 +157,7 @@ export function SettingsGeneralPanel({
             }
           />
           <span className="settings-slider-value">
-            {Math.round(value.defaultStyleIntensity * 100)}%
+            {formatPercent(value.defaultStyleIntensity * 100)}
           </span>
         </SettingsRow>
         <SettingsRow id="referenceMode">

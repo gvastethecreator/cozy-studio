@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import type { StudioOnboardingController } from '../../../hooks/useStudioOnboarding';
 import { useT } from '../../../lib/i18n';
-import { formatChatgptUsageReset } from '../../../packages/shared/src/chatgptUsage';
+import { chatgptResetLabel } from '../../../lib/chatgptUsageCopy';
 import { isComfyConnected } from '../../../packages/shared/src/onboardingContracts';
 import type { ComfyManualSettingsProblem } from '../../../packages/shared/src/outputSources';
 import { cancelSubscriptionAuth, startSubscriptionAuth } from '../../../services/studio-api/auth';
@@ -52,7 +52,7 @@ function ChatgptCard({
   const status = auth.status?.status ?? null;
   const usage = controller.chatgptUsage;
   const usedUp = usage?.state === 'credits' || usage?.state === 'exhausted';
-  const reset = usage ? formatChatgptUsageReset(usage.resetsAt) : null;
+  const reset = usage ? chatgptResetLabel(usage) : null;
   const signIn = () => void auth.run(() => startSubscriptionAuth('codex'));
 
   const pill: { tone: Tone; label: string } =
@@ -176,11 +176,11 @@ function ChatgptCard({
               <p className="ob-sub">
                 {reset
                   ? t('onboarding.providers.usage', {
-                      p: Math.round(usage.windowPercentLeft),
-                      h: reset,
+                      percent: Math.round(usage.windowPercentLeft),
+                      time: reset,
                     })
                   : t('onboarding.providers.usageNoReset', {
-                      p: Math.round(usage.windowPercentLeft),
+                      percent: Math.round(usage.windowPercentLeft),
                     })}
               </p>
             </>

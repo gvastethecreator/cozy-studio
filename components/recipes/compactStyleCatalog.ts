@@ -1,3 +1,4 @@
+import { formatPercent } from '../../lib/i18n';
 import {
   isPresetInWorkspaceStyleScope,
   type WorkspaceStyleRef,
@@ -30,7 +31,7 @@ export function clampCompactStyleStrength(value: number) {
 }
 
 export function formatCompactStyleStrength(value: number) {
-  return `${Math.round(clampCompactStyleStrength(value) * 100)}%`;
+  return formatPercent(clampCompactStyleStrength(value) * 100);
 }
 
 export function mergeCompactStyleSearchIndexes(

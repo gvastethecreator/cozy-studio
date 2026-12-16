@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { formatChatgptCredits } from '../packages/shared/src/chatgptUsage';
+import { formatCredits } from '../lib/chatgptUsageCopy';
 import { useT } from '../lib/i18n';
 import {
   registerWildcardCombinationConfirmer,
@@ -45,7 +45,7 @@ export function WildcardCombinationConfirmation() {
   if (plan && plan.providerId !== 'dry_run')
     details.push(
       plan.providerId === 'chatgpt' && perImage != null
-        ? t('wildcards.combinations.cost', { credits: formatChatgptCredits(perImage * jobs) })
+        ? t('wildcards.combinations.cost', { credits: formatCredits(perImage * jobs) })
         : plan.cost
           ? t('wildcards.combinations.estimate', {
               total: Math.round(plan.cost.perImage * jobs * 10_000) / 10_000,

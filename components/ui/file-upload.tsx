@@ -18,7 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { MotionPreference } from '@/lib/animation/motion';
 import { withMotionStyle } from '@/lib/animation/motion-style';
-import { t } from '../../lib/i18n';
+import { formatBytes, formatPercent, t } from '../../lib/i18n';
 
 /**
  * Instrument file upload: a recessed dropzone that lights with the signal while files hover over
@@ -97,13 +97,6 @@ function fileKindOf(file: File): FileKind {
     return 'document';
   }
   return 'file';
-}
-
-function formatBytes(size: number) {
-  if (size < 1024) return `${size} B`;
-  // One decimal, without a trailing ".0": 48.2 MB, 200 MB.
-  if (size < 1024 * 1024) return `${Number((size / 1024).toFixed(1))} KB`;
-  return `${Number((size / (1024 * 1024)).toFixed(1))} MB`;
 }
 
 function getFileKey(file: File) {
@@ -189,7 +182,7 @@ function FileRow({
     : uploading
       ? progress <= 0
         ? 'Queued'
-        : `${Math.round(progress)}%`
+        : formatPercent(progress)
       : null;
 
   return (

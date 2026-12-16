@@ -1,10 +1,7 @@
 import type { RepositoryUpdateStatus } from '../packages/shared/src/repositoryUpdates';
 import type { StudioMcpHealthStatus } from '../packages/shared/src/studioMcp';
 import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
-import {
-  formatChatgptCreditBalance,
-  type ChatgptUsageStatus,
-} from '../packages/shared/src/chatgptUsage';
+import { chatgptCreditBalanceLabel } from './chatgptUsageCopy';
 import type {
   CommandCenterProviderProjection,
   StudioCommandCenterProjection,
@@ -32,10 +29,6 @@ export const MCP_ACCESS_LABELS = {
 export type ProviderUsageSummaries = Partial<
   Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>
 >;
-
-export function chatgptCreditBalanceLabel(status: ChatgptUsageStatus) {
-  return status.creditsUnlimited ? t('usageCopy.unlimited') : formatChatgptCreditBalance(status);
-}
 
 export interface StatusBarUpdateSummary {
   visible: boolean;

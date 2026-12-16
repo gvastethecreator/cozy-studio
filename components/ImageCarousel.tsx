@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import Tooltip from '@/components/StudioTooltip';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { t } from '../lib/i18n';
+import { formatPercent, t } from '../lib/i18n';
 import { useToastUi } from '../contexts/GlobalContext';
 import { useWorkspaceState } from '../contexts/WorkspaceContext';
 import { useImageConversion } from '../contexts/ImageConversionContext';
@@ -230,7 +230,7 @@ const CarouselImageItem: React.FC<{
                   onClick={panZoom.actualSize}
                   className="viewer-zoom-level"
                 >
-                  {originalLoaded ? `${Math.round(panZoom.scale * 100)}%` : '—'}
+                  {originalLoaded ? formatPercent(panZoom.scale * 100) : '—'}
                 </Button>
                 <Button
                   variant="ghost"

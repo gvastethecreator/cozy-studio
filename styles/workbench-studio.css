@@ -142,12 +142,16 @@
   border-left: 0;
 }
 
-.studio-experience input[type='search'] {
+/* Inside an input well the well is the field; filling the input too draws a box in a box. */
+.studio-experience input[type='search']:not([data-name='input-control']) {
   height: var(--wb-control-height);
   border-radius: var(--wb-radius);
   background: var(--wb-canvas);
   color: var(--wb-ink);
   font-size: var(--wb-font-size);
+}
+.studio-experience input[type='search'][data-name='input-control'] {
+  padding-inline: 0;
 }
 
 .studio-status-bar .studio-hit-target {

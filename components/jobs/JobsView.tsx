@@ -549,15 +549,15 @@ function JobsFilterHeader({
 
       <Input
         type="search"
-        size="sm"
         leading={<SearchIcon width={14} height={14} aria-hidden="true" />}
+        containerClassName="bg-[color:var(--wb-canvas)]"
         value={searchQuery}
         onChange={(event) => onSearchQueryChange(event.target.value)}
         placeholder={t('jobs.search.placeholder')}
         aria-label={t('jobs.search.label')}
       />
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0 sm:col-span-2">
           <Select<string>
             modal={false}

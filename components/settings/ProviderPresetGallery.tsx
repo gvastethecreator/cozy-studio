@@ -256,8 +256,8 @@ export function ComfyModelStatus({
   const links = missing.flatMap((entry) => (entry.file.url ? [entry.file.url] : []));
   return (
     <div className="settings-comfy-models" role="status" data-code={check.code}>
-      <div className="settings-comfy-models-line">
-        <span className="settings-comfy-models-title">
+      <div className="settings-comfy-models-line flex-wrap">
+        <span className="settings-comfy-models-title grow basis-32">
           {check.code === 'comfy_models_missing'
             ? t('settings.comfyModels.missing', {
                 count: missing.length,

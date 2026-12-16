@@ -304,7 +304,10 @@ function ProviderModelField({
           <Input
             value={value.model ?? ''}
             onChange={(event) => onChange({ model: event.target.value.trim() || null })}
-            placeholder={isText ? defaultLabel : t('settings.defaults.provider')}
+            // The default model itself, as a placeholder says it; the field is too narrow for more.
+            placeholder={
+              isText && providerDefaultModel ? labelFor(providerDefaultModel) : defaultSource
+            }
             list={suggestions.length > 0 ? suggestionsId : undefined}
             aria-label={t('settings.defaults.model')}
             className=" min-w-0 w-full font-mono"

@@ -120,7 +120,7 @@ The tags and manual Image Collection that a generation request asks Studio to ap
 _Avoid_: auto-tagging, post-generation cleanup
 
 **Unorganized Image**:
-Non-Input Catalog Entry (`origin <> 'input'`) with no tags and no membership in a manual Image Collection of its own Workspace.
+Non-Input Catalog Entry (`origin <> 'input'`) with no tags and no membership in a manual Image Collection of its own Workspace. The source tags that older imports added count as no tags, because Studio hides them.
 _Avoid_: untagged image, uncollected image
 
 **Catalog Page**:

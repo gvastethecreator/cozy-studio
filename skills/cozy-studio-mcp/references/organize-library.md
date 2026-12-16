@@ -200,7 +200,7 @@ An External Output Source is a folder another tool writes images to, such as Com
 
 3. Find the imported images later.
    - Call `studio_catalog` with `source_id` (the `sourceId`) to list what came from one source. `q` also matches the source's name and the original path.
-   - Each imported image has `importedFrom: {sourceId, label, file}`. Report it as the origin; do not add tags that repeat it. An import adds only the name of the file's subfolder as a tag. Images from older versions can also carry `external-output-source`, `source-…` and a provider id or `unknown-provider` as tags. Studio hides those tags from the user; leave them alone.
+   - Each imported image has `importedFrom: {sourceId, label, file}`. Report it as the origin; do not add tags that repeat it. An import adds only the name of the file's subfolder as a tag. Images from older versions can also carry `external-output-source`, `source-…` and a provider id or `unknown-provider` as tags. Studio hides those tags from the user and counts an image that has only them, and no collection, as unorganized; leave the tags alone.
 
 ## Manual path in the Studio UI
 

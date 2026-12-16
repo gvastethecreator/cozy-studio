@@ -17,6 +17,9 @@ export type CatalogOriginFilter = (typeof CATALOG_ORIGIN_FILTERS)[number];
 /** Tag that reference imports carry. It keeps them out of Unorganized and marks them as inputs. */
 export const IMPORTED_REFERENCE_TAG = 'imported reference';
 
+/** Tag that older versions wrote on every External Output Source import. New imports have none. */
+export const EXTERNAL_IMPORT_TAG = 'external-output-source';
+
 /**
  * The origin that an entry's existing metadata implies. Migration 29 backfills old rows with the
  * same rule in SQL (`db/migrations.ts`); keep the two in step.

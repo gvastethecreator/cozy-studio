@@ -225,7 +225,7 @@ Undo reports `skippedImageIds` for missing or moved images and tags that no long
 
 Each image moves on its own, the same way as `PATCH /api/catalog/:id` with `workspaceId`: it keeps its tags (a tag missing in the target is created with the source color), leaves every collection of its old workspace and, while workspace is the first output folder level, its file moves into the target workspace folder. The file moves first and the catalog entry second; when the entry cannot be written, the file moves back. A failure leaves that image whole where it was. The result is `{workspaceId, moved: [{id, filePath}], skipped: [{id, reason}], failed: [{id, error}], retryImageIds}`. `reason` is `already_in_workspace`, `archived` (the image is in the Trash) or `not_found`. Send `retryImageIds` again in a new call. A repeated call skips the images already moved. There is no undo history: move images back with another call.
 
-Imported references land in the Default workspace with the tag `imported reference`, so they never count as unorganized. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace. In the Studio UI, the **Unorganized** toolbar filter shows the same images as `unorganized: true`.
+Imported references land in the Default workspace with the tag `imported reference`, so they never count as unorganized. Images from older imports whose only tags are the hidden source tags (`external-output-source`, `source-…` and a provider id) do count. Images uploaded or pasted in Prompt Wizard get the same tag in the `Prompt Wizard` workspace. In the Studio UI, the **Unorganized** toolbar filter shows the same images as `unorganized: true`.
 
 ### Generation
 

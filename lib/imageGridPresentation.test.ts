@@ -107,7 +107,6 @@ describe('imageGridPresentation', () => {
       resolveImageGridColumnCount({
         viewportWidth: 900,
         thumbnailSize: 176,
-        itemCount: 12,
         horizontalPadding: 0,
         viewMode: 'mosaic',
       }),
@@ -116,7 +115,6 @@ describe('imageGridPresentation', () => {
       resolveImageGridColumnCount({
         viewportWidth: 900,
         thumbnailSize: 176,
-        itemCount: 12,
         horizontalPadding: 0,
         viewMode: 'grid',
       }),
@@ -125,7 +123,6 @@ describe('imageGridPresentation', () => {
       resolveImageGridColumnCount({
         viewportWidth: 900,
         thumbnailSize: 176,
-        itemCount: 12,
         horizontalPadding: 0,
         viewMode: 'cards',
       }),
@@ -134,7 +131,6 @@ describe('imageGridPresentation', () => {
       resolveImageGridColumnCount({
         viewportWidth: 900,
         thumbnailSize: 176,
-        itemCount: 12,
         horizontalPadding: 0,
         viewMode: 'list',
       }),

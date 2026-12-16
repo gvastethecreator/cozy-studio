@@ -62,14 +62,12 @@ export const IMAGE_GRID_VIRTUAL_OVERSCAN_PX = 960;
 export function resolveImageGridColumnCount({
   viewportWidth,
   thumbnailSize,
-  itemCount,
   horizontalPadding,
   viewMode = DEFAULT_IMAGE_GRID_VIEW_MODE,
   gap = IMAGE_GRID_COLUMN_GAP,
 }: {
   viewportWidth: number;
   thumbnailSize: number;
-  itemCount: number;
   horizontalPadding?: number;
   viewMode?: ImageGridViewMode;
   gap?: number;
@@ -82,8 +80,8 @@ export function resolveImageGridColumnCount({
   const targetItemWidth =
     viewMode === 'cards' ? Math.max(thumbnailSize, IMAGE_GRID_CARD_MIN_WIDTH) : thumbnailSize;
   const columnCount = Math.floor((availableWidth + gap) / (targetItemWidth + gap));
-  const cappedColumnCount = Math.max(1, Math.min(IMAGE_GRID_MAX_COLUMNS, columnCount));
-  return Math.max(1, Math.min(cappedColumnCount, Math.max(1, itemCount)));
+  // Few images keep the size of the slider and start at the left; they never grow to fill the row.
+  return Math.max(1, Math.min(IMAGE_GRID_MAX_COLUMNS, columnCount));
 }
 
 export function resolveImageGridTemplateColumns(

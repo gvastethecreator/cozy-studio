@@ -744,7 +744,6 @@ export const en = {
   'settings.group.tags': 'Tags & collections',
   'settings.group.archive': 'Backup & export',
   'settings.group.packs': 'Style packs',
-  'settings.group.modules': 'Workflow modules',
   'settings.group.updates': 'Updates',
   'settings.group.guide': 'Getting started',
   'settings.row.theme': 'Theme',
@@ -834,13 +833,10 @@ export const en = {
   'settings.row.stylePacks': 'Style packs',
   'settings.tip.stylePacks':
     'Install packs published on GitHub or in a private hub. Studio checks each download before it replaces the installed version.',
-  'settings.row.workflowModules': 'Workflow modules',
-  'settings.tip.workflowModules':
-    'Hide workflows you do not use. Existing jobs and images stay in the Library. Create and Styles are always on.',
-  'settings.group.codeExtensions': 'Code extensions',
-  'settings.row.codeExtensions': 'Code extensions',
+  'settings.group.codeExtensions': 'Extensions',
+  'settings.row.codeExtensions': 'Extensions',
   'settings.tip.codeExtensions':
-    'Extensions that run their own code on this computer. They install off; you approve what each one may do before it runs.',
+    'Workflows, views and tools that you can turn off. Existing jobs and images stay in the Library. An extension runs its own code on this computer, and only after you turn it on.',
   'nav.extensionOpen': 'Open {name}',
   'extensions.view.reload': 'Reload',
   'extensions.output.title': 'Save to the Library?',
@@ -1012,10 +1008,8 @@ export const en = {
     'Revoke: stops the ComfyUI Studio started, and the extension asks again before its next start',
   'comfyLaunch.section.none':
     'No install allowed yet. Studio asks you the first time this extension starts one.',
-  'extensions.state.disabled': 'Off',
   'extensions.state.needsApproval': 'Needs approval',
   'extensions.state.blocked': 'Not compatible',
-  'extensions.state.enabled': 'On',
   'extensions.origin.devFolder': 'Development folder: {folder}',
   'extensions.origin.installed': 'Installed',
   'extensions.origin.official': 'Official release',
@@ -1146,6 +1140,7 @@ export const en = {
   'extensions.runtime.unavailable': 'Not available on this computer yet ({platform}).',
   'extensions.runtime.badge.notSetUp': 'Not set up',
   'extensions.runtime.badge.downloading': 'Downloading {percent}',
+  'extensions.runtime.badge.failed': 'Download failed',
   'extensions.runtime.badge.ready': 'Ready',
   'extensions.runtime.badge.request': 'Agent request',
   'extensions.runtime.badge.unavailable': 'Not available',
@@ -1235,6 +1230,15 @@ export const en = {
   'extensions.runtime.error.crashed': 'The engine stopped unexpectedly.',
   'extensions.runtime.error.requestGone': 'That request is no longer open.',
   'extensions.runtime.error.generic': 'Something went wrong.',
+  'extensions.row.extension': 'Extension',
+  'extensions.row.details': 'Details of {name}',
+  'extensions.row.usesBuiltIn': 'Create uses the built-in version',
+  'extensions.row.builtIn': 'Built-in version',
+  'extensions.row.builtInNote':
+    'Create uses it while this extension is off. A change needs a reload.',
+  'extensions.row.builtInSwitch': 'Built-in version of {name}',
+  'extensions.origin.notOfficial': 'Not official',
+  'extensions.action.reloadNote': 'Starts its process again',
   'extensions.row.lastError': 'Last error',
   'extensions.action.disable': 'Turn off',
   'extensions.action.enable': 'Turn on',
@@ -1248,9 +1252,6 @@ export const en = {
   'extensions.confirm.eraseTitle': 'Erase data of {name}?',
   'extensions.confirm.eraseDetail':
     'Studio backs up the data folder first, then removes the data and settings of this extension.',
-  'extensions.panel.lead':
-    'Code extensions add views and agent tools. Each one runs in its own process after you approve it.',
-  'extensions.panel.empty': 'No code extensions are installed.',
   'extensions.available.title': 'Available from your sources',
   'extensions.available.install': 'Install',
   'extensions.available.update': 'Update to {version}',
@@ -2336,7 +2337,7 @@ export const en = {
     'The backup copy {path} could not be written{detail}. The library was not deleted.',
   'promptWizard.moduleOff.title': 'Prompt Wizard is turned off',
   'promptWizard.moduleOff.body':
-    'Open Studio, go to Settings → Extensions → Workflow modules, turn on Prompt Wizard and reload this page.',
+    'Open Studio, go to Settings → Extensions, turn on Prompt Wizard and reload this page.',
   'promptWizard.moduleOff.open': 'Open Studio',
   'promptWizard.generate.imageMissing': 'This image is no longer in the Library.',
   'promptWizard.report.styleEditor.imageAlt': 'Image the style comes from',
@@ -2768,10 +2769,6 @@ export const en = {
   'settings.modules.openSettings': '{name} settings',
   'settings.modules.offSettings':
     'This module is off. Turn it on and reload Studio to see all its settings. Its library stays on disk.',
-  'settings.modules.optionalAddOn': 'Optional add-on',
-  'settings.modules.tipDefaultOff':
-    'Starts off. Turn it on and reload Studio to use its workspace and settings.',
-  'settings.modules.tipOff': 'Turning it off hides its workflows. Jobs and Library images stay.',
   'settings.modules.switch': '{name} on',
   'settings.packs.invalid': {
     one: '{count} folder could not be read as a pack',
@@ -2878,14 +2875,14 @@ export const en = {
     'Runtime-ready sprite atlases with row prompts, layout guides, extraction and QA.',
   'settings.modules.about.prompt-wizard':
     'Analyze an image into prompts, pieces and a reusable Cozy style.',
-  'settings.modules.filter': 'Filter modules',
+  'settings.modules.filter': 'Filter extensions',
   'settings.modules.filterAll': 'All ({count})',
   'settings.modules.filterOn': 'On ({count})',
   'settings.modules.filterOff': 'Off ({count})',
-  'settings.modules.reloadHint': 'Reload Studio to apply module changes.',
+  'settings.modules.reloadHint': 'Reload Studio to apply the change.',
   'settings.modules.reloadNow': 'Reload now',
-  'settings.modules.noneOn': 'No modules are on.',
-  'settings.modules.noneOff': 'Every module is on.',
+  'settings.modules.noneOn': 'Nothing is on.',
+  'settings.modules.noneOff': 'Everything is on.',
   'settings.guide.workflowTitle': 'Choose a workflow',
   'settings.guide.workflowBody':
     'Use Default for a new image or edit. Choose a specialized workflow for characters, camera views or sequences.',
@@ -4325,7 +4322,7 @@ export const en = {
   'imageRecipe.partialRestore': 'Setup restored. Missing: {details}.',
   'imageRecipe.missingWorkflow': 'workflow "{id}" (not available)',
   'imageRecipe.disabledWorkflow':
-    'workflow "{id}", which is turned off in Settings → Extensions → Workflow modules',
+    'workflow "{id}", which is turned off in Settings → Extensions',
   'imageRecipe.workflowOff': 'workflow "{name}", which is turned off ({extension})',
   'imageRecipe.workflowGet': 'workflow "{name}", which is not installed',
   'imageRecipe.getWorkflow': 'Get {name}',
@@ -5572,7 +5569,7 @@ export const en = {
   'styleEditor.working': 'Working…',
   'styleEditor.applyDraft': 'Apply assistant draft',
   'recipe.router.turnOn':
-    'Turn it on in Settings → Extensions → Workflow modules, then reload Studio. Its jobs and images stay in your library.',
+    'Turn it on in Settings → Extensions, then reload Studio. Its jobs and images stay in your library.',
   'recipe.router.loading': 'Loading workflow',
   'recipe.list.choose': 'Choose a guided workflow.',
   'create.workflow.controlsLabel': '{workflow} controls',

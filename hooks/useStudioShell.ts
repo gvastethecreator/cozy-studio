@@ -1448,7 +1448,7 @@ export function useStudioShell(): StudioShellController {
     },
     openWizardChat: ({ imageIds, prompt, intent }) => {
       if (!promptWizardModule.enabled())
-        return 'Prompt Wizard is off. The user turns it on in Settings > Extensions > Workflow modules.';
+        return 'Prompt Wizard is off. The user turns it on in Settings > Extensions.';
       openWizardChatPanel({
         context: { ...(imageIds?.length ? { imageIds } : {}), ...(prompt ? { prompt } : {}) },
         ...(intent ? { intent } : {}),

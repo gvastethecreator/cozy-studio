@@ -214,7 +214,7 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
     'Ejecuta un modelo de visión en este equipo con llama.cpp. No se descarga nada hasta que pulses Descargar, y la imagen no sale de este equipo.',
   'promptWizard.localModels.loading': 'Leyendo este equipo…',
   'promptWizard.localModels.off':
-    'Prompt Wizard está apagado, así que el gestor de modelos locales no está disponible. Enciéndelo en Estilos y flujos de trabajo y recarga.',
+    'Prompt Wizard está apagado, así que el gestor de modelos locales no está disponible. Enciéndelo en Ajustes → Extensiones y recarga.',
   'promptWizard.localModels.unavailable': 'El gestor de modelos locales no está disponible ahora.',
   'promptWizard.localModels.retry': 'Volver a comprobar',
   'promptWizard.localModels.hw.gpu': '{name} · {total} de VRAM, {free} libres',

@@ -194,7 +194,7 @@ STUDIO_LIBRARY_DIR=/home/<your-user>/Cozy Studio Library
 
 Studio loads styles only from installed style packs. Settings → Styles & workflows shows each pack's cover and sample cards before you install it. It installs and updates packs published on GitHub.
 
-- The default sources are the public `gvastethecreator/cozy-styles` repository, which holds style packs, and the public `gvastethecreator/cozy-extensions` repository, which holds the official code extensions such as Cozy Organizer. Neither needs a token. Browse the styles at <https://gvastethecreator.github.io/cozy-styles/>. Code extensions appear under **Settings > Extensions > Code extensions**, not in the pack browser.
+- The default sources are the public `gvastethecreator/cozy-styles` repository, which holds style packs, and the public `gvastethecreator/cozy-extensions` repository, which holds the official code extensions such as Cozy Organizer. Neither needs a token. Browse the styles at <https://gvastethecreator.github.io/cozy-styles/>. Code extensions appear under **Settings → Extensions**, not in the pack browser.
 - To add sources, set `STUDIO_EXTENSION_REMOTE_SOURCES=owner/repo,owner/repo`. A private source also needs `COZY_STYLES_GITHUB_TOKEN` in `.env.local`.
 - To use packs built on this machine, point `STUDIO_EXTENSION_SOURCES` at their build folder.
 
@@ -208,15 +208,15 @@ When a starter or compilation pack copies styles from full packs (`copiedFrom`),
 
 ## Code extensions
 
-A code extension adds a view in the rail and tools for agents. It runs its own code in a separate process on this computer, so Settings → Extensions → **Code extensions** installs every one turned off.
+A code extension adds a view in the rail and tools for agents. It runs its own code in a separate process on this computer, so Studio installs every one turned off. **Settings → Extensions** lists them in one place with the built-in workflows. When an extension replaces a built-in workflow, both share one row; the details of that row hold the switch of the built-in version.
 
 - **Available from your sources** lists the code extensions your sources publish. **Install** only copies the files. Agents cannot install, remove or turn on a code extension.
 - **Cozy Organizer** plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone. On its first start it moves the plans the old Prompt Wizard Organizer kept: Studio backs up the Prompt Wizard library first and keeps the old rows there under a new table name.
 
-- An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. The row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
+- An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. While it is off, the row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
 - Any other extension opens a dialog first. The dialog shows the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
 - The permissions to read your wildcard lists and to read helpers let an extension read them through Studio, the same way agents do. Lists and helpers you turned off stay hidden from it. Lists and helpers an extension ships need no permission; they show once you turn the extension on.
-- **Turn off** stops the process and removes the rail item. **Remove** deletes the extension files and keeps its data. **Erase data** backs up the data folder first, then removes it.
+- Open the details of a row for its version, source, permissions, local model and actions. Turning an extension off stops its process and removes its rail item. **Remove** deletes the extension files and keeps its data. **Erase data** backs up the data folder first, then removes it.
 
 To use extensions built on this machine, add their build folder (for example `cozy-extensions/dist`) to `STUDIO_EXTENSION_SOURCES`. Such a dev folder never counts as official and always uses the dialog the first time. After you turn an extension on once, rebuild it and select **Reload**: Studio runs the new build without asking again.
 
@@ -304,7 +304,7 @@ Open the workflow picker in Create to switch between image, character, camera, a
 
 ### Prompt Wizard
 
-Prompt Wizard turns a reference image into a technical report and prompts. It starts off. Turn it on in **Settings → Styles & workflows → Workflow modules**; then its tab, its Library menu item and its Settings section appear.
+Prompt Wizard turns a reference image into a technical report and prompts. It starts off. Turn it on in **Settings → Extensions**; then its tab, its Library menu item and its Settings section appear.
 
 1. Drop an image, paste it, or pick one from the Library. An upload is filed in the Library workspace `Prompt Wizard`; a Library image stays where it is.
 2. Choose an analysis agent (Claude Code, Codex, OpenCode, Ollama, Local model or manual exchange). A failed agent is never replaced by another one. Settings shows which agents are ready. **Local model** runs Qwen4 on your own NVIDIA GPU at no cost per report: install it in **Settings → Prompt Wizard → Local model**, either by downloading it or with **Use files I already have**. While ComfyUI or another program holds the GPU, the analysis waits; **Analyze without waiting** runs it now, slower. **Free the GPU** unloads the model.

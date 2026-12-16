@@ -2,7 +2,7 @@
 
 Prompt Wizard is a Cozy Studio app for visual creators. A reference image becomes a technical report and reusable prompts. Cozy generates the images. It runs as a Studio tab (`#prompt-wizard`) and as its own page (`prompt-wizard.html`, `bun run prompt-wizard`) on the same Cozy server. Rules for agents that change it: `packages/prompt-wizard/AGENTS.md`.
 
-Prompt Wizard is an optional workflow module (ADR 0011). It starts off, unless its library already exists. The user turns it on in Settings → Styles & workflows → Workflow modules. With the module off, Cozy hides its tab, its Library menu item, its drop zone and its Settings section, and loads none of its code, texts or styles. Its routes and `wizard_*` tools answer 404. Its library stays on disk and can still be erased from the module's row in Settings.
+Prompt Wizard is an optional workflow module (ADR 0011). It starts off, unless its library already exists. The user turns it on in Settings → Extensions. With the module off, Cozy hides its tab, its Library menu item, its drop zone and its Settings section, and loads none of its code, texts or styles. Its routes and `wizard_*` tools answer 404. Its library stays on disk and can still be erased from the module's row in Settings.
 
 Local-first means the user owns projects, images, reports and job receipts. It does not mean cloud models run offline: a request goes through the agent the user selects, and that agent keeps its own login.
 

@@ -87,7 +87,7 @@ import {
 import { useT } from '../lib/i18n';
 import { EmptyState } from './EmptyState';
 import { SettingsOutputSourcesPanel } from './settings/SettingsOutputSourcesPanel';
-import { SettingsExtensionsPanel, WorkflowModulesPanel } from './settings/SettingsExtensionsPanel';
+import { SettingsExtensionsPanel } from './settings/SettingsExtensionsPanel';
 import { CodeExtensionsPanel } from './extensions/CodeExtensionsPanel';
 import {
   SettingsMaintenancePanel,
@@ -328,11 +328,6 @@ function SettingsDomainContent({
     case 'extensions':
       return (
         <div className="settings-form-stack">
-          <SettingsGroup id="extensions.modules">
-            <SettingsRow id="workflowModules" layout="stack">
-              <WorkflowModulesPanel />
-            </SettingsRow>
-          </SettingsGroup>
           <SettingsGroup id="extensions.code">
             <SettingsRow id="codeExtensions" layout="stack">
               <CodeExtensionsPanel onRefreshProviders={onRefresh} />

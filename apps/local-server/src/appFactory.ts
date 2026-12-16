@@ -1073,7 +1073,7 @@ export async function createStudioApp(
     )
       return c.json(
         {
-          error: `${workflowModule.title} is turned off. Turn it on in Settings → Styles & workflows.`,
+          error: `${workflowModule.title} is turned off. Turn it on in Settings > Extensions.`,
           code: 'workflow_module_disabled',
           moduleId: workflowModule.id,
         },

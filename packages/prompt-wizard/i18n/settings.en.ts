@@ -208,7 +208,7 @@ export const settingsEn = {
     'Run a vision model on this computer with llama.cpp. Nothing is downloaded until you click Download, and the image never leaves this computer.',
   'promptWizard.localModels.loading': 'Reading this computer…',
   'promptWizard.localModels.off':
-    'Prompt Wizard is off, so the local model manager is not available. Turn it on in Styles & workflows and reload.',
+    'Prompt Wizard is off, so the local model manager is not available. Turn it on in Settings → Extensions and reload.',
   'promptWizard.localModels.unavailable': 'The local model manager is not available right now.',
   'promptWizard.localModels.retry': 'Check again',
   'promptWizard.localModels.hw.gpu': '{name} · {total} of VRAM, {free} free',

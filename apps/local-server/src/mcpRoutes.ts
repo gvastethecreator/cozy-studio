@@ -994,7 +994,7 @@ export function createMcpRoutes({
       });
       return c.json(
         {
-          error: `${workflowModule.title} is turned off. Ask the user to turn it on in Settings > Extensions > Workflow modules.`,
+          error: `${workflowModule.title} is turned off. Ask the user to turn it on in Settings > Extensions.`,
           code: 'workflow_module_disabled',
           moduleId: workflowModule.id,
         },

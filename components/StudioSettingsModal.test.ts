@@ -457,15 +457,15 @@ describe('StudioSettingsModal provider defaults', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Output folder settings' }));
     expect(document.querySelector('[data-settings-row="workspaceFolders"]')).not.toBeNull();
 
-    // 2. Styles section owns Style packs, My styles & Workspace styles; Extensions owns only modules
+    // 2. Styles section owns Style packs, My styles & Workspace styles; Extensions owns the extension list
     fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
     expect(document.querySelector('[data-settings-row="stylePacks"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="userStyles"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="workspaceStyles"]')).not.toBeNull();
-    expect(document.querySelector('[data-settings-row="workflowModules"]')).toBeNull();
+    expect(document.querySelector('[data-settings-row="codeExtensions"]')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Extensions' }));
-    expect(document.querySelector('[data-settings-row="workflowModules"]')).not.toBeNull();
+    expect(document.querySelector('[data-settings-row="codeExtensions"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="stylePacks"]')).toBeNull();
 
     // 3. Didactic Maintenance explanations & all 6 copyable read-only MCP diagnostic prompts

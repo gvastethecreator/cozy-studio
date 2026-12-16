@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import {
   IconAlertTriangleFilled as Alert,
-  IconChevronRight as Chevron,
   IconDownload as Download,
   IconFolder as Folder,
   IconRobot as Robot,
@@ -11,6 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { CozyLoader } from '../CozyMascot';
@@ -31,6 +31,7 @@ import {
   removeExtensionRuntimeModel,
   setExtensionRuntimeFolder,
 } from '../../services/studio-api/codeExtensions';
+import type { ExtensionNotice } from './CodeExtensionsPanel';
 import { createStudioEventStream } from '../../services/studioEventSource';
 
 // Settings → Extensions → the local AI model of one enabled code extension (ADR 0016 →
@@ -91,33 +92,45 @@ const TONE = {
     'border-[color:color-mix(in_oklab,var(--wb-accent)_45%,transparent)] text-[color:var(--wb-accent-ink)]',
   success:
     'border-[color:color-mix(in_oklab,var(--wb-success)_45%,transparent)] text-[color:var(--wb-success)]',
+  warning:
+    'border-[color:color-mix(in_oklab,var(--wb-warning)_45%,transparent)] text-[color:var(--wb-warning)]',
   muted: '',
 };
 
-function ProgressBar({ value, label }: { value: number | null; label: string }) {
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={value === null ? undefined : Math.round(value)}
-      className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-[color:var(--wb-line)]"
-    >
-      <div
-        className={`h-full rounded-full bg-[color:var(--wb-accent)] transition-[width] duration-300 ${value === null ? 'w-1/3 animate-pulse' : ''}`}
-        style={value === null ? undefined : { width: `${Math.max(2, value)}%` }}
-      />
-    </div>
-  );
+const BADGE_TONES = {
+  'extensions.runtime.badge.unavailable': TONE.muted,
+  'extensions.runtime.badge.request': TONE.accent,
+  'extensions.runtime.badge.downloading': TONE.accent,
+  'extensions.runtime.badge.failed': TONE.warning,
+  'extensions.runtime.badge.ready': TONE.success,
+  'extensions.runtime.badge.notSetUp': TONE.muted,
+} as const;
+
+function runtimeBadge(status: ExtensionRuntimeStatus): keyof typeof BADGE_TONES {
+  if (!status.available) return 'extensions.runtime.badge.unavailable';
+  if (status.request) return 'extensions.runtime.badge.request';
+  if (status.job?.state === 'running') return 'extensions.runtime.badge.downloading';
+  if (status.models.some((model) => model.installed)) return 'extensions.runtime.badge.ready';
+  return status.job?.state === 'failed'
+    ? 'extensions.runtime.badge.failed'
+    : 'extensions.runtime.badge.notSetUp';
+}
+
+function jobPercent({ job }: ExtensionRuntimeStatus) {
+  return job?.state === 'running' && job.totalBytes > 0
+    ? (job.bytesDone / job.totalBytes) * 100
+    : 0;
 }
 
 export function ExtensionRuntimeSection({
   extensionId,
   extensionTitle,
+  onNotice,
 }: {
   extensionId: string;
   extensionTitle: string;
+  /** What the closed row says about the model; null while it is ready. */
+  onNotice?: (notice: ExtensionNotice | null) => void;
 }) {
   const { t, language } = useT();
   const headingId = useId();
@@ -192,7 +205,18 @@ export function ExtensionRuntimeSection({
     if (await act(() => setExtensionRuntimeFolder(extensionId, target))) setFolders(null);
   };
 
-  if (!status)
+  const badge = status ? runtimeBadge(status) : null;
+  const asks = badge === 'extensions.runtime.badge.request';
+  const warns = asks || badge === 'extensions.runtime.badge.failed';
+  const notice =
+    !status || !badge || badge === 'extensions.runtime.badge.ready'
+      ? null
+      : `${t('extensions.runtime.title')} · ${t(badge, { percent: Math.floor(jobPercent(status)) })}`;
+  useEffect(() => {
+    onNotice?.(notice ? { text: notice, tone: warns ? 'warning' : 'muted', ask: asks } : null);
+  }, [onNotice, notice, asks, warns]);
+
+  if (!status || !badge)
     return error ? (
       <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
         {error}
@@ -208,23 +232,12 @@ export function ExtensionRuntimeSection({
   const modelOf = (id: string | null | undefined) => status.models.find((model) => model.id === id);
   const summaryOf = (model: ExtensionRuntimeModelStatus) =>
     model.summary ? (model.summary[language as 'en' | 'es'] ?? model.summary.en) : null;
-  const percent =
-    running && running.totalBytes > 0 ? (running.bytesDone / running.totalBytes) * 100 : 0;
+  const percent = jobPercent(status);
   const request = status.request;
   const requestModel = modelOf(request?.modelId);
   const folderName = status.folder.isDefault
     ? t('extensions.runtime.studioFolder')
     : status.folder.path;
-
-  const badge = !status.available
-    ? { key: 'extensions.runtime.badge.unavailable' as const, tone: TONE.muted }
-    : request
-      ? { key: 'extensions.runtime.badge.request' as const, tone: TONE.accent }
-      : running
-        ? { key: 'extensions.runtime.badge.downloading' as const, tone: TONE.accent }
-        : installed.length
-          ? { key: 'extensions.runtime.badge.ready' as const, tone: TONE.success }
-          : { key: 'extensions.runtime.badge.notSetUp' as const, tone: TONE.muted };
 
   const left = (() => {
     if (!running || running.phase !== 'downloading' || running.bytesPerSecond <= 0) return null;
@@ -285,10 +298,8 @@ export function ExtensionRuntimeSection({
           {title}
         </h4>
         <SettingsInfo text={t('extensions.runtime.info', { name: extensionTitle })} label={title} />
-        <Badge data-runtime-badge={badge.key} className={badge.tone}>
-          {badge.key === 'extensions.runtime.badge.downloading'
-            ? t(badge.key, { percent: Math.floor(percent) })
-            : t(badge.key)}
+        <Badge data-runtime-badge={badge} className={BADGE_TONES[badge]}>
+          {t(badge, { percent: Math.floor(percent) })}
         </Badge>
       </header>
 
@@ -414,6 +425,7 @@ export function ExtensionRuntimeSection({
                         value={thisJob.phase === 'downloading' ? percent : undefined}
                       />
                       <ProgressBar
+                        className="flex-1"
                         value={thisJob.phase === 'downloading' ? percent : null}
                         label={t('extensions.runtime.job.downloading', { model: model.label })}
                       />
@@ -638,21 +650,13 @@ export function ExtensionRuntimeSection({
       ) : null}
 
       {status.engine ? (
-        <details className="group text-[11px]">
-          <summary
-            className={`flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm ${MUTED} hover:text-[color:var(--wb-ink)] [&::-webkit-details-marker]:hidden`}
-          >
-            <Chevron
-              width={12}
-              height={12}
-              aria-hidden="true"
-              className="transition-transform group-open:rotate-90"
-            />
+        <details className="studio-disclosure text-[11px]">
+          <summary className={`w-fit ${MUTED} hover:text-[color:var(--wb-ink)]`}>
             {t('extensions.runtime.details')}
           </summary>
           <dl
             data-runtime-engine
-            className="mt-(--space-2) grid min-w-0 grid-cols-[auto_1fr] gap-x-(--space-3) gap-y-1"
+            className="grid min-w-0 grid-cols-[auto_1fr] gap-x-(--space-3) gap-y-1"
           >
             <dt className={MUTED}>{t('extensions.runtime.engine.label')}</dt>
             <dd className={`min-w-0 ${INK}`}>{engineLine}</dd>

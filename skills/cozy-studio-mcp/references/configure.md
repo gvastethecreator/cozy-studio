@@ -21,7 +21,7 @@ Rules:
 
 - `language`: `en` or `es`. [General > Language]
 - `preferredWorkflow`: `default`, `remaster`, `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`, `character`, `character-lab`, `camera`, `cinematic`, `timeline`, `animation-sequence`, `spritesheet` or `sprite-atlas`. [General > Startup workflow]
-- `disabledWorkflowModules`: module ids from the tool schema, for example `camera` or `sprite-atlas`. The list replaces the saved list. Create (`default`) is not a module and stays on. [Extensions > Workflow modules]
+- `disabledWorkflowModules`: module ids from the tool schema, for example `camera` or `sprite-atlas`. The list replaces the saved list. Create (`default`) is not a module and stays on. [Extensions]
 - `defaultStyleIntensity`: 0.1 to 1, the `strength` of styles that do not set one. [General > Default style intensity]
 - `defaultStyleReferenceMode`: `preserve` or `reinterpret`. [General > Default style reference mode]
 - `intentionalStylesV1`: `true` or `false`. It picks the style compiler: see [styles-and-packs.md](styles-and-packs.md). [General > Detailed style instructions]

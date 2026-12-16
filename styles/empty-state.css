@@ -42,6 +42,12 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  /* Overlapping lobes make an uneven outline, and each one ends before the sides of any box. */
+  --esb-lobes:
+    radial-gradient(34% 36% at 37% 45%, #000, transparent),
+    radial-gradient(30% 32% at 65% 57%, #000, transparent),
+    radial-gradient(22% 26% at 70% 35%, rgb(0 0 0 / 0.8), transparent),
+    radial-gradient(20% 22% at 26% 68%, rgb(0 0 0 / 0.7), transparent);
 }
 .es-backdrop > .es-canvas,
 .es-backdrop::before,
@@ -54,42 +60,45 @@
 .es-backdrop > .es-canvas {
   width: 100%;
   height: 100%;
+  animation: es-appear 700ms ease-out;
 }
 .es-backdrop::before {
-  inset: -15%;
-  background:
-    radial-gradient(
-      38% 34% at 40% 42%,
-      color-mix(in oklab, var(--esb-accent) var(--esb-glow), transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      32% 30% at 62% 60%,
-      color-mix(in oklab, var(--esb-accent) calc(var(--esb-glow) * 0.7), transparent),
-      transparent 72%
-    );
+  background: color-mix(in oklab, var(--esb-accent) var(--esb-glow), transparent);
+  mask: var(--esb-lobes);
   animation: es-drift 40s ease-in-out infinite alternate;
+  transition:
+    opacity 700ms ease-out,
+    visibility 700ms;
 }
 .es-backdrop[data-paused='true']::before {
   animation-play-state: paused;
 }
+/* The glow fades out while the mist fades in, so the change does not jump. */
 .es-backdrop[data-esb-gl='true']::before {
-  display: none;
+  visibility: hidden;
+  opacity: 0;
+  animation-play-state: paused;
 }
 /* Paper grain: one static noise tile. */
 .es-backdrop::after {
   opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask: var(--esb-lobes);
 }
 .es[data-size='compact'] .es-backdrop::after {
   opacity: 0.035;
 }
+@keyframes es-appear {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes es-drift {
   from {
-    transform: translate3d(-3%, -2%, 0) scale(1);
+    transform: translate3d(-1.5%, -1.5%, 0) scale(0.97);
   }
   to {
-    transform: translate3d(3%, 2.5%, 0) scale(1.07);
+    transform: translate3d(1.5%, 1.5%, 0) scale(1);
   }
 }
 @media (prefers-reduced-motion: reduce) {

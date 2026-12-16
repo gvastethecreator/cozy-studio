@@ -13,17 +13,28 @@
  */
 
 const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+/**
+ * Lengths are in units of the box's smaller side, so every shape gets the same mist. `edge` is the
+ * distance to the sides, with round corners and longer ends on a long box. The mist ends at least
+ * `g` from the sides, and the slow noise `o` only moves that line inward, so no shape and no moment
+ * lets it touch a side. The last line adds less than one color level of noise, which hides the
+ * steps of a faint gradient.
+ */
 const FRAGMENT = `precision mediump float;
-uniform vec2 r;uniform float t;uniform vec3 c;uniform float k;
+uniform vec2 r;uniform vec2 b;uniform float t;uniform vec3 c;uniform float k;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+17.1;a*=.5;}return v;}
-float vig(vec2 uv){vec2 d=(uv-.5)*vec2(r.x/r.y,1.);return smoothstep(.95,.05,length(d)*1.15);}
-void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=uv*vec2(r.x/r.y,1.)*1.6;
-float s=t*.018;vec2 w=vec2(fbm(p+vec2(s,-s)),fbm(p+vec2(5.2-s,1.3+s)));
+void main(){float m=min(b.x,b.y);vec2 q=gl_FragCoord.xy/r*b/m;vec2 p=q*2.;float s=t*.018;
+vec2 d=max(min(q,b/m-q)*sqrt(m/b),.0001);float edge=d.x*d.y/length(d);
+float f=clamp(m*.24,16.,260.)/m;float g=max(.03,2.5*max(b.x/r.x,b.y/r.y)/m);
+float o=.65*n(q*1.9+vec2(s*1.4,9.-s))+.35*n(q*4.7+vec2(3.-s*2.,s));
+float e=smoothstep(g,g+f,edge-o*f);
+vec2 w=vec2(fbm(p+vec2(s,-s)),fbm(p+vec2(5.2-s,1.3+s)));
 float v=fbm(p*1.1+1.8*w+vec2(-s*.7,s*.4));
-float a=smoothstep(.32,.82,v)*vig(uv)*k;gl_FragColor=vec4(c*a,a);}`;
+float a=smoothstep(.28,.8,v+.1*e-.08)*e*k;
+a=max(0.,a+(h(gl_FragCoord.xy)-.5)/255.)*step(.0001,e);gl_FragColor=vec4(c*a,a);}`;
 
 /** The shader clock starts here, so the first frame already shows a formed mist. */
 const TIME_OFFSET = 40;
@@ -32,15 +43,18 @@ const STRENGTH = { light: 0.16, dark: 0.2 };
 interface Profile {
   /** Shader pixels per CSS pixel. */
   scale: number;
-  maxWidth: number;
+  maxPixels: number;
   frameMs: number;
   strength: number;
 }
 
 const PROFILES: Record<'page' | 'compact', Profile> = {
-  page: { scale: 0.25, maxWidth: 640, frameMs: 1000 / 12, strength: 1 },
-  compact: { scale: 0.2, maxWidth: 240, frameMs: 1000 / 8, strength: 0.75 },
+  page: { scale: 0.25, maxPixels: 220_000, frameMs: 1000 / 12, strength: 1 },
+  compact: { scale: 0.2, maxPixels: 40_000, frameMs: 1000 / 8, strength: 0.75 },
 };
+
+/** The smaller side gets at least this many shader pixels, so a flat strip still fades smoothly. */
+const MIN_SIDE = 40;
 
 interface Host {
   element: HTMLElement;
@@ -48,8 +62,11 @@ interface Host {
   context: CanvasRenderingContext2D | null;
   profile: Profile;
   color: [number, number, number];
+  /** Shader pixels. */
   width: number;
   height: number;
+  /** CSS pixels. */
+  box: [number, number];
   visible: boolean;
   lastDraw: number;
 }
@@ -58,6 +75,7 @@ interface Gl {
   gl: WebGLRenderingContext;
   canvas: HTMLCanvasElement;
   resolution: WebGLUniformLocation | null;
+  box: WebGLUniformLocation | null;
   time: WebGLUniformLocation | null;
   color: WebGLUniformLocation | null;
   strength: WebGLUniformLocation | null;
@@ -123,6 +141,7 @@ function createGl(): Gl | null {
     gl,
     canvas,
     resolution: gl.getUniformLocation(program, 'r'),
+    box: gl.getUniformLocation(program, 'b'),
     time: gl.getUniformLocation(program, 't'),
     color: gl.getUniformLocation(program, 'c'),
     strength: gl.getUniformLocation(program, 'k'),
@@ -143,13 +162,17 @@ function readColor(element: HTMLElement): [number, number, number] {
 }
 
 function measure(host: Host) {
-  const { width, height } = host.element.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = host.element;
   if (width < 1 || height < 1) return false;
-  const nextWidth = Math.max(
+  const { scale, maxPixels } = host.profile;
+  const fit = Math.min(
     1,
-    Math.round(Math.min(width * host.profile.scale, host.profile.maxWidth)),
+    Math.max(scale, MIN_SIDE / Math.min(width, height)),
+    Math.sqrt(maxPixels / (width * height)),
   );
-  const nextHeight = Math.max(1, Math.round((height * nextWidth) / width));
+  const nextWidth = Math.max(1, Math.round(width * fit));
+  const nextHeight = Math.max(1, Math.round(height * fit));
+  host.box = [width, height];
   if (nextWidth === host.width && nextHeight === host.height) return false;
   host.width = host.canvas.width = nextWidth;
   host.height = host.canvas.height = nextHeight;
@@ -165,6 +188,7 @@ function draw(host: Host, time: number) {
   }
   gl.viewport(0, 0, host.width, host.height);
   gl.uniform2f(shared.resolution, host.width, host.height);
+  gl.uniform2f(shared.box, ...host.box);
   gl.uniform1f(shared.time, seconds(time));
   gl.uniform3f(shared.color, ...host.color);
   gl.uniform1f(shared.strength, (dark ? STRENGTH.dark : STRENGTH.light) * host.profile.strength);
@@ -317,6 +341,7 @@ export function attachEmptyBackdrop(
     color: [0, 0, 0],
     width: 0,
     height: 0,
+    box: [1, 1],
     visible: !intersection,
     lastDraw: 0,
   };

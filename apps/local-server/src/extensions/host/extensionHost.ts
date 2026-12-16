@@ -355,6 +355,8 @@ export interface ExtensionHost {
   /** The user's Stop of a server Studio started, and the hold its open interface puts on it. */
   stopComfyServer(handle: string, force: boolean): Promise<'stopped' | 'busy'>;
   holdComfyServer(handle: string): void;
+  /** The log file of the launcher's failed start, for the server to open; null without one. */
+  comfyStartLog(): string | null | Promise<string | null>;
   /** Titles of enabled extensions that hold `comfy.launch`, for the grant cards. */
   comfyLaunchTitles(): Promise<Map<string, string>>;
   processPid(id: string): number | null;
@@ -2076,6 +2078,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         title,
         servers: options.comfy.servers(id),
         starting: options.comfy.isStarting(id),
+        startingSince: options.comfy.startingSince(id),
         failure: options.comfy.failure(id),
         grantRequest: request
           ? {
@@ -2106,6 +2109,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     holdComfyServer(handle) {
       if (!options.comfy) throw new ComfyLaunchError('launcher_unavailable');
       options.comfy.hold(handle);
+    },
+    async comfyStartLog() {
+      const found = await findComfyLauncher();
+      return (found && options.comfy?.failureLog(found.installed.manifest.id)) || null;
     },
     async comfyLaunchTitles() {
       const { evaluated } = await listEvaluated();

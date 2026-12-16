@@ -133,6 +133,8 @@ export interface ComfyLaunchStateResponse {
 export interface ComfyStartFailure {
   message: string;
   text: ServerText;
+  /** That start left a log the user can open. The path never leaves the server. */
+  log?: boolean;
 }
 
 /** The enabled extension that answers Create's Start ComfyUI (`contributes.comfyLauncher`). */
@@ -144,6 +146,8 @@ export interface ComfyLauncherSummary {
   failure?: ComfyStartFailure | null;
   /** A start is still waiting for ComfyUI to answer; the user can stop it. */
   starting: boolean;
+  /** When that start began, for the elapsed time. */
+  startingSince?: string | null;
   /** A pending grant card for this extension, without the folder path. */
   grantRequest: Omit<ComfyLaunchGrantRequest, 'root'> | null;
 }

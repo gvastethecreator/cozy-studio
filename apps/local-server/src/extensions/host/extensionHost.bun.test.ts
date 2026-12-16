@@ -1170,6 +1170,7 @@ describe('comfy launcher (API 1.6.0)', () => {
   let trust: ReturnType<typeof createExtensionTrustStore>;
   const spawned: { argv: string[]; pid: number }[] = [];
   const killed: number[] = [];
+  const live = new Set<number>();
   const exits = new Map<number, () => void>();
   let stopFailure: 'refused' | 'still_alive' | undefined;
   let portCheck: (port: number) => Promise<boolean> = async () => true;
@@ -1206,7 +1207,6 @@ describe('comfy launcher (API 1.6.0)', () => {
       fakeInstall('escape', path.join(root, 'comfy', 'outside-venv')),
     ];
     trust = createExtensionTrustStore(path.join(root, 'launcher', 'trust.json'));
-    const live = new Set<number>();
     launcher = createComfyLauncher({
       readInstalls: async () => installs,
       trust,
@@ -1218,7 +1218,8 @@ describe('comfy launcher (API 1.6.0)', () => {
       isPortFree: (port) => portCheck(port),
       stopTimeoutMs: 20,
       idleCheckMs: 10,
-      spawn(argv) {
+      spawn(argv, { logFile }) {
+        writeFileSync(logFile, '');
         const pid = 40_000 + spawned.length;
         spawned.push({ argv, pid });
         live.add(pid);
@@ -1264,6 +1265,9 @@ describe('comfy launcher (API 1.6.0)', () => {
     expect(await launchCode(launcher.start(ext, id, {}))).toBe('path_refused');
     expect(await launchCode(launcher.start(ext, 'C:/ComfyUI', {}))).toBe('unknown_install');
     expect(spawned).toHaveLength(0);
+    // Nothing ran, so there is no log to offer.
+    expect(launcher.failure(ext.id)).not.toHaveProperty('log');
+    expect(launcher.failureLog(ext.id)).toBeNull();
   });
 
   test('only the allowlisted profile reaches the command line', async () => {
@@ -1349,6 +1353,19 @@ describe('comfy launcher (API 1.6.0)', () => {
     expect(await launcher.start(ext, id, {})).toEqual({ state: 'stopped' });
     expect(launcher.failure(ext.id)).toBeNull();
     portCheck = async () => true;
+
+    // A process that exits leaves a log, at a path only the launcher chose.
+    beforeHealth = async () => {
+      live.delete(spawned.at(-1)!.pid);
+      exits.get(spawned.at(-1)!.pid)!();
+      throw new Error('connection refused');
+    };
+    expect(await launchCode(launcher.start(ext, id, {}))).toBe('start_failed');
+    beforeHealth = undefined;
+    expect(launcher.failure(ext.id)).toMatchObject({ log: true });
+    expect(launcher.failureLog(ext.id)).toBe(
+      path.join(root, 'launcher', 'logs', ext.id, 'comfyui.log'),
+    );
 
     const start = async () => {
       const result = await launcher.start(ext, id, { idleMinutes: 1 });

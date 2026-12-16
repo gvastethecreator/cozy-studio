@@ -1,6 +1,8 @@
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Hono, type Context } from 'hono';
 import { createComfyServerReader } from './comfyServerState';
+import { isLocalStudioAction } from './localApiSecurity';
 import { ComfyModelDownloadError, type ComfyModelDownloads } from './comfyModelDownloads';
 import { readExternalOutputSourceRegistry } from './outputSources';
 import { readComfyConnection } from './providers/comfy/comfyConnection';
@@ -22,6 +24,7 @@ export interface ComfyLauncherSource {
   stopComfyStart(): Promise<void>;
   stopComfyServer(handle: string, force: boolean): Promise<'stopped' | 'busy'>;
   holdComfyServer(handle: string): void;
+  comfyStartLog(): string | null | Promise<string | null>;
 }
 
 /** Detection and, with `probe`, the running server: the same read as the ComfyUI card. */
@@ -83,6 +86,9 @@ function answer(c: Context, error: unknown) {
  * `GET /server`, `DELETE /launcher/servers/:handle` and `POST /launcher/servers/:handle/hold` serve
  * the status widget and the embedded interface: state, the user's Stop of a server Studio started
  * (409 `comfy_busy` until `?force=1`), and no idle stop once the user opened the interface.
+ *
+ * `POST /launcher/open-log` opens the log of the launcher's failed start on this computer. The
+ * server knows the file; the request names none and the answer never holds its path or text.
  *
  * The model setup routes serve the setup dialog: the plan, the download the user confirms there,
  * cancel and Open folder. Agents only ask with `POST /setup-requests` (`studio_request_comfy_setup`).
@@ -231,6 +237,44 @@ export function createComfyStatusRoutes({
     return c.json({ launcher: launcher ? await launcher.comfyLauncher() : null });
   });
 
+  routes.post('/launcher/open-log', async (c) => {
+    if (!isLocalStudioAction(c.req))
+      return c.json(
+        { error: 'Open the log from Studio on this computer.', code: 'local_action_unavailable' },
+        403,
+      );
+    const file = launcher ? await launcher.comfyStartLog() : null;
+    const found = file
+      ? await stat(file).then(
+          (entry) => entry.isFile(),
+          () => false,
+        )
+      : false;
+    if (!file || !found)
+      return c.json(
+        {
+          error: 'The log is no longer there.',
+          code: 'log_missing',
+          errorText: serverText('comfyLaunch.logGone'),
+        },
+        404,
+      );
+    try {
+      if (!openFolder) throw new Error('unavailable');
+      // The OS opener shows a file in its default app, here a text editor.
+      await openFolder(file);
+    } catch {
+      return c.json(
+        {
+          error: 'Studio could not open the log.',
+          code: 'log_open_failed',
+          errorText: serverText('comfyLaunch.logOpenFailed'),
+        },
+        500,
+      );
+    }
+    return c.json({ ok: true });
+  });
   routes.delete('/launcher/servers/:handle', async (c) => {
     if (!launcher)
       return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);

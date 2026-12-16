@@ -179,6 +179,9 @@ interface PendingStart {
   installId: unknown;
   controller: AbortController;
   server?: Running;
+  since?: string;
+  /** Set once this attempt spawned a process that writes a log. */
+  logFile?: string;
   stoppedByUser?: boolean;
 }
 
@@ -199,7 +202,10 @@ export interface ComfyLauncher {
   /** Every server of one extension, as when it is turned off, removed or failed. */
   stopAll(extensionId: string): Promise<void>;
   servers(extensionId: string): ComfyLauncherSummary['servers'];
+  startingSince(extensionId: string): string | null;
   failure(extensionId: string): ComfyStartFailure | null;
+  /** The log of that failed start; null when it spawned nothing. Only for the server's use. */
+  failureLog(extensionId: string): string | null;
   /** The user opened this server's interface: no idle stop until it stops or Studio closes. */
   hold(handle: string): void;
   /** The user's Stop. `busy` when ComfyUI has work and `force` was not set. */
@@ -348,7 +354,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   const running = new Map<string, Running>();
   const requests = new Map<string, ComfyLaunchGrantRequest>();
   let starting: PendingStart | null = null;
-  const failures = new Map<string, ComfyStartFailure>();
+  const failures = new Map<string, { failure: ComfyStartFailure; logFile: string | null }>();
   let closed = false;
 
   const changed = (extensionId: string) =>
@@ -535,6 +541,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       extensionId: ext.id,
       installId,
       controller: new AbortController(),
+      since: new Date().toISOString(),
     };
     starting = attempt;
     failures.delete(ext.id);
@@ -543,7 +550,8 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       attempt.controller.signal.throwIfAborted();
       return await run(entry, attempt);
     } catch (error) {
-      if (!attempt.stoppedByUser && error instanceof ComfyLaunchError) recordFailure(ext.id, error);
+      if (!attempt.stoppedByUser && error instanceof ComfyLaunchError)
+        recordFailure(ext.id, error, attempt.logFile);
       throw error;
     } finally {
       starting = null;
@@ -551,17 +559,21 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     }
   }
 
-  function recordFailure(extensionId: string, error: ComfyLaunchError) {
+  function recordFailure(extensionId: string, error: ComfyLaunchError, spawnedLog?: string) {
+    const logFile = spawnedLog && existsSync(spawnedLog) ? spawnedLog : null;
+    let failure: ComfyStartFailure;
     if (error.code === 'python_not_found')
-      failures.set(extensionId, {
-        message: MESSAGES.python_not_found,
-        text: serverText('comfyLaunch.noPython'),
-      });
+      failure = { message: MESSAGES.python_not_found, text: serverText('comfyLaunch.noPython') };
     else if (error.code === 'start_failed' || error.code === 'path_refused')
-      failures.set(extensionId, {
+      failure = {
         message: MESSAGES[error.code],
         text: error.text ?? serverText('comfyLaunch.failed'),
-      });
+      };
+    else return;
+    failures.set(extensionId, {
+      failure: logFile ? { ...failure, log: true } : failure,
+      logFile,
+    });
   }
 
   async function cancelStart(
@@ -652,6 +664,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     mkdirSync(logsDir, { recursive: true });
     const logFile = path.join(logsDir, 'comfyui.log');
     const child = spawn(argv, { cwd: plan.cwd, env: childEnv, logFile });
+    attempt.logFile = logFile;
     const url = `http://127.0.0.1:${port}`;
     const server: Running = {
       handle: `cs_${randomUUID()}`,
@@ -782,7 +795,10 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   return {
     isStarting,
     cancelStart: (extensionId) => cancelStart('stopped by the user', extensionId, undefined, true),
-    failure: (extensionId) => failures.get(extensionId) ?? null,
+    startingSince: (extensionId) =>
+      starting?.extensionId === extensionId ? (starting.since ?? null) : null,
+    failure: (extensionId) => failures.get(extensionId)?.failure ?? null,
+    failureLog: (extensionId) => failures.get(extensionId)?.logFile ?? null,
     hold(handle) {
       const server = running.get(handle);
       if (!server) throw new ComfyLaunchError('not_owned');

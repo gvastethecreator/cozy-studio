@@ -61,7 +61,7 @@ import path from 'node:path';
 import { getLibrary as getLibraryDefault } from './libraries';
 import { getWorkspace } from './db/workspaces';
 import { isPathInside } from './pathContainment';
-import { isLoopbackHostname } from './localApiSecurity';
+import { isLocalStudioAction } from './localApiSecurity';
 import { openContainingFolder as openContainingFolderDefault } from './openContainingFolder';
 import { STUDIO_VERSION } from './studioVersion';
 
@@ -145,20 +145,6 @@ function collectionError(error: unknown) {
 
 function jsonNotFound(c: { json: (payload: unknown, status: 404) => Response }) {
   return c.json({ error: 'Catalog image not found' }, 404);
-}
-
-function isLocalStudioAction(request: HonoRequest) {
-  try {
-    const origin = new URL(request.header('Origin') ?? '');
-    return (
-      request.header('X-Requested-With') === 'CozyStudio' &&
-      (origin.protocol === 'http:' || origin.protocol === 'https:') &&
-      isLoopbackHostname(origin.hostname) &&
-      isLoopbackHostname(new URL(request.url).hostname)
-    );
-  } catch {
-    return false;
-  }
 }
 
 function catalogFiltersFromUrl(url: string) {

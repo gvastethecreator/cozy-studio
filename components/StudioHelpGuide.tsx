@@ -1,5 +1,6 @@
 import { CozyMascot } from './CozyMascot';
 import { useT, type TranslationKey } from '../lib/i18n';
+import { modifierKey } from '../lib/modifierKey';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 
 const STEPS = [
@@ -20,14 +21,19 @@ const SHORTCUTS: ReadonlyArray<readonly [TranslationKey, ReadonlyArray<readonly 
   ['settings.guide.shortcut.move', [['←'], ['→']]],
   ['settings.guide.shortcut.open', [['Enter']]],
   ['settings.guide.shortcut.compare', [['Space']]],
+  [
+    'settings.guide.shortcut.undoMask',
+    [
+      [MOD, 'Z'],
+      [MOD, 'Shift', 'Z'],
+    ],
+  ],
   ['settings.guide.shortcut.menu', [['Shift', 'F10'], ['Menu']]],
 ];
 
-const isApple = () => /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
-
 export function StudioHelpGuide() {
   const { t } = useT();
-  const modKey = isApple() ? '⌘' : 'Ctrl';
+  const modKey = modifierKey();
   return (
     <section className="studio-help-guide" aria-label={t('settings.group.guide')} tabIndex={-1}>
       <div className="studio-help-intro">

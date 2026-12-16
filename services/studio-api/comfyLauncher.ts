@@ -61,3 +61,11 @@ export function holdComfyServer(handle: string) {
     { method: 'POST' },
   );
 }
+
+/** Opens the failed start's log on this computer; the server knows which file. */
+export function openComfyStartLog() {
+  return request<{ ok: true }>('/api/comfy/launcher/open-log', {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'CozyStudio' },
+  });
+}

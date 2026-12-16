@@ -64,6 +64,24 @@ export function isLoopbackHostname(hostname: string) {
   );
 }
 
+/** An action that puts a window on this computer: only Studio's own page on a loopback host. */
+export function isLocalStudioAction(request: {
+  url: string;
+  header(name: string): string | undefined;
+}) {
+  try {
+    const origin = new URL(request.header('Origin') ?? '');
+    return (
+      request.header('X-Requested-With') === 'CozyStudio' &&
+      (origin.protocol === 'http:' || origin.protocol === 'https:') &&
+      isLoopbackHostname(origin.hostname) &&
+      isLoopbackHostname(new URL(request.url).hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function isAllowedLocalApiOrigin(
   origin: string | undefined,
   allowedOrigins: Iterable<string> = DEFAULT_ALLOWED_ORIGINS,

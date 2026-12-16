@@ -6299,11 +6299,12 @@ export const es: Dictionary = {
   'server.update.dataFolder':
     'Antes de actualizar, mueve fuera de la carpeta de la aplicación los datos de Studio, las carpetas de salida y las carpetas de extensiones de usuario.',
   'server.comfyLaunch.noAnswer': 'ComfyUI no respondió en {seconds} s. Inténtalo de nuevo.',
-  'server.comfyLaunch.exited':
-    'ComfyUI se cerró al arrancar. El motivo está en comfyui.log, en los datos de la extensión.',
+  'server.comfyLaunch.exited': 'ComfyUI se cerró al arrancar.',
   'server.comfyLaunch.noPython': 'La instalación no tiene su propio Python.',
   'server.comfyLaunch.failed': 'ComfyUI no arrancó.',
   'server.comfyLaunch.queueBusy': 'ComfyUI está trabajando. ¿Detenerlo igual?',
+  'server.comfyLaunch.logGone': 'El registro ya no está.',
+  'server.comfyLaunch.logOpenFailed': 'Studio no pudo abrir el registro.',
   'server.codex.ready': 'Codex Product Runtime está listo.',
   'server.codex.checking': 'Todavía se está revisando Codex Product Runtime.',
   'server.codex.legacy': 'La CLI de Codex elegida es una versión antigua ({version}).',

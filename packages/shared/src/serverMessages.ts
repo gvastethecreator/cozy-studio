@@ -241,7 +241,9 @@ export type ServerMessageCode =
   | 'comfyLaunch.exited'
   | 'comfyLaunch.noPython'
   | 'comfyLaunch.failed'
-  | 'comfyLaunch.queueBusy';
+  | 'comfyLaunch.queueBusy'
+  | 'comfyLaunch.logGone'
+  | 'comfyLaunch.logOpenFailed';
 
 export interface ServerText {
   code: ServerMessageCode;

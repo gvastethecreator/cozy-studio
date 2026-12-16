@@ -20,6 +20,7 @@
     "GET /api/comfy/server": "ui: the ComfyUI status widget and embedded view; agents read the server and the launcher, with its failure and held servers, through studio_comfy",
     "DELETE /api/comfy/launcher/servers/:handle": "user: the user's Stop in the status widget, which can stop a busy ComfyUI after a confirmation; agents stop what they started with the launcher extension's own tools",
     "POST /api/comfy/launcher/servers/:handle/hold": "user: opening ComfyUI's interface turns off the idle stop until the user stops it or closes Studio; agents must not keep a GPU server running",
+    "POST /api/comfy/launcher/open-log": "user: opens the failed start's log in an app on the user's desktop; loopback page origin only, and the log can hold local paths",
     "GET /api/comfy/launcher": "ui: Create's Start ComfyUI button; studio_comfy returns the same launcher",
     "DELETE /api/comfy/launcher/start": "user: the Stop of a slow start in Create and Settings > Extensions; an agent's own start call waits at most 180 s",
     "POST /api/comfy/launcher/start": "user: Create's Start ComfyUI click; agents start and stop ComfyUI with the launcher extension's own tools, which declare their access level (ADR 0016, API 1.6.0)",

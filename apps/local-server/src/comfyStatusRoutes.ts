@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { Hono, type Context } from 'hono';
+import { createComfyServerReader } from './comfyServerState';
 import { ComfyModelDownloadError, type ComfyModelDownloads } from './comfyModelDownloads';
 import { readExternalOutputSourceRegistry } from './outputSources';
 import { readComfyConnection } from './providers/comfy/comfyConnection';
@@ -9,6 +10,7 @@ import { listCustomProviderRecords } from './providers/custom/customProviderStor
 import type { ProviderPresetSource } from './customProviderRoutes';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { ComfyLauncherSummary } from '../../../packages/shared/src/extensionApi/comfyLauncher';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 
 /** Bun sets an idle deadline on this request only, after Studio identifies a launcher start. */
 export type ComfyStartEnv = { Bindings: { waitForComfyStart?: () => void } };
@@ -18,6 +20,8 @@ export interface ComfyLauncherSource {
   comfyLauncher(): Promise<ComfyLauncherSummary | null>;
   startComfyLauncher(input: { installId?: string }): Promise<unknown>;
   stopComfyStart(): Promise<void>;
+  stopComfyServer(handle: string, force: boolean): Promise<'stopped' | 'busy'>;
+  holdComfyServer(handle: string): void;
 }
 
 /** Detection and, with `probe`, the running server: the same read as the ComfyUI card. */
@@ -76,6 +80,10 @@ function answer(c: Context, error: unknown) {
  * `POST /launcher/start` is Create's Start ComfyUI: the launcher extension picks the install and
  * the host starts it. Agents start ComfyUI with that extension's own tools.
  *
+ * `GET /server`, `DELETE /launcher/servers/:handle` and `POST /launcher/servers/:handle/hold` serve
+ * the status widget and the embedded interface: state, the user's Stop of a server Studio started
+ * (409 `comfy_busy` until `?force=1`), and no idle stop once the user opened the interface.
+ *
  * The model setup routes serve the setup dialog: the plan, the download the user confirms there,
  * cancel and Open folder. Agents only ask with `POST /setup-requests` (`studio_request_comfy_setup`).
  */
@@ -95,6 +103,16 @@ export function createComfyStatusRoutes({
   fetch?: ComfyServerFetch;
 }) {
   const routes = new Hono<ComfyStartEnv>();
+  const readServer = createComfyServerReader({ detect: readConnection, fetch: fetchFn });
+  routes.get('/server', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(
+      await readServer(
+        launcher ? await launcher.comfyLauncher() : null,
+        c.req.query('detect') === '1',
+      ),
+    );
+  });
   routes.get('/status', async (c) => {
     c.header('Cache-Control', 'no-store');
     const [{ comfyInstalls, comfy }, presetListings, setupRequest, launcherSummary] =
@@ -197,6 +215,13 @@ export function createComfyStatusRoutes({
       c.env?.waitForComfyStart?.();
       return c.json({ result: await launcher.startComfyLauncher({}) });
     } catch (error) {
+      // The extension answers with its own general text; the host knows why, in the user's words.
+      const failure = (await launcher.comfyLauncher())?.failure;
+      if (failure)
+        return c.json(
+          { error: failure.message, errorText: failure.text, code: 'start_failed' },
+          503,
+        );
       return answer(c, error);
     }
   });
@@ -204,6 +229,39 @@ export function createComfyStatusRoutes({
   routes.delete('/launcher/start', async (c) => {
     if (launcher) await launcher.stopComfyStart();
     return c.json({ launcher: launcher ? await launcher.comfyLauncher() : null });
+  });
+
+  routes.delete('/launcher/servers/:handle', async (c) => {
+    if (!launcher)
+      return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);
+    try {
+      const result = await launcher.stopComfyServer(
+        c.req.param('handle'),
+        c.req.query('force') === '1',
+      );
+      if (result === 'busy')
+        return c.json(
+          {
+            error: 'ComfyUI has work queued or running.',
+            code: 'comfy_busy',
+            errorText: serverText('comfyLaunch.queueBusy'),
+          },
+          409,
+        );
+      return c.json({ launcher: await launcher.comfyLauncher() });
+    } catch (error) {
+      return answer(c, error);
+    }
+  });
+  routes.post('/launcher/servers/:handle/hold', async (c) => {
+    if (!launcher)
+      return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);
+    try {
+      launcher.holdComfyServer(c.req.param('handle'));
+      return c.json({ launcher: await launcher.comfyLauncher() });
+    } catch (error) {
+      return answer(c, error);
+    }
   });
 
   if (!downloads) return routes;

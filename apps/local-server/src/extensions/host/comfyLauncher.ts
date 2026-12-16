@@ -23,12 +23,15 @@ import {
   type ComfyLaunchGrantRequest,
   type ComfyLaunchProfile,
   type ComfyLaunchStateResponse,
+  type ComfyLauncherSummary,
+  type ComfyStartFailure,
   type ExtensionComfyInstall,
   type ExtensionComfyInstallFlavor,
   type ExtensionComfyOpenResult,
   type ExtensionComfyServer,
   type ExtensionComfyStartResult,
 } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
+import { serverText, type ServerText } from '../../../../../packages/shared/src/serverMessages';
 import type { ComfyInstallCandidate } from '../../../../../packages/shared/src/outputSources';
 import { isPathInside } from '../../pathContainment';
 import type { ExtensionTrustStore } from './trustStore';
@@ -71,6 +74,7 @@ export class ComfyLaunchError extends Error {
   constructor(
     readonly code: ComfyLaunchErrorCode,
     detail?: string,
+    readonly text?: ServerText,
   ) {
     super(detail ? `${MESSAGES[code]} ${detail}` : MESSAGES[code]);
     this.name = 'ComfyLaunchError';
@@ -130,6 +134,8 @@ export interface ComfyLauncherOptions {
   stateDir: string;
   /** Queued and running Studio jobs; a server never stops idle while one runs. */
   activeJobs(): number;
+  /** The queued and running jobs that use ComfyUI; the user's Stop asks first when there are any. */
+  comfyJobs?(): number;
   publishEvent(type: string, payload: unknown): void;
   log(level: 'info' | 'warn' | 'error', message: string): void;
   platform?: NodeJS.Platform;
@@ -157,6 +163,7 @@ interface Running extends ExtensionComfyServer {
   extensionId: string;
   process: LaunchedProcess;
   lastActive: number;
+  held?: boolean;
   stopping?: Promise<boolean>;
   cleanupOnly?: boolean;
 }
@@ -172,6 +179,7 @@ interface PendingStart {
   installId: unknown;
   controller: AbortController;
   server?: Running;
+  stoppedByUser?: boolean;
 }
 
 export interface ComfyLauncher {
@@ -190,7 +198,12 @@ export interface ComfyLauncher {
   stop(ext: LaunchExtension, handle: unknown): Promise<void>;
   /** Every server of one extension, as when it is turned off, removed or failed. */
   stopAll(extensionId: string): Promise<void>;
-  servers(extensionId: string): ExtensionComfyServer[];
+  servers(extensionId: string): ComfyLauncherSummary['servers'];
+  failure(extensionId: string): ComfyStartFailure | null;
+  /** The user opened this server's interface: no idle stop until it stops or Studio closes. */
+  hold(handle: string): void;
+  /** The user's Stop. `busy` when ComfyUI has work and `force` was not set. */
+  userStop(handle: string, force: boolean): Promise<'stopped' | 'busy'>;
   state(titles: Map<string, string>): Promise<ComfyLaunchStateResponse>;
   pendingRequest(extensionId: string): ComfyLaunchGrantRequest | null;
   allow(requestId: string): Promise<void>;
@@ -335,6 +348,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   const running = new Map<string, Running>();
   const requests = new Map<string, ComfyLaunchGrantRequest>();
   let starting: PendingStart | null = null;
+  const failures = new Map<string, ComfyStartFailure>();
   let closed = false;
 
   const changed = (extensionId: string) =>
@@ -517,19 +531,45 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   ): Promise<T> {
     if (closed) throw new ComfyLaunchError('launcher_unavailable');
     if (starting) throw new ComfyLaunchError('busy');
-    const attempt = { extensionId: ext.id, installId, controller: new AbortController() };
+    const attempt: PendingStart = {
+      extensionId: ext.id,
+      installId,
+      controller: new AbortController(),
+    };
     starting = attempt;
+    failures.delete(ext.id);
     try {
       const entry = await find(installId);
       attempt.controller.signal.throwIfAborted();
       return await run(entry, attempt);
+    } catch (error) {
+      if (!attempt.stoppedByUser && error instanceof ComfyLaunchError) recordFailure(ext.id, error);
+      throw error;
     } finally {
       starting = null;
       changed(ext.id);
     }
   }
 
-  async function cancelStart(why: string, extensionId?: string, installId?: string) {
+  function recordFailure(extensionId: string, error: ComfyLaunchError) {
+    if (error.code === 'python_not_found')
+      failures.set(extensionId, {
+        message: MESSAGES.python_not_found,
+        text: serverText('comfyLaunch.noPython'),
+      });
+    else if (error.code === 'start_failed' || error.code === 'path_refused')
+      failures.set(extensionId, {
+        message: MESSAGES[error.code],
+        text: error.text ?? serverText('comfyLaunch.failed'),
+      });
+  }
+
+  async function cancelStart(
+    why: string,
+    extensionId?: string,
+    installId?: string,
+    byUser = false,
+  ) {
     const attempt = starting;
     if (
       !attempt ||
@@ -537,6 +577,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       (installId && attempt.installId !== installId)
     )
       return;
+    if (byUser) attempt.stoppedByUser = true;
     attempt.controller.abort(new ComfyLaunchError('launcher_unavailable'));
     if (attempt.server) await stopServer(attempt.server, why);
   }
@@ -662,18 +703,54 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       exited
         ? `It exited.${tail ? ` Log tail: ${tail}` : ''}`
         : `No answer within ${Math.round(healthTimeoutMs / 1000)} s.`,
+      exited
+        ? serverText('comfyLaunch.exited')
+        : serverText('comfyLaunch.noAnswer', { seconds: Math.round(healthTimeoutMs / 1000) }),
     );
   }
 
-  const idleTimer = setInterval(() => {
-    const busy = options.activeJobs() > 0;
-    const now = Date.now();
+  /** ComfyUI's own queue, which also holds what the user runs in its interface. */
+  async function queueBusy(url: string) {
+    try {
+      const response = await fetchFn(`${url}/queue`, {
+        signal: AbortSignal.timeout(2_000),
+        redirect: 'error',
+      });
+      if (!response.ok) return false;
+      const body = (await response.json()) as {
+        queue_running?: unknown[];
+        queue_pending?: unknown[];
+      } | null;
+      return Boolean(body?.queue_running?.length || body?.queue_pending?.length);
+    } catch {
+      return false;
+    }
+  }
+
+  let checking = false;
+  async function checkIdle() {
     for (const server of running.values()) {
-      if (server.cleanupOnly) void stopServer(server, 'cancelled launch');
-      else if (busy) server.lastActive = now;
-      else if (now - server.lastActive >= server.idleMinutes * 60_000)
+      if (server.cleanupOnly) {
+        void stopServer(server, 'cancelled launch');
+        continue;
+      }
+      if (server.held) continue;
+      if (options.activeJobs() > 0 || (await queueBusy(server.url))) server.lastActive = Date.now();
+      // The user may have opened its interface, or a job arrived, while ComfyUI answered.
+      else if (
+        !server.held &&
+        options.activeJobs() === 0 &&
+        Date.now() - server.lastActive >= server.idleMinutes * 60_000
+      )
         void stopServer(server, `idle ${server.idleMinutes} min`);
     }
+  }
+  const idleTimer = setInterval(() => {
+    if (checking) return;
+    checking = true;
+    void checkIdle().finally(() => {
+      checking = false;
+    });
   }, options.idleCheckMs ?? 30_000);
   idleTimer.unref?.();
 
@@ -686,7 +763,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
   const servers = (extensionId: string) =>
     [...running.values()]
       .filter((server) => !server.cleanupOnly && server.extensionId === extensionId)
-      .map(summary);
+      .map((server) => ({ ...summary(server), ...(server.held ? { held: true } : {}) }));
 
   async function stopAll(extensionId: string) {
     for (const [id, request] of requests)
@@ -704,7 +781,30 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
 
   return {
     isStarting,
-    cancelStart: (extensionId) => cancelStart('stopped by the user', extensionId),
+    cancelStart: (extensionId) => cancelStart('stopped by the user', extensionId, undefined, true),
+    failure: (extensionId) => failures.get(extensionId) ?? null,
+    hold(handle) {
+      const server = running.get(handle);
+      if (!server) throw new ComfyLaunchError('not_owned');
+      if (server.held) return;
+      server.held = true;
+      changed(server.extensionId);
+    },
+    async userStop(handle, force) {
+      const server = running.get(handle);
+      if (!server) throw new ComfyLaunchError('not_owned');
+      if (
+        !force &&
+        ((options.comfyJobs?.() ?? options.activeJobs()) > 0 || (await queueBusy(server.url)))
+      )
+        return 'busy';
+      if (!(await stopServer(server, 'stopped by the user')))
+        throw new Error(
+          'Studio could not confirm that ComfyUI stopped. Check its status and retry.',
+        );
+      changed(server.extensionId);
+      return 'stopped';
+    },
     async installs(ext) {
       const grants = options.trust.comfyGrants(ext.id);
       return Promise.all(
@@ -741,7 +841,9 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     },
     async start(ext, installId, rawOptions) {
       const { profile, idleMinutes } = readOptions(rawOptions);
+      let pending: PendingStart | undefined;
       return withStart<ExtensionComfyStartResult>(ext, installId, async (entry, attempt) => {
+        pending = attempt;
         if (entry.flavor === 'desktop')
           return {
             state: 'user_action_required',
@@ -780,6 +882,10 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
             'A running ComfyUI reported a relative path. Check its URL before starting another server.',
           );
         return launch(ext, entry, attempt, profile, idleMinutes);
+      }).catch((error: unknown) => {
+        // The user's Stop is an answer, not a failure, also for a start the extension's panel began.
+        if (pending?.stoppedByUser) return { state: 'stopped' as const };
+        throw error;
       });
     },
     async openDesktop(ext, installId) {

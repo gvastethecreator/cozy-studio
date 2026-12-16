@@ -352,6 +352,9 @@ export interface ExtensionHost {
   startComfyLauncher(input: { installId?: string }): Promise<unknown>;
   /** The user's Stop of a start that is still waiting. */
   stopComfyStart(): Promise<void>;
+  /** The user's Stop of a server Studio started, and the hold its open interface puts on it. */
+  stopComfyServer(handle: string, force: boolean): Promise<'stopped' | 'busy'>;
+  holdComfyServer(handle: string): void;
   /** Titles of enabled extensions that hold `comfy.launch`, for the grant cards. */
   comfyLaunchTitles(): Promise<Map<string, string>>;
   processPid(id: string): number | null;
@@ -2073,6 +2076,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         title,
         servers: options.comfy.servers(id),
         starting: options.comfy.isStarting(id),
+        failure: options.comfy.failure(id),
         grantRequest: request
           ? {
               id: request.id,
@@ -2094,6 +2098,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     async stopComfyStart() {
       const found = await findComfyLauncher();
       if (found) await options.comfy?.cancelStart(found.installed.manifest.id);
+    },
+    async stopComfyServer(handle, force) {
+      if (!options.comfy) throw new ComfyLaunchError('launcher_unavailable');
+      return options.comfy.userStop(handle, force);
+    },
+    holdComfyServer(handle) {
+      if (!options.comfy) throw new ComfyLaunchError('launcher_unavailable');
+      options.comfy.hold(handle);
     },
     async comfyLaunchTitles() {
       const { evaluated } = await listEvaluated();

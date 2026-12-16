@@ -1,3 +1,4 @@
+import { listCustomProviderRecords } from './providers/custom/customProviderStore';
 import { resolveCodexExecutable } from './providers/codex/codexExecutable';
 import { createMcpRoutes } from './mcpRoutes';
 import { randomUUID } from 'node:crypto';
@@ -417,6 +418,18 @@ export async function createStudioApp(
             .get() as { n: number } | null
         )?.n ?? 0,
       ),
+    comfyJobs: () => {
+      const comfy = new Set<string>([
+        'comfy',
+        ...listCustomProviderRecords()
+          .filter(({ descriptor }) => descriptor.kind === 'comfy-workflow')
+          .map(({ descriptor }) => descriptor.id),
+      ]);
+      const rows = getDb()
+        .query("SELECT provider_id AS id FROM jobs WHERE status IN ('queued', 'running')")
+        .all() as { id: string }[];
+      return rows.filter((row) => comfy.has(row.id)).length;
+    },
     publishEvent,
     log: (level, message) => appLogger(level, 'extensions', message),
   });

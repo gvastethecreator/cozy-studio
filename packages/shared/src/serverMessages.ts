@@ -235,7 +235,13 @@ export type ServerMessageCode =
   // Why the update window cannot install or restart
   | 'update.busy'
   | 'update.launcher'
-  | 'update.dataFolder';
+  | 'update.dataFolder'
+  // The ComfyUI launcher: a start that did not work, and a stop that needs a yes
+  | 'comfyLaunch.noAnswer'
+  | 'comfyLaunch.exited'
+  | 'comfyLaunch.noPython'
+  | 'comfyLaunch.failed'
+  | 'comfyLaunch.queueBusy';
 
 export interface ServerText {
   code: ServerMessageCode;

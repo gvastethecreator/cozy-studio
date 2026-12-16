@@ -19,6 +19,21 @@ Portable and built-app modes need `dist/`. A source checkout makes it with `bun 
 
 Portable wrappers set `STUDIO_PORTABLE=1`. The default Studio data folder is `Cozy Studio Library` beside `app/`. This does not move existing data or change where credentials are stored. [PORTABLE.txt](../PORTABLE.txt) explains how to launch a ZIP.
 
+### Move or copy a Studio data folder
+
+Close Studio first. The database stores the absolute path of its data folder and of the files in it. When Studio opens a data folder under another path, it checks before it writes:
+
+- **Moved.** The old folder is gone or holds no Studio database. Studio backs up the database to `.studio/state/pre-relocation/`, renames every saved path under the old folder in one transaction, also for files that are not there, and tells you once in the app.
+- **Copied.** The old folder still holds a Studio database. Studio shows both folders and waits. You choose **Use this folder** (its paths are updated, its waiting jobs are cancelled and the original is not changed) or **Keep using the original**. Images saved outside the data folder are shared by both, and the page says so: deleting one in either folder deletes it for both.
+- **Incomplete.** Some image files are only in the old folder, or most are missing. Studio waits until you copy them or choose to use the folder anyway.
+- **Original not available.** You chose to keep the original and it is not there. Studio does not use the copy in its place: it waits until you connect or restore the original, or choose the copy.
+
+If the portable launcher of an earlier version wrote a data folder into `app/.env.local` and that folder is not there, Studio uses the folder beside `app/` and repairs it on its own. It asks first only when the drive or share of the old path is not there, or, on macOS and Linux, when its mount folder under `/Volumes`, `/media`, `/mnt` or `/run/media` is missing or empty.
+
+Another name for the same folder, such as a junction, a link or a mapped drive, changes nothing. A folder outside the install that you set in `STUDIO_LIBRARY_DIR` is never replaced, also when its drive is not connected.
+
+While Studio repairs paths or updates its database, the page shows the step. You can close the page; keep Studio running. A normal start does none of this and is not delayed. In a portable ZIP you move the whole Studio folder; a checkout needs `STUDIO_LIBRARY_DIR` set to the new path.
+
 ## Portable ZIP requirements
 
 Download portable ZIPs from [Releases](https://github.com/gvastethecreator/cozy-studio/releases). [Tooling](TOOLING.md) explains how to build one. Each ZIP targets one OS and CPU: `windows-x64`, `windows-arm64`, `linux-x64`, `linux-arm64`, `macos-x64` or `macos-arm64`. Read the release notes for the native verification limits of each asset.
@@ -43,7 +58,7 @@ Git checkouts default to **Commits on main**. They can select **Releases (recomm
 
 The root launcher swaps `app.next` into `app/` and retains `app.previous` while the new server starts. If startup fails before readiness, it restores the old app and preserves the failed copy as `app.failed`. A later update removes these recovery copies only after checking that they contain app code and no Studio data, SQLite files or symbolic links. A blocked cleanup leaves the folders for manual review. Startup rollback does not restore or rewrite the database; migration backups remain in the Studio data folder for manual recovery.
 
-An update is blocked if the Studio data folder, a registered Output Folder or a user extension folder overlaps `app/`. These paths also protect recovery copies from cleanup. For an older ZIP built with an internal `Cozy Studio Library`, stop Studio and move that folder beside `app/` before updating. If `STUDIO_LIBRARY_DIR` points to that folder, set it to the new absolute path. Keep custom `STUDIO_EXTENSION_INSTALL_DIR` and `STUDIO_EXTENSION_SOURCES` folders outside `app/`.
+An update is blocked if the Studio data folder, a registered Output Folder or a user extension folder overlaps `app/`. These paths also protect recovery copies from cleanup. For an older ZIP built with an internal `Cozy Studio Library`, stop Studio and move that folder beside `app/` before updating. If `STUDIO_LIBRARY_DIR` points to that folder, remove that line. Keep custom `STUDIO_EXTENSION_INSTALL_DIR` and `STUDIO_EXTENSION_SOURCES` folders outside `app/`.
 
 ## Default paths
 
@@ -65,7 +80,7 @@ Windows honors redirected Pictures folders, including network paths. If Windows 
 - Settings → Generation & output changes the output destination for new jobs. Existing jobs keep their captured destination and existing files stay in place, except when workspace folders are on: then Move images moves existing output images into their workspace folders, and an image moved to another workspace moves its file too.
 - `STUDIO_EXTENSION_INSTALL_DIR` selects the extension store. `STUDIO_EXTENSION_SOURCES` accepts local source folders separated by `;` on Windows and `:` on macOS/Linux. Relative extension paths resolve from the app's working directory.
 - For the optional Codex provider, `STUDIO_CODEX_CLI_PATH` or `CODEX_CLI_PATH` selects a launcher. `CODEX_HOME` selects its absolute config, skill and generated-image root; otherwise it uses `~/.codex`. Studio discovers Unix Bun installs under `~/.bun/bin` as well as local/npm installs and PATH.
-- Existing Studio data folders and credential files are never migrated automatically. Changing an environment variable selects another location; it does not copy the old contents.
+- Existing Studio data folders and credential files are never migrated automatically. Changing an environment variable selects another location; it does not copy the old contents. Studio only renames the paths that a moved or copied database stores.
 - Keep the Studio data folder writable by the current user. Do not repair permission errors by running Studio as administrator or root. Inspect the selected path first.
 
 For contributors: `platformHome.ts`, `platformDirectories.ts`, `config.ts`, `platformPaths.ts` and `auth/store.ts` under `apps/local-server/src/` own path resolution. Fix a resolution defect there, not with a UI-specific path rule.

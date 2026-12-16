@@ -30,7 +30,14 @@ Without STUDIO_LIBRARY_DIR, the Studio data folder is "Cozy Studio Library"
 beside app/. An explicit path is preserved. Generated images keep their
 configured destination. If an older ZIP has its data folder inside app/,
 stop Studio and move it beside app/ before updating.
-If STUDIO_LIBRARY_DIR points to that folder, set it to the new absolute path.
+If STUDIO_LIBRARY_DIR points to that folder, remove that line.
+
+You can move or rename the whole Cozy Studio folder while Studio is closed.
+At the next start Studio backs up the database and updates the paths in it.
+A large library can take a few minutes. The Studio page shows the progress.
+It does not move, copy or delete your files. If you copy the folder and the
+original is still there, Studio shows both and asks which one to use before
+it writes to either.
 Keep registered Output Folders and custom extension folders outside app/ too.
 The updater checks their current paths before staging and cleaning app copies.
 

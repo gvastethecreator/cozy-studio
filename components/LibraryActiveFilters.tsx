@@ -194,13 +194,13 @@ export function LibraryFilterBar({
           </li>
         ))}
       </ul>
-      {shown !== null && total !== null && total >= shown ? (
+      {shown !== null && total !== null && total > 0 && total >= shown ? (
         <span role="status" className="text-[color:var(--wb-muted)]">
           {t('library.filters.shown', { shown: formatNumber(shown), total: formatNumber(total) })}
         </span>
       ) : null}
       <Button
-        variant="default"
+        variant="secondary"
         size="sm"
         type="button"
         onClick={onClear}

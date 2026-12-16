@@ -463,6 +463,18 @@
   border-radius: var(--wb-radius);
   background: var(--library-tools-surface);
 }
+.library-similar-manage {
+  border-top: 1px solid var(--wb-line);
+  padding-top: 4px;
+}
+.library-similar-manage > summary {
+  margin-inline: -6px;
+  padding-inline: 6px;
+  color: var(--wb-muted);
+}
+.library-similar-manage > summary:hover {
+  color: var(--wb-ink);
+}
 .library-toolbar-actions:empty {
   display: none;
 }
@@ -750,7 +762,8 @@
   }
 }
 @container (max-width: 820px) {
-  .library-tool-size {
+  .library-tool-size,
+  .library-tool-set[data-only='size'] {
     display: none;
   }
 }

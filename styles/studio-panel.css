@@ -166,14 +166,26 @@
   max-height: 100%;
   object-fit: contain;
 }
+/* The details fill the panel, so the footer stays at its foot under a short image. */
 .studio-panel .studio-panel-details {
-  flex: none;
+  flex: 1 0 auto;
   border-left: 0;
   background: transparent;
   box-shadow: none;
 }
 .studio-panel .studio-panel-details .viewer-inspector-scroll {
+  padding-inline: 16px;
   overflow: visible;
+}
+/* Quiet buttons line up by their text or icon, not by their unseen edge. */
+.library-details-panel .studio-panel-footer {
+  padding-inline: 6px;
+}
+.library-details-panel .studio-panel-footer > .viewer-button-row {
+  margin-inline-start: 10px;
+}
+.library-details-panel :is(.viewer-favorite, .viewer-section-tools, .viewer-organize-edit) {
+  margin-inline-end: -6px;
 }
 .library-details-panel .studio-panel-body > :not(.studio-panel-details, .studio-panel-preview) {
   margin-inline: 16px;
@@ -216,11 +228,11 @@
   display: grid;
   gap: 6px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--detail-text);
 }
 .studio-panel-facts > div {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: var(--detail-label) minmax(0, 1fr);
   gap: 8px;
 }
 .studio-panel-facts dt {
@@ -231,6 +243,11 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+.studio-panel-facts .studio-panel-count {
+  font-weight: 400;
+  opacity: 1;
+  color: var(--wb-muted);
+}
 .studio-panel-count {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -240,6 +257,7 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 2px;
+  margin-inline: -8px;
 }
 .studio-panel-actions > button {
   justify-content: flex-start;

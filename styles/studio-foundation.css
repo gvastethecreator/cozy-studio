@@ -91,6 +91,7 @@
   align-items: center;
   gap: 6px;
   min-height: var(--control-height-lg);
+  border-radius: var(--radius-control-sm);
   list-style: none;
   cursor: pointer;
 }

@@ -88,8 +88,15 @@ export function summarizeLibrarySelection(
   };
 }
 
-function countLine(counts: Count[]) {
-  return counts.map(({ name, count }) => `${name} ${count}`).join(' · ');
+/** The values a selection holds. The counts show only when there is more than one value. */
+function CountList({ counts }: { counts: Count[] }) {
+  return counts.map(({ name, count }, index) => (
+    <React.Fragment key={name}>
+      {index > 0 ? ' · ' : null}
+      {name}
+      {counts.length > 1 ? <span className="studio-panel-count"> {count}</span> : null}
+    </React.Fragment>
+  ));
 }
 
 export interface LibraryDetailsPanelProps {
@@ -448,11 +455,12 @@ function SelectionSummary({
         .filter((value, index, all) => all.indexOf(value) === index)
         .join(' – ')
     : null;
-  const rows: [string, string | null][] = [
-    [t('library.panel.workspaces'), countLine(summary.workspaces) || null],
-    [t('library.row.source'), countLine(summary.sources) || null],
-    [t('viewer.details.importSource'), countLine(summary.importSources) || null],
-    [t('library.panel.formats'), countLine(summary.formats) || null],
+  const countRow = (counts: Count[]) => (counts.length > 0 ? <CountList counts={counts} /> : null);
+  const rows: [string, React.ReactNode][] = [
+    [t('library.panel.workspaces'), countRow(summary.workspaces)],
+    [t('library.row.source'), countRow(summary.sources)],
+    [t('viewer.details.importSource'), countRow(summary.importSources)],
+    [t('library.panel.formats'), countRow(summary.formats)],
     [t('library.panel.size'), summary.totalBytes > 0 ? formatBytes(summary.totalBytes) : null],
     [t('library.row.created'), dateLine],
     [t('library.panel.favorites'), summary.favorites > 0 ? String(summary.favorites) : null],
@@ -586,7 +594,6 @@ function SelectionSummary({
       </div>
       {destructive.length > 0 ? (
         <footer className="studio-panel-footer">
-          <span />
           {destructive.map((action) => (
             <Button
               key={action.id}

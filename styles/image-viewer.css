@@ -345,7 +345,18 @@
   color: #ff8fa3;
 }
 
-/* Inspector */
+/* Inspector: one text size for titles, labels, values and buttons, and one label column. */
+:is(.viewer-inspector, .library-details-panel) {
+  --detail-text: 12.5px;
+  --detail-label: 104px;
+}
+:is(.viewer-inspector, .library-details-panel)
+  :is([data-slot='button'], [data-slot='menu-trigger']):is(
+    [data-size='sm'],
+    [data-size='default']
+  ) {
+  font-size: var(--detail-text);
+}
 .viewer-inspector {
   position: relative;
   z-index: 1;
@@ -381,7 +392,7 @@
   display: flex;
   flex-wrap: wrap;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--detail-text);
   font-variant-numeric: tabular-nums;
   color: var(--wb-muted);
 }
@@ -406,7 +417,7 @@
 .viewer-section h3,
 .viewer-technical summary {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--detail-text);
   font-weight: 600;
   color: var(--wb-ink);
 }
@@ -444,7 +455,7 @@
   padding: 0;
   border: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--detail-text);
   color: var(--wb-accent-ink);
   background: none;
   cursor: pointer;
@@ -504,7 +515,7 @@
 /* One row each: the label, its values or "None", and the button that edits them. */
 .viewer-organize-group {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
+  grid-template-columns: var(--detail-label) minmax(0, 1fr) auto;
   gap: 4px 8px;
   align-items: start;
 }
@@ -512,11 +523,8 @@
   line-height: 28px;
 }
 .viewer-organize-label {
-  font-size: 12.5px;
+  font-size: var(--detail-text);
   color: var(--wb-muted);
-}
-.viewer-organize-group > .viewer-empty {
-  font-size: 12.5px;
 }
 .viewer-organize-group > .viewer-chips {
   padding-block: 2px;
@@ -537,7 +545,7 @@
   height: 28px;
   padding-inline: 6px;
   border-radius: var(--wb-radius);
-  font-size: 12.5px;
+  font-size: var(--detail-text);
   color: var(--wb-muted);
   list-style: none;
   cursor: pointer;
@@ -610,38 +618,30 @@
 }
 .viewer-empty {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--detail-text);
   color: var(--wb-dim);
 }
 
 /* Technical info */
 .viewer-technical {
-  padding-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--studio-panel-line);
 }
-.viewer-technical summary {
-  list-style: none;
-  cursor: pointer;
-}
-.viewer-technical summary::-webkit-details-marker {
-  display: none;
-}
-.viewer-technical summary::before {
-  content: '▸ ';
-}
-.viewer-technical[open] summary::before {
-  content: '▾ ';
+/* The hover tint goes past the text, and the text keeps the edge of the rows. */
+.viewer-technical > summary {
+  margin-inline: -6px;
+  padding-inline: 6px;
 }
 .viewer-technical-list {
   display: grid;
   gap: 8px;
-  margin: 10px 0 0;
+  margin: 4px 0 0;
 }
 .viewer-technical-list > div {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: var(--detail-label) minmax(0, 1fr);
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--detail-text);
 }
 .viewer-technical-list dt,
 .viewer-technical-group > span {
@@ -655,7 +655,7 @@
   display: grid;
   gap: 6px;
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: var(--detail-text);
 }
 .viewer-interaction-id {
   display: flex;

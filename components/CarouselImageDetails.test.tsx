@@ -154,7 +154,13 @@ it('keeps a lost organize response uncertain instead of retrying it as a no-op a
       };
     });
   const onClose = vi.fn();
-  render(<OrganizeSuggestionsDialog workspaceId="default" onClose={onClose} />);
+  render(
+    <OrganizeSuggestionsDialog
+      workspaceId="default"
+      onClose={onClose}
+      onShowUnorganized={vi.fn()}
+    />,
+  );
   fireEvent.click(await screen.findByRole('button', { name: 'Create 2 collections' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Retry Apply' }));
   const notice = await screen.findByText(

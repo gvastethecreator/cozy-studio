@@ -59,9 +59,15 @@ function collectWorkspaceAttachments(
       .filter(([key]) => key.startsWith(`${workspace}:`))
       .flatMap(([, draft]) => draft.attachments),
   ];
-  return attachments.filter(
+  const unique = attachments.filter(
     (attachment, index) => attachments.findIndex((item) => item.id === attachment.id) === index,
   );
+  // Keep the array when its contents did not change. A new one on every draft change restarts the
+  // effects that read the references, and one that also writes to the draft never stops.
+  return unique.length === active.attachments.length &&
+    unique.every((attachment, index) => attachment === active.attachments[index])
+    ? active.attachments
+    : unique;
 }
 
 function shareWorkspaceAttachments(

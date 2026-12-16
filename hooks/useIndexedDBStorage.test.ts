@@ -131,4 +131,21 @@ describe('draft persistence recovery', () => {
     expect(register).toHaveBeenLastCalledWith({ ...initial, revision: 2, references: null });
     unmount();
   });
+
+  it('keeps the same references while other fields change, so effects that write the draft can stop', async () => {
+    vi.mocked(get).mockReset().mockResolvedValue(undefined);
+    const prepare = (config: ImageGenerationConfig) => config;
+    const { result, unmount } = renderHook(() =>
+      useScopedGenerationDraft('workspace-a:studio', prepare),
+    );
+    await waitFor(() => expect(result.current[3]).toBe(true));
+    const reference = { id: 'reference', name: 'reference', dataUrl: '', strength: 1 };
+    for (const attachments of [[], [reference]]) {
+      act(() => result.current[1]((config) => ({ ...config, attachments })));
+      const { attachments: before } = result.current[0];
+      act(() => result.current[1]((config) => ({ ...config, recipeParams: {} })));
+      expect(result.current[0].attachments).toBe(before);
+    }
+    unmount();
+  });
 });

@@ -184,6 +184,13 @@ export function validateCatalogCollectionName(value: unknown): string {
   return name;
 }
 
+/** A name for a new or renamed collection must not be the id of one. */
+export function refuseCatalogCollectionIdAsName(name: string): void {
+  if (/^collection-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(name.trim())) {
+    throw new Error("That is a collection id. Send the collection's name.");
+  }
+}
+
 /** Tags and a collection that Studio applies to each Catalog Entry of a generation as it is saved. */
 export interface LibraryOrganization {
   tags: string[];
@@ -197,6 +204,7 @@ export function parseLibraryOrganization(value: unknown): LibraryOrganization | 
   const tags = [...new Set(validateCatalogTags(value.tags ?? []).map(normalizeImageHashtag))];
   const collection =
     value.collection == null ? null : validateCatalogCollectionName(value.collection);
+  if (collection) refuseCatalogCollectionIdAsName(collection);
   return tags.length || collection ? { tags, collection } : null;
 }
 

@@ -17,6 +17,7 @@ import {
   parseCatalogSmartRule,
   validateCatalogCollectionImageIds,
   validateCatalogCollectionName,
+  refuseCatalogCollectionIdAsName,
   validateCatalogCollectionWorkspaceId,
   type CatalogCollectionPatch,
   type CatalogTagPatch,
@@ -513,9 +514,11 @@ export function createCatalogRoutes({
   routes.post('/collections', async (c) => {
     try {
       const body = await readJsonRecord(c.req);
+      const name = validateCatalogCollectionName(body.name);
+      refuseCatalogCollectionIdAsName(name);
       const created = catalogStore.createCollection({
         workspaceId: validateCatalogCollectionWorkspaceId(body.workspaceId),
-        name: validateCatalogCollectionName(body.name),
+        name,
         emoji: validateCollectionEmoji(body.emoji ?? null),
         ...(body.rule !== undefined && { rule: parseCatalogSmartRule(body.rule) }),
         imageIds:
@@ -537,7 +540,10 @@ export function createCatalogRoutes({
       const body = await readJsonRecord(c.req);
       const patch: CatalogCollectionPatch = {};
       if (body.rule !== undefined) patch.rule = parseCatalogSmartRule(body.rule);
-      if (body.name !== undefined) patch.name = validateCatalogCollectionName(body.name);
+      if (body.name !== undefined) {
+        patch.name = validateCatalogCollectionName(body.name);
+        refuseCatalogCollectionIdAsName(patch.name);
+      }
       if (body.emoji !== undefined) patch.emoji = validateCollectionEmoji(body.emoji);
       if (body.addImageIds !== undefined) {
         patch.addImageIds = validateCatalogCollectionImageIds(body.addImageIds);

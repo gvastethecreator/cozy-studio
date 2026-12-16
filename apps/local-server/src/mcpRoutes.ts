@@ -72,6 +72,7 @@ import {
   parseLibraryOrganization,
   parseCatalogSmartRule,
   validateCatalogCollectionName,
+  refuseCatalogCollectionIdAsName,
   type CatalogCollection,
   type CatalogOrganizeSuggestion,
   type LibraryOrganization,
@@ -1879,7 +1880,8 @@ export function createMcpRoutes({
         // Check the filing and the workspace before the first copy.
         try {
           input.tags?.forEach((tag) => normalizeImageHashtag(tag));
-          if (input.collection) validateCatalogCollectionName(input.collection);
+          if (input.collection)
+            refuseCatalogCollectionIdAsName(validateCatalogCollectionName(input.collection));
         } catch (error) {
           return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
         }

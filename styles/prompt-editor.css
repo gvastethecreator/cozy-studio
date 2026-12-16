@@ -526,7 +526,24 @@
   }
 }
 
-/* Settings > Wildcards: one row per source. */
+/* Settings > Wildcards: what failed with its retry, then one row per source. */
+.settings-wildcard-problem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--wb-radius);
+  background: color-mix(in srgb, var(--wb-danger) 12%, transparent);
+  font-size: var(--type-sm);
+}
+.settings-wildcard-problem > svg {
+  flex: none;
+  color: var(--wb-danger);
+}
+.settings-wildcard-problem > span {
+  flex: 1;
+  min-width: 0;
+}
 .settings-wildcard-sources {
   display: grid;
   gap: 2px;

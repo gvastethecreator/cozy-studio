@@ -448,6 +448,15 @@ function SettingsDomainContent({
       return (
         <div className="settings-form-stack">
           <SettingsGroup id="help.updates">
+            <SettingsUpdatesPanel
+              onOpenNews={modal.onOpenNews}
+              hasUnsavedChanges={hasChanges}
+              channel={formState.updateChannel}
+              onChannelChange={(updateChannel) =>
+                setFormState((current) => ({ ...current, updateChannel }))
+              }
+              disabled={formDisabled}
+            />
             <fieldset disabled={formDisabled} className="min-w-0">
               <legend className="sr-only">{domainLabel}</legend>
               <SettingsRow id="notifyUpdates">
@@ -460,17 +469,6 @@ function SettingsDomainContent({
                 />
               </SettingsRow>
             </fieldset>
-            <SettingsRow id="studioUpdates" layout="stack">
-              <SettingsUpdatesPanel
-                onOpenNews={modal.onOpenNews}
-                hasUnsavedChanges={hasChanges}
-                channel={formState.updateChannel}
-                onChannelChange={(updateChannel) =>
-                  setFormState((current) => ({ ...current, updateChannel }))
-                }
-                disabled={formDisabled}
-              />
-            </SettingsRow>
           </SettingsGroup>
           <SettingsGroup id="help.guide">
             <SettingsRow id="gettingStarted" layout="stack">

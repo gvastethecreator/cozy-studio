@@ -13,29 +13,44 @@ export interface SetupReminderChipProps {
 }
 
 /** The status bar's quiet reminder: setup left to finish, or a problem the setup can fix. */
-export function SetupReminderChip({ reminder, onOpen, onHide }: SetupReminderChipProps) {
+export function SetupReminderChip({
+  reminder,
+  onOpen,
+  onHide,
+  compact = false,
+}: SetupReminderChipProps & {
+  /** The bar shows only the icon, so a tooltip names it. */
+  compact?: boolean;
+}) {
   const { t } = useT();
   if (reminder.kind === 'attention') {
+    const label =
+      reminder.step === 'providers'
+        ? t('onboarding.statusBar.expired')
+        : t('onboarding.statusBar.libraryError');
     return (
       <Button
         variant="ghost"
         type="button"
+        aria-label={label}
+        data-tooltip={compact ? label : undefined}
         className="studio-status-item font-medium text-[color:var(--wb-warning)]!"
         onClick={() => onOpen(reminder.step)}
       >
         <WarningIcon className="size-3.5" aria-hidden="true" />
-        {reminder.step === 'providers'
-          ? t('onboarding.statusBar.expired')
-          : t('onboarding.statusBar.libraryError')}
+        <span data-fit="labels">{label}</span>
       </Button>
     );
   }
   const done = ONBOARDING_SETUP_STEP_IDS.length - reminder.left;
+  const label = t('onboarding.statusBar.finish', { n: reminder.left });
   return (
     <span className="flex shrink-0 items-center">
       <Button
         variant="ghost"
         type="button"
+        aria-label={label}
+        data-tooltip={compact ? label : undefined}
         className="studio-status-item font-medium"
         onClick={() => onOpen()}
       >
@@ -52,11 +67,12 @@ export function SetupReminderChip({ reminder, onOpen, onHide }: SetupReminderChi
             strokeDasharray={`${done} ${ONBOARDING_SETUP_STEP_IDS.length}`}
           />
         </svg>
-        {t('onboarding.statusBar.finish', { n: reminder.left })}
+        <span data-fit="labels">{label}</span>
       </Button>
       <Button
         variant="ghost"
         type="button"
+        data-fit="others"
         className="studio-status-item px-1!"
         aria-label={t('onboarding.statusBar.hide')}
         data-tooltip={t('onboarding.statusBar.hide')}

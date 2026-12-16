@@ -34,6 +34,10 @@ export interface StudioUsageSummary {
   }[];
   tone: StudioUsageTone;
   isLoading: boolean;
+  /** The account's plan, when the provider names one. */
+  plan?: string | null;
+  /** Extra credits the provider reports apart from its windows. */
+  credits?: string | null;
   /** The derived account usage state; null while offline or loading. */
   usageStatus?: ChatgptUsageStatus | null;
   /** The shared wording for that state with the user's credits policy, added by the shell. */
@@ -117,6 +121,7 @@ function summarizeProviderUsage(
           ? t('diag.usage.account', { provider, plan: formatCodexPlan(session.planType) })
           : t('diag.usage.none', { provider }),
     unitLabel: session?.usage?.unit === 'credits' ? 'credits' : null,
+    plan: session?.planType ? formatCodexPlan(session.planType) : null,
     limits,
     tone: !connected
       ? 'offline'
@@ -181,6 +186,7 @@ export function summarizeAntigravityUsage(
           ? [t('diag.usage.antigravityAccount'), creditsNote].filter(Boolean).join(' · ')
           : t('diag.usage.none', { provider: 'Antigravity' }),
     unitLabel: creditsNote ? 'G1 credits' : null,
+    credits: creditsNote,
     limits,
     tone: !connected
       ? 'offline'

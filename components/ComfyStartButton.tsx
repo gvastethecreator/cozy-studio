@@ -16,8 +16,11 @@ import { ComfyLaunchGrantCard } from './extensions/ComfyLaunchGrantCard';
  */
 export function ComfyStartButton({
   onStarted,
+  short = false,
 }: {
   onStarted?: (url: string, handle: string | null) => void;
+  /** Where the row already names ComfyUI's provider, the button only says Start. */
+  short?: boolean;
 }) {
   const { t } = useT();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
@@ -46,12 +49,13 @@ export function ComfyStartButton({
         data-tooltip={t('create.comfyStartNote', { extension: launcher.title })}
         disabled={busy}
         aria-busy={busy}
+        aria-label={short && !busy ? t('create.comfyStart') : undefined}
         aria-haspopup="dialog"
         aria-expanded={request !== null}
         onClick={() => void start()}
       >
         <ComfyIcon size={14} />
-        {busy ? t('create.comfyStarting') : t('create.comfyStart')}
+        {t(busy ? 'create.comfyStarting' : short ? 'comfyWidget.start' : 'create.comfyStart')}
       </Button>
       {note ? <span className="basis-full">{note}</span> : null}
       {note && launcher.failure?.log ? <ComfyOpenLogButton /> : null}

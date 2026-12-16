@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  IconAlertTriangleFilled as Alert,
-  IconPuzzleFilled as Puzzle,
-  IconShieldCheckFilled as Shield,
-} from '@tabler/icons-react';
+import { IconPuzzleFilled as Puzzle, IconShieldCheckFilled as Shield } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { formatBytes, useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
@@ -33,6 +28,7 @@ import {
   subscribeExtensionEntry,
   takeRequestedExtensionEntry,
 } from '../../lib/studioSettingsDomains';
+import { ExtensionTrustDialog, ProviderDestinations } from './ExtensionTrustDialog';
 import { ExtensionRuntimeSection } from './ExtensionRuntimeSection';
 import { ExtensionComfySection } from './ExtensionComfySection';
 import { ExtensionSettingsPanel } from './ExtensionView';
@@ -40,7 +36,6 @@ import Tooltip from '../StudioTooltip';
 import { forgetExtensionUi } from './hostRuntime';
 import { PERMISSION_KEYS } from './permissionKeys';
 import {
-  ActiveExtensionKey,
   RetiredExtensionKeys,
   useExtensionKeys,
   type ExtensionKeyState,
@@ -92,240 +87,6 @@ function useScrollWhenRequested(requested: boolean) {
 
 function errorText(reason: unknown) {
   return reason instanceof Error ? reason.message : String(reason);
-}
-
-function ProviderDestinations({
-  review,
-  keys,
-}: {
-  review: Extract<NonNullable<CodeExtensionListItem['providerReview']>, { status: 'review' }>;
-  keys?: ExtensionKeyState;
-}) {
-  const { t } = useT();
-  return (
-    <section className="grid min-w-0 gap-(--space-2) text-xs text-[color:var(--wb-ink)]">
-      <h3 className="font-semibold">
-        {t(keys ? 'extensions.provider.approved' : 'extensions.provider.destinations')}
-      </h3>
-      {review.providers.map(({ descriptor, credentials }) => (
-        <div
-          key={descriptor.id}
-          className="grid min-w-0 gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-(--space-3) [overflow-wrap:anywhere]"
-        >
-          <p>
-            <strong>{descriptor.label}</strong>{' '}
-            <code className="text-[color:var(--wb-muted)]">{descriptor.id}</code>
-          </p>
-          {credentials.map(({ slot, hosts, pathPrefixes, methods, inject }) => (
-            <div
-              key={slot}
-              className="grid gap-1.5 border-t border-[color:var(--wb-line)] pt-(--space-2)"
-            >
-              <p>
-                {t('extensions.provider.slot')} <code className="font-semibold">{slot}</code>
-              </p>
-              <ul className="grid gap-1">
-                {hosts.map((host) => (
-                  <li key={host}>
-                    <code>
-                      {methods.join(' · ')} https://{host}
-                    </code>
-                  </li>
-                ))}
-              </ul>
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-(--space-3) gap-y-1">
-                <dt className="text-[color:var(--wb-muted)]">{t('extensions.provider.paths')}</dt>
-                <dd>
-                  {pathPrefixes.map((path) => (
-                    <code className="block" key={path}>
-                      {path}
-                    </code>
-                  ))}
-                </dd>
-                <dt className="text-[color:var(--wb-muted)]">{t('extensions.provider.header')}</dt>
-                <dd>
-                  <code>
-                    {inject.header}
-                    {inject.header === 'Authorization' ? ' · Bearer' : ''}
-                  </code>
-                </dd>
-              </dl>
-              {keys && (
-                <ActiveExtensionKey
-                  state={keys}
-                  providerId={descriptor.id}
-                  slot={slot}
-                  approvalId={review.approvalId}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function TrustDialog({
-  extension,
-  onClose,
-  onEnabled,
-  onStale,
-}: {
-  extension: CodeExtensionListItem;
-  onClose: () => void;
-  onEnabled: () => void;
-  onStale: () => void;
-}) {
-  const { t } = useT();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const review = extension.providerReview;
-  const canEnable =
-    !review ||
-    (extension.official &&
-      review.status === 'review' &&
-      Boolean(review.approvalId) &&
-      (extension.state === 'disabled' || extension.state === 'needs_approval'));
-  const title = t(review ? 'extensions.provider.review' : 'extensions.trust.title', {
-    name: extension.title,
-  });
-  const confirm = async () => {
-    if (!canEnable || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await enableCodeExtension(
-        extension,
-        undefined,
-        review?.status === 'review' ? review.approvalId : undefined,
-      );
-      onEnabled();
-    } catch (reason) {
-      if (review) onStale();
-      else setError(errorText(reason));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const rows: [TranslationKey, string][] = [
-    ['extensions.trust.publisher', extension.publisher],
-    ['extensions.trust.version', extension.version],
-    [
-      'extensions.trust.source',
-      extension.origin === 'dev'
-        ? t('extensions.origin.devFolder', { folder: extension.sourceLabel })
-        : extension.official
-          ? t('extensions.origin.official')
-          : t('extensions.origin.installed'),
-    ],
-  ];
-  if (!review)
-    rows.push(
-      [
-        'extensions.trust.runtime',
-        extension.hasServer
-          ? t('extensions.trust.runtimeYes')
-          : extension.ui
-            ? t('extensions.trust.runtimeNo')
-            : t('extensions.trust.runtimeFiles'),
-      ],
-      [
-        'extensions.trust.tools',
-        extension.tools.length
-          ? extension.tools.map((tool) => `${tool.name} (${tool.access})`).join(', ')
-          : t('extensions.trust.noTools'),
-      ],
-    );
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        aria-label={title}
-        className={`max-h-[90svh] w-full ${review ? 'max-w-2xl sm:max-w-2xl' : 'max-w-lg'} grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0`}
-        data-extension-trust-dialog={extension.id}
-      >
-        <div className="flex items-start gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-warning-text/10 text-[color:var(--wb-warning)]">
-            <Shield width={18} height={18} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <DialogTitle className="text-sm font-semibold text-[color:var(--wb-ink)]">
-              {title}
-            </DialogTitle>
-            <DialogDescription className="mt-2 text-xs leading-relaxed text-[color:var(--wb-muted)]">
-              {t(
-                review
-                  ? canEnable
-                    ? 'extensions.provider.consent'
-                    : 'extensions.provider.unavailable'
-                  : 'extensions.trust.lead',
-              )}
-            </DialogDescription>
-          </div>
-        </div>
-        <div className="grid min-h-0 gap-(--space-4) overflow-y-auto px-6 py-5">
-          {review?.status === 'review' && <ProviderDestinations review={review} />}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-(--space-4) gap-y-(--space-2) text-xs">
-            {rows.map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-[color:var(--wb-muted)]">{t(label)}</dt>
-                <dd className="min-w-0 break-words text-[color:var(--wb-ink)]">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="grid gap-(--space-2)">
-            <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
-              {t(review ? 'extensions.row.permissions' : 'extensions.trust.permissions')}
-            </p>
-            {extension.permissions.length ? (
-              <ul className="grid gap-1.5">
-                {extension.permissions.map((permission) => (
-                  <li
-                    key={permission}
-                    className="flex gap-2 text-xs leading-relaxed text-[color:var(--wb-ink)]"
-                  >
-                    <code className="shrink-0 text-[color:var(--wb-muted)]">{permission}</code>
-                    <span>{t(PERMISSION_KEYS[permission])}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-[color:var(--wb-muted)]">
-                {t('extensions.trust.noPermissions')}
-              </p>
-            )}
-          </div>
-          {canEnable && (
-            <p className="flex gap-2 rounded-[var(--wb-radius)] bg-warning-text/10 p-(--space-3) text-xs leading-relaxed text-[color:var(--wb-ink)]">
-              <Alert
-                width={16}
-                height={16}
-                className="mt-0.5 shrink-0 text-[color:var(--wb-warning)]"
-                aria-hidden="true"
-              />
-              {t('extensions.trust.warning')}
-            </p>
-          )}
-          {error ? (
-            <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex justify-end gap-(--space-2) border-t border-[color:var(--wb-line)] px-6 py-4">
-          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            {t(canEnable ? 'extensions.trust.cancel' : 'extensions.provider.close')}
-          </Button>
-          {canEnable && (
-            <Button type="button" size="sm" disabled={busy} onClick={() => void confirm()}>
-              {t('extensions.trust.enable')}
-            </Button>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 function ExtensionRow({
@@ -818,7 +579,7 @@ export function CodeExtensionsPanel({
         }}
       />
       {trusting ? (
-        <TrustDialog
+        <ExtensionTrustDialog
           extension={trusting}
           onStale={stale}
           onClose={() => setTrusting(null)}

@@ -88,7 +88,8 @@ export function JobGroupHeader({
 
 /**
  * One job, the same in Activity and in Jobs: state and time, the prompt, then the workflow or what
- * went wrong, then the actions. Everything starts at one left edge, and the whole card opens the job.
+ * went wrong, then the actions. Cancel is the only action of an active job, so it stays quiet on the
+ * first line. Everything starts at one left edge, and the whole card opens the job.
  */
 export function JobCard({
   job,
@@ -155,6 +156,9 @@ export function JobCard({
         <time dateTime={job.createdAt} title={formatDateTime(job.createdAt)}>
           {jobTimeLabel(job, nowMs, toEpochMs(job.createdAt))}
         </time>
+        {isActive ? (
+          <JobCancelButton job={job} className="job-card-cancel" onClick={onCancel} />
+        ) : null}
       </div>
       <div className="job-card-prompt">
         {previewSrc ? (
@@ -172,7 +176,7 @@ export function JobCard({
       ) : showWorkflow ? (
         <p className="job-card-workflow">{resolveQueueRecipeLabel(job.recipeId, job.kind)}</p>
       ) : null}
-      {isActive || canRetry || showDetails ? (
+      {canRetry || showDetails ? (
         <div className="job-card-actions">
           {canRetry ? <JobRetryButton job={job} onClick={() => onRetry?.()} /> : null}
           {showDetails ? (
@@ -186,9 +190,6 @@ export function JobCard({
             >
               {t('queue.inspectDetails')}
             </Button>
-          ) : null}
-          {isActive ? (
-            <JobCancelButton job={job} className="job-card-quiet" onClick={onCancel} />
           ) : null}
         </div>
       ) : null}

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '../../lib/i18n';
+import { SettingsInfo } from './SettingsLayout';
 import {
   AnalysisClientsSettings,
   useProviderCapabilities,
@@ -296,13 +297,15 @@ function WizardSetupHeader({
           <h2 className="text-sm font-semibold text-[color:var(--wb-ink)]">
             {t('promptWizard.settings.header.title')}
           </h2>
-          <Badge className={cn('gap-1.5', bannerPillClass)}>
+          <Badge
+            className={cn('h-auto gap-1.5 whitespace-normal py-0.5 text-start', bannerPillClass)}
+          >
             <span
               aria-hidden="true"
               className={`size-1.5 shrink-0 rounded-full ${clientDotClass(bannerTone)}`}
             />
             <AnalysisAgentMark id={activeClientId} size="sm" />
-            <span className="truncate">
+            <span className="min-w-0 break-words">
               {isActiveReady
                 ? t('promptWizard.settings.header.ready', { agent: activeClientName })
                 : t('promptWizard.settings.header.action', { agent: activeClientName })}
@@ -393,7 +396,10 @@ function WizardPreferencesSection({
         <div className="settings-row">
           <div className="settings-row-label">
             <span>{t('promptWizard.settings.fidelity.label')}</span>
-            <span className="settings-row-status">{t('promptWizard.settings.fidelity.hint')}</span>
+            <SettingsInfo
+              label={t('promptWizard.settings.fidelity.label')}
+              text={t('promptWizard.settings.fidelity.hint')}
+            />
           </div>
           <div className="settings-row-control">
             <Switch
@@ -406,7 +412,10 @@ function WizardPreferencesSection({
         <div className="settings-row">
           <div className="settings-row-label">
             <span>{t('promptWizard.settings.generate.heading')}</span>
-            <span className="settings-row-status">{t('promptWizard.settings.generate.body')}</span>
+            <SettingsInfo
+              label={t('promptWizard.settings.generate.heading')}
+              text={t('promptWizard.settings.generate.body')}
+            />
           </div>
           <div className="settings-row-control">
             <span className="text-xs text-[color:var(--wb-muted)]">
@@ -445,7 +454,10 @@ function WizardBackupRow({
     <div className="settings-row" data-layout="stack">
       <div className="settings-row-label">
         <span>{t('promptWizard.settings.data.libraryHeading')}</span>
-        <span className="settings-row-status">{t('promptWizard.settings.data.body')}</span>
+        <SettingsInfo
+          label={t('promptWizard.settings.data.libraryHeading')}
+          text={t('promptWizard.settings.data.body')}
+        />
       </div>
       <div className="settings-row-control space-y-(--space-3)">
         <div className="flex flex-wrap items-center gap-(--space-2)">
@@ -558,10 +570,13 @@ function WizardEraseRow({
 }) {
   const { t } = useT();
   return (
-    <div className="settings-row" data-layout="stack">
+    <div className="settings-row" data-layout={confirmErase || eraseMessage ? 'stack' : undefined}>
       <div className="settings-row-label">
         <span>{t('promptWizard.settings.erase.button')}</span>
-        <span className="settings-row-status">{t('promptWizard.settings.erase.body')}</span>
+        <SettingsInfo
+          label={t('promptWizard.settings.erase.button')}
+          text={t('promptWizard.settings.erase.body')}
+        />
       </div>
       <div className="settings-row-control space-y-(--space-2)">
         {confirmErase ? (
@@ -572,6 +587,9 @@ function WizardEraseRow({
           >
             <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
               {t('promptWizard.settings.erase.confirmTitle')}
+            </p>
+            <p className="text-xs text-[color:var(--wb-ink)]">
+              {t('promptWizard.settings.erase.body')}
             </p>
             <div className="flex flex-wrap gap-(--space-2)">
               <Button

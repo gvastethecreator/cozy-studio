@@ -33,6 +33,7 @@ import { t, useT } from '../../../lib/i18n';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group';
+import { SettingsInfo } from '../../../components/settings/SettingsLayout';
 import { Select } from './ui/Form';
 
 import {
@@ -134,6 +135,8 @@ function clientSetupPrompt(capability: VisualProviderCapability): string | null 
 }
 
 function ClaudeModelEffortRow({
+  use,
+  hint,
   modelLabel,
   effortLabel,
   model,
@@ -142,6 +145,9 @@ function ClaudeModelEffortRow({
   onEffort,
   fastModel,
 }: {
+  /** What the pair is used for, e.g. images or chat. */
+  use: string;
+  hint: string;
   modelLabel: string;
   effortLabel: string;
   model: string;
@@ -152,45 +158,43 @@ function ClaudeModelEffortRow({
   fastModel?: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-(--space-3) sm:grid-cols-2">
-      <div className="block min-w-0 space-y-1.5">
-        <span className="font-medium text-[color:var(--wb-ink)]">{modelLabel}</span>
-        <Select
-          aria-label={modelLabel}
-          className="min-w-0"
-          value={model}
-          onValueChange={onModel}
-          options={[
-            { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
-            ...CLAUDE_CODE_MODELS.map((name) => {
-              const label = name.charAt(0).toUpperCase() + name.slice(1);
-              return {
-                label:
-                  name === fastModel
-                    ? t('promptWizard.settings.claude.fasterModel', { model: label })
-                    : label,
-                value: name,
-              };
-            }),
-          ]}
-        />
-      </div>
-      <div className="block min-w-0 space-y-1.5">
-        <span className="font-medium text-[color:var(--wb-ink)]">{effortLabel}</span>
-        <Select
-          aria-label={effortLabel}
-          className="min-w-0"
-          value={effort}
-          onValueChange={onEffort}
-          options={[
-            { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
-            ...CLAUDE_CODE_EFFORTS.map((level) => ({
-              label: t(`promptWizard.settings.claude.effort.${level}`),
-              value: level,
-            })),
-          ]}
-        />
-      </div>
+    <div className="grid min-w-0 grid-cols-1 items-center gap-(--space-2) sm:grid-cols-[minmax(6rem,auto)_minmax(0,1fr)_minmax(0,1fr)]">
+      <span className="flex items-center gap-1 font-medium text-[color:var(--wb-ink)]">
+        {use}
+        <SettingsInfo label={use} text={hint} />
+      </span>
+      <Select
+        aria-label={modelLabel}
+        className="min-w-0"
+        value={model}
+        onValueChange={onModel}
+        options={[
+          { label: t('promptWizard.settings.claude.accountDefault'), value: '' },
+          ...CLAUDE_CODE_MODELS.map((name) => {
+            const label = name.charAt(0).toUpperCase() + name.slice(1);
+            return {
+              label:
+                name === fastModel
+                  ? t('promptWizard.settings.claude.fasterModel', { model: label })
+                  : label,
+              value: name,
+            };
+          }),
+        ]}
+      />
+      <Select
+        aria-label={effortLabel}
+        className="min-w-0"
+        value={effort}
+        onValueChange={onEffort}
+        options={[
+          { label: t('promptWizard.settings.claude.defaultEffort'), value: '' },
+          ...CLAUDE_CODE_EFFORTS.map((level) => ({
+            label: t(`promptWizard.settings.claude.effort.${level}`),
+            value: level,
+          })),
+        ]}
+      />
     </div>
   );
 }
@@ -209,6 +213,8 @@ function ClaudeCodeOptions() {
   return (
     <div className="min-w-0 space-y-(--space-2) text-xs text-[color:var(--wb-muted)]">
       <ClaudeModelEffortRow
+        use={t('promptWizard.settings.claude.images')}
+        hint={t('promptWizard.settings.claude.hint')}
         modelLabel={t('promptWizard.settings.claude.model')}
         effortLabel={t('promptWizard.settings.claude.effort')}
         model={model === undefined ? CLAUDE_ANALYSIS_DEFAULT_MODEL : (model ?? '')}
@@ -220,8 +226,9 @@ function ClaudeCodeOptions() {
           updateGlobalSettings({ claudeEffort: isClaudeCodeEffort(next) ? next : null })
         }
       />
-      <p className="leading-relaxed">{t('promptWizard.settings.claude.hint')}</p>
       <ClaudeModelEffortRow
+        use={t('promptWizard.settings.claude.chat')}
+        hint={t('promptWizard.settings.claude.chatHint')}
         modelLabel={t('promptWizard.settings.claude.chatModel')}
         effortLabel={t('promptWizard.settings.claude.chatEffort')}
         model={chatModel === undefined ? CLAUDE_CHAT_DEFAULT_MODEL : (chatModel ?? '')}
@@ -234,7 +241,6 @@ function ClaudeCodeOptions() {
           updateGlobalSettings({ claudeChatEffort: isClaudeCodeEffort(next) ? next : null })
         }
       />
-      <p className="leading-relaxed">{t('promptWizard.settings.claude.chatHint')}</p>
     </div>
   );
 }
@@ -251,14 +257,50 @@ export function useProviderCapabilities() {
 function OllamaModelPicker({
   capability,
   disabled,
+  compact,
 }: {
   capability?: VisualProviderCapability;
   disabled?: boolean;
+  compact?: boolean;
 }) {
   const saved = useSettingsStore((state) => state.globalSettings.ollamaModel);
   const updateGlobalSettings = useSettingsStore((state) => state.updateGlobalSettings);
   const ready = capability ? providerReadyForAnalysis('ollama', [capability]) : false;
   const model = ollamaModelFor(saved, capability);
+  const picker = (
+    <Select
+      aria-label={t('promptWizard.settings.ollama.modelLabel')}
+      className="min-w-0"
+      value={model ?? ''}
+      disabled={disabled}
+      onValueChange={(next) => updateGlobalSettings({ ollamaModel: next })}
+      options={[
+        { label: t('promptWizard.settings.ollama.choose'), value: '', disabled: true },
+        ...(capability?.models ?? []).map((name) => ({ label: name, value: name })),
+      ]}
+    />
+  );
+  const gone = saved && !model && (
+    <span className="block text-[color:var(--wb-warning)]">
+      {t('promptWizard.settings.ollama.modelGone')}
+    </span>
+  );
+  if (compact)
+    return (
+      <div className="min-w-0 space-y-1 text-xs">
+        <div className="grid min-w-0 items-center gap-(--space-2) sm:grid-cols-[minmax(6rem,auto)_minmax(0,1fr)]">
+          <span className="flex items-center gap-1 font-medium text-[color:var(--wb-ink)]">
+            {t('promptWizard.settings.ollama.modelLabel')}
+            <SettingsInfo
+              label={t('promptWizard.settings.ollama.modelLabel')}
+              text={t('promptWizard.settings.ollama.private')}
+            />
+          </span>
+          {ready && picker}
+        </div>
+        {ready && gone}
+      </div>
+    );
   return (
     <div className="min-w-0 space-y-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
       <p className="leading-relaxed text-[color:var(--wb-muted)]">
@@ -269,22 +311,8 @@ function OllamaModelPicker({
           <span className="font-semibold text-[color:var(--wb-ink)]">
             {t('promptWizard.settings.ollama.modelLabel')}
           </span>
-          <Select
-            aria-label={t('promptWizard.settings.ollama.modelLabel')}
-            className="min-w-0"
-            value={model ?? ''}
-            disabled={disabled}
-            onValueChange={(next) => updateGlobalSettings({ ollamaModel: next })}
-            options={[
-              { label: t('promptWizard.settings.ollama.choose'), value: '', disabled: true },
-              ...(capability?.models ?? []).map((name) => ({ label: name, value: name })),
-            ]}
-          />
-          {saved && !model && (
-            <span className="block text-[color:var(--wb-warning)]">
-              {t('promptWizard.settings.ollama.modelGone')}
-            </span>
-          )}
+          {picker}
+          {gone}
         </div>
       )}
     </div>
@@ -566,11 +594,11 @@ export function AnalysisClientsSettings({
             </RadioGroup>
 
             {unavailable.length > 0 && (
-              <div className="min-w-0 space-y-1.5">
-                <h4 className="text-[11px] font-semibold text-[color:var(--wb-muted)]">
-                  {t('promptWizard.settings.agent.notAvailable')}
-                </h4>
-                <ul className="grid min-w-0 gap-1">
+              <details className="settings-disclosure min-w-0">
+                <summary>
+                  {t('promptWizard.settings.agent.notAvailable')} ({unavailable.length})
+                </summary>
+                <ul className="grid min-w-0 gap-1 pt-1">
                   {unavailable.map((provider) => (
                     <UnavailableAgentRow
                       key={provider.id}
@@ -580,7 +608,7 @@ export function AnalysisClientsSettings({
                     />
                   ))}
                 </ul>
-              </div>
+              </details>
             )}
 
             {message && (
@@ -589,9 +617,12 @@ export function AnalysisClientsSettings({
               </p>
             )}
 
-            <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-              {t('promptWizard.settings.agent.privacy')}{' '}
-              {t('promptWizard.settings.agent.otherAgents')}
+            <p className="flex items-center gap-1 text-xs text-[color:var(--wb-muted)]">
+              {t('promptWizard.settings.agent.privacyShort')}
+              <SettingsInfo
+                label={t('promptWizard.settings.agent.heading')}
+                text={`${t('promptWizard.settings.agent.privacy')} ${t('promptWizard.settings.agent.otherAgents')}`}
+              />
             </p>
           </div>
         </div>
@@ -618,61 +649,67 @@ function AgentRow({
 }) {
   const tone: ClientReadinessTone = clientReadinessTone(provider);
   const title = clientLabel(provider.id, provider.label);
-  const action = selected ? clientAction(provider) : null;
-  const definition = ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === provider.id);
+  const action = clientAction(provider);
+  const detail = ANALYSIS_PROVIDER_REGISTRY.find((item) => item.id === provider.id)?.detail;
+  const shortStatus =
+    provider.id === 'manual' ? t('promptWizard.analysis.manual.short') : clientStatus(provider);
   const hasOptions =
-    selected &&
-    (provider.id === 'claude-code' || provider.id === 'ollama' || !!action || !!definition?.detail);
+    selected && (provider.id === 'claude-code' || provider.id === 'ollama' || !!action);
   return (
     <div
-      className={`min-w-0 rounded-[var(--wb-radius)] border transition-colors ${
-        selected
-          ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
-          : 'border-[color:var(--wb-line)] bg-[var(--wb-panel)]'
+      className={`min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-colors ${
+        selected ? 'bg-[var(--accent-tint)]' : 'bg-[var(--wb-panel)]'
       }`}
       data-provider={provider.id}
       data-selected={selected}
     >
-      <label
-        className="flex min-h-(--control-height-lg) min-w-0 cursor-pointer items-center gap-(--space-3) px-(--space-3) py-1.5 text-xs"
-        data-tooltip={capabilitySummary(provider)}
-      >
-        <RadioGroupItem
-          value={provider.id}
-          aria-label={t('promptWizard.settings.agent.useAsDefault', { agent: title })}
-        />
-        <AnalysisAgentMark id={provider.id} size="sm" />
-        <span className="min-w-0 shrink-0 font-semibold text-[color:var(--wb-ink)]">{title}</span>
-        {selected && <Badge>{t('promptWizard.settings.agent.defaultPill')}</Badge>}
-        <span className="min-w-0 flex-1 truncate text-[color:var(--wb-muted)]">
-          {clientStatus(provider)}
-        </span>
-        <span
-          aria-hidden="true"
-          className={`size-2 shrink-0 rounded-full ${
-            provider.availability === 'not-checked'
-              ? 'bg-[color:var(--wb-muted)] opacity-50'
-              : clientDotClass(tone)
-          }`}
-        />
-      </label>
+      <div className="flex min-w-0 items-center gap-1 pr-(--space-3)">
+        <label
+          className="flex min-h-(--control-height-lg) min-w-0 flex-1 cursor-pointer items-center gap-(--space-3) py-1.5 pl-(--space-3) text-xs"
+          data-tooltip={
+            selected
+              ? capabilitySummary(provider)
+              : [action?.text, capabilitySummary(provider)].filter(Boolean).join(' · ')
+          }
+        >
+          <RadioGroupItem
+            value={provider.id}
+            aria-label={t('promptWizard.settings.agent.useAsDefault', { agent: title })}
+          />
+          <AnalysisAgentMark id={provider.id} size="sm" />
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-(--space-3) gap-y-0.5">
+            <span className="font-semibold text-[color:var(--wb-ink)]">{title}</span>
+            {selected && <Badge>{t('promptWizard.settings.agent.defaultPill')}</Badge>}
+            <span className="min-w-0 text-[color:var(--wb-muted)]">{shortStatus}</span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={`size-2 shrink-0 rounded-full ${
+              provider.availability === 'not-checked'
+                ? 'bg-[color:var(--wb-muted)] opacity-50'
+                : clientDotClass(tone)
+            }`}
+          />
+        </label>
+        {detail && (
+          <SettingsInfo
+            label={title}
+            text={provider.id === 'manual' ? clientStatus(provider) : detail}
+          />
+        )}
+      </div>
       {hasOptions && (
-        <div className="min-w-0 space-y-(--space-3) border-t border-[color:var(--wb-line)] px-(--space-3) py-(--space-3)">
+        <div className="min-w-0 space-y-(--space-2) border-t border-[color:var(--wb-line)] px-(--space-3) py-(--space-2)">
           {action && <ClientAction action={action} busy={busy} onRetry={onRetry} />}
           {provider.id === 'claude-code' && <ClaudeCodeOptions />}
-          {provider.id === 'ollama' && <OllamaModelPicker capability={provider} />}
-          {definition?.detail && (
-            <details className="settings-provider-details">
-              <summary>{t('promptWizard.settings.agent.connectionDetails')}</summary>
-              <p>{definition.detail}</p>
-            </details>
-          )}
+          {provider.id === 'ollama' && <OllamaModelPicker capability={provider} compact />}
         </div>
       )}
     </div>
   );
 }
 
+/** An agent that cannot run: its state, the fix in a tooltip and one action. */
 function UnavailableAgentRow({
   provider,
   busy,
@@ -687,25 +724,29 @@ function UnavailableAgentRow({
   const setupPrompt = clientSetupPrompt(provider);
   return (
     <li
-      className="flex min-w-0 flex-wrap items-center gap-x-(--space-3) gap-y-1 rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-(--space-3) py-1.5 text-xs"
+      className="flex min-w-0 flex-wrap items-center justify-end gap-x-(--space-3) gap-y-1 rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-(--space-3) py-1 text-xs"
       data-provider={provider.id}
     >
       <AnalysisAgentMark id={provider.id} size="sm" />
-      <span className="shrink-0 font-medium text-[color:var(--wb-ink)]">{title}</span>
-      <span className="min-w-0 flex-1 basis-48 text-[color:var(--wb-muted)]">
-        {action?.text ?? clientStatus(provider)}
+      <span className="flex min-w-0 flex-1 basis-36 flex-wrap items-center gap-x-(--space-3) gap-y-0.5">
+        <span className="font-medium text-[color:var(--wb-ink)]">{title}</span>
+        <span className="flex min-w-0 items-center gap-1 text-[color:var(--wb-muted)]">
+          {clientStatus(provider)}
+          {action && <SettingsInfo label={title} text={action.text} />}
+        </span>
       </span>
-      <span className="flex shrink-0 items-center gap-1">
-        {setupPrompt && <CopySetupPromptButton prompt={setupPrompt} />}
-        {(action?.retry ?? true) && (
+      {setupPrompt ? (
+        <CopySetupPromptButton prompt={setupPrompt} />
+      ) : (
+        (action?.retry ?? true) && (
           <Button type="button" variant="secondary" size="xs" disabled={busy} onClick={onRetry}>
             <IconRefresh className="size-3" aria-hidden="true" />
             {action?.unchecked
               ? t('promptWizard.settings.action.checkNow')
               : t('promptWizard.settings.action.retry')}
           </Button>
-        )}
-      </span>
+        )
+      )}
     </li>
   );
 }

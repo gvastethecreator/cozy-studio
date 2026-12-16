@@ -20,6 +20,7 @@ import type {
   RegisterExternalOutputSourceInput,
 } from '../../packages/shared/src/outputSources';
 import { formatBytes, useT } from '../../lib/i18n';
+import { SettingsInfo } from './SettingsLayout';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import Tooltip from '../StudioTooltip';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
@@ -635,12 +636,17 @@ function ComfyManualSettingsForm({
     <details className="settings-disclosure" open={defaultOpen || undefined}>
       <summary>{t('settings.comfy.manual.title')}</summary>
       <form className="grid gap-(--space-3) pt-(--space-2)" onSubmit={submit}>
-        <label className="grid min-w-0 gap-1">
+        <div className="grid min-w-0 gap-1">
           <span className="flex items-center gap-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-ink)]">
             {t('settings.comfy.manual.folder')}
+            <SettingsInfo
+              label={t('settings.comfy.manual.folder')}
+              text={t('settings.comfy.manual.folderHint')}
+            />
           </span>
           <Input
             size="sm"
+            aria-label={t('settings.comfy.manual.folder')}
             value={folder}
             spellCheck={false}
             autoComplete="off"
@@ -648,17 +654,19 @@ function ComfyManualSettingsForm({
             className="font-mono"
             onChange={(event) => setFolder(event.target.value)}
           />
-          <span className="text-[length:var(--type-xs)] text-[color:var(--wb-muted)]">
-            {t('settings.comfy.manual.folderHint')}
-          </span>
-        </label>
+        </div>
         <FolderPicker purpose="comfy" allowTyping={false} value={folder} onPick={setFolder} />
-        <label className="grid min-w-0 gap-1">
-          <span className="text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-ink)]">
+        <div className="grid min-w-0 gap-1">
+          <span className="flex items-center gap-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-ink)]">
             {t('settings.comfy.manual.url')}
+            <SettingsInfo
+              label={t('settings.comfy.manual.url')}
+              text={t('settings.comfy.manual.urlHint')}
+            />
           </span>
           <Input
             size="sm"
+            aria-label={t('settings.comfy.manual.url')}
             value={serverUrl}
             spellCheck={false}
             autoComplete="off"
@@ -667,10 +675,7 @@ function ComfyManualSettingsForm({
             className="font-mono"
             onChange={(event) => setServerUrl(event.target.value)}
           />
-          <span className="text-[length:var(--type-xs)] text-[color:var(--wb-muted)]">
-            {t('settings.comfy.manual.urlHint')}
-          </span>
-        </label>
+        </div>
         {problem ? (
           <p role="alert" className="text-[length:var(--wbp-label)] text-[color:var(--wb-warning)]">
             {problem}

@@ -11,10 +11,11 @@ import {
 } from '@tabler/icons-react';
 import { formatDecimalBytes, formatNumber, t, useT } from '../../../lib/i18n';
 import { getStudioApiBase, request, StudioApiError } from '../../../services/studio-api/http';
-import { Badge, type BadgeTone } from '../../../components/ui/badge';
+import { Badge } from '../../../components/ui/badge';
 import { ProgressBar } from '../../../components/ui/progress-bar';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
+import { SettingsInfo } from '../../../components/settings/SettingsLayout';
 
 /**
  * Built-in local model manager settings card (llama.cpp). Lazy-loaded only when Settings opens
@@ -176,12 +177,6 @@ function engineDotClass(state: EngineState): string {
   return 'bg-[var(--wb-warning)]';
 }
 
-function engineTone(state: EngineState): BadgeTone {
-  if (state === 'ready' || state === 'sleeping') return 'success';
-  if (state === 'failed' || state === 'unavailable') return 'danger';
-  return 'warning';
-}
-
 function JobProgressView({ job, onCancel }: { job: Job; onCancel: () => void }) {
   const working = isWorking(job);
   const percent = job.totalBytes > 0 ? Math.min(100, (job.bytesDone / job.totalBytes) * 100) : 0;
@@ -280,6 +275,7 @@ export default function LocalModelsSettings() {
   const [registerDraft, setRegisterDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<EntryId | null>(null);
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
   const mounted = useRef(true);
 
   const load = useCallback(async () => {
@@ -603,11 +599,34 @@ export default function LocalModelsSettings() {
     );
   };
 
+  // The one button of the row: the next missing download, else freeing the GPU.
+  const next =
+    engineEntry && !engineEntry.installed
+      ? engineEntry
+      : installedModels.length
+        ? undefined
+        : shown[0];
+  const nextFit = recommendation.fits.find((item) => item.modelId === next?.id);
+  const nextBlocked =
+    next?.kind === 'model' && (!nextFit?.available || !nextFit.diskFits) ? nextFit : undefined;
+  const activeModel = installedModels.find((entry) => entry.id === activeModelId);
+  const sized = next ?? activeModel;
+  const stateText = ['stopped', 'sleeping', 'failed'].includes(engine.state)
+    ? t(`promptWizard.localModels.engine.short.${engine.state as 'stopped'}`)
+    : engineLine(status);
+  const downloadLabel =
+    next &&
+    t(
+      next.kind === 'engine'
+        ? 'promptWizard.localModels.downloadEngine'
+        : 'promptWizard.localModels.downloadModel',
+    );
+
   return (
-    <div className="space-y-(--space-4) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] p-(--space-4)">
-      <div className="flex flex-wrap items-start justify-between gap-(--space-3)">
-        <div className="flex min-w-0 items-start gap-(--space-3)">
-          <span className="relative grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-ink)]">
+    <div className="space-y-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-(--space-2) text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
+        <div className="flex min-w-0 flex-1 basis-56 items-center gap-(--space-3)">
+          <span className="relative grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] text-[color:var(--wb-ink)]">
             <IconCpu className="size-4" aria-hidden="true" />
             <span
               aria-hidden="true"
@@ -615,279 +634,318 @@ export default function LocalModelsSettings() {
             />
           </span>
           <div className="min-w-0 space-y-0.5">
-            <h4 className="text-sm font-semibold text-[color:var(--wb-ink)]">
+            <h4 className="flex items-center gap-1 text-sm font-semibold text-[color:var(--wb-ink)]">
               {t('promptWizard.localModels.heading')}
+              <SettingsInfo
+                label={t('promptWizard.localModels.heading')}
+                text={`${t('promptWizard.localModels.intro')} ${engineLine(status)}`}
+              />
             </h4>
-            <p className="text-xs leading-relaxed text-[color:var(--wb-muted)]">
-              {t('promptWizard.localModels.intro')}
+            <p role="status" className="text-[color:var(--wb-muted)]">
+              {stateText}
+              {sized && ` · ${sized.label} · ${formatDecimalBytes(sized.totalBytes)}`}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-(--space-2)">
-          <Badge role="status" tone={engineTone(engine.state)} className="gap-1.5">
-            <span
-              aria-hidden="true"
-              className={`size-1.5 rounded-full ${engineDotClass(engine.state)}`}
-            />
-            {engineLine(status)}
-          </Badge>
-          {canReleaseGpu && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => void act(() => call('/engine/release', 'POST'))}
-            >
-              {t('promptWizard.localModels.engine.release')}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-(--space-3) py-(--space-2) text-xs text-[color:var(--wb-muted)]">
-        <span className="min-w-0">
-          {hardware.gpu
-            ? t('promptWizard.localModels.hw.gpu', {
-                name: hardware.gpu.name,
-                total: formatMemory(hardware.gpu.totalMb * 1024 * 1024),
-                free: formatMemory(hardware.gpu.freeMb * 1024 * 1024),
-              })
-            : t('promptWizard.localModels.hw.noGpu')}
-          {' · '}
-          {t('promptWizard.localModels.hw.ram', { total: formatMemory(hardware.ramTotalBytes) })}
-          {engine.processRamBytes
-            ? ` · ${t('promptWizard.localModels.engine.ram', { ram: formatMemory(engine.processRamBytes) })}`
-            : ''}
-        </span>
-        <span className="shrink-0 font-mono text-2xs">
-          {free === null
-            ? t('promptWizard.localModels.folder.unknownFree')
-            : t('promptWizard.localModels.folder.free', { free: formatDecimalBytes(free) })}
-        </span>
+        {next && !working && (
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            disabled={busy || !hardware.platformSupported || !!nextBlocked}
+            aria-label={t('promptWizard.localModels.downloadEntry', { name: next.label })}
+            onClick={() => void act(() => call('/downloads', 'POST', { entryId: next.id }))}
+          >
+            <IconDownload className="size-3.5" aria-hidden="true" />
+            {downloadLabel}
+          </Button>
+        )}
+        {!next && canReleaseGpu && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => void act(() => call('/engine/release', 'POST'))}
+          >
+            {t('promptWizard.localModels.engine.release')}
+          </Button>
+        )}
       </div>
 
       {!hardware.platformSupported && (
-        <p className="text-xs text-[color:var(--wb-warning)]">
+        <p className="text-[color:var(--wb-warning)]">
           {t('promptWizard.localModels.hw.unsupported')}
         </p>
       )}
+      {nextBlocked && (
+        <p className="text-[color:var(--wb-warning)]">
+          {nextBlocked.unavailableReason
+            ? t(`promptWizard.localModels.unavailable.${nextBlocked.unavailableReason}`)
+            : t('promptWizard.localModels.noDisk', {
+                missing: formatDecimalBytes(nextBlocked.missingBytes),
+              })}
+        </p>
+      )}
+      {job && !more && !(job.kind === 'download' && job.phase === 'ready') && (
+        <JobProgressView job={job} onCancel={() => void act(() => call('/job', 'DELETE'))} />
+      )}
+      {actionError && (
+        <p role="alert" className="leading-relaxed text-[color:var(--wb-warning)]">
+          {actionError}
+        </p>
+      )}
 
-      <div className="space-y-(--space-3)">{shown.map(renderModelCard)}</div>
+      <details
+        className="settings-disclosure min-w-0"
+        onToggle={(event) => setMore(event.currentTarget.open)}
+      >
+        <summary>{t('promptWizard.localModels.more')}</summary>
+        <div className="space-y-(--space-3) pt-(--space-2)">
+          <div className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] px-(--space-3) py-(--space-2) text-xs text-[color:var(--wb-muted)]">
+            <span className="min-w-0">
+              {hardware.gpu
+                ? t('promptWizard.localModels.hw.gpu', {
+                    name: hardware.gpu.name,
+                    total: formatMemory(hardware.gpu.totalMb * 1024 * 1024),
+                    free: formatMemory(hardware.gpu.freeMb * 1024 * 1024),
+                  })
+                : t('promptWizard.localModels.hw.noGpu')}
+              {' · '}
+              {t('promptWizard.localModels.hw.ram', {
+                total: formatMemory(hardware.ramTotalBytes),
+              })}
+              {engine.processRamBytes
+                ? ` · ${t('promptWizard.localModels.engine.ram', { ram: formatMemory(engine.processRamBytes) })}`
+                : ''}
+            </span>
+            <span className="shrink-0 font-mono text-2xs">
+              {free === null
+                ? t('promptWizard.localModels.folder.unknownFree')
+                : t('promptWizard.localModels.folder.free', { free: formatDecimalBytes(free) })}
+            </span>
+          </div>
 
-      {job &&
-        !(job.kind === 'download' && job.phase === 'ready') &&
-        !(job.entryId && models.some((m) => m.id === job.entryId) && working) &&
-        !(job.entryId && engineEntry?.id === job.entryId && working) && (
-          <JobProgressView job={job} onCancel={() => void act(() => call('/job', 'DELETE'))} />
-        )}
+          <div className="space-y-(--space-3)">{shown.map(renderModelCard)}</div>
 
-      {engineEntry && (
-        <div className="space-y-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-(--space-2)">
-                <span
-                  aria-hidden="true"
-                  className={`size-2 shrink-0 rounded-full ${engineEntry.installed ? 'bg-[var(--wb-success)]' : 'bg-[var(--wb-warning)]'}`}
-                />
-                <span className="font-semibold text-[color:var(--wb-ink)]">
-                  {engineEntry.version
-                    ? `${engineEntry.label} (${engineEntry.version})`
-                    : engineEntry.label}
-                </span>
-                <span className="text-[color:var(--wb-muted)]">
-                  ·{' '}
-                  {formatDecimalBytes(
-                    engineEntry.installed ? engineEntry.folderBytes : engineEntry.totalBytes,
-                  )}
-                </span>
+          {more &&
+            job &&
+            !(job.kind === 'download' && job.phase === 'ready') &&
+            !(job.entryId && models.some((m) => m.id === job.entryId) && working) &&
+            !(job.entryId && engineEntry?.id === job.entryId && working) && (
+              <JobProgressView job={job} onCancel={() => void act(() => call('/job', 'DELETE'))} />
+            )}
+
+          {engineEntry && (
+            <div className="space-y-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-(--space-2)">
+                    <span
+                      aria-hidden="true"
+                      className={`size-2 shrink-0 rounded-full ${engineEntry.installed ? 'bg-[var(--wb-success)]' : 'bg-[var(--wb-warning)]'}`}
+                    />
+                    <span className="font-semibold text-[color:var(--wb-ink)]">
+                      {engineEntry.version
+                        ? `${engineEntry.label} (${engineEntry.version})`
+                        : engineEntry.label}
+                    </span>
+                    <span className="text-[color:var(--wb-muted)]">
+                      ·{' '}
+                      {formatDecimalBytes(
+                        engineEntry.installed ? engineEntry.folderBytes : engineEntry.totalBytes,
+                      )}
+                    </span>
+                  </div>
+                </div>
+                {engineEntry.installed ? (
+                  <div className="flex items-center gap-(--space-2)">
+                    <span className="text-[color:var(--wb-success)]">
+                      {t('promptWizard.localModels.installed')}
+                    </span>
+                    {(() => {
+                      const external = engineEntry.files.some((file) => file.external);
+                      const removeLabel = t(
+                        external
+                          ? 'promptWizard.localModels.unregister'
+                          : 'promptWizard.localModels.delete',
+                      );
+                      return (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={busy || working}
+                          aria-label={`${removeLabel} · ${engineEntry.label}`}
+                          onClick={() => setConfirming(engineEntry.id)}
+                        >
+                          <IconTrash className="size-3" aria-hidden="true" />
+                          {removeLabel}
+                        </Button>
+                      );
+                    })()}
+                  </div>
+                ) : job?.entryId === engineEntry.id && working ? null : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy || working || !hardware.platformSupported}
+                    aria-label={t('promptWizard.localModels.downloadEntry', {
+                      name: engineEntry.label,
+                    })}
+                    onClick={() =>
+                      void act(() => call('/downloads', 'POST', { entryId: engineEntry.id }))
+                    }
+                  >
+                    <IconDownload className="size-3.5" aria-hidden="true" />
+                    {t('promptWizard.localModels.download')}
+                  </Button>
+                )}
               </div>
-            </div>
-            {engineEntry.installed ? (
-              <div className="flex items-center gap-(--space-2)">
-                <span className="text-[color:var(--wb-success)]">
-                  {t('promptWizard.localModels.installed')}
-                </span>
-                {(() => {
+              {job?.entryId === engineEntry.id && working && (
+                <JobProgressView
+                  job={job}
+                  onCancel={() => void act(() => call('/job', 'DELETE'))}
+                />
+              )}
+              {confirming === engineEntry.id &&
+                (() => {
                   const external = engineEntry.files.some((file) => file.external);
                   const removeLabel = t(
                     external
                       ? 'promptWizard.localModels.unregister'
                       : 'promptWizard.localModels.delete',
                   );
-                  return (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      disabled={busy || working}
-                      aria-label={`${removeLabel} · ${engineEntry.label}`}
-                      onClick={() => setConfirming(engineEntry.id)}
-                    >
-                      <IconTrash className="size-3" aria-hidden="true" />
-                      {removeLabel}
-                    </Button>
-                  );
+                  return renderDeleteConfirmation(engineEntry, external, removeLabel);
                 })()}
-              </div>
-            ) : job?.entryId === engineEntry.id && working ? null : (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy || working || !hardware.platformSupported}
-                aria-label={t('promptWizard.localModels.downloadEntry', {
-                  name: engineEntry.label,
-                })}
-                onClick={() =>
-                  void act(() => call('/downloads', 'POST', { entryId: engineEntry.id }))
-                }
-              >
-                <IconDownload className="size-3.5" aria-hidden="true" />
-                {t('promptWizard.localModels.download')}
-              </Button>
-            )}
-          </div>
-          {job?.entryId === engineEntry.id && working && (
-            <JobProgressView job={job} onCancel={() => void act(() => call('/job', 'DELETE'))} />
-          )}
-          {confirming === engineEntry.id &&
-            (() => {
-              const external = engineEntry.files.some((file) => file.external);
-              const removeLabel = t(
-                external
-                  ? 'promptWizard.localModels.unregister'
-                  : 'promptWizard.localModels.delete',
-              );
-              return renderDeleteConfirmation(engineEntry, external, removeLabel);
-            })()}
-        </div>
-      )}
-
-      <div className="space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
-          <span className="font-semibold text-[color:var(--wb-ink)]">
-            {t('promptWizard.localModels.folder.heading')}
-          </span>
-          {settings.folderIsDefault && (
-            <Badge>{t('promptWizard.localModels.folder.default')}</Badge>
-          )}
-        </div>
-        {editingFolder ? (
-          <div className="flex flex-wrap items-center gap-(--space-2)">
-            <Input
-              aria-label={t('promptWizard.localModels.folder.heading')}
-              containerClassName="min-w-0 flex-1"
-              size="sm"
-              value={folderDraft}
-              placeholder={t('promptWizard.localModels.folder.placeholder')}
-              onChange={(event) => setFolderDraft(event.target.value)}
-            />
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              disabled={busy || !folderDraft.trim()}
-              onClick={() =>
-                void act(async () => {
-                  await call('/settings', 'PATCH', { folder: folderDraft.trim() });
-                  setFolderDraft(null);
-                })
-              }
-            >
-              {t('promptWizard.localModels.folder.save')}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setFolderDraft(null)}>
-              {t('promptWizard.localModels.cancel')}
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
-            <code
-              className="min-w-0 flex-1 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-1.5 font-mono text-2xs text-[color:var(--wb-ink)]"
-              title={settings.folder}
-            >
-              {settings.folder}
-            </code>
-            <div className="flex flex-wrap items-center gap-(--space-2)">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy || working}
-                title={working ? t('promptWizard.localModels.folder.locked') : undefined}
-                onClick={() => setFolderDraft(settings.folder)}
-              >
-                {t('promptWizard.localModels.folder.change')}
-              </Button>
-              {!settings.folderIsDefault && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy || working}
-                  onClick={() => void act(() => call('/settings', 'PATCH', { folder: null }))}
-                >
-                  {t('promptWizard.localModels.folder.reset')}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy || working}
-                onClick={() => setRegisterDraft(registerDraft === null ? '' : null)}
-              >
-                <IconFolder className="size-3.5" aria-hidden="true" />
-                {t('promptWizard.localModels.register.button')}
-              </Button>
             </div>
-          </div>
-        )}
+          )}
 
-        {registerDraft !== null && (
-          <div className="space-y-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)">
-            <label className="block space-y-1.5">
+          <div className="space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-well)] p-(--space-3) text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
               <span className="font-semibold text-[color:var(--wb-ink)]">
-                {t('promptWizard.localModels.register.heading')}
+                {t('promptWizard.localModels.folder.heading')}
               </span>
+              {settings.folderIsDefault && (
+                <Badge>{t('promptWizard.localModels.folder.default')}</Badge>
+              )}
+            </div>
+            {editingFolder ? (
               <div className="flex flex-wrap items-center gap-(--space-2)">
                 <Input
+                  aria-label={t('promptWizard.localModels.folder.heading')}
                   containerClassName="min-w-0 flex-1"
                   size="sm"
-                  value={registerDraft}
+                  value={folderDraft}
                   placeholder={t('promptWizard.localModels.folder.placeholder')}
-                  onChange={(event) => setRegisterDraft(event.target.value)}
+                  onChange={(event) => setFolderDraft(event.target.value)}
                 />
                 <Button
                   type="button"
                   variant="default"
                   size="sm"
-                  disabled={busy || !registerDraft.trim()}
+                  disabled={busy || !folderDraft.trim()}
                   onClick={() =>
                     void act(async () => {
-                      await call('/register', 'POST', { path: registerDraft.trim() });
-                      setRegisterDraft(null);
+                      await call('/settings', 'PATCH', { folder: folderDraft.trim() });
+                      setFolderDraft(null);
                     })
                   }
                 >
-                  {t('promptWizard.localModels.register.go')}
+                  {t('promptWizard.localModels.folder.save')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFolderDraft(null)}
+                >
+                  {t('promptWizard.localModels.cancel')}
                 </Button>
               </div>
-            </label>
-            <p className="text-[color:var(--wb-muted)]">
-              {t('promptWizard.localModels.register.hint')}
-            </p>
-          </div>
-        )}
-      </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
+                <code
+                  className="min-w-0 flex-1 basis-48 break-all rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[var(--wb-panel)] px-(--space-3) py-1.5 font-mono text-2xs text-[color:var(--wb-ink)]"
+                  title={settings.folder}
+                >
+                  {settings.folder}
+                </code>
+                <div className="flex flex-wrap items-center gap-(--space-2)">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy || working}
+                    title={working ? t('promptWizard.localModels.folder.locked') : undefined}
+                    onClick={() => setFolderDraft(settings.folder)}
+                  >
+                    {t('promptWizard.localModels.folder.change')}
+                  </Button>
+                  {!settings.folderIsDefault && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy || working}
+                      onClick={() => void act(() => call('/settings', 'PATCH', { folder: null }))}
+                    >
+                      {t('promptWizard.localModels.folder.reset')}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy || working}
+                    onClick={() => setRegisterDraft(registerDraft === null ? '' : null)}
+                  >
+                    <IconFolder className="size-3.5" aria-hidden="true" />
+                    {t('promptWizard.localModels.register.button')}
+                  </Button>
+                </div>
+              </div>
+            )}
 
-      {actionError && (
-        <p role="alert" className="text-xs leading-relaxed text-[color:var(--wb-warning)]">
-          {actionError}
-        </p>
-      )}
+            {registerDraft !== null && (
+              <div className="space-y-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)">
+                <label className="block space-y-1.5">
+                  <span className="font-semibold text-[color:var(--wb-ink)]">
+                    {t('promptWizard.localModels.register.heading')}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-(--space-2)">
+                    <Input
+                      containerClassName="min-w-0 flex-1"
+                      size="sm"
+                      value={registerDraft}
+                      placeholder={t('promptWizard.localModels.folder.placeholder')}
+                      onChange={(event) => setRegisterDraft(event.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      disabled={busy || !registerDraft.trim()}
+                      onClick={() =>
+                        void act(async () => {
+                          await call('/register', 'POST', { path: registerDraft.trim() });
+                          setRegisterDraft(null);
+                        })
+                      }
+                    >
+                      {t('promptWizard.localModels.register.go')}
+                    </Button>
+                  </div>
+                </label>
+                <p className="text-[color:var(--wb-muted)]">
+                  {t('promptWizard.localModels.register.hint')}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

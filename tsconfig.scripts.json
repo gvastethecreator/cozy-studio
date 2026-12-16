@@ -14,6 +14,7 @@
     "scripts/vitest-browser-setup.ts",
     "scripts/verify-responsive-mobile.ts",
     "scripts/measure-style-workflow.ts",
+    "scripts/release-showcase.ts",
     "scripts/verify-style-editing.ts",
     "scripts/verify-styles-browser-gate.ts"
   ]

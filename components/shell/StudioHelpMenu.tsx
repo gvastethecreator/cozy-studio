@@ -4,6 +4,7 @@ import {
   IconHelpCircleFilled as HelpCircle,
   IconInfoCircle as Info,
   IconKeyboard as Keyboard,
+  IconRefresh as Update,
   IconRocket as Rocket,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ function showShortcuts() {
   scroll();
 }
 
-/** The rail's Help entry: a menu of the guide, the shortcut list, setup and updates. */
+/** The rail's Help entry: a menu of the guide, the shortcut list, setup, updates and about. */
 export function StudioHelpMenu({
   showLabels,
   onOpenSetup,
@@ -65,7 +66,11 @@ export function StudioHelpMenu({
           <span>{t('onboarding.title')}</span>
         </MenuItem>
         <MenuSeparator />
-        <MenuItem onClick={() => run(() => openStudioSettings('help', 'studioUpdates'))}>
+        <MenuItem onClick={() => run(() => openStudioSettings('updates', 'studioUpdates'))}>
+          <Update width={15} height={15} aria-hidden="true" />
+          <span>{t('settings.nav.updates')}</span>
+        </MenuItem>
+        <MenuItem onClick={() => run(() => openStudioSettings('help', 'aboutStudio'))}>
           <Info width={15} height={15} aria-hidden="true" />
           <span>{t('settings.nav.help')}</span>
         </MenuItem>

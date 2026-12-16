@@ -18,6 +18,7 @@ import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
 import { SettingsDuplicatesPanel } from './settings/SettingsDuplicatesPanel';
 import { SettingsLibraryArchivePanel } from './settings/SettingsLibraryArchivePanel';
 import { StudioHelpGuide } from './StudioHelpGuide';
+import { SettingsAboutPanel } from './settings/SettingsAboutPanel';
 import { ConfirmationModal } from './ConfirmationModal';
 import {
   IconRefresh as RefreshCw,
@@ -444,10 +445,10 @@ function SettingsDomainContent({
           </fieldset>
         </div>
       );
-    case 'help':
+    case 'updates':
       return (
         <div className="settings-form-stack">
-          <SettingsGroup id="help.updates">
+          <SettingsGroup id="updates.studio">
             <SettingsUpdatesPanel
               onOpenNews={modal.onOpenNews}
               hasUnsavedChanges={hasChanges}
@@ -469,6 +470,16 @@ function SettingsDomainContent({
                 />
               </SettingsRow>
             </fieldset>
+          </SettingsGroup>
+        </div>
+      );
+    case 'help':
+      return (
+        <div className="settings-form-stack">
+          <SettingsGroup id="help.about">
+            <SettingsRow id="aboutStudio" layout="stack">
+              <SettingsAboutPanel />
+            </SettingsRow>
           </SettingsGroup>
           <SettingsGroup id="help.guide">
             <SettingsRow id="gettingStarted" layout="stack">

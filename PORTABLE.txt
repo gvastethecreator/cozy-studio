@@ -41,7 +41,7 @@ it writes to either.
 Keep registered Output Folders and custom extension folders outside app/ too.
 The updater checks their current paths before staging and cleaning app copies.
 
-Settings > About & updates checks published releases for this OS and CPU.
+Settings > Updates checks published releases for this OS and CPU.
 Studio verifies the ZIP digest and staged version before restarting. Only
 app/ is replaced. Always use the root launcher for update and restart.
 If the new server fails before readiness, the launcher restores app.previous

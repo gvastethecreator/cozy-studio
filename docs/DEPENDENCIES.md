@@ -28,6 +28,10 @@ Studio and the landing use Pretext `1.0.0`. The landing bundles its public entry
 
 The landing overrides `@modelcontextprotocol/server` to `2.4.0` because VGPU pins the vulnerable `2.0.0` release in its optional MCP CLI. The landing uses VGPU's browser entry and does not run that service. Remove the override when VGPU selects a patched version itself; review the CLI contract before using that optional service.
 
+Vite+ stays on `1.10.0`. Vite+ `1.11.0` brings Rolldown `1.5`, which splits the page differently: the start page preloads about twice as many script files, and `bun run ui:chunks:verify` fails on the number of tiny chunks and on the size of the generation dock. Rolldown's `inlineChunks` option does not fix both. Update the group when `bun run build` passes with the same budgets.
+
+`bun audit` in `landing/` reports three moderate advisories for `css-what` 7, reached through `astro`, `svgo` and `css-select`. The fixed release is outside the range that `svgo` `4.1.0` accepts. It only runs during the build, on the repository's own files. Remove this note when a new `svgo` or `astro` brings the fix.
+
 ## Runtime and page packages
 
 The portable ZIP installs with `--production`, so `dependencies` holds only what the local server and the portable scripts load. A package that only the built page uses belongs in `devDependencies`, also when its name sounds like a runtime library: Vite puts it into `dist/`. `react` and `react-dom` stay in `dependencies` because the extension host loads them to serve its module shims. `semver` is listed because the server requires it.

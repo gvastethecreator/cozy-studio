@@ -28,11 +28,6 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
     prompt: 'A lantern pulses',
     frameCount: 2,
   });
-  const atlas = await createSpriteAtlasService(service).createRun({
-    presetId: 'platformer-character',
-    cellWidth: 16,
-    cellHeight: 16,
-  });
   const pixels = Buffer.alloc(600000, 65);
   pixels[pixels.length - 1] = 255;
   await writeFile(path.join(animation.paths.rawDir, 'frame.png'), pixels);
@@ -80,7 +75,15 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
   });
   expect(await migrateWorkflowRuns(config)).toEqual({ status: 'conflict' });
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
+});
 
+it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'migration-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const atlas = await createSpriteAtlasService({
+    readLibraryDir: () => root,
+    allocateOutputGeneration: () => 1,
+  }).createRun({ presetId: 'platformer-character', cellWidth: 16, cellHeight: 16 });
   const sprite = options(root, 'sprite-atlas');
   expect(await migrateWorkflowRuns(sprite)).toMatchObject({ status: 'copied', runs: 1 });
   const record = JSON.parse(

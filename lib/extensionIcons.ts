@@ -6,6 +6,7 @@ import {
   IconPuzzleFilled as Puzzle,
   IconScissors as Scissors,
   IconSparklesFilled as Sparks,
+  IconTableFilled as Table,
   IconTagsFilled as Tags,
   IconWandFilled as MagicWand,
 } from '@tabler/icons-react';
@@ -21,9 +22,16 @@ const EXTENSION_ICONS: Record<string, typeof Puzzle> = {
   flask: Flask,
   layout: LayoutLeft,
   scissors: Scissors,
+  table: Table,
 };
 
-/** The icon of a code extension, the same in the rail and beside its Library actions. */
-export function extensionIcon(extension: { rail?: { icon?: string | null } | null }) {
-  return EXTENSION_ICONS[extension.rail?.icon ?? ''] ?? Puzzle;
+/**
+ * The icon of a code extension, the same in the rail and beside its Library actions. Without a rail
+ * view it is the icon of its first workflow.
+ */
+export function extensionIcon(extension: {
+  rail?: { icon?: string | null } | null;
+  workflows?: readonly { icon?: string | null }[];
+}) {
+  return EXTENSION_ICONS[extension.rail?.icon ?? extension.workflows?.[0]?.icon ?? ''] ?? Puzzle;
 }

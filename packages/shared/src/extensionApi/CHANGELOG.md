@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.22.0
+
+- `table` joins the workflow icons (`code.contributes.workflows[].icon`). An older Studio shows its neutral icon for it, so a manifest may name it without raising `studioApi`.
+- An extension without a rail view shows the icon of its first workflow beside its Library actions, in place of the puzzle piece.
+
 ## 1.21.0
 
 - A workflow's Create part (`ExtensionUiWorkflow`) may export an optional pure `upgradeParams(controls, fromVersion)`. Load recipe calls it when an image was made with an older `paramsVersion`, in the page and with the same 10 second limit as the UI `buildSpec`. Return the controls in the current shape. A throw or an answer that is not an object makes Studio keep only the saved keys that still fit the schema and say so. Studio checks the answer against the schema again and drops, and names, any key the schema does not have.

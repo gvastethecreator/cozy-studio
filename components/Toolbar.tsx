@@ -91,7 +91,6 @@ import {
 } from '../hooks/useWildcardLists';
 import { hasWildcardSyntax } from '../packages/shared/src/wildcards/syntax';
 import type { WildcardMode } from '../packages/shared/src/wildcards/types';
-import { WildcardPicksSelect } from './prompt/WildcardPicksSelect';
 import { PromptEditor } from './prompt/PromptEditor';
 import { readSelectedStyleDraft } from './recipes/styleCompositionDraft';
 import * as promptWizardModule from './prompt-wizard/module';
@@ -121,6 +120,10 @@ const ToolbarRailSizeFieldLazy = React.lazy(() =>
 );
 const InputNumberField = React.lazy(() =>
   import('@/components/ui/number-field').then((m) => ({ default: m.InputNumberField })),
+);
+// Only prompts with wildcard tokens need the picks and the dice preview.
+const WildcardPicksSelect = React.lazy(() =>
+  import('./prompt/WildcardPicksSelect').then((m) => ({ default: m.WildcardPicksSelect })),
 );
 const KeyPopover = React.lazy(() => import('./KeyPopover'));
 const ReferenceTray = React.lazy(() =>
@@ -1089,22 +1092,35 @@ function unknownWildcardNotice(names: readonly string[]) {
     .join(' ');
 }
 
+function ToolbarWildcardPicks({ model }: { model: ToolbarModel }) {
+  return (
+    <React.Suspense
+      fallback={
+        // The row keeps its height while its code loads.
+        <div className="create-wildcard-picks" aria-hidden="true">
+          <span className="create-wildcard-picks-trigger" />
+        </div>
+      }
+    >
+      <WildcardPicksSelect
+        mode={model.wildcardMode}
+        defaultMode={model.wildcardDefaultMode}
+        onChange={model.setWildcardMode}
+        prompt={model.localPrompt}
+        context={model.wildcardContext}
+        problem={unknownWildcardNotice(model.unknownWildcards) || null}
+      />
+    </React.Suspense>
+  );
+}
+
 function ToolbarRailOutput({ model }: { model: ToolbarModel }) {
   const { controls } = model;
   return (
     <div className="create-output-grid">
       {controls.includes('ratio') ? <ToolbarRailRatioField model={model} /> : null}
       {controls.includes('count') ? <ToolbarRailCountField model={model} /> : null}
-      {model.hasWildcardTokens ? (
-        <WildcardPicksSelect
-          mode={model.wildcardMode}
-          defaultMode={model.wildcardDefaultMode}
-          onChange={model.setWildcardMode}
-          prompt={model.localPrompt}
-          context={model.wildcardContext}
-          problem={unknownWildcardNotice(model.unknownWildcards) || null}
-        />
-      ) : null}
+      {model.hasWildcardTokens ? <ToolbarWildcardPicks model={model} /> : null}
     </div>
   );
 }
@@ -1488,14 +1504,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
         </Select>
       )}
       {!isRail && !isContextOnly && model.hasWildcardTokens ? (
-        <WildcardPicksSelect
-          mode={model.wildcardMode}
-          defaultMode={model.wildcardDefaultMode}
-          onChange={model.setWildcardMode}
-          prompt={model.localPrompt}
-          context={model.wildcardContext}
-          problem={unknownWildcardNotice(model.unknownWildcards) || null}
-        />
+        <ToolbarWildcardPicks model={model} />
       ) : null}
 
       <ToolbarProviderControls model={model} />

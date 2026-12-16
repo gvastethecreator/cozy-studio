@@ -227,7 +227,8 @@ export function useLocalStudioSync({
       studioJobs: backendState.jobs,
       mergedLogs,
       activeServerJobCount,
-      isBackendConnected: backendState.connected,
+      // False only after a failed attempt or a lost connection, not while connecting.
+      isBackendConnected: backendState.connected !== false,
     },
     refreshBackendState,
     waitForBackendJob,

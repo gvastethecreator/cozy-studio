@@ -5,6 +5,11 @@ export const WILDCARD_MAX_ENTRY_CHARS = 300;
 export const WILDCARD_MAX_ENTRIES_PER_LIST = 10_000;
 /** Bytes of one list file; a larger file is skipped with a reason. */
 export const WILDCARD_MAX_FILE_BYTES = 1024 * 1024;
+/** Text one import reads, and the largest ZIP it opens. */
+export const WILDCARD_MAX_IMPORT_BYTES = 64 * 1024 * 1024;
+export const WILDCARD_MAX_ZIP_BYTES = 80 * 1024 * 1024;
+/** The list formats an import reads, alone, in a folder or in a ZIP. */
+export const WILDCARD_IMPORT_EXTENSIONS = ['.txt', '.yaml', '.yml', '.json'] as const;
 export const WILDCARD_MAX_LISTS_PER_SOURCE = 2_000;
 export const WILDCARD_MAX_ENTRIES_PER_SOURCE = 200_000;
 /** Lists inside entries inside lists: a deeper chain is a `wildcard_invalid` error. */

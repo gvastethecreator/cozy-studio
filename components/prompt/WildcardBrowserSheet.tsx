@@ -32,7 +32,6 @@ import {
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber, useT } from '../../lib/i18n';
-import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { downloadBlob } from '../../utils/fileUtils';
 import { EmptyState } from '../EmptyState';
 import { WildcardListDialog, type WildcardListAction } from './WildcardListDialog';
@@ -760,11 +759,6 @@ export function WildcardBrowserSheet({
             action={action}
             sources={sources}
             onClose={() => setAction(null)}
-            onOpenImportFolders={() => {
-              setAction(null);
-              onOpenChange(false);
-              openStudioSettings('maintenance', 'importFolders');
-            }}
             onSaved={(result) => {
               setQuery('');
               setNav({ type: 'source', id: result.source, category: null });

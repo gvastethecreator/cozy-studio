@@ -1,5 +1,4 @@
-import { useEffect, useId, useState } from 'react';
-import { IconAlertTriangleFilled as Alert } from '@tabler/icons-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,22 +21,26 @@ import type {
 import { StudioApiError } from '../../services/studio-api/http';
 import {
   getWildcardListText,
-  importWildcardCollection,
+  importWildcardFiles,
   saveWildcardList,
   type WildcardListIndexEntry,
   type WildcardSourceSummary,
 } from '../../services/studio-api/wildcards';
-import { FolderPicker } from '../FolderPicker';
+import { isTooLarge, selectionFromDrop, type WildcardSelection } from './wildcardImport';
+import { WildcardImportSource } from './WildcardImportSource';
 
 export type WildcardListAction =
   | { kind: 'create'; collection: string }
   | { kind: 'edit'; list: WildcardListIndexEntry }
   | { kind: 'import' };
 
-/** The collection name a folder or file suggests: its own name without the extension. */
-function nameFromPath(path: string) {
-  const last = path.trim().split(/[\\/]/).filter(Boolean).pop() ?? '';
-  return last.replace(/\.(zip|txt|ya?ml|json)$/i, '');
+/** The collection name a folder or file suggests, in the characters a collection allows. */
+function suggestedName(selection: WildcardSelection | null) {
+  const name = selection?.name ?? '';
+  return (selection?.folder ? name : name.replace(/\.(zip|txt|ya?ml|json)$/i, ''))
+    .replace(/[^\p{L}\p{N}_ -]+/gu, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim();
 }
 
 export function WildcardListDialog({
@@ -45,14 +48,11 @@ export function WildcardListDialog({
   sources,
   onClose,
   onSaved,
-  onOpenImportFolders,
 }: {
   action: WildcardListAction;
   sources: WildcardSourceSummary[];
   onClose: () => void;
   onSaved: (result: WildcardSaveResult | WildcardImportResult) => void;
-  /** Leaves for the setting that lists the folders an import may read. */
-  onOpenImportFolders: () => void;
 }) {
   const { t } = useT();
   const choicesId = useId();
@@ -69,12 +69,14 @@ export function WildcardListDialog({
   const [discard, setDiscard] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [forbidden, setForbidden] = useState(false);
+  const [picked, setPicked] = useState<WildcardSelection | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
   const edit = action.kind === 'edit' && !copy;
   const importing = action.kind === 'import';
   const dirty = edit
     ? !!file && text !== file.text
-    : !!(copy || text || path || collection !== initialCollection);
+    : !!(copy || text || path || picked || collection !== initialCollection);
 
   useEffect(() => {
     if (!listId) return;
@@ -101,22 +103,19 @@ export function WildcardListDialog({
   const save = async () => {
     if (!open || busy || (edit && (!file || conflict))) return;
     setError(null);
-    setForbidden(false);
     setBusy(true);
     try {
       // Studio reads a plain name as a new collection, so the visible name of an existing one
       // goes as its id. An import always makes a new collection.
       const typed = collection.trim();
-      const same = importing
-        ? undefined
-        : sources.find(
-            (source) =>
-              source.kind === 'user' &&
-              source.title.toLocaleLowerCase() === typed.toLocaleLowerCase(),
-          );
-      const destination = { collection: same?.id ?? typed, path: path.trim() };
-      if (importing) onSaved(await importWildcardCollection(destination));
+      if (importing) onSaved(await importWildcardFiles(typed, picked!.files));
       else {
+        const same = sources.find(
+          (source) =>
+            source.kind === 'user' &&
+            source.title.toLocaleLowerCase() === typed.toLocaleLowerCase(),
+        );
+        const destination = { collection: same?.id ?? typed, path: path.trim() };
         const badLine = parseListText(text).firstSkippedLine;
         if (badLine) {
           setError(t('wildcards.manage.badLine', { line: badLine, max: WILDCARD_MAX_ENTRY_CHARS }));
@@ -143,20 +142,46 @@ export function WildcardListDialog({
         reason.code === 'wildcard_collection_conflict'
       ) {
         setError(t('wildcards.manage.collectionExists'));
-      } else if (reason instanceof StudioApiError && reason.code === 'wildcard_import_forbidden') {
-        setForbidden(true);
-      } else
-        setError(reason instanceof StudioApiError ? reason.message : t('wildcards.manage.failed'));
+      } else {
+        const message =
+          reason instanceof StudioApiError ? reason.message : t('wildcards.manage.failed');
+        const failed = reason instanceof StudioApiError ? reason.payload?.file : null;
+        setError(
+          typeof failed === 'string'
+            ? t('wildcards.manage.importFileError', { file: failed, message })
+            : message,
+        );
+      }
     } finally {
       setBusy(false);
     }
   };
 
-  const changePath = (next: string) => {
-    // The name follows the folder until the person writes their own.
-    if (!collection.trim() || collection === nameFromPath(path)) setCollection(nameFromPath(next));
-    setPath(next);
-    setForbidden(false);
+  const select = (next: WildcardSelection | null) => {
+    setError(null);
+    if (next && !next.files.length) {
+      setError(t('server.wildcard.noLists'));
+      return;
+    }
+    if (next && isTooLarge(next)) {
+      setError(t('server.wildcard.tooLarge'));
+      return;
+    }
+    // The name follows the choice until the person writes their own.
+    if (!collection.trim() || collection === suggestedName(picked))
+      setCollection(suggestedName(next));
+    setPicked(next);
+    if (next) nameInput.current?.focus();
+  };
+
+  const drop = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setDragging(false);
+    if (busy) return;
+    void selectionFromDrop(event.dataTransfer)
+      .then((next) => (next ? select(next) : setError(t('wildcards.manage.importOne'))))
+      .catch(() => setError(t('wildcards.manage.importUnreadable')));
   };
 
   return (
@@ -170,8 +195,22 @@ export function WildcardListDialog({
       }}
     >
       <DialogContent
-        initialFocus={edit ? 'textarea' : 'input'}
+        initialFocus={edit ? 'textarea' : importing ? '[data-wildcard-choose]' : 'input'}
         className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        {...(importing && {
+          // The whole dialog takes the drop, and the page behind it does not.
+          onDragOver: (event: React.DragEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setDragging(!busy);
+          },
+          onDragLeave: (event: React.DragEvent) => {
+            event.stopPropagation();
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+              setDragging(false);
+          },
+          onDrop: drop,
+        })}
       >
         <DialogHeader>
           <DialogTitle>
@@ -191,52 +230,16 @@ export function WildcardListDialog({
         </DialogHeader>
         {importing ? (
           <div className="grid gap-4 text-sm">
-            <div className="grid gap-1">
-              <label htmlFor={`${choicesId}-path`}>{t('wildcards.manage.importPath')}</label>
-              <div className="wildcard-import-path">
-                <Input
-                  id={`${choicesId}-path`}
-                  value={path}
-                  disabled={busy}
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-invalid={forbidden || undefined}
-                  aria-describedby={`${choicesId}-allowed`}
-                  placeholder={t('wildcards.manage.importPlaceholder')}
-                  onChange={(event) => changePath(event.target.value)}
-                />
-                <FolderPicker
-                  purpose="wildcards"
-                  value={path}
-                  disabled={busy}
-                  allowTyping={false}
-                  onPick={changePath}
-                />
-              </div>
-              <div
-                id={`${choicesId}-allowed`}
-                className="wildcard-import-allowed"
-                data-error={forbidden || undefined}
-                role={forbidden ? 'alert' : undefined}
-              >
-                {forbidden ? <Alert width={14} height={14} aria-hidden="true" /> : null}
-                <span>
-                  {t(forbidden ? 'wildcards.manage.forbidden' : 'wildcards.manage.allowedOnly')}
-                </span>
-                <Button
-                  type="button"
-                  variant={forbidden ? 'secondary' : 'link'}
-                  size="sm"
-                  disabled={busy}
-                  onClick={onOpenImportFolders}
-                >
-                  {t('wildcards.manage.allowedFolders')}
-                </Button>
-              </div>
-            </div>
+            <WildcardImportSource
+              picked={picked}
+              dragging={dragging}
+              disabled={busy}
+              onPick={select}
+            />
             <label className="grid gap-1">
               {t('wildcards.manage.newCollection')}
               <Input
+                ref={nameInput}
                 value={collection}
                 disabled={busy}
                 autoComplete="off"
@@ -343,14 +346,16 @@ export function WildcardListDialog({
                 type="button"
                 disabled={
                   busy ||
-                  (edit ? !dirty : !collection.trim() || !path.trim()) ||
+                  (edit ? !dirty : !collection.trim() || (importing ? !picked : !path.trim())) ||
                   (!importing && !text.trim())
                 }
                 onClick={() => void save()}
               >
                 {t(
                   importing
-                    ? 'wildcards.manage.importShort'
+                    ? busy
+                      ? 'wildcards.manage.importing'
+                      : 'wildcards.manage.importShort'
                     : edit
                       ? 'wildcards.manage.save'
                       : 'wildcards.manage.create',

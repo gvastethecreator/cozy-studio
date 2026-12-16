@@ -17,11 +17,15 @@ import {
   WILDCARD_MAX_ENTRY_CHARS,
   WILDCARD_MAX_FILE_BYTES,
   WILDCARD_MAX_FOLDER_DEPTH,
+  WILDCARD_MAX_IMPORT_BYTES,
+  WILDCARD_MAX_ZIP_BYTES,
+  WILDCARD_IMPORT_EXTENSIONS,
 } from '../../../../packages/shared/src/wildcards/limits';
 import {
   convertForeignTokens,
   hasWildcardPath,
 } from '../../../../packages/shared/src/wildcards/syntax';
+import { serverText, type ServerMessageCode } from '../../../../packages/shared/src/serverMessages';
 import type { WildcardImportResult } from '../../../../packages/shared/src/wildcards/types';
 import { isPathInside } from '../pathContainment';
 import { archiveEntries, readEntry } from '../zipEntries';
@@ -38,28 +42,37 @@ import {
 } from './userLists';
 
 // Bound source bytes, decompression and generated text independently. ZIP headers have extra room.
-const MAX_TEXT_BYTES = 64 * 1024 * 1024;
-const MAX_ZIP_BYTES = 80 * 1024 * 1024;
 const MAX_ITEMS = 20_001;
+/** A ZIP at its limit plus the part headers of a folder with the most files. */
+export const WILDCARD_UPLOAD_MAX_BYTES = WILDCARD_MAX_ZIP_BYTES + 8 * 1024 * 1024;
 const META = 'collection.json';
-const SUPPORTED = /\.(txt|yaml|yml|json)$/i;
+const isSupported = (name: string) =>
+  WILDCARD_IMPORT_EXTENSIONS.some((extension) => name.toLowerCase().endsWith(extension));
 
-function invalid(message: string): never {
-  throw new WildcardFileError(message);
+function invalid(
+  message: string,
+  text?: ServerMessageCode,
+  params?: Record<string, number>,
+): never {
+  throw new WildcardFileError(message, 400, 'wildcard_invalid', text && serverText(text, params));
 }
+
+const invalidZip = (message: string) => invalid(message, 'wildcard.zip');
 
 function checkSize(bytes: number, max: number) {
   if (bytes > max)
     throw new WildcardFileError(
       'Wildcard transfer exceeds the file or collection size limit.',
       413,
+      'wildcard_too_large',
+      serverText('wildcard.tooLarge'),
     );
 }
 
 function checkRelative(name: string) {
   const parts = name.replace(/\/$/, '').split('/');
   if (parts.length > WILDCARD_MAX_FOLDER_DEPTH + Number(!name.endsWith('/')))
-    invalid('A collection can have up to 8 folder levels.');
+    invalid('A collection can have up to 8 folder levels.', 'wildcard.depth');
   parts.forEach(checkSegment);
   return true;
 }
@@ -106,12 +119,18 @@ function structuredData(text: string, yaml: boolean): unknown {
     : null;
   if (extended) {
     const line = source.slice(0, extended.index).split('\n').length;
-    invalid(`Use plain YAML without aliases, anchors, directives or tags (line ${line}).`);
+    invalid(
+      `Use plain YAML without aliases, anchors, directives or tags (line ${line}).`,
+      'wildcard.plainYaml',
+      {
+        line,
+      },
+    );
   }
   try {
     return yaml ? Bun.YAML.parse(source) : JSON.parse(source);
   } catch {
-    return invalid('Invalid wildcard YAML or JSON.');
+    return invalid('Invalid wildcard YAML or JSON.', 'wildcard.syntax');
   }
 }
 
@@ -120,7 +139,7 @@ function entryLine(item: unknown) {
   // A bare number or word such as `- 3` is a valid entry; YAML reads it as a number.
   const raw = typeof value === 'number' && Number.isFinite(value) ? String(value) : value;
   if (typeof raw !== 'string' || !raw.trim() || /[\r\n\0]/.test(raw))
-    invalid('Each imported entry needs one line of text.');
+    invalid('Each imported entry needs one line of text.', 'wildcard.entryLine');
   const text = raw.trim();
   if (isRecord(item)) {
     const weight = item.weight ?? 1;
@@ -130,7 +149,7 @@ function entryLine(item: unknown) {
       !Number.isFinite(weight) ||
       /e/i.test(String(weight))
     )
-      invalid('Use positive decimal weights.');
+      invalid('Use positive decimal weights.', 'wildcard.weight');
     return String(weight) + '::' + text;
   }
   return text.startsWith('#') ? '1::' + text : text;
@@ -144,13 +163,14 @@ function collectionFiles() {
   let bytes = 0;
   const store = (name: string, text: string) => {
     bytes += Buffer.byteLength(text);
-    checkSize(bytes, MAX_TEXT_BYTES);
-    if (files.has(name)) invalid('Duplicate file in this collection.');
+    checkSize(bytes, WILDCARD_MAX_IMPORT_BYTES);
+    if (files.has(name)) invalid('Duplicate file in this collection.', 'wildcard.duplicate');
     files.set(name, text);
   };
   function addList(name: string, text: string) {
     const key = listPath(name);
-    if (paths.has(key)) invalid('Two files have the same normalized list path.');
+    if (paths.has(key))
+      invalid('Two files have the same normalized list path.', 'wildcard.duplicate');
     paths.add(key);
     entries += checkedEntries(text);
     checkTotals(paths.size, entries);
@@ -160,7 +180,7 @@ function collectionFiles() {
     if (name === META) {
       const value = structuredData(text, false);
       if (!isRecord(value) || (value.lists !== undefined && !isRecord(value.lists)))
-        invalid('Use an object for collection.json and its lists.');
+        invalid('Use an object for collection.json and its lists.', 'wildcard.structure');
       store(META, text);
       return;
     }
@@ -171,13 +191,16 @@ function collectionFiles() {
     const data = structuredData(text, /\.ya?ml$/i.test(name));
     const seen = new WeakSet<object>();
     function visit(value: unknown, parts: string[]) {
-      if (parts.length > WILDCARD_MAX_FOLDER_DEPTH + 1) invalid('Too many nested wildcard keys.');
+      if (parts.length > WILDCARD_MAX_FOLDER_DEPTH + 1)
+        invalid('Too many nested wildcard keys.', 'wildcard.depth');
       if (Array.isArray(value)) {
-        if (value.length > WILDCARD_MAX_ENTRIES_PER_LIST) invalid('Too many entries in one list.');
+        if (value.length > WILDCARD_MAX_ENTRIES_PER_LIST)
+          invalid('Too many entries in one list.', 'wildcard.entries');
         addList(parts.join('/') + '.txt', value.map(entryLine).join('\n') + '\n');
         return;
       }
-      if (!isRecord(value) || seen.has(value)) invalid('Expected nested keys ending in lists.');
+      if (!isRecord(value) || seen.has(value))
+        invalid('Expected nested keys ending in lists.', 'wildcard.structure');
       seen.add(value);
       for (const [key, child] of Object.entries(value)) {
         checkSegment(key);
@@ -222,7 +245,7 @@ function collectionFiles() {
         continue;
       }
       bytes += Buffer.byteLength(next) - Buffer.byteLength(text);
-      checkSize(bytes, MAX_TEXT_BYTES);
+      checkSize(bytes, WILDCARD_MAX_IMPORT_BYTES);
       checkedEntries(next);
       files.set(name, next);
     }
@@ -233,7 +256,7 @@ function collectionFiles() {
     add,
     link,
     totals() {
-      if (!paths.size) invalid('No wildcard lists were found.');
+      if (!paths.size) invalid('No wildcard lists were found.', 'wildcard.noLists');
       return { listCount: paths.size, entryCount: entries };
     },
   };
@@ -254,12 +277,12 @@ async function readFolder(folder: string, collection: CollectionFiles, exporting
       if (entry.isDirectory()) {
         checkRelative(name + '/');
         await walk(name + '/');
-      } else if (name === META || (exporting ? /\.txt$/i.test(name) : SUPPORTED.test(name))) {
+      } else if (name === META || (exporting ? /\.txt$/i.test(name) : isSupported(name))) {
         checkRelative(name);
         if (!entry.isFile()) invalid('Collections require regular files.');
         const buffer = await readBounded(
           file,
-          Math.min(WILDCARD_MAX_FILE_BYTES, MAX_TEXT_BYTES - bytes),
+          Math.min(WILDCARD_MAX_FILE_BYTES, WILDCARD_MAX_IMPORT_BYTES - bytes),
         );
         bytes += buffer.length;
         collection.add(name, checkedText(buffer));
@@ -276,17 +299,19 @@ function skippedEntry(name: string) {
   if (parts.some((part) => part === '' || part === '..')) return false;
   return (
     parts.some((part) => part.startsWith('.') || part === '__MACOSX') ||
-    (!name.endsWith('/') && !SUPPORTED.test(name))
+    (!name.endsWith('/') && !isSupported(name))
   );
 }
 
-function readZip(buffer: Buffer, collection: CollectionFiles) {
-  const archive = archiveEntries(
-    buffer,
-    (name) => skippedEntry(name) || checkRelative(name),
-    invalid,
-  );
-  const read = [...archive.values()].filter((entry) => !skippedEntry(entry.name));
+interface SourceFile {
+  name: string;
+  size: number;
+  read: () => Buffer | Promise<Buffer>;
+}
+
+/** Files that came with their content, from a ZIP or from the page. Names are already checked. */
+async function addFiles(sourceFiles: SourceFile[], collection: CollectionFiles) {
+  const read = sourceFiles.filter((entry) => !skippedEntry(entry.name));
   // A folder compressed by the system keeps its metadata inside the one folder it holds.
   const top = read[0]?.name.split('/')[0];
   const wrapped =
@@ -297,18 +322,101 @@ function readZip(buffer: Buffer, collection: CollectionFiles) {
   for (const entry of read) {
     checkSize(entry.size, WILDCARD_MAX_FILE_BYTES);
     bytes += entry.size;
-    checkSize(bytes, MAX_TEXT_BYTES);
+    checkSize(bytes, WILDCARD_MAX_IMPORT_BYTES);
   }
   for (const entry of read) {
     if (entry.name.endsWith('/')) continue;
     const name = wrapped ? entry.name.slice(top!.length + 1) : entry.name;
     // Another collection.json deeper down is not this collection's metadata and not a list.
     if (name !== META && name.endsWith(`/${META}`)) continue;
-    const data = readEntry(entry, WILDCARD_MAX_FILE_BYTES, invalid);
-    collection.add(name, checkedText(data));
+    try {
+      collection.add(name, checkedText(await entry.read()));
+    } catch (error) {
+      if (error instanceof WildcardFileError) error.file = entry.name;
+      throw error;
+    }
   }
 }
 
+const acceptName = (name: string) => skippedEntry(name) || checkRelative(name);
+
+async function readZip(buffer: Buffer, collection: CollectionFiles) {
+  const archive = archiveEntries(buffer, acceptName, invalidZip);
+  await addFiles(
+    [...archive.values()].map((entry) => ({
+      name: entry.name,
+      size: entry.size,
+      read: () => readEntry(entry, WILDCARD_MAX_FILE_BYTES, invalidZip),
+    })),
+    collection,
+  );
+}
+
+async function readUpload(form: FormData, collection: CollectionFiles) {
+  const uploaded: [string, File][] = [];
+  form.forEach((file, name) => {
+    if (typeof file === 'string' || uploaded.length >= MAX_ITEMS)
+      invalid('Send up to 20,001 files.', 'wildcard.tooLarge');
+    try {
+      acceptName(name);
+    } catch (error) {
+      if (error instanceof WildcardFileError) error.file = name;
+      throw error;
+    }
+    uploaded.push([name, file]);
+  });
+  const bytes = async (file: File) => Buffer.from(await file.arrayBuffer());
+  const [only] = uploaded;
+  if (uploaded.length === 1 && /\.zip$/i.test(only![0])) {
+    checkSize(only![1].size, WILDCARD_MAX_ZIP_BYTES);
+    await readZip(await bytes(only![1]), collection);
+    return;
+  }
+  await addFiles(
+    uploaded.map(([name, file]) => ({ name, size: file.size, read: () => bytes(file) })),
+    collection,
+  );
+}
+
+/** Validate a new collection in memory, then make it visible with one rename. */
+async function saveCollection(
+  index: WildcardIndex,
+  name: string,
+  fill: (collection: CollectionFiles) => Promise<void>,
+): Promise<WildcardImportResult> {
+  const root = index.folder();
+  const { folder, source } = userCollection(root, name, true);
+  const collection = collectionFiles();
+  await fill(collection);
+  const totals = collection.totals();
+  const unresolvedCalls = collection.link(source);
+  safeFolder(path.dirname(root), path.basename(root), true);
+  const staging = await mkdtemp(path.join(root, '.import-'));
+  try {
+    for (const [relative, text] of collection.files) {
+      const target = path.join(staging, relative);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, text, { flag: 'wx' });
+    }
+    userCollection(root, name, true);
+    await rename(staging, folder);
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true });
+    throw error;
+  }
+  index.refreshUserFiles();
+  return { source, ...totals, unresolvedCalls };
+}
+
+/**
+ * Import what the person picked in the page. Each form part is one file: its name is the path
+ * inside the picked folder. No part names a file of this computer.
+ */
+export function importWildcardUpload(index: WildcardIndex, name: string, form: FormData) {
+  return saveCollection(index, name, (collection) => readUpload(form, collection));
+}
+
+/** Import from a path, for agents: only inside the folders the user allowed. */
 export async function importWildcards(
   index: WildcardIndex,
   input: unknown,
@@ -328,37 +436,18 @@ export async function importWildcards(
       403,
       'wildcard_import_forbidden',
     );
-  const root = index.folder();
-  const { folder, source } = userCollection(root, input.collection, true);
-  const collection = collectionFiles();
-  const info = await lstat(file);
-  if (info.isDirectory()) {
-    await readFolder(await realpath(file), collection, false);
-  } else if (/\.zip$/i.test(file)) {
-    readZip(await readBounded(file, MAX_ZIP_BYTES), collection);
-  } else if (SUPPORTED.test(file)) {
-    const name = path.basename(file);
-    checkRelative(name);
-    collection.add(name, checkedText(await readBounded(file, WILDCARD_MAX_FILE_BYTES)));
-  } else invalid('Choose a folder, ZIP, TXT, JSON or YAML file.');
-  const totals = collection.totals();
-  const unresolvedCalls = collection.link(source);
-  safeFolder(path.dirname(root), path.basename(root), true);
-  const staging = await mkdtemp(path.join(root, '.import-'));
-  try {
-    for (const [relative, text] of collection.files) {
-      const target = path.join(staging, relative);
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, text, { flag: 'wx' });
-    }
-    userCollection(root, input.collection, true);
-    await rename(staging, folder);
-  } catch (error) {
-    await rm(staging, { recursive: true, force: true });
-    throw error;
-  }
-  index.refreshUserFiles();
-  return { source, ...totals, unresolvedCalls };
+  return saveCollection(index, input.collection, async (collection) => {
+    const info = await lstat(file);
+    if (info.isDirectory()) {
+      await readFolder(await realpath(file), collection, false);
+    } else if (/\.zip$/i.test(file)) {
+      await readZip(await readBounded(file, WILDCARD_MAX_ZIP_BYTES), collection);
+    } else if (isSupported(file)) {
+      const name = path.basename(file);
+      checkRelative(name);
+      collection.add(name, checkedText(await readBounded(file, WILDCARD_MAX_FILE_BYTES)));
+    } else invalid('Choose a folder, ZIP, TXT, JSON or YAML file.');
+  });
 }
 
 export async function exportWildcards(root: string, source: string) {

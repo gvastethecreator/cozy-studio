@@ -42,12 +42,6 @@ export interface WildcardSaveResult extends Omit<WildcardListText, 'text'> {
   entryCount: number;
 }
 
-export interface WildcardImportInput {
-  /** Absolute path inside an Allowed import folder. */
-  path: string;
-  collection: string;
-}
-
 export interface WildcardImportResult {
   source: string;
   listCount: number;

@@ -463,32 +463,67 @@
   }
 }
 
-/* Import a collection: the path with its folder button, then where an import may read. */
-.wildcard-import-path {
+/* Import a collection: where to drop or choose it, then the chosen folder or file. */
+.wildcard-import-drop,
+.wildcard-import-picked {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
-}
-.wildcard-import-path:has(.studio-folder-picker-note, .studio-folder-picker-error) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.wildcard-import-allowed {
-  display: flex;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
+  gap: 10px 12px;
+  padding: 12px;
+  border: var(--wb-border-width) solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+}
+.wildcard-import-drop {
+  border: var(--wb-border-width) dashed color-mix(in srgb, var(--wb-ink) 30%, transparent);
+  transition: background-color 160ms ease;
+}
+.wildcard-import-drop[data-dragging] {
+  background: var(--accent-tint);
+}
+.wildcard-import-picked {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.wildcard-import-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--wb-radius);
+  background: var(--accent-tint);
+  color: var(--wb-accent-ink, var(--wb-ink));
+}
+.wildcard-import-text {
+  display: grid;
+  min-width: 0;
+}
+.wildcard-import-text > strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wildcard-import-drop .wildcard-import-text > strong {
+  white-space: normal;
+}
+.wildcard-import-text > span {
   color: var(--wb-muted);
   font-size: var(--type-xs);
 }
-.wildcard-import-allowed[data-error] {
-  color: var(--wb-danger);
+.wildcard-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
 }
-.wildcard-import-allowed > svg {
-  flex: none;
+.wildcard-import-actions > button {
+  flex: 1 1 9rem;
 }
-.wildcard-import-allowed > button {
-  font-size: inherit;
+@media (prefers-reduced-motion: reduce) {
+  .wildcard-import-drop {
+    transition: none;
+  }
 }
 
 /* Settings > Wildcards: one row per source. */

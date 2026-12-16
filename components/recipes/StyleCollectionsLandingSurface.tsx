@@ -576,6 +576,8 @@ function StyleSourcePacksSection({
   const { t } = useT();
   const forceMount = activeTargetId?.startsWith('source:') ?? false;
   const { sectionRef, isMounted } = useDemandMountedSection(scrollRootRef, forceMount);
+  // Without packs, the notice at the top already offers them.
+  if (STYLE_RUNTIME_PACK_SUMMARIES.length === 0) return null;
 
   return (
     <section

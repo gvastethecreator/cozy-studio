@@ -53,7 +53,5 @@ export function providerRuntimeStatusDotClass({
   if (canExecute) return 'bg-[color:var(--wb-success)]';
   if (status === 'unknown') return 'bg-[color:var(--wb-warning)]';
   // Grey, like its label: nothing is broken, the provider is not set up or not reachable yet.
-  if (status === 'not_configured' || status === 'offline' || status === 'off')
-    return 'bg-[color:var(--wb-muted)]';
-  return 'bg-[color:var(--wb-danger)]';
+  return 'bg-[color:var(--wb-muted)]';
 }

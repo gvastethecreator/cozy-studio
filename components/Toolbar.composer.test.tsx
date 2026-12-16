@@ -493,7 +493,7 @@ describe('Toolbar composer chrome', () => {
       onGenerate,
     });
     const requirement = container.querySelector('#generation-requirement');
-    expect(requirement?.textContent).toBe('Add a prompt or image.');
+    expect(requirement?.textContent).toBe('Add a prompt or image');
     expect(container.querySelectorAll('#generation-requirement')).toHaveLength(1);
     const generate = screen.getByRole('button', { name: /generate 4 images/i });
     expect(generate.getAttribute('aria-disabled')).toBeNull();

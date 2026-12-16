@@ -214,7 +214,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
 
           <PopoverContent
             side="bottom"
-            align="center"
+            align="start"
             sideOffset={8}
             initialFocus="none"
             aria-label={t('create.workflow.choose')}

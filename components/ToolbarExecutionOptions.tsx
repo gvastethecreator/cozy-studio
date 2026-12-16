@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import React from 'react';
 import {
   IconCheck as Check,
+  IconAlertTriangleFilled as Warning,
   IconDeviceDesktopFilled as Monitor,
   IconX as Xmark,
 } from '@tabler/icons-react';
@@ -55,8 +56,7 @@ function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
 
   return (
     <div className="create-execution-body min-w-0">
-      <section className="min-w-0" aria-labelledby="google-image-model-label">
-        <h4 id="google-image-model-label">{t('composer.options.imageModel')}</h4>
+      <section className="min-w-0" aria-label={t('composer.options.imageModel')}>
         <div className="create-execution-options">
           <Toggle
             variant="ghost"
@@ -114,8 +114,7 @@ function ToolbarAntigravityModelOptions({ model }: { model: ToolbarModel }) {
 
   return (
     <div className="create-execution-body min-w-0">
-      <section className="min-w-0" aria-labelledby="antigravity-model-label">
-        <h4 id="antigravity-model-label">{t('composer.antigravity.modelLabel')}</h4>
+      <section className="min-w-0" aria-label={t('composer.antigravity.modelLabel')}>
         <div className="create-execution-model-list">
           <Toggle
             variant="ghost"
@@ -179,10 +178,16 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
         <ToolbarCodexModels model={model} />
       </div>
     );
+  const modelTitle =
+    kind === 'antigravity'
+      ? 'composer.antigravity.modelLabel'
+      : kind === 'codex' && selectedCodexTransport !== 'subscription_http'
+        ? 'composer.options.codexModel'
+        : 'composer.options.imageModel';
   return (
     <>
       <header className="create-options-header">
-        <h3>{t('composer.options.model')}</h3>
+        <h3>{t(modelTitle)}</h3>
         {kind === 'codex' && isLoadingCodexModelCatalog && (
           <Loader2 size={14} className="animate-spin" />
         )}
@@ -199,7 +204,10 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
       </header>
       {body}
       {executionSourceMessage && (
-        <div className="create-execution-warning">{executionSourceMessage}</div>
+        <div className="create-execution-warning">
+          <Warning width={14} height={14} aria-hidden="true" />
+          <span>{executionSourceMessage}</span>
+        </div>
       )}
     </>
   );
@@ -209,8 +217,7 @@ function ToolbarCodexModels({ model }: { model: ToolbarModel }) {
   const { t } = useT();
   const { selectedExecutionModel, codexModels, handleSelectExecutionModel } = model;
   return (
-    <section className="min-w-0" aria-labelledby="codex-execution-model-label">
-      <h4 id="codex-execution-model-label">{t('composer.options.codexModel')}</h4>
+    <section className="min-w-0" aria-label={t('composer.options.codexModel')}>
       <div className="create-execution-model-list">
         {codexModels.map((entry) => (
           <ToolbarTextModelOption
@@ -230,8 +237,7 @@ function ToolbarImageModels({ model }: { model: ToolbarModel }) {
   const { executionImageModels, handleSelectExecutionImageModel, generationConfig, updateConfig } =
     model;
   return (
-    <section className="min-w-0" aria-labelledby="codex-image-model-label">
-      <h4 id="codex-image-model-label">{t('composer.options.imageModel')}</h4>
+    <section className="min-w-0" aria-label={t('composer.options.imageModel')}>
       <div className="create-execution-options">
         <Toggle
           variant="ghost"
@@ -746,7 +752,7 @@ function TuningGroup({
 }) {
   return (
     <section className="create-option-group" aria-label={title}>
-      {action ? (
+      {action !== undefined ? (
         <div className="flex min-h-6 items-center justify-between gap-2">
           <h4 className="text-2xs font-semibold text-[color:var(--wb-muted)]">{title}</h4>
           {action}
@@ -865,7 +871,7 @@ function WorkflowNumberField({
       id={id}
       type="number"
       inputMode="decimal"
-      className="h-7 w-24 justify-self-end text-right text-xs tabular-nums"
+      className="h-7 w-full min-w-0 text-xs tabular-nums"
       value={draft}
       placeholder={String(fallback)}
       onChange={(event) => {
@@ -956,7 +962,7 @@ function ToolbarWorkflowControls({
                   aria-label={control.label}
                   className="h-7 w-full min-w-0 text-xs"
                 >
-                  <span className="truncate">
+                  <span className="flex-1 truncate text-start">
                     {typeof stored === 'string'
                       ? stored
                       : options.length

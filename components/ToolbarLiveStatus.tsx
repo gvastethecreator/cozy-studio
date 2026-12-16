@@ -1,7 +1,7 @@
 import { CozyMascot } from './CozyMascot';
 import { PromptEditor } from './prompt/PromptEditor';
 import type { WildcardRankContext } from '../packages/shared/src/wildcards/types';
-import { t } from '../lib/i18n';
+import { formatNumber, t } from '../lib/i18n';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 const SCRAMBLE_CHARACTERS =
@@ -139,16 +139,22 @@ export function GenerationElapsedStatus({
     return () => window.clearInterval(interval);
   }, [startTime]);
 
-  const elapsedTime = useMemo(() => {
-    if (!startTime) return '0.0';
-    return ((Date.now() - startTime) / 1000).toFixed(1);
-  }, [startTime, tick]);
+  const elapsedTime = useMemo(
+    () =>
+      formatNumber(startTime ? (Date.now() - startTime) / 1000 : 0, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    [startTime, tick],
+  );
 
   return (
     <div className="create-generate-status" data-generation-elapsed-status aria-hidden="true">
       <CozyMascot size={28} compact state="working" />
       <span className="create-generate-progress">{t('create.live.generating')}</span>
-      <span className="create-generate-elapsed">{elapsedTime}s</span>
+      <span className="create-generate-elapsed">
+        {t('create.live.seconds', { value: elapsedTime })}
+      </span>
       <span className="create-generate-queue-label">
         {t('create.live.addToQueue', { outputSummary })}
       </span>

@@ -18,6 +18,7 @@ import {
   IconHeartFilled as HeartSolid,
   IconLayoutBottombar as ThumbnailsBelow,
   IconLayoutSidebarRight as ThumbnailsRight,
+  IconLoader2 as Loader,
   IconMinus as Minus,
   IconPlus as Plus,
   IconArrowsMaximize as OpenFull,
@@ -37,7 +38,7 @@ import { useToastUi } from '../../contexts/GlobalContext';
 import { useImageConversion } from '../../contexts/ImageConversionContext';
 import type { Attachment, GeneratedImageWithConfig } from '../../types';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../../utils/fileUtils';
-import { t, useT } from '../../lib/i18n';
+import { formatPercent, t, useT } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
 import Tooltip from '../StudioTooltip';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
@@ -439,7 +440,7 @@ function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewMode
         }
       }}
     >
-      {isGenerating && (
+      {isGenerating && !isStage && (
         <div className="recipe-result-progress" role="status">
           {t('recipe.result.generating')}
         </div>
@@ -511,8 +512,7 @@ function RecipeResultToolbar({
         aria-label={t('create.preview.selectedActions')}
       >
         <RecipeResultContext model={model} />
-        <RecipeResultImageActions model={model} />
-        {menu}
+        <RecipeResultImageActions model={model} menu={menu} />
         <div className="result-view-controls">
           {setStripPosition ? (
             <Tooltip content={moveLabel}>
@@ -591,7 +591,7 @@ function RecipeResultToolbar({
                 onClick={panZoom.actualSize}
                 className="recipe-result-scale"
               >
-                {Math.round(panZoom.scale * 100)}%
+                {formatPercent(panZoom.scale * 100)}
               </Button>
             </Tooltip>
             <Tooltip content={t('viewer.fitImage')}>
@@ -636,6 +636,7 @@ function RecipeResultCanvas({
   model: Pick<
     RecipeResultPreviewViewModel,
     | 'isStage'
+    | 'isGenerating'
     | 'background'
     | 'src'
     | 'navSide'
@@ -679,6 +680,7 @@ function RecipeResultStageCanvas({
     handleCanvasPointerMove,
     setNavSide,
     setCanvasFocused,
+    isGenerating,
   } = model;
 
   return (
@@ -705,6 +707,17 @@ function RecipeResultStageCanvas({
       }}
     >
       {children}
+      {isGenerating ? (
+        <div className="recipe-result-progress" role="status">
+          <Loader
+            width={14}
+            height={14}
+            aria-hidden="true"
+            className="shrink-0 animate-spin motion-reduce:animate-none"
+          />
+          {t('recipe.result.generatingShort')}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -759,7 +772,9 @@ function RecipeResultCanvasContents({ model }: { model: RecipeResultCanvasModel 
 
 function RecipeResultImageActions({
   model,
+  menu,
 }: {
+  menu?: React.ReactNode;
   model: Pick<
     RecipeResultPreviewViewModel,
     | 'handleCopy'
@@ -883,6 +898,7 @@ function RecipeResultImageActions({
           </Button>
         </Tooltip>
       ) : null}
+      {menu}
     </div>
   );
 }

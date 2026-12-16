@@ -55,6 +55,8 @@ interface GenerationContextType {
   pipeline: {
     isGenerating: boolean;
     generationStartTime: number | null;
+    /** Why the last run failed, until the draft changes. */
+    generationFailure: string | null;
     executeGeneration: (
       configOverrides: Partial<ImageGenerationConfig>,
       options: GenerationOptions,
@@ -208,6 +210,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     () => ({
       isGenerating: pipelineHook.isGenerating,
       generationStartTime: pipelineHook.generationStartTime,
+      generationFailure: pipelineHook.generationFailure,
       executeGeneration: pipelineHook.executeGeneration,
       executeEdit: pipelineHook.executeEdit,
       activeGenerationConfig: pipelineHook.activeGenerationConfig,
@@ -215,6 +218,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     [
       pipelineHook.isGenerating,
       pipelineHook.generationStartTime,
+      pipelineHook.generationFailure,
       pipelineHook.executeGeneration,
       pipelineHook.executeEdit,
       pipelineHook.activeGenerationConfig,

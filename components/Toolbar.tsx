@@ -144,6 +144,8 @@ export interface ToolbarProps {
   ) => void;
   isGenerating: boolean;
   generationStartTime: number | null;
+  /** Why the last run failed, until the draft changes. */
+  generationFailure?: string | null;
   onFileSelect: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onFilesDrop: (files: File[], replaceId?: string) => void;
   onRemoveAttachment: (id: string) => void;
@@ -200,6 +202,7 @@ function useToolbarController(props: ToolbarProps) {
     onGenerate,
     isGenerating,
     generationStartTime,
+    generationFailure,
     onFileSelect,
     onFilesDrop,
     onRemoveAttachment,
@@ -956,6 +959,7 @@ function useToolbarController(props: ToolbarProps) {
     handleTriggerGenerate,
     isGenerating,
     generationStartTime,
+    generationFailure,
     outputLabel,
     outputSummary,
     shortcutHint,
@@ -1340,61 +1344,65 @@ function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
   ) : null;
 }
 
+/** The line under Generate: one state in a few words. Its tooltip says the rest. */
 function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   const {
     generateBlock,
     requirement,
     shouldShowQuickStartError,
     isGenerating,
+    generationFailure,
     shortcutHint,
     usageNotice,
   } = model;
-  const showsUsageNotice = Boolean(
-    usageNotice && !generateBlock && !isGenerating && !requirement && !shouldShowQuickStartError,
-  );
-  const statusMessage =
-    generateBlock?.short ??
-    generateBlock?.message ??
-    (isGenerating
-      ? translate('create.live.generating')
-      : shouldShowQuickStartError
-        ? ''
-        : (requirement?.message ?? usageNotice ?? translate('create.live.readyToGenerate')));
+  const status = generateBlock
+    ? {
+        id: 'grok-generate-block',
+        tone: generateBlock.code === 'comfy_not_running' ? 'is-off' : 'is-warning',
+        text: generateBlock.short ?? generateBlock.message,
+        detail: generateBlock.short ? generateBlock.message : undefined,
+      }
+    : isGenerating
+      ? { tone: 'is-busy', text: translate('create.live.queueMore') }
+      : requirement
+        ? // The prompt field already shows it after a try without a prompt.
+          shouldShowQuickStartError
+          ? null
+          : {
+              id: 'generation-requirement',
+              tone: 'is-waiting',
+              text: requirement.message.replace(/\.$/, ''),
+            }
+        : generationFailure
+          ? {
+              tone: 'is-failed',
+              text: translate('create.live.lastFailed'),
+              detail: generationFailure,
+            }
+          : usageNotice
+            ? {
+                tone: 'is-warning',
+                text: translate('usageCopy.spendsShort'),
+                detail: usageNotice,
+              }
+            : { tone: 'is-ready', text: translate('create.live.readyToGenerate') };
+  const hidesShortcut = isGenerating || Boolean(generateBlock);
   return (
     <div className="create-footer-meta">
-      <span
-        className={`create-local-status${
-          generateBlock?.code === 'comfy_not_running'
-            ? ' is-off'
-            : showsUsageNotice || generateBlock
-              ? ' is-warning'
-              : ''
-        }`}
-        data-tooltip={generateBlock?.short ? generateBlock.message : undefined}
-      >
-        <span className="create-status-dot" aria-hidden="true" />
-        <span
-          id={
-            generateBlock
-              ? 'grok-generate-block'
-              : requirement && !shouldShowQuickStartError
-                ? 'generation-requirement'
-                : undefined
-          }
-          role={
-            generateBlock || (requirement && !shouldShowQuickStartError) || showsUsageNotice
-              ? 'status'
-              : undefined
-          }
-        >
-          {statusMessage}
+      {status ? (
+        <span className={`create-local-status ${status.tone}`} data-tooltip={status.detail}>
+          <span className="create-status-dot" aria-hidden="true" />
+          <span id={status.id} role={status.tone === 'is-ready' ? undefined : 'status'}>
+            {status.text}
+            {status.detail ? <span className="sr-only">. {status.detail}</span> : null}
+          </span>
         </span>
-      </span>
+      ) : null}
       <ToolbarBlockAction model={model} />
       <kbd
         className="create-shortcut-hint"
-        hidden={isGenerating || Boolean(generateBlock)}
-        aria-hidden={isGenerating || Boolean(generateBlock) || undefined}
+        hidden={hidesShortcut}
+        aria-hidden={hidesShortcut || undefined}
       >
         {shortcutHint}
       </kbd>
@@ -1682,7 +1690,6 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
         <InputNumberField
           id="create-quantity-input"
           aria-label={translate('composer.ui.count')}
-          className="p-px"
           decrementAriaLabel={translate('composer.ui.decrease')}
           incrementAriaLabel={translate('composer.ui.increase')}
           value={currentBatch}
@@ -1756,19 +1763,24 @@ function ToolbarNegativePromptInput({ model }: { model: ToolbarModel }) {
   } = model;
   // A prompt editor too, so wildcard tokens in the negative prompt show as chips.
   return showCodexPromptTools && isNegativeOpen ? (
-    <PromptEditor
-      editorRef={negativeInputRef}
-      id="create-negative-input"
-      label={translate('viewer.details.negativePrompt')}
-      className="create-negative-input mt-1 w-full"
-      value={generationConfig.negativePrompt || ''}
-      onChange={(next) => updateConfig('negativePrompt', next)}
-      placeholder={translate('composer.ui.exclude')}
-      wildcardContext={wildcardContext}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setIsNegativeOpen(false);
-      }}
-    />
+    <div>
+      <span className="create-field-label" aria-hidden="true">
+        {translate('viewer.details.negativePrompt')}
+      </span>
+      <PromptEditor
+        editorRef={negativeInputRef}
+        id="create-negative-input"
+        label={translate('viewer.details.negativePrompt')}
+        className="create-negative-input w-full"
+        value={generationConfig.negativePrompt || ''}
+        onChange={(next) => updateConfig('negativePrompt', next)}
+        placeholder={translate('composer.ui.exclude')}
+        wildcardContext={wildcardContext}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setIsNegativeOpen(false);
+        }}
+      />
+    </div>
   ) : null;
 }
 
@@ -2356,7 +2368,7 @@ function ToolbarExecutionPicker({ model }: { model: ToolbarModel }) {
           data-tooltip={translate('composer.ui.model', { summary: executionSummary })}
           className={isRail ? 'create-tool-chip' : btnClass}
         >
-          {isRail ? null : <BrainCircuit width={14} height={14} />}
+          <BrainCircuit width={14} height={14} aria-hidden="true" />
           {isRail ? (
             <span className="create-engine-copy">
               <span className="create-engine-name">{executionChipLabel}</span>

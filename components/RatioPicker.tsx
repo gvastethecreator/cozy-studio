@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { selectTriggerVariants } from '@/components/ui/select';
 import { AppIcon } from '@/components/theme/icon-library';
 import { cn } from '@/lib/utils';
-import { getRatioOrientation, RATIO_ORIENTATION_LABELS } from '../utils/imageGenSizing';
+import { getRatioOrientation } from '../utils/imageGenSizing';
 import type { RatioOrientation } from '../utils/imageGenSizing';
 import { RatioGlyph } from './RatioGlyph';
 import { t } from '../lib/i18n';
@@ -138,9 +138,9 @@ export function RatioPicker({
           {groups.map(({ group, options }) => (
             <div key={group} role="presentation" className="grid gap-1.5">
               <span className="px-1 text-[13px] font-semibold text-muted-foreground">
-                {RATIO_ORIENTATION_LABELS[group]}
+                {t(`recipe.characterLab.ratioGroup.${group}`)}
               </span>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-5 gap-1">
                 {options.map((option) => {
                   const selected = option.ratio === value;
                   const nameKey = RATIO_NAME_KEYS[option.ratio];

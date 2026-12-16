@@ -467,6 +467,7 @@
   }
   .workbench-tabs button {
     flex: 1;
+    justify-content: center;
     padding: var(--space-2);
     border-radius: 6px;
   }
@@ -1053,8 +1054,7 @@
 .create-section-header label,
 .create-section-header > span:first-child {
   font-size: var(--type-sm);
-  font-weight: var(--app-font-weight);
-  letter-spacing: -0.15px;
+  font-weight: 600;
 }
 .create-icon-button {
   display: inline-flex;
@@ -1155,8 +1155,10 @@
   font-weight: 500;
 }
 .create-reference-count {
+  flex-shrink: 0;
   color: var(--create-muted);
   font-size: var(--wbp-label, 12px);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .create-reference-list {
@@ -1366,7 +1368,7 @@
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
   border: 0;
   background: transparent;
@@ -1404,6 +1406,7 @@
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.2;
+  text-align: start;
   text-transform: none;
   white-space: nowrap;
   cursor: pointer;
@@ -1473,11 +1476,13 @@
   text-transform: none;
   white-space: nowrap;
 }
+/* The icon fills the same slot as the provider's mark beside it. */
 .create-tool-chip > svg:first-child:not(:last-child) {
   display: block;
   flex-shrink: 0;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
+  margin-inline: 4px;
   color: var(--create-secondary);
 }
 .create-tool-chip > svg:last-child {
@@ -1512,7 +1517,7 @@
   min-height: var(--control-height-lg);
   padding: 2px 4px 2px var(--space-3);
   border-bottom: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-panel);
+  background: var(--wb-popover);
 }
 .create-options-header h3 {
   flex: 1;
@@ -1535,6 +1540,10 @@
 .create-option-group + .create-option-group {
   padding-top: var(--space-2);
   border-top: var(--wb-border-width) solid var(--wb-line);
+}
+/* One group needs no title under the menu's own title; the section keeps it as its name. */
+.create-option-group:only-child > h4 {
+  display: none;
 }
 .create-option-group > h4 {
   color: var(--wb-muted);
@@ -1618,13 +1627,18 @@
   line-height: 1.4;
 }
 .create-execution-warning {
-  margin: 0 14px 14px;
-  padding: var(--space-3);
-  border: 1px solid var(--wb-warning);
-  border-radius: var(--wb-radius);
-  color: var(--wb-warning);
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: var(--wb-border-width) solid var(--wb-line);
+  color: var(--wb-muted);
   font-size: var(--wbp-label, 12px);
-  line-height: 1.5;
+  line-height: 1.4;
+}
+.create-execution-warning > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--wb-warning);
 }
 .create-tool-footer [data-studio-generate-button] {
   width: 100%;
@@ -1722,6 +1736,7 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+/* A dot per state: the theme's success, warning and danger tones, and grey while nothing is due. */
 .create-status-dot {
   width: 6px;
   height: 6px;
@@ -1730,8 +1745,17 @@
   border-radius: 50%;
   background: var(--create-muted);
 }
-.create-local-status.is-off .create-status-dot {
-  background: var(--wb-muted);
+.create-local-status.is-ready .create-status-dot {
+  background: var(--wb-success);
+}
+.create-local-status.is-busy .create-status-dot {
+  background: var(--wb-accent);
+}
+.create-local-status.is-failed {
+  color: var(--wb-danger);
+}
+.create-local-status.is-failed .create-status-dot {
+  background: var(--wb-danger);
 }
 .create-local-status.is-warning {
   color: var(--wb-warning);
@@ -1928,7 +1952,8 @@
   font-size: var(--wbp-label, 12px);
   line-height: 1.3;
   text-align: start;
-  flex: 1 1 180px;
+  /* It takes what is left of the row and never starts a row of its own. */
+  flex: 1 1 0;
 }
 .recipe-result-zoom button,
 .recipe-result-nav,
@@ -2414,6 +2439,26 @@
   color: var(--wb-muted);
   font-size: 12px;
 }
+/* On the stage the notice floats over the canvas, so the image keeps its place and size. */
+.recipe-result-stage .recipe-result-progress {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  max-width: calc(100% - 2 * var(--space-3));
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
+  border: var(--wb-border-width) solid var(--wb-border);
+  border-radius: 999px;
+  background: var(--wb-popover);
+  box-shadow: var(--floating-shadow);
+  color: var(--wb-ink);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
 
 /* Workbench composition follows its own available width, including the Jobs rail. */
 .workbench-tabs[data-narrow='false'] {
@@ -2621,6 +2666,8 @@
   .studio-toolbar-workflow {
     grid-column: 1 / -1;
     grid-row: 2;
+    /* On its own row it starts under the page title. */
+    justify-content: flex-start;
   }
   .studio-toolbar-workflow:empty {
     display: none;
@@ -2887,6 +2934,12 @@ html[data-theme='paper'] .cozy-mark {
     flex-basis: 100%;
   }
 }
+/* The docked panel keeps the four names whole; the icons return where there is room. */
+@container style-catalog (max-width: 620px) {
+  .styles-catalog-tabs button > svg {
+    display: none;
+  }
+}
 @container style-catalog (max-width: 450px) {
   .styles-catalog-header .cs-browse span {
     display: none;
@@ -2906,15 +2959,6 @@ html[data-theme='paper'] .cozy-mark {
   border-inline-start: 1px solid color-mix(in srgb, var(--wb-ink) 24%, transparent);
   padding-inline-start: var(--space-2);
   margin-inline-start: 2px;
-}
-@container result-stage (max-width: 580px) {
-  .recipe-result-prompt {
-    flex-basis: 100%;
-    text-align: left;
-  }
-  .recipe-result-toolbar-row {
-    row-gap: var(--space-2);
-  }
 }
 .style-prompt-notice button {
   display: inline-flex;
@@ -3066,20 +3110,34 @@ html[data-theme='paper'] .cozy-mark {
   gap: var(--space-2);
   flex-shrink: 0;
 }
-@container result-stage (max-width: 580px) {
-  .result-view-controls {
+/* Two full rows: the image actions, then the view controls. No row starts with a divider. */
+@container result-stage (max-width: 780px) {
+  .recipe-result-toolbar-row::before {
+    content: '';
+    order: 1;
     flex-basis: 100%;
+  }
+  .recipe-result-toolbar-row {
+    row-gap: 3px;
+  }
+  .result-view-controls {
+    order: 2;
     border-inline-start: 0;
-    border-block-start: 1px solid color-mix(in srgb, var(--wb-ink) 24%, transparent);
     padding-inline-start: 0;
-    padding-block-start: var(--space-2);
+    margin-inline-start: 0;
+  }
+  .recipe-result-prompt {
+    order: 2;
+  }
+}
+@container result-stage (max-width: 580px) {
+  .result-image-controls {
+    border-inline-start: 0;
+    padding-inline-start: 0;
     margin-inline-start: 0;
   }
   .recipe-result-prompt {
     display: none;
-  }
-  .recipe-result-toolbar .recipe-result-background {
-    margin-inline-start: 0;
   }
 }
 
@@ -4367,9 +4425,6 @@ html[data-theme='paper'] .cozy-mark {
   inset: 50% 0 auto;
   text-align: center;
   color: var(--wb-warning);
-}
-.result-context-label {
-  min-width: 90px;
 }
 @media (prefers-reduced-motion: reduce) {
   .image-swap-enter,

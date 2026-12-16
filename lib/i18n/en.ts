@@ -4821,7 +4821,7 @@ export const en = {
     one: '{count} model file missing · {size}',
     other: '{count} model files missing · {size}',
   },
-  'settings.comfyModels.notReady': 'Not ready',
+  'settings.comfyModels.notReady': 'Incomplete',
   'settings.comfyModels.copyLinks': 'Copy links',
   'settings.comfyModels.copied': 'Copied',
   'settings.comfyModels.copyLinksNote': 'Copies the download links of the missing files.',
@@ -6094,6 +6094,8 @@ export const en = {
   'server.detail.comfy.missing':
     'Configure a backend ComfyUI endpoint and workflow template before enabling this adapter.',
   'server.detail.comfy.off': 'ComfyUI is off. Start ComfyUI to use this provider.',
+  'server.detail.comfy.incomplete':
+    'ComfyUI lacks something this provider needs: model files, nodes or a newer version.',
   'server.detail.dry_run.active': 'Diagnostic local adapter is available.',
   'server.detail.customComfy.ready': 'ComfyUI workflow at {host}.',
   'server.detail.custom.ready': 'Custom provider at {host}.',

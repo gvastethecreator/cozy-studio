@@ -227,7 +227,8 @@ describe('buildStudioCommandCenterProjection', () => {
     expect(projection.provider).toMatchObject({
       id: 'grok',
       canExecute: false,
-      statusDetail: 'Sign in with xAI',
+      statusDetail: 'Not signed in',
+      needsSignIn: true,
     });
   });
 

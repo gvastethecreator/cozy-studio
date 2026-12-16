@@ -17,7 +17,7 @@ import { t } from '../lib/i18n';
 import { createStudioEventStream } from '../services/studioEventSource';
 import { COMFY_LAUNCHER_EVENT } from '../packages/shared/src/extensionApi/comfyLauncher';
 import { localizedServerText } from '../lib/serverText';
-import { recheckComfyServer, useComfyServer } from './useComfyServer';
+import { recheckComfyServer, refreshComfyServer, useComfyServer } from './useComfyServer';
 
 /**
  * Answers that keep a ComfyUI provider from running until the user fixes the server. A job on a
@@ -48,7 +48,13 @@ export function useComfyModelBlock(
   values?: ComfyWorkflowControlValues,
   off = false,
 ) {
-  const starting = useComfyServer()?.launcher?.starting;
+  const comfyServer = useComfyServer();
+  const starting = comfyServer?.launcher?.starting;
+  const sharedIncomplete = useRef(false);
+  const incomplete = Boolean(providerId && comfyServer?.incompleteProviders?.includes(providerId));
+  useEffect(() => {
+    sharedIncomplete.current = incomplete;
+  }, [incomplete]);
   const recheck = useRef<(() => void) | null>(null);
   const sharedOff = useRef(off);
   const afterStart = useRef<((id: string, url: string, handle: string | null) => void) | null>(
@@ -110,6 +116,11 @@ export function useComfyModelBlock(
         if (current !== revision) return;
         if (check.code !== 'comfy_not_running') launched = null;
         if ((check.code === 'comfy_not_running') !== sharedOff.current) recheckComfyServer();
+        else if (
+          check.code !== 'comfy_not_running' &&
+          BLOCKING.has(check.code) !== sharedIncomplete.current
+        )
+          refreshComfyServer(true);
         setBlock({
           providerId,
           check,

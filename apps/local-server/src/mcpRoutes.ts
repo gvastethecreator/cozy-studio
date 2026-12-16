@@ -41,7 +41,7 @@ import {
 } from '../../../packages/shared/src/customProviders';
 import { getCustomProviderRecord } from './providers/custom/customProviderStore';
 import {
-  withComfyServersOff,
+  withComfyServerState,
   type GenerationProviderCapabilitiesResponse,
   type GenerationProviderRuntimePreflightResponse,
 } from '../../../packages/shared/src/providerCapabilities';
@@ -1221,13 +1221,13 @@ export function createMcpRoutes({
         if (!capabilitiesResponse.ok) return capabilitiesResponse;
         const reported =
           (await capabilitiesResponse.json()) as GenerationProviderCapabilitiesResponse;
-        // The state the status bar and Create show: a ComfyUI provider whose server is off is `off`.
+        // The state the status bar and Create show: a ComfyUI provider is `off` or `incomplete`.
         const comfyServer = reported.providers.some(
           ({ canExecute, runtimeKind }) => canExecute && runtimeKind === 'local_workflow',
         )
           ? ((await withinReadLimit(readJson('/api/comfy/server'))) as ComfyServerState | null)
           : null;
-        const capabilities = withComfyServersOff(reported, comfyServer?.offProviders);
+        const capabilities = withComfyServerState(reported, comfyServer);
         const preflightPayload = (await readJson(
           '/api/providers/preflight',
         )) as GenerationProviderRuntimePreflightResponse | null;

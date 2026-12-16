@@ -13,6 +13,8 @@ import { isLoopbackHost } from '../../../packages/shared/src/customProviders';
 const KNOWN_TIMEOUT_MS = 2_000;
 /** Missed reads before a known server counts as gone: a dropped frame loses an unsaved graph. */
 const KNOWN_MISSES = 2;
+/** How long a provider's file check holds; a detect read and a server that comes back ask again. */
+const FILES_FRESH_MS = 5 * 60_000;
 
 interface Detection {
   installs: ComfyInstallCandidate[];
@@ -33,12 +35,15 @@ function serverKey(raw: string) {
 export function createComfyServerReader({
   detect,
   providers = () => [],
+  lacksFiles = async () => false,
   probe = probeComfyServer,
   fetch: fetchFn = fetch as ComfyServerFetch,
 }: {
   detect: () => Promise<{ comfyInstalls: ComfyInstallCandidate[]; comfy: ComfyConnectionReport }>;
   /** The configured ComfyUI providers and the server each one uses. */
   providers?: () => ReadonlyArray<{ id: string; url: string }>;
+  /** Whether a provider's server lacks what its workflow needs; null when it did not say. */
+  lacksFiles?: (id: string, signal: AbortSignal) => Promise<boolean | null>;
   probe?: typeof probeComfyServer;
   fetch?: ComfyServerFetch;
 }) {
@@ -99,6 +104,28 @@ export function createComfyServerReader({
     return rows.filter((id) => id !== null);
   }
 
+  const files = new Map<string, { at: number; lacks: boolean }>();
+
+  async function findIncompleteProviders(off: readonly string[], redetect: boolean) {
+    const rows = await Promise.all(
+      providers().map(async ({ id }) => {
+        if (off.includes(id)) {
+          files.delete(id);
+          return null;
+        }
+        const seen = files.get(id);
+        if (seen && !redetect && Date.now() - seen.at < FILES_FRESH_MS)
+          return seen.lacks ? id : null;
+        const lacks = await lacksFiles(id, AbortSignal.timeout(KNOWN_TIMEOUT_MS)).catch(() => null);
+        // A busy ComfyUI answers late: keep what it last said and ask on the next read.
+        if (lacks === null) return seen?.lacks ? id : null;
+        files.set(id, { at: Date.now(), lacks });
+        return lacks ? id : null;
+      }),
+    );
+    return rows.filter((id) => id !== null);
+  }
+
   async function findExternal({ installs, manualUrl }: Detection) {
     if (known && (!manualUrl || manualUrl === known.url)) {
       const answered = await probe([known.url], KNOWN_TIMEOUT_MS);
@@ -149,13 +176,15 @@ export function createComfyServerReader({
           frameable: await frameable(found.url),
         };
     }
+    const offProviders = await findOffProviders(server?.url ?? null);
     return {
       detected: installs.length > 0 || server !== null,
       desktop:
         installs.length > 0 && installs.every((install) => install.flavor.startsWith('desktop')),
       launcher,
       server,
-      offProviders: await findOffProviders(server?.url ?? null),
+      offProviders,
+      incompleteProviders: await findIncompleteProviders(offProviders, redetect),
     };
   };
 }

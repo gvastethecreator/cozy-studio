@@ -19,6 +19,11 @@ export interface ComfyServerState {
   desktop: boolean;
   launcher: ComfyLauncherSummary | null;
   server: ComfyServerInfo | null;
-  /** Ids of the ComfyUI providers whose own server does not answer. See `withComfyServersOff`. */
+  /** Ids of the ComfyUI providers whose own server does not answer. See `withComfyServerState`. */
   offProviders: string[];
+  /**
+   * Ids of those whose server answers but lacks model files, nodes or a newer version. Missing
+   * when the page is newer than the running server.
+   */
+  incompleteProviders?: string[];
 }

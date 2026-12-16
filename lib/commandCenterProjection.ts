@@ -10,8 +10,11 @@ import {
   listExtensionProviderManifests,
 } from '../packages/shared/src/providers/registry';
 import { selectProviderReadiness } from './providerReadiness';
-import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
-import { summarizeGrokProviderStatusLine } from './grokImagineUiPolicy';
+import {
+  getProviderFacts,
+  type ProviderCapabilityStatus,
+} from '../packages/shared/src/providerCapabilities';
+import { isGrokSignedOut } from './grokImagineUiPolicy';
 import { t } from './i18n';
 import type { StudioRuntimeStatusItem, StudioStatusTone } from './studioDiagnostics';
 import { localizedDiagnostics, localizedServerText } from './serverText';
@@ -27,11 +30,13 @@ export interface CommandCenterProviderProjection {
   label: string;
   shortLabel: string;
   toolbarLabel: string;
-  status: 'active' | 'planned' | 'not_configured' | 'off' | 'unknown' | 'offline';
+  status: ProviderCapabilityStatus | 'unknown' | 'offline';
   tone: StudioStatusTone;
   tooltip: string;
   canExecute: boolean;
   statusDetail: string;
+  /** Signing in is what gets it ready; otherwise it needs setting up. */
+  needsSignIn?: boolean;
 }
 
 export interface CommandCenterQueueProjection {
@@ -83,8 +88,8 @@ export function summarizeCommandCenterRuntimeStatus(
     };
   }
 
-  // Off is not a fault: the same word and quiet tone as the rest of Studio.
-  if (provider.status === 'off') {
+  // Off and incomplete are not faults: the same word and quiet tone as the rest of Studio.
+  if (provider.status === 'off' || provider.status === 'incomplete') {
     return {
       label: provider.statusDetail,
       tone: 'warning',
@@ -174,32 +179,32 @@ function buildProviderProjection({
       : t('commandCenter.providerLoading');
   const extraDiagnostics = localizedDiagnostics(preflight ?? undefined, capability?.detail);
   const diagnostics = extraDiagnostics.length ? ` ${extraDiagnostics.join(' ')}` : '';
-  const statusDetail = extension
-    ? t(canExecute ? 'extensions.provider.ready' : 'settings.providers.notConfigured')
-    : providerId === 'grok'
-      ? summarizeGrokProviderStatusLine({
+  // One word per state on every surface; the tooltip carries the detail.
+  const signedOut =
+    status !== 'unknown' &&
+    (providerId === 'chatgpt' ||
+      (providerId === 'grok' &&
+        isGrokSignedOut({
           canExecute,
           status,
           diagnostics: preflight?.diagnostics ?? [],
           subscriptionAuthState: capability?.subscriptionAuthState,
-        })
-      : canExecute
-        ? providerId === 'chatgpt'
-          ? t('commandCenter.sessionConnected')
-          : t('commandCenter.ready')
-        : status === 'off'
-          ? t('comfyWidget.off')
-          : status === 'unknown'
-            ? t('commandCenter.checkingRuntime')
-            : status === 'not_configured' && providerId !== 'chatgpt'
-              ? t('settings.providers.notConfigured')
-              : providerId === 'chatgpt'
-                ? t(
-                    capability?.subscriptionAuthState === 'refresh_failed'
-                      ? 'onboarding.status.expired'
-                      : 'onboarding.status.notSignedIn',
-                  )
-                : t('commandCenter.needsSetup');
+        })));
+  const statusDetail = t(
+    canExecute
+      ? status === 'incomplete'
+        ? 'settings.comfyModels.notReady'
+        : 'commandCenter.ready'
+      : status === 'off'
+        ? 'comfyWidget.off'
+        : status === 'unknown'
+          ? 'commandCenter.checking'
+          : !signedOut
+            ? 'settings.providers.notConfigured'
+            : capability?.subscriptionAuthState === 'refresh_failed'
+              ? 'onboarding.status.expired'
+              : 'onboarding.status.notSignedIn',
+  );
 
   return {
     id: providerId,
@@ -211,6 +216,7 @@ function buildProviderProjection({
     tooltip: `${detail}${diagnostics}`,
     canExecute,
     statusDetail,
+    needsSignIn: !canExecute && signedOut,
   };
 }
 

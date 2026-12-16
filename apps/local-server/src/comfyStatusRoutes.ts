@@ -97,8 +97,8 @@ function answer(c: Context, error: unknown) {
  * the host starts it. Agents start ComfyUI with that extension's own tools.
  *
  * `GET /server`, `DELETE /launcher/servers/:handle` and `POST /launcher/servers/:handle/hold` serve
- * the status widget, the embedded interface and the Off state of ComfyUI providers (`offProviders`,
- * which `studio_providers` also reads): state, the user's Stop of a server Studio started
+ * the status widget, the embedded interface and the state of ComfyUI providers (`offProviders`
+ * and `incompleteProviders`, which `studio_providers` also reads): state, the user's Stop of a server Studio started
  * (409 `comfy_busy` until `?force=1`), and no idle stop once the user opened the interface.
  *
  * `POST /launcher/open-log` opens the log of the launcher's failed start on this computer. The
@@ -126,6 +126,19 @@ export function createComfyStatusRoutes({
   const readServer = createComfyServerReader({
     detect: readConnection,
     providers: comfyProviderServers,
+    lacksFiles: async (id, signal) => {
+      const descriptor = listCustomProviderRecords().find(
+        (record) => record.descriptor.id === id,
+      )?.descriptor;
+      if (descriptor?.kind !== 'comfy-workflow') return false;
+      const { code } = await checkComfyProvider(
+        descriptor,
+        readCustomWorkflow(id),
+        fetchFn,
+        signal,
+      );
+      return code === 'comfy_not_running' ? null : code !== 'ready';
+    },
     fetch: fetchFn,
   });
   routes.get('/server', async (c) => {

@@ -4933,7 +4933,7 @@ export const es: Dictionary = {
     one: 'Falta {count} archivo de modelo · {size}',
     other: 'Faltan {count} archivos de modelo · {size}',
   },
-  'settings.comfyModels.notReady': 'No está listo',
+  'settings.comfyModels.notReady': 'Incompleto',
   'settings.comfyModels.copyLinks': 'Copiar enlaces',
   'settings.comfyModels.copied': 'Copiado',
   'settings.comfyModels.copyLinksNote': 'Copia los enlaces de descarga de los archivos que faltan.',
@@ -6238,6 +6238,8 @@ export const es: Dictionary = {
   'server.detail.comfy.missing':
     'Configura un servidor de ComfyUI y una plantilla de workflow antes de activar este adaptador.',
   'server.detail.comfy.off': 'ComfyUI está apagado. Inícialo para usar este proveedor.',
+  'server.detail.comfy.incomplete':
+    'A ComfyUI le falta algo que este proveedor necesita: archivos de modelo, nodos o una versión más nueva.',
   'server.detail.dry_run.active': 'El adaptador local de diagnóstico está disponible.',
   'server.detail.customComfy.ready': 'Workflow de ComfyUI en {host}.',
   'server.detail.custom.ready': 'Proveedor propio en {host}.',

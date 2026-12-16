@@ -14,9 +14,10 @@ import { useT } from '../lib/i18n';
 import { Badge } from './ui/badge';
 
 const SIZE = {
-  xs: { well: 'size-6', icon: 18 },
-  sm: { well: 'size-8', icon: 22 },
-  md: { well: 'size-9', icon: 24 },
+  // `dot`: where the status dot's centre sits from the right and bottom edges, on the glyph's corner.
+  xs: { well: 'size-6', icon: 18, dot: 4 },
+  sm: { well: 'size-8', icon: 22, dot: 6 },
+  md: { well: 'size-9', icon: 24, dot: 7 },
 } as const;
 
 const PROVIDER_MARKS: Record<string, string> = {
@@ -91,18 +92,25 @@ export function ProviderBrandMark({
       <span
         aria-hidden="true"
         className={`grid place-items-center ${metric.well} ${providerBrandWellClass(providerId)}`}
+        // A cut-out around the dot, not a ring: it shows whatever surface is behind the mark.
+        style={
+          showStatus
+            ? {
+                maskImage: `radial-gradient(circle at calc(100% - ${metric.dot}px) calc(100% - ${metric.dot}px), transparent 4.5px, #000 5px)`,
+              }
+            : undefined
+        }
       >
         <ProviderGlyph providerId={providerId} size={metric.icon} />
       </span>
       {showStatus ? (
         <span
           aria-hidden="true"
-          className={`absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full ring-2 ring-zinc-950 ${providerRuntimeStatusDotClass(
-            {
-              canExecute: Boolean(canExecute),
-              status: status ?? 'unknown',
-            },
-          )}`}
+          className={`absolute size-1.5 rounded-full ${providerRuntimeStatusDotClass({
+            canExecute: Boolean(canExecute),
+            status: status ?? 'unknown',
+          })}`}
+          style={{ right: metric.dot - 3, bottom: metric.dot - 3 }}
         />
       ) : null}
     </span>

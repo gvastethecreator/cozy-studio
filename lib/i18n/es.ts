@@ -3608,10 +3608,11 @@ export const es: Dictionary = {
   'wildcards.reason.cycle': 'Las listas de comodines se llaman entre sí: {chain}.',
   'wildcards.reason.unknown': 'Lista de comodines desconocida: {list}.',
   'wildcards.reason.long': 'El prompt resuelto supera los {limit} caracteres.',
-  'errorBoundary.title': 'Error del sistema',
+  'errorBoundary.title': 'Algo ha fallado',
   'errorBoundary.default':
-    'Ocurrió un error crítico al mostrar este componente. Revisa los registros de la sesión o la salida de las herramientas de desarrollo para ver los detalles.',
+    'No se pudo mostrar esta parte de Studio. Reintenta; si vuelve a fallar, recarga Studio.',
   'errorBoundary.reload': 'Recargar Studio',
+  'errorBoundary.loadHint': 'Recarga Studio para abrir esta vista.',
   'errorBoundary.retry': 'Reintentar',
   'errorBoundary.close': 'Cerrar y volver a Studio',
   'errorBoundary.highlights': 'No se pudieron cargar las novedades de Studio.',
@@ -3619,7 +3620,7 @@ export const es: Dictionary = {
   'errorBoundary.settings': 'No se pudieron cargar los ajustes de Studio.',
   'errorBoundary.overlays':
     'No se pudieron cargar las capas de Studio. Tu espacio de trabajo sigue disponible.',
-  'errorBoundary.workflow': 'Ocurrió un error crítico al mostrar este flujo.',
+  'errorBoundary.workflow': 'No se pudo mostrar este flujo.',
   'errorBoundary.view': 'No se pudo cargar esta vista de Studio.',
   'errorBoundary.grid': 'No se pudo mostrar la cuadrícula de imágenes.',
   'commandCenter.providerLoading': 'Todavía se está cargando el estado del proveedor.',

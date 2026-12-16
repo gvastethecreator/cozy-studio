@@ -1,3 +1,5 @@
+import type { ServerText } from '../serverMessages';
+
 // `ctx.comfy` behind the permission `comfy.launch` (Extension API 1.6.0, ADR 0016 → Amendment:
 // ComfyUI launcher). The extension never gets a path, an executable or a command line: Studio's
 // host starts a ComfyUI install that core detection found, with a command line the host builds, on
@@ -59,7 +61,9 @@ export type ExtensionComfyStartResult =
       reason: 'grant' | 'desktop';
       requestId: string | null;
       message: string;
-    };
+    }
+  /** The user stopped this start before ComfyUI answered. Nothing failed; do not retry. */
+  | { state: 'stopped' };
 
 export type ExtensionComfyOpenResult =
   | { state: 'opened' }
@@ -125,11 +129,19 @@ export interface ComfyLaunchStateResponse {
   }[];
 }
 
+/** Why the last start did not work, until the next one. It holds no path or log text. */
+export interface ComfyStartFailure {
+  message: string;
+  text: ServerText;
+}
+
 /** The enabled extension that answers Create's Start ComfyUI (`contributes.comfyLauncher`). */
 export interface ComfyLauncherSummary {
   extensionId: string;
   title: string;
-  servers: ExtensionComfyServer[];
+  /** `held`: the user opened its interface, so Studio does not stop it when idle. */
+  servers: (ExtensionComfyServer & { held?: boolean })[];
+  failure?: ComfyStartFailure | null;
   /** A start is still waiting for ComfyUI to answer; the user can stop it. */
   starting: boolean;
   /** A pending grant card for this extension, without the folder path. */

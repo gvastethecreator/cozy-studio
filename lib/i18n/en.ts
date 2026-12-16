@@ -6121,6 +6121,12 @@ export const en = {
     'Start Studio with the launcher in the main Cozy Studio folder to update.',
   'server.update.dataFolder':
     'Move Studio data, output folders and user extension folders outside the app folder before updating.',
+  'server.comfyLaunch.noAnswer': 'ComfyUI did not answer within {seconds} s. Try again.',
+  'server.comfyLaunch.exited':
+    'ComfyUI closed while starting. The reason is in comfyui.log, in the extension data.',
+  'server.comfyLaunch.noPython': 'The install has no Python of its own.',
+  'server.comfyLaunch.failed': 'ComfyUI did not start.',
+  'server.comfyLaunch.queueBusy': 'ComfyUI is working. Stop it anyway?',
   'server.codex.ready': 'Codex Product Runtime is ready.',
   'server.codex.checking': 'Codex Product Runtime readiness is still being checked.',
   'server.codex.legacy': 'Selected Codex CLI is a legacy version ({version}).',

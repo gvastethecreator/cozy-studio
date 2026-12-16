@@ -7,7 +7,7 @@
 // against the synthetic fixture launcher and a fake install folder: what `ctx.comfy` refuses (a path
 // outside the install, an argument outside the allowlist, a server it did not start) and the stop
 // when the extension is turned off.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test, setSystemTime } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { migrateDatabase } from '../../db/migrations';
 import {
@@ -1175,6 +1175,7 @@ describe('comfy launcher (API 1.6.0)', () => {
   let portCheck: (port: number) => Promise<boolean> = async () => true;
   let beforeHealth: (() => Promise<void>) | undefined;
   let externalScript: string | undefined;
+  let queued: unknown[] = [];
 
   /** A git checkout with `main.py`; its venv is a folder, or a junction to `venvTarget`. */
   function fakeInstall(name: string, venvTarget?: string): ComfyInstallCandidate {
@@ -1216,6 +1217,7 @@ describe('comfy launcher (API 1.6.0)', () => {
       log: () => undefined,
       isPortFree: (port) => portCheck(port),
       stopTimeoutMs: 20,
+      idleCheckMs: 10,
       spawn(argv) {
         const pid = 40_000 + spawned.length;
         spawned.push({ argv, pid });
@@ -1237,6 +1239,8 @@ describe('comfy launcher (API 1.6.0)', () => {
           ({ argv, pid }) => live.has(pid) && url.includes(`:${argv[argv.indexOf('--port') + 1]}/`),
         );
         if (!started) throw new Error('connection refused');
+        if (url.endsWith('/queue'))
+          return Response.json({ queue_running: queued, queue_pending: [] });
         await beforeHealth?.();
         return Response.json({ system: { argv: [started.argv[2]] } });
       }) as unknown as typeof fetch,
@@ -1333,6 +1337,48 @@ describe('comfy launcher (API 1.6.0)', () => {
     await launcher.stop(owner, started.handle);
     expect(killed.filter((target) => target === pid)).toHaveLength(3);
     expect(launcher.status(owner, started.handle)).toBeNull();
+  });
+
+  test('the user stops a start or a busy server, and an open interface stays on when idle', async () => {
+    const ext = { id: LAUNCHER_ID, title: 'Fixture Launcher' };
+    const id = await installId('ComfyUI (inside)');
+    portCheck = async () => {
+      await launcher.cancelStart(ext.id);
+      return true;
+    };
+    expect(await launcher.start(ext, id, {})).toEqual({ state: 'stopped' });
+    expect(launcher.failure(ext.id)).toBeNull();
+    portCheck = async () => true;
+
+    const start = async () => {
+      const result = await launcher.start(ext, id, { idleMinutes: 1 });
+      if (result.state !== 'running' || !result.handle) throw new Error('did not start');
+      return result.handle;
+    };
+    const idleFor = async (minutes: number) => {
+      setSystemTime(new Date(Date.now() + minutes * 60_000));
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    };
+    try {
+      const handle = await start();
+      queued = [1];
+      await idleFor(2);
+      expect(launcher.servers(ext.id)).toHaveLength(1);
+      expect(await launcher.userStop(handle, false)).toBe('busy');
+      expect(await launcher.userStop(handle, true)).toBe('stopped');
+      queued = [];
+      await start();
+      await idleFor(2);
+      expect(launcher.servers(ext.id)).toEqual([]);
+      const held = await start();
+      launcher.hold(held);
+      await idleFor(2);
+      expect(launcher.servers(ext.id)).toMatchObject([{ handle: held, held: true }]);
+      expect(await launcher.userStop(held, false)).toBe('stopped');
+    } finally {
+      queued = [];
+      setSystemTime();
+    }
   });
 
   test('turning the extension off stops the ComfyUI it started and revokes its grants', async () => {

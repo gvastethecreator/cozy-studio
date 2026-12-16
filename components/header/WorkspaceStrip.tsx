@@ -27,6 +27,7 @@ import {
   useCodeExtensions,
 } from '../../lib/codeExtensionState';
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
+import { isSourceTag } from '../../lib/sourceTags';
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
 import type { Workspace } from '../../types';
 import { Popover, PopoverContent } from '../ui/popover';
@@ -80,8 +81,7 @@ const metadataCache = new Map<
   { id: string; tags: string[]; collections: string[]; ts: number }
 >();
 // Machine tags that say nothing to a person reading the menu.
-const MACHINE_TAG =
-  /^(source-[a-f0-9]{8,}|pack_\d+|sp\d+-\d+|external-output-source|imported reference|unknown-provider)$/i;
+const MACHINE_TAG = /^(pack_\d+|sp\d+-\d+)$/i;
 
 const displayName = (workspace: Workspace, t: Translate) =>
   workspace.name || t('workspaces.untitled');
@@ -667,7 +667,7 @@ function useWorkspaceMetadata(workspaceId: string) {
             .slice()
             .sort((a, b) => (b.imageCount ?? 0) - (a.imageCount ?? 0))
             .map((tag) => tag.name)
-            .filter((tag) => !MACHINE_TAG.test(tag.trim()))
+            .filter((tag) => !MACHINE_TAG.test(tag.trim()) && !isSourceTag(tag, []))
             .slice(0, 6),
           collections: collections.slice(0, 6).map((collection) => collection.name),
           ts: Date.now(),

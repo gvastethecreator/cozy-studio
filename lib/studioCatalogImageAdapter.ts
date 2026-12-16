@@ -122,6 +122,7 @@ export function materializeCatalogEntryImage(
     styleName: entry.styleName,
     ...(entry.title ? { title: entry.title } : {}),
     ...(entry.collectionNames?.length ? { collectionNames: entry.collectionNames } : {}),
+    ...(entry.importedFrom ? { importedFrom: entry.importedFrom } : {}),
     localPath: entry.filePath || undefined,
     sourceUrl,
     sourceExists: entry.sourceExists,

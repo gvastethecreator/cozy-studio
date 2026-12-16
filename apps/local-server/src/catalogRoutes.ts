@@ -164,6 +164,7 @@ function catalogFiltersFromUrl(url: string) {
         ? null
         : searchParams.get('recipe_id')
       : undefined,
+    sourceId: searchParams.get('source_id'),
     jobId: searchParams.get('job_id'),
     batchId: searchParams.get('batch_id'),
     ...(searchParams.has('wildcard') ? { wildcard: searchParams.get('wildcard')! } : {}),

@@ -50,6 +50,7 @@ import {
   inferCatalogOrigin,
   type CatalogCommandFilter,
   type CatalogIdsPage,
+  type CatalogImportSource,
   type CatalogOrigin,
   type CatalogOriginFilter,
   type CatalogScope,
@@ -96,6 +97,7 @@ export interface CatalogImage {
   /** The name a rename gave the image; absent until one does. */
   title?: string;
   collectionNames?: string[];
+  importedFrom?: CatalogImportSource;
 }
 
 export interface QueryCatalogFilters {
@@ -106,6 +108,8 @@ export interface QueryCatalogFilters {
   workspaceId?: string | null;
   scope?: CatalogScope;
   origin?: CatalogOriginFilter;
+  /** An External Output Source id: only the images copied from it. */
+  sourceId?: string | null;
   jobId?: string | null;
   batchId?: string | null;
   favorite?: boolean;
@@ -186,6 +190,7 @@ function mapCatalogImage(
   options: { includeGenerationConfig?: boolean; summary?: boolean; skipFileChecks?: boolean } = {},
 ): CatalogImage {
   const summary = options.summary === true;
+  const importedFrom = readImportSource(row.import_source);
   return {
     id: row.id,
     providerId: row.provider_id ?? null,
@@ -230,6 +235,7 @@ function mapCatalogImage(
     ...(typeof row.collection_names === 'string' && row.collection_names !== '[]'
       ? { collectionNames: parseJson<string[]>(row.collection_names, []) }
       : {}),
+    ...(importedFrom ? { importedFrom } : {}),
     generationConfig: options.includeGenerationConfig ? readGenerationConfig(row) : null,
     createdAt: row.created_at,
     detailLevel: summary ? 'summary' : 'detail',
@@ -237,6 +243,18 @@ function mapCatalogImage(
       ? { palette: parseJson<CatalogPaletteColor[]>(row.palette, []) }
       : {}),
   };
+}
+
+function readImportSource(value: unknown): CatalogImportSource | null {
+  if (typeof value !== 'string') return null;
+  const source = parseJson<Record<string, unknown> | null>(value, null);
+  return typeof source?.sourceId === 'string' && typeof source.relativePath === 'string'
+    ? {
+        sourceId: source.sourceId,
+        label: typeof source.sourceLabel === 'string' ? source.sourceLabel : source.sourceId,
+        file: source.relativePath,
+      }
+    : null;
 }
 
 /** An empty prompt in the stored config is the image's own prompt (migration 25 stores it once). */
@@ -452,7 +470,9 @@ function registerReferenceInputUnsafe(
 
 export function getCatalogImage(id: string, db?: Database) {
   const row = getDb(db)
-    .query(`SELECT *, ${CATALOG_PROVIDER} AS provider_id FROM catalog_images WHERE id = ?`)
+    .query(
+      `SELECT *, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_IMPORT_SOURCE} AS import_source FROM catalog_images WHERE id = ?`,
+    )
     .get(id);
   return row ? mapCatalogImage(row, { includeGenerationConfig: true }) : null;
 }
@@ -495,6 +515,8 @@ const SAFE_GENERATION_CONFIG =
 const CATALOG_PROVIDER = `COALESCE((SELECT provider_id FROM jobs WHERE jobs.id = catalog_images.job_id), json_extract(${SAFE_GENERATION_CONFIG}, '$.providerId'))`;
 // Library cards title an image by its style; the summary list carries only that name.
 const CATALOG_STYLE_NAME = `json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams.presetName')`;
+const IMPORT_SOURCE_PATH = '$.importedFromExternalOutputSource';
+const CATALOG_IMPORT_SOURCE = `json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}')`;
 // Library rows list an image's manual collections; the image_id index keeps this a lookup per row.
 const CATALOG_COLLECTION_NAMES = `(SELECT json_group_array(collection.name)
   FROM catalog_collection_images member
@@ -551,8 +573,12 @@ function pushFilterClauses(
       params.push(tag);
     }
     if (search.text) {
-      clauses.push('(prompt LIKE ? OR tags LIKE ? OR title LIKE ?)');
-      params.push(`%${search.text}%`, `%${search.text}%`, `%${search.text}%`);
+      // An imported image is also found by its source and its file name there.
+      clauses.push(`(prompt LIKE ? OR tags LIKE ? OR title LIKE ? OR (origin = 'imported' AND
+        json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.sourceLabel') || ' ' ||
+        json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.relativePath') LIKE ?))`);
+      const like = `%${search.text}%`;
+      params.push(like, like, like, like);
     }
   }
   if (filters.providerId) {
@@ -641,7 +667,9 @@ export function listSuggestionImages(
       },
       any[]
     >(
-      `SELECT id, prompt, recipe_id, thumbnail_url, public_url,
+      // An import without a prompt stores "Imported from <source>: <file>": no words to group by.
+      `SELECT id, recipe_id, thumbnail_url, public_url,
+        CASE WHEN origin = 'imported' AND prompt LIKE 'Imported from %: %' THEN NULL ELSE prompt END AS prompt,
         json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams') AS params
       FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY.desc} LIMIT ?`,
     )
@@ -798,6 +826,11 @@ function buildCatalogQueryWhere(filters: QueryCatalogFilters, database: Database
       params.push(filters.origin);
     }
   }
+  if (filters.sourceId) {
+    clauses.push(`origin = 'imported'
+      AND json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.sourceId') = ?`);
+    params.push(filters.sourceId);
+  }
   if (filters.jobId) {
     clauses.push('job_id = ?');
     params.push(filters.jobId);
@@ -911,7 +944,7 @@ export async function querySemanticCatalog(
 }
 
 function catalogColumns(includeGenerationConfig = false) {
-  return `${includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS}, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names`;
+  return `${includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS}, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names, ${CATALOG_IMPORT_SOURCE} AS import_source`;
 }
 
 function queryCatalogInternal(

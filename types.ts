@@ -1,5 +1,6 @@
 import React from 'react';
 import type {
+  CatalogImportSource,
   CatalogOrigin,
   CodexHttpImageModel,
   CodexReasoningEffort,
@@ -118,6 +119,7 @@ export interface GeneratedImage {
   /** The name a rename gave the image; the card shows it first. */
   title?: string;
   collectionNames?: string[];
+  importedFrom?: CatalogImportSource;
   localPath?: string;
   sourceUrl?: string;
   sourceExists?: boolean;

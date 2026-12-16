@@ -11,6 +11,7 @@ import { applyOrganizeResult, useCatalogOrganization } from '../hooks/useCatalog
 import { CATALOG_ORGANIZATION_CHANGED } from '../services/studio-api/catalog';
 import type { CatalogOrganizeResult } from '../packages/shared/src';
 import { useT } from '../lib/i18n';
+import { isImportTag } from '../lib/sourceTags';
 import { tagChipProps } from '../lib/tagColor';
 
 const WildcardTagSuggestions = React.lazy(() => import('./WildcardTagSuggestions'));
@@ -65,7 +66,9 @@ export function ImageTagsEditor({
   const tagCounts = new Map<string, number>();
   const tagColors = new Map(definitions.map((tag) => [tag.name, tag.color ?? undefined]));
   for (const image of imageTags) {
-    for (const tag of image.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+    for (const tag of image.tags) {
+      if (!isImportTag(tag, image.tags)) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+    }
   }
 
   const save = async (changes: CatalogTagChanges, clearInput = false) => {

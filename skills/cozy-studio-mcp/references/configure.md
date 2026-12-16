@@ -107,7 +107,7 @@ Agents cannot do these. Tell the user where to do them.
 | Add a ComfyUI provider from a preset, add ComfyUI model files       | Settings > Providers > Custom providers                                                   |
 | Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data | Settings > Maintenance                                                                    |
 | Review duplicates and move selected copies to the Trash             | Settings > Maintenance > Duplicate images                                                 |
-| Move images to the Trash                                            | Select them in the Library, then **Move to Trash (N)**, or **Move to Trash** on one image |
+| Move images to the Trash                                            | Select them in the Library, then **Move to Trash**, or **Move to Trash** in an image menu |
 | Delete images permanently                                           | **Trash** in the navigation rail, select images, then **Delete permanently**              |
 | Private pack hub password                                           | Settings > Extensions > Style packs                                                       |
 | Provider keys                                                       | Settings > Providers > **Set up**, or `.env.local` and a restart                          |

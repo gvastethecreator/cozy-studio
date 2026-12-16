@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { t } from '../lib/i18n';
+import { isImportTag } from '../lib/sourceTags';
 import type {
   CatalogCollection,
   CatalogOrganizeInput,
@@ -224,7 +225,11 @@ export function useCatalogOrganization(workspaceId: string, enabled = true) {
     void loadCatalogOrganization(workspaceId).then(([nextTags, nextCollections]) => {
       if (cancelled) return;
       setLoadedWorkspaceId(workspaceId);
-      setTags(nextTags.status === 'fulfilled' ? nextTags.value : []);
+      setTags(
+        nextTags.status === 'fulfilled'
+          ? nextTags.value.filter((tag) => !isImportTag(tag.name))
+          : [],
+      );
       setCollections(nextCollections.status === 'fulfilled' ? nextCollections.value : []);
       setErrors({
         tag:

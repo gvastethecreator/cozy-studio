@@ -198,14 +198,18 @@ An External Output Source is a folder another tool writes images to, such as Com
    - A file whose bytes the workspace already holds is skipped with `already_in_library` and linked to that image (`duplicateOf`); a copy in the workspace Trash comes back (`duplicateIn: "trash"`). A copy in another workspace is imported, and its item names that image. Tell the user how many were already in the Library. These are the defaults of the user's duplicate import policy (`duplicateImports` in `studio_settings`); with other choices a file can be copied anyway (`duplicateOf` on the imported item) or left out because another workspace holds it (`skipped` with `duplicateIn: "other_workspace"`).
    - Done when every file is in `imported` or `skipped` with a reason you reported.
 
+3. Find the imported images later.
+   - Call `studio_catalog` with `source_id` (the `sourceId`) to list what came from one source. `q` also matches the source's name and the original path.
+   - Each imported image has `importedFrom: {sourceId, label, file}`. Report it as the origin; do not add tags that repeat it. An import adds only the name of the file's subfolder as a tag. Images from older versions can also carry `external-output-source`, `source-…` and a provider id or `unknown-provider` as tags. Studio hides those tags from the user; leave them alone.
+
 ## Manual path in the Studio UI
 
 Give these steps when the user wants to organize by hand, or when Agent access stays Read only.
 
 1. Open the workspace from **Workspace** in the header.
 2. In the Library toolbar, turn on **Unorganized**, next to **Favorites**. The grid shows the images with no tags and no collection.
-3. Scroll to load the images. Then click **Select loaded images (N)**. It selects only the loaded images.
-4. Click **Tags and collections (N selected)**. Add hashtags, and check or create a collection. The changes save immediately, and organized images leave the filter.
+3. Click **Select all**, or press Ctrl+A.
+4. Click **Tags and collections**. Add hashtags, and check or create a collection. The changes save immediately, and organized images leave the filter.
 5. Do steps 3-4 again until the grid shows "Every image in this workspace has tags or a collection."
 
 To rename tags and collections, or to set tag colors and collection emojis, the user opens Settings > Library > **Tags & collections**. To delete a collection, the user opens **Collections** in the Library toolbar. Its images stay in the Library.

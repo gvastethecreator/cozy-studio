@@ -712,7 +712,8 @@ export async function importExternalOutputSourceFiles({
       const seed = importedMeta?.seed ?? recipe?.seed ?? null;
       const size = await readImageSize(bytes ?? destination);
 
-      const tags = ['external-output-source', source.providerId ?? 'unknown-provider', source.id];
+      // The source is a fact of the import (`importedFrom` on catalog rows), not a tag.
+      const tags: string[] = [];
       const subfolder = normalizedRel.includes('/') ? normalizedRel.split('/')[0] : null;
       if (subfolder) {
         try {

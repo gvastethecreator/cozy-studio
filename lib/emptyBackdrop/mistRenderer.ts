@@ -14,11 +14,12 @@
 
 const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 /**
- * Lengths are in units of the box's smaller side, so every shape gets the same mist. `edge` is the
- * distance to the sides, with round corners and longer ends on a long box. The mist ends at least
- * `g` from the sides, and the slow noise `o` only moves that line inward, so no shape and no moment
- * lets it touch a side. The last line adds less than one color level of noise, which hides the
- * steps of a faint gradient.
+ * Lengths are in units of the box's smaller side, so every shape gets the same mist. A long box
+ * shows it only around its centre (`u` is half of that area) and with less noise inside (`l`), so
+ * it stays one soft shape instead of a row of separate dashes. `edge` is the distance to the sides
+ * of that area, with round corners and longer ends. The mist ends at least `g` from the sides, and
+ * the slow noise `o` only moves that line inward, so no shape and no moment lets it touch a side.
+ * The last line adds less than one color level of noise, which hides the steps of a faint gradient.
  */
 const FRAGMENT = `precision mediump float;
 uniform vec2 r;uniform vec2 b;uniform float t;uniform vec3 c;uniform float k;
@@ -27,12 +28,15 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+17.1;a*=.5;}return v;}
 void main(){float m=min(b.x,b.y);vec2 q=gl_FragCoord.xy/r*b/m;vec2 p=q*2.;float s=t*.018;
-vec2 d=max(min(q,b/m-q)*sqrt(m/b),.0001);float edge=d.x*d.y/length(d);
+float l=smoothstep(2.2,4.,max(b.x,b.y)/m);
+vec2 u=min(b/m*.5,vec2(1.9));vec2 d=max((u-abs(q-b/m*.5))*pow(.5/u,vec2(.5+.4*l)),.0001);float edge=d.x*d.y/length(d);
 float f=clamp(m*.24,16.,260.)/m;float g=max(.03,2.5*max(b.x/r.x,b.y/r.y)/m);
 float o=.65*n(q*1.9+vec2(s*1.4,9.-s))+.35*n(q*4.7+vec2(3.-s*2.,s));
+o=mix(o,.3,.75*l);
 float e=smoothstep(g,g+f,edge-o*f);
 vec2 w=vec2(fbm(p+vec2(s,-s)),fbm(p+vec2(5.2-s,1.3+s)));
 float v=fbm(p*1.1+1.8*w+vec2(-s*.7,s*.4));
+v=mix(v,.54+.16*(v-.5),l);
 float a=smoothstep(.28,.8,v+.1*e-.08)*e*k;
 a=max(0.,a+(h(gl_FragCoord.xy)-.5)/255.)*step(.0001,e);gl_FragColor=vec4(c*a,a);}`;
 

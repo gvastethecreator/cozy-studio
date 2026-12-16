@@ -115,7 +115,7 @@ export function deriveOnboardingSteps(facts: OnboardingLiveFacts): OnboardingSte
   if (providerNames.length === 0) {
     const other = facts.providers.find(
       (provider) =>
-        provider.canExecute &&
+        (provider.canExecute || provider.status === 'off') &&
         provider.providerId !== 'dry_run' &&
         provider.providerId !== 'chatgpt' &&
         (provider.providerId !== 'codex' || provider.isDefault),

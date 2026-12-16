@@ -49,6 +49,8 @@ import {
 import { setLanguage, t } from '../lib/i18n';
 import { publishWildcardSettings } from './useWildcardLists';
 import { publishHelperSettings } from './useHelpers';
+import { useComfyServer } from './useComfyServer';
+import { withComfyServersOff } from '../packages/shared/src/providerCapabilities';
 
 interface UseStudioSettingsOptions {
   addToast?: (message: string, type?: Toast['type']) => void;
@@ -120,8 +122,14 @@ export function useStudioSettings({
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [outputSources, setOutputSources] = useState<ExternalOutputSourcesResponse | null>(null);
-  const [providerCapabilities, setProviderCapabilities] =
+  const [reportedCapabilities, setProviderCapabilities] =
     useState<GenerationProviderCapabilitiesResponse | null>(null);
+  // The one readiness every surface reads: a ComfyUI provider whose server is off is `off`.
+  const comfyOffKey = useComfyServer()?.offProviders.join(' ');
+  const providerCapabilities = useMemo(
+    () => withComfyServersOff(reportedCapabilities, comfyOffKey?.split(' ')),
+    [reportedCapabilities, comfyOffKey],
+  );
   const [providerRuntimePreflight, setProviderRuntimePreflight] =
     useState<GenerationProviderRuntimePreflightResponse | null>(null);
   const [outputSourceFiles, setOutputSourceFiles] = useState<

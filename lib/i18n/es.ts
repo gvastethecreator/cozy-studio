@@ -2575,6 +2575,9 @@ export const es: Dictionary = {
   'viewer.variationBlocked': 'No se puede generar ahora: {reason}.',
   'viewer.providerNotReady': 'el proveedor no está listo',
   'viewer.openSettings': 'Abrir Ajustes',
+  'viewer.noPrompt': 'Esta imagen no tiene prompt.',
+  'viewer.writePrompt': 'Escribir uno en Crear',
+  'viewer.sourceMissing': 'La imagen de origen ya no está disponible. Añádela de nuevo en Crear.',
   'viewer.compare': 'Comparar con el original',
   'viewer.compareHint': 'Mantén pulsado para comparar con el original',
   'viewer.moveToTrash': 'Mover a la Papelera',
@@ -4966,7 +4969,19 @@ export const es: Dictionary = {
   'create.comfySetUp': 'Preparar',
   'create.comfySetUpNote':
     'Muestra los archivos que faltan, su tamaño y licencias, y los descarga cuando confirmas.',
-  'create.comfyNotRunning': '{label}: ComfyUI no está en marcha. Ábrelo y vuelve.',
+  'create.comfyModelsMissingShort': {
+    one: 'Falta {count} archivo de modelo',
+    other: 'Faltan {count} archivos de modelo',
+  },
+  'create.comfyOff': 'ComfyUI está apagado',
+  'create.comfyStartingLine': 'Iniciando ComfyUI…',
+  'create.comfyOpenIt': 'Ábrelo para continuar.',
+  'create.referencesUnused': 'Este modelo no las usa',
+  'create.block.signedOut': 'Sin sesión en {provider}',
+  'create.block.notRunning': '{provider} no está en marcha',
+  'create.block.noKey': 'Falta la clave de {provider}',
+  'create.block.notReady': '{provider} no está configurado',
+  'create.block.noProvider': 'Elige un proveedor',
   'create.comfyStart': 'Iniciar ComfyUI',
   'create.comfyStarting': 'Iniciando…',
   'create.comfyStartNote':
@@ -6244,6 +6259,7 @@ export const es: Dictionary = {
     'Se detectó el servidor local. Configura la plantilla de workflow antes de activar este adaptador.',
   'server.detail.comfy.missing':
     'Configura un servidor de ComfyUI y una plantilla de workflow antes de activar este adaptador.',
+  'server.detail.comfy.off': 'ComfyUI está apagado. Inícialo para usar este proveedor.',
   'server.detail.dry_run.active': 'El adaptador local de diagnóstico está disponible.',
   'server.detail.customComfy.ready': 'Workflow de ComfyUI en {host}.',
   'server.detail.custom.ready': 'Proveedor propio en {host}.',

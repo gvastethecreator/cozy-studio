@@ -13,6 +13,7 @@ import type { Attachment, ImageGenerationConfig, ImageSize, RecipeId } from '../
 import { normalizeImageGenRatio } from './imageGenSizing';
 import { parseRecipeIdFromContext } from '../lib/recipeShellMetadata';
 import { isStoredRecipeId } from '../lib/recipeIds';
+import { t } from '../lib/i18n';
 import { isRecord } from '../packages/shared/src/types';
 
 type RecordLike = Record<string, unknown>;
@@ -111,17 +112,16 @@ export function readAppliedStyles(config: ImageGenerationConfig) {
     : [];
 }
 
-/** Regenerate never borrows composer references; a missing required source stops it. */
+/** Regenerate never borrows composer references; a missing prompt or required source stops it. */
 export function getCatalogRegenerateIssue(config: ImageGenerationConfig) {
   const requirement = getGenerationRequirement({
     ...config,
     referenceCount: config.attachments.length,
   });
-  if (requirement?.field === 'source') {
-    return 'The source image for this result is no longer available. Add it again to regenerate.';
-  }
+  if (requirement?.field === 'source')
+    return { field: requirement.field, message: t('viewer.sourceMissing') };
   return requirement?.field === 'prompt'
-    ? 'This image has no saved prompt. Add a prompt in the composer to generate from it'
+    ? { field: requirement.field, message: t('viewer.noPrompt') }
     : null;
 }
 

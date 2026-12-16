@@ -29,6 +29,12 @@ vi.mock('../contexts/GenerationContext', () => ({
   })),
 }));
 
+// No read of a running Studio from here.
+vi.mock('../hooks/useComfyServer', () => ({
+  useComfyServer: () => null,
+  recheckComfyServer: vi.fn(),
+}));
+
 vi.mock('../services/studio-api/catalog', () => ({
   getCatalogImageDetail: vi.fn(async (id) => ({
     id,

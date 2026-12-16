@@ -20,6 +20,7 @@ vi.mock('../services/studio-api/providers', () => ({
   getGenerationProviderRuntimePreflight: api.preflight,
   invalidateGenerationProviderReads: vi.fn(),
 }));
+vi.mock('./useComfyServer', () => ({ useComfyServer: () => null }));
 vi.mock('../services/studio-api/outputSources', () => ({
   getExternalOutputSources: api.sources,
   importExternalOutputSourceFiles: vi.fn(),

@@ -22,6 +22,7 @@ import {
   type ComfyProviderCheckView,
   type CustomProviderView,
 } from '../../services/studio-api/providers';
+import { ComfyOffLine } from '../ComfyStartButton';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
 import { formatDate, useT, type TranslationKey } from '../../lib/i18n';
 import {
@@ -375,6 +376,7 @@ function CustomProviderRow({
   const [modelCheck, setModelCheck] = useState<ComfyProviderCheckView | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const canExecute = capability?.canExecute ?? false;
+  const off = capability?.status === 'off';
   const needsKey = descriptor.auth.type !== 'none' && apiKey !== undefined && !apiKey.configured;
   const kind =
     descriptor.kind === 'comfy-workflow'
@@ -422,7 +424,7 @@ function CustomProviderRow({
             <Badge className="settings-custom-provider-needs-key">
               {t('settings.customProviders.row.needsKey')}
             </Badge>
-          ) : modelCheck && modelCheck.code !== 'ready' ? (
+          ) : !off && modelCheck && modelCheck.code !== 'ready' ? (
             <Badge
               className={providerReadyPillClass({ canExecute: false, status: 'planned' })}
               data-tooltip={localizedServerText(modelCheck.messageText, modelCheck.message)}
@@ -444,7 +446,7 @@ function CustomProviderRow({
             <Button type="button" variant="secondary" size="xs" onClick={onEdit}>
               {t('settings.customProviders.row.addKey')}
             </Button>
-          ) : (
+          ) : off ? null : (
             <Button
               type="button"
               variant="secondary"
@@ -501,11 +503,13 @@ function CustomProviderRow({
           />
         </span>
       </div>
-      {showsModelStatus ? (
+      {off ? (
+        <ComfyOffLine />
+      ) : showsModelStatus ? (
         <ComfyModelStatus providerId={descriptor.id} refreshKey={checks} onCheck={setModelCheck} />
       ) : null}
       {/* The model status below says the same as a model, node or server answer of Test. */}
-      {test && !(showsModelStatus && test.code?.startsWith('comfy_')) ? (
+      {test && !off && !(showsModelStatus && test.code?.startsWith('comfy_')) ? (
         <p
           role="status"
           className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}

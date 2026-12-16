@@ -369,6 +369,11 @@ export function buildComposerProviderProjection({
           codexTransport === 'subscription_http'
             ? t('composer.notice.chatgptLogin')
             : t('composer.notice.codexStart'),
+        short:
+          codexTransport === 'subscription_http'
+            ? t('create.block.signedOut', { provider: providerBrandChipLabel(providerId) })
+            : t('create.block.notRunning', { provider: providerBrandChipLabel(providerId) }),
+        action: codexTransport === 'subscription_http' ? 'signIn' : 'setUp',
       };
       transportSummary =
         codexTransport === 'subscription_http'
@@ -418,6 +423,8 @@ export function buildComposerProviderProjection({
       ? {
           code: 'google_not_ready',
           message: t('composer.notice.geminiKey'),
+          short: t('create.block.noKey', { provider: providerBrandChipLabel(providerId) }),
+          action: 'addKey',
         }
       : selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL &&
           googleImageOptions?.previousInteractionId &&
@@ -451,6 +458,8 @@ export function buildComposerProviderProjection({
               diagnostics: providerReadiness.diagnostics ?? [],
               diagnosticTexts: providerReadiness.diagnosticTexts,
             })[0] || t('composer.notice.antigravityLogin'),
+          short: t('create.block.notReady', { provider: providerBrandChipLabel(providerId) }),
+          action: 'setUp',
         }
       : isAntigravity && providerReadiness.antigravityExhausted
         ? {

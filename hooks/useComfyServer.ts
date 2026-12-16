@@ -40,6 +40,15 @@ export function refreshComfyServer(detect = false) {
     });
 }
 
+/**
+ * A provider's own check disagrees with the shared state. The server keeps a silent ComfyUI for one
+ * read, so it asks twice and every surface agrees.
+ */
+export function recheckComfyServer() {
+  refreshComfyServer();
+  refreshComfyServer();
+}
+
 function connect() {
   const stream = createStudioEventStream();
   const off = stream.onEvent?.((event) => {

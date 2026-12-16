@@ -192,7 +192,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
     (config: GeneratedImageWithConfig['config']) => {
       const issue = getCatalogRegenerateIssue(config);
       if (issue) {
-        addToast(issue, 'info');
+        addToast(issue.message, 'info');
         return;
       }
       handleGenerate(config.prompt, config, { preventModal: true });

@@ -380,7 +380,7 @@ function WorkspaceImageMenu({
             onRegenerate={() =>
               void withDetail((config) => {
                 const issue = getCatalogRegenerateIssue(config);
-                if (issue) addToast(issue, 'info');
+                if (issue) addToast(issue.message, 'info');
                 else imageActions.onRegenerate(config);
               })
             }

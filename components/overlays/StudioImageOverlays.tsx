@@ -1,4 +1,5 @@
 import { useGenerationDraft } from '../../contexts/GenerationContext';
+import { useComfyServer } from '../../hooks/useComfyServer';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { addToastToStore, removeToastFromStore } from '../../contexts/toastStore';
 import type { ChatgptUsageCopy } from '../../packages/shared/src/chatgptUsage';
@@ -77,6 +78,7 @@ function variationBlock(
           ? 'onboarding.status.expired'
           : 'onboarding.status.notSignedIn',
       );
+    if (capability.status === 'off') return t('create.comfyOff');
     return capability.status === 'not_configured'
       ? t('settings.providers.notConfigured')
       : t('viewer.providerNotReady');
@@ -148,6 +150,7 @@ export const StudioImageOverlays: React.FC<
   defaultGoogleImageModel,
 }) => {
   const { addToast } = useToastUi();
+  const comfyStarting = useComfyServer()?.launcher?.starting;
   const { draftScopeKey, generationConfig, updateGenerationConfig } = useGenerationDraft();
   const effectiveGoogleImageModel =
     generationConfig?.googleImageModel ?? defaultGoogleImageModel ?? undefined;
@@ -177,13 +180,26 @@ export const StudioImageOverlays: React.FC<
           onDelete={handleDelete}
           onRestore={handleRestore}
           onPurge={handlePurge}
-          planVariation={(config) => ({
-            summary: describeVariation(config, providerId, chatgptUsage),
-            provider: providerBrandChipLabel(providerId),
-            blocked:
-              getCatalogRegenerateIssue(config) ??
-              variationBlock(providerId, providerDomain, chatgptUsage),
-          })}
+          planVariation={(config) => {
+            const reason = variationBlock(providerId, providerDomain, chatgptUsage);
+            const comfyOff = providerDomain?.capabilities?.providers.some(
+              (provider) => provider.providerId === providerId && provider.status === 'off',
+            );
+            return {
+              summary: describeVariation(config, providerId, chatgptUsage),
+              provider: providerBrandChipLabel(providerId),
+              blocked:
+                getCatalogRegenerateIssue(config) ??
+                (comfyOff
+                  ? {
+                      field: 'comfy',
+                      message: t(comfyStarting ? 'create.comfyStartingLine' : 'create.comfyOff'),
+                    }
+                  : reason
+                    ? { field: 'provider', message: t('viewer.variationBlocked', { reason }) }
+                    : null),
+            };
+          }}
           onOpenSettings={
             onOpenSettings
               ? () => {
@@ -195,7 +211,7 @@ export const StudioImageOverlays: React.FC<
           onRegenerate={(config) => {
             const issue = getCatalogRegenerateIssue(config);
             if (issue) {
-              addToast(issue, 'info');
+              addToast(issue.message, 'info');
               return;
             }
             const blocked = variationBlock(providerId, providerDomain, chatgptUsage);

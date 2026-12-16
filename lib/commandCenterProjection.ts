@@ -27,7 +27,7 @@ export interface CommandCenterProviderProjection {
   label: string;
   shortLabel: string;
   toolbarLabel: string;
-  status: 'active' | 'planned' | 'not_configured' | 'unknown' | 'offline';
+  status: 'active' | 'planned' | 'not_configured' | 'off' | 'unknown' | 'offline';
   tone: StudioStatusTone;
   tooltip: string;
   canExecute: boolean;
@@ -80,6 +80,15 @@ export function summarizeCommandCenterRuntimeStatus(
       label: t('commandCenter.checking'),
       tone: 'warning',
       tooltip: t('commandCenter.loading'),
+    };
+  }
+
+  // Off is not a fault: the same word and quiet tone as the rest of Studio.
+  if (provider.status === 'off') {
+    return {
+      label: provider.statusDetail,
+      tone: 'warning',
+      tooltip: `${provider.label}: ${provider.tooltip}`,
     };
   }
 
@@ -178,17 +187,19 @@ function buildProviderProjection({
         ? providerId === 'chatgpt'
           ? t('commandCenter.sessionConnected')
           : t('commandCenter.ready')
-        : status === 'unknown'
-          ? t('commandCenter.checkingRuntime')
-          : status === 'not_configured' && providerId !== 'chatgpt'
-            ? t('settings.providers.notConfigured')
-            : providerId === 'chatgpt'
-              ? t(
-                  capability?.subscriptionAuthState === 'refresh_failed'
-                    ? 'onboarding.status.expired'
-                    : 'onboarding.status.notSignedIn',
-                )
-              : t('commandCenter.needsSetup');
+        : status === 'off'
+          ? t('comfyWidget.off')
+          : status === 'unknown'
+            ? t('commandCenter.checkingRuntime')
+            : status === 'not_configured' && providerId !== 'chatgpt'
+              ? t('settings.providers.notConfigured')
+              : providerId === 'chatgpt'
+                ? t(
+                    capability?.subscriptionAuthState === 'refresh_failed'
+                      ? 'onboarding.status.expired'
+                      : 'onboarding.status.notSignedIn',
+                  )
+                : t('commandCenter.needsSetup');
 
   return {
     id: providerId,

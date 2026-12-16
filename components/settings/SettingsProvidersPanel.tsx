@@ -42,6 +42,7 @@ import {
 } from '../../lib/providerBrand';
 import { useT } from '../../lib/i18n';
 import { SettingsGroup, SettingsInfo, SettingsRow } from './SettingsLayout';
+import { ComfyOffLine, ComfyStartButton } from '../ComfyStartButton';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
 import { AntigravityProviderControls } from './AntigravityProviderControls';
 import { GoogleProviderAuthControls } from './GoogleProviderAuthControls';
@@ -137,7 +138,8 @@ export function SettingsProvidersPanel({
     providerId === defaultProviderId ||
     (isExtensionProviderId(providerId)
       ? extensionReady(providerId)
-      : capabilityByProvider.get(providerId)?.canExecute !== false);
+      : capabilityByProvider.get(providerId)?.canExecute !== false ||
+        capabilityByProvider.get(providerId)?.status === 'off');
   const choosable = providerOptions.filter(isChoosable);
   // Custom providers have their own group below the built-ins (ADR 0017).
   const isCustom = (providerId: GenerationProviderId) =>
@@ -245,7 +247,10 @@ export function SettingsProvidersPanel({
             (
               extensionSelected
                 ? !extensionReady(defaultProviderId)
-                : defaultCapability && !defaultCapability.canExecute
+                : // Off has its own line, with Start ComfyUI, in the provider's options.
+                  defaultCapability &&
+                  !defaultCapability.canExecute &&
+                  defaultCapability.status !== 'off'
             ) ? (
               <p className="settings-provider-attention" role="status">
                 {t('settings.providers.defaultNotReady', { provider: defaultLabel })}
@@ -431,7 +436,9 @@ function resolveProviderAccountPresentation(
     provider.providerId === 'comfy'
       ? provider.canExecute
         ? t('settings.providers.comfyReady')
-        : t('settings.providers.comfySetup')
+        : provider.status === 'off'
+          ? null
+          : t('settings.providers.comfySetup')
       : ['codex', 'grok', 'antigravity'].includes(provider.providerId)
         ? providerRuntimeLabel(preflight?.localRuntimeState)
         : null;
@@ -484,7 +491,9 @@ function ProviderAccountBody({
   const { subscriptionId, attention } = resolveProviderAccountPresentation(provider, preflight, t);
   return (
     <>
-      {!provider.canExecute && (
+      {provider.status === 'off' ? (
+        <ComfyOffLine />
+      ) : provider.canExecute ? null : (
         <p className="settings-provider-attention" title={attention}>
           {attention}
         </p>
@@ -587,7 +596,9 @@ function UnavailableProviderRow(props: ProviderAccountProps) {
         <span className="settings-provider-option-meta settings-provider-reason" title={attention}>
           {attention}
         </span>
-        {!hasSetup && onRefreshProviders ? (
+        {provider.status === 'off' ? (
+          <ComfyStartButton />
+        ) : !hasSetup && onRefreshProviders ? (
           <Button
             type="button"
             variant="secondary"

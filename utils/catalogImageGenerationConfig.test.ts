@@ -202,9 +202,10 @@ describe('buildGenerationConfigFromCatalogImage', () => {
       },
     ]);
     expect(getCatalogRegenerateIssue(config)).toBeNull();
-    expect(getCatalogRegenerateIssue({ ...config, attachments: [] })).toBe(
-      'The source image for this result is no longer available. Add it again to regenerate.',
-    );
+    expect(getCatalogRegenerateIssue({ ...config, attachments: [] })).toEqual({
+      field: 'source',
+      message: 'The source image is no longer available. Add it again in Create.',
+    });
   });
 
   it('blocks a variation of an import that only has a placeholder title', () => {
@@ -217,9 +218,10 @@ describe('buildGenerationConfigFromCatalogImage', () => {
     );
 
     expect(config.prompt).toBe('');
-    expect(getCatalogRegenerateIssue(config)).toBe(
-      'This image has no saved prompt. Add a prompt in the composer to generate from it',
-    );
+    expect(getCatalogRegenerateIssue(config)).toEqual({
+      field: 'prompt',
+      message: 'This image has no prompt.',
+    });
   });
 
   it('falls back to generation defaults when execution fields are missing', () => {

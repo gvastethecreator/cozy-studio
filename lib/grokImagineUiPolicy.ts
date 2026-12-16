@@ -16,10 +16,16 @@ import {
   getProviderManifest,
 } from '../packages/shared/src/providers/registry';
 import { t } from './i18n';
+import { providerBrandChipLabel } from './providerBrand';
 
 export interface GrokImagineGenerateBlock {
   code: string;
+  /** The whole sentence, with how to fix it: toasts, tooltips and workflows. */
   message: string;
+  /** What is wrong in a few words, for Create's line, which has the fix beside it. */
+  short?: string;
+  /** The fix in Settings that Create puts beside the reason. */
+  action?: 'signIn' | 'addKey' | 'setUp';
 }
 
 export function listGrokImagineRatioOptions() {
@@ -164,9 +170,24 @@ export function resolveGrokImagineGenerateBlock({
   if (providerId !== 'grok') return null;
 
   if (!canExecute) {
+    const input = {
+      canExecute,
+      status: status ?? 'not_configured',
+      diagnostics: diagnostics ?? [],
+      subscriptionAuthState,
+    };
+    const step = grokStatus(input);
+    const signedOut = step === 'signIn';
+    const provider = providerBrandChipLabel(providerId);
     return {
       code: 'grok_not_ready',
       message: formatGrokImagineNotReadyMessage({ status, diagnostics, subscriptionAuthState }),
+      short: signedOut
+        ? t('create.block.signedOut', { provider })
+        : step === 'setup'
+          ? t('create.block.notReady', { provider })
+          : summarizeGrokProviderStatusLine(input),
+      action: signedOut ? 'signIn' : 'setUp',
     };
   }
 

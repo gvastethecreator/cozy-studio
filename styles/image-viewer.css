@@ -467,6 +467,10 @@
   text-align: center;
   color: var(--wb-muted);
 }
+/* Something is missing, nothing failed: the reason stays a quiet line with its fix. */
+.viewer-note.is-reason {
+  display: block;
+}
 .viewer-note.is-warning {
   display: block;
   padding: 8px 10px;

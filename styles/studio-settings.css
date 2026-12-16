@@ -1428,6 +1428,10 @@ ul.settings-provider-preset-facts {
   background: var(--wb-panel);
   font-size: var(--type-xs);
 }
+.settings-provider-selected > .settings-comfy-models {
+  padding-inline: 0;
+  background: transparent;
+}
 .settings-comfy-models-line {
   display: flex;
   min-width: 0;
@@ -1526,6 +1530,37 @@ ul.settings-comfy-models-list {
   align-items: center;
   gap: var(--space-2);
   font-size: var(--type-xs);
+}
+
+/* Narrow: the name takes its own line or two; the state and the actions go below it. */
+@media (max-width: 640px) {
+  .settings-provider-option {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: var(--space-2);
+  }
+  .settings-provider-option-name {
+    flex: 1 1 calc(100% - 96px);
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .settings-provider-option-name ~ * {
+    margin-inline-start: 70px;
+  }
+  .settings-provider-option-meta {
+    flex-basis: calc(100% - 70px);
+  }
+  .settings-custom-provider-item-line {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .settings-custom-provider-item-name small {
+    white-space: normal;
+  }
+  .settings-custom-provider-item-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 /* A provider's page inside Settings → Providers. */

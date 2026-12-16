@@ -544,7 +544,7 @@ export function SettingsMaintenancePanel({
   const storageStatus: HealthStatus = audit ? 'ok' : 'unknown';
   const providerStatus: HealthStatus = !providerCapabilities
     ? 'unknown'
-    : readyProviders.length === 0
+    : readyProviders.length === 0 && defaultProvider?.status !== 'off'
       ? 'problem'
       : defaultProvider && !defaultProvider.canExecute
         ? 'attention'

@@ -63,14 +63,18 @@ import {
   getCatalogRegenerateIssue,
 } from '../utils/catalogImageGenerationConfig';
 
+const ComfyStartButton = React.lazy(() =>
+  import('./ComfyStartButton').then((module) => ({ default: module.ComfyStartButton })),
+);
+
 /** What "Generate variation" runs on and spends, and why it cannot run now, if it cannot. */
 export interface VariationPlan {
   /** "1 variation · ChatGPT · uses credits". */
   summary: string;
   /** The provider whose usage the variation spends. */
   provider: string;
-  /** Set when the provider cannot run it: the reason, in the user's words. */
-  blocked: string | null;
+  /** Set when it cannot run: the reason in the user's words, and what is missing decides the fix. */
+  blocked: { field: 'prompt' | 'source' | 'comfy' | 'provider'; message: string } | null;
 }
 
 interface ImageCarouselProps {
@@ -1342,6 +1346,7 @@ function KeepCreating({ model }: { model: CurrentImageModel }) {
       <Button
         type="button"
         className="viewer-wide"
+        variant={blocked ? 'secondary' : 'default'}
         disabled={Boolean(blocked)}
         aria-describedby="viewer-variation-note"
         onClick={() => onRegenerate(currentImage.config)}
@@ -1350,9 +1355,31 @@ function KeepCreating({ model }: { model: CurrentImageModel }) {
         {t('viewer.generateVariation')}
       </Button>
       {blocked ? (
-        <p id="viewer-variation-note" className="viewer-note is-warning" role="status">
-          {t('viewer.variationBlocked', { reason: blocked })}
-          {onOpenSettings ? (
+        <p
+          id="viewer-variation-note"
+          className={`viewer-note ${blocked.field === 'provider' ? 'is-warning' : 'is-reason'}`}
+          role="status"
+        >
+          {blocked.message}
+          {blocked.field === 'prompt' ? (
+            <>
+              {' '}
+              {/* Opens Create with this image as the reference, where the prompt is written. */}
+              <button
+                type="button"
+                className="viewer-link"
+                onClick={() => onAddToContext(currentImage)}
+              >
+                {t('viewer.writePrompt')}
+              </button>
+            </>
+          ) : blocked.field === 'comfy' ? (
+            <span className="mt-2 flex flex-wrap items-center justify-center gap-2">
+              <React.Suspense fallback={null}>
+                <ComfyStartButton />
+              </React.Suspense>
+            </span>
+          ) : blocked.field === 'provider' && onOpenSettings ? (
             <>
               {' '}
               <button type="button" className="viewer-link" onClick={onOpenSettings}>
@@ -1627,7 +1654,7 @@ function CarouselImageMenu({
           ? () =>
               void withMenuConfig((config) => {
                 const issue = getCatalogRegenerateIssue(config);
-                if (issue) addToast(issue, 'info');
+                if (issue) addToast(issue.message, 'info');
                 else model.onRegenerate(config);
               })
           : undefined

@@ -19,4 +19,6 @@ export interface ComfyServerState {
   desktop: boolean;
   launcher: ComfyLauncherSummary | null;
   server: ComfyServerInfo | null;
+  /** Ids of the ComfyUI providers whose own server does not answer. See `withComfyServersOff`. */
+  offProviders: string[];
 }

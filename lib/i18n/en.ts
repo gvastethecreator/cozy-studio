@@ -2516,6 +2516,9 @@ export const en = {
   'viewer.variationBlocked': 'Cannot generate now: {reason}.',
   'viewer.providerNotReady': 'the provider is not ready',
   'viewer.openSettings': 'Open Settings',
+  'viewer.noPrompt': 'This image has no prompt.',
+  'viewer.writePrompt': 'Write one in Create',
+  'viewer.sourceMissing': 'The source image is no longer available. Add it again in Create.',
   'viewer.compare': 'Compare with original',
   'viewer.compareHint': 'Hold to compare with original',
   'viewer.moveToTrash': 'Move to Trash',
@@ -4854,7 +4857,19 @@ export const en = {
   'create.comfySetUp': 'Set up',
   'create.comfySetUpNote':
     'Shows the missing files, their size and licenses, and downloads them when you confirm.',
-  'create.comfyNotRunning': '{label}: ComfyUI is not running. Open it, then come back.',
+  'create.comfyModelsMissingShort': {
+    one: '{count} model file is missing',
+    other: '{count} model files are missing',
+  },
+  'create.comfyOff': 'ComfyUI is off',
+  'create.comfyStartingLine': 'ComfyUI is starting…',
+  'create.comfyOpenIt': 'Open it to continue.',
+  'create.referencesUnused': 'This model does not use them',
+  'create.block.signedOut': '{provider} is signed out',
+  'create.block.notRunning': '{provider} is not running',
+  'create.block.noKey': '{provider} needs an API key',
+  'create.block.notReady': '{provider} is not set up',
+  'create.block.noProvider': 'Choose a provider',
   'create.comfyStart': 'Start ComfyUI',
   'create.comfyStarting': 'Starting…',
   'create.comfyStartNote':
@@ -6100,6 +6115,7 @@ export const en = {
     'Local runtime endpoint detected. Configure the workflow template before enabling this adapter.',
   'server.detail.comfy.missing':
     'Configure a backend ComfyUI endpoint and workflow template before enabling this adapter.',
+  'server.detail.comfy.off': 'ComfyUI is off. Start ComfyUI to use this provider.',
   'server.detail.dry_run.active': 'Diagnostic local adapter is available.',
   'server.detail.customComfy.ready': 'ComfyUI workflow at {host}.',
   'server.detail.custom.ready': 'Custom provider at {host}.',

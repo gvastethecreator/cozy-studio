@@ -294,7 +294,8 @@ export function SettingsProvidersPanel({
                   <ProviderBrandMark providerId={providerId} size="sm" />
                   <span className="settings-provider-option-name">
                     {providerBrandChipLabel(providerId)}
-                    <ProviderUntestedBadge providerId={providerId} status={capability?.status} />
+                    {/* The status after the name says "not set up", so the badge does not. */}
+                    <ProviderUntestedBadge providerId={providerId} />
                   </span>
                   {isSelected ? (
                     <Badge className="text-[color:var(--wb-ink)]">

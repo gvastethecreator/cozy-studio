@@ -139,6 +139,19 @@
   padding: 24px clamp(16px, 3vw, 40px) 40px;
   background: var(--wb-bg);
 }
+/* A row that runs past the footer fades out instead of ending in the middle of a line. Only the
+   end fades, so a sticky section header stays solid. */
+@supports (animation-timeline: scroll()) {
+  .studio-settings-content {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--edge-fade-end)),
+      transparent 100%
+    );
+    animation: scroll-edge-fade linear both !important;
+    animation-timeline: scroll(self block) !important;
+  }
+}
 .studio-settings-content > * {
   max-width: 880px;
   margin-inline: auto;

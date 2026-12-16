@@ -817,7 +817,7 @@ function ExtensionsPackListSection({
 }) {
   return (
     <>
-      <div className="sticky top-0 z-10 grid gap-(--space-3) bg-[color:var(--card)] py-(--space-2)">
+      <div className="settings-sticky-header grid gap-(--space-3)">
         <nav aria-label={t('settings.packs.sections')} className="flex flex-wrap gap-(--space-2)">
           {(
             [

@@ -13,6 +13,9 @@ This procedure initializes a source checkout. If the application folder contains
 bundle includes Bun and can start without `.env.local`. For MCP startup or update
 repair, read `skills/cozy-studio-mcp/references/setup-and-repair.md`.
 
+To move an existing 0.3.0 install to 1.0.0, follow the agent checklist in `docs/UPGRADING.md`. Do not
+run this setup over it.
+
 ## Objective
 
 Bring a Cozy Studio checkout to a runnable local state:

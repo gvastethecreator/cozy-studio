@@ -85,6 +85,32 @@
   }
 }
 
+/* Disclosures use a chevron that turns 90 degrees instead of the native triangle. */
+:is(.studio-settings-dialog details, .studio-disclosure) > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height-lg);
+  list-style: none;
+  cursor: pointer;
+}
+:is(.studio-settings-dialog details, .studio-disclosure) > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.studio-settings-dialog details, .studio-disclosure) > summary::before {
+  content: '';
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  background-color: var(--wb-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+  transition: rotate 150ms ease-out;
+}
+:is(.studio-settings-dialog details, .studio-disclosure)[open] > summary::before {
+  rotate: 90deg;
+}
+
 @layer base {
   :where(
     input:not(

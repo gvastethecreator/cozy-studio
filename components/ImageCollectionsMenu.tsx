@@ -18,7 +18,7 @@ import {
 } from '../packages/shared/src';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { useWorkspaceState } from '../contexts/WorkspaceContext';
-import { useT } from '../lib/i18n';
+import { formatDateTime, formatTime, useT } from '../lib/i18n';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
 import { OrganizationItemLabel } from './OrganizationItemLabel';
@@ -32,6 +32,14 @@ import { ConfirmationModal } from './ConfirmationModal';
 import { SmartCollectionDialog } from './SmartCollectionDialog';
 
 const EMPTY_IMAGE_IDS: string[] = [];
+
+/** The time for a change of today, the date as well for an older one. */
+function formatHistoryTime(createdAt: string) {
+  const time = { hour: '2-digit', minute: '2-digit' } as const;
+  return new Date(createdAt).toDateString() === new Date().toDateString()
+    ? formatTime(createdAt, time)
+    : formatDateTime(createdAt, { day: 'numeric', month: 'short', ...time });
+}
 
 function OrganizationMenuFooter({
   history,
@@ -57,49 +65,50 @@ function OrganizationMenuFooter({
   onEditRules: () => void;
 }) {
   const { t } = useT();
+  // Only the newest change that still stands can be undone.
+  const newest = history.find((change) => !change.undoneAt);
   return (
     <>
-      {(history.length > 0 || historyError) && (
-        <section aria-label={t('library.organize.recent')} className="px-2 py-2 text-xs">
-          <p className="mb-2 text-[var(--wb-muted)]">{t('library.organize.recent')}</p>
-          {historyError && <p role="alert">{historyError}</p>}
-          {history.slice(0, 5).map((entry) => {
-            const summary = summarizeOrganizeCounts(entry.counts);
-            const newest = history.find((change) => !change.undoneAt);
-            return (
-              <div key={entry.operationId} className="mb-2">
-                <p>
-                  <time dateTime={entry.createdAt}>
-                    {new Date(entry.createdAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </time>{' '}
-                  ·{' '}
-                  {entry.source === 'ui' ? t('library.organize.you') : t('library.organize.agent')}{' '}
-                  · {summary}
-                </p>
-                {entry.undoneAt ? (
-                  <span>{t('library.organize.undone')}</span>
-                ) : (
-                  newest?.operationId === entry.operationId && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={busy}
-                      aria-label={t('library.organize.undoLabel', { summary })}
-                      onClick={() =>
-                        void onChange(() => undoOrganization(entry.operationId, summary))
-                      }
-                    >
-                      {t('library.organize.undo')}
-                    </button>
-                  )
-                )}
-              </div>
-            );
-          })}
-        </section>
+      {historyError && <p role="alert">{historyError}</p>}
+      {history.length > 0 && (
+        <details className="studio-disclosure organization-history">
+          <summary>{t('library.organize.recent')}</summary>
+          <ul>
+            {history.slice(0, 5).map((entry) => {
+              const summary = summarizeOrganizeCounts(entry.counts);
+              return (
+                <li key={entry.operationId} data-undone={entry.undoneAt ? '' : undefined}>
+                  <p>{summary}</p>
+                  <small>
+                    <time dateTime={entry.createdAt}>{formatHistoryTime(entry.createdAt)}</time>
+                    {' · '}
+                    {entry.source === 'ui'
+                      ? t('library.organize.you')
+                      : t('library.organize.agent')}
+                  </small>
+                  {entry.undoneAt ? (
+                    <span>{t('library.organize.undone')}</span>
+                  ) : (
+                    newest?.operationId === entry.operationId && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        disabled={busy}
+                        aria-label={t('library.organize.undoLabel', { summary })}
+                        onClick={() =>
+                          void onChange(() => undoOrganization(entry.operationId, summary))
+                        }
+                      >
+                        {t('library.organize.undo')}
+                      </Button>
+                    )
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       )}
       {active?.kind === 'smart' && (
         <button type="button" role="menuitem" disabled={busy} onClick={onEditRules}>

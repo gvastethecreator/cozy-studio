@@ -964,21 +964,10 @@ function useCharacterLabRecipeSessionController({
   );
   const primaryControlSet = new Set(primaryControls);
   const secondaryControls = allowedControls.filter((control) => !primaryControlSet.has(control));
-  const renderControl = (
-    control: CharacterLabControl,
-    _index: number,
-    controls: CharacterLabControl[],
-  ) => (
+  const renderControl = (control: CharacterLabControl) => (
     <CharacterLabControlField
       key={control}
       control={control}
-      wide={
-        control === 'style' ||
-        control === 'clothing' ||
-        control === 'bodyType' ||
-        controls.filter((field) => field === 'expression' || field === 'labAspectRatio').length ===
-          1
-      }
       outputBackground={config.outputBackground}
       sourceAttached={Boolean(source)}
       selectedMode={selectedMode}
@@ -1460,7 +1449,6 @@ const CharacterLabControlField = memo(function CharacterLabControlField({
   onChange,
 }: {
   control: CharacterLabControl;
-  wide: boolean;
   outputBackground: ImageGenerationConfig['outputBackground'];
   sourceAttached: boolean;
   selectedMode: CharacterLabModeId;

@@ -1,8 +1,9 @@
 # Provider marks
 
-Official provider assets, bundled locally. Marks remain owned by their respective providers. No network request is made at runtime.
+Provider assets, bundled locally; official ones unless the list says otherwise. Marks remain owned by their respective providers. No network request is made at runtime.
 
-- codex: https://raw.githubusercontent.com/openai/openai-agents-python/main/docs/assets/logo.svg
+- codex: https://raw.githubusercontent.com/openai/openai-agents-python/main/docs/assets/logo.svg (the OpenAI blossom; Studio shows it for ChatGPT)
+- codex-terminal: drawn for Cozy Studio, not an official asset. The blossom outline, filled, with a terminal prompt cut out. Studio shows it for Codex, so the two OpenAI providers read apart where the mark stands alone.
 - grok: https://grok.com/images/favicon.svg
 - comfy: https://www.comfy.org/icons/logomark.svg
 - antigravity: https://antigravity.google (unmodified symbol paths and definitions from the header SVG; wordmark omitted)

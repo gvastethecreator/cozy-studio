@@ -82,7 +82,6 @@ export function computeImageGridLayout({
   const columnCount = resolveImageGridColumnCount({
     viewportWidth: width,
     thumbnailSize,
-    itemCount: count,
     horizontalPadding: 0,
     viewMode,
     gap,

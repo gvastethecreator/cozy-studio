@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
@@ -62,7 +62,7 @@ const commandCenter: StudioCommandCenterProjection = {
 };
 
 describe('StudioStatusBar', () => {
-  it('shows provider, health, usage and queue landmarks', () => {
+  it('shows provider, health, usage and queue landmarks', async () => {
     const onToggleQueue = vi.fn();
     render(
       <StudioStatusBar
@@ -125,7 +125,9 @@ describe('StudioStatusBar', () => {
     expect(weekly.getAttribute('aria-valuetext')).toBe('55% left');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Codex account usage' })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Codex: Ready' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Codex: Ready' })),
+    );
     expect(screen.getByRole('button', { name: 'Open runtime status: Ready' })).toBeTruthy();
     const activityToggle = screen.getByRole('button', { name: /open activity/i });
     expect(activityToggle.hasAttribute('data-jobs-trigger')).toBe(true);

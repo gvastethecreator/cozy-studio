@@ -112,7 +112,7 @@ describe('CreateWorkflowPicker', () => {
     expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Open sprite atlas' }));
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
     fireEvent.click(trigger);
     expect(await screen.findByRole('listbox', { name: 'Workflows' })).toBeTruthy();
     fireEvent.pointerDown(document.body, { button: 0, pointerId: 1, isPrimary: true });

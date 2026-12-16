@@ -60,7 +60,6 @@ import { selectProviderReadiness } from '../lib/providerReadiness';
 import { localizedChatgptUsage } from '../lib/chatgptUsageCopy';
 import { GOOGLE_NANO_BANANA_3_MODEL } from '../packages/shared/src/googleImageContract';
 import { runWorkspaceSwitchLifecycle } from '../lib/workspaceLifecycle';
-import { buildStudioGenerationPlaceholders } from '../lib/studioGenerationPlaceholders';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import { resolveStudioCarouselImage } from '../lib/studioCarouselImage';
 import type { LogEntry } from '../types';
@@ -970,17 +969,6 @@ export function useStudioShell(): StudioShellController {
     ],
   );
 
-  // A new placeholder array rebuilds every grid item, so keep it stable while only modal state changes.
-  const placeholders = useMemo(
-    () =>
-      buildStudioGenerationPlaceholders({
-        studioJobs: studioRuntime.activity.studioJobs,
-        activeWorkspaceId,
-        fallbackAspectRatio: config.aspectRatio,
-      }),
-    [studioRuntime.activity.studioJobs, activeWorkspaceId, config.aspectRatio],
-  );
-
   const libraryDetailsPanel = studioSettings.data.settingsDomain.settings?.libraryDetailsPanel;
   // A view toggle saves quietly, without the "Saved" toast.
   const updateStudioSettings = studioSettings.data.settingsDomain.patch;
@@ -998,7 +986,6 @@ export function useStudioShell(): StudioShellController {
       libraryFilters,
       onLibraryFiltersChange: setLibraryFilters,
       onCreate: () => handleViewChange('recipes'),
-      onOpenJobs: () => viewState.queue.setIsOpen(true),
       activeWorkspaceId,
       activeWorkspaceAccent:
         libraryFilters.scope === 'all'
@@ -1053,10 +1040,6 @@ export function useStudioShell(): StudioShellController {
         previewRatio: viewState.preview.ratio,
         generationAspectRatio: config.aspectRatio,
       },
-      generation: {
-        isGenerating: pipeline.isGenerating || placeholders.length > 0,
-        placeholders,
-      },
       catalog: {
         total: activeCatalog.total,
         colorPending: activeCatalog.colorPending,
@@ -1079,7 +1062,6 @@ export function useStudioShell(): StudioShellController {
     libraryFilters,
     setLibraryFilters,
     handleViewChange,
-    viewState.queue.setIsOpen,
     modal.isModalOpen,
     allImages,
     imagesWithConfig,
@@ -1096,7 +1078,6 @@ export function useStudioShell(): StudioShellController {
     loadRecipeFromCatalogImage,
     handleDelete,
     handleToggleFavorite,
-    pipeline.isGenerating,
     modal.transitioningImageId,
     modal.activeCarouselId,
     handleSelectAll,
@@ -1119,7 +1100,6 @@ export function useStudioShell(): StudioShellController {
     activeCatalog.error,
     activeCatalog.loadMore,
     activeCatalog.refresh,
-    placeholders,
   ]);
 
   const operationsRail = useMemo<StudioOperationsRailProps>(

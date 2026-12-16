@@ -21,7 +21,6 @@ export interface StudioGridSurfaceProps {
   libraryFilters: LibraryFilters;
   onLibraryFiltersChange: (filters: Partial<LibraryFilters>) => void;
   onCreate?: () => void;
-  onOpenJobs?: () => void;
   activeWorkspaceId: string;
   activeWorkspaceAccent?: WorkspaceAccent | null;
   workspaces?: Workspace[];
@@ -62,10 +61,6 @@ export interface StudioGridSurfaceProps {
     previewRatio: AspectRatio | null;
     generationAspectRatio: AspectRatio;
   };
-  generation: {
-    isGenerating: boolean;
-    placeholders?: React.ComponentProps<typeof ImageGrid>['generationPlaceholders'];
-  };
   catalog: {
     total: number;
     colorPending?: number;
@@ -86,7 +81,6 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   libraryFilters,
   onLibraryFiltersChange,
   onCreate,
-  onOpenJobs,
   activeWorkspaceId,
   activeWorkspaceAccent = null,
   workspaces = EMPTY_WORKSPACES,
@@ -116,7 +110,6 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   libraryDetailsPanel = true,
   onLibraryDetailsPanelChange,
   chrome,
-  generation,
   catalog,
 }) => {
   const { addToast } = useToastUi();
@@ -278,7 +271,6 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             workspaceAccent={activeWorkspaceAccent}
             workspaces={workspaces}
             onCreate={onCreate}
-            onOpenJobs={onOpenJobs}
             key={libraryScopeKey}
             images={imagesWithConfig}
             selectedImageIds={selectedImageIds}
@@ -305,10 +297,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             onLoadFromImage={handleLoadRecipeFromImage}
             onDelete={handleDelete}
             onToggleFavorite={handleToggleFavorite}
-            isGenerating={generation.isGenerating}
             transitioningImageId={transitioningImageId}
             activeModalImageId={activeModalImageId}
-            generationPlaceholders={generation.placeholders}
             onSelectAll={handleGridSelectAll}
             onDeselectAll={handleDeselectAll}
             onDownloadSelected={handleGridDownloadSelected}

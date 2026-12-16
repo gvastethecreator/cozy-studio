@@ -667,8 +667,9 @@ export const en = {
   'library.suggestions.retry': 'Retry',
   'library.suggestions.conflictHint':
     'Use Recent changes in Tags or Collections to undo newer changes first.',
-  'library.suggestions.none': 'No groups found. Organize these images by hand.',
-  'library.suggestions.existing': '(existing)',
+  'library.suggestions.none': 'No groups found',
+  'library.suggestions.noneHint': 'Organize these images by hand.',
+  'library.suggestions.existing': 'Adds to the existing collection',
   'library.suggestions.usage': 'Uses how prompts start, styles and workflows. No provider usage.',
   'library.suggestions.loadError': 'Could not load suggestions.',
   'library.suggestions.emptyGroup':
@@ -686,7 +687,14 @@ export const en = {
   'library.suggestions.undo': 'Undo',
   'library.suggestions.applying': 'Applying…',
   'library.suggestions.retryApply': 'Retry Apply',
-  'library.suggestions.apply': 'Apply',
+  'library.suggestions.create': {
+    one: 'Create {count} collection',
+    other: 'Create {count} collections',
+  },
+  'library.suggestions.applyGroups': {
+    one: 'Apply to {count} group',
+    other: 'Apply to {count} groups',
+  },
   'library.suggestions.closeToReview': 'Close to review changes',
   'library.suggestions.done': 'Done',
   'library.suggestions.group': 'Group {number}',
@@ -695,12 +703,12 @@ export const en = {
   'library.suggestions.removeTag': 'Remove tag {tag} from group {number}',
   'library.suggestions.addTags': 'Add tags to group {number}',
   'library.suggestions.preview': 'Group {number} preview {preview}',
-  'library.suggestions.imageCount': '{count} images',
+  'library.suggestions.imageCount': { one: '{count} image', other: '{count} images' },
   'library.suggestions.collectionCount': {
     one: '{count} collections',
     other: '{count} collections',
   },
-  'library.suggestions.collectionLabel': 'Collection name',
+  'library.suggestions.tags': 'Tags',
   'library.suggestions.unknownGroup':
     'Unknown result for {name}. This group may have been organized.',
   'library.suggestions.unknownHint':

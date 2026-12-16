@@ -1,6 +1,15 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  IconAlertTriangle as Alert,
+  IconCheck as Check,
+  IconFolderPlus as FolderPlus,
+  IconInfoCircle as Info,
+  IconPlus as Plus,
+  IconX as Close,
+} from '@tabler/icons-react';
 import React, { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { createPortal } from 'react-dom';
@@ -12,6 +21,7 @@ import {
   type CatalogOrganizeResult,
   type CatalogOrganizeSuggestion,
 } from '../packages/shared/src';
+import { EmptyState } from './EmptyState';
 import Tooltip from './StudioTooltip';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import {
@@ -26,6 +36,8 @@ import { StudioApiError } from '../services/studio-api/http';
 type ReviewGroup = CatalogOrganizeSuggestion['groups'][number] & {
   included: boolean;
   tagDraft: string;
+  /** The name Suggest proposed, kept while the user edits it. */
+  suggestedName: string;
 };
 type AppliedGroup = { index: number; result: CatalogOrganizeResult; undone: boolean };
 type Phase = 'loading' | 'review' | 'applying' | 'done' | 'undoing';
@@ -79,7 +91,14 @@ export function OrganizeSuggestionsDialog({
         // Nothing to group among the images, but references wait: start on them.
         if (source === 'outputs' && next.total === 0 && next.references > 0)
           setSource('references');
-        setGroups(next.groups.map((group) => ({ ...group, included: true, tagDraft: '' })));
+        setGroups(
+          next.groups.map((group) => ({
+            ...group,
+            included: true,
+            tagDraft: '',
+            suggestedName: group.collection,
+          })),
+        );
         setCollections(existing);
         setPhase('review');
       },
@@ -120,6 +139,46 @@ export function OrganizeSuggestionsDialog({
   const remaining =
     (suggestion?.total ?? 0) -
     groups.reduce((count, group) => count + (group.included ? group.imageIds.length : 0), 0);
+  // The main action says what it makes: new collections, or groups when some only add to what exists.
+  const existingNames = new Set(
+    collections
+      .filter((item) => item.kind === 'manual')
+      .map((item) => item.name.trim().toLocaleLowerCase()),
+  );
+  const pendingNames = pending.map(({ group }) => group.collection.trim().toLocaleLowerCase());
+  const createsOnly = pendingNames.every((name) => name && !existingNames.has(name));
+  const applyLabel =
+    createsOnly && pending.length > 0
+      ? t('library.suggestions.create', { count: new Set(pendingNames).size })
+      : t('library.suggestions.applyGroups', { count: pending.length });
+  const usage = t(
+    source === 'references' ? 'library.suggestions.usageReferences' : 'library.suggestions.usage',
+  );
+  const visual = source === 'references' ? suggestion?.visual : undefined;
+  const notes: { text: string; hint?: string }[] = [];
+  if (suggestion && suggestion.moreGroups > 0)
+    notes.push({
+      text: t('library.suggestions.moreGroups', { count: String(suggestion.moreGroups) }),
+      hint: t('library.suggestions.moreGroupsHint'),
+    });
+  if (visual && visual.left > 0 && visual.state === 'off')
+    notes.push({
+      text: t('library.suggestions.visualOff'),
+      hint: t('library.suggestions.visualOffHint'),
+    });
+  if (visual && visual.left > 0 && visual.state === 'indexing' && visual.pending > 0)
+    notes.push({
+      text: t('library.suggestions.visualPending', { count: String(visual.pending) }),
+      hint: t('library.suggestions.visualPendingHint'),
+    });
+  if (suggestion && suggestion.total > suggestion.scanned)
+    notes.push({
+      text: t('library.suggestions.coverage', {
+        scanned: String(suggestion.scanned),
+        total: String(suggestion.total),
+      }),
+    });
+  const finished = phase === 'done' || phase === 'undoing';
   const refresh = () => {
     notifyCatalogOrganizationChanged();
     onCatalogChanged?.();
@@ -238,12 +297,26 @@ export function OrganizeSuggestionsDialog({
         initialFocus={'input'}
         aria-label={t('library.suggestions.title')}
         onClick={(event) => event.stopPropagation()}
-        className="max-w-2xl sm:max-w-2xl max-h-[85vh] overflow-y-auto gap-0 p-5"
+        className="suggest-dialog max-w-2xl gap-0 p-0 sm:max-w-2xl"
       >
-        <header className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold">{t('library.suggestions.title')}</h2>
-            <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
+        <header className="suggest-header">
+          <span className="suggest-header-icon" aria-hidden="true">
+            <FolderPlus width={18} height={18} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2>
+              {t('library.suggestions.title')}
+              <span
+                className="es-info"
+                role="img"
+                tabIndex={0}
+                aria-label={usage}
+                data-tooltip={usage}
+              >
+                <Info aria-hidden="true" />
+              </span>
+            </h2>
+            <p>
               {t(
                 source === 'references'
                   ? 'library.suggestions.introReferences'
@@ -252,23 +325,18 @@ export function OrganizeSuggestionsDialog({
             </p>
           </div>
           <Button
-            variant="secondary"
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label={t('library.suggestions.close')}
-            data-icon-action=""
             disabled={busy}
             onClick={close}
-            className=" rounded px-2 py-1"
           >
-            ×
+            <Close width={16} height={16} aria-hidden="true" />
           </Button>
         </header>
         {hasReferences && (
-          <div
-            role="group"
-            aria-label={t('library.suggestions.source')}
-            className="mb-4 flex h-(--control-height) w-fit items-stretch gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
-          >
+          <div role="group" aria-label={t('library.suggestions.source')} className="suggest-source">
             {(['outputs', 'references'] as const).map((option) => {
               const selected = source === option;
               return (
@@ -284,11 +352,6 @@ export function OrganizeSuggestionsDialog({
                     aria-pressed={selected}
                     disabled={busy || applied.length > 0 || Boolean(uncertainGroup)}
                     onClick={() => setSource(option)}
-                    className={`studio-segment h-full min-h-0 rounded-[var(--wb-radius)] px-2.5 text-xs ${
-                      selected
-                        ? ''
-                        : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-                    }`}
                   >
                     {t(`library.suggestions.${option}`)}
                   </Button>
@@ -297,86 +360,79 @@ export function OrganizeSuggestionsDialog({
             })}
           </div>
         )}
-        {phase === 'loading' && !error && (
-          <p role="status" className="py-6 text-sm">
-            {t('library.suggestions.finding')}
-          </p>
-        )}
-        <OrganizeSuggestionsStatusBanners
-          error={error}
-          onRetryLoad={() => setRevision((value) => value + 1)}
-          emptySuggestions={Boolean(suggestion && !groups.length)}
-          uncertainGroup={uncertainGroup}
-          appliedCount={applied.length}
-          undoStarted={undoStarted}
-          hasUndoable={undoable.length > 0}
-          collectionCount={collectionCount}
-          organizedCount={organizedIds.size}
-          skippedCount={skippedCount}
-        />
-        {(phase === 'review' || phase === 'applying') && (
-          <div className="space-y-3">
-            {groups.map((group, index) => (
-              <OrganizeSuggestionGroupCard
-                key={`${group.collection}-${group.imageIds.join(',')}`}
-                group={group}
-                index={index}
-                busy={busy}
-                saved={completed.has(index)}
-                uncertain={Boolean(uncertainGroup)}
-                isUncertainGroup={uncertainGroup?.index === index}
-                collections={collections}
-                onUpdate={updateGroup}
-              />
-            ))}
-          </div>
-        )}
-        {suggestion && !undoStarted && !uncertainGroup && phase !== 'done' && (
-          <p className="mt-4 text-xs text-[color:var(--wb-muted)]">
-            {t('library.suggestions.remaining', { count: String(remaining) })}
-          </p>
-        )}
-        {source === 'references' &&
-          suggestion?.visual &&
-          suggestion.visual.left > 0 &&
-          ((suggestion.visual.state === 'off' && (
-            <Tooltip content={t('library.suggestions.visualOffHint')} position="top">
-              <p tabIndex={0} className="mt-1 w-fit text-xs text-[color:var(--wb-muted)]">
-                {t('library.suggestions.visualOff')}
-              </p>
-            </Tooltip>
-          )) ||
-            (suggestion.visual.state === 'indexing' && suggestion.visual.pending > 0 && (
-              <Tooltip content={t('library.suggestions.visualPendingHint')} position="top">
-                <p tabIndex={0} className="mt-1 w-fit text-xs text-[color:var(--wb-muted)]">
-                  {t('library.suggestions.visualPending', {
-                    count: String(suggestion.visual.pending),
-                  })}
-                </p>
-              </Tooltip>
-            )))}
-        {suggestion && suggestion.moreGroups > 0 && phase !== 'done' && (
-          <Tooltip content={t('library.suggestions.moreGroupsHint')} position="top">
-            <p tabIndex={0} className="mt-1 w-fit text-xs text-[color:var(--wb-muted)]">
-              {t('library.suggestions.moreGroups', { count: String(suggestion.moreGroups) })}
-            </p>
-          </Tooltip>
-        )}
-        <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
-          {t(
-            source === 'references'
-              ? 'library.suggestions.usageReferences'
-              : 'library.suggestions.usage',
+        <div className="suggest-body">
+          {phase === 'loading' && !error && (
+            <div
+              role="status"
+              aria-label={t('library.suggestions.finding')}
+              className="suggest-groups"
+            >
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="suggest-card" aria-hidden="true">
+                  <Skeleton shape="text" width={18} height={18} />
+                  <div className="suggest-card-content">
+                    <Skeleton width="52%" height={18} />
+                    <div className="suggest-pictures">
+                      {[0, 1, 2, 3].map((picture) => (
+                        <Skeleton key={picture} className="suggest-picture" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
-        </p>
-        {suggestion && suggestion.total > suggestion.scanned && (
-          <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-            {t('library.suggestions.coverage', {
-              scanned: String(suggestion.scanned),
-              total: String(suggestion.total),
-            })}
-          </p>
-        )}
+          <OrganizeSuggestionsStatusBanners
+            error={error}
+            onRetryLoad={() => setRevision((value) => value + 1)}
+            emptySuggestions={Boolean(suggestion && !groups.length)}
+            uncertainGroup={uncertainGroup}
+            appliedCount={applied.length}
+            finished={finished}
+            undoStarted={undoStarted}
+            hasUndoable={undoable.length > 0}
+            collectionCount={collectionCount}
+            organizedCount={organizedIds.size}
+            skippedCount={skippedCount}
+          />
+          {(phase === 'review' || phase === 'applying') && groups.length > 0 && (
+            <div className="suggest-groups">
+              {groups.map((group, index) => (
+                <OrganizeSuggestionGroupCard
+                  key={`${group.suggestedName}-${group.imageIds.join(',')}`}
+                  group={group}
+                  index={index}
+                  busy={busy}
+                  saved={completed.has(index)}
+                  uncertain={Boolean(uncertainGroup)}
+                  isUncertainGroup={uncertainGroup?.index === index}
+                  existing={existingNames.has(group.collection.trim().toLocaleLowerCase())}
+                  onUpdate={updateGroup}
+                />
+              ))}
+            </div>
+          )}
+          {notes.length > 0 && !finished && (
+            <ul className="suggest-notes">
+              {notes.map((note) => (
+                <li key={note.text}>
+                  {note.text}
+                  {note.hint ? (
+                    <span
+                      className="es-info"
+                      role="img"
+                      tabIndex={0}
+                      aria-label={note.hint}
+                      data-tooltip={note.hint}
+                    >
+                      <Info aria-hidden="true" />
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <OrganizeSuggestionsFooter
           phase={phase}
           busy={busy}
@@ -389,6 +445,12 @@ export function OrganizeSuggestionsDialog({
             groups.length > 0
           }
           hasPending={pending.length > 0}
+          applyLabel={applyLabel}
+          note={
+            suggestion && groups.length > 0 && !undoStarted && !uncertainGroup && !finished
+              ? t('library.suggestions.remaining', { count: String(remaining) })
+              : null
+          }
           hasUncertainGroup={Boolean(uncertainGroup)}
           onUndo={() => void undo()}
           onApply={() => void apply()}
@@ -406,6 +468,7 @@ function OrganizeSuggestionsStatusBanners({
   emptySuggestions,
   uncertainGroup,
   appliedCount,
+  finished,
   undoStarted,
   hasUndoable,
   collectionCount,
@@ -417,6 +480,7 @@ function OrganizeSuggestionsStatusBanners({
   emptySuggestions: boolean;
   uncertainGroup: { index: number; name: string } | null;
   appliedCount: number;
+  finished: boolean;
   undoStarted: boolean;
   hasUndoable: boolean;
   collectionCount: number;
@@ -432,56 +496,87 @@ function OrganizeSuggestionsStatusBanners({
       ? 'library.suggestions.confirmedTags'
       : 'library.suggestions.organizedTags';
 
+  const summary =
+    appliedCount > 0 ? (
+      <>
+        {undoStarted && !hasUndoable
+          ? uncertainGroup
+            ? t('library.suggestions.confirmedUndone')
+            : t('library.suggestions.allUndone')
+          : t(appliedMessageKey, {
+              count: String(organizedCount),
+              collections: t('library.suggestions.collectionCount', {
+                count: String(collectionCount),
+              }),
+            })}
+      </>
+    ) : null;
+  const skipped =
+    skippedCount > 0 ? t('library.suggestions.skipped', { count: String(skippedCount) }) : null;
+
   return (
     <>
-      {error && (
-        <div
+      {error?.action === 'load' ? (
+        <EmptyState
+          size="compact"
+          tone="error"
           role="alert"
-          className="mb-4 rounded bg-destructive-text/10 text-foreground p-3 text-xs"
-        >
-          <p>{error.message}</p>
-          {error.action === 'load' && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={onRetryLoad}
-              className=" mt-2 rounded px-3 py-2"
-            >
-              {t('library.suggestions.retry')}
-            </Button>
-          )}
-          {error.conflict && <p className="mt-2">{t('library.suggestions.conflictHint')}</p>}
+          icon={<Alert />}
+          title={t('library.suggestions.loadError')}
+          detail={error.message === t('library.suggestions.loadError') ? undefined : error.message}
+          actions={[
+            {
+              label: t('library.suggestions.retry'),
+              variant: 'secondary',
+              onClick: onRetryLoad,
+            },
+          ]}
+        />
+      ) : error ? (
+        <div role="alert" className="suggest-banner" data-tone="danger">
+          <Alert width={16} height={16} aria-hidden="true" />
+          <div>
+            <p>{error.message}</p>
+            {error.conflict && <p>{t('library.suggestions.conflictHint')}</p>}
+          </div>
         </div>
+      ) : null}
+      {emptySuggestions && (
+        <EmptyState
+          size="compact"
+          backdrop={false}
+          icon={<FolderPlus />}
+          title={t('library.suggestions.none')}
+          detail={t('library.suggestions.noneHint')}
+        />
       )}
-      {emptySuggestions && <p className="py-6 text-sm">{t('library.suggestions.none')}</p>}
       {uncertainGroup && (
-        <div role="status" className="mb-4 rounded bg-warning-text/10 text-foreground p-3 text-xs">
-          <p>{t('library.suggestions.unknownGroup', { name: uncertainGroup.name })}</p>
-          <p className="mt-1">{t('library.suggestions.unknownHint')}</p>
+        <div role="status" className="suggest-banner" data-tone="warning">
+          <Alert width={16} height={16} aria-hidden="true" />
+          <div>
+            <p>{t('library.suggestions.unknownGroup', { name: uncertainGroup.name })}</p>
+            <p>{t('library.suggestions.unknownHint')}</p>
+          </div>
         </div>
       )}
-      {appliedCount > 0 && (
-        <div
+      {summary && finished && !error && !uncertainGroup ? (
+        <EmptyState
+          size="compact"
+          backdrop={false}
           role="status"
-          className="mb-4 rounded border border-[color:var(--wb-line)] p-3 text-sm"
-        >
-          {undoStarted && !hasUndoable
-            ? uncertainGroup
-              ? t('library.suggestions.confirmedUndone')
-              : t('library.suggestions.allUndone')
-            : t(appliedMessageKey, {
-                count: String(organizedCount),
-                collections: t('library.suggestions.collectionCount', {
-                  count: String(collectionCount),
-                }),
-              })}
-          {skippedCount > 0 && (
-            <p className="mt-1 text-xs">
-              {t('library.suggestions.skipped', { count: String(skippedCount) })}
-            </p>
-          )}
+          icon={<Check />}
+          title={summary}
+          detail={skipped}
+        />
+      ) : summary ? (
+        <div role="status" className="suggest-banner">
+          <Check width={16} height={16} aria-hidden="true" />
+          <div>
+            <p>{summary}</p>
+            {skipped && <p>{skipped}</p>}
+          </div>
         </div>
-      )}
+      ) : null}
     </>
   );
 }
@@ -493,7 +588,7 @@ function OrganizeSuggestionGroupCard({
   saved,
   uncertain,
   isUncertainGroup,
-  collections,
+  existing,
   onUpdate,
 }: {
   group: ReviewGroup;
@@ -502,96 +597,125 @@ function OrganizeSuggestionGroupCard({
   saved: boolean;
   uncertain: boolean;
   isUncertainGroup: boolean;
-  collections: CatalogCollection[];
+  /** A manual collection already has this name, so the images join it. */
+  existing: boolean;
   onUpdate: (index: number, patch: Partial<ReviewGroup>) => void;
 }) {
   const { t } = useT();
-  const existing = collections.some(
-    (item) =>
-      item.kind === 'manual' &&
-      item.name.toLocaleLowerCase() === group.collection.trim().toLocaleLowerCase(),
-  );
-  const statusText = isUncertainGroup
-    ? t('library.suggestions.unknown')
-    : saved
-      ? t('library.suggestions.applied')
-      : t('library.suggestions.imageCount', { count: String(group.imageIds.length) });
+  const [tagging, setTagging] = useState(false);
+  const number = String(index + 1);
+  const more = group.imageIds.length - group.previewUrls.length;
+  // Most groups are named after what they share, so the reason shows only when it adds something.
+  const named =
+    group.detail?.trim().toLocaleLowerCase() === group.suggestedName.trim().toLocaleLowerCase();
+  const reason = group.kind
+    ? named && group.kind !== 'visual'
+      ? null
+      : t(`library.suggestions.kind.${group.kind}`, { detail: group.detail })
+    : group.reason;
 
   return (
-    <fieldset disabled={busy || saved || uncertain} className="studio-well suggest-card p-3">
-      <legend className="sr-only">
-        {t('library.suggestions.group', { number: String(index + 1) })}
-      </legend>
-      <div className="flex items-center gap-3">
-        <Checkbox
-          aria-label={t('library.suggestions.include', { number: String(index + 1) })}
-          checked={group.included}
-          onCheckedChange={(nextChecked) => onUpdate(index, { included: nextChecked })}
-        />
-        <label className="flex-1 text-xs">
-          {t('library.suggestions.collectionLabel')}{' '}
-          {existing && (
-            <span className="text-[color:var(--wb-muted)]">
-              {t('library.suggestions.existing')}
-            </span>
-          )}
+    <fieldset
+      disabled={busy || saved || uncertain}
+      className="suggest-card"
+      data-included={group.included}
+    >
+      <legend className="sr-only">{t('library.suggestions.group', { number })}</legend>
+      <Checkbox
+        aria-label={t('library.suggestions.include', { number })}
+        checked={group.included}
+        onCheckedChange={(nextChecked) => onUpdate(index, { included: nextChecked })}
+      />
+      <div className="suggest-card-content">
+        <div className="suggest-card-head">
           <Input
-            aria-label={t('library.suggestions.collectionName', {
-              number: String(index + 1),
-            })}
+            aria-label={t('library.suggestions.collectionName', { number })}
             value={group.collection}
             maxLength={80}
             placeholder={t('library.suggestions.collectionPlaceholder')}
             onChange={(event) => onUpdate(index, { collection: event.target.value })}
-            className="studio-well suggest-field mt-1 h-(--control-height) w-full px-2"
+            className="suggest-name"
           />
-        </label>
-        <span className="text-xs text-[color:var(--wb-muted)]">{statusText}</span>
-      </div>
-      <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
-        {group.kind
-          ? t(`library.suggestions.kind.${group.kind}`, { detail: group.detail })
-          : group.reason}
-      </p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {group.tags.map((tag) => (
-          <Button
-            variant="secondary"
-            key={tag}
-            type="button"
-            aria-label={t('library.suggestions.removeTag', {
-              tag,
-              number: String(index + 1),
-            })}
-            onClick={() => onUpdate(index, { tags: group.tags.filter((value) => value !== tag) })}
-            className=" rounded border border-[color:var(--wb-line)] px-2 py-1 text-xs"
-          >
-            #{tag} ×
-          </Button>
-        ))}
-        <Input
-          aria-label={t('library.suggestions.addTags', { number: String(index + 1) })}
-          value={group.tagDraft}
-          onChange={(event) => onUpdate(index, { tagDraft: event.target.value })}
-          placeholder={t('library.suggestions.tagPlaceholder')}
-          className="studio-well suggest-field min-w-0 flex-1 px-2 py-1 text-xs"
-        />
-      </div>
-      {!!group.previewUrls.length && (
-        <div className="mt-3 flex gap-2">
-          {group.previewUrls.map((url, preview) => (
-            <img
-              key={`${url}-${preview}`}
-              src={toStudioAssetUrl(url)}
-              alt={t('library.suggestions.preview', {
-                number: String(index + 1),
-                preview: String(preview + 1),
-              })}
-              className="h-16 w-16 rounded object-cover"
-            />
-          ))}
+          {isUncertainGroup ? (
+            <span className="suggest-count" data-tone="warning">
+              <Alert width={14} height={14} aria-hidden="true" />
+              {t('library.suggestions.unknown')}
+            </span>
+          ) : saved ? (
+            <span className="suggest-count" data-tone="done">
+              <Check width={14} height={14} aria-hidden="true" />
+              {t('library.suggestions.applied')}
+            </span>
+          ) : (
+            <span className="suggest-count">
+              {t('library.suggestions.imageCount', { count: group.imageIds.length })}
+            </span>
+          )}
         </div>
-      )}
+        {!saved && (reason || existing) ? (
+          <p className="suggest-reason">
+            {[reason, existing ? t('library.suggestions.existing') : null]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        ) : null}
+        <div className="suggest-card-row">
+          {group.previewUrls.length > 0 ? (
+            <div className="suggest-pictures">
+              {group.previewUrls.map((url, preview) => (
+                <img
+                  key={`${url}-${preview}`}
+                  src={toStudioAssetUrl(url)}
+                  alt={t('library.suggestions.preview', { number, preview: String(preview + 1) })}
+                  className="suggest-picture"
+                />
+              ))}
+              {more > 0 ? <span className="suggest-picture is-more">+{more}</span> : null}
+            </div>
+          ) : null}
+          <div className="suggest-tags">
+            {group.tags.map((tag) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                key={tag}
+                type="button"
+                aria-label={t('library.suggestions.removeTag', { tag, number })}
+                onClick={() =>
+                  onUpdate(index, { tags: group.tags.filter((value) => value !== tag) })
+                }
+                className="suggest-tag"
+              >
+                #{tag}
+                <Close width={12} height={12} aria-hidden="true" />
+              </Button>
+            ))}
+            {tagging || group.tagDraft ? (
+              <Input
+                autoFocus={tagging}
+                aria-label={t('library.suggestions.addTags', { number })}
+                value={group.tagDraft}
+                onChange={(event) => onUpdate(index, { tagDraft: event.target.value })}
+                onBlur={() => setTagging(false)}
+                placeholder={t('library.suggestions.tagPlaceholder')}
+                className="suggest-tag-input"
+              />
+            ) : saved ? null : (
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                aria-label={t('library.suggestions.addTags', { number })}
+                onClick={() => setTagging(true)}
+                className="suggest-tag is-add"
+              >
+                <Plus width={14} height={14} aria-hidden="true" />
+                {t('library.suggestions.tags')}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
     </fieldset>
   );
 }
@@ -603,6 +727,8 @@ function OrganizeSuggestionsFooter({
   hasUndoable,
   canApply,
   hasPending,
+  applyLabel,
+  note,
   hasUncertainGroup,
   onUndo,
   onApply,
@@ -614,22 +740,21 @@ function OrganizeSuggestionsFooter({
   hasUndoable: boolean;
   canApply: boolean;
   hasPending: boolean;
+  applyLabel: string;
+  note: string | null;
   hasUncertainGroup: boolean;
   onUndo: () => void;
   onApply: () => void;
   onClose: () => void;
 }) {
   const { t } = useT();
+  // Nothing to finish yet: the groups are loading or did not load.
+  const unready = phase === 'loading';
   return (
-    <footer className="mt-5 flex justify-end gap-2">
+    <footer className="suggest-footer">
+      <p>{note}</p>
       {hasUndoable && (
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={onUndo}
-          className=" rounded border border-[color:var(--wb-line)] h-(--control-height) px-3 text-xs"
-        >
+        <Button variant="secondary" type="button" disabled={busy} onClick={onUndo}>
           {phase === 'undoing'
             ? t('library.suggestions.undoing')
             : error?.action === 'undo'
@@ -637,30 +762,27 @@ function OrganizeSuggestionsFooter({
               : t('library.suggestions.undo')}
         </Button>
       )}
+      <Button
+        variant={canApply || unready ? 'ghost' : 'default'}
+        type="button"
+        disabled={busy}
+        onClick={onClose}
+      >
+        {hasUncertainGroup
+          ? t('library.suggestions.closeToReview')
+          : unready || (canApply && !hasUndoable)
+            ? t('confirm.cancel')
+            : t('library.suggestions.done')}
+      </Button>
       {canApply && (
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy || !hasPending}
-          onClick={onApply}
-          className=" rounded border border-[color:var(--wb-line)] h-(--control-height) px-3 text-xs"
-        >
+        <Button type="button" disabled={busy || !hasPending} onClick={onApply}>
           {phase === 'applying'
             ? t('library.suggestions.applying')
             : error?.action === 'apply'
               ? t('library.suggestions.retryApply')
-              : t('library.suggestions.apply')}
+              : applyLabel}
         </Button>
       )}
-      <Button
-        variant="secondary"
-        type="button"
-        disabled={busy}
-        onClick={onClose}
-        className=" rounded border border-[color:var(--wb-line)] h-(--control-height) px-3 text-xs"
-      >
-        {hasUncertainGroup ? t('library.suggestions.closeToReview') : t('library.suggestions.done')}
-      </Button>
     </footer>
   );
 }

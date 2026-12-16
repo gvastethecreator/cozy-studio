@@ -680,8 +680,9 @@ export const es: Dictionary = {
   'library.suggestions.retry': 'Reintentar',
   'library.suggestions.conflictHint':
     'Usa Cambios recientes en Etiquetas o Colecciones para deshacer primero los cambios posteriores.',
-  'library.suggestions.none': 'No se encontraron grupos. Organiza estas imágenes a mano.',
-  'library.suggestions.existing': '(existente)',
+  'library.suggestions.none': 'No hay grupos',
+  'library.suggestions.noneHint': 'Organiza estas imágenes a mano.',
+  'library.suggestions.existing': 'Se suman a la colección que ya existe',
   'library.suggestions.usage':
     'Usa el inicio de los prompts, estilos y flujos de trabajo. No consume uso de proveedores.',
   'library.suggestions.loadError': 'No se pudieron cargar las sugerencias.',
@@ -700,7 +701,14 @@ export const es: Dictionary = {
   'library.suggestions.undo': 'Deshacer',
   'library.suggestions.applying': 'Aplicando…',
   'library.suggestions.retryApply': 'Reintentar aplicar',
-  'library.suggestions.apply': 'Aplicar',
+  'library.suggestions.create': {
+    one: 'Crear {count} colección',
+    other: 'Crear {count} colecciones',
+  },
+  'library.suggestions.applyGroups': {
+    one: 'Aplicar a {count} grupo',
+    other: 'Aplicar a {count} grupos',
+  },
   'library.suggestions.closeToReview': 'Cerrar para revisar cambios',
   'library.suggestions.done': 'Listo',
   'library.suggestions.group': 'Grupo {number}',
@@ -709,9 +717,9 @@ export const es: Dictionary = {
   'library.suggestions.removeTag': 'Quitar la etiqueta {tag} del grupo {number}',
   'library.suggestions.addTags': 'Añadir etiquetas al grupo {number}',
   'library.suggestions.preview': 'Vista previa {preview} del grupo {number}',
-  'library.suggestions.imageCount': '{count} imágenes',
+  'library.suggestions.imageCount': { one: '{count} imagen', other: '{count} imágenes' },
   'library.suggestions.collectionCount': { one: '{count} colección', other: '{count} colecciones' },
-  'library.suggestions.collectionLabel': 'Nombre de colección',
+  'library.suggestions.tags': 'Etiquetas',
   'library.suggestions.unknownGroup':
     'Resultado desconocido para {name}. Es posible que este grupo se haya organizado.',
   'library.suggestions.unknownHint':

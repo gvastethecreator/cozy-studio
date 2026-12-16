@@ -166,6 +166,9 @@ const Tooltip: React.FC<TooltipProps> = ({
 
 export default Tooltip;
 
+const TEXT_FIELD =
+  'textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="color"], [type="file"])';
+
 /** Native controls share one help surface; explicit Tooltip owns rich content. */
 export function ControlTooltips() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -179,6 +182,8 @@ export function ControlTooltips() {
       const target = event.target instanceof Element ? event.target : null;
       // Focus moved by a click or by a dialog is not keyboard navigation.
       if (event.type === 'focusin' && !target?.matches(':focus-visible')) return;
+      // A text field is always focus-visible; its name must not cover what the person types.
+      if (event.type === 'focusin' && target?.matches(TEXT_FIELD)) return;
       const control = target?.closest<HTMLElement>(
         '[data-tooltip], button, [role="button"][aria-label], input[aria-label], select[aria-label]',
       );

@@ -1,7 +1,7 @@
-import { IconAlertTriangle, IconPalette, IconSearch, IconStarFilled } from '@tabler/icons-react';
+import { IconAlertTriangle, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { EmptyState } from '../EmptyState';
+import { NoStylePacksNotice } from './NoStylePacksNotice';
 import { useT } from '../../lib/i18n';
-import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import { getPackIcon } from './stylePackIcons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -38,7 +38,6 @@ export function PagedStyleCatalog({
   onWidthChange,
   onClearSearch,
   onShowAll,
-  onCreateStyle,
 }: {
   query: string;
   sortOrder: StyleBrowserSortOrder;
@@ -54,7 +53,6 @@ export function PagedStyleCatalog({
   onWidthChange: (width: number) => void;
   onClearSearch?: () => void;
   onShowAll?: () => void;
-  onCreateStyle?: () => void;
 }) {
   const { t } = useT();
   const [index, setIndex] = useState<StylePresetCatalogSearchIndex | null>(null);
@@ -259,7 +257,6 @@ export function PagedStyleCatalog({
             hasStyles={Boolean(index.presets.length || extraIndex?.presets.length)}
             onClearSearch={onClearSearch}
             onShowAll={onShowAll}
-            onCreateStyle={onCreateStyle}
           />
         ) : null}
         <div style={{ position: 'relative', height: layout.height }}>
@@ -321,42 +318,15 @@ function PagedStyleCatalogEmpty({
   hasStyles,
   onClearSearch,
   onShowAll,
-  onCreateStyle,
 }: {
   query: string;
   favoritesOnly: boolean;
   hasStyles: boolean;
   onClearSearch?: () => void;
   onShowAll?: () => void;
-  onCreateStyle?: () => void;
 }) {
   const { t } = useT();
-  if (!hasStyles)
-    return (
-      <EmptyState
-        icon={<IconPalette />}
-        title={t('stylePacks.notice.title')}
-        info={t('stylePacks.notice.empty')}
-        actions={[
-          {
-            label: t('onboarding.stylePacks.get'),
-            variant: 'default',
-            tooltip: t('emptyState.styles.getPacksTip'),
-            onClick: () => openStudioSettings('styles'),
-          },
-          ...(onCreateStyle
-            ? [
-                {
-                  label: t('emptyState.styles.create'),
-                  variant: 'secondary' as const,
-                  tooltip: t('emptyState.styles.createTip'),
-                  onClick: onCreateStyle,
-                },
-              ]
-            : []),
-        ]}
-      />
-    );
+  if (!hasStyles) return <NoStylePacksNotice />;
   if (query)
     return (
       <EmptyState

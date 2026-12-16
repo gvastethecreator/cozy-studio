@@ -576,9 +576,6 @@ function StyleSourcePacksSection({
   const { t } = useT();
   const forceMount = activeTargetId?.startsWith('source:') ?? false;
   const { sectionRef, isMounted } = useDemandMountedSection(scrollRootRef, forceMount);
-  // Without packs, the notice at the top already offers them.
-  if (STYLE_RUNTIME_PACK_SUMMARIES.length === 0) return null;
-
   return (
     <section
       ref={sectionRef}
@@ -926,12 +923,48 @@ export function StyleCollectionsLandingSurface({
     [onPrefetchStyleTab],
   );
 
+  const personalStyles = (
+    <PersonalStyleCollectionsSection
+      projectStyles={projectStyles}
+      personalStyleCollections={personalStyleCollections}
+      workspaceStyleCountLabel={workspaceStyleCountLabel}
+      workspaceStyleTargetId={workspaceStyleTargetId}
+      workspaceStyleTabId={workspaceStyleTabId}
+      userStyleCount={userStyleCount}
+      favoritesCount={favoritesCount}
+      activeNavigationTargetId={activeNavigationTargetId}
+      getStyleTabHash={getStyleTabHash}
+      onNavigateToStyleTab={onNavigateToStyleTab}
+      thumbnailRevision={thumbnailRevision}
+    />
+  );
+
+  // Without packs there is nothing to browse or map: one notice, then the person's own styles.
+  if (STYLE_RUNTIME_PACK_SUMMARIES.length === 0) {
+    const hasOwnStyles = userStyleCount + favoritesCount > 0 || Boolean(projectStyles?.collection);
+    return (
+      <div
+        data-style-landing-without-packs
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-4 py-3 custom-scrollbar sm:px-5 2xl:px-6"
+      >
+        {hasOwnStyles ? (
+          <>
+            <div className="shrink-0">
+              <NoStylePacksNotice compact />
+            </div>
+            {personalStyles}
+          </>
+        ) : (
+          <NoStylePacksNotice />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-3 pb-4 sm:px-5 sm:pt-3 sm:pb-5 2xl:px-6">
       <div
-        className={`mb-3 shrink-0 flex flex-col gap-2 ${
-          isNavigationPanelOpen && STYLE_RUNTIME_PACK_SUMMARIES.length > 0 ? 'lg:hidden' : ''
-        }`}
+        className={`mb-3 shrink-0 flex flex-col gap-2 ${isNavigationPanelOpen ? 'lg:hidden' : ''}`}
       >
         <StyleFilterCombobox
           className={`styles-catalog-map-select ${isNavigationPanelOpen ? 'lg:hidden' : ''}`}
@@ -951,7 +984,6 @@ export function StyleCollectionsLandingSurface({
           )}
           onChange={onNavigateToStyleTab}
         />
-        {STYLE_RUNTIME_PACK_SUMMARIES.length === 0 ? <NoStylePacksNotice compact /> : null}
       </div>
 
       <div
@@ -994,19 +1026,7 @@ export function StyleCollectionsLandingSurface({
           className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar"
         >
           <div className="flex min-w-0 flex-col gap-5 pb-16">
-            <PersonalStyleCollectionsSection
-              projectStyles={projectStyles}
-              personalStyleCollections={personalStyleCollections}
-              workspaceStyleCountLabel={workspaceStyleCountLabel}
-              workspaceStyleTargetId={workspaceStyleTargetId}
-              workspaceStyleTabId={workspaceStyleTabId}
-              userStyleCount={userStyleCount}
-              favoritesCount={favoritesCount}
-              activeNavigationTargetId={activeNavigationTargetId}
-              getStyleTabHash={getStyleTabHash}
-              onNavigateToStyleTab={onNavigateToStyleTab}
-              thumbnailRevision={thumbnailRevision}
-            />
+            {personalStyles}
 
             {projectPacks.length > 0 ? (
               <ProjectStylePacksSection
@@ -1095,7 +1115,7 @@ function PersonalStyleCollectionsSection({
         ) : null}
       </div>
       <div className="grid style-folder-grid items-start gap-3">
-        {projectStyles && !projectStyles.collection ? (
+        {projectStyles && !projectStyles.collection && STYLE_RUNTIME_PACK_SUMMARIES.length ? (
           <ProjectStylesEmptyCard projectStyles={projectStyles} />
         ) : null}
         {projectStyles?.collection ? (

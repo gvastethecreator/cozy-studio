@@ -11,6 +11,13 @@ import { pickFolder } from '../services/studio-api/system';
 /** Remembered for the page: a system without a folder dialog will not grow one. */
 let dialogUnavailable = false;
 
+const PICKER_TITLES = {
+  images: 'onboarding.library.pickerTitleImages',
+  'studio-data': 'onboarding.library.pickerTitleData',
+  comfy: 'onboarding.library.pickerTitleComfy',
+  wildcards: 'wildcards.manage.pickerTitle',
+} as const satisfies Record<PickFolderPurpose, string>;
+
 /**
  * "Choose folder…" opens the operating system's dialog through the local server. Typing the path
  * stays available, and is the only way when the system has no dialog.
@@ -43,12 +50,7 @@ export function FolderPicker({
       const result = await pickFolder({
         purpose,
         initialPath: value || undefined,
-        title:
-          purpose === 'images'
-            ? t('onboarding.library.pickerTitleImages')
-            : purpose === 'comfy'
-              ? t('onboarding.library.pickerTitleComfy')
-              : t('onboarding.library.pickerTitleData'),
+        title: t(PICKER_TITLES[purpose]),
       });
       if ('path' in result) {
         setDraft(null);

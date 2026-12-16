@@ -1,6 +1,6 @@
 /** Contracts for actions the local server performs on the user's own computer. */
 
-export const PICK_FOLDER_PURPOSES = ['images', 'studio-data', 'comfy'] as const;
+export const PICK_FOLDER_PURPOSES = ['images', 'studio-data', 'comfy', 'wildcards'] as const;
 
 export type PickFolderPurpose = (typeof PICK_FOLDER_PURPOSES)[number];
 

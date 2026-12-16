@@ -20,7 +20,7 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.generate.providerNotSetUp': '{name} — sin configurar',
   'promptWizard.generate.useReference': 'Usar la imagen analizada como referencia',
   'promptWizard.generate.promptChanged':
-    'La prompt cambió. Esta solicitud conserva el texto que envió.',
+    'El prompt cambió. Esta solicitud conserva el texto que envió.',
   'promptWizard.generate.needsReview': 'Abre el trabajo en Jobs y termina su revisión.',
   'promptWizard.generate.generate': 'Generar en Cozy',
   'promptWizard.generate.generateAnother': 'Generar otra',
@@ -36,9 +36,9 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.generate.imageLoading': 'Cargando imagen…',
   'promptWizard.generate.asReference': 'Referencia',
   'promptWizard.generate.error.invalid_request':
-    'La solicitud no es válida. Revisa la prompt y las opciones.',
+    'La solicitud no es válida. Revisa el prompt y las opciones.',
   'promptWizard.generate.error.rejected':
-    'Cozy no aceptó la solicitud. Revisa la prompt, las opciones y el proveedor.',
+    'Cozy no aceptó la solicitud. Revisa el prompt, las opciones y el proveedor.',
   'promptWizard.generate.error.conflict':
     'Cozy tiene otra solicitud con esta identidad. Actualiza su estado.',
   'promptWizard.generate.error.not_found': 'Cozy no encontró esta solicitud.',
@@ -188,7 +188,7 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.batch.itemPrompt': 'Prompt: {name}',
   'promptWizard.batch.clear': 'Quitar la selección',
   'promptWizard.generate.providerLine': '{name} · {ratio} · {size} · 1 imagen',
-  'promptWizard.generate.blocked.noPrompt': 'Escribe primero una prompt.',
+  'promptWizard.generate.blocked.noPrompt': 'Escribe primero un prompt.',
   'promptWizard.generate.blocked.busy': 'Espera a que termine esta solicitud.',
   'promptWizard.provider.missing': 'Cozy no tiene ningún proveedor de imagen para usar.',
   'promptWizard.provider.signIn': 'Falta iniciar sesión en {name}.',

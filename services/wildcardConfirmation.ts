@@ -1,4 +1,5 @@
 import { WILDCARD_COMBINATION_JOB_LIMIT } from '../packages/shared/src/wildcards/limits';
+import { t } from '../lib/i18n';
 import { StudioApiError } from './studio-api/http';
 
 export interface WildcardCombinationRequest {
@@ -25,7 +26,7 @@ export function registerWildcardCombinationConfirmer(next: WildcardCombinationCo
 
 export class WildcardCombinationsDeclinedError extends Error {
   constructor() {
-    super('Cancelled: the combinations were not run.');
+    super(t('wildcards.combinations.declined'));
     this.name = 'WildcardCombinationsDeclinedError';
   }
 }

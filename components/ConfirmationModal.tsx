@@ -20,6 +20,8 @@ interface ConfirmationModalProps {
   tone?: ConfirmationTone;
   details?: string[];
   note?: string;
+  /** The facts behind the choice, as aligned rows, above the note. */
+  children?: React.ReactNode;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
 }
@@ -59,6 +61,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   tone = 'danger',
   details,
   note,
+  children,
   onClose,
   onConfirm,
 }) => {
@@ -84,7 +87,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               {toneStyles.icon}
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-sm font-normal tracking-normal text-[color:var(--wb-ink)]">
+              <DialogTitle className="text-sm font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 {title}
               </DialogTitle>
               <DialogDescription className="mt-2 text-sm leading-relaxed text-[color:var(--wb-ink)]">
@@ -104,8 +107,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           </Button>
         </div>
 
-        {(details?.length || note) && (
-          <div className="border-b border-[color:var(--wb-line)] px-6 py-5">
+        {(details?.length || children || note) && (
+          <div className="space-y-3 border-b border-[color:var(--wb-line)] px-6 py-5">
             {details?.length ? (
               <ul className="space-y-2">
                 {details.map((detail) => (
@@ -113,14 +116,15 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                     key={detail}
                     className="flex items-start gap-2 text-[11px] leading-relaxed text-[color:var(--wb-muted)]"
                   >
-                    <span className="mt-1 size-1.5 shrink-0 rounded-full bg-white/20" />
+                    <span className="mt-1 size-1.5 shrink-0 rounded-full bg-current opacity-60" />
                     <span>{detail}</span>
                   </li>
                 ))}
               </ul>
             ) : null}
+            {children ? <div className="text-[length:var(--wbp-label)]">{children}</div> : null}
             {note ? (
-              <p className="mt-3 text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)]">
+              <p className="text-[length:var(--wbp-label)] leading-relaxed text-pretty text-[color:var(--wb-muted)]">
                 {note}
               </p>
             ) : null}

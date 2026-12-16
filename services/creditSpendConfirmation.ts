@@ -2,12 +2,20 @@ import {
   CHATGPT_CREDIT_CONFIRMATION_REQUIRED,
   type ChatgptUsageStatus,
 } from '../packages/shared/src/chatgptUsage';
+import { t } from '../lib/i18n';
 import { StudioApiError } from './studio-api/http';
+
+/** What the batch makes, when the caller knows it: the dialog then shows an estimated total. */
+export interface CreditSpendBatch {
+  images: number;
+  imageModel?: string;
+}
 
 /** Asks the user whether a ChatGPT batch may spend credits; resolves true to spend. */
 export type CreditSpendConfirmer = (request: {
   usage: ChatgptUsageStatus | null;
   message: string;
+  batch?: CreditSpendBatch;
 }) => Promise<boolean>;
 
 let confirmer: CreditSpendConfirmer | null = null;
@@ -22,7 +30,7 @@ export function registerCreditSpendConfirmer(next: CreditSpendConfirmer) {
 
 export class CreditSpendDeclinedError extends Error {
   constructor() {
-    super('Cancelled: ChatGPT credits were not used.');
+    super(t('credits.confirm.declined'));
     this.name = 'CreditSpendDeclinedError';
   }
 }
@@ -38,6 +46,7 @@ function readUsage(payload: Record<string, unknown> | null): ChatgptUsageStatus 
  */
 export async function withCreditSpendConfirmation<T>(
   send: (confirmCreditSpend: boolean) => Promise<T>,
+  batch?: CreditSpendBatch,
 ): Promise<T> {
   try {
     return await send(false);
@@ -48,7 +57,11 @@ export async function withCreditSpendConfirmation<T>(
       !confirmer
     )
       throw error;
-    const confirmed = await confirmer({ usage: readUsage(error.payload), message: error.message });
+    const confirmed = await confirmer({
+      usage: readUsage(error.payload),
+      message: error.message,
+      batch,
+    });
     if (!confirmed) throw new CreditSpendDeclinedError();
     return send(true);
   }

@@ -128,4 +128,6 @@ To make a release, follow [Releasing](RELEASING.md). It covers the private and p
 4. The `Release` workflow (`.github/workflows/release.yml`) starts. It stops if the tag does not match `package.json`. Then it runs `bun run validate:release`, builds the ZIPs for all six targets with `bun run portable:build`, and creates a draft GitHub Release with the ZIPs and a `SHA256SUMS` file.
 5. Read the draft and edit its notes. Then publish it by hand. The workflow never publishes a release.
 
+`bun run portable:build` fails when a ZIP is over the limits that the in-app updater enforces: 30,000 entries, 512 MiB for the ZIP or one file, and 1,536 MiB extracted (`packages/shared/src/portableLimits.ts`). Published versions keep those limits, so make the ZIP smaller instead of raising them.
+
 The workflow runs only for pushed `v*.*.*` tags, not for branch pushes. Only its single job can write repository contents. If a run fails because of a network error, run the job again. If the tagged commit is wrong, do not move the tag: delete any draft that the run left, fix the release branch, and release the next patch version.

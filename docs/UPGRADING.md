@@ -46,7 +46,7 @@ The backup holds your sign-in. Keep it private.
 2. Open **Settings → Help & updates**, check for updates and select the update.
 3. Studio restarts with the new `app` folder. It keeps the old one as `app.previous`.
 
-If Studio says **The Studio release contains too many files.**, nothing changed. Update by hand:
+If the update in Settings fails, you can update by hand:
 
 1. Close Studio.
 2. Download the ZIP for your system from [Releases](https://github.com/gvastethecreator/cozy-studio/releases) and check its SHA-256. The [first-run steps](PLATFORMS.md#releases-and-updates) apply to a browser download.
@@ -194,7 +194,7 @@ Images made after the update stay in the images folder, but the restored Library
 4. **Back up** the folders in [Back up](#back-up).
    Check: the copy of the data folder has `.studio/studio.sqlite`, and it has the same file count as the source.
 5. **Update.**
-   - Portable: follow [Update a portable ZIP](#update-a-portable-zip). If Studio reports too many files, use the manual steps.
+   - Portable: follow [Update a portable ZIP](#update-a-portable-zip). If that update fails, use the manual steps.
    - Checkout: follow [Update a Git checkout](#update-a-git-checkout) in order.
      Check: `git status -sb` starts with `## main...origin/main` and shows no `ahead` or `behind`.
 6. **Start Studio**, with the same command or launcher as before.

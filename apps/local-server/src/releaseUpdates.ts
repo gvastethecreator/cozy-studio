@@ -22,6 +22,7 @@ import {
   type ReleaseNote,
   type RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
+import { PORTABLE_ZIP_LIMITS } from '../../../packages/shared/src/portableLimits';
 import {
   errorServerText,
   serverText,
@@ -64,9 +65,11 @@ const blockerTexts: Record<string, ServerText> = {
 export function updateBlockerText(message: string | null): ServerText | undefined {
   return message ? blockerTexts[message] : undefined;
 }
-const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024;
-const MAX_EXTRACTED_BYTES = 1536 * 1024 * 1024;
-const MAX_ENTRIES = 30_000;
+const {
+  downloadBytes: MAX_DOWNLOAD_BYTES,
+  extractedBytes: MAX_EXTRACTED_BYTES,
+  entries: MAX_ENTRIES,
+} = PORTABLE_ZIP_LIMITS;
 type FetchRelease = (url: string, init?: RequestInit) => Promise<Response>;
 interface PortableManifest {
   version: string;

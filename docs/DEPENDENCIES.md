@@ -28,6 +28,12 @@ Studio and the landing use Pretext `1.0.0`. The landing bundles its public entry
 
 The landing overrides `@modelcontextprotocol/server` to `2.4.0` because VGPU pins the vulnerable `2.0.0` release in its optional MCP CLI. The landing uses VGPU's browser entry and does not run that service. Remove the override when VGPU selects a patched version itself; review the CLI contract before using that optional service.
 
+## Runtime and page packages
+
+The portable ZIP installs with `--production`, so `dependencies` holds only what the local server and the portable scripts load. A package that only the built page uses belongs in `devDependencies`, also when its name sounds like a runtime library: Vite puts it into `dist/`. `react` and `react-dom` stay in `dependencies` because the extension host loads them to serve its module shims. `semver` is listed because the server requires it.
+
+An install from a checkout takes both groups, so `bun run studio` and the in-app updater can build the page. The licences of the page's packages travel in the ZIP, as [third-party licenses](../THIRD_PARTY_LICENSES.md#packages-inside-the-built-page) explains.
+
 ## Update workflow
 
 1. Run `bun outdated` and `bun audit`. Review official release notes for the affected packages.

@@ -208,7 +208,7 @@
     inset 0 0 0 var(--wb-border-width) var(--wb-line);
 }
 .settings-group-body > * + *,
-.settings-group-body > fieldset > * + *,
+.settings-group-body > fieldset > :not(legend) + *,
 .settings-group-body > details > .settings-row {
   border-top: var(--wb-border-width) solid var(--wb-line);
 }

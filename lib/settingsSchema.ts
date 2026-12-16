@@ -771,17 +771,24 @@ export const SETTINGS_ROWS = [
     keywords: ['mcp', 'allowed'],
   },
   {
+    id: 'studioUpdates',
+    group: 'help.updates',
+    labelKey: 'settings.group.updates',
+    tooltipKey: 'settings.tip.studioUpdates',
+    keywords: ['version', 'restart', 'check', 'update and restart'],
+  },
+  {
+    id: 'updateChannel',
+    group: 'help.updates',
+    labelKey: 'updates.channel',
+    tooltipKey: 'updates.git',
+    keywords: ['channel', 'releases', 'commits', 'main'],
+  },
+  {
     id: 'notifyUpdates',
     group: 'help.updates',
     labelKey: 'settings.row.notifyUpdates',
     tooltipKey: 'settings.tip.notifyUpdates',
-  },
-  {
-    id: 'studioUpdates',
-    group: 'help.updates',
-    labelKey: 'settings.row.studioUpdates',
-    tooltipKey: 'settings.tip.studioUpdates',
-    keywords: ['version', 'channel', 'restart', 'check'],
   },
   {
     id: 'gettingStarted',

@@ -1,4 +1,3 @@
-import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectTrigger,
@@ -7,7 +6,9 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { useId, useState } from 'react';
+import { IconCoffee, IconRefresh } from '@tabler/icons-react';
 import type {
   RepositoryUpdateChannel,
   RepositoryUpdateStatus,
@@ -16,7 +17,8 @@ import { ConfirmationModal } from '../ConfirmationModal';
 import { localizedServerText } from '../../lib/serverText';
 import { formatDateTime, t, useT } from '../../lib/i18n';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
-import { SettingsInfo } from './SettingsLayout';
+import { WidgetHeader, WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
+import { SettingsRow } from './SettingsLayout';
 
 function useRepositoryUpdates() {
   const store = useRepositoryUpdateStatus();
@@ -55,25 +57,42 @@ function useRepositoryUpdates() {
   };
 }
 
-function updateStatusText(status: RepositoryUpdateStatus | null, busy: boolean) {
-  const updating = status?.phase === 'updating' || status?.phase === 'restarting';
-  return updating
-    ? status.phase === 'updating'
-      ? status.source === 'release'
-        ? t('updates.staging')
-        : t('updates.updatingDeps')
-      : t('updates.restarting')
-    : status?.phase === 'checking' || busy
-      ? t('updates.checking')
-      : status?.behind
-        ? status.channel === 'releases'
-          ? t('updates.available', { version: status.latestVersion ?? '' })
-          : t('updates.commitsBehind', { count: status.behind })
-        : status?.checkedAt && !status.error
-          ? status.channel === 'releases'
-            ? t('updates.current')
-            : t('updates.upToDateMain')
-          : t('updates.checkPrompt');
+type StateTone = 'muted' | 'accent' | 'success' | 'danger' | 'busy';
+
+const DOTS: Record<StateTone, string> = {
+  muted: 'bg-[color:var(--wb-muted)] opacity-75',
+  accent: 'bg-[color:var(--wb-accent)]',
+  success: 'bg-[color:var(--wb-success)]',
+  danger: 'bg-[color:var(--wb-danger)]',
+  busy: 'animate-pulse bg-[color:var(--wb-accent)] motion-reduce:animate-none',
+};
+
+/** The one line that says how Studio is. */
+function updateState(
+  status: RepositoryUpdateStatus | null,
+  busy: boolean,
+  failed: boolean,
+): { text: string; tone: StateTone } {
+  if (status?.phase === 'updating')
+    return {
+      text: t(status.source === 'release' ? 'updates.staging' : 'updates.updatingDeps'),
+      tone: 'busy',
+    };
+  if (status?.phase === 'restarting') return { text: t('updates.restarting'), tone: 'busy' };
+  if (status?.phase === 'checking' || busy) return { text: t('updates.checking'), tone: 'busy' };
+  if (failed) return { text: t('updates.state.failed'), tone: 'danger' };
+  if (status?.behind) return { text: t('updates.statusAvailable'), tone: 'accent' };
+  return status?.checkedAt
+    ? { text: t('updates.state.current'), tone: 'success' }
+    : { text: t('updates.state.unchecked'), tone: 'muted' };
+}
+
+/** What an update would install. */
+function availableText(status: RepositoryUpdateStatus) {
+  if (!status.behind) return status.checkedAt && !status.error ? t('updates.row.none') : '—';
+  return status.channel === 'releases'
+    ? `v${(status.latestVersion ?? '').replace(/^v/, '')}`
+    : t('updates.row.commits', { count: status.behind });
 }
 
 function UpdateConfirmation({
@@ -108,51 +127,7 @@ function UpdateConfirmation({
   );
 }
 
-function UpdateStatusSummary({
-  status,
-  busy,
-  error,
-  connectionError,
-  updating,
-}: Pick<
-  ReturnType<typeof useRepositoryUpdates>,
-  'status' | 'busy' | 'error' | 'connectionError' | 'updating'
->) {
-  const displayedError =
-    error ||
-    (status?.error && localizedServerText(status.errorText, status.error)) ||
-    connectionError;
-  return (
-    <>
-      {(status?.currentCommit || status?.currentVersion) && (
-        <p className="studio-muted text-xs">
-          {t('updates.installed', {
-            version: status.currentVersion
-              ? `v${status.currentVersion.replace(/^v/, '')}`
-              : (status.currentCommit?.slice(0, 8) ?? ''),
-          })}
-          {status.currentVersion && status.currentCommit
-            ? ` · ${status.currentCommit.slice(0, 8)}`
-            : ''}
-          {status.checkedAt
-            ? ` · ${t('updates.lastChecked', { date: formatDateTime(status.checkedAt) })}`
-            : ''}
-        </p>
-      )}
-      {!updating && displayedError && (
-        <p role="alert" className="text-sm text-[color:var(--wb-danger)]">
-          {displayedError}
-        </p>
-      )}
-      {!updating && status?.blocker && (
-        <p className="studio-muted text-sm">
-          {localizedServerText(status.blockerText, status.blocker)}
-        </p>
-      )}
-    </>
-  );
-}
-
+/** Settings → About & updates: what is installed, what is available and the one action for it. */
 export function SettingsUpdatesPanel({
   onOpenNews,
   hasUnsavedChanges,
@@ -178,97 +153,166 @@ export function SettingsUpdatesPanel({
     check,
     confirm,
   } = useRepositoryUpdates();
+  const noLauncherId = useId();
 
   const controlsDisabled = busy || updating || hasUnsavedChanges;
+  const portable = status?.source === 'release';
+  const problem =
+    error ||
+    (status?.error && localizedServerText(status.errorText, status.error)) ||
+    connectionError;
+  const state = updateState(status, busy, Boolean(problem));
+  const working = state.tone === 'busy';
+  // The reason the buttons below are off; unsaved settings come first because Save is at hand.
+  const reason = updating
+    ? null
+    : hasUnsavedChanges
+      ? t('updates.saveFirst')
+      : status?.blocker
+        ? localizedServerText(status.blockerText, status.blocker)
+        : null;
+  const noLauncher = Boolean(status && !status.managedRestart && !reason && !updating);
   return (
-    <section className="settings-form-stack" aria-label={t('updates.sectionLabel')}>
-      <Field className="settings-form-stack">
-        <div className="flex items-center gap-1.5">
-          <FieldLabel aria-label={t('updates.channel')} className="block min-w-0">
-            {t('updates.channel')}
-          </FieldLabel>
-          <SettingsInfo
-            text={t(status?.source === 'release' ? 'updates.portable' : 'updates.git')}
-            label={t('updates.channel')}
-          />
-        </div>
-        <Select<string>
-          modal={false}
-          value={String(status?.source === 'release' ? 'releases' : channel)}
-          disabled={disabled || busy || updating || status?.source === 'release'}
-          onValueChange={(nextValue: string | null) =>
-            onChannelChange((nextValue ?? '') as RepositoryUpdateChannel)
-          }
-          items={[
-            { value: String('releases'), label: String(t('updates.releases')) },
-            { value: String('commits'), label: String(t('updates.commits')) },
-          ]}
+    <>
+      <SettingsRow id="studioUpdates" layout="stack">
+        <section
+          className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3) text-xs"
+          aria-label={t('updates.sectionLabel')}
         >
-          <SelectTrigger aria-label={t('updates.channel')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={String('releases')}>{t('updates.releases')}</SelectItem>
-            <SelectItem value={String('commits')}>{t('updates.commits')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </Field>
-      <p className="studio-muted text-sm" role="status">
-        {updateStatusText(status, busy)}
-      </p>
-      {/* Details sit below the buttons, so lines that appear after a check never move them. */}
-      <div className="flex flex-wrap gap-(--space-2)">
-        {onOpenNews && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={controlsDisabled || disabled}
-            onClick={onOpenNews}
+          <WidgetHeader
+            icon={<IconCoffee aria-hidden="true" className="size-5" />}
+            title="Cozy Studio"
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={controlsDisabled || status?.phase === 'checking'}
+                aria-label={t('updates.checkNow')}
+                data-tooltip={t('updates.checkNow')}
+                onClick={() => void check()}
+              >
+                <IconRefresh
+                  aria-hidden="true"
+                  className={cn(working && 'animate-spin motion-reduce:animate-none')}
+                />
+                <span className="max-sm:sr-only">{t('updates.check')}</span>
+              </Button>
+            }
           >
-            {t('news.reopen')}
-          </Button>
+            <span
+              aria-hidden="true"
+              className={cn('size-2 shrink-0 rounded-full transition-colors', DOTS[state.tone])}
+            />
+            <span className="min-w-0">{state.text}</span>
+          </WidgetHeader>
+          {status ? (
+            <WidgetRows>
+              <WidgetRow label={t('updates.row.installed')}>
+                {status.currentVersion ? `v${status.currentVersion.replace(/^v/, '')}` : null}
+                {status.currentVersion && status.currentCommit ? ' ' : null}
+                {status.currentCommit ? (
+                  <code className="text-[11px] text-[color:var(--wb-muted)]">
+                    {status.currentCommit.slice(0, 8)}
+                  </code>
+                ) : null}
+              </WidgetRow>
+              <WidgetRow
+                label={t('updates.row.available')}
+                className={status.behind ? 'font-semibold' : undefined}
+              >
+                {availableText(status)}
+              </WidgetRow>
+              <WidgetRow label={t('updates.row.checked')} className="tabular-nums">
+                {status.checkedAt
+                  ? formatDateTime(status.checkedAt, { dateStyle: 'medium', timeStyle: 'short' })
+                  : t('updates.row.never')}
+              </WidgetRow>
+            </WidgetRows>
+          ) : null}
+          {!updating && problem ? (
+            <WidgetNotice tone="danger" alert>
+              {problem}
+            </WidgetNotice>
+          ) : null}
+          {reason ? <WidgetNotice tone="warning">{reason}</WidgetNotice> : null}
+          <div className="flex flex-wrap gap-(--space-2)">
+            {status?.behind || status?.canUpdate || updating ? (
+              <Button
+                variant="default"
+                size="sm"
+                type="button"
+                disabled={controlsDisabled || !status?.canUpdate}
+                onClick={() => status && setConfirmation({ action: 'update', status })}
+              >
+                {t('updates.updateRestart')}
+              </Button>
+            ) : null}
+            <span
+              className="contents"
+              data-tooltip={noLauncher ? t('statusBar.restart.noLauncher') : undefined}
+            >
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={controlsDisabled || !status?.canRestart}
+                aria-describedby={noLauncher ? noLauncherId : undefined}
+                onClick={() => status && setConfirmation({ action: 'restart', status })}
+              >
+                {t('updates.restartStudio')}
+              </Button>
+            </span>
+            {noLauncher ? (
+              <span id={noLauncherId} className="sr-only">
+                {t('statusBar.restart.noLauncher')}
+              </span>
+            ) : null}
+            {onOpenNews ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={controlsDisabled || disabled}
+                onClick={onOpenNews}
+              >
+                {t('news.reopen')}
+              </Button>
+            ) : null}
+          </div>
+          <UpdateConfirmation
+            confirmation={confirmation}
+            setConfirmation={setConfirmation}
+            confirm={confirm}
+          />
+        </section>
+      </SettingsRow>
+      <SettingsRow id="updateChannel" status={portable ? t('updates.portable') : undefined}>
+        {portable ? (
+          <span className="text-sm text-[color:var(--wb-ink)]">{t('updates.releases')}</span>
+        ) : (
+          <Select<string>
+            modal={false}
+            value={channel}
+            disabled={disabled || busy || updating}
+            onValueChange={(nextValue: string | null) =>
+              onChannelChange((nextValue ?? '') as RepositoryUpdateChannel)
+            }
+            items={[
+              { value: 'releases', label: t('updates.releases') },
+              { value: 'commits', label: t('updates.commits') },
+            ]}
+          >
+            <SelectTrigger aria-label={t('updates.channel')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="releases">{t('updates.releases')}</SelectItem>
+              <SelectItem value="commits">{t('updates.commits')}</SelectItem>
+            </SelectContent>
+          </Select>
         )}
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={controlsDisabled || status?.phase === 'checking'}
-          aria-label={t('updates.checkNow')}
-          onClick={() => void check()}
-          className="px-(--space-4)"
-        >
-          {t('updates.checkNow')}
-        </Button>
-        <Button
-          variant="default"
-          type="button"
-          disabled={controlsDisabled || !status?.canUpdate}
-          onClick={() => status && setConfirmation({ action: 'update', status })}
-        >
-          {t('updates.updateRestart')}
-        </Button>
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={controlsDisabled || !status?.canRestart}
-          onClick={() => status && setConfirmation({ action: 'restart', status })}
-          className="px-(--space-4)"
-        >
-          {t('updates.restartStudio')}
-        </Button>
-      </div>
-      {hasUnsavedChanges && <p className="studio-muted text-sm">{t('updates.saveFirst')}</p>}
-      <UpdateStatusSummary
-        status={status}
-        busy={busy}
-        error={error}
-        connectionError={connectionError}
-        updating={updating}
-      />
-      <UpdateConfirmation
-        confirmation={confirmation}
-        setConfirmation={setConfirmation}
-        confirm={confirm}
-      />
-    </section>
+      </SettingsRow>
+    </>
   );
 }

@@ -21,6 +21,7 @@ import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
 import { useUpdateShowcase } from '../../hooks/useUpdateShowcase';
+import { ComfyStatusPill } from './ComfyStatusPill';
 import { UsageStatusCard } from '../header/UsageStatusCard';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { UpdateChangelogDialog } from './UpdateChangelogDialog';
@@ -35,7 +36,14 @@ import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
 import { t, useT } from '../../lib/i18n';
 
 export interface StudioStatusBarProps {
-  currentView?: 'studio' | 'recipes' | 'styles' | 'prompt-wizard' | 'jobs' | `ext/${string}`;
+  currentView?:
+    | 'studio'
+    | 'recipes'
+    | 'styles'
+    | 'prompt-wizard'
+    | 'jobs'
+    | 'comfy'
+    | `ext/${string}`;
   selectedCount?: number;
   onClearSelection?: () => void;
   providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;
@@ -566,6 +574,7 @@ export function StudioStatusBar({
       />
 
       <McpStatusPill status={mcpStatus} summary={projection.mcpSummary} />
+      <ComfyStatusPill />
 
       <div className="studio-status-flyout-anchor relative shrink-0">
         <Popover

@@ -94,6 +94,7 @@ export function useStudioNavigation({
     'styles',
     'prompt-wizard',
     'jobs',
+    'comfy',
   ].indexOf(route.view);
   let direction = 0;
   if (currentViewIndex !== previousViewIndexRef.current) {
@@ -171,6 +172,7 @@ export function useStudioNavigation({
         newView === 'styles' ||
         newView === 'prompt-wizard' ||
         newView === 'jobs' ||
+        newView === 'comfy' ||
         isExtensionView(newView)
       ) {
         if (route.view !== newView || route.overlay !== 'none') navigateToModule(newView);

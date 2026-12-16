@@ -25,7 +25,7 @@ import {
 } from '../lib/recipeAliases';
 
 /** A code extension's rail view (ADR 0016), `#ext/<id>`. */
-export type StudioModuleView = 'styles' | 'prompt-wizard' | 'jobs' | ExtensionViewId;
+export type StudioModuleView = 'styles' | 'prompt-wizard' | 'jobs' | 'comfy' | ExtensionViewId;
 export type StudioSectionView = 'studio' | 'recipes' | StudioModuleView;
 export type AppPageView = StudioSectionView | 'recipe';
 export type AppOverlayView = 'none' | 'editor' | 'modal';
@@ -119,6 +119,7 @@ export function resolveHashRouterState(
   if (
     hash === 'styles' ||
     hash === 'jobs' ||
+    hash === 'comfy' ||
     (hash === 'prompt-wizard' && isWorkflowModuleEnabled('prompt-wizard'))
   ) {
     return { ...DEFAULT_ROUTE, view: hash };

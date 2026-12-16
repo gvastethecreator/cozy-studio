@@ -1,22 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 import { useT } from '../lib/i18n';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
-import {
-  COMFY_LAUNCHER_EVENT,
-  type ComfyLaunchGrantRequest,
-  type ComfyLauncherSummary,
-} from '../packages/shared/src/extensionApi/comfyLauncher';
-import {
-  answerComfyLaunchRequest,
-  getComfyLaunchState,
-  getComfyLauncher,
-  startComfyLauncher,
-  stopComfyLauncherStart,
-} from '../services/studio-api/comfyLauncher';
-import { createStudioEventStream } from '../services/studioEventSource';
+import { useComfyServer } from '../hooks/useComfyServer';
+import { useComfyStart } from '../hooks/useComfyStart';
 import { ComfyLaunchGrantCard } from './extensions/ComfyLaunchGrantCard';
 
 /**
@@ -32,76 +21,8 @@ export function ComfyStartButton({
 }) {
   const { t } = useT();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const [launcher, setLauncher] = useState<ComfyLauncherSummary | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [request, setRequest] = useState<ComfyLaunchGrantRequest | null>(null);
-
-  // A start the user stopped fails like any other; that failure is not news.
-  const stopped = useRef(false);
-
-  const load = useCallback(() => {
-    getComfyLauncher().then(
-      ({ launcher: next }) => setLauncher(next),
-      () => setLauncher(null),
-    );
-  }, []);
-  useEffect(() => {
-    load();
-    const stream = createStudioEventStream();
-    const off = stream.onEvent?.((event) => {
-      if ((event as { type?: string }).type === COMFY_LAUNCHER_EVENT) load();
-    });
-    return () => {
-      off?.();
-      stream.close();
-    };
-  }, [load]);
-
-  const start = async () => {
-    setBusy(true);
-    setNote(null);
-    stopped.current = false;
-    try {
-      const { result } = await startComfyLauncher();
-      if (result.state === 'running') {
-        onStarted(result.url, result.handle);
-        return;
-      }
-      if (result.reason === 'desktop') {
-        setNote(t('create.comfyStartDesktop'));
-        return;
-      }
-      const state = await getComfyLaunchState();
-      setRequest(state.requests.find((entry) => entry.id === result.requestId) ?? null);
-    } catch (error) {
-      if (stopped.current) return;
-      setNote(
-        t('create.comfyStartFailed', {
-          reason: error instanceof Error ? error.message : String(error),
-        }),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const answer = async (card: ComfyLaunchGrantRequest, allow: boolean) => {
-    setBusy(true);
-    try {
-      await answerComfyLaunchRequest(card.id, allow);
-    } catch {
-      // The card is gone already; the next Start asks again.
-    }
-    setRequest(null);
-    setBusy(false);
-    if (allow) await start();
-  };
-
-  const stop = () => {
-    stopped.current = true;
-    stopComfyLauncherStart().then(({ launcher: next }) => setLauncher(next), load);
-  };
+  const launcher = useComfyServer()?.launcher;
+  const { busy, note, request, start, answer, stopStart, dismiss } = useComfyStart({ onStarted });
 
   if (!launcher) return null;
   const starting = busy || launcher.starting;
@@ -124,13 +45,13 @@ export function ComfyStartButton({
         {starting ? t('create.comfyStarting') : t('create.comfyStart')}
       </Button>
       {launcher.starting ? (
-        <Button type="button" variant="secondary" size="sm" onClick={stop}>
+        <Button type="button" variant="secondary" size="sm" onClick={stopStart}>
           <IconPlayerStop aria-hidden="true" />
           {t('comfyLaunch.stopStart')}
         </Button>
       ) : null}
       {note ? <span className="basis-full">{note}</span> : null}
-      <Popover open={request !== null} onOpenChange={(open) => !open && setRequest(null)}>
+      <Popover open={request !== null} onOpenChange={(open) => !open && dismiss()}>
         <PopoverContent
           anchor={anchor ?? undefined}
           side="top"

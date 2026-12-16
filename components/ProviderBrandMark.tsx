@@ -29,7 +29,7 @@ const PROVIDER_MARKS: Record<string, string> = {
   comfy: comfyMark,
 };
 
-function ProviderGlyph({ providerId, size }: { providerId: string; size: number }) {
+export function ProviderGlyph({ providerId, size }: { providerId: string; size: number }) {
   const manifest = getProviderManifest(providerId);
   // A custom provider gets a generic mark: its first letter on the colour of its kind (ADR 0017).
   if (manifest?.origin === 'custom')
@@ -42,7 +42,7 @@ function ProviderGlyph({ providerId, size }: { providerId: string; size: number 
       </span>
     );
   const src = PROVIDER_MARKS[providerId];
-  if (src && ['codex', 'chatgpt', 'grok', 'fal'].includes(providerId))
+  if (src && ['codex', 'chatgpt', 'grok', 'fal', 'comfy'].includes(providerId))
     return (
       <span
         className={`provider-mark provider-mark-${providerId} provider-mark-monochrome`}

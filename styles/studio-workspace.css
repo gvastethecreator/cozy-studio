@@ -5152,3 +5152,52 @@ html[data-theme='paper'] .cozy-mark {
     transition: none;
   }
 }
+
+/* ComfyUI status popover: a start that is still running, and blocks that fade in. */
+.comfy-progress {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
+}
+.comfy-progress::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--wb-warning);
+  animation: comfy-progress 1.4s ease-in-out infinite;
+}
+@keyframes comfy-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.comfy-fade {
+  transition: opacity 0.2s ease-out;
+}
+@starting-style {
+  .comfy-fade {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comfy-progress::after {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+  .comfy-fade {
+    transition: none;
+  }
+}
+:root[data-motion='reduced'] .comfy-progress::after {
+  width: 100%;
+  animation: none;
+  opacity: 0.6;
+}

@@ -5,7 +5,7 @@ import { refreshComfyServer, useComfyServer } from '../../hooks/useComfyServer';
 import { comfyFrameUrl, comfyStatus, comfyTabUrl, leaveComfyView } from '../../lib/comfyView';
 import { useT } from '../../lib/i18n';
 import { holdComfyServer } from '../../services/studio-api/comfyLauncher';
-import { COMFY_STATUS_LABELS, ComfyDot, ComfyStopControl } from './comfyParts';
+import { COMFY_STATUS_LABELS, ComfyDot, ComfyIcon, ComfyStopControl } from './comfyParts';
 
 /** After this long without a load, the view says so instead of staying blank. */
 const LOAD_TIMEOUT_MS = 15_000;
@@ -83,7 +83,10 @@ export function ComfyView({ active }: { active: boolean }) {
         >
           <IconArrowLeft aria-hidden="true" />
         </Button>
-        <h1 className="m-0 text-base font-semibold">ComfyUI</h1>
+        <h1 className="m-0 flex items-center gap-2 text-base font-semibold">
+          <ComfyIcon size={18} />
+          ComfyUI
+        </h1>
         <span
           role="status"
           className="flex min-w-0 items-center gap-1.5 text-xs text-[color:var(--wb-muted)]"

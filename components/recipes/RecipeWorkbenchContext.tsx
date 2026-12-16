@@ -87,6 +87,8 @@ export function RecipeEditor({ label, children }: { label: string; children: Rea
   const [selected, setSelected] = useState<'editor' | 'results'>('editor');
   const previousResult = useRef(latestResultId);
   const id = useId();
+  const { claimEditorRoom } = legacy;
+  useLayoutEffect(() => claimEditorRoom?.(), [claimEditorRoom]);
   useEffect(() => {
     if (latestResultId && latestResultId !== previousResult.current) setSelected('results');
     previousResult.current = latestResultId;

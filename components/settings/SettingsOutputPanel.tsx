@@ -30,16 +30,16 @@ import { localizedServerText } from '../../lib/serverText';
 
 const NAME_PRESETS = [
   {
-    label: 'Date (UTC) · generation · style · prompt',
+    labelKey: 'settings.output.namePreset.timestamp',
     value: '{timestampUtc}_{generation}_{style}_{prompt}',
   },
-  { label: 'Date · style · prompt', value: '{date}_{style}_{prompt}' },
-  { label: 'Date · time · prompt', value: '{date}_{time}_{prompt}' },
-  { label: 'Timestamp · provider · job', value: '{timestamp}-{provider}-{jobId}' },
-  { label: 'Workspace · workflow · time', value: '{workspace}-{workflow}-{timestamp}' },
-  { label: 'Workflow · date', value: '{workflow}-{date}' },
-  { label: 'Job ID', value: '{jobId}' },
-];
+  { labelKey: 'settings.output.namePreset.dateStyle', value: '{date}_{style}_{prompt}' },
+  { labelKey: 'settings.output.namePreset.dateTime', value: '{date}_{time}_{prompt}' },
+  { labelKey: 'settings.output.namePreset.provider', value: '{timestamp}-{provider}-{jobId}' },
+  { labelKey: 'settings.output.namePreset.workspace', value: '{workspace}-{workflow}-{timestamp}' },
+  { labelKey: 'settings.output.namePreset.workflow', value: '{workflow}-{date}' },
+  { labelKey: 'settings.output.namePreset.job', value: '{jobId}' },
+] as const;
 
 export function SettingsOutputPanel({
   value,
@@ -310,14 +310,7 @@ export function SettingsOutputPanel({
                 onChange((current) => ({ ...current, outputFileNameTemplate: nextValue ?? '' }));
             }}
             items={[
-              ...[
-                NAME_PRESETS.map((item) => ({
-                  value: String(item.value),
-                  label: String(item.label),
-                })),
-              ]
-                .flat()
-                .filter((item) => item != null && typeof item === 'object'),
+              ...NAME_PRESETS.map((item) => ({ value: item.value, label: t(item.labelKey) })),
               { value: String('custom'), label: t('settings.output.customTemplate') },
             ]}
           >
@@ -326,8 +319,8 @@ export function SettingsOutputPanel({
             </SelectTrigger>
             <SelectContent>
               {NAME_PRESETS.map((item) => (
-                <SelectItem key={item.value} value={String(item.value)}>
-                  {item.label}
+                <SelectItem key={item.value} value={item.value}>
+                  {t(item.labelKey)}
                 </SelectItem>
               ))}
               <SelectItem value={String('custom')}>

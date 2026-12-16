@@ -1,28 +1,22 @@
 // The one helper Studio ships (ADR 0021). It names no pack: it is the generic fallback the matcher
 // offers only when nothing else applies. It is written as a SKILL.md and read by the same parser.
+import { CORE_HELPER_BRIEF, CORE_HELPER_ID, CORE_HELPER_TITLE } from './coreHelperText';
 import { parseHelperSkill } from './skillFile';
 import type { Helper } from './types';
 
 export const CORE_HELPER_SOURCE = 'core';
 export const CORE_HELPER_NAME = 'writing-image-prompts';
-export const CORE_HELPER_ID = `${CORE_HELPER_SOURCE}:${CORE_HELPER_NAME}`;
+export { CORE_HELPER_ID };
 
 export const CORE_HELPER_SKILL = `---
 name: ${CORE_HELPER_NAME}
 description: General rules for writing an image prompt in Cozy Studio. Use when no style, pack or workflow helper applies.
 metadata:
-  cozy-title: Writing image prompts
+  cozy-title: ${CORE_HELPER_TITLE}
 ---
 
 ## Brief
-- Start with the subject: who or what, doing what, in a few concrete words.
-- Add one shot: framing (close-up, full body, wide) and camera height.
-- Add one light: time of day, light source or mood light.
-- Name the setting in one short phrase, or leave it plain on purpose.
-- Leave rendering, medium and palette to the applied style: do not repeat them.
-- Prefer visible facts over adjectives ("rain on the window", not "moody").
-- One idea per image; split a long wish into several prompts.
-- Put the part that should change per image in a wildcard list token.
+${CORE_HELPER_BRIEF}
 
 ## Recipes
 - \`A close-up of a heron at dawn, soft side light\`

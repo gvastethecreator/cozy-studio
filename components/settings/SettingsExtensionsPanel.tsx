@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import { IconRefresh as RefreshCw, IconSearchFilled as Search } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { t, useT, formatNumber } from '../../lib/i18n';
+import { formatBytes, t, useT } from '../../lib/i18n';
 import { AnimatePresence, MotionDiv } from '../../lib/gsapMotion';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { SettingsInfo } from './SettingsLayout';
@@ -26,11 +26,6 @@ import type {
   ExtensionOrigin,
   InvalidExtensionFolder,
 } from '../../packages/shared/src/extensions';
-
-function formatBytes(value: number) {
-  if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`;
-  return `${formatNumber(value / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
-}
 
 function statusLabel(extension: AvailableExtension) {
   if (!extension.installedVersion) return t('settings.packs.missing');

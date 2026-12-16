@@ -154,10 +154,10 @@ export function StorageByKindChart({ audit }: { audit: StorageMaintenanceAuditRe
             key,
             label,
             value: stats.bytes,
-            valueText: stats.formattedBytes,
+            valueText: formatBytes(stats.bytes),
             tip: t('settings.health.chart.storageTip', {
               name: label,
-              size: stats.formattedBytes,
+              size: formatBytes(stats.bytes),
               count: stats.files,
             }),
           };

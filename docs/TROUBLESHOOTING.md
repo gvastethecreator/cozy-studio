@@ -4,7 +4,7 @@ Start with the fast diagnostics. Then find your symptom below. Each section give
 
 Paths that start with `.studio/` are inside the Studio data folder, not in the checkout. [Platform support](PLATFORMS.md#default-paths) lists its location on each OS.
 
-The terminal commands below assume a source checkout. For a portable ZIP, use the [root launcher for your OS](PLATFORMS.md#start), the in-app onboarding checklist and **Settings → Advanced & maintenance** for diagnostics. No global Bun installation is needed. If the browser does not open, use the URL printed by the launcher.
+The terminal commands below assume a source checkout. For a portable ZIP, use the [root launcher for your OS](PLATFORMS.md#start), the in-app onboarding checklist and **Settings → Maintenance** for diagnostics. No global Bun installation is needed. If the browser does not open, use the URL printed by the launcher.
 
 ## Fast diagnostics
 
@@ -18,7 +18,7 @@ The terminal commands below assume a source checkout. For a portable ZIP, use th
 
 ### First run is not finished
 
-Sign in with ChatGPT from the welcome screen or Settings → Accounts & models. Setup details expand when work is needed and collapse when Studio is ready. Codex CLI, its login and app-server matter only when you choose the Codex route.
+Sign in with ChatGPT from the welcome screen or Settings → Providers. Setup details expand when work is needed and collapse when Studio is ready. Codex CLI, its login and app-server matter only when you choose the Codex route.
 
 To run setup from a terminal:
 
@@ -43,7 +43,7 @@ Portable ZIPs default to `Cozy Studio Library` beside `app/`. Keep that data out
 
 ### New images are not in the folder I expected
 
-External folder to scan is an import source, not the generation destination. Generate writes to the images folder chosen in onboarding or Settings → Files & naming, which defaults to the OS Pictures folder plus `Cozy Studio`. A new destination applies to new jobs; existing files do not move.
+External folder to scan is an import source, not the generation destination. Generate writes to the images folder chosen in onboarding or Settings → Generation & output, which defaults to the OS Pictures folder plus `Cozy Studio`. A new destination applies to new jobs; existing files do not move.
 
 ### A provider check fails next to saved settings
 
@@ -61,7 +61,7 @@ Studio does not switch a failed job to another provider. If a submission was int
 
 Symptoms: a notice says the ChatGPT sign-in expired or was rejected, and Jobs shows the queued ChatGPT jobs as "Paused until you sign in to chatgpt again".
 
-When ChatGPT rejects the session, Studio stops sending ChatGPT jobs. The job that got the rejection goes back to the queue with its siblings; none of them fails, and the rejected request used no usage. Sign in again in Settings → Accounts & models. The paused jobs then start on their own. Other providers keep running. A Studio restart forgets the pause: the first ChatGPT job that gets a rejection pauses the queue again.
+When ChatGPT rejects the session, Studio stops sending ChatGPT jobs. The job that got the rejection goes back to the queue with its siblings; none of them fails, and the rejected request used no usage. Sign in again in Settings → Providers. The paused jobs then start on their own. Other providers keep running. A Studio restart forgets the pause: the first ChatGPT job that gets a rejection pauses the queue again.
 
 ## Codex route
 
@@ -112,7 +112,7 @@ Make sure that app-server support is present, the Codex session is signed in and
 
 Symptoms: Codex CLI exists, but jobs fail with permission or authorization errors.
 
-Run `codex login`, complete its ChatGPT authentication, and restart the Studio runtime if necessary. Studio's ChatGPT provider signs in separately through Settings → Accounts & models. That sign-in does not repair a Codex CLI session.
+Run `codex login`, complete its ChatGPT authentication, and restart the Studio runtime if necessary. Studio's ChatGPT provider signs in separately through Settings → Providers. That sign-in does not repair a Codex CLI session.
 
 If the selected route is unavailable, Studio blocks the job and shows the setup action for that route. It does not switch accounts silently.
 
@@ -155,7 +155,7 @@ Symptoms: the Google Settings card shows `not_configured`, Sign in cannot start,
 bun run providers:preflight -- --provider=google
 ```
 
-The preflight names the missing field without showing its value. For the fastest setup, paste a Gemini API key from Google AI Studio directly into **Settings → Accounts & models → Google** (Studio verifies it live before saving). If you use the optional **Google Cloud OAuth (Advanced)** path, make sure the Generative Language API is turned on in your Cloud project and check the steps in the [user guide](USER_GUIDE.md#google-nano-banana-untested).
+The preflight names the missing field without showing its value. For the fastest setup, paste a Gemini API key from Google AI Studio directly into **Settings → Providers → Google** (Studio verifies it live before saving). If you use the optional **Google Cloud OAuth (Advanced)** path, make sure the Generative Language API is turned on in your Cloud project and check the steps in the [user guide](USER_GUIDE.md#google-nano-banana-untested).
 
 - **An old model override fails:** remove a `gemini-2.5-flash-image` override and retry.
 - **The browser cannot return to Studio after Google sign-in:** the callback uses `127.0.0.1` on a temporary port. Allow local loopback traffic, cancel the pending sign-in and retry. A state mismatch closes that sign-in.
@@ -220,7 +220,7 @@ Stop that install and retry with `bun install --backend copyfile`. Use the same 
 
 ### The Studio data folder uses too much disk space
 
-Run `bun run storage:audit`. It reports SQLite size, WAL and SHM files, logs, transcripts, references, historical inline payloads, missing thumbnails, duplicate references and compactable payloads. It does not print private content. In the app, Settings → Advanced & maintenance runs the same audit and the plans below.
+Run `bun run storage:audit`. It reports SQLite size, WAL and SHM files, logs, transcripts, references, historical inline payloads, missing thumbnails, duplicate references and compactable payloads. It does not print private content. In the app, Settings → Maintenance runs the same audit and the plans below.
 
 `storage:compact` only plans by default. To write the historical compaction, stop the local server and run:
 

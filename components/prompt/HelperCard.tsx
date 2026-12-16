@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useT } from '../../lib/i18n';
 import type { MessageKey } from '../../lib/i18n/en';
 import { parsePrompt, tokenLabel } from '../../packages/shared/src/wildcards/syntax';
+import { CORE_HELPER_ID } from '../../packages/shared/src/helpers/coreHelperText';
 import type { HelperMatchReason } from '../../packages/shared/src/helpers/types';
 import { toggleHelperPin } from '../../hooks/useHelpers';
 import type { HelperSuggestion } from '../../services/studio-api/helpers';
@@ -85,13 +86,15 @@ export default function HelperCard({
   onUse: (line: string) => void;
 }) {
   const { t } = useT();
+  // Studio's own guide is the one whose words Studio can translate.
+  const core = helper.id === CORE_HELPER_ID;
   const pinned = helper.match.reason === 'pinned';
   const [busy, setBusy] = useState(false);
   return (
     <article className="helper-card" data-helper-id={helper.id}>
       <header className="helper-card-head">
         <span className="helper-card-title" data-tooltip={`${helper.id}\n${helper.description}`}>
-          {helper.title}
+          {core ? t('helpers.core.title') : helper.title}
         </span>
         <span className="helper-card-reason">{t(REASON_KEYS[helper.match.reason])}</span>
         <Button
@@ -113,7 +116,7 @@ export default function HelperCard({
           <Pinned width={15} height={15} aria-hidden="true" />
         </Button>
       </header>
-      <BriefText text={helper.brief} />
+      <BriefText text={core ? t('helpers.core.brief') : helper.brief} />
       {helper.recipes.length ? (
         <ul className="helper-recipes" aria-label={t('helpers.recipes')}>
           {helper.recipes.map((line) => (

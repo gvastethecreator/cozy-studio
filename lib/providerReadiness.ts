@@ -3,7 +3,7 @@ import type {
   GenerationProviderId,
   GenerationProviderRuntimePreflightResponse,
 } from '../packages/shared/src';
-import type { ChatgptUsageCopy } from '../packages/shared/src/chatgptUsage';
+import type { LocalizedChatgptUsageCopy } from './chatgptUsageCopy';
 import type { StudioImageSize } from '../packages/shared/src/providerCapabilities';
 import {
   getProviderManifest,
@@ -23,7 +23,7 @@ export interface ProviderReadiness {
   diagnostics?: string[];
   diagnosticTexts?: ServerText[][];
   /** ChatGPT only: the usage state in the wording every surface shares. */
-  usage?: ChatgptUsageCopy | null;
+  usage?: LocalizedChatgptUsageCopy | null;
   /** Antigravity only: true when live quota reports 0% remaining. */
   antigravityExhausted?: boolean;
 }

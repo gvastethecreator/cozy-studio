@@ -188,6 +188,11 @@ export const useGenerationPipeline = ({
   setIsInteractingWithToolbar,
 }: UseGenerationPipelineProps) => {
   const [activeRuns, setActiveRuns] = useState<ActiveGenerationRun[]>([]);
+  // Create shows why the last run failed until the draft changes or another run starts.
+  const [failure, setFailure] = useState<{
+    message: string;
+    config: ImageGenerationConfig;
+  } | null>(null);
   const nextRunIdRef = useRef(0);
   const generationConfigRef = useLatestRef(generationConfig);
   const activeWorkspaceIdRef = useLatestRef(activeWorkspaceId);
@@ -209,6 +214,7 @@ export const useGenerationPipeline = ({
       startedAt: Date.now(),
     };
     setActiveRuns((runs) => [...runs, run]);
+    setFailure(null);
     return run.id;
   }, []);
 
@@ -264,6 +270,7 @@ export const useGenerationPipeline = ({
           }
 
           if (outcome.status === 'failed') {
+            setFailure({ message: outcome.message, config: generationConfigRef.current });
             return { status: 'failed', message: outcome.message };
           }
         }
@@ -309,6 +316,10 @@ export const useGenerationPipeline = ({
           error,
           addToast: addToastRef.current,
           log: logRef.current,
+        });
+        setFailure({
+          message: error instanceof Error ? error.message : String(error),
+          config: generationConfigRef.current,
         });
         return buildFailedGenerationExecutionOutcome(error);
       } finally {
@@ -409,6 +420,7 @@ export const useGenerationPipeline = ({
 
   return {
     isGenerating,
+    generationFailure: failure?.config === generationConfig ? failure.message : null,
     activeGenerationConfig,
     generationStartTime,
     executeGeneration,

@@ -1310,6 +1310,7 @@ export const es: Dictionary = {
   'create.preview.recentResultDescription':
     'Resultado reciente · haz clic en Usar como origen para adjuntarlo',
   'create.live.generating': 'Generando',
+  'create.live.seconds': '{value}\u00a0s',
   'create.live.generate': 'Generar',
   'create.live.generateOutput': 'Generar {outputSummary}',
   'create.output.images': { one: '{count} imagen', other: '{count} imágenes' },
@@ -1329,6 +1330,8 @@ export const es: Dictionary = {
   'create.output.files': { one: '{count} archivo', other: '{count} archivos' },
   'create.live.addToQueue': 'Poner en cola {outputSummary}',
   'create.live.readyToGenerate': 'Listo para generar',
+  'create.live.queueMore': 'Puedes poner más en cola',
+  'create.live.lastFailed': 'La última generación falló',
   'recipe.result.useAsSource': 'Usar como origen',
   'create.preview.emptyTitle': 'Tu próximo resultado aparece aquí',
   'create.preview.resultPreview': 'Vista previa del resultado',
@@ -2287,7 +2290,7 @@ export const es: Dictionary = {
   'projectStyles.familyDescription': 'Packs privados hechos para un proyecto.',
   'projectStyles.packEyebrow': 'Pack de proyecto',
   'projectStyles.description': 'Estilos vinculados a {workspace}.',
-  'projectStyles.emptyTitle': '{workspace} no tiene estilos propios.',
+  'projectStyles.emptyTitle': '{workspace} no tiene estilos propios',
   'projectStyles.suggestionHint': '{pack} parece el proyecto de este workspace.',
   'projectStyles.choose': 'Elegir estilos',
   'projectStyles.edit': 'Editar estilos del proyecto',
@@ -3907,8 +3910,8 @@ export const es: Dictionary = {
     'Añade un proveedor de ComfyUI con este flujo. Puedes renombrarlo o editarlo después.',
   'settings.providerPresets.added': '{label} añadido.',
   'settings.comfyModels.missing': {
-    one: 'Falta {count} archivo de modelo · {size}',
-    other: 'Faltan {count} archivos de modelo · {size}',
+    one: 'Falta {count} archivo de modelo',
+    other: 'Faltan {count} archivos de modelo',
   },
   'settings.comfyModels.notReady': 'Incompleto',
   'settings.comfyModels.copyLinks': 'Copiar enlaces',
@@ -4208,11 +4211,11 @@ export const es: Dictionary = {
   'settings.customProviders.form.priceInfo':
     'Tu propia estimación. Studio la muestra antes de ejecutar; el servidor no informa de un precio.',
   'settings.customProviders.form.optional': 'Opcional',
-  'composer.options.workflow': 'Workflow',
+  'composer.options.workflow': 'Workflow de ComfyUI',
   'composer.options.workflowDefault': 'Valor del workflow: {value}',
   'composer.options.workflowAuto': 'Automático · {value}',
   'composer.options.workflowAutomatic': 'Usar ajustes del workflow',
-  'composer.options.workflowNoChoices': 'Sin opciones disponibles',
+  'composer.options.workflowNoChoices': 'Sin opciones',
   'create.comfyChoiceInvalid':
     'La opción guardada para {label} ya no está disponible. Elegí otra o restablecé el valor.',
   'composer.options.workflowChanged': 'Cambiado. Valor del workflow: {value}',
@@ -4532,6 +4535,7 @@ export const es: Dictionary = {
     other: 'Se eliminaron {count} registros de herramientas',
   },
   'recipe.result.generating': 'Generando… Tu resultado aparecerá aquí.',
+  'recipe.result.generatingShort': 'Generando tu próximo resultado',
   'recipe.result.panZoomHelp':
     'Arrastra para mover. Desplázate o pulsa + y - para hacer zoom. Pulsa 0 para ajustar la imagen.',
   'recipe.colorPicker.open': 'Abrir el selector de color',

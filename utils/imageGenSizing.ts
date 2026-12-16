@@ -91,12 +91,6 @@ export function formatImageSizeTierLabel(tier: string, aspectRatio: string): str
 
 export type RatioOrientation = 'landscape' | 'square' | 'portrait';
 
-export const RATIO_ORIENTATION_LABELS: Record<RatioOrientation, string> = {
-  landscape: 'Landscape',
-  square: 'Square',
-  portrait: 'Portrait',
-};
-
 export function getRatioOrientation(ratio: string): RatioOrientation {
   const [width = 1, height = 1] = ratio.split(':').map(Number);
   if (width === height) return 'square';

@@ -77,7 +77,7 @@ export function ProviderQuickSwitch({
           side={placement.startsWith('top') ? 'top' : 'bottom'}
           align={placement.endsWith('right') ? 'end' : 'start'}
           aria-label={t('header.provider.groupLabel')}
-          className="w-72 gap-1 p-2"
+          className="w-[min(92vw,21rem)] gap-1 p-2"
         >
           {open ? (
             <React.Suspense fallback={null}>

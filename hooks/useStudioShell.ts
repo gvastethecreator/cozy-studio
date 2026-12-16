@@ -1139,6 +1139,7 @@ export function useStudioShell(): StudioShellController {
         onGenerate: handleGenerate,
         isGenerating: pipeline.isGenerating,
         generationStartTime: pipeline.generationStartTime,
+        generationFailure: pipeline.generationFailure,
       },
       ui: {
         setPreviewRatio: viewState.preview.setRatio,
@@ -1193,6 +1194,7 @@ export function useStudioShell(): StudioShellController {
       handleGenerate,
       pipeline.isGenerating,
       pipeline.generationStartTime,
+      pipeline.generationFailure,
       viewState.preview.setRatio,
       ui.setIsInteractingWithToolbar,
       ui.isKeyPopoverOpen,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconCheck as Check } from '@tabler/icons-react';
+import { IconCheck as Check, IconSettings as SettingsIcon } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '../../lib/i18n';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
@@ -68,6 +68,11 @@ export default function ProviderQuickSwitchMenu({
                   <ProviderUntestedBadge providerId={option.id} />
                 )}
               </span>
+              {option.canExecute ? null : (
+                <span className="max-w-32 shrink-0 truncate text-xs text-muted-foreground">
+                  {option.statusDetail}
+                </span>
+              )}
               {isSelected ? <Check width={15} height={15} aria-hidden="true" /> : null}
             </Button>
           );
@@ -85,6 +90,9 @@ export default function ProviderQuickSwitchMenu({
           }}
           className="studio-menu-row mt-1"
         >
+          <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
+            <SettingsIcon width={16} height={16} />
+          </span>
           {t('providers.menu.settings')}
         </Button>
       ) : null}

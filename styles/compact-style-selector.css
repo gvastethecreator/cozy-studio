@@ -84,32 +84,8 @@
   height: var(--control-height);
 }
 
-.cs-add:hover,
-.cs-add[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--wb-ink) 8%, var(--wb-bar));
-  border-color: var(--wb-border);
-}
-
 .cs-add {
-  width: 100%;
-  margin-top: var(--space-2);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--studio-compact-control-height, 34px);
-  min-height: var(--studio-compact-control-height, 34px);
-  padding: 0 var(--space-3);
-  border: var(--wb-border-width) solid var(--wb-line);
-  background: var(--wb-bar);
-  border-radius: var(--wb-radius);
-  font-size: var(--wb-font-size);
-  color: var(--wb-ink);
-}
-
-.cs-add .icon:last-child {
-  width: 11px;
-  height: 11px;
-  color: var(--wb-dim);
+  margin-top: 6px;
 }
 
 .cs-rows {
@@ -227,6 +203,8 @@
   justify-content: center;
 }
 
+/* An open place for a style, like the one for a reference: a dashed edge and no fill. */
+.cs-add,
 .cs-empty {
   width: 100%;
   height: var(--studio-compact-control-height, 34px);
@@ -236,22 +214,17 @@
   justify-content: flex-start;
   padding: 0 var(--space-3);
   gap: var(--space-2);
-  border: var(--wb-border-width) dashed var(--wb-line);
+  border: var(--wb-border-width) dashed color-mix(in srgb, var(--wb-ink) 30%, transparent);
   border-radius: calc(var(--wb-radius) + 2px);
   color: var(--wb-muted);
-  background: var(--wb-bar);
+  background: transparent;
   font-size: var(--wb-font-size);
 }
 
-.cs-empty:hover,
-.cs-empty[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--wb-ink) 6%, var(--wb-well));
+:is(.cs-add, .cs-empty):is(:hover, [aria-expanded='true']) {
+  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
   color: var(--wb-ink);
-  border-color: var(--wb-border);
-}
-
-.cs-empty .icon:last-child {
-  margin-left: auto;
+  border-color: color-mix(in srgb, var(--wb-ink) 50%, transparent);
 }
 
 .cs-live {
@@ -809,10 +782,6 @@
   .style-preset-tile * {
     transition: none !important;
   }
-}
-
-.cs-add > svg:last-child {
-  margin-inline-start: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -22,6 +22,7 @@ interface GenerationToolbarActions {
   onGenerate: ToolbarProps['onGenerate'];
   isGenerating: ToolbarProps['isGenerating'];
   generationStartTime: ToolbarProps['generationStartTime'];
+  generationFailure?: ToolbarProps['generationFailure'];
 }
 
 interface GenerationToolbarUiContext {
@@ -88,6 +89,7 @@ export function buildGenerationToolbarProps({
     onGenerate: actions.onGenerate,
     isGenerating: actions.isGenerating,
     generationStartTime: actions.generationStartTime,
+    generationFailure: actions.generationFailure,
     onFileSelect: config.onFileSelect,
     onFilesDrop: (files, replaceId) => {
       const cap = Math.min(config.maxAttachments, providerMaxAttachments);

@@ -514,6 +514,7 @@ export function buildComposerProviderProjection({
         ? {
             code: `chatgpt_usage_${providerReadiness.usage.state}`,
             message: providerReadiness.usage.line,
+            short: providerReadiness.usage.block ?? undefined,
           }
         : null) ??
       resolveGrokImagineGenerateBlock({

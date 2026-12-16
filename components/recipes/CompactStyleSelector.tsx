@@ -505,7 +505,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
         onClick={toggleCatalog}
         className="cs-add"
       >
-        {catalogOpen ? <X width={13} height={13} /> : <Plus width={13} height={13} />}
+        {catalogOpen ? <X width={14} height={14} /> : <Plus width={14} height={14} />}
         <span>{catalogOpen ? t('styleCatalog.hide') : t('styleCatalog.add')}</span>
       </Button>
       <div className="cs-live sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -614,8 +614,8 @@ function CompactStyleIntensity({
           <output>{formatCompactStyleStrength(weightSlot.strength)}</output>
         </div>
         <div className="cs-range-labels">
-          <span>10%</span>
-          <span>100%</span>
+          <span>{formatCompactStyleStrength(0.1)}</span>
+          <span>{formatCompactStyleStrength(1)}</span>
         </div>
         <div className="cs-weight-bottom">
           <Button

@@ -49,7 +49,7 @@ export function WildcardPicksSelect({
             className="create-wildcard-picks-trigger"
           >
             <Picks width={14} height={14} aria-hidden="true" />
-            <span>{t(`wildcards.picks.${current}`)}</span>
+            <span className="flex-1 truncate text-start">{t(`wildcards.picks.${current}`)}</span>
           </SelectTrigger>
           <SelectContent align="start">
             {MODES.map((value) => (

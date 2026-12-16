@@ -252,17 +252,22 @@ export function ComfyModelStatus({
   const missing = check.models.filter(
     (entry): entry is ComfyModelCheckEntry => entry.state === 'missing',
   );
-  const bytes = missing.reduce((sum, entry) => sum + (entry.file.size ?? 0), 0);
+  // The total is shown only when every file says its size.
+  const bytes = missing.every((entry) => entry.file.size)
+    ? missing.reduce((sum, entry) => sum + (entry.file.size ?? 0), 0)
+    : null;
   const links = missing.flatMap((entry) => (entry.file.url ? [entry.file.url] : []));
   return (
     <div className="settings-comfy-models" role="status" data-code={check.code}>
       <div className="settings-comfy-models-line flex-wrap">
         <span className="settings-comfy-models-title grow basis-32">
           {check.code === 'comfy_models_missing'
-            ? t('settings.comfyModels.missing', {
-                count: missing.length,
-                size: formatBytes(bytes),
-              })
+            ? [
+                t('settings.comfyModels.missing', { count: missing.length }),
+                bytes ? formatBytes(bytes) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
             : check.message}
         </span>
         {check.code === 'comfy_models_missing' ? (

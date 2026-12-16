@@ -72,6 +72,7 @@
   flex: 0 0 auto;
 }
 .create-workspace .create-reference-list {
+  min-width: 0;
   min-height: 68px;
   gap: var(--space-2);
   flex-wrap: nowrap;
@@ -80,6 +81,23 @@
   flex: 0 1 auto;
   min-width: 0;
   max-width: calc(100% - 76px);
+}
+/* Without the Add tile, the tray has the whole row. */
+.create-workspace .create-reference-list > div:only-child {
+  max-width: 100%;
+}
+@supports (animation-timeline: scroll()) {
+  .create-workspace .create-reference-list .reference-tray {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--edge-fade-start),
+      #000 calc(100% - var(--edge-fade-end)),
+      transparent 100%
+    );
+    animation: scroll-edge-fade linear both !important;
+    animation-timeline: scroll(self inline) !important;
+  }
 }
 .create-workspace .create-reference-list .reference-tray {
   display: flex;
@@ -139,8 +157,11 @@
     min-height: 76px;
   }
 }
+/* The references share the prompt text's inset. */
 .create-workspace .create-reference-area {
-  padding: var(--space-2) var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-4);
 }
 .create-workspace .create-reference-heading {
   margin-bottom: var(--stack-1);
@@ -179,6 +200,54 @@
 .create-workspace .create-tool-footer .create-field > :is(div, [role='group']) {
   min-height: var(--studio-compact-control-height, 34px);
 }
+/* The count is a field like the ratio beside it: same fill, edge and height, with quiet keys. */
+.create-workspace .create-field [data-name='number-field'] {
+  height: var(--studio-compact-control-height, 34px);
+  padding: 0;
+  gap: 0;
+  border: var(--wb-border-width) solid var(--create-line);
+  border-radius: var(--create-radius);
+  background: var(--create-input);
+  box-shadow: none;
+}
+.wb-ambient[data-ambient-enabled='true']
+  .create-workspace
+  .create-field
+  [data-name='number-field'] {
+  background: var(--wba-control-albedo);
+}
+/* Ratio, count, provider and model are one set: none of them is raised above the others. */
+.wb-ambient[data-ambient-enabled='true']
+  .create-workspace
+  .create-tool-footer
+  .create-select-field {
+  box-shadow: none;
+}
+.create-workspace .create-field [data-name='number-field']:hover {
+  border-color: var(--create-line-hover);
+}
+.create-workspace .create-field [data-name='number-field'] button {
+  height: 100%;
+  border: 0;
+  border-radius: calc(var(--create-radius) - var(--wb-border-width));
+  background: transparent;
+  box-shadow: none;
+  color: var(--create-text);
+}
+.create-workspace .create-field [data-name='number-field'] button:hover:not(:disabled) {
+  background: var(--create-hover);
+}
+.create-workspace .create-field [data-slot='number-field-value'] {
+  font-family: inherit;
+}
+.create-workspace .create-field [data-name='number-field-input'] {
+  font-size: var(--type-ui);
+  font-weight: var(--app-font-weight);
+}
+/* The field shows the focus ring; the input inside shows none. */
+.create-workspace .create-field [data-name='number-field-input']:focus-visible {
+  outline: none;
+}
 .create-workspace
   .create-tool-footer
   .create-tool-action-row
@@ -204,8 +273,10 @@
 .create-workspace .create-tool-footer .create-generate-button:disabled :is(span, svg) {
   color: inherit;
 }
+/* The line keeps the height of its fix button, so the dock stays still when one appears. */
 .create-workspace .create-footer-meta {
-  margin-top: 2px;
+  min-height: 24px;
+  margin-top: 0;
   align-items: center;
 }
 .create-workspace .create-local-status {
@@ -251,6 +322,8 @@
 }
 /* The fix sits beside a short reason, so it is a size smaller than the controls above. */
 .create-workspace .create-footer-meta [data-slot='button'] {
+  height: 24px;
+  min-height: 24px;
   padding-inline: 10px;
   font-size: var(--type-xs);
 }

@@ -1,5 +1,6 @@
 import { IconPlug as PlugTypeA, IconFlaskFilled as Flask } from '@tabler/icons-react';
-import codexMark from '../assets/providers/codex.svg';
+import openaiMark from '../assets/providers/codex.svg';
+import codexMark from '../assets/providers/codex-terminal.svg';
 import grokMark from '../assets/providers/grok.svg';
 import googleMark from '../assets/providers/google.svg';
 import antigravityMark from '../assets/providers/antigravity.svg';
@@ -21,8 +22,9 @@ const SIZE = {
 } as const;
 
 const PROVIDER_MARKS: Record<string, string> = {
+  // Both are OpenAI's: ChatGPT keeps the blossom, Codex shows the terminal, so each reads alone.
   codex: codexMark,
-  chatgpt: codexMark,
+  chatgpt: openaiMark,
   grok: grokMark,
   google: googleMark,
   antigravity: antigravityMark,

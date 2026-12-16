@@ -6,7 +6,7 @@ import {
   IconServer,
   IconTerminal2,
 } from '@tabler/icons-react';
-import codexMark from '../../../assets/providers/codex.svg';
+import codexMark from '../../../assets/providers/codex-terminal.svg';
 
 const SIZE = {
   sm: { box: 'size-6', glyph: 14 },

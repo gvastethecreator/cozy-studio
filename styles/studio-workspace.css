@@ -1505,6 +1505,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--wb-ink);
+  /* The sticky header sticks inside the padding: without top padding nothing shows above it. */
+  padding-top: 0;
 }
 /* Provider and model options: a small header, grouped rows, label and control on one line. */
 .create-options-header {
@@ -1515,7 +1517,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-height-lg);
-  padding: 2px 4px 2px var(--space-3);
+  padding: var(--space-2) 4px 2px var(--space-3);
   border-bottom: var(--wb-border-width) solid var(--wb-line);
   background: var(--wb-popover);
 }

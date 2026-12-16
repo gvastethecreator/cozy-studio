@@ -183,6 +183,7 @@ const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
+import { useStudioServerLost } from '../hooks/useStudioServerLost';
 import { ComfySetupDialogSlot } from './ComfySetUpButton';
 
 const ComposerBlockAction = React.lazy(() => import('./ComposerBlockAction'));
@@ -361,7 +362,15 @@ function useToolbarController(props: ToolbarProps) {
     generationConfig.workflowControlValues?.[activeProviderId],
     props.activeProviderReadiness?.status === 'off',
   );
-  const generateBlock = providerGenerateBlock ?? comfyModelBlock;
+  // Nothing runs without the local server, so its loss comes before what the provider needs.
+  const serverLost = useStudioServerLost();
+  const generateBlock = serverLost
+    ? {
+        code: 'studio_offline',
+        message: t('statusBar.serverOfflineTooltip'),
+        short: t('statusBar.serverOffline'),
+      }
+    : (providerGenerateBlock ?? comfyModelBlock);
   // The ComfyUI provider whose model download dialog is open.
   const [comfySetupFor, setComfySetupFor] = useState<string | null>(null);
   // The composer kind from the manifest decides which provider fields a job carries.

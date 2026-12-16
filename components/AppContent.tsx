@@ -553,45 +553,49 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
       onPointerDownCapture={shell.root.onMainClick}
     >
       {isWorkspace ? (
-        <Suspense
-          fallback={<LazySurfaceFallback label={t('app.loading.workspace')} className="flex-1" />}
-        >
-          <CreateWorkspace
-            key={shell.headerToolbar.props.activeWorkspaceId}
-            workspaceTab={workspaceTab}
-            onNarrowChange={setIsNarrowWorkbench}
-            recipePageProps={shell.viewport.recipePageProps}
-            hasGenerationDock={hasGenerationDock}
-            GenerationDock={StudioGenerationDock}
-            generationDockProps={shell.generationDock}
-            onToggleFavorite={shell.viewport.studioGridProps.handleToggleFavorite}
-            onUseAsSource={shell.viewport.studioGridProps.handleUseAsSource}
-            images={stageImages}
-            history={shell.history}
-            selectedId={shell.historySelection.id}
-            onSelectId={shell.historySelection.setId}
-            routeKey={
-              isRecipe
-                ? `recipe-${shell.viewport.activeRecipeAliasId ?? activeRecipe ?? 'active'}`
-                : 'recipes-list'
-            }
-            onSidePanelTarget={setSidePanelTarget}
-            workflowName={
-              isRecipe && activeRecipe && activeRecipe !== 'styles'
-                ? getRecipeShellTitle(activeRecipe, shell.viewport.activeRecipeAliasId)
-                : undefined
-            }
-            workflowControls={<div ref={setControlsTarget} className="create-recipe-controls" />}
-            stage={<StudioViewport {...shell.viewport} />}
-            action={<div className="recipe-primary-action" ref={setActionTarget} />}
-            tools={<div ref={setCompactControls} className="create-recipe-controls" />}
-          />
-        </Suspense>
+        <ErrorBoundary fallbackMessage={t('errorBoundary.view')}>
+          <Suspense
+            fallback={<LazySurfaceFallback label={t('app.loading.workspace')} className="flex-1" />}
+          >
+            <CreateWorkspace
+              key={shell.headerToolbar.props.activeWorkspaceId}
+              workspaceTab={workspaceTab}
+              onNarrowChange={setIsNarrowWorkbench}
+              recipePageProps={shell.viewport.recipePageProps}
+              hasGenerationDock={hasGenerationDock}
+              GenerationDock={StudioGenerationDock}
+              generationDockProps={shell.generationDock}
+              onToggleFavorite={shell.viewport.studioGridProps.handleToggleFavorite}
+              onUseAsSource={shell.viewport.studioGridProps.handleUseAsSource}
+              images={stageImages}
+              history={shell.history}
+              selectedId={shell.historySelection.id}
+              onSelectId={shell.historySelection.setId}
+              routeKey={
+                isRecipe
+                  ? `recipe-${shell.viewport.activeRecipeAliasId ?? activeRecipe ?? 'active'}`
+                  : 'recipes-list'
+              }
+              onSidePanelTarget={setSidePanelTarget}
+              workflowName={
+                isRecipe && activeRecipe && activeRecipe !== 'styles'
+                  ? getRecipeShellTitle(activeRecipe, shell.viewport.activeRecipeAliasId)
+                  : undefined
+              }
+              workflowControls={<div ref={setControlsTarget} className="create-recipe-controls" />}
+              stage={<StudioViewport {...shell.viewport} />}
+              action={<div className="recipe-primary-action" ref={setActionTarget} />}
+              tools={<div ref={setCompactControls} className="create-recipe-controls" />}
+            />
+          </Suspense>
+        </ErrorBoundary>
       ) : extensionViewId ? (
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
-          <Suspense fallback={<LazySurfaceFallback label={t('app.loading.extension')} />}>
-            <ExtensionView key={extensionViewId} extensionId={extensionViewId} active />
-          </Suspense>
+          <ErrorBoundary key={extensionViewId} fallbackMessage={t('errorBoundary.view')}>
+            <Suspense fallback={<LazySurfaceFallback label={t('app.loading.extension')} />}>
+              <ExtensionView key={extensionViewId} extensionId={extensionViewId} active />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       ) : !isPromptWizard && !isComfy ? (
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
@@ -611,9 +615,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
         </div>
       ) : null}
       {hasOpenedComfy ? (
-        <Suspense fallback={null}>
-          <ComfyView active={isComfy} />
-        </Suspense>
+        <ErrorBoundary fallbackMessage={t('errorBoundary.view')} hidden={!isComfy}>
+          <Suspense fallback={null}>
+            <ComfyView active={isComfy} />
+          </Suspense>
+        </ErrorBoundary>
       ) : null}
       <StudioOperationsRail
         {...shell.operationsRail}

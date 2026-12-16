@@ -1,13 +1,17 @@
 import { Button } from '@/components/ui/button';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { IconAlertTriangleFilled as AlertTriangle } from '@tabler/icons-react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { runtimeLogger } from '../utils/runtimeLogger';
 import { t } from '../lib/i18n';
+import { EmptyState } from './EmptyState';
+import { isViewLoadError, ViewLoadFailed } from './ViewLoadFailed';
 
 interface Props {
   children: ReactNode;
   fallbackMessage?: string;
   onDismiss?: () => void;
+  /** The view stays mounted but is not the one on screen, so its failure shows nothing. */
+  hidden?: boolean;
 }
 
 interface State {
@@ -33,49 +37,44 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public override render() {
-    if (this.state.hasError) {
-      return (
-        <div
-          role="alert"
-          className={
-            this.props.onDismiss
-              ? 'studio-dialog fixed bottom-6 right-6 z-[150] flex w-[min(28rem,calc(100vw-3rem))] max-h-[calc(100dvh-3rem)] flex-col items-center overflow-y-auto p-6 shadow-(--shadow-overlay)'
-              : 'w-full h-full flex flex-col items-center justify-center p-6 bg-destructive-text/10 rounded-[var(--wb-radius)]'
-          }
-        >
-          <AlertTriangle width={48} height={48} className="text-destructive-text mb-4" />
-          <h2 className="text-lg font-semibold text-[color:var(--wb-ink)] tracking-normal mb-2">
-            {t('errorBoundary.title')}
-          </h2>
-          <p className="text-xs text-[color:var(--wb-muted)] text-center max-w-md">
-            {this.props.fallbackMessage || t('errorBoundary.default')}
-          </p>
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={() =>
-              this.props.onDismiss
-                ? window.location.reload()
-                : this.setState({ hasError: false, error: null })
-            }
-            className="mt-6 bg-destructive-text/10 text-foreground hover:bg-destructive-text/15 text-xs font-semibold"
-          >
-            {this.props.onDismiss ? t('errorBoundary.reload') : t('errorBoundary.retry')}
-          </Button>
-          {this.props.onDismiss && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={this.props.onDismiss}
-              className=" mt-3"
-            >
-              {t('errorBoundary.close')}
-            </Button>
-          )}
-        </div>
-      );
-    }
+    if (!this.state.hasError) return this.props.children;
 
-    return this.props.children;
+    const { fallbackMessage, onDismiss, hidden } = this.props;
+    if (hidden) return null;
+    const message = fallbackMessage || t('errorBoundary.default');
+    const failure = isViewLoadError(this.state.error) ? (
+      <ViewLoadFailed message={fallbackMessage || t('errorBoundary.view')} />
+    ) : (
+      <EmptyState
+        role="alert"
+        tone="error"
+        size={onDismiss ? 'compact' : 'page'}
+        icon={<IconAlertTriangle />}
+        title={t('errorBoundary.title')}
+        detail={message}
+        actions={[
+          onDismiss
+            ? {
+                label: t('errorBoundary.reload'),
+                variant: 'default',
+                onClick: () => window.location.reload(),
+              }
+            : {
+                label: t('errorBoundary.retry'),
+                variant: 'default',
+                onClick: () => this.setState({ hasError: false, error: null }),
+              },
+        ]}
+      />
+    );
+    if (!onDismiss) return <div className="h-full min-h-0 w-full min-w-0 flex-1">{failure}</div>;
+    return (
+      <div className="studio-dialog fixed right-6 bottom-14 z-[150] flex max-h-[calc(100dvh-5rem)] w-[min(28rem,calc(100vw-3rem))] flex-col items-center gap-2 overflow-y-auto p-6 shadow-(--shadow-overlay)">
+        {failure}
+        <Button variant="ghost" type="button" onClick={onDismiss}>
+          {t('errorBoundary.close')}
+        </Button>
+      </div>
+    );
   }
 }

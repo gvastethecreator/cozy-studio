@@ -1786,7 +1786,7 @@ export const es: Dictionary = {
     'Experimental: aplica cada campo visual seleccionado por separado.',
   'settings.language.heading': 'Idioma',
   'settings.language.label': 'Idioma de la interfaz',
-  'settings.language.hint': 'Los prompts, los paquetes de estilos y tu contenido no se traducen.',
+  'settings.language.hint': 'Los prompts, los packs de estilos y tu contenido no se traducen.',
   'settings.providers.signInOptional': 'Sesión opcional',
   'settings.providers.defaultNotReady':
     '{provider} todavía no puede generar. Configúralo más abajo o elige otro proveedor.',
@@ -1804,7 +1804,7 @@ export const es: Dictionary = {
   'settings.agents.heading': 'Agentes locales',
   'settings.agents.access': 'Acceso de agentes (MCP)',
   'settings.agents.accessHint':
-    'Solo lectura deja que los agentes consulten Studio. Organizar también les permite poner y quitar etiquetas de imágenes y meter imágenes en colecciones o sacarlas, creando una colección cuando hace falta, guardar colecciones inteligentes y crear, editar o importar listas de comodines propias. Nunca borra imágenes ni las mueve a la Papelera o a otro espacio, y nunca usa tu cuenta del proveedor. Control total también genera con tu cuenta del proveedor, importa imágenes, cambia ajustes, instala paquetes y aplica actualizaciones.',
+    'Solo lectura deja que los agentes consulten Studio. Organizar también les permite poner y quitar etiquetas de imágenes y meter imágenes en colecciones o sacarlas, creando una colección cuando hace falta, guardar colecciones inteligentes y crear, editar o importar listas de comodines propias. Nunca borra imágenes ni las mueve a la Papelera o a otro espacio, y nunca usa tu cuenta del proveedor. Control total también genera con tu cuenta del proveedor, importa imágenes, cambia ajustes, instala packs y aplica actualizaciones.',
   'settings.agents.access.off': 'Desactivado',
   'settings.agents.access.read': 'Solo lectura',
   'settings.agents.access.organize': 'Organizar',
@@ -1909,7 +1909,7 @@ export const es: Dictionary = {
   'tcg.canvas.uploadArt': 'Cargar ilustración',
 
   'onboarding.stylePacks.reload': 'Recargar Studio',
-  'onboarding.stylePacks.get': 'Conseguir paquetes de estilos',
+  'onboarding.stylePacks.get': 'Conseguir packs de estilos',
   'onboarding.chatgpt.signedOut':
     'Inicia sesión con tu cuenta de ChatGPT para generar imágenes. Usa tu plan de ChatGPT, no créditos de API.',
   'onboarding.chatgpt.expired':
@@ -2068,7 +2068,7 @@ export const es: Dictionary = {
     '¿Aún sin proveedor? Igual puedes explorar y organizar tu Biblioteca.',
   'onboarding.styles.title': 'Estilos para empezar',
   'onboarding.styles.lede':
-    'Studio añade un paquete de estilos inicial. Elige cualquier estilo al crear.',
+    'Studio añade un pack de estilos inicial. Elige cualquier estilo al crear.',
   'onboarding.styles.installing': 'Añadiendo los estilos iniciales…',
   'onboarding.styles.ready': {
     one: '{count} estilo listo para usar.',
@@ -2083,9 +2083,9 @@ export const es: Dictionary = {
   'onboarding.styles.failedNote':
     'Studio funciona sin ellos. Añade estilos cuando quieras en Ajustes › Estilos.',
   'onboarding.styles.retry': 'Reintentar',
-  'onboarding.styles.browse': 'Ver más paquetes',
-  'onboarding.styles.none': 'Aún no hay paquetes de estilos.',
-  'onboarding.styles.get': 'Conseguir paquetes de estilos',
+  'onboarding.styles.browse': 'Ver más packs',
+  'onboarding.styles.none': 'Aún no hay packs de estilos.',
+  'onboarding.styles.get': 'Conseguir packs de estilos',
   'onboarding.workflows.title': 'Elige tus flujos',
   'onboarding.workflows.builtIn': 'Flujos integrados',
   'onboarding.workflows.today': 'Elige qué aparece en Crear. Puedes cambiarlo después en Ajustes.',
@@ -2125,7 +2125,7 @@ export const es: Dictionary = {
     'También etiquetan imágenes, las ordenan en colecciones y crean espacios de trabajo. Nunca borran ni generan.',
   'onboarding.agents.full': 'Control total',
   'onboarding.agents.fullH':
-    'También generan con tu proveedor, importan imágenes, cambian ajustes e instalan paquetes.',
+    'También generan con tu proveedor, importan imágenes, cambian ajustes e instalan packs.',
   'onboarding.agents.fullWarn':
     'Los agentes con Control total pueden gastar el uso de tu proveedor.',
   'onboarding.agents.offLink': 'Desactivar el acceso de agentes',
@@ -2152,7 +2152,7 @@ export const es: Dictionary = {
   'onboarding.settingsRow.title': 'Guía de configuración',
   'onboarding.settingsRow.description': 'Vuelve a hacer la configuración guiada.',
   'onboarding.settingsRow.open': 'Abrir',
-  'stylePacks.notice.title': 'Aún no hay paquetes de estilos',
+  'stylePacks.notice.title': 'Aún no hay packs de estilos',
   'stylePacks.notice.titleInstalling': 'Instalando Essentials',
   'stylePacks.notice.titleInstalled': 'Essentials está instalado',
   'stylePacks.notice.installing':
@@ -2160,7 +2160,7 @@ export const es: Dictionary = {
   'stylePacks.notice.installed':
     'Studio carga los estilos al arrancar, así que recarga una vez para verlos.',
   'stylePacks.notice.empty':
-    'Los estilos vienen de paquetes de estilos. Instala uno para llenar este catálogo.',
+    'Los estilos vienen de packs de estilos. Instala uno para llenar este catálogo.',
   'status.providerReady': '{provider} está listo para generar.',
   'characterLab.notReady': 'No está listo',
   'settings.importSources.destination': 'Las imágenes seleccionadas se importarán a "{workspace}".',
@@ -2298,8 +2298,8 @@ export const es: Dictionary = {
   'styleCatalog.searchHint': 'Buscar estilos, etiquetas, ADN…',
   'styleCatalog.search': 'Buscar estilos',
   'styleCatalog.clearSearch': 'Borrar búsqueda del catálogo',
-  'styleCatalog.packFilter': 'Filtrar catálogo por paquete',
-  'styleCatalog.allPacks': 'Todos los paquetes',
+  'styleCatalog.packFilter': 'Filtrar catálogo por pack',
+  'styleCatalog.allPacks': 'Todos los packs',
   'styleCatalog.taskAll': 'Todos',
   'styleCatalog.taskImage': 'Imagen',
   'styleCatalog.taskEdit': 'Edición',
@@ -2859,13 +2859,13 @@ export const es: Dictionary = {
     'Este módulo está desactivado. Actívalo y recarga Studio para ver todos sus ajustes. Su biblioteca sigue en el disco.',
   'settings.modules.switch': '{name} activado',
   'settings.packs.invalid': {
-    one: 'No se pudo leer {count} carpeta como paquete',
-    other: 'No se pudieron leer {count} carpetas como paquetes',
+    one: 'No se pudo leer {count} carpeta como pack',
+    other: 'No se pudieron leer {count} carpetas como packs',
   },
   'settings.packs.included': { one: '{count} estilo incluido', other: '{count} estilos incluidos' },
   'settings.packs.installedCount': {
-    one: '{count} paquete instalado',
-    other: '{count} paquetes instalados',
+    one: '{count} pack instalado',
+    other: '{count} packs instalados',
   },
   'settings.packs.styleCount': { one: '{count} estilo', other: '{count} estilos' },
   'settings.packs.updateCount': {
@@ -2876,22 +2876,22 @@ export const es: Dictionary = {
   'settings.packs.updateAvailable': 'Actualización disponible: {from} → {to}',
   'settings.packs.folderVersion': 'En una carpeta local, versión {version}',
   'settings.packs.installedVersion': 'Instalado, versión {version}',
-  'settings.packs.loading': 'Leyendo los paquetes instalados…',
-  'settings.packs.installedLabel': 'Paquetes de estilos instalados',
+  'settings.packs.loading': 'Leyendo los packs instalados…',
+  'settings.packs.installedLabel': 'Packs de estilos instalados',
   'settings.packs.empty':
-    'Aún no hay paquetes de estilos. Instala uno desde Descubrir para verlo en Estilos.',
+    'Aún no hay packs de estilos. Instala uno desde Descubrir para verlo en Estilos.',
   'settings.packs.folderHint':
-    'Studio lee los paquetes directamente de {folder}. Modifícalos o elimínalos en esa carpeta.',
-  'settings.packs.emptyInstalled': 'Ningún paquete instalado coincide con tu búsqueda.',
+    'Studio lee los packs directamente de {folder}. Modifícalos o elimínalos en esa carpeta.',
+  'settings.packs.emptyInstalled': 'Ningún pack instalado coincide con tu búsqueda.',
   'settings.packs.local': 'Almacenamiento local:',
   'settings.packs.saved': 'Guardada en disco',
   'settings.packs.retained': 'Guardada en disco · se conserva al desactivar',
   'settings.packs.backup':
     'Primero se guarda una copia de seguridad junto al almacenamiento local.',
-  'settings.packs.private': 'Paquetes privados',
+  'settings.packs.private': 'Packs privados',
   'settings.packs.privateHint':
-    'Introduce el enlace y la contraseña del catálogo privado para ver aquí sus paquetes.',
-  'settings.packs.unlocked': 'Catálogo abierto. Sus paquetes aparecen arriba.',
+    'Introduce el enlace y la contraseña del catálogo privado para ver aquí sus packs.',
+  'settings.packs.unlocked': 'Catálogo abierto. Sus packs aparecen arriba.',
   'settings.packs.forget': 'Olvidar',
   'settings.packs.link': 'Enlace del catálogo',
   'settings.packs.password': 'Contraseña',
@@ -2903,39 +2903,39 @@ export const es: Dictionary = {
   'settings.packs.downloading': 'Descargando…',
   'settings.packs.addCards': 'Añadir tarjetas completas ({size})',
   'settings.packs.source': 'Fuente {name}',
-  'settings.packs.nonePublished': 'Esta fuente aún no publicó paquetes.',
-  'settings.packs.noneMatch': 'Ningún paquete coincide con tu búsqueda.',
-  'settings.packs.noneHere': 'Esta fuente no tiene paquetes en esta sección.',
-  'settings.packs.installAll': 'Instalar los {count} paquetes ({size})',
+  'settings.packs.nonePublished': 'Esta fuente aún no publicó packs.',
+  'settings.packs.noneMatch': 'Ningún pack coincide con tu búsqueda.',
+  'settings.packs.noneHere': 'Esta fuente no tiene packs en esta sección.',
+  'settings.packs.installAll': 'Instalar los {count} packs ({size})',
   'settings.packs.includeCards': 'Incluir tarjetas en calidad completa',
   'settings.packs.overlap':
-    'Exclusivos de este paquete: {unique} · Ya en otros paquetes instalados: {hidden}',
+    'Exclusivos de este pack: {unique} · Ya en otros packs instalados: {hidden}',
   'settings.packs.installed': 'Instalado',
   'settings.packs.localInstall': 'Instalado localmente',
   'settings.packs.fullCards': 'tarjetas completas',
   'settings.packs.previews': 'solo vistas previas',
   'settings.packs.progress': 'Instalando {index} de {total}: {name}',
-  'settings.packs.failures': 'No se pudieron instalar algunos paquetes: {failures}',
+  'settings.packs.failures': 'No se pudieron instalar algunos packs: {failures}',
   'settings.packs.removing': 'Quitando…',
   'settings.packs.hint':
-    'Los paquetes añaden estilos que puedes usar en Estilos y Crear. Abre un paquete para revisar o gestionar sus estilos.',
+    'Los packs añaden estilos que puedes usar en Estilos y Crear. Abre un pack para revisar o gestionar sus estilos.',
   'settings.packs.reload': 'Recarga Studio para aplicar los cambios.',
-  'settings.packs.sections': 'Secciones de paquetes',
+  'settings.packs.sections': 'Secciones de packs',
   'settings.packs.installedTab': 'Instalados ({count})',
   'settings.packs.discoverTab': 'Descubrir ({count})',
   'settings.packs.updatesTab': 'Actualizaciones ({count})',
-  'settings.packs.search': 'Buscar paquetes',
+  'settings.packs.search': 'Buscar packs',
   'settings.packs.searchHint': 'Buscar por nombre o estado…',
-  'settings.packs.getMore': 'Obtener más paquetes',
-  'settings.packs.updates': 'Actualizaciones de paquetes',
-  'settings.packs.discover': 'Descubrir paquetes',
+  'settings.packs.getMore': 'Obtener más packs',
+  'settings.packs.updates': 'Actualizaciones de packs',
+  'settings.packs.discover': 'Descubrir packs',
   'settings.packs.installHint':
-    'Instala paquetes de GitHub o de un catálogo privado. Studio comprueba cada descarga antes de sustituir la versión instalada.',
+    'Instala packs de GitHub o de un catálogo privado. Studio comprueba cada descarga antes de sustituir la versión instalada.',
   'settings.packs.token': 'Hay un token de GitHub configurado para fuentes privadas.',
   'settings.packs.checking': 'Comprobando fuentes…',
   'settings.packs.open': 'Abrir {name}',
   'settings.packs.preview': 'Vista previa de {name}',
-  'settings.packs.back': 'Volver a los paquetes',
+  'settings.packs.back': 'Volver a los packs',
   'settings.packs.retry': 'Volver a cargar la vista previa de {name}',
   'settings.packs.categories': 'Categorías',
   'settings.packs.sample': 'Muestra de estilos',
@@ -4455,7 +4455,7 @@ export const es: Dictionary = {
     '{name} cambió desde que se hizo esta imagen; revisa sus ajustes antes de generar.',
   'imageRecipe.workflowNewer':
     'Esta imagen se hizo con una versión más nueva de {name}; solo se restauraron los ajustes que encajan.',
-  'imageRecipe.missingStylePacks': 'paquete(s) de estilos {packs}',
+  'imageRecipe.missingStylePacks': 'pack(s) de estilos {packs}',
   'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
   'imageRecipe.unmatchedReferences': {
     one: '{count} referencia no encontrada en la Biblioteca',
@@ -4786,7 +4786,7 @@ export const es: Dictionary = {
     'Estilos personales guardados en Studio. Créalos, edítalos, duplícalos o archívalos aquí.',
   'settings.row.workspaceStyles': 'Estilos por espacio',
   'settings.tip.workspaceStyles':
-    'Vincula paquetes de estilos o categorías a cada espacio como atajo. Vincular nunca cambia un borrador ni una generación.',
+    'Vincula packs de estilos o categorías a cada espacio como atajo. Vincular nunca cambia un borrador ni una generación.',
   'settings.row.agentDiagnostics': 'Prompts de diagnóstico para agentes',
   'settings.tip.agentDiagnostics':
     'Prompts listos para copiar en cualquier agente conectado a cozy-studio-mcp. Cada prompt empieza en solo lectura y pide permiso antes de escribir.',
@@ -4850,11 +4850,11 @@ export const es: Dictionary = {
   'settings.styles.linkedCount': { one: '{count} vínculo', other: '{count} vínculos' },
   'settings.styles.noLinkedStyles': 'Sin estilos vinculados',
   'settings.styles.missingPacks': {
-    one: '{count} paquete vinculado no está instalado',
-    other: '{count} paquetes vinculados no están instalados',
+    one: '{count} pack vinculado no está instalado',
+    other: '{count} packs vinculados no están instalados',
   },
   'settings.styles.noInstalledPacks':
-    'Instala un paquete de estilos arriba antes de vincular paquetes a un espacio.',
+    'Instala un pack de estilos arriba antes de vincular packs a un espacio.',
   'settings.maintenance.labelChecks': 'Qué revisa',
   'settings.maintenance.labelWhen': 'Cuándo usarlo',
   'settings.maintenance.labelSafety': 'Seguridad',

@@ -40,3 +40,17 @@ if (typeof document !== 'undefined' && typeof HTMLElement !== 'undefined') {
     }),
   );
 }
+
+// The user's Studio can be running on this machine, and it is the default API address. A call that
+// a test forgot to stub fails here instead of reading or changing real data.
+{
+  const STUDIO_PORTS = new Set(['17222', '17223']);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = Object.assign(async (...[input, init]: Parameters<typeof fetch>) => {
+    const address = input instanceof Request ? input.url : String(input);
+    const base = typeof location === 'undefined' ? undefined : location.href;
+    if (URL.canParse(address, base) && STUDIO_PORTS.has(new URL(address, base).port))
+      throw new TypeError(`Tests may not reach a real Studio. Stub this call: ${address}`);
+    return realFetch(input, init);
+  }, realFetch);
+}

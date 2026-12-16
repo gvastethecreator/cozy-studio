@@ -129,6 +129,11 @@ describe('parseCodeExtensionManifest', () => {
       withCode({ ui: { entry: 'ui/index.js', mode: 'iframe' } }),
       'reserved',
     ],
+    [
+      'a translation without a title',
+      { ...fixture, labels: { es: { description: 'Un ejemplo.' } } },
+      'labels.es',
+    ],
     ['a reserved tool prefix', withCode({ mcpToolPrefix: 'studio_' }), 'reserved by Studio'],
     [
       'a tool outside its prefix',

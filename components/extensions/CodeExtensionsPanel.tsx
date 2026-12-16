@@ -24,7 +24,10 @@ import {
   useCodeExtensions,
 } from '../../lib/codeExtensionState';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
-import { extensionWorkflowLabel } from '../../packages/shared/src/extensionApi/manifest';
+import {
+  extensionWorkflowLabel,
+  localizeExtension,
+} from '../../packages/shared/src/extensionApi/manifest';
 import type { AvailableExtension } from '../../packages/shared/src/extensions';
 import { WORKFLOW_MODULES } from '../../packages/shared/src/workflowModules';
 import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
@@ -280,6 +283,7 @@ function ModuleRow({
 /** The name the rest of Studio shows. Only an official extension may rename itself this way. */
 function extensionLabel(extension: CodeExtensionListItem, language: string) {
   if (!extension.official) return { name: extension.title, description: extension.description };
+  const translated = language === 'en' || extension.labels?.es?.description;
   const workflow = extension.workflows.length === 1 ? extension.workflows[0] : undefined;
   const label = workflow ? extensionWorkflowLabel(workflow, language) : null;
   return {
@@ -288,8 +292,7 @@ function extensionLabel(extension: CodeExtensionListItem, language: string) {
       (language === 'es' ? extension.rail?.labels?.es : undefined) ??
       extension.rail?.labels?.en ??
       extension.title,
-    description:
-      language === 'en' ? extension.description : (label?.description ?? extension.description),
+    description: translated ? extension.description : (label?.description ?? extension.description),
   };
 }
 
@@ -732,6 +735,7 @@ function AvailableRow({
   offers: ReturnType<typeof useInstallableCodeExtensions>;
   requested: boolean;
 }) {
+  const { language } = useT();
   const rowRef = useScrollWhenRequested(requested);
   return (
     <ListRow
@@ -740,7 +744,7 @@ function AvailableRow({
       on={false}
       requested={requested}
       icon={<Puzzle width={18} height={18} />}
-      name={item.extension.title}
+      name={localizeExtension(item.extension, language).title}
       description={
         <>
           {item.extension.version} · <code className="text-[11px]">{item.extension.id}</code>

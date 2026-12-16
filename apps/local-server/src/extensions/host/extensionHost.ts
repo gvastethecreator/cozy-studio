@@ -1143,6 +1143,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       id: manifest.id,
       title: manifest.title,
       description: manifest.description ?? null,
+      ...(manifest.labels && { labels: manifest.labels }),
       publisher: extensionPublisher(manifest.id),
       version: manifest.version,
       origin: evaluated.origin,

@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useT } from '../../lib/i18n';
 import { refreshCodeExtensions } from '../../lib/codeExtensionState';
 import { isRegisteredRecipeId } from '../../lib/recipeIds';
+import { localizeExtension } from '../../packages/shared/src/extensionApi/manifest';
 import type { WorkflowOffer } from '../../packages/shared/src/extensions';
 import { enableCodeExtension, listCodeExtensions } from '../../services/studio-api/codeExtensions';
 import {
@@ -48,6 +49,7 @@ async function readChoices(retired?: readonly string[]) {
         {
           id: item.id,
           title: item.title,
+          labels: item.labels,
           version: item.version,
           publisher: item.publisher,
           permissions: item.permissions,
@@ -77,7 +79,7 @@ export default function WorkflowOfferDialog({
   /** Set by the upgrade screen only, for enabled workflows actually removed by that release. */
   retired?: readonly string[];
 }) {
-  const { t } = useT();
+  const { t, language } = useT();
   const file = useRef<HTMLInputElement>(null);
   const [attempt, retry] = useState(0);
   const [review, setReview] = useState<Awaited<ReturnType<typeof readChoices>> | null>(null);
@@ -120,7 +122,7 @@ export default function WorkflowOfferDialog({
     };
   }, [attempt, retired]);
 
-  const choices = review?.choices ?? [];
+  const choices = (review?.choices ?? []).map((choice) => localizeExtension(choice, language));
   const selected = choices.filter(({ id }) => !selection || selection.has(id));
   const allSelected = selected.length === choices.length;
   const permissions = [...new Set(selected.flatMap((offer) => offer.permissions))];

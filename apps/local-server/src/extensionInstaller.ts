@@ -216,6 +216,7 @@ export async function installCodeExtensionArchive({
   if (
     offer &&
     (manifest.title !== entry.title ||
+      (entry.labels && JSON.stringify(manifest.labels) !== JSON.stringify(entry.labels)) ||
       JSON.stringify(manifest.code.permissions) !== JSON.stringify(offer.permissions) ||
       JSON.stringify(manifest.code.contributes?.workflows?.map(({ recipeId }) => recipeId)) !==
         JSON.stringify(offer.recipeIds))

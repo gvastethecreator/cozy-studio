@@ -218,7 +218,7 @@ A code extension adds a view in the rail and tools for agents. It runs its own c
 - **Cozy Organizer** plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone. On its first start it moves the plans the old Prompt Wizard Organizer kept: Studio backs up the Prompt Wizard library first and keeps the old rows there under a new table name.
 
 - An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. While it is off, the row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
-- Any other extension opens a dialog first. The dialog shows the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
+- Any other extension opens a dialog first. The dialog shows the extension id, the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
 - The permissions to read your wildcard lists and to read helpers let an extension read them through Studio, the same way agents do. Lists and helpers you turned off stay hidden from it. Lists and helpers an extension ships need no permission; they show once you turn the extension on.
 - Open the details of a row for its version, source, permissions, local model and actions. Turning an extension off stops its process and removes its rail item. **Remove** deletes the extension files and keeps its data. **Erase data** backs up the data folder first, then removes it.
 

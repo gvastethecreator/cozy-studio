@@ -1,10 +1,13 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import type {
   CodeExtensionListItem,
   CodeExtensionsResponse,
   ExtensionViewHandoff,
 } from '../packages/shared/src/extensionApi/api';
-import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
+import {
+  extensionWorkflowLabel,
+  localizeExtension,
+} from '../packages/shared/src/extensionApi/manifest';
 import {
   findWorkflowLabel,
   workflowLabelTitle,
@@ -12,7 +15,7 @@ import {
   type WorkflowLabels,
 } from '../packages/shared/src/extensionApi/workflowLabels';
 import { listCodeExtensions } from '../services/studio-api/codeExtensions';
-import { getLanguage } from './i18n';
+import { getLanguage, useT } from './i18n';
 import { getExtensionRecipe, setExtensionRecipes } from './recipeIds';
 
 // The code extensions Studio knows about (ADR 0016), shared by the rail, the extension view and
@@ -48,14 +51,38 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+// Every reader gets the titles in the interface language; the list keeps its identity until the
+// extensions or the language change.
+let shown: { from: typeof extensions; language: string; list: typeof extensions } | null = null;
+
+function extensionsIn(language: string) {
+  if (shown?.from !== extensions || shown.language !== language)
+    shown = {
+      from: extensions,
+      language,
+      list: extensions.map((extension) => localizeExtension(extension, language)),
+    };
+  return shown.list;
+}
+
 export function useCodeExtensions() {
-  return useSyncExternalStore(subscribe, () => extensions);
+  const { language } = useT();
+  return useSyncExternalStore(subscribe, () => extensionsIn(language));
+}
+
+/** Names an extension that another answer mentions by id, in the interface language. */
+export function useExtensionTitle() {
+  const list = useCodeExtensions();
+  return useCallback(
+    (id: string, fallback: string) => list.find((item) => item.id === id)?.title ?? fallback,
+    [list],
+  );
 }
 
 /** The list outside React, loaded at least once (for example when a generation starts). */
 export async function currentCodeExtensions() {
   if (!loadedOnce) await (loading ?? refreshCodeExtensions());
-  return extensions;
+  return extensionsIn(getLanguage());
 }
 
 /**

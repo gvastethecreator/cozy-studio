@@ -7,10 +7,12 @@ import {
 import { isRecord } from './types';
 import {
   CODE_EXTENSION_PERMISSIONS,
+  areExtensionTranslations,
   isWorkflowRecipeId,
   type ExtensionAsset,
   type CodeExtensionManifest,
   type CodeExtensionPermission,
+  type ExtensionTranslations,
 } from './extensionApi/manifest';
 // Cozy Extensions (ADR 0011): versioned declarative content packages. A style-pack extension holds
 // data files and images only, never code. Code extensions (ADR 0016) use `./extensionApi`.
@@ -198,6 +200,8 @@ export interface ExtensionReleaseEntry {
   id: string;
   version: string;
   title: string;
+  /** A code release's translated title and description, as in its manifest. */
+  labels?: ExtensionTranslations;
   tag: string;
   archive: string;
   sha256: string;
@@ -219,6 +223,7 @@ export interface ExtensionReleaseEntry {
 export interface WorkflowOffer {
   id: string;
   title: string;
+  labels?: ExtensionTranslations;
   version: string;
   publisher: string;
   source: string;
@@ -352,6 +357,8 @@ export function parseExtensionReleaseIndex(value: unknown): ExtensionReleaseInde
       entry.bytes <= 0
     )
       issues.push(`extensions[${index}] needs id, version, title, tag, archive, sha256 and bytes`);
+    else if (!areExtensionTranslations(entry.labels))
+      issues.push(`extensions[${index}].labels.es needs a title and an optional description`);
     else if (!isOptionalIconName(entry.icon))
       issues.push(`extensions[${index}].icon must be a lowercase icon key`);
     else if (entry.default !== undefined && typeof entry.default !== 'boolean')

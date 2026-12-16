@@ -104,6 +104,7 @@ cozy-extensions/
 ```
 
 - `studioApi` is a semver range against Studio's Extension API version (`STUDIO_EXTENSION_API_VERSION`, starting at `1.0.0`). It is separate from the app version: Studio can ship many releases on one API version. A minor API version only adds; a major version may remove. Studio supports the current major and the one before it for one release cycle.
+- `labels.es` (Extension API 1.23.0, optional) holds a Spanish `title` and `description`. Studio shows them when its interface is in Spanish; the base fields are English and the fallback. The trust dialog always shows the id and the publisher as they are.
 - An extension outside the range stays installed but blocked, with the reason "needs a newer Studio" or "needs a newer extension". It never loads.
 - `permissions` is a closed list. The user sees it in the trust dialog. The host refuses every API call the list does not grant.
 - `tools` lists every MCP tool with its name, access level and input schema, statically, in the manifest. Studio lists tools from the manifest, so `tools/list` never starts a process.

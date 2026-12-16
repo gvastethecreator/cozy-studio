@@ -31,6 +31,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { formatNumber, useT } from '../../lib/i18n';
 import { downloadBlob } from '../../utils/fileUtils';
 import { EmptyState } from '../EmptyState';
@@ -93,6 +94,7 @@ export function WildcardBrowserSheet({
   onInsert?: (token: string) => void;
 }) {
   const { t } = useT();
+  const extensionTitle = useExtensionTitle();
   const lists = useWildcardLists();
   const [info, setInfo] = useState<WildcardSearchResult | null>(null);
   const [nav, setNav] = useState<Nav>({ type: 'all' });
@@ -166,7 +168,14 @@ export function WildcardBrowserSheet({
     };
   }, [open, indexedId, lists?.revision, pageTry]);
 
-  const sources = info?.sources ?? [];
+  const sources = useMemo(
+    () =>
+      (info?.sources ?? []).map((source) => ({
+        ...source,
+        title: extensionTitle(source.id, source.title),
+      })),
+    [info, extensionTitle],
+  );
   const sourceById = useMemo(
     () => new Map(sources.map((source) => [source.id, source])),
     [sources],

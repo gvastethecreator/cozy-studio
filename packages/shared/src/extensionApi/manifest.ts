@@ -15,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.22.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.23.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -251,6 +251,14 @@ export interface ExtensionAsset {
   bytes: number;
 }
 
+/**
+ * API 1.23.0: the extension's name and summary in other languages than English. The base `title`
+ * and `description` stay the English ones and are what a reader without this field shows.
+ */
+export interface ExtensionTranslations {
+  es?: { title: string; description?: string };
+}
+
 export interface CodeExtensionManifest {
   schemaVersion: 1;
   /** `publisher.name`, lowercase. */
@@ -261,6 +269,8 @@ export interface CodeExtensionManifest {
   studio: string;
   title: string;
   description?: string;
+  /** API 1.23.0. Optional; an older Studio ignores it. */
+  labels?: ExtensionTranslations;
   code: CodeExtensionBlock;
   assets?: ExtensionAsset[];
 }
@@ -765,11 +775,41 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   }
 }
 
+/** True for a missing `labels`, or one whose Spanish entry has a title. Other languages are ignored. */
+export function areExtensionTranslations(
+  value: unknown,
+): value is ExtensionTranslations | undefined {
+  if (value === undefined) return true;
+  if (!isRecord(value)) return false;
+  const { es } = value;
+  if (es === undefined) return true;
+  return (
+    isRecord(es) &&
+    typeof es.title === 'string' &&
+    es.title.trim() !== '' &&
+    (es.description === undefined || typeof es.description === 'string')
+  );
+}
+
+/** The same extension with its title and description in a language, English when it has none. */
+export function localizeExtension<
+  T extends { title: string; description?: string | null; labels?: ExtensionTranslations },
+>(extension: T, language: string): T {
+  const own = language === 'es' ? extension.labels?.es : undefined;
+  if (!own) return extension;
+  return {
+    ...extension,
+    title: own.title,
+    ...(own.description ? { description: own.description } : {}),
+  };
+}
+
 /** Validates an `extension.json` of kind `code` (ADR 0016 → Manifest). */
 export function parseCodeExtensionManifest(value: unknown): CodeExtensionManifestParseResult {
   if (!isRecord(value)) return { ok: false, issues: ['extension.json must be an object'] };
   const issues: string[] = [];
-  const { schemaVersion, id, kind, version, studio, title, description, code, assets } = value;
+  const { schemaVersion, id, kind, version, studio, title, description, labels, code, assets } =
+    value;
   if (schemaVersion !== 1) issues.push('unsupported schemaVersion');
   if (typeof id !== 'string' || !ID_PATTERN.test(id))
     issues.push('id must be a lowercase publisher.name');
@@ -780,6 +820,8 @@ export function parseCodeExtensionManifest(value: unknown): CodeExtensionManifes
   if (typeof title !== 'string' || title.trim() === '') issues.push('title is required');
   if (description !== undefined && typeof description !== 'string')
     issues.push('description must be a string');
+  if (!areExtensionTranslations(labels))
+    issues.push('labels.es needs a title and an optional description');
   if (assets !== undefined && !Array.isArray(assets)) issues.push('assets must be an array');
   parseCodeBlock(typeof id === 'string' ? id : '', code, issues);
   if (issues.length > 0) return { ok: false, issues };

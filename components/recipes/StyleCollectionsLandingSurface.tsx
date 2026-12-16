@@ -1,6 +1,5 @@
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { Button } from '@/components/ui/button';
-import { CatalogCardBackdrop } from '../CatalogCardBackdrop';
 import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
@@ -149,7 +148,7 @@ function StyleFolderCard({
   onPrefetch,
 }: StyleFolderCardProps) {
   const { t } = useT();
-  const { cover, files } = useMemo(
+  const { cover } = useMemo(
     () => getStyleFolderImages({ seedId: id, sourcePackIds, imageCandidates }),
     [id, sourcePackIds, imageCandidates],
   );
@@ -160,82 +159,31 @@ function StyleFolderCard({
       data-style-folder-target={targetId}
       data-style-folder-highlighted={isHighlighted ? 'true' : 'false'}
       data-style-tab-url={`#${tabHash}`}
+      data-tooltip={description || undefined}
       aria-label={t('styleBrowser.landing.openNamed', { title })}
+      aria-description={description ? `${eyebrow}. ${description}` : eyebrow}
       onClick={onOpen}
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
       {...dataAttributes}
-      className={`style-folder-card catalog-art-card group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[var(--wb-radius)] text-left hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
-        isHighlighted ? 'z-30 brightness-[1.08]' : ''
-      }`}
+      className="style-folder-card"
     >
-      {isHighlighted && (
-        <span className="pointer-events-none absolute -inset-2 z-[70] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] shadow-(--shadow-overlay)" />
-      )}
-      {files.map((file) => (
-        <div
-          key={file.id}
-          data-style-pack-folder-file={file.id}
-          aria-hidden="true"
-          className="absolute inset-x-3 top-3 aspect-[3/4] overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-(--shadow-raised)"
-        >
-          {file.src ? (
-            <img
-              src={file.src}
-              alt=""
-              width={320}
-              height={420}
-              loading="lazy"
-              decoding="async"
-              className="size-full object-cover"
-            />
-          ) : (
-            <div className="flex size-full items-center justify-center p-3 text-xs text-[color:var(--wb-muted)]">
-              {file.label}
-            </div>
-          )}
-        </div>
-      ))}
-      <div
-        data-style-pack-folder-cover={id}
-        className="absolute inset-0 z-10 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] shadow-(--shadow-overlay)"
-      >
+      <span data-style-pack-folder-cover={id} className="style-folder-art">
         {cover.src ? (
-          <img
-            src={cover.src}
-            alt=""
-            width={420}
-            height={560}
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
+          <img src={cover.src} alt="" width={420} height={560} loading="lazy" decoding="async" />
         ) : (
-          <div aria-hidden="true" className="style-folder-placeholder">
+          <span aria-hidden="true" className="style-folder-placeholder">
             {title.trim().charAt(0)}
-          </div>
+          </span>
         )}
-        <span
-          data-style-pack-count={id}
-          aria-label={countAriaLabel}
-          className="absolute right-2 top-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-panel)] px-2 py-1 text-xs"
-        >
+        <span data-style-pack-count={id} aria-label={countAriaLabel} className="style-folder-count">
           {countLabel}
         </span>
-        <CatalogCardBackdrop
-          interactive={false}
-          label={title}
-          title={
-            <span data-style-pack-card-title={id} className="flex min-w-0 items-center gap-1.5">
-              {icon}
-              <span className="min-w-0 truncate">{title}</span>
-            </span>
-          }
-        >
-          <span className="sr-only">{eyebrow}</span>
-          <p>{description}</p>
-        </CatalogCardBackdrop>
-      </div>
+      </span>
+      <span data-style-pack-card-title={id} className="style-folder-title">
+        {icon}
+        <span>{title}</span>
+      </span>
     </Button>
   );
 }
@@ -466,12 +414,11 @@ function StyleFolderPlaceholder({
       aria-label={t('styleBrowser.landing.openNamed', { title })}
       onClick={onOpen}
       {...dataAttributes}
-      className={`group relative z-0 block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wb-ink)] ${
-        isHighlighted ? 'z-30 brightness-[1.08]' : ''
-      }`}
+      className="style-folder-card"
     >
-      <span className="absolute inset-x-3 bottom-3 truncate text-xs font-semibold text-[color:var(--wb-muted)]">
-        {title}
+      <span className="style-folder-art" />
+      <span className="style-folder-title">
+        <span>{title}</span>
       </span>
     </Button>
   );
@@ -515,7 +462,7 @@ function StyleCollectionFamilySection({
           <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
             {family.title}
           </h3>
-          <p className="mt-0.5 line-clamp-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
+          <p className="mt-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
             {family.description}
           </p>
         </div>
@@ -1180,7 +1127,7 @@ function ProjectStylePacksSection({
           <h3 className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
             {t('projectStyles.family')}
           </h3>
-          <p className="mt-0.5 line-clamp-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
+          <p className="mt-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-dim)]">
             {t('projectStyles.familyDescription')}
           </p>
         </div>

@@ -2679,14 +2679,6 @@
   text-shadow: none;
   box-shadow: none;
 }
-.styles-catalog-panel [data-style-folder-target] {
-  aspect-ratio: 3 / 4;
-}
-.styles-catalog-panel [data-style-collection-family='personal'] [data-style-folder-target] {
-  aspect-ratio: 2 / 1;
-  /* Its 3:4 cover files would otherwise spill over the next section. */
-  overflow: hidden;
-}
 .styles-catalog-panel .style-preset-tile {
   aspect-ratio: auto;
 }
@@ -3355,9 +3347,74 @@ html[data-theme='paper'] .cozy-mark {
   }
 }
 
-/* Style folder tiles grow with the screen: 180px at tablet width, up to 260px on wide screens. */
+/* Style folders are compact tiles that fill the width. Each shows its whole picture and name;
+   the description is the tooltip. */
 .style-folder-grid {
-  grid-template-columns: repeat(auto-fill, minmax(clamp(180px, 12vw, 260px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr));
+}
+.style-folder-card[data-slot='button'] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  text-align: left;
+  white-space: normal;
+  transition:
+    border-color var(--motion-duration) var(--motion-ease-out),
+    background-color var(--motion-duration) var(--motion-ease-out);
+}
+.style-folder-card[data-slot='button']:hover,
+.style-folder-card[data-style-folder-highlighted='true'] {
+  border-color: color-mix(in srgb, var(--wb-ink) 45%, transparent);
+  background: var(--wb-well);
+}
+.style-folder-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: var(--wb-well);
+}
+.style-folder-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.style-folder-count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0 6px;
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  color: var(--wb-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.style-folder-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  color: var(--wb-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.style-folder-title svg {
+  flex: none;
+  margin-top: 1px;
 }
 /* A folder without cover art gets a monogram on a tinted well instead of plain text. */
 .style-folder-placeholder {
@@ -3365,12 +3422,11 @@ html[data-theme='paper'] .cozy-mark {
   width: 100%;
   height: 100%;
   place-items: center;
-  padding-bottom: var(--catalog-caption-height, 36px);
   background:
     radial-gradient(circle at 30% 20%, var(--accent-tint), transparent 65%),
     linear-gradient(160deg, var(--wb-well), var(--wb-panel));
   color: var(--wb-muted);
-  font-size: clamp(32px, 3.2vw, 56px);
+  font-size: 32px;
   font-weight: 650;
   line-height: 1;
   text-transform: uppercase;
@@ -4011,9 +4067,8 @@ html[data-theme='paper'] .cozy-mark {
 .style-tree-label {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
   font-size: var(--wbp-label, 12px);
 }
 .style-tree-count {
@@ -4230,38 +4285,6 @@ html[data-theme='paper'] .cozy-mark {
   background: var(--accent-tint);
   font-weight: 600;
 }
-.style-folder-card [data-style-pack-folder-file],
-.style-folder-card [data-style-pack-folder-cover] {
-  transition: transform var(--motion-duration) var(--motion-ease-out);
-  transform-origin: center bottom;
-}
-.style-folder-card [data-style-pack-folder-file] {
-  transform: translateY(-6px) rotate(-3deg);
-}
-.style-folder-card [data-style-pack-folder-file] + [data-style-pack-folder-file] {
-  transform: translateY(-10px) rotate(3deg);
-}
-.style-folder-card:is(:hover, :focus-visible, [data-style-folder-highlighted='true'])
-  [data-style-pack-folder-file] {
-  transform: translate(-12px, -36px) rotate(-7deg);
-}
-.style-folder-card:is(:hover, :focus-visible, [data-style-folder-highlighted='true'])
-  [data-style-pack-folder-file]
-  + [data-style-pack-folder-file] {
-  transform: translate(12px, -48px) rotate(7deg);
-}
-.style-folder-card:is(:hover, :focus-visible, [data-style-folder-highlighted='true'])
-  [data-style-pack-folder-cover] {
-  transform: translateY(8px) scale(0.96);
-}
-@media (prefers-reduced-motion: reduce) {
-  .style-folder-card [data-style-pack-folder-file],
-  .style-folder-card [data-style-pack-folder-cover] {
-    transition: none;
-    transform: none;
-  }
-}
-
 /* Unlayered so it beats the transparent dialog.studio-modal reset; Tailwind utilities do not. */
 .studio-style-editor {
   background: var(--wb-panel);

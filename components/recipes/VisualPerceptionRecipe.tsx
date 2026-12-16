@@ -74,8 +74,7 @@ const ANNOTATOR_VARIANTS: ReadonlySet<VisualPerceptionSegmentationVariant> = new
   'referring',
 ]);
 
-function readPerceptionParams(config: ImageGenerationConfig): StoredPerceptionParams {
-  const stored = config.recipeId === 'visual-perception' ? (config.recipeParams ?? {}) : {};
+function readPerceptionParams(stored: Record<string, unknown>): StoredPerceptionParams {
   const normalized = normalizeVisualPerceptionParams({
     ...stored,
     annotations: stored.annotations ?? stored.annotationsJson,
@@ -437,7 +436,12 @@ export const VisualPerceptionRecipe: React.FC<VisualPerceptionRecipeProps> = ({
 }) => {
   const { t } = useT();
   const [showAnnotator, setShowAnnotator] = useState(false);
-  const params = useMemo(() => readPerceptionParams(config), [config]);
+  // Read the params by content. Registration writes them back to `config`, so params that change
+  // identity with every `config` would register themselves again, without end.
+  const storedKey = JSON.stringify(
+    config.recipeId === 'visual-perception' ? (config.recipeParams ?? {}) : {},
+  );
+  const params = useMemo(() => readPerceptionParams(JSON.parse(storedKey)), [storedKey]);
   const annotations = useMemo(
     () => normalizePerceptionAnnotations(params.annotationsJson),
     [params.annotationsJson],

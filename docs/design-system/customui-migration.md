@@ -13,7 +13,7 @@ Use the public [registry](https://ui.gvaste.dev/r) for future component installs
 ## Status
 
 - **Phase 1 — Approved.** The tokens, appearance, type scale and spacing are the baseline for this phase.
-- **Phase 2 — Approved.** Studio installs the reviewed customUI registry items and pins UI SDK to `0.1.0-beta.24`. The existing theme remains the source of tokens. Studio has no second theme reset or new animation engine.
+- **Phase 2 — Approved.** Studio installs the reviewed customUI registry items and pins UI SDK to `0.1.0-beta.25`. The existing theme remains the source of tokens. Studio has no second theme reset or new animation engine.
 - Phase 2 replaces the shared ActionButton and Slider API, and uses customUI controls directly in the affected screens. The native picker part (`FileUploadInput`) comes from the updated local customUI registry. The reference tray still owns its files. Numeric text drafts retain their existing input behavior.
 - The output background uses a required ToggleGroup. Provider and model actions inside mixed popups use customUI controls, but the popup shell remains for Phase 3. The optional Prompt Wizard remains out of scope.
 - Depth refinement: use the shared elevation roles and layered shadows; Warm Paper selects Machined material, with neutral dark tones retained. Existing control boundaries, sizing and labels remain.

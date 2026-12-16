@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   IconArrowsShuffle as Shuffle,
+  IconAt as At,
   IconCursorText as TextIcon,
-  IconLayoutList as ListIcon,
-  IconPin as Pin,
+  IconLayoutListFilled as ListIcon,
+  IconPinFilled as Pin,
   IconTemplate as Template,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
@@ -18,8 +19,12 @@ import type { WildcardListIndexEntry } from '../../services/studio-api/wildcards
 import { wildcardPopupPosition } from './wildcardPopupPosition';
 
 const SAMPLE_COUNT = 5;
+const MAX_HEIGHT = 420;
 
-/** Edit a complete expression. Only a plain list can offer individual samples. */
+/**
+ * What a chip picks: the list's words first, then the written expression under Advanced. Only a
+ * plain list can offer words, so every other expression opens on Advanced.
+ */
 export function WildcardChipPopover({
   token,
   list,
@@ -59,6 +64,15 @@ export function WildcardChipPopover({
       live = false;
     };
   }, [listId]);
+  const words = plain && list !== null;
+  const pinned = token.value;
+  // A pinned word stays in sight when it is not among the first ones.
+  const choices =
+    words && samples
+      ? pinned !== null && !template && !samples.includes(pinned)
+        ? [pinned, ...samples.slice(0, SAMPLE_COUNT - 1)]
+        : samples
+      : [];
   const title = plain ? (list?.title ?? token.path) : tokenLabel(token);
   const hint = token.reuse
     ? 'wildcards.chip.editReuse'
@@ -66,11 +80,13 @@ export function WildcardChipPopover({
       ? 'wildcards.chip.editVariable'
       : token.folder
         ? 'wildcards.chip.editFolder'
-        : 'wildcards.chip.editCount';
+        : plain
+          ? 'wildcards.chip.editPlain'
+          : 'wildcards.chip.editCount';
   return (
     <div
       className={`wildcard-chip-popover ${floatingPanelClass}`}
-      {...wildcardPopupPosition(rect)}
+      {...wildcardPopupPosition(rect, MAX_HEIGHT)}
       role="dialog"
       aria-label={t('wildcards.chip.dialog', { list: title })}
       data-wildcard-chip-popover
@@ -79,89 +95,104 @@ export function WildcardChipPopover({
       }}
     >
       <div className="wildcard-chip-head">
+        <At width={16} height={16} aria-hidden="true" />
         <span className="wildcard-chip-title">{title}</span>
-        {plain ? (
+        {plain && list ? (
           <span className="wildcard-menu-meta">
-            {list ? `${list.source} · ${list.entryCount}` : t('wildcards.chip.missing')}
+            {t('wildcards.chip.entries', { count: list.entryCount })}
           </span>
         ) : null}
       </div>
-      <div className="wildcard-chip-edit">
-        <Input
-          autoFocus
-          value={expression}
-          aria-label={t('wildcards.chip.expression')}
-          aria-invalid={!preview}
-          spellCheck={false}
-          onChange={(event) => setExpression(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            event.stopPropagation();
-            if (preview) onEdit(expression);
-          }}
-        />
-        {!plain ? <p>{t(hint)}</p> : null}
-        <div>
-          <span className="wildcard-menu-main" role="status">
-            {preview ? tokenLabel(preview) : t('wildcards.chip.invalid')}
-          </span>
-          <Button type="button" size="sm" disabled={!preview} onClick={() => onEdit(expression)}>
-            {t('wildcards.chip.apply')}
-          </Button>
-        </div>
-      </div>
-      {samples?.length ? (
-        <div
-          className="wildcard-chip-samples"
-          aria-label={t(template ? 'wildcards.menu.templateTooltip' : 'wildcards.chip.pin')}
-        >
-          {samples.map((sample) => (
+      {plain && !list ? (
+        <p className="wildcard-chip-missing" role="alert">
+          {t('wildcards.chip.unknown', { list: token.path })}
+        </p>
+      ) : null}
+      {words ? (
+        <div className="wildcard-chip-samples">
+          <button
+            type="button"
+            autoFocus
+            className="wildcard-menu-option"
+            aria-pressed={pinned === null}
+            onClick={pinned === null ? onDismiss : onRandom}
+          >
+            <Shuffle width={14} height={14} aria-hidden="true" />
+            <span className="wildcard-menu-main">{t('wildcards.chip.random')}</span>
+            <span className="wildcard-menu-meta">{t('wildcards.chip.randomNote')}</span>
+          </button>
+          <div className="wildcard-menu-group">
+            {t(template ? 'wildcards.browser.editTemplate' : 'wildcards.chip.pin')}
+          </div>
+          {choices.map((sample) => (
             <button
               key={sample}
               type="button"
               className="wildcard-menu-option"
-              aria-pressed={token.value === sample}
-              data-tooltip={t(
-                template ? 'wildcards.menu.templateTooltip' : 'wildcards.chip.pinTooltip',
-              )}
+              aria-pressed={pinned === sample}
               onClick={() => onPin(sample)}
             >
               {template ? (
-                <Template width={12} height={12} aria-hidden="true" />
+                <Template width={14} height={14} aria-hidden="true" />
               ) : (
-                <Pin width={12} height={12} aria-hidden="true" />
+                <Pin width={14} height={14} aria-hidden="true" />
               )}
-              <span className="wildcard-menu-main">{sample}</span>
+              <span className="wildcard-menu-main" title={sample}>
+                {sample}
+              </span>
             </button>
           ))}
         </div>
       ) : null}
-      <div className="wildcard-chip-actions">
-        {token.value !== null ? (
-          <button type="button" className="wildcard-chip-action" onClick={onRandom}>
-            <Shuffle width={13} height={13} aria-hidden="true" />
-            {t('wildcards.chip.random')}
-          </button>
-        ) : null}
-        {token.value !== null ? (
-          <button type="button" className="wildcard-chip-action" onClick={onText}>
-            <TextIcon width={13} height={13} aria-hidden="true" />
-            {t('wildcards.chip.text')}
-          </button>
-        ) : null}
-        {onOpenList ? (
-          <button
-            type="button"
-            className="wildcard-chip-action"
-            data-tooltip={t('wildcards.chip.openListTooltip')}
-            onClick={onOpenList}
-          >
-            <ListIcon width={13} height={13} aria-hidden="true" />
-            {t('wildcards.chip.openList')}
-          </button>
-        ) : null}
-      </div>
+      {onOpenList || pinned !== null ? (
+        <div className="wildcard-chip-actions">
+          {onOpenList ? (
+            <button type="button" className="wildcard-chip-action" onClick={onOpenList}>
+              <ListIcon width={14} height={14} aria-hidden="true" />
+              <span>{t('wildcards.chip.openList')}</span>
+            </button>
+          ) : null}
+          {pinned !== null ? (
+            <button type="button" className="wildcard-chip-action" onClick={onText}>
+              <TextIcon width={14} height={14} aria-hidden="true" />
+              <span>{t('wildcards.chip.text')}</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <details className="studio-disclosure wildcard-chip-advanced" open={!words}>
+        <summary>{t('wildcards.chip.advanced')}</summary>
+        <div className="wildcard-chip-edit">
+          <div className="wildcard-chip-field">
+            <Input
+              autoFocus={!words}
+              value={expression}
+              aria-label={t('wildcards.chip.expression')}
+              aria-invalid={!preview}
+              spellCheck={false}
+              onChange={(event) => setExpression(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (preview) onEdit(expression);
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={!preview || expression === token.raw}
+              onClick={() => onEdit(expression)}
+            >
+              {t('wildcards.chip.apply')}
+            </Button>
+          </div>
+          <p role="status" data-invalid={!preview || undefined}>
+            {preview ? t(hint) : t('wildcards.chip.invalid')}
+          </p>
+        </div>
+      </details>
     </div>
   );
 }

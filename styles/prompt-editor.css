@@ -74,6 +74,9 @@
   }
 }
 .wildcard-menu-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   padding: 6px 8px 2px;
   color: var(--wb-muted);
   font-size: var(--type-xs);
@@ -124,9 +127,14 @@
 }
 .wildcard-chip-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  padding: 6px 8px;
+  min-height: 34px;
+  padding: 0 8px;
+}
+.wildcard-chip-head > svg {
+  flex: none;
+  color: var(--wb-accent-ink);
 }
 .wildcard-chip-title {
   flex: 1;
@@ -135,34 +143,66 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.wildcard-chip-missing {
+  margin: 0;
+  padding: 0 8px 6px;
+  color: var(--wb-danger);
+  font-size: var(--type-xs);
+}
+.wildcard-chip-samples .wildcard-menu-option[aria-pressed='true'] > svg {
+  color: var(--wb-accent-ink);
+}
+.wildcard-chip-actions {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--wb-border);
+}
+.wildcard-chip-action {
+  flex: 1 1 auto;
+  width: auto;
+  white-space: nowrap;
+}
+.wildcard-chip-action > svg {
+  flex: none;
+  color: var(--wb-muted);
+}
+.wildcard-chip-advanced > summary {
+  min-height: 30px;
+  padding: 0 8px;
+  color: var(--wb-muted);
+}
+.wildcard-chip-advanced > summary:hover {
+  color: var(--wb-ink);
+}
+.wildcard-chip-advanced > summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
 .wildcard-chip-edit {
   display: grid;
   gap: 6px;
-  padding: 2px 8px 6px;
+  padding: 4px 8px 8px;
+}
+.wildcard-chip-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wildcard-chip-field input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-xs);
 }
 .wildcard-chip-edit p {
   margin: 0;
   font-size: var(--type-xs);
   color: var(--wb-muted);
 }
-.wildcard-chip-edit > div:last-child {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.wildcard-chip-actions {
-  display: flex;
-  gap: 2px;
-  margin-top: 2px;
-  padding-top: 2px;
-  border-top: 1px solid var(--wb-border);
-}
-.wildcard-chip-actions:empty {
-  display: none;
-}
-.wildcard-chip-action {
-  width: auto;
-  flex: 1;
+.wildcard-chip-edit p[data-invalid] {
+  color: var(--wb-danger);
 }
 .wildcard-menu-option.is-browse {
   color: var(--wb-muted);
@@ -196,38 +236,86 @@
 
 /* The wildcard browser: sources and categories, lists, then the entries of one list. */
 .wildcard-browser[data-side='right'] {
-  width: min(96vw, 52rem);
+  width: min(96vw, 54rem);
 }
-.wildcard-browser-head {
+/* Room for focus rings inside the scrolling body. */
+.wildcard-browser [data-slot='sheet-body'] {
+  container: wildcard-browser / inline-size;
+  margin: -4px;
+  padding: 4px;
+  gap: 12px;
+  overflow: hidden;
+}
+.wildcard-browser-head[data-slot='sheet-header'] {
+  flex: none;
+  gap: 10px;
+  padding-right: 0;
+}
+/* The sheet's own close button sits on this line, after the icon buttons. */
+.wildcard-browser-title {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  height: 36px;
+  padding-right: 40px;
+}
+.wildcard-browser-title > svg {
+  flex: none;
+  color: var(--wb-accent-ink);
+}
+.wildcard-browser-title-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
 }
 .wildcard-browser-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 .wildcard-browser-search {
-  flex: 1;
+  position: relative;
+  flex: 1 1 14rem;
+}
+.wildcard-browser-search > svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  z-index: 1;
+  translate: 0 -50%;
+  color: var(--wb-muted);
+  pointer-events: none;
+}
+.wildcard-browser-search input {
+  width: 100%;
+  padding-left: 32px;
 }
 .wildcard-browser-body {
   display: grid;
-  grid-template-columns: 11.5rem minmax(0, 1fr) 15rem;
-  gap: 8px;
+  grid-template-columns: 12rem minmax(0, 1fr) 19rem;
+  gap: 12px;
   min-height: 0;
   flex: 1;
-  margin-top: 8px;
   font-size: var(--type-sm);
 }
 .wildcard-browser-sources,
 .wildcard-browser-lists,
 .wildcard-browser-entries {
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
 }
 .wildcard-browser-lists,
 .wildcard-browser-entries {
   border-left: 1px solid var(--wb-border);
-  padding-left: 8px;
+  padding-left: 12px;
+}
+.wildcard-browser-loading {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  flex: 1;
 }
 .wildcard-browser-nav {
   display: flex;
@@ -243,38 +331,80 @@
   text-align: left;
   cursor: pointer;
 }
+.wildcard-browser-nav > svg {
+  flex: none;
+  color: var(--wb-muted);
+}
 .wildcard-browser-nav.is-category {
-  padding-left: 28px;
+  padding-left: 30px;
 }
 .wildcard-browser-nav.is-off {
   color: var(--wb-muted);
   cursor: default;
   opacity: 0.6;
 }
-.wildcard-browser-nav:hover,
+.wildcard-browser-nav:hover:not(.is-off),
 .wildcard-browser-nav[aria-pressed='true'] {
   background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
 }
 .wildcard-browser-nav[aria-pressed='true'] {
   font-weight: 600;
 }
+.wildcard-browser-nav[aria-pressed='true'] > svg {
+  color: var(--wb-accent-ink);
+}
 .wildcard-browser-nav:focus-visible,
 .wildcard-browser-lists [role='option']:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: -2px;
 }
-.wildcard-browser-meta,
-.wildcard-browser-note,
-.wildcard-browser-empty {
-  padding: 2px 8px 6px;
+.wildcard-browser-note {
+  margin: 0;
+  padding: 4px 8px 6px;
   color: var(--wb-muted);
   font-size: var(--type-xs);
 }
-.wildcard-browser-empty {
-  padding-top: 12px;
+/* The list's name, its secondary actions and Insert stay in sight while the entries scroll. */
+.wildcard-browser-detail {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 6px 8px;
+  background: var(--popover);
 }
-.wildcard-browser-insert {
-  margin: 0 8px 6px;
+.wildcard-browser-detail-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin-right: 4px;
+}
+.wildcard-browser-detail-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wildcard-browser-detail > :last-child:not([data-slot='menu-trigger']) {
+  margin-left: 6px;
+}
+.wildcard-browser-detail [aria-pressed='true'] > svg {
+  color: var(--wb-accent-ink);
+}
+.wildcard-browser-back {
+  display: none;
+}
+.wildcard-browser-entry {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 8px;
+}
+.wildcard-browser-entry > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .wildcard-browser-entry-list[data-kind='template'] .wildcard-menu-main {
   display: -webkit-box;
@@ -283,6 +413,82 @@
   white-space: normal;
   overflow-wrap: anywhere;
   padding-block: 4px;
+}
+/* Narrow: the sources become one row of chips, and an open list takes the place of the lists. */
+@container wildcard-browser (max-width: 680px) {
+  .wildcard-browser-body {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 10px;
+  }
+  .wildcard-browser-sources {
+    display: flex;
+    gap: 4px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .wildcard-browser-sources > *,
+  .wildcard-browser-source > * {
+    flex: none;
+  }
+  .wildcard-browser-source {
+    display: flex;
+    gap: 4px;
+  }
+  .wildcard-browser-sources .wildcard-menu-group {
+    display: none;
+  }
+  .wildcard-browser-nav,
+  .wildcard-browser-nav.is-category {
+    width: auto;
+    padding: 0 10px;
+    background: color-mix(in srgb, var(--wb-ink) 5%, transparent);
+  }
+  .wildcard-browser-lists,
+  .wildcard-browser-entries {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .wildcard-browser-body:not([data-detail]) > .wildcard-browser-entries,
+  .wildcard-browser-body[data-detail] > :is(.wildcard-browser-sources, .wildcard-browser-lists) {
+    display: none;
+  }
+  .wildcard-browser-body[data-detail] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .wildcard-browser-back {
+    display: inline-flex;
+  }
+  .wildcard-browser-detail {
+    padding-left: 0;
+  }
+}
+
+/* Import a collection: the path with its folder button, then where an import may read. */
+.wildcard-import-path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+.wildcard-import-path:has(.studio-folder-picker-note, .studio-folder-picker-error) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wildcard-import-allowed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.wildcard-import-allowed[data-error] {
+  color: var(--wb-danger);
+}
+.wildcard-import-allowed > svg {
+  flex: none;
+}
+.wildcard-import-allowed > button {
+  font-size: inherit;
 }
 
 /* Settings > Wildcards: one row per source. */

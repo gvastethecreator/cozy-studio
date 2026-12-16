@@ -2923,6 +2923,10 @@ html[data-theme='paper'] .cozy-mark {
     grid-template-columns: 40px minmax(0, 1fr);
   }
   .styles-catalog-panel[data-workspace-expanded='true']:not(:has(.style-detail-preview))
+    .style-folder-layout[data-without-map] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .styles-catalog-panel[data-workspace-expanded='true']:not(:has(.style-detail-preview))
     :is(.style-landing-layout, .style-folder-layout)
     > aside {
     display: block;

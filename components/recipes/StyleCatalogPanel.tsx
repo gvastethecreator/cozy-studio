@@ -57,7 +57,7 @@ import {
   estimateStyleGroupPlaceholderHeight,
   type StyleGridVirtualWindow,
 } from './styleGridVirtualization';
-import { type StyleRuntimePreset } from './stylesData';
+import { STYLE_RUNTIME_PACK_SUMMARIES, type StyleRuntimePreset } from './stylesData';
 import { getStyleCollectionTabId, STYLE_PACKS_TAB_ID } from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 import { FAVORITES_PACK_ID, ALL_STYLE_CARDS_TAB_ID } from './styleTabRouting';
@@ -971,10 +971,28 @@ function StyleCatalogEmptyState({
             tooltip: t('emptyState.styles.createTip'),
             onClick: handleCreateUserStyle,
           },
+          ...(STYLE_RUNTIME_PACK_SUMMARIES.length
+            ? [
+                {
+                  label: t('emptyState.styles.browsePacks'),
+                  variant: 'ghost' as const,
+                  onClick: () => navigateToStyleTab(STYLE_PACKS_TAB_ID),
+                },
+              ]
+            : []),
+        ]}
+      />
+    );
+  if (currentPackId === FAVORITES_PACK_ID && normalizedStyleSearchQuery.length === 0)
+    return (
+      <EmptyState
+        className={pageClass}
+        icon={<HeartSolid />}
+        title={t('emptyState.styles.noFavorites')}
+        actions={[
           {
-            label: t('emptyState.styles.browsePacks'),
-            variant: 'ghost',
-            onClick: () => navigateToStyleTab(STYLE_PACKS_TAB_ID),
+            label: t('emptyState.styles.showAll'),
+            onClick: () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID),
           },
         ]}
       />
@@ -1475,6 +1493,8 @@ function StyleCatalogFolder({
     },
     [styleScrollRootRef, setStyleScrollWidth],
   );
+  // With no pack and no style of the person's own, the map would only list zeros.
+  const hasMap = STYLE_RUNTIME_PACK_SUMMARIES.length > 0 || userStylePresets.length > 0;
   return (
     <div
       data-style-folder={currentPackId}
@@ -1510,13 +1530,16 @@ function StyleCatalogFolder({
       ) : null}
 
       <div
+        data-without-map={hasMap ? undefined : ''}
         className={`style-folder-layout grid min-h-0 min-w-0 flex-1 gap-4 px-4 py-3 sm:px-5 2xl:px-6 ${
-          isStyleNavigationPanelOpen
-            ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
-            : 'lg:grid-cols-[40px_minmax(0,1fr)]'
+          !hasMap
+            ? ''
+            : isStyleNavigationPanelOpen
+              ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
+              : 'lg:grid-cols-[40px_minmax(0,1fr)]'
         }`}
       >
-        {isStyleNavigationPanelOpen ? (
+        {!hasMap ? null : isStyleNavigationPanelOpen ? (
           <React.Suspense
             fallback={
               <LazySurfaceFallback
@@ -1599,7 +1622,6 @@ function StyleCatalogFolder({
                     ? () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID)
                     : undefined
                 }
-                onCreateStyle={model.handleCreateUserStyle}
               />
             </React.Suspense>
           </div>

@@ -6,7 +6,7 @@ Agent Library and storage maintenance is read-only, with one exception: `studio_
 
 Follow [organize-library.md](organize-library.md). Propose tags and collections, not deletion.
 
-If the user wants images out of the Library, they move them to the Trash in Studio: select the images, then click **Move to Trash (N)** in the Library toolbar, or choose **Move to Trash** on one image. **Trash** in the navigation rail opens the Trash. There the user restores images or deletes them permanently. To read the Trash, call `studio_catalog` with `scope: "trash"`. When the user asks to bring images back, call `studio_restore_images` with their ids.
+If the user wants images out of the Library, they move them to the Trash in Studio: select the images in the Library, then click **Move to Trash** in the details panel, or choose it in the menu of one image. **Trash** in the navigation rail opens the Trash. There the user restores images or deletes them permanently. To read the Trash, call `studio_catalog` with `scope: "trash"`. When the user asks to bring images back, call `studio_restore_images` with their ids.
 
 ## Find duplicates
 

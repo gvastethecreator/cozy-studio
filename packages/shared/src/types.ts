@@ -506,6 +506,13 @@ export interface StudioLibrary {
   createdAt: string;
 }
 
+export interface CatalogImportSource {
+  sourceId: string;
+  label: string;
+  /** Path inside the source folder, with `/` separators. */
+  file: string;
+}
+
 export interface CatalogImage {
   id: string;
   providerId?: string | null;
@@ -544,6 +551,8 @@ export interface CatalogImage {
   title?: string;
   /** Names of the manual collections that hold the image; absent when it is in none. */
   collectionNames?: string[];
+  /** The External Output Source an imported image was copied from, and its file there. */
+  importedFrom?: CatalogImportSource;
   generationConfig: Record<string, unknown> | null;
   createdAt: string;
   detailLevel?: 'summary' | 'detail';

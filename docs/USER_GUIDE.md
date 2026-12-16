@@ -49,7 +49,7 @@ Click an image to select it. Ctrl-click (⌘ on macOS) adds or removes one image
 
 To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick an existing workspace. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Files & naming**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. There is no undo; move images back the same way.
 
-Select 2 to 9 images and choose **Compare N images**. All images share one zoom and position; **One at a time** switches between them without losing it. Scroll or use the zoom buttons; drag or use the arrow keys to pan. When the grid is taller than the window, the wheel scrolls it and Ctrl+wheel or pinch zooms. **Fit image** resets the view, and **Actual size** shows an original at 1:1. Each image shows what differs (prompt, style, model, provider, size). **Pick** marks your favorite. A missing original shows an error in its own cell.
+Select 2 to 9 images and choose **Compare side by side**. All images share one zoom and position; **One at a time** switches between them without losing it. Scroll or use the zoom buttons; drag or use the arrow keys to pan. When the grid is taller than the window, the wheel scrolls it and Ctrl+wheel or pinch zooms. **Fit image** resets the view, and **Actual size** shows an original at 1:1. Each image shows what differs (prompt, style, model, provider, size). **Pick** marks your favorite. A missing original shows an error in its own cell.
 
 ZIP downloads show progress and the exported count. A partial download lists the missing count, and **Retry missing images** puts those images in a separate ZIP. If every image fails, no empty ZIP is downloaded.
 
@@ -155,7 +155,7 @@ Existing images are not rewritten automatically. A manual metadata rewrite rebui
 
 ### Convert or compress images
 
-Use the image action in Library, the image viewer or a workflow result. For several images, select them in Library and choose **Convert selected**. Choose JPG, WebP or PNG.
+Use the image action in Library, the image viewer or a workflow result. For several images, select them in Library and choose **Convert or compress**. Choose JPG, WebP or PNG.
 
 - JPG and lossy WebP have a quality slider. WebP also offers lossless encoding. PNG has lossless compression levels.
 - JPG fills transparent areas with the chosen background color.

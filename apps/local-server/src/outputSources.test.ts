@@ -351,7 +351,13 @@ describe('outputSources', () => {
         workspaceId: 'workspace-1',
         mimeType: 'image/webp',
         thumbnailPath: expect.stringContaining('.thumb.webp'),
-        tags: ['external-output-source', 'comfy', registration.source.id],
+        tags: [],
+        generationConfig: {
+          importedFromExternalOutputSource: {
+            sourceId: registration.source.id,
+            relativePath: 'hero.webp',
+          },
+        },
       });
       expect(catalogImages[0].filePath).toContain(path.join('outputs', 'external'));
 

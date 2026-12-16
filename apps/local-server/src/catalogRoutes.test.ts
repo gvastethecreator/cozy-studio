@@ -621,11 +621,15 @@ describe('catalog routes', () => {
       batchId: 'batch-1',
       isFavorite: true,
       prompt: 'studio still life',
+      origin: 'imported',
+      generationConfig: {
+        importedFromExternalOutputSource: { sourceId: 'source-1', relativePath: 'lamp.png' },
+      },
     });
     const routes = createRoutes(await createStore([image], (filters) => calls.push(filters ?? {})));
 
     const response = await routes.request(
-      '/?workspace_id=workspace-1&recipe_id=styles&job_id=job-1&batch_id=batch-1&unorganized=true&favorite=true&deleted=false&q=studio&sort=asc&offset=5&limit=10',
+      '/?workspace_id=workspace-1&recipe_id=styles&job_id=job-1&batch_id=batch-1&source_id=source-1&unorganized=true&favorite=true&deleted=false&q=studio&sort=asc&offset=5&limit=10',
     );
 
     // The one match counts in the total; offset 5 pages past it.
@@ -641,6 +645,7 @@ describe('catalog routes', () => {
         recipeId: 'styles',
         jobId: 'job-1',
         batchId: 'batch-1',
+        sourceId: 'source-1',
         unorganized: true,
         favorite: true,
         isDeleted: false,

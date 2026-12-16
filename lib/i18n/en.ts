@@ -4268,6 +4268,7 @@ export const en = {
   'inspector.output.pending': 'Output pending',
   'inspector.output.pendingBody': 'The image will appear here when the provider returns it.',
   'inspector.output.none': 'This job returned no image.',
+  'inspector.output.inTrash': 'What this job returned is in Trash. Restore it to see it here.',
   'inspector.output.open': 'Open image',
   'inspector.output.all': 'All outputs ({count})',
   'inspector.output.noMore': 'No additional outputs.',

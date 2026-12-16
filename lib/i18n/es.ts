@@ -4366,6 +4366,8 @@ export const es: Dictionary = {
   'inspector.output.pending': 'Resultado pendiente',
   'inspector.output.pendingBody': 'La imagen aparecerá aquí cuando el proveedor la devuelva.',
   'inspector.output.none': 'Este trabajo no devolvió ninguna imagen.',
+  'inspector.output.inTrash':
+    'Lo que devolvió este trabajo está en la Papelera. Restáuralo para verlo aquí.',
   'inspector.output.open': 'Abrir imagen',
   'inspector.output.all': 'Todos los resultados ({count})',
   'inspector.output.noMore': 'No hay más resultados.',

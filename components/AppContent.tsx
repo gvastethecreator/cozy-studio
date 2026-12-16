@@ -478,7 +478,6 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
                   }
                   isQueueOpen={shell.headerToolbar.props.isQueueOpen}
                   onToggleQueue={shell.headerToolbar.props.onToggleQueue}
-                  onOpenDashboard={shell.headerToolbar.props.onOpenDashboard}
                   onOpenOnboarding={shell.headerToolbar.props.onOpenOnboarding}
                   setupReminder={shell.headerToolbar.setupReminder}
                   onOpenSettings={shell.headerToolbar.props.onOpenSettings}

@@ -104,7 +104,6 @@ describe('StudioStatusBar', () => {
         }}
         isQueueOpen={false}
         onToggleQueue={onToggleQueue}
-        onOpenDashboard={vi.fn()}
         onOpenOnboarding={vi.fn()}
       />,
     );
@@ -119,9 +118,11 @@ describe('StudioStatusBar', () => {
     expect(screen.queryByText('Google: Ready')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open runtime status: Ready' }).textContent).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Codex: Ready' }));
-    expect(screen.getByRole('dialog', { name: 'Codex account usage' }).textContent).toContain(
-      'Weekly: 55% available',
+    const weekly = within(screen.getByRole('dialog', { name: 'Codex account usage' })).getByRole(
+      'meter',
+      { name: 'Weekly' },
     );
+    expect(weekly.getAttribute('aria-valuetext')).toBe('55% left');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Codex account usage' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Codex: Ready' }));
@@ -147,7 +148,6 @@ describe('StudioStatusBar', () => {
       providerUsage: {},
       isQueueOpen: false,
       onToggleQueue: vi.fn(),
-      onOpenDashboard: vi.fn(),
       onOpenOnboarding: vi.fn(),
     };
     const { rerender } = render(
@@ -228,7 +228,6 @@ describe('StudioStatusBar', () => {
         }}
         isQueueOpen={false}
         onToggleQueue={vi.fn()}
-        onOpenDashboard={vi.fn()}
         onOpenOnboarding={vi.fn()}
       />,
     );
@@ -303,7 +302,7 @@ describe('StudioStatusBar', () => {
     const mcpButton = screen.getByRole('button', { name: 'MCP agent status: Agent blocked' });
     expect(mcpButton.textContent).toContain('Agent blocked');
     fireEvent.click(mcpButton);
-    expect(screen.getByText(/studio_generate requires write access/i)).toBeTruthy();
+    expect(screen.getByText('studio_generate requires Full control access')).toBeTruthy();
 
     const updateButton = screen.getByRole('button', { name: 'Update available' });
     expect(updateButton.className).toContain('studio-update-shimmer');

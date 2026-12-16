@@ -1,27 +1,36 @@
 import { localizedServerText } from '../../lib/serverText';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import React, { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
+  IconAlertTriangle as ReviewIcon,
   IconAlertTriangleFilled as AlertTriangle,
+  IconCircleArrowUpFilled as UpdateIcon,
   IconFolderFilled as FolderIcon,
   IconLayoutSidebarRightFilled as SidebarRight,
+  IconLoader2 as RunningIcon,
   IconX as Xmark,
 } from '@tabler/icons-react';
 
 import type { RepositoryUpdateStatus } from '../../packages/shared/src/repositoryUpdates';
 import type { StudioMcpHealthStatus } from '../../packages/shared/src/studioMcp';
-import type { StudioCommandCenterProjection } from '../../lib/commandCenterProjection';
-import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
+import type {
+  CommandCenterProviderProjection,
+  StudioCommandCenterProjection,
+} from '../../lib/commandCenterProjection';
 import { cn } from '../../lib/utils';
-import { formatChatgptCreditBalance } from '../../packages/shared/src/chatgptUsage';
-import { providerRuntimeStatusDotClass } from '../../lib/providerBrand';
-import { projectStatusBarItems, type McpStatusTone } from '../../lib/statusBarProjection';
+import {
+  projectProviderUsage,
+  projectStatusBarItems,
+  type ProviderUsageSummaries,
+} from '../../lib/statusBarProjection';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import { useFitSteps } from '../../hooks/useFitSteps';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
 import { useUpdateShowcase } from '../../hooks/useUpdateShowcase';
 import { ComfyStatusPill } from './ComfyStatusPill';
+import { McpStatusPill } from './McpStatusPill';
 import { UsageStatusCard } from '../header/UsageStatusCard';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { UpdateChangelogDialog } from './UpdateChangelogDialog';
@@ -46,7 +55,7 @@ export interface StudioStatusBarProps {
     | `ext/${string}`;
   selectedCount?: number;
   onClearSelection?: () => void;
-  providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;
+  providerUsage: ProviderUsageSummaries;
   commandCenter: StudioCommandCenterProjection;
   activeWorkspace?: {
     id: string;
@@ -65,7 +74,6 @@ export interface StudioStatusBarProps {
   };
   isQueueOpen: boolean;
   onToggleQueue: () => void;
-  onOpenDashboard?: () => void;
   onOpenOnboarding: () => void;
   setupReminder?: SetupReminderChipProps | null;
   onOpenSettings?: () => void;
@@ -90,81 +98,30 @@ const NO_RUNTIME_DETAILS: RuntimeStatusDetails = {
   lastJobError: null,
 };
 
-const MCP_DOT_CLASSES: Record<Exclude<McpStatusTone, 'hidden'>, string> = {
-  idle: 'bg-[color:var(--wb-muted)] opacity-75',
-  active: 'bg-[color:var(--wb-success)]',
-  blocked: 'bg-[color:var(--wb-warning)]',
-  error: 'bg-[color:var(--wb-danger)]',
-};
+const isInUse = ({ status }: CommandCenterProviderProjection) =>
+  status === 'active' || status === 'incomplete';
 
-function McpStatusPill({
-  status,
-  summary,
-}: {
-  status: StudioMcpHealthStatus | null | undefined;
-  summary: ReturnType<typeof projectStatusBarItems>['mcpSummary'];
-}) {
-  const [open, setOpen] = useState(false);
-  if (summary.tone === 'hidden') return null;
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={<Button variant="ghost" />}
-        type="button"
-        aria-expanded={open}
-        aria-label={t('statusBar.mcp.ariaLabel', { label: summary.label })}
-        className="studio-status-item"
-      >
-        <span
-          aria-hidden="true"
-          className={cn('size-2 rounded-full', MCP_DOT_CLASSES[summary.tone])}
-        />
-        <span className="hidden whitespace-nowrap sm:inline">{summary.label}</span>
-      </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-72 space-y-2 p-3 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-medium text-[color:var(--wb-ink)]">
-            <span
-              aria-hidden="true"
-              className={cn('size-2 rounded-full', MCP_DOT_CLASSES[summary.tone])}
-            />
-            <span>{summary.label}</span>
-          </div>
-          {status?.access ? (
-            <span className="rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-1.5 py-0.5 text-2xs capitalize text-[color:var(--wb-muted)]">
-              {status.access}
-            </span>
-          ) : null}
-        </div>
-        <p className="m-0 text-[color:var(--wb-muted)]">{summary.detail}</p>
-        {status?.lastTool ? (
-          <div className="truncate font-mono text-2xs text-[color:var(--wb-muted)]">
-            {t('statusBar.mcp.lastTool', { tool: status.lastTool })}
-          </div>
-        ) : null}
-        <div className="flex items-center justify-end border-t border-[color:var(--wb-line)] pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            className="h-7 px-2 text-xs"
-            onClick={() => {
-              setOpen(false);
-              openStudioSettings('maintenance', 'agentAccess');
-            }}
-          >
-            {t('statusBar.mcp.settings')}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
+/**
+ * What the bar gives up when it runs out of room, in this order (`data-fit` in the markup). What
+ * stays at every width: the workspace's mark, the default provider, the cup and Activity with its
+ * counts.
+ */
+const FIT_STEPS = [
+  'usage',
+  'labels',
+  'captions',
+  'names',
+  'meters',
+  'count',
+  'others',
+  'alerts',
+  'workspace',
+] as const;
 
 function UpdateStatusNotice({
   updateStatus,
   summary,
+  compact,
   busy,
   error,
   onApply,
@@ -173,6 +130,8 @@ function UpdateStatusNotice({
 }: {
   updateStatus: RepositoryUpdateStatus | null;
   summary: ReturnType<typeof projectStatusBarItems>['updateSummary'];
+  /** The bar shows only the icon, so a tooltip names it. */
+  compact: boolean;
   busy: boolean;
   error: string | null;
   onApply: (commit: string) => Promise<unknown>;
@@ -220,6 +179,7 @@ function UpdateStatusNotice({
         type="button"
         aria-haspopup="dialog"
         aria-label={summary.label}
+        data-tooltip={compact ? summary.label : undefined}
         onClick={() => {
           setShown({
             showcase,
@@ -234,7 +194,12 @@ function UpdateStatusNotice({
           failed && 'text-[color:var(--wb-danger)]',
         )}
       >
-        {summary.label}
+        {/* Its own colour: the shimmer paints only the text. */}
+        <UpdateIcon
+          aria-hidden="true"
+          className={cn('size-3.5 shrink-0', !failed && 'text-[color:var(--wb-accent-ink)]')}
+        />
+        <span data-fit="labels">{summary.label}</span>
       </Button>
       <UpdateChangelogDialog
         open={open}
@@ -360,7 +325,6 @@ export function StudioStatusBar({
   imageHistory,
   isQueueOpen,
   onToggleQueue,
-  onOpenDashboard,
   onOpenOnboarding,
   setupReminder,
   onOpenSettings,
@@ -369,6 +333,9 @@ export function StudioStatusBar({
   updateState: updateStateProp,
 }: StudioStatusBarProps) {
   const { t: translate } = useT();
+  const barRef = useRef<HTMLElement>(null);
+  const hidden = useFitSteps(barRef, FIT_STEPS);
+  const compact = hidden.includes('labels');
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const closeStatusThen = (action: () => void) => () => {
     setIsStatusOpen(false);
@@ -427,7 +394,7 @@ export function StudioStatusBar({
   // A pill that was active stays while readiness refreshes; its dot shows the current state.
   const [seenActive, setSeenActive] = useState<ReadonlySet<string>>(() => new Set());
   const newlyActive = options.filter(
-    (provider) => provider.status === 'active' && !seenActive.has(provider.id),
+    (provider) => isInUse(provider) && !seenActive.has(provider.id),
   );
   if (newlyActive.length > 0)
     setSeenActive(new Set([...seenActive, ...newlyActive.map((provider) => provider.id)]));
@@ -454,7 +421,11 @@ export function StudioStatusBar({
     : translate('statusBar.workspace', { name: workspaceDisplayName });
 
   return (
-    <footer className="studio-status-bar studio-bar" aria-label={translate('statusBar.landmark')}>
+    <footer
+      ref={barRef}
+      className="studio-status-bar studio-bar"
+      aria-label={translate('statusBar.landmark')}
+    >
       {showWorkspace ? (
         <Button
           variant="ghost"
@@ -473,14 +444,17 @@ export function StudioStatusBar({
           ) : (
             <FolderIcon width={13} height={13} aria-hidden="true" />
           )}
-          <span className="truncate">
+          <span className="truncate" data-fit="workspace">
             {isAllWorkspaces ? translate('statusBar.allWorkspaces') : workspaceDisplayName}
           </span>
         </Button>
       ) : null}
 
       {projection.selectionText ? (
-        <div className="studio-status-item studio-status-group-start font-medium text-[color:var(--wb-ink)]">
+        <div
+          className="studio-status-item studio-status-group-start font-medium text-[color:var(--wb-ink)]"
+          data-fit="alerts"
+        >
           <span role="status">{projection.selectionText}</span>
           {onClearSelection ? (
             <Button
@@ -495,7 +469,7 @@ export function StudioStatusBar({
           ) : null}
         </div>
       ) : imageHistory && projection.catalogText ? (
-        <div className="studio-status-image-history studio-status-group-start">
+        <div className="studio-status-image-history studio-status-group-start" data-fit="count">
           <span role="status">{projection.catalogText}</span>
           {imageHistory.error && (
             <Button
@@ -525,11 +499,12 @@ export function StudioStatusBar({
           type="button"
           onClick={() => setIsStatusOpen(true)}
           aria-haspopup="dialog"
+          aria-label={translate('statusBar.serverOffline')}
           data-tooltip={translate('statusBar.serverOfflineTooltip')}
-          className="studio-status-item font-medium text-[color:var(--wb-danger)]"
+          className="studio-status-item font-medium text-[color:var(--wb-danger)]!"
         >
-          <span aria-hidden="true" className="size-2 rounded-full bg-[color:var(--wb-danger)]" />
-          <span className="whitespace-nowrap">{translate('statusBar.serverOffline')}</span>
+          <AlertTriangle className="size-3.5" aria-hidden="true" />
+          <span data-fit="alerts">{translate('statusBar.serverOffline')}</span>
         </Button>
       ) : null}
 
@@ -541,9 +516,7 @@ export function StudioStatusBar({
           {options
             .filter(
               (provider) =>
-                provider.status === 'active' ||
-                provider.id === selected.id ||
-                seenActive.has(provider.id),
+                isInUse(provider) || provider.id === selected.id || seenActive.has(provider.id),
             )
             .map((provider) => (
               <StatusBarProviderPill
@@ -551,21 +524,21 @@ export function StudioStatusBar({
                 provider={provider}
                 isSelected={provider.id === selected.id}
                 providerUsage={providerUsage}
-                onOpenDashboard={onOpenDashboard}
               />
             ))}
         </ul>
       ) : null}
 
       {projection.showProviderUsage ? (
-        <span className="studio-status-sep" aria-hidden="true" />
+        <span className="studio-status-sep" aria-hidden="true" data-fit="others" />
       ) : null}
 
-      {setupReminder ? <SetupReminderChip {...setupReminder} /> : null}
+      {setupReminder ? <SetupReminderChip {...setupReminder} compact={compact} /> : null}
 
       <UpdateStatusNotice
         updateStatus={updateStatus}
         summary={projection.updateSummary}
+        compact={compact}
         busy={updateBusy}
         error={updateError}
         onApply={applyUpdate}
@@ -573,10 +546,10 @@ export function StudioStatusBar({
         onSkipVersion={skipUpdateVersion}
       />
 
-      <McpStatusPill status={mcpStatus} summary={projection.mcpSummary} />
+      <McpStatusPill status={mcpStatus} summary={projection.mcpSummary} compact={compact} />
       <ComfyStatusPill />
 
-      <div className="studio-status-flyout-anchor relative shrink-0">
+      <div className="relative shrink-0">
         <Popover
           open={isStatusOpen}
           onOpenChange={(next) => {
@@ -637,23 +610,25 @@ export function StudioStatusBar({
               isQueueOpen && 'bg-accent-tint text-[color:var(--wb-ink)]',
             )}
           >
-            <SidebarRight width={13} height={13} />
-            <span className="studio-status-activity-label">
-              {translate('statusBar.activity.label')}
-            </span>
+            <SidebarRight width={13} height={13} aria-hidden="true" />
+            <span data-fit="captions">{translate('statusBar.activity.label')}</span>
+            {/* The only sign of running jobs on most views, so it never leaves the bar. */}
             {queueCount > 0 ? (
-              <span className="tabular-nums text-accent-ink">
+              <span className="flex items-center gap-1 text-accent-ink tabular-nums">
+                <RunningIcon
+                  aria-hidden="true"
+                  data-jobs-running=""
+                  className="size-3 motion-safe:animate-spin"
+                />
                 {queueCount}
-                <span className="studio-status-job-caption"> {activeCaption}</span>
+                <span data-fit="captions">{activeCaption}</span>
               </span>
             ) : null}
             {reviewCount > 0 ? (
-              <span className="border-l border-[color:var(--wb-line)] pl-1.5 text-[color:var(--wb-warning)]">
+              <span className="flex items-center gap-1 border-l border-[color:var(--wb-line)] pl-1.5 text-[color:var(--wb-warning)] tabular-nums">
+                <ReviewIcon width={12} height={12} aria-hidden="true" />
                 {reviewCount}
-                <span className="studio-status-job-caption">
-                  {' '}
-                  {translate('statusBar.activity.reviewCaption')}
-                </span>
+                <span data-fit="captions">{translate('statusBar.activity.reviewCaption')}</span>
               </span>
             ) : null}
             {failedCount > 0 ? (
@@ -670,125 +645,70 @@ export function StudioStatusBar({
   );
 }
 
-function resolveStatusBarProviderUsage(
-  provider: StudioStatusBarProps['commandCenter']['provider'],
-  providerUsage: StudioStatusBarProps['providerUsage'],
-) {
-  const usage =
-    provider.id === 'codex'
-      ? providerUsage.codex
-      : provider.id === 'chatgpt'
-        ? providerUsage.chatgpt
-        : provider.id === 'antigravity'
-          ? providerUsage.antigravity
-          : undefined;
-  const weeklyLimit = usage?.limits.find((limit) => /weekly/i.test(limit.label));
-  const antigravityLowestPercent =
-    provider.id === 'antigravity' && usage?.limits.length
-      ? Math.min(...usage.limits.map((limit) => limit.availablePercent))
-      : null;
-  const usageCopy = provider.id === 'chatgpt' ? usage?.usageCopy : null;
-  const creditBalance =
-    provider.id === 'chatgpt' && usage?.usageStatus
-      ? formatChatgptCreditBalance(usage.usageStatus)
-      : null;
-  const usageText =
-    provider.id === 'chatgpt'
-      ? usageCopy?.state === 'credits' && !usageCopy.blocksGeneration && creditBalance
-        ? t('statusBar.provider.usingCredits', { balance: creditBalance })
-        : [
-            usageCopy?.short,
-            creditBalance && t('statusBar.provider.credits', { balance: creditBalance }),
-          ]
-            .filter(Boolean)
-            .join(' · ') || null
-      : provider.id === 'antigravity'
-        ? usage?.tone === 'available'
-          ? usage.value
-          : null
-        : weeklyLimit && usage?.tone !== 'offline'
-          ? t('statusBar.provider.percentLeft', {
-              percent: Math.round(weeklyLimit.availablePercent),
-            })
-          : null;
-  const usageDot =
-    provider.canExecute && usageCopy?.tone === 'warning'
-      ? 'bg-[color:var(--wb-warning)]'
-      : provider.canExecute && usageCopy?.tone === 'danger'
-        ? 'bg-[color:var(--wb-danger)]'
-        : provider.canExecute && antigravityLowestPercent !== null && antigravityLowestPercent <= 0
-          ? 'bg-[color:var(--wb-danger)]'
-          : provider.canExecute &&
-              antigravityLowestPercent !== null &&
-              antigravityLowestPercent <= 15
-            ? 'bg-[color:var(--wb-warning)]'
-            : providerRuntimeStatusDotClass(provider);
-  const meterPercent =
-    weeklyLimit && usage?.tone !== 'offline'
-      ? weeklyLimit.availablePercent
-      : antigravityLowestPercent !== null
-        ? antigravityLowestPercent
-        : provider.id === 'chatgpt' && usage?.limits.length
-          ? Math.min(...usage.limits.map((limit) => limit.availablePercent))
-          : null;
-  const ariaLabel = `${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. ${t('statusBar.provider.creditBalanceAria', { balance: creditBalance })}` : ''}`;
-  return { usage, usageText, usageDot, ariaLabel, meterPercent };
-}
-
 function StatusBarProviderPill({
   provider,
   isSelected,
   providerUsage,
-  onOpenDashboard,
 }: {
   provider: StudioStatusBarProps['commandCenter']['provider'];
   isSelected: boolean;
-  providerUsage: StudioStatusBarProps['providerUsage'];
-  onOpenDashboard?: () => void;
+  providerUsage: ProviderUsageSummaries;
 }) {
-  const { usage, usageText, usageDot, ariaLabel, meterPercent } = resolveStatusBarProviderUsage(
+  const { usage, usageText, usageDot, ariaLabel, meterPercent } = projectProviderUsage(
     provider,
     providerUsage,
   );
   const pillClassName = cn('studio-status-provider', isSelected && 'is-active');
-  const detailText = isSelected && !provider.canExecute ? provider.statusDetail : usageText;
+  // The default provider's problem outlives the usage of the others: Create depends on it.
+  const problem =
+    isSelected && (!provider.canExecute || provider.status === 'incomplete')
+      ? provider.statusDetail
+      : null;
+  const detailText = problem ?? usageText;
   const content = (
     <>
       <ProviderBrandMark providerId={provider.id} size="xs" />
-      <span className="studio-status-provider-label">{provider.shortLabel}</span>
+      <span className="studio-status-provider-label" data-fit="names">
+        {provider.shortLabel}
+      </span>
       <span aria-hidden="true" className={cn('studio-status-provider-dot', usageDot)} />
       {meterPercent !== null && provider.canExecute ? (
-        <span aria-hidden="true" className="studio-status-meter">
+        <span aria-hidden="true" className="studio-status-meter" data-fit="meters">
           <span
             style={{ inlineSize: `${Math.max(0, Math.min(100, Math.round(meterPercent)))}%` }}
           />
         </span>
       ) : null}
-      {detailText ? <span className="studio-status-provider-usage">{detailText}</span> : null}
+      {detailText ? (
+        <span className="studio-status-provider-usage" data-fit={problem ? 'names' : 'usage'}>
+          {detailText}
+        </span>
+      ) : null}
     </>
   );
 
   // Screen readers hear the provider's status, never only its name or usage.
   return (
-    <li data-tooltip={provider.tooltip}>
+    <li data-fit={isSelected ? undefined : 'others'}>
       {usage ? (
         <UsageStatusCard
           usage={usage}
+          providerId={provider.id}
           providerLabel={provider.shortLabel}
+          stateLabel={provider.statusDetail}
+          dotClass={usageDot}
           label={ariaLabel}
-          onOpenDashboard={onOpenDashboard}
           className={pillClassName}
-          popoverPlacement="top"
         >
           {content}
         </UsageStatusCard>
       ) : (
-        <>
+        <span data-tooltip={`${provider.label} · ${provider.statusDetail}. ${provider.tooltip}`}>
           <span className={pillClassName} aria-hidden="true">
             {content}
           </span>
           <span className="sr-only">{ariaLabel}</span>
-        </>
+        </span>
       )}
     </li>
   );

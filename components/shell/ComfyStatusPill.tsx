@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import {
-  IconAlertTriangleFilled,
-  IconExternalLink,
-  IconPlayerPlay,
-  IconPlayerStop,
-  IconSettings,
-} from '@tabler/icons-react';
+import { IconExternalLink, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import {
+  WidgetHeader,
+  WidgetNotice,
+  WidgetRow,
+  WidgetRows,
+  WidgetSettingsButton,
+} from './widgetParts';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useComfyServer, useComfyServerRefresh } from '../../hooks/useComfyServer';
 import { useComfyStart } from '../../hooks/useComfyStart';
@@ -78,17 +79,17 @@ export function ComfyStatusPill() {
         data-comfy-pill=""
         aria-expanded={open}
         aria-label={t('comfyWidget.ariaLabel', { state: label })}
-        data-tooltip={t('comfyWidget.ariaLabel', { state: label })}
+        data-tooltip={open ? undefined : t('comfyWidget.ariaLabel', { state: label })}
         className="studio-status-item"
       >
-        <span className="relative grid shrink-0 place-items-center">
+        <span className="relative mr-0.5 grid shrink-0 place-items-center">
           <ComfyIcon size={14} />
           <ComfyDot
             status={status}
             className="absolute -right-1 -bottom-0.5 size-[7px] ring-2 ring-[color:var(--studio-chrome)]"
           />
         </span>
-        <span className="hidden whitespace-nowrap sm:inline">ComfyUI</span>
+        <span data-fit="labels">ComfyUI</span>
       </PopoverTrigger>
       <PopoverContent
         side="top"
@@ -97,70 +98,52 @@ export function ComfyStatusPill() {
         aria-label="ComfyUI"
       >
         <SoftHeight>
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] text-[color:var(--wb-ink)] shadow-[var(--shadow-raised)]">
-              <ComfyIcon size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-[color:var(--wb-ink)]">
-                ComfyUI
-              </span>
-              <span
-                role="status"
-                className="flex min-w-0 items-center gap-1.5 text-[color:var(--wb-muted)]"
-              >
-                <ComfyDot status={status} className="size-1.5" />
-                <span className="truncate">{label}</span>
-                {starting && launcher?.startingSince ? (
-                  <ComfyElapsed since={launcher.startingSince} />
-                ) : null}
-              </span>
-            </span>
-            {asking ? null : (
-              <Button
-                data-tooltip={t('comfyWidget.settings')}
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="self-start"
-                aria-label={t('comfyWidget.settings')}
-                onClick={() => {
-                  setOpen(false);
-                  openStudioSettings('library', 'importSources');
-                }}
-              >
-                <IconSettings aria-hidden="true" />
-              </Button>
-            )}
-          </div>
+          <WidgetHeader
+            icon={<ComfyIcon size={20} />}
+            title="ComfyUI"
+            action={
+              asking ? null : (
+                <WidgetSettingsButton
+                  label={t('comfyWidget.settings')}
+                  onClick={() => {
+                    setOpen(false);
+                    openStudioSettings('library', 'importSources');
+                  }}
+                />
+              )
+            }
+          >
+            <ComfyDot status={status} className="size-1.5" />
+            <span className="truncate">{label}</span>
+            {starting && launcher?.startingSince ? (
+              <ComfyElapsed since={launcher.startingSince} />
+            ) : null}
+          </WidgetHeader>
 
           {starting ? <div aria-hidden="true" className="comfy-progress" /> : null}
 
           {running ? (
-            <dl className="comfy-fade m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] px-3 py-2.5">
-              <dt className="text-[color:var(--wb-muted)]">{t('comfyWidget.address')}</dt>
-              <dd className="m-0 truncate font-mono text-[color:var(--wb-ink)]" title={running.url}>
+            <WidgetRows>
+              <WidgetRow
+                label={t('comfyWidget.address')}
+                className="truncate font-mono"
+                title={running.url}
+              >
                 {running.url.replace(/^https?:\/\//, '')}
-              </dd>
+              </WidgetRow>
               {running.version ? (
-                <>
-                  <dt className="text-[color:var(--wb-muted)]">{t('comfyWidget.version')}</dt>
-                  <dd className="m-0 truncate text-[color:var(--wb-ink)]">{running.version}</dd>
-                </>
+                <WidgetRow label={t('comfyWidget.version')} className="truncate">
+                  {running.version}
+                </WidgetRow>
               ) : null}
-              <dt className="text-[color:var(--wb-muted)]">{t('comfyWidget.stops')}</dt>
-              <dd className="m-0 text-[color:var(--wb-ink)]">{stops}</dd>
-            </dl>
+              <WidgetRow label={t('comfyWidget.stops')}>{stops}</WidgetRow>
+            </WidgetRows>
           ) : null}
 
           {failure ? (
-            <div className="comfy-fade flex items-start gap-2 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-danger)_12%,transparent)] px-3 py-2.5 text-[color:var(--wb-ink)]">
-              <IconAlertTriangleFilled
-                aria-hidden="true"
-                className="mt-px size-3.5 shrink-0 text-[color:var(--wb-danger)]"
-              />
-              <p className="m-0 min-w-0">{localizedServerText(failure.text, failure.message)}</p>
-            </div>
+            <WidgetNotice tone="danger">
+              {localizedServerText(failure.text, failure.message)}
+            </WidgetNotice>
           ) : null}
           {!server && state.desktop && !launcher ? (
             <p className="m-0 text-[color:var(--wb-muted)]">{t('create.comfyStartDesktop')}</p>

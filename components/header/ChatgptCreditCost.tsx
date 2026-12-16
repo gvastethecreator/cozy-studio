@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ChatgptModelCreditCost } from '../../packages/shared/src/chatgptUsage';
-import { describeChatgptCreditCost } from '../../lib/chatgptCreditCost';
 import { getChatgptUsage } from '../../services/studio-api/providers';
-import { t } from '../../lib/i18n';
 
 /** The measured credits per image, read when a surface that shows it opens. */
 export function useChatgptCreditCost(enabled: boolean) {
@@ -17,24 +15,4 @@ export function useChatgptCreditCost(enabled: boolean) {
     return () => controller.abort();
   }, [enabled]);
   return costs;
-}
-
-/** Lines for the ChatGPT usage popover; nothing while the read is pending or failed. */
-export function ChatgptCreditCost({ className }: { className?: string }) {
-  const costs = useChatgptCreditCost(true);
-  if (costs === null) return null;
-  const lines = costs.map(describeChatgptCreditCost).filter(Boolean).slice(0, 3);
-  return (
-    <div className={className}>
-      <p className="my-1 text-sm text-[color:var(--wb-ink)]">
-        {lines.length ? t('credit.cost.measured') : t('credit.cost.none')}
-      </p>
-      {lines.map((line) => (
-        <p key={line} className="my-1 text-sm text-[color:var(--wb-muted)]">
-          {line}
-        </p>
-      ))}
-      <p className="my-1 text-xs text-[color:var(--wb-muted)]">{t('credit.cost.note')}</p>
-    </div>
-  );
 }

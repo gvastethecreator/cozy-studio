@@ -77,7 +77,6 @@
   flex-shrink: 0;
   height: 24px;
   min-height: 0;
-  max-width: 16rem;
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--wb-radius);
@@ -97,6 +96,7 @@
   color: var(--wb-ink);
 }
 .studio-status-workspace {
+  max-width: 16rem;
   color: var(--wb-ink) !important;
 }
 .studio-status-workspace > svg {
@@ -123,26 +123,22 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 0;
-  min-width: 0;
-  flex: 0 1 auto;
-  /* Many providers shrink and truncate instead of covering the items on their right. */
-  overflow: hidden;
+  flex: 0 0 auto;
 }
 .studio-status-providers > li {
   display: inline-flex;
   align-items: center;
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   gap: 2px;
 }
-.studio-status-providers .studio-status-provider,
-.studio-status-providers > li :has(.studio-status-provider) {
-  flex-shrink: 1;
-  min-width: 0;
-  max-width: 100%;
+/* The bar's line height is 1; these clip for the ellipsis, so they need room for descenders. */
+.studio-status-provider :is(.studio-status-provider-label, .studio-status-provider-usage),
+.studio-status-workspace > span {
+  line-height: 1.5;
 }
 .studio-status-provider :is(.studio-status-provider-label, .studio-status-provider-usage) {
   min-width: 0;
+  max-width: 16rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -236,72 +232,27 @@
   min-width: 8px;
 }
 
-/* The Activity toggle keeps its icon and counts; the label returns once the bar has room. */
-@media (max-width: 1279px) {
-  .studio-status-activity-label {
-    display: none;
-  }
+/* The bar never cuts a word: `useFitSteps` measures it and names in `data-hide` what gives way. */
+.studio-status-bar[data-hide~='usage'] [data-fit='usage'],
+.studio-status-bar[data-hide~='labels'] [data-fit='labels'],
+.studio-status-bar[data-hide~='captions'] [data-fit='captions'],
+.studio-status-bar[data-hide~='names'] [data-fit='names'],
+.studio-status-bar[data-hide~='meters'] [data-fit='meters'],
+.studio-status-bar[data-hide~='count'] [data-fit='count'],
+.studio-status-bar[data-hide~='others'] [data-fit='others'],
+.studio-status-bar[data-hide~='alerts'] [data-fit='alerts'],
+.studio-status-bar[data-hide~='workspace'] [data-fit='workspace'],
+.studio-status-bar[data-hide~='others'] .studio-status-providers > li::before {
+  display: none;
 }
 
 @media (max-width: 639px) {
   .studio-status-bar.studio-bar {
-    position: relative;
-    flex-wrap: nowrap;
-    gap: 4px;
+    gap: 2px;
     padding-inline: 6px;
   }
-
-  .studio-status-providers {
-    flex: 0 1 auto;
-    flex-wrap: nowrap;
-    gap: 4px;
-    overflow-x: auto;
-    padding-block: 3px;
-    scrollbar-width: thin;
-  }
-
-  .studio-status-provider {
-    gap: 4px;
+  .studio-status-bar :is(.studio-status-item, .studio-status-provider) {
     padding-inline: 6px;
-  }
-
-  .studio-status-provider-usage,
-  .studio-status-job-caption {
-    display: none;
-  }
-
-  /* Long notices shorten, so the pills at the end stay on screen. */
-  .studio-status-bar > span:has(> .studio-status-item) {
-    min-width: 0;
-    flex-shrink: 1;
-  }
-
-  .studio-status-bar .studio-status-item {
-    min-width: 24px;
-    flex-shrink: 1;
-    overflow: hidden;
-  }
-
-  .studio-status-spacer {
-    min-width: 0;
-  }
-
-  .studio-status-bar .studio-status-flyout-anchor {
-    position: static;
-  }
-
-  .studio-status-bar .studio-status-flyout {
-    inset-inline: 6px;
-    bottom: calc(100% + 4px);
-    inline-size: auto;
-    max-block-size: min(70dvh, 560px);
-    overflow-y: auto;
-  }
-}
-
-@media (max-width: 420px) {
-  .studio-status-provider:not(.is-active) .studio-status-provider-label {
-    display: none;
   }
 }
 .studio-experience :focus-visible {

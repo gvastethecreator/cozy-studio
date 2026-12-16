@@ -9,6 +9,6 @@ export function usageLimitLabel(label: string) {
   const name = parts.pop() ?? label;
   const window = /^(.*) window$/.exec(name)?.[1];
   const base = window ?? name;
-  const shown = base === 'Weekly' ? t('usage.weekly') : base;
+  const shown = base === 'Weekly' ? t('usage.weekly') : base === '5h' ? t('usage.fiveHours') : base;
   return [...parts, window ? t('usage.window', { name: shown }) : shown].join(' · ');
 }

@@ -1,7 +1,16 @@
 import type { RepositoryUpdateStatus } from '../packages/shared/src/repositoryUpdates';
 import type { StudioMcpHealthStatus } from '../packages/shared/src/studioMcp';
-import type { StudioCommandCenterProjection } from './commandCenterProjection';
+import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
+import {
+  formatChatgptCreditBalance,
+  type ChatgptUsageStatus,
+} from '../packages/shared/src/chatgptUsage';
+import type {
+  CommandCenterProviderProjection,
+  StudioCommandCenterProjection,
+} from './commandCenterProjection';
 import { t } from './i18n';
+import { providerRuntimeStatusDotClass } from './providerBrand';
 import type { StudioUsageSummary } from './studioDiagnostics';
 
 export type McpStatusTone = 'hidden' | 'idle' | 'active' | 'blocked' | 'error';
@@ -9,7 +18,23 @@ export type McpStatusTone = 'hidden' | 'idle' | 'active' | 'blocked' | 'error';
 export interface StatusBarMcpSummary {
   tone: McpStatusTone;
   label: string;
-  detail: string;
+  /** Why it is blocked or failed; null while nothing is wrong. */
+  problem: string | null;
+}
+
+export const MCP_ACCESS_LABELS = {
+  off: 'settings.agents.access.off',
+  read: 'settings.agents.access.read',
+  organize: 'settings.agents.access.organize',
+  write: 'settings.agents.access.write',
+} as const satisfies Record<StudioMcpAccess, string>;
+
+export type ProviderUsageSummaries = Partial<
+  Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>
+>;
+
+export function chatgptCreditBalanceLabel(status: ChatgptUsageStatus) {
+  return status.creditsUnlimited ? t('usageCopy.unlimited') : formatChatgptCreditBalance(status);
 }
 
 export interface StatusBarUpdateSummary {
@@ -23,15 +48,17 @@ export function resolveMcpStatusSummary(
   nowMs = Date.now(),
 ): StatusBarMcpSummary {
   if (!status || (status.access === 'off' && !status.lastCallAt)) {
-    return { tone: 'hidden', label: '', detail: '' };
+    return { tone: 'hidden', label: '', problem: null };
   }
   if (status.lastResult === 'denied') {
     return {
       tone: 'blocked',
       label: t('statusBar.mcp.blocked'),
-      detail: t('statusBar.mcp.blockedDetail', {
+      problem: t('statusBar.mcp.blockedDetail', {
         tool: status.lastTool ?? t('statusBar.mcp.callFallback'),
-        required: status.lastDeniedRequired ?? t('statusBar.mcp.higherAccess'),
+        required: status.lastDeniedRequired
+          ? t(MCP_ACCESS_LABELS[status.lastDeniedRequired])
+          : t('statusBar.mcp.higherAccess'),
       }),
     };
   }
@@ -39,7 +66,7 @@ export function resolveMcpStatusSummary(
     return {
       tone: 'error',
       label: t('statusBar.mcp.error'),
-      detail:
+      problem:
         status.lastError ||
         t('statusBar.mcp.errorDetail', {
           tool: status.lastTool ?? t('statusBar.mcp.callFallback'),
@@ -51,12 +78,7 @@ export function resolveMcpStatusSummary(
   return {
     tone: isActive ? 'active' : 'idle',
     label: isActive ? t('statusBar.mcp.active') : t('statusBar.mcp.idle'),
-    detail: status.client
-      ? t('statusBar.mcp.clientRecentCalls', {
-          client: status.client,
-          count: status.recentCallCount,
-        })
-      : t('statusBar.mcp.recentCalls', { count: status.recentCallCount }),
+    problem: null,
   };
 }
 
@@ -106,7 +128,7 @@ export function projectStatusBarItems({
   totalCount?: number;
   isLoadingCatalog?: boolean;
   commandCenter: StudioCommandCenterProjection;
-  providerUsage: Partial<Record<'codex' | 'chatgpt' | 'antigravity', StudioUsageSummary>>;
+  providerUsage: ProviderUsageSummaries;
   mcpStatus?: StudioMcpHealthStatus | null;
   updateStatus?: RepositoryUpdateStatus | null;
   skippedVersion?: string | null;
@@ -145,4 +167,70 @@ export function projectStatusBarItems({
     mcpSummary,
     updateSummary,
   };
+}
+
+/** What the bar's pill and the Studio status panel say about a provider's usage. */
+export function projectProviderUsage(
+  provider: CommandCenterProviderProjection,
+  providerUsage: ProviderUsageSummaries,
+) {
+  const usage =
+    provider.id === 'codex'
+      ? providerUsage.codex
+      : provider.id === 'chatgpt'
+        ? providerUsage.chatgpt
+        : provider.id === 'antigravity'
+          ? providerUsage.antigravity
+          : undefined;
+  const weeklyLimit = usage?.limits.find((limit) => /weekly/i.test(limit.label));
+  const antigravityLowestPercent =
+    provider.id === 'antigravity' && usage?.limits.length
+      ? Math.min(...usage.limits.map((limit) => limit.availablePercent))
+      : null;
+  const usageCopy = provider.id === 'chatgpt' ? usage?.usageCopy : null;
+  const creditBalance =
+    provider.id === 'chatgpt' && usage?.usageStatus
+      ? chatgptCreditBalanceLabel(usage.usageStatus)
+      : null;
+  const usageText =
+    provider.id === 'chatgpt'
+      ? usageCopy?.state === 'credits' && !usageCopy.blocksGeneration && creditBalance
+        ? t('statusBar.provider.usingCredits', { balance: creditBalance })
+        : [
+            usageCopy?.short,
+            creditBalance && t('statusBar.provider.credits', { balance: creditBalance }),
+          ]
+            .filter(Boolean)
+            .join(' · ') || null
+      : provider.id === 'antigravity'
+        ? usage?.tone === 'available'
+          ? usage.value
+          : null
+        : weeklyLimit && usage?.tone !== 'offline'
+          ? t('statusBar.provider.percentLeft', {
+              percent: Math.round(weeklyLimit.availablePercent),
+            })
+          : null;
+  const usageDot =
+    provider.canExecute && usageCopy?.tone === 'warning'
+      ? 'bg-[color:var(--wb-warning)]'
+      : provider.canExecute && usageCopy?.tone === 'danger'
+        ? 'bg-[color:var(--wb-danger)]'
+        : provider.canExecute && antigravityLowestPercent !== null && antigravityLowestPercent <= 0
+          ? 'bg-[color:var(--wb-danger)]'
+          : provider.canExecute &&
+              antigravityLowestPercent !== null &&
+              antigravityLowestPercent <= 15
+            ? 'bg-[color:var(--wb-warning)]'
+            : providerRuntimeStatusDotClass(provider);
+  const meterPercent =
+    weeklyLimit && usage?.tone !== 'offline'
+      ? weeklyLimit.availablePercent
+      : antigravityLowestPercent !== null
+        ? antigravityLowestPercent
+        : provider.id === 'chatgpt' && usage?.limits.length
+          ? Math.min(...usage.limits.map((limit) => limit.availablePercent))
+          : null;
+  const ariaLabel = `${provider.shortLabel}: ${provider.statusDetail}${usageCopy?.line ? `. ${usageCopy.line}` : ''}${creditBalance ? `. ${t('statusBar.provider.creditBalanceAria', { balance: creditBalance })}` : ''}`;
+  return { usage, usageText, usageDot, ariaLabel, meterPercent };
 }

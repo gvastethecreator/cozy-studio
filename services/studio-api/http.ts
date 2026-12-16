@@ -1,6 +1,7 @@
 import { resolveStudioApiBase } from '../studioRuntime';
 import { t } from '../../lib/i18n';
 import { localizedServerText } from '../../lib/serverText';
+import { LIBRARY_WAITING_CODE } from '../../packages/shared/src/libraryLocation';
 import { type ServerText } from '../../packages/shared/src/serverMessages';
 
 export class StudioApiError extends Error {
@@ -26,6 +27,26 @@ export class StudioApiError extends Error {
     this.reason = options.reason ?? null;
     this.payload = options.payload ?? null;
   }
+}
+
+let reloadForLibraryWait = false;
+const LIBRARY_RELOAD_KEY = 'studio-library-wait-reload';
+
+/**
+ * A page that was already open reloads once into the data folder question, or its progress, when a
+ * restarted server refuses a call because of it.
+ */
+export function reloadWhenLibraryWaits() {
+  reloadForLibraryWait = true;
+}
+
+function reloadForLibrary() {
+  if (!reloadForLibraryWait) return;
+  reloadForLibraryWait = false;
+  const last = Number(window.sessionStorage.getItem(LIBRARY_RELOAD_KEY) ?? 0);
+  if (Date.now() - last < 30_000) return;
+  window.sessionStorage.setItem(LIBRARY_RELOAD_KEY, String(Date.now()));
+  window.location.reload();
 }
 
 /** The code `request()` uses when Studio's local server does not answer at all. */
@@ -92,6 +113,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       await response.text(),
       response.status,
     );
+    if (code === LIBRARY_WAITING_CODE) reloadForLibrary();
     throw new StudioApiError(message, { status: response.status, code, reason, payload });
   }
 

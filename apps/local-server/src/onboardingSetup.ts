@@ -16,6 +16,7 @@ import {
   serializeEnvPath,
 } from './config';
 import { initStudio } from './init';
+import { isPortableDefaultLibrary } from './libraryLocation';
 import { isAbsolutePlatformPath } from './platformHome';
 import { serverText } from '../../../packages/shared/src/serverMessages';
 
@@ -61,19 +62,21 @@ export function readStudioLibraryDirFromEnv(contents: string | null): string | n
   return readBootstrapEnv(contents).STUDIO_LIBRARY_DIR?.trim() || null;
 }
 
-export function upsertStudioLibraryDir(envFileContents: string | null, libraryPath: string) {
-  const line = `STUDIO_LIBRARY_DIR=${serializeEnvPath(libraryPath)}`;
+/** `null` removes the line, for the portable folder that Studio finds by itself. */
+export function upsertStudioLibraryDir(envFileContents: string | null, libraryPath: string | null) {
+  const line = libraryPath ? `STUDIO_LIBRARY_DIR=${serializeEnvPath(libraryPath)}` : null;
   if (!envFileContents) {
-    return `${line}\n`;
+    return line ? `${line}\n` : '';
   }
   const lines = envFileContents.split(/\r?\n/);
   let replaced = false;
-  const next = lines.map((current) => {
-    if (!/^\s*(?:export\s+)?STUDIO_LIBRARY_DIR\s*=/.test(current)) return current;
+  const next = lines.flatMap((current) => {
+    if (!/^\s*(?:export\s+)?STUDIO_LIBRARY_DIR\s*=/.test(current)) return [current];
     replaced = true;
-    return line;
+    return line ? [line] : [];
   });
   if (!replaced) {
+    if (!line) return envFileContents;
     const prefix = envFileContents.endsWith('\n') ? envFileContents : `${envFileContents}\n`;
     return `${prefix}${line}\n`;
   }
@@ -154,7 +157,11 @@ export function applyOnboardingSetup(
       message: 'Writing Bootstrap Configuration.',
       messageText: serverText('setup.writingBootstrap'),
     });
-    writeFile(envPath, upsertStudioLibraryDir(readFile(envPath), libraryPath));
+    const portableDefault = isPortableDefaultLibrary(libraryPath, path.dirname(envPath));
+    writeFile(
+      envPath,
+      upsertStudioLibraryDir(readFile(envPath), portableDefault ? null : libraryPath),
+    );
     setProcessEnv('STUDIO_LIBRARY_DIR', libraryPath);
     wroteEnv = true;
     report?.({

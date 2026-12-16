@@ -42,3 +42,7 @@ export function parseListeningUrl(output: string) {
   const match = output.match(/https?:\/\/127\.0\.0\.1:\d+/);
   return match?.[0] ?? null;
 }
+
+export function isStudioReadyOutput(output: string) {
+  return output.includes('Cozy Studio local-server ready');
+}

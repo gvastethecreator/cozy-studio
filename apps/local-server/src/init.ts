@@ -4,6 +4,8 @@ import { getSettings, loadDotEnvLocal, resolveDefaultImagesDir, serializeEnvPath
 import { getSettingValue, setSettingValue } from './db/settings';
 import { EDITABLE_STUDIO_SETTINGS_KEY, updateEditableStudioSettings } from './studioSettingsStore';
 import { migrateDb } from './db/migrations';
+import { isPortableDefaultLibrary, settleLibraryLocation } from './libraryLocation';
+import { LIBRARY_LOCATION_WAITING_MESSAGE } from '../../../packages/shared/src/libraryLocation';
 import { getDb } from './db/connection';
 import { loadCustomProviders } from './providers/custom/customProviderStore';
 import { ensureDefaultWorkspace } from './db/workspaces';
@@ -14,8 +16,20 @@ import { recoverCatalogFileMoves } from './catalogFileMoves';
 import { resolveExtensionInstallDir } from './extensionStore';
 import { markNewWorkflowInstallation } from './workflowOffers';
 
+/**
+ * Repairs a moved data folder before anything writes to it. A copy needs the user's answer, which
+ * the server asks for before it comes here.
+ */
+function openSettledLibrary() {
+  const location = settleLibraryLocation(getSettings().libraryDir);
+  if (location.waiting) throw new Error(LIBRARY_LOCATION_WAITING_MESSAGE);
+  if (location.folder !== getSettings().libraryDir)
+    process.env.STUDIO_LIBRARY_DIR = location.folder;
+}
+
 export function initStudio() {
   loadDotEnvLocal();
+  openSettledLibrary();
   ensureLibrary();
   if (!existsSync(resolveLibraryPath('library.sqlite')))
     markNewWorkflowInstallation(resolveExtensionInstallDir());
@@ -38,10 +52,12 @@ export function initStudio() {
 
   if (!existsSync(envPath)) {
     const settings = getSettings();
+    // A portable install finds the data folder beside app/ by itself, so it can be moved.
+    const portableDefault = isPortableDefaultLibrary(settings.libraryDir, process.cwd());
     writeFileSync(
       envPath,
       [
-        `STUDIO_LIBRARY_DIR=${serializeEnvPath(settings.libraryDir)}`,
+        ...(portableDefault ? [] : [`STUDIO_LIBRARY_DIR=${serializeEnvPath(settings.libraryDir)}`]),
         `STUDIO_SERVER_PORT=${settings.serverPort}`,
         `STUDIO_CODEX_WS_PORT=${settings.codexWsPort}`,
         `VITE_STUDIO_API_BASE=http://127.0.0.1:${settings.serverPort}`,

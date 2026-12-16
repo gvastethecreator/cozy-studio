@@ -1,6 +1,77 @@
 import type { Dictionary } from './en';
 
 export const es: Dictionary = {
+  'libraryLocation.copyTitle': '¿Qué carpeta de datos debe usar Studio?',
+  'libraryLocation.copySummary': 'Esta carpeta es una copia y la original sigue ahí.',
+  'libraryLocation.incompleteTitle': 'Faltan archivos de imagen',
+  'libraryLocation.incompleteSummary':
+    'Esta carpeta se movió o restauró, pero no contiene todos sus archivos de imagen.',
+  'libraryLocation.originalMissingTitle': 'La carpeta original no está disponible',
+  'libraryLocation.originalMissingSummary':
+    'Elegiste seguir usándola. Conecta su unidad o restáurala y vuelve a comprobar.',
+  'libraryLocation.unconfirmedTitle': 'La unidad de la carpeta de datos no está conectada',
+  'libraryLocation.unconfirmedSummary':
+    'Conéctala y vuelve a comprobar, o usa esta carpeta si es la que moviste.',
+  'libraryLocation.failedTitle': 'Studio no pudo actualizar la carpeta de datos',
+  'libraryLocation.failedSummary':
+    'Tus imágenes no han cambiado. Corrige el problema de abajo y vuelve a intentarlo.',
+  'libraryLocation.workingTitle': 'Studio está actualizando tu carpeta de datos',
+  'libraryLocation.workingSummary':
+    'Puede tardar unos minutos. Puedes cerrar esta página: el trabajo sigue mientras Studio esté abierto.',
+  'libraryLocation.dataFolder': 'Carpeta de datos',
+  'libraryLocation.thisFolder': 'Esta carpeta',
+  'libraryLocation.originalFolder': 'Carpeta original',
+  'libraryLocation.oldFolder': 'Carpeta anterior',
+  'libraryLocation.notAvailable': 'No disponible',
+  'libraryLocation.unreadable': 'No se pudo leer',
+  'libraryLocation.path': 'Ruta',
+  'libraryLocation.images': 'Imágenes',
+  'libraryLocation.lastChange': 'Último cambio',
+  'libraryLocation.noChange': 'Ninguno todavía',
+  'libraryLocation.useThis': 'Usar esta carpeta',
+  'libraryLocation.useThisHelp':
+    'Studio actualiza las rutas guardadas en esta carpeta, tras copiar su base de datos. No cambia la carpeta original.',
+  'libraryLocation.useOriginal': 'Seguir con la original',
+  'libraryLocation.useOriginalHelp':
+    'Studio abrirá la carpeta original desde ahora. Esta carpeta queda como está.',
+  'libraryLocation.useAnyway': 'Usar esta carpeta igualmente',
+  'libraryLocation.useAnywayHelp':
+    'Studio actualiza todas las rutas guardadas, tras copiar la base de datos. Los archivos que no están aquí no se abren hasta que los copies.',
+  'libraryLocation.checkAgain': 'Comprobar otra vez',
+  'libraryLocation.checkAgainHelp': 'Volver a mirar las carpetas.',
+  'libraryLocation.tryAgain': 'Reintentar',
+  'libraryLocation.filesHere': 'Archivos aquí',
+  'libraryLocation.onlyOld': 'Solo en la carpeta anterior',
+  'libraryLocation.copyFirst': 'Copia primero en esta carpeta los archivos que faltan.',
+  'libraryLocation.outside':
+    'Las dos carpetas usan las mismas imágenes en {folder}, {count} en total. Borrar una aquí la borra en las dos.',
+  'libraryLocation.cancelsJobs':
+    'Usar esta carpeta cancela sus trabajos en espera ({count}), para que ninguno se ejecute dos veces.',
+  'libraryLocation.nothingChanged': 'Studio no cambia nada hasta que elijas.',
+  'libraryLocation.checking': 'Comprobando la carpeta…',
+  'libraryLocation.waitingForProcess': 'Esperando a que termine otro proceso de Studio…',
+  'libraryLocation.backup': 'Copiando la base de datos…',
+  'libraryLocation.database': 'Actualizando la base de datos…',
+  'libraryLocation.paths': 'Actualizando las rutas guardadas…',
+  'libraryLocation.opening': 'Abriendo Studio…',
+  'libraryLocation.filesOfTotal': '{found} de {total}',
+  'libraryLocation.stoppedTitle': 'Studio no arrancó',
+  'libraryLocation.log': 'Registro',
+  'libraryLocation.stopped': 'Mira la ventana de Studio y el registro.',
+  'libraryLocation.errorNoSpace': 'El disco está lleno. Libera espacio y vuelve a intentarlo.',
+  'libraryLocation.errorNoPermission':
+    'Studio no puede escribir en la carpeta de datos. Quita el modo de solo lectura o corrige el acceso y vuelve a intentarlo.',
+  'libraryLocation.errorInUse':
+    'Otro programa está usando la base de datos. Ciérralo y vuelve a intentarlo.',
+  'libraryLocation.errorOther': 'Algo detuvo la actualización. Mira los detalles técnicos.',
+  'libraryLocation.errorOriginalNewer':
+    'Un Studio más nuevo actualizó la carpeta original. Actualiza Studio para seguir usándola, o usa esta carpeta.',
+  'libraryLocation.errorOriginalUnreadable':
+    'La carpeta original no se puede leer. Restáurala y vuelve a comprobar, o usa esta carpeta.',
+  'libraryLocation.details': 'Detalles técnicos',
+  'libraryLocation.repaired': 'Studio actualizó sus rutas guardadas a la nueva carpeta.',
+  'libraryLocation.repairedWithGaps':
+    'Studio actualizó sus rutas guardadas. Archivos de imagen que no están en la carpeta: {count}.',
   'image.copiedToClipboard': 'Imagen copiada al portapapeles',
   'create.dropZone.title': 'Suelta imágenes para sintetizar',
   'library.sort.newest': 'Más recientes',

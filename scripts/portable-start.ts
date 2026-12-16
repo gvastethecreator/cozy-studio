@@ -1,8 +1,18 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
-import { parseListeningUrl, portableServerArgv, resolvePortableLibraryDir } from './portableLaunch';
+import {
+  isStudioReadyOutput,
+  parseListeningUrl,
+  portableServerArgv,
+  resolvePortableLibraryDir,
+} from './portableLaunch';
 import { readBootstrapEnv, resolveStudioDataRoot } from '../apps/local-server/src/config';
+import {
+  isStalePortableLibraryLine,
+  STALE_LINE_ENV,
+} from '../apps/local-server/src/libraryLocation';
+import { PORTABLE_STUDIO_LIBRARY_FOLDER_NAME } from '../packages/shared/src/onboardingContracts';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
 
 export interface PortableStartDependencies {
@@ -15,6 +25,22 @@ export interface PortableStartDependencies {
   forwardOutput?: (chunk: string) => void;
   now?: () => number;
   listenDeadlineMs?: number;
+}
+
+/**
+ * An old path line that the folder beside app/ proves stale is not used for this start. The line
+ * stays in .env.local until the server has repaired that folder or the user has answered.
+ * Bun loads the file into the environment by itself, so the value in use is compared with the line.
+ */
+export function dropStaleLibraryLine(envPath: string, appRoot: string, env: NodeJS.ProcessEnv) {
+  const pinned = env.STUDIO_LIBRARY_DIR?.trim();
+  const beside = path.join(path.dirname(appRoot), PORTABLE_STUDIO_LIBRARY_FOLDER_NAME);
+  if (!pinned || !existsSync(envPath)) return;
+  const line = readBootstrapEnv(readFileSync(envPath, 'utf8')).STUDIO_LIBRARY_DIR?.trim();
+  // A value that differs from the line was set outside the file, and stays.
+  if (line !== pinned || !isStalePortableLibraryLine(pinned, beside)) return;
+  env.STUDIO_LIBRARY_DIR = beside;
+  env[STALE_LINE_ENV] = pinned;
 }
 
 export function openLocalBrowser(url: string) {
@@ -37,6 +63,9 @@ function defaultSpawnServer(argv: string[], options: { cwd: string; env: NodeJS.
   });
 }
 
+/** A process that a signal ended has no exit code. */
+const hasEnded = (child: ChildProcess) => child.exitCode !== null || child.signalCode != null;
+
 export async function runPortableStart(dependencies: PortableStartDependencies = {}) {
   const cwd = dependencies.cwd ?? path.resolve(import.meta.dirname, '..');
   const envPath = path.join(cwd, '.env.local');
@@ -47,6 +76,8 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
         ...process.env,
       };
   const portable = env.STUDIO_PORTABLE === '1';
+  const unpacked = existsSync(path.join(cwd, 'portable.json'));
+  if (portable && unpacked && !dependencies.env) dropStaleLibraryLine(envPath, cwd, env);
   env.STUDIO_LIBRARY_DIR = resolvePortableLibraryDir({
     studioLibraryDir: env.STUDIO_LIBRARY_DIR,
     portable,
@@ -97,7 +128,7 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
     if (spawnError) throw spawnError;
     url = parseListeningUrl(combined);
     if (url) break;
-    if (child.exitCode !== null) {
+    if (hasEnded(child)) {
       throw new Error('local-server exited before it started listening.');
     }
     await waitMs(100);
@@ -107,23 +138,28 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
     throw new Error('local-server did not report a listening URL before the deadline.');
   }
 
-  const pendingUpdate = path.join(cwd, '.update-pending');
-  if (existsSync(pendingUpdate)) unlinkSync(pendingUpdate);
+  // The page shows the progress from here on, so it opens before Studio is ready.
   if (env.STUDIO_PORTABLE_RESTART !== '1') {
     (dependencies.openBrowser ?? openLocalBrowser)(url);
   }
+  // No limit: a large database takes as long as it takes. An exit before this rolls an update back.
+  while (!isStudioReadyOutput(combined)) {
+    if (spawnError) throw spawnError;
+    if (hasEnded(child)) throw new Error('local-server exited before it was ready.');
+    await waitMs(100);
+  }
+  const pendingUpdate = path.join(cwd, '.update-pending');
+  if (existsSync(pendingUpdate)) unlinkSync(pendingUpdate);
   return { url, libraryDir: env.STUDIO_LIBRARY_DIR, child };
 }
 
 if (import.meta.main) {
   try {
     const started = await runPortableStart();
-    const exitCode =
-      started.child.exitCode ??
-      (await new Promise<number>((resolve) => {
-        started.child.once('exit', (code) => resolve(code ?? 1));
-      }));
-    process.exitCode = exitCode;
+    if (!hasEnded(started.child)) {
+      await new Promise((resolve) => started.child.once('exit', resolve));
+    }
+    process.exitCode = started.child.exitCode ?? 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

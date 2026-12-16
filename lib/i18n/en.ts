@@ -5,6 +5,76 @@ import {
 } from '../../packages/shared/src/helpers/coreHelperText';
 
 export const en = {
+  'libraryLocation.copyTitle': 'Which data folder should Studio use?',
+  'libraryLocation.copySummary': 'This folder is a copy, and the original is still there.',
+  'libraryLocation.incompleteTitle': 'Image files are missing',
+  'libraryLocation.incompleteSummary':
+    'This folder was moved or restored, but not all of its image files are in it.',
+  'libraryLocation.originalMissingTitle': 'The original folder is not available',
+  'libraryLocation.originalMissingSummary':
+    'You chose to keep using it. Connect its drive or restore it, then check again.',
+  'libraryLocation.unconfirmedTitle': 'The drive of the data folder is not connected',
+  'libraryLocation.unconfirmedSummary':
+    'Connect it and check again, or use this folder if it is the one that you moved.',
+  'libraryLocation.failedTitle': 'Studio could not update the data folder',
+  'libraryLocation.failedSummary':
+    'Your images were not changed. Fix the problem below, then try again.',
+  'libraryLocation.workingTitle': 'Studio is updating your data folder',
+  'libraryLocation.workingSummary':
+    'This can take a few minutes. You can close this page: the work goes on while Studio runs.',
+  'libraryLocation.dataFolder': 'Data folder',
+  'libraryLocation.thisFolder': 'This folder',
+  'libraryLocation.originalFolder': 'Original folder',
+  'libraryLocation.oldFolder': 'Old folder',
+  'libraryLocation.notAvailable': 'Not available',
+  'libraryLocation.unreadable': 'Could not be read',
+  'libraryLocation.path': 'Path',
+  'libraryLocation.images': 'Images',
+  'libraryLocation.lastChange': 'Last change',
+  'libraryLocation.noChange': 'None yet',
+  'libraryLocation.useThis': 'Use this folder',
+  'libraryLocation.useThisHelp':
+    'Studio updates the paths saved in this folder, after a backup of its database. It does not change the original folder.',
+  'libraryLocation.useOriginal': 'Keep using the original',
+  'libraryLocation.useOriginalHelp':
+    'Studio opens the original folder from now on. This folder stays as it is.',
+  'libraryLocation.useAnyway': 'Use this folder anyway',
+  'libraryLocation.useAnywayHelp':
+    'Studio updates every saved path, after a backup of the database. Files that are not here do not open until you copy them.',
+  'libraryLocation.checkAgain': 'Check again',
+  'libraryLocation.checkAgainHelp': 'Look at the folders again.',
+  'libraryLocation.tryAgain': 'Try again',
+  'libraryLocation.filesHere': 'Files here',
+  'libraryLocation.onlyOld': 'Only in the old folder',
+  'libraryLocation.copyFirst': 'Copy the missing files into this folder first.',
+  'libraryLocation.outside':
+    'Both folders use the same images in {folder}, {count} in all. Deleting one here deletes it for both.',
+  'libraryLocation.cancelsJobs':
+    'Using this folder cancels its waiting jobs ({count}), so that none runs twice.',
+  'libraryLocation.nothingChanged': 'Studio changes nothing until you choose.',
+  'libraryLocation.checking': 'Checking the folder…',
+  'libraryLocation.waitingForProcess': 'Waiting for another Studio process to finish…',
+  'libraryLocation.backup': 'Backing up the database…',
+  'libraryLocation.database': 'Updating the database…',
+  'libraryLocation.paths': 'Updating the saved paths…',
+  'libraryLocation.opening': 'Opening Studio…',
+  'libraryLocation.filesOfTotal': '{found} of {total}',
+  'libraryLocation.stoppedTitle': 'Studio did not start',
+  'libraryLocation.log': 'Log',
+  'libraryLocation.stopped': 'Look at the Studio window and the log.',
+  'libraryLocation.errorNoSpace': 'The disk is full. Free some space, then try again.',
+  'libraryLocation.errorNoPermission':
+    'Studio may not write to the data folder. Remove the read-only setting or fix access, then try again.',
+  'libraryLocation.errorInUse': 'Another program is using the database. Close it, then try again.',
+  'libraryLocation.errorOther': 'Something stopped the update. See the technical details.',
+  'libraryLocation.errorOriginalNewer':
+    'A newer Studio updated the original folder. Update Studio to keep using it, or use this folder.',
+  'libraryLocation.errorOriginalUnreadable':
+    'The original folder cannot be read. Restore it and check again, or use this folder.',
+  'libraryLocation.details': 'Technical details',
+  'libraryLocation.repaired': 'Studio updated its saved paths to the new folder.',
+  'libraryLocation.repairedWithGaps':
+    'Studio updated its saved paths. Image files that are not in the folder: {count}.',
   'image.copiedToClipboard': 'Image copied to clipboard',
   'create.dropZone.title': 'Drop images to synthesize',
   'library.sort.newest': 'Created newest',

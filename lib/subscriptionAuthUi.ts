@@ -27,6 +27,7 @@ export function providerReadyLabel({
   canExecute: boolean;
   status: string;
 }) {
+  if (status === 'incomplete') return t('settings.comfyModels.notReady');
   if (canExecute) return t('settings.providers.ready');
   if (status === 'off') return t('comfyWidget.off');
   if (status === 'planned') return t('settings.providers.planned');

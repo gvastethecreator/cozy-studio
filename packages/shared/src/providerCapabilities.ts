@@ -11,6 +11,7 @@ import {
   listCustomProviderManifests,
   listExtensionProviderManifests,
 } from './providers/registry';
+import type { ComfyServerState } from './comfyServer';
 import {
   builtInReadinessTexts,
   serverText,
@@ -18,8 +19,13 @@ import {
   type ServerText,
 } from './serverMessages';
 
-/** `off`: set up, but its ComfyUI server does not answer. See `withComfyServersOff`. */
-export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured' | 'off';
+/** `off` and `incomplete` come from the provider's ComfyUI server. See `withComfyServerState`. */
+export type ProviderCapabilityStatus =
+  | 'active'
+  | 'planned'
+  | 'not_configured'
+  | 'off'
+  | 'incomplete';
 export type ProviderSecretState = 'not_required' | 'configured' | 'missing';
 export type ProviderLocalRuntimeState = 'not_required' | 'configured' | 'missing' | 'invalid';
 export type ProviderSubscriptionAuthState =
@@ -318,29 +324,39 @@ export function createGenerationProviderCapabilities({
 }
 
 /**
- * The readiness every surface and `studio_providers` show: a provider that is set up but whose
- * ComfyUI server does not answer is `off`. `offIds` is `offProviders` of the ComfyUI server state.
- * Returns the same object when nothing changes.
+ * The readiness every surface and `studio_providers` show for a ComfyUI provider that is set up:
+ * `off` when its server does not answer, `incomplete` when the server lacks something the workflow
+ * needs. Incomplete still executes: another choice in Create can replace the missing file, and
+ * Create checks that for each run. Returns the same object when nothing changes.
  */
-export function withComfyServersOff<T extends GenerationProviderCapabilitiesResponse | null>(
+export function withComfyServerState<T extends GenerationProviderCapabilitiesResponse | null>(
   capabilities: T,
-  offIds: readonly string[] | undefined,
+  state: Pick<ComfyServerState, 'offProviders' | 'incompleteProviders'> | null | undefined,
 ): T {
-  const isOff = (provider: GenerationProviderCapability) =>
-    provider.canExecute && Boolean(offIds?.includes(provider.providerId));
-  if (!capabilities?.providers.some(isOff)) return capabilities;
+  const statusOf = ({ canExecute, providerId }: GenerationProviderCapability) =>
+    !canExecute
+      ? null
+      : state?.offProviders?.includes(providerId)
+        ? 'off'
+        : state?.incompleteProviders?.includes(providerId)
+          ? 'incomplete'
+          : null;
+  if (!capabilities?.providers.some(statusOf)) return capabilities;
   return {
     ...capabilities,
-    providers: capabilities.providers.map((provider) =>
-      isOff(provider)
-        ? {
-            ...provider,
-            status: 'off' as const,
-            canExecute: false,
-            detail: 'ComfyUI is off. Start ComfyUI to use this provider.',
-            detailText: serverText('detail.comfy.off'),
-          }
-        : provider,
-    ),
+    providers: capabilities.providers.map((provider) => {
+      const status = statusOf(provider);
+      if (!status) return provider;
+      return {
+        ...provider,
+        status,
+        canExecute: status === 'incomplete',
+        detail:
+          status === 'off'
+            ? 'ComfyUI is off. Start ComfyUI to use this provider.'
+            : 'ComfyUI lacks something this provider needs: model files, nodes or a newer version.',
+        detailText: serverText(status === 'off' ? 'detail.comfy.off' : 'detail.comfy.incomplete'),
+      };
+    }),
   };
 }

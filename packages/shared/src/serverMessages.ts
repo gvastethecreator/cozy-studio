@@ -37,6 +37,7 @@ export type ServerMessageCode =
   | 'detail.comfy.planned'
   | 'detail.comfy.missing'
   | 'detail.comfy.off'
+  | 'detail.comfy.incomplete'
   | 'detail.dry_run.active'
   | 'detail.customComfy.ready'
   | 'detail.custom.ready'

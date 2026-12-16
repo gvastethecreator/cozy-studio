@@ -50,7 +50,7 @@ import { setLanguage, t } from '../lib/i18n';
 import { publishWildcardSettings } from './useWildcardLists';
 import { publishHelperSettings } from './useHelpers';
 import { useComfyServer } from './useComfyServer';
-import { withComfyServersOff } from '../packages/shared/src/providerCapabilities';
+import { withComfyServerState } from '../packages/shared/src/providerCapabilities';
 
 interface UseStudioSettingsOptions {
   addToast?: (message: string, type?: Toast['type']) => void;
@@ -124,11 +124,17 @@ export function useStudioSettings({
   const [outputSources, setOutputSources] = useState<ExternalOutputSourcesResponse | null>(null);
   const [reportedCapabilities, setProviderCapabilities] =
     useState<GenerationProviderCapabilitiesResponse | null>(null);
-  // The one readiness every surface reads: a ComfyUI provider whose server is off is `off`.
-  const comfyOffKey = useComfyServer()?.offProviders.join(' ');
+  // The one readiness every surface reads: a ComfyUI provider can be `off` or `incomplete`.
+  const comfyServer = useComfyServer();
+  const comfyOffKey = comfyServer?.offProviders?.join(' ') ?? '';
+  const comfyIncompleteKey = comfyServer?.incompleteProviders?.join(' ') ?? '';
   const providerCapabilities = useMemo(
-    () => withComfyServersOff(reportedCapabilities, comfyOffKey?.split(' ')),
-    [reportedCapabilities, comfyOffKey],
+    () =>
+      withComfyServerState(reportedCapabilities, {
+        offProviders: comfyOffKey.split(' '),
+        incompleteProviders: comfyIncompleteKey.split(' '),
+      }),
+    [reportedCapabilities, comfyOffKey, comfyIncompleteKey],
   );
   const [providerRuntimePreflight, setProviderRuntimePreflight] =
     useState<GenerationProviderRuntimePreflightResponse | null>(null);

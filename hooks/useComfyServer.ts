@@ -52,7 +52,10 @@ export function recheckComfyServer() {
 function connect() {
   const stream = createStudioEventStream();
   const off = stream.onEvent?.((event) => {
-    if ((event as { type?: string }).type === COMFY_LAUNCHER_EVENT) refreshComfyServer();
+    const { type, payload } = event as { type?: string; payload?: { state?: string } };
+    if (type === COMFY_LAUNCHER_EVENT) refreshComfyServer();
+    // New model files can complete a provider, so its files are checked again.
+    if (type === 'comfy.models' && payload?.state === 'done') refreshComfyServer(true);
   });
   const visible = () => document.visibilityState === 'visible';
   const look = () => {

@@ -106,6 +106,11 @@ export function summarizeGrokProviderStatusLine(input: GrokStatusInput) {
   return t(`grok.status.${grokStatus(input)}`);
 }
 
+/** Whether a sign-in is the step that gets Grok ready. */
+export function isGrokSignedOut(input: GrokStatusInput) {
+  return ['signIn', 'cliLogin'].includes(grokStatus(input));
+}
+
 export function formatGrokImagineNotReadyMessage({
   status = 'not_configured',
   diagnostics = [],

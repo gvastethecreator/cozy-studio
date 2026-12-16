@@ -23,8 +23,9 @@ export function providerReadyPillClass({
   canExecute: boolean;
   status: string;
 }) {
-  if (canExecute) return 'border-emerald-500/20 bg-emerald-500/12 text-[color:var(--wb-success)]';
-  if (status === 'planned')
+  if (canExecute && status !== 'incomplete')
+    return 'border-emerald-500/20 bg-emerald-500/12 text-[color:var(--wb-success)]';
+  if (status === 'planned' || status === 'incomplete')
     return 'border-amber-500/20 bg-amber-500/12 text-[color:var(--wb-warning)]';
   // Plain text: a filled grey chip next to the Sign in button reads as a second button.
   return 'border-transparent text-[color:var(--wb-muted)]';
@@ -47,6 +48,8 @@ export function providerRuntimeStatusDotClass({
   canExecute: boolean;
   status: string;
 }) {
+  // Amber, like Create's line: it runs only after the user adds what ComfyUI lacks.
+  if (status === 'incomplete') return 'bg-[color:var(--wb-warning)]';
   if (canExecute) return 'bg-[color:var(--wb-success)]';
   if (status === 'unknown') return 'bg-[color:var(--wb-warning)]';
   // Grey, like its label: nothing is broken, the provider is not set up or not reachable yet.

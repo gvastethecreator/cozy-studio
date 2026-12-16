@@ -122,8 +122,10 @@ Before replacing a file, Studio stores its original text under `.studio/.trash/w
 
 `POST /api/wildcards/import` and `studio_import_wildcards` accept a new collection name and an absolute path inside an Allowed import folder. Agents need Organize or Full control. The server returns the new source id and counts without the local path. Studio validates the collection before writing it to a hidden staging directory under Wildcards. One rename makes it visible. An existing collection name, unsafe path, link or duplicate normalized list id stops the import.
 
+The page never sends a path. The user picks or drops one file or one folder, and `POST /api/wildcards/import/upload?collection=…` receives the content as multipart form data: each part is one file and the part name is its path inside the picked folder. Picking it is the consent, so Allowed import folders do not apply. The request body is limited before Studio reads it, and the same name, size, format and staging rules follow.
+
 Folders and ZIPs can include TXT lists, a root `collection.json` and Dynamic Prompts JSON or YAML. A single TXT, JSON or YAML file also works. Each nested key gives a folder or list name. A top-level array takes the file name. Arrays contain single-line strings, including `3::iris`, or objects such as `{"text":"iris","weight":3}`. Studio reads plain data only. It rejects YAML anchors, aliases, tags and directives before parsing with Bun.
 
 Each input text file and each generated list is limited to 1 MiB. Input and generated text each have a 64 MiB budget. A ZIP can be up to 80 MiB. A transfer can contain up to 20,001 files and directories, with up to eight folder levels, 2,000 lists and 200,000 entries per collection. Each list can hold up to 10,000 entries of up to 300 characters.
 
-Manage lists downloads a user collection with `GET /api/wildcards/export?source=user.<slug>`. The ZIP preserves TXT files and collection metadata. Import it under a new name to recover a copy. WebMCP offers neither local path imports nor downloads.
+Manage lists downloads a user collection with `GET /api/wildcards/export?source=user.<slug>`. The ZIP preserves TXT files and collection metadata. Import it under a new name to recover a copy. WebMCP offers neither imports nor downloads.

@@ -327,7 +327,7 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - Prompts pasted from other tools that use `__list__` become chips when the list exists.
 - A chip for a list that does not exist is red, and a message under the prompt says why.
 - Installed style packs and extensions can bring lists of their own. While a style is applied, the lists made for it come first in the `@` menu, under **For your styles**.
-- **All wildcards…** at the end of the `@` menu, or **Open list** on a chip, opens the wildcard browser: every list by source and category, with search, favorites and each list's entries. Star a list to rank it first; click an entry to insert that one value. **Import** copies lists from a folder or a ZIP, TXT, YAML or JSON file into a new collection; it must be inside an allowed folder.
+- **All wildcards…** at the end of the `@` menu, or **Open list** on a chip, opens the wildcard browser: every list by source and category, with search, favorites and each list's entries. Star a list to rank it first; click an entry to insert that one value. **Import** copies lists into a new collection: choose or drop a folder, or a ZIP, TXT, YAML or JSON file.
 - **Settings > Wildcards** turns the `@` menu off, turns sources on or off, and sets **Batch picks**: **Per image** (each image picks again) or **Per batch** (the whole batch shares one pick).
 - The negative prompt takes tokens too.
 - More ways to write a prompt: `@{head/haircuts*2}` takes two different entries (`*1-3` takes one to three); `@{head/*}` picks from every list in a folder; `@{$hero=heroes/archetypes}` picks once and each `@{$hero}` repeats it; `{red|blue}` and `{3::red|blue}` pick an inline option.

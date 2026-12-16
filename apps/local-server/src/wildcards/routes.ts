@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { isRecord } from '../../../../packages/shared/src/types';
 import {
   WILDCARD_COMBINATION_JOB_LIMIT,
@@ -10,17 +11,26 @@ import {
   resolvePrompt,
 } from '../../../../packages/shared/src/wildcards/resolve';
 import { randomWildcardSeed } from '../../../../packages/shared/src/wildcards/rng';
+import { serverText } from '../../../../packages/shared/src/serverMessages';
 import { convertForeignTokens } from '../../../../packages/shared/src/wildcards/syntax';
 import type { WildcardRankContext } from '../../../../packages/shared/src/wildcards/types';
 import { listInfo, type WildcardIndex } from './index';
 import { saveTemplateEntry } from './savedTemplates';
-import { exportWildcards, importWildcards } from './transfer';
+import {
+  exportWildcards,
+  importWildcards,
+  importWildcardUpload,
+  WILDCARD_UPLOAD_MAX_BYTES,
+} from './transfer';
 import { readUserList, saveUserList, WildcardFileError } from './userLists';
 
 /** Do not put a filesystem exception (which can contain an absolute path) on the wire. */
 function fileError(error: unknown) {
   return error instanceof WildcardFileError
-    ? Response.json({ error: error.message, code: error.code }, { status: error.status })
+    ? Response.json(
+        { error: error.message, errorText: error.text, code: error.code, file: error.file },
+        { status: error.status },
+      )
     : Response.json(
         { error: 'Studio could not access the wildcard files.', code: 'wildcard_io' },
         { status: 500 },
@@ -251,6 +261,35 @@ export function createWildcardRoutes({
       return fileError(error);
     }
   });
+
+  // The page sends what the person picked: the content, never a path of this computer.
+  routes.post(
+    '/import/upload',
+    bodyLimit({
+      maxSize: WILDCARD_UPLOAD_MAX_BYTES,
+      onError: () =>
+        fileError(
+          new WildcardFileError(
+            'Wildcard transfer exceeds the file or collection size limit.',
+            413,
+            'wildcard_too_large',
+            serverText('wildcard.tooLarge'),
+          ),
+        ),
+    }),
+    async (c) => {
+      try {
+        const form = await c.req.formData().catch(() => null);
+        if (!form) throw new WildcardFileError('Send the files as multipart form data.');
+        return c.json(
+          await importWildcardUpload(index, c.req.query('collection') ?? '', form),
+          201,
+        );
+      } catch (error) {
+        return fileError(error);
+      }
+    },
+  );
 
   routes.get('/export', async (c) => {
     try {

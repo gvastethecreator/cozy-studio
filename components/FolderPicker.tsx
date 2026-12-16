@@ -15,7 +15,6 @@ const PICKER_TITLES = {
   images: 'onboarding.library.pickerTitleImages',
   'studio-data': 'onboarding.library.pickerTitleData',
   comfy: 'onboarding.library.pickerTitleComfy',
-  wildcards: 'wildcards.manage.pickerTitle',
 } as const satisfies Record<PickFolderPurpose, string>;
 
 /**

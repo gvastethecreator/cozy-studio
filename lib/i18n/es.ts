@@ -1811,7 +1811,7 @@ export const es: Dictionary = {
   'settings.agents.access.write': 'Control total',
   'settings.agents.importFolders': 'Carpetas permitidas para importar',
   'settings.agents.importFoldersHint':
-    'Estas carpetas y sus subcarpetas permiten importar listas de comodines. Los agentes necesitan el permiso Organizar para importar listas y Control total para importar imágenes. Escribe una ruta absoluta por línea. Déjalo vacío para desactivar la importación por ruta.',
+    'Los agentes pueden importar desde estas carpetas y sus subcarpetas: listas de comodines con Organizar e imágenes con Control total. Escribe una ruta absoluta por línea. Déjalo vacío para desactivar la importación por ruta.',
 
   'tcg.title': 'TCG Component Studio',
   'tcg.intro':
@@ -4505,10 +4505,16 @@ export const es: Dictionary = {
   'wildcards.manage.importTooltip':
     'Copia las listas de una carpeta o un archivo a una colección nueva',
   'wildcards.manage.importNote': 'Studio copia las listas a una colección nueva.',
-  'wildcards.manage.importPlaceholder': 'Carpeta, o archivo ZIP, TXT, YAML o JSON',
-  'wildcards.manage.pickerTitle': 'Elige una carpeta con listas de comodines',
-  'wildcards.manage.allowedOnly': 'Debe estar en una carpeta permitida.',
-  'wildcards.manage.allowedFolders': 'Carpetas permitidas',
+  'wildcards.manage.importDrop': 'Suelta aquí una carpeta o un archivo',
+  'wildcards.manage.importFormats': 'ZIP, TXT, YAML o JSON',
+  'wildcards.manage.chooseFile': 'Elegir archivo',
+  'wildcards.manage.chooseFolder': 'Elegir carpeta',
+  'wildcards.manage.importRemove': 'Elegir otra cosa',
+  'wildcards.manage.importing': 'Importando…',
+  'wildcards.manage.importOne': 'Suelta una sola carpeta o un solo archivo.',
+  'wildcards.manage.importUnreadable': 'Studio no pudo leer esa carpeta. Elígela con el botón.',
+  'wildcards.manage.importFileError': '{file}: {message}',
+  'wildcards.manage.importFiles': { one: '{count} archivo', other: '{count} archivos' },
   'wildcards.manage.exportCollection': 'Exportar {name} en ZIP',
   'wildcards.manage.exportFailed': 'No se pudo exportar la colección.',
   'wildcards.manage.newHint':
@@ -4519,12 +4525,10 @@ export const es: Dictionary = {
     'Un agente del navegador solicita guardar la lista. Revisa el destino y el texto antes de confirmar.',
   'wildcards.manage.preview':
     'Solo se muestran los primeros {shown} de {total} caracteres. Se guardará el texto completo.',
-  'wildcards.manage.forbidden': 'Esa ruta está fuera de las carpetas permitidas.',
   'wildcards.manage.newCollection': 'Nombre de la colección nueva',
   'wildcards.manage.collection': 'Colección',
   'wildcards.manage.path': 'Nombre de la lista',
   'wildcards.manage.pathExample': 'clima/nubes',
-  'wildcards.manage.importPath': 'Carpeta o archivo',
   'wildcards.manage.textHint':
     'Una entrada por línea. Usa # para los comentarios y 2::sol para dar el doble de peso a sol.',
   'wildcards.manage.backup':
@@ -6571,4 +6575,21 @@ export const es: Dictionary = {
     'Usa un nombre sin separadores de carpeta ni caracteres reservados.',
   'server.settings.templateUnknownToken': 'Variable de nombre desconocida: {{token}}.',
   'server.settings.templateBraces': 'Cierra cada variable del nombre con sus llaves.',
+  'server.wildcard.tooLarge':
+    'Es demasiado grande. Una lista admite hasta 1 MB y una importación, hasta 64 MB.',
+  'server.wildcard.depth': 'Usa hasta 8 niveles de carpetas.',
+  'server.wildcard.plainYaml': 'La línea {line} usa alias o etiquetas de YAML. Usa YAML simple.',
+  'server.wildcard.syntax': 'Este YAML o JSON tiene un error.',
+  'server.wildcard.entryLine': 'Escribe cada entrada en una sola línea de texto.',
+  'server.wildcard.weight': 'Usa pesos mayores que 0, como 3 o 0.5.',
+  'server.wildcard.duplicate': 'Hay dos listas con el mismo nombre.',
+  'server.wildcard.structure': 'Pon cada lista de entradas bajo un nombre.',
+  'server.wildcard.entries': 'Una lista necesita de 1 a 10.000 entradas de hasta 300 caracteres.',
+  'server.wildcard.noLists': 'Aquí no hay listas. Elige TXT, YAML, JSON o ZIP.',
+  'server.wildcard.zip': 'Studio no puede leer este ZIP. Vuelve a comprimir la carpeta.',
+  'server.wildcard.name': 'Usa letras, números, espacios, puntos, _ y - en los nombres.',
+  'server.wildcard.collectionName':
+    'Usa letras o números en el nombre de la colección, sin puntos.',
+  'server.wildcard.encoding': 'Guarda este archivo como texto UTF-8.',
+  'server.wildcard.totals': 'Una colección admite hasta 2.000 listas y 200.000 entradas.',
 };

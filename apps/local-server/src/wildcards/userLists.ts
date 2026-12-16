@@ -16,6 +16,7 @@ import {
   WILDCARD_MAX_FOLDER_DEPTH,
   WILDCARD_MAX_LISTS_PER_SOURCE,
 } from '../../../../packages/shared/src/wildcards/limits';
+import { serverText, type ServerText } from '../../../../packages/shared/src/serverMessages';
 import { parseListText } from '../../../../packages/shared/src/wildcards/listText';
 import { normalizeListId, wildcardListId } from '../../../../packages/shared/src/wildcards/syntax';
 import type {
@@ -30,9 +31,14 @@ export class WildcardFileError extends Error {
     message: string,
     readonly status: 400 | 403 | 404 | 409 | 413 = 400,
     readonly code = 'wildcard_invalid',
+    /** What the page shows in its own language; the message stays English for agents. */
+    readonly text?: ServerText,
   ) {
     super(message);
   }
+
+  /** The imported file that failed, relative to what the person picked. */
+  file?: string;
 }
 
 function conflict(): never {
@@ -64,13 +70,23 @@ export function checkSegment(name: string) {
     name.endsWith('.') ||
     /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(name)
   )
-    throw new WildcardFileError('Use a plain folder or list name without special characters.');
+    throw new WildcardFileError(
+      'Use a plain folder or list name without special characters.',
+      400,
+      'wildcard_invalid',
+      serverText('wildcard.name'),
+    );
 }
 
 export function listPath(value: string) {
   const parts = value.split('/');
   if (parts.length > WILDCARD_MAX_FOLDER_DEPTH + 1)
-    throw new WildcardFileError('A list can have up to 8 folders.');
+    throw new WildcardFileError(
+      'A list can have up to 8 folders.',
+      400,
+      'wildcard_invalid',
+      serverText('wildcard.depth'),
+    );
   parts.forEach(checkSegment);
   const normalized = normalizeListId(value);
   const leaf = normalized.split('/').at(-1)!;
@@ -88,11 +104,22 @@ export function userCollection(root: string, name: string, createOnly = false) {
     throw new WildcardFileError('Choose a new collection name, not a source id.');
   if (!existing) {
     checkSegment(name);
-    if (name.includes('.')) throw new WildcardFileError('Use a new collection name without dots.');
+    if (name.includes('.'))
+      throw new WildcardFileError(
+        'Use a new collection name without dots.',
+        400,
+        'wildcard_invalid',
+        serverText('wildcard.collectionName'),
+      );
   }
   const slug = existing ? name.slice(5) : collectionSlug(name);
   if (!slug || collectionSlug(slug) !== slug)
-    throw new WildcardFileError('Choose a collection name containing letters or numbers.');
+    throw new WildcardFileError(
+      'Choose a collection name containing letters or numbers.',
+      400,
+      'wildcard_invalid',
+      serverText('wildcard.collectionName'),
+    );
   const matches = stat(root)
     ? readdirSync(root, { withFileTypes: true }).filter(
         (entry) =>
@@ -113,14 +140,24 @@ export function userCollection(root: string, name: string, createOnly = false) {
 
 export function checkedText(bytes: Uint8Array) {
   if (bytes.length > WILDCARD_MAX_FILE_BYTES)
-    throw new WildcardFileError('A list can contain up to 1 MiB.', 413);
+    throw new WildcardFileError(
+      'A list can contain up to 1 MiB.',
+      413,
+      'wildcard_too_large',
+      serverText('wildcard.tooLarge'),
+    );
   try {
     const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     if (!text.includes('\0')) return text;
   } catch {
     /* Report a format error without a local file path. */
   }
-  throw new WildcardFileError('Use a UTF-8 text file without null bytes.');
+  throw new WildcardFileError(
+    'Use a UTF-8 text file without null bytes.',
+    400,
+    'wildcard_invalid',
+    serverText('wildcard.encoding'),
+  );
 }
 
 export function readText(file: string) {
@@ -134,7 +171,12 @@ export function readText(file: string) {
 
 export function checkedEntries(text: string) {
   if (Buffer.byteLength(text) > WILDCARD_MAX_FILE_BYTES)
-    throw new WildcardFileError('A list can contain up to 1 MiB.', 413);
+    throw new WildcardFileError(
+      'A list can contain up to 1 MiB.',
+      413,
+      'wildcard_too_large',
+      serverText('wildcard.tooLarge'),
+    );
   const parsed = parseListText(text);
   if (
     text.includes('\0') ||
@@ -146,6 +188,9 @@ export function checkedEntries(text: string) {
   )
     throw new WildcardFileError(
       'Use 1 to 10,000 entries of up to 300 characters each, with positive weights.',
+      400,
+      'wildcard_invalid',
+      serverText('wildcard.entries'),
     );
   return parsed.entries.length;
 }
@@ -155,6 +200,8 @@ export function checkTotals(lists: number, entries: number) {
     throw new WildcardFileError(
       'A collection can contain up to 2,000 lists and 200,000 entries.',
       413,
+      'wildcard_too_large',
+      serverText('wildcard.totals'),
     );
 }
 

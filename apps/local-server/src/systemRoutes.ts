@@ -11,7 +11,6 @@ const DEFAULT_TITLES: Record<PickFolderPurpose, string> = {
   images: 'Choose where new images go',
   'studio-data': 'Choose where Studio keeps its data',
   comfy: 'Choose the ComfyUI folder',
-  wildcards: 'Choose a folder of wildcard lists',
 };
 
 /** Only the Studio page on this computer may open a window on the user's screen. */

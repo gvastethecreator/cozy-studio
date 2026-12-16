@@ -69,6 +69,27 @@ describe('wildcard index with pack lists', () => {
     expect((await write({ ...change, collection: 'example.pack-a' })).status).toBe(400);
     expect((await write({ ...change, collection: 'My Copy' })).status).toBe(201);
     expect(index.getList('user.my-copy:subjects/animals')?.entryCount).toBe(1);
+
+    // The page sends content. A name that leaves the collection, or too much text, writes nothing.
+    const upload = (collection: string, files: Record<string, string>) => {
+      const body = new FormData();
+      for (const [name, text] of Object.entries(files)) body.append(name, new File([text], 'x'));
+      return routes.request('/import/upload?collection=' + collection, { method: 'POST', body });
+    };
+    for (const name of ['../outside.txt', '/outside.txt', 'C:/outside.txt', 'a/../../b.txt'])
+      expect((await upload('Picked', { 'ok.txt': 'a cat', [name]: 'a fox' })).status).toBe(400);
+    expect((await upload('Picked', { 'big.txt': 'a cat\n'.repeat(200_000) })).status).toBe(413);
+    const declared = await routes.request('/import/upload?collection=Picked', {
+      method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data', 'Content-Length': String(2 ** 30) },
+      body: 'x',
+    });
+    expect(declared.status).toBe(413);
+    expect(readdirSync(index.folder()).sort()).toEqual(['My Copy', 'My Lists']);
+    const good = await upload('Picked', { 'sky/clouds.txt': 'grey\nwhite', 'notes.md': 'skip' });
+    expect(good.status).toBe(201);
+    expect(await good.json()).toMatchObject({ source: 'user.picked', listCount: 1, entryCount: 2 });
+    expect(index.getList('user.picked:sky/clouds')?.entryCount).toBe(2);
   });
 
   it('ranks a pack’s lists first only while its styles apply, and lets the user’s list win', async () => {

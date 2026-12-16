@@ -1,6 +1,5 @@
 import type {
   WildcardEntry,
-  WildcardImportInput,
   WildcardImportResult,
   WildcardListText,
   WildcardSaveInput,
@@ -34,11 +33,20 @@ export function saveWildcardList(input: WildcardSaveInput) {
   });
 }
 
-export function importWildcardCollection(input: WildcardImportInput) {
-  return request<WildcardImportResult>('/api/wildcards/import', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
+/** A picked file and its path inside the picked folder, or its own name. */
+export interface WildcardUploadFile {
+  path: string;
+  file: File;
+}
+
+/** Sends the content the person picked; the form part's name carries the relative path. */
+export function importWildcardFiles(collection: string, files: readonly WildcardUploadFile[]) {
+  const form = new FormData();
+  for (const { path, file } of files) form.append(path, file);
+  return request<WildcardImportResult>(
+    `/api/wildcards/import/upload?${new URLSearchParams({ collection })}`,
+    { method: 'POST', body: form },
+  );
 }
 
 export async function exportWildcardCollection(source: string) {

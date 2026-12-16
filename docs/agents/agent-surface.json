@@ -202,6 +202,7 @@
     "POST /api/helpers/reveal": "ui: opens a folder on the user's desktop; UI only",
     "POST /api/wildcards/favorites": "ui: a star in the wildcard browser that only changes ranking; agents rank with studio_wildcards context",
     "POST /api/wildcards/import": "tool:studio_import_wildcards",
+    "POST /api/wildcards/import/upload": "ui: sends the content of the file or folder the user picked in the page; agents import a path with studio_import_wildcards",
     "POST /api/wildcards/rescan": "ui: the Rescan action in Create; reads also rescan when a list file changed",
     "POST /api/wildcards/resolve": "tool:studio_wildcards",
     "POST /api/wildcards/save": "tool:studio_save_wildcards",

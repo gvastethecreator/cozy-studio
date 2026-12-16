@@ -1770,7 +1770,7 @@ export const en = {
   'settings.agents.access.write': 'Full control',
   'settings.agents.importFolders': 'Allowed import folders',
   'settings.agents.importFoldersHint':
-    'These folders and their subfolders allow wildcard list imports. Agents need Organize to import lists and Full control to import images. Enter one absolute folder path per line. Leave empty to turn off import by path.',
+    'Agents can import from these folders and their subfolders: wildcard lists with Organize, images with Full control. Enter one absolute folder path per line. Leave empty to turn off import by path.',
 
   'tcg.title': 'TCG Component Studio',
   'tcg.intro':
@@ -4403,10 +4403,17 @@ export const en = {
   'wildcards.manage.importShort': 'Import',
   'wildcards.manage.importTooltip': 'Copy lists from a folder or a file into a new collection',
   'wildcards.manage.importNote': 'Studio copies the lists into a new collection.',
-  'wildcards.manage.importPlaceholder': 'Folder, or a ZIP, TXT, YAML or JSON file',
-  'wildcards.manage.pickerTitle': 'Choose a folder of wildcard lists',
-  'wildcards.manage.allowedOnly': 'It must be inside an allowed folder.',
-  'wildcards.manage.allowedFolders': 'Allowed folders',
+  'wildcards.manage.importDrop': 'Drop a folder or a file here',
+  'wildcards.manage.importFormats': 'ZIP, TXT, YAML or JSON',
+  'wildcards.manage.chooseFile': 'Choose file',
+  'wildcards.manage.chooseFolder': 'Choose folder',
+  'wildcards.manage.importRemove': 'Choose something else',
+  'wildcards.manage.importing': 'Importing…',
+  'wildcards.manage.importOne': 'Drop one folder or one file.',
+  'wildcards.manage.importUnreadable':
+    'Studio could not read that folder. Choose it with the button.',
+  'wildcards.manage.importFileError': '{file}: {message}',
+  'wildcards.manage.importFiles': { one: '{count} file', other: '{count} files' },
   'wildcards.manage.exportCollection': 'Export {name} as ZIP',
   'wildcards.manage.exportFailed': 'Could not export the collection.',
   'wildcards.manage.newHint':
@@ -4417,12 +4424,10 @@ export const en = {
     'A browser agent asks to save this list. Review the destination and text before confirming.',
   'wildcards.manage.preview':
     'Only the first {shown} of {total} characters are shown. Saving writes the full text.',
-  'wildcards.manage.forbidden': 'That path is outside the allowed folders.',
   'wildcards.manage.newCollection': 'New collection name',
   'wildcards.manage.collection': 'Collection',
   'wildcards.manage.path': 'List name',
   'wildcards.manage.pathExample': 'weather/clouds',
-  'wildcards.manage.importPath': 'Folder or file',
   'wildcards.manage.textHint':
     'One entry per line. Use # for comments and 2::sun for double weight.',
   'wildcards.manage.backup':
@@ -6412,6 +6417,21 @@ export const en = {
     'Use a filename without folder separators or reserved characters.',
   'server.settings.templateUnknownToken': 'Unknown filename token: {{token}}.',
   'server.settings.templateBraces': 'Close each filename token with matching braces.',
+  'server.wildcard.tooLarge': 'Too large. One list can have up to 1 MB, and an import up to 64 MB.',
+  'server.wildcard.depth': 'Use up to 8 folder levels.',
+  'server.wildcard.plainYaml': 'Line {line} uses YAML aliases or tags. Use plain YAML.',
+  'server.wildcard.syntax': 'This YAML or JSON has an error.',
+  'server.wildcard.entryLine': 'Write each entry as one line of text.',
+  'server.wildcard.weight': 'Use weights above 0, such as 3 or 0.5.',
+  'server.wildcard.duplicate': 'Two lists have the same name.',
+  'server.wildcard.structure': 'Put each list of entries under a name.',
+  'server.wildcard.entries': 'A list needs 1 to 10,000 entries of up to 300 characters.',
+  'server.wildcard.noLists': 'There are no lists here. Choose TXT, YAML, JSON or ZIP.',
+  'server.wildcard.zip': 'Studio cannot read this ZIP. Compress the folder again.',
+  'server.wildcard.name': 'Use letters, numbers, spaces, dots, _ and - in names.',
+  'server.wildcard.collectionName': 'Use letters or numbers in the collection name, without dots.',
+  'server.wildcard.encoding': 'Save this file as UTF-8 text.',
+  'server.wildcard.totals': 'A collection can have up to 2,000 lists and 200,000 entries.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -73,7 +73,8 @@ export function readLocalStudioErrorMessage(text: string, status: number) {
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const apiBase = resolveStudioApiBase();
   const headers = new Headers(init?.headers);
-  if (init?.body != null && !headers.has('Content-Type')) {
+  // The browser writes a form's own type, with its boundary.
+  if (init?.body != null && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 

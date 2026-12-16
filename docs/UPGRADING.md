@@ -57,6 +57,10 @@ If the update in Settings fails, you can update by hand:
 
 Keep your Studio folder and `Cozy Studio Library` where they are.
 
+If you moved or copied your Studio folder with 0.3.0, it may still have been using the data folder at the old path. 1.0.0 opens the data folder beside `app` again. When the old one is still there, Studio shows both with their number of images and asks which one to use. When the path that 0.3.0 saved is not there, Studio repairs the folder beside `app` on its own. It asks first only when the drive or share of that path is not connected.
+
+The first start after an update can take a few minutes with a large Library, while Studio backs up and updates the database. The page shows the step. A 0.3.0 page that waits for the restart keeps waiting, and reloads after about five minutes to show the progress itself. See [move or copy a Studio data folder](PLATFORMS.md#move-or-copy-a-studio-data-folder).
+
 ### Update a Git checkout
 
 In **Settings → Help & updates**, Studio 0.3.0 shows one of these messages and does not update:

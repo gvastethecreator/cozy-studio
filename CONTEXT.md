@@ -21,7 +21,7 @@ A name and optional color in one Workspace's Library. Images store tag names; `c
 _Avoid_: global tag, label
 
 **Studio Data Folder**:
-Private local folder with SQLite state, settings, references, thumbnails, transcripts, logs and the trash. Code names: `settings.libraryDir`, `STUDIO_LIBRARY_DIR`, the `libraries` row of kind `library`.
+Private local folder with SQLite state, settings, references, thumbnails, transcripts, logs and the trash. Code names: `settings.libraryDir`, `STUDIO_LIBRARY_DIR`, the `libraries` row of kind `library`. Its database stores its own path: after a move Studio renames the stored paths, and it waits for the user's choice for a copy whose original still exists, or when it cannot tell which folder is meant.
 _Avoid_: Library, Studio Library
 
 **Output Folder**:

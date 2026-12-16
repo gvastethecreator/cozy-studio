@@ -37,9 +37,23 @@ In a source checkout, the default Studio data folder is `Library` inside the pri
 STUDIO_LIBRARY_DIR=D:\Cozy Studio Library
 ```
 
-On macOS or Linux, use an absolute path for that OS, such as `/Users/you/Cozy Studio Data` or `/home/you/Cozy Studio Data`. Then run `bun run studio:init`. Studio keeps an existing `STUDIO_LIBRARY_DIR`. Selecting a new folder does not copy or move the old data.
+On macOS or Linux, use an absolute path for that OS, such as `/Users/you/Cozy Studio Data` or `/home/you/Cozy Studio Data`. Then run `bun run studio:init`. Studio keeps an existing `STUDIO_LIBRARY_DIR`. Selecting a new folder does not copy or move the old data. If you moved the data folder yourself, set the new path: Studio updates the paths in its database at the next start.
 
 Portable ZIPs default to `Cozy Studio Library` beside `app/`. Keep that data outside `app/` so updates can replace the app safely. See [paths and overrides](PLATFORMS.md#default-paths) for all launch modes.
+
+### Studio asks which folder to use
+
+Studio cannot tell on its own which data folder to use: most often it found a copy while the original is still there. Compare the number of images and the last change, then choose. If one folder is nearly empty, it was probably created at the old path after a move with 0.3.0: choose the folder with your images. Studio writes to neither folder until you choose. See [move or copy a Studio data folder](PLATFORMS.md#move-or-copy-a-studio-data-folder).
+
+If Studio says that image files are missing, copy them into the folder and select **Check again**. If it says that the original folder is not available, connect its drive or restore it and select **Check again**. If it says that it could not update the data folder, fix the reason shown (often a read-only file or a full disk) and try again. Your images are not changed.
+
+Studio remembers **Keep using the original**. To get the question back, close Studio and delete `.studio/state/library-location.json` in the copy.
+
+If you write an old `STUDIO_LIBRARY_DIR` line back into `.env.local` to start an empty folder there, Studio may ignore it and open the folder beside `app`. Delete `.studio/state/retired-path-line.json` in that folder, or choose the new folder in Studio setup.
+
+### Studio stays on "updating your data folder"
+
+A large Library can take several minutes to back up and update. Keep the Studio window open; you can close the page. If Studio was closed in the middle, start it again: the database is unchanged until the update finishes. If the page says that Studio did not start, look at the Studio window and `.studio/logs/studio.log` in the data folder.
 
 ### New images are not in the folder I expected
 

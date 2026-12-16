@@ -93,6 +93,9 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 - Reference images and masks are stored once each, in `.studio/inputs/` inside the Studio data folder.
 - Older input files stay where they are until you choose **Move images** (Settings → Maintenance).
 - Studio does not open a database that a newer version has updated.
+- A moved or renamed Studio folder now opens its own data: Studio backs up the database and updates every saved path. 0.3.0 kept using the old path.
+- A copied data folder no longer writes into the original: Studio asks which one to use.
+- A large Library no longer fails to start: the Studio page opens at once and shows the backup, database update and path update while they run.
 - The portable ZIP is much smaller. It installs only the packages that the server needs.
 
 ### Breaking changes

@@ -1,15 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -1.5 27 27">
-  <mask id="prompt" maskUnits="userSpaceOnUse" width="24" height="24">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <mask id="prompt" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
     <rect width="24" height="24" fill="#fff" />
-    <path d="M7.4 8.6 10.8 12l-3.4 3.4M12.9 15.5h4" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M7 8.4 10.6 12 7 15.6M12.6 15.6h4.4" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
   </mask>
-  <g mask="url(#prompt)">
-    <circle cx="12" cy="12" r="7.5" />
-    <circle cx="12" cy="6.6" r="4.9" />
-    <circle cx="16.68" cy="9.3" r="4.9" />
-    <circle cx="16.68" cy="14.7" r="4.9" />
-    <circle cx="12" cy="17.4" r="4.9" />
-    <circle cx="7.32" cy="14.7" r="4.9" />
-    <circle cx="7.32" cy="9.3" r="4.9" />
-  </g>
+  <rect x="2.25" y="3.5" width="19.5" height="17" rx="4" mask="url(#prompt)" />
 </svg>

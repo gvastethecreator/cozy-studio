@@ -179,14 +179,9 @@ const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
-import { ComfySetUpButton, ComfySetupDialogSlot } from './ComfySetUpButton';
+import { ComfySetupDialogSlot } from './ComfySetUpButton';
 
-const ComfyStartButton = React.lazy(() =>
-  import('./ComfyStartButton').then((m) => ({ default: m.ComfyStartButton })),
-);
-const ComfyProviderSettingsButton = React.lazy(() =>
-  import('./ComfyStartButton').then((m) => ({ default: m.ComfyProviderSettingsButton })),
-);
+const ComposerBlockAction = React.lazy(() => import('./ComposerBlockAction'));
 
 export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
   const model = useToolbarController(props);
@@ -359,6 +354,7 @@ function useToolbarController(props: ToolbarProps) {
   } = useComfyModelBlock(
     activeProviderId,
     generationConfig.workflowControlValues?.[activeProviderId],
+    props.activeProviderReadiness?.status === 'off',
   );
   const generateBlock = providerGenerateBlock ?? comfyModelBlock;
   // The ComfyUI provider whose model download dialog is open.
@@ -474,9 +470,11 @@ function useToolbarController(props: ToolbarProps) {
           unknownWildcards,
         });
   const { sourceFirst = false } = getRecipeComposerLayout(activeRecipe);
-  // A workflow that takes no images (Camera View) shows no reference area.
+  // A workflow (Camera View) or a provider that takes no images shows no reference area. Images
+  // added for another provider stay in view, so the user can remove them.
   const takesReferences =
-    !activeRecipe || getRecipeReferenceRules(activeRecipe)?.maxReferences !== 0;
+    (maxAttachments > 0 || generationConfig.attachments.length > 0) &&
+    (!activeRecipe || getRecipeReferenceRules(activeRecipe)?.maxReferences !== 0);
 
   const handleTriggerGenerate = useCallback(() => {
     if (generateBlock) return;
@@ -1024,8 +1022,8 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
             role="status"
             className="order-first mt-0 flex max-w-xl flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium leading-relaxed text-[color:var(--wb-warning)] sm:order-none sm:mt-2"
           >
-            {generateBlock.message}
-            <ComfyBlockAction model={model} />
+            {generateBlock.short ?? generateBlock.message}
+            <ToolbarBlockAction model={model} />
           </p>
         ) : null}
       </div>
@@ -1327,20 +1325,17 @@ function ToolbarGenerateAction({ model }: { model: ToolbarModel }) {
   );
 }
 
-function ComfyBlockAction({ model }: { model: ToolbarModel }) {
-  const code = model.generateBlock?.code;
-  if (code === 'comfy_models_missing')
-    return <ComfySetUpButton providerId={model.activeProviderId} onOpen={model.setComfySetupFor} />;
-  if (code !== 'comfy_not_running' && code !== 'comfy_address_mismatch') return null;
-  return (
+function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
+  return model.generateBlock ? (
     <React.Suspense fallback={null}>
-      {code === 'comfy_not_running' ? (
-        <ComfyStartButton onStarted={model.onComfyStarted} />
-      ) : (
-        <ComfyProviderSettingsButton />
-      )}
+      <ComposerBlockAction
+        block={model.generateBlock}
+        providerId={model.activeProviderId}
+        onComfySetUp={model.setComfySetupFor}
+        onComfyStarted={model.onComfyStarted}
+      />
     </React.Suspense>
-  );
+  ) : null;
 }
 
 function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
@@ -1356,6 +1351,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
     usageNotice && !generateBlock && !isGenerating && !requirement && !shouldShowQuickStartError,
   );
   const statusMessage =
+    generateBlock?.short ??
     generateBlock?.message ??
     (isGenerating
       ? translate('create.live.generating')
@@ -1365,9 +1361,14 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   return (
     <div className="create-footer-meta">
       <span
-        className={`create-local-status${showsUsageNotice || generateBlock ? ' is-warning' : ''}`}
-        data-show-address={generateBlock?.code === 'comfy_address_mismatch' || undefined}
-        data-tooltip={statusMessage || undefined}
+        className={`create-local-status${
+          generateBlock?.code === 'comfy_not_running'
+            ? ' is-off'
+            : showsUsageNotice || generateBlock
+              ? ' is-warning'
+              : ''
+        }`}
+        data-tooltip={generateBlock?.short ? generateBlock.message : undefined}
       >
         <span className="create-status-dot" aria-hidden="true" />
         <span
@@ -1387,11 +1388,11 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
           {statusMessage}
         </span>
       </span>
-      <ComfyBlockAction model={model} />
+      <ToolbarBlockAction model={model} />
       <kbd
         className="create-shortcut-hint"
-        hidden={isGenerating}
-        aria-hidden={isGenerating || undefined}
+        hidden={isGenerating || Boolean(generateBlock)}
+        aria-hidden={isGenerating || Boolean(generateBlock) || undefined}
       >
         {shortcutHint}
       </kbd>
@@ -1843,6 +1844,10 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
   );
 }
 
+/** "2 / 8", or why the attached references stay out of the request. */
+const referenceCount = (count: number, max: number) =>
+  max > 0 ? `${count} / ${max}` : translate('create.referencesUnused');
+
 function ToolbarReferences({ model }: { model: ToolbarModel }) {
   const { sourceFirst, generationConfig, maxAttachments } = model;
   return (
@@ -1854,7 +1859,7 @@ function ToolbarReferences({ model }: { model: ToolbarModel }) {
           </Button>
         </Tooltip>
         <span className="create-reference-count">
-          {generationConfig.attachments.length} / {maxAttachments}
+          {referenceCount(generationConfig.attachments.length, maxAttachments)}
         </span>
       </div>
       <ToolbarReferenceList model={model} />
@@ -2167,7 +2172,7 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
             </Button>
           </Tooltip>
           <span className="create-reference-count">
-            {generationConfig.attachments.length} / {maxAttachments}
+            {referenceCount(generationConfig.attachments.length, maxAttachments)}
           </span>
         </div>
         <div

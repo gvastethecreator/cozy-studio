@@ -11,9 +11,15 @@ import {
   listCustomProviderManifests,
   listExtensionProviderManifests,
 } from './providers/registry';
-import { builtInReadinessTexts, type ReadinessTexts, type ServerText } from './serverMessages';
+import {
+  builtInReadinessTexts,
+  serverText,
+  type ReadinessTexts,
+  type ServerText,
+} from './serverMessages';
 
-export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured';
+/** `off`: set up, but its ComfyUI server does not answer. See `withComfyServersOff`. */
+export type ProviderCapabilityStatus = 'active' | 'planned' | 'not_configured' | 'off';
 export type ProviderSecretState = 'not_required' | 'configured' | 'missing';
 export type ProviderLocalRuntimeState = 'not_required' | 'configured' | 'missing' | 'invalid';
 export type ProviderSubscriptionAuthState =
@@ -308,5 +314,33 @@ export function createGenerationProviderCapabilities({
         ...(provider.texts?.[variant] ? { detailText: provider.texts[variant] } : {}),
       };
     }),
+  };
+}
+
+/**
+ * The readiness every surface and `studio_providers` show: a provider that is set up but whose
+ * ComfyUI server does not answer is `off`. `offIds` is `offProviders` of the ComfyUI server state.
+ * Returns the same object when nothing changes.
+ */
+export function withComfyServersOff<T extends GenerationProviderCapabilitiesResponse | null>(
+  capabilities: T,
+  offIds: readonly string[] | undefined,
+): T {
+  const isOff = (provider: GenerationProviderCapability) =>
+    provider.canExecute && Boolean(offIds?.includes(provider.providerId));
+  if (!capabilities?.providers.some(isOff)) return capabilities;
+  return {
+    ...capabilities,
+    providers: capabilities.providers.map((provider) =>
+      isOff(provider)
+        ? {
+            ...provider,
+            status: 'off' as const,
+            canExecute: false,
+            detail: 'ComfyUI is off. Start ComfyUI to use this provider.',
+            detailText: serverText('detail.comfy.off'),
+          }
+        : provider,
+    ),
   };
 }

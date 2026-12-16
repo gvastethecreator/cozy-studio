@@ -10,12 +10,13 @@ import {
   isExtensionProviderId,
 } from '../packages/shared/src/providers/registry';
 import { t } from './i18n';
+import type { GrokImagineGenerateBlock } from './grokImagineUiPolicy';
 import { type ServerText } from '../packages/shared/src/serverMessages';
 
 /** Whether a provider can run a job now, with the facts that explain a block. */
 export interface ProviderReadiness {
   canExecute: boolean;
-  selectionBlock?: { code: string; message: string };
+  selectionBlock?: GrokImagineGenerateBlock;
   status?: string;
   /** Identifies the reviewed activation and key revision. It grants no access on its own. */
   approvalId?: string;
@@ -42,7 +43,12 @@ export function resolveExtensionProviderBlock(
     !readiness.approvalId ||
     readiness.approvalId !== manifest?.approvalId
   )
-    return { code: 'extension_provider_unavailable', message: t('extensions.provider.notReady') };
+    return {
+      code: 'extension_provider_unavailable',
+      message: t('extensions.provider.notReady'),
+      short: t('create.block.notReady', { provider: manifest?.shortLabel ?? providerId }),
+      action: 'setUp' as const,
+    };
   const { maxInputImages: max, controls, imageSizes } = manifest.facts;
   if (imageSize && controls.includes('size') && !imageSizes.includes(imageSize))
     return {
@@ -71,6 +77,8 @@ export function selectProviderReadiness(
       selectionBlock: {
         code: 'provider_settings_unknown',
         message: t('composer.ui.checkProvider'),
+        short: t('create.block.noProvider'),
+        action: 'setUp',
       },
     };
   const capability = providerDomain.capabilities?.providers.find(

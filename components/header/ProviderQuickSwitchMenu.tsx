@@ -29,7 +29,8 @@ export default function ProviderQuickSwitchMenu({
       <div className="space-y-0.5" role="group" aria-label={t('providers.menu.title')}>
         {providerOptions.map((option) => {
           const isSelected = option.id === providerId;
-          const isUnavailable = !option.canExecute;
+          // An off provider stays a choice: Create then offers Start ComfyUI.
+          const isUnavailable = !option.canExecute && option.status !== 'off';
           const detailLabel = option.label !== option.shortLabel ? option.label : null;
           const accessibleName = detailLabel
             ? `${option.shortLabel}, ${detailLabel}`

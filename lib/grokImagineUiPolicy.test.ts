@@ -112,6 +112,8 @@ describe('grokImagineUiPolicy', () => {
     ).toEqual({
       code: 'grok_not_ready',
       message: 'Grok Imagine is blocked. Choose a current Grok model.',
+      short: 'Choose a current Grok model',
+      action: 'setUp',
     });
     expect(resolveImageEditorRequiresMask('grok')).toBe(false);
     expect(resolveImageEditorRequiresMask('antigravity')).toBe(false);

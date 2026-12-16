@@ -16,6 +16,8 @@ import type { GrokImagineGenerateBlock } from '../lib/grokImagineUiPolicy';
 import { t } from '../lib/i18n';
 import { createStudioEventStream } from '../services/studioEventSource';
 import { COMFY_LAUNCHER_EVENT } from '../packages/shared/src/extensionApi/comfyLauncher';
+import { localizedServerText } from '../lib/serverText';
+import { recheckComfyServer, useComfyServer } from './useComfyServer';
 
 /**
  * Answers that keep a ComfyUI provider from running until the user fixes the server. A job on a
@@ -29,14 +31,26 @@ const BLOCKING = new Set([
   'comfy_not_running',
 ]);
 
+const comfyOffBlock = (starting = false): GrokImagineGenerateBlock => ({
+  code: 'comfy_not_running',
+  ...(starting
+    ? { message: t('create.comfyStartingLine') }
+    : { message: t('server.detail.comfy.off'), short: t('create.comfyOff') }),
+});
+
 /**
- * Create's block for a ComfyUI provider whose server lacks model files or nodes. It checks when
- * the provider is chosen and when the window gets focus again, and spends nothing.
+ * Create's block for a ComfyUI provider whose server is off or lacks model files or nodes. `off` is
+ * the readiness every surface shares. It checks when the provider is chosen, when the server goes on
+ * or off and when the window gets focus again, and spends nothing.
  */
 export function useComfyModelBlock(
   providerId: string | null | undefined,
   values?: ComfyWorkflowControlValues,
+  off = false,
 ) {
+  const starting = useComfyServer()?.launcher?.starting;
+  const recheck = useRef<(() => void) | null>(null);
+  const sharedOff = useRef(off);
   const afterStart = useRef<((id: string, url: string, handle: string | null) => void) | null>(
     null,
   );
@@ -95,17 +109,17 @@ export function useComfyModelBlock(
         const check = await checkCustomProviderModels(providerId);
         if (current !== revision) return;
         if (check.code !== 'comfy_not_running') launched = null;
+        if ((check.code === 'comfy_not_running') !== sharedOff.current) recheckComfyServer();
         setBlock({
           providerId,
           check,
           block: BLOCKING.has(check.code)
-            ? {
-                code: check.code,
-                message:
-                  check.code === 'comfy_not_running'
-                    ? t('create.comfyNotRunning', { label: manifest?.label ?? providerId })
-                    : check.message,
-              }
+            ? check.code === 'comfy_not_running'
+              ? comfyOffBlock()
+              : {
+                  code: check.code,
+                  message: localizedServerText(check.messageText, check.message),
+                }
             : null,
         });
       } catch {
@@ -120,6 +134,7 @@ export function useComfyModelBlock(
       void run();
     };
     const refresh = () => void run();
+    recheck.current = refresh;
     refresh();
     window.addEventListener('focus', refresh);
     // A finished model download changes what ComfyUI lists; a started or stopped server, whether
@@ -138,11 +153,17 @@ export function useComfyModelBlock(
     return () => {
       revision++;
       afterStart.current = null;
+      recheck.current = null;
       window.removeEventListener('focus', refresh);
       off?.();
       stream.close();
     };
   }, [local, providerId, manifest?.label, manifest?.readiness.activeDetail, choiceKeys]);
+  useEffect(() => {
+    if (sharedOff.current === off) return;
+    sharedOff.current = off;
+    recheck.current?.();
+  }, [off]);
   const current = local && block?.providerId === providerId ? block : null;
   const check = current?.check;
   let issue = current?.block ?? null;
@@ -160,9 +181,12 @@ export function useComfyModelBlock(
               label: manifest?.label ?? current.providerId,
               count: missing.length,
             }),
+            short: t('create.comfyModelsMissingShort', { count: missing.length }),
           }
         : null;
   }
+  if ((off && issue?.code !== 'comfy_address_mismatch') || issue?.code === 'comfy_not_running')
+    issue = comfyOffBlock(starting);
   return {
     block: issue,
     choices: check?.choices,

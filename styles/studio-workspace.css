@@ -1767,26 +1767,26 @@
 .create-local-status {
   display: flex;
   min-width: 0;
-  flex: 1 1 10rem;
-  align-items: center;
+  /* A short reason keeps its fix beside it; a long one wraps and the fix goes below. */
+  flex: 1 1 auto;
+  align-items: flex-start;
   gap: 6px;
 }
 .create-local-status > span:last-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.create-local-status[data-show-address] > span:last-child {
-  white-space: normal;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .create-status-dot {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
+  margin-top: calc((1lh - 6px) / 2);
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--create-muted);
+}
+.create-local-status.is-off .create-status-dot {
+  background: var(--wb-muted);
 }
 .create-local-status.is-warning {
   color: var(--wb-warning);

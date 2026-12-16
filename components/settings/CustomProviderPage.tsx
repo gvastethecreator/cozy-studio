@@ -59,6 +59,7 @@ import {
   testCustomProvider,
   type CustomProviderView,
 } from '../../services/studio-api/providers';
+import { ComfyOffLine } from '../ComfyStartButton';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
 import { t, useT, type TranslationKey } from '../../lib/i18n';
 import { ProviderApiKeyControls } from './ProviderApiKeyControls';
@@ -667,6 +668,7 @@ export function CustomProviderPage({
   );
 
   const canExecute = capability?.canExecute ?? false;
+  const off = capability?.status === 'off';
   const title = descriptor?.label ?? t('settings.customProviders.page.newTitle');
   const notices =
     form.app || form.stripped > 0 ? (
@@ -706,7 +708,7 @@ export function CustomProviderPage({
         {providerId ? (
           <>
             <ProviderUntestedBadge providerId={providerId} status={capability?.status} />
-            {canExecute ? (
+            {canExecute || off ? (
               <Badge
                 className={providerReadyPillClass({
                   canExecute,
@@ -721,7 +723,7 @@ export function CustomProviderPage({
                 type="button"
                 variant="secondary"
                 size="xs"
-                disabled={testing}
+                disabled={testing || off}
                 data-tooltip={
                   comfy
                     ? t('settings.customProviders.row.testNoteComfy')
@@ -756,9 +758,10 @@ export function CustomProviderPage({
           </>
         ) : null}
       </header>
-      {test || confirmRemove ? (
+      {off || test || confirmRemove ? (
         <div className="settings-custom-provider-page-status">
-          {test ? (
+          {off ? <ComfyOffLine /> : null}
+          {test && !off ? (
             <p
               role="status"
               className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}

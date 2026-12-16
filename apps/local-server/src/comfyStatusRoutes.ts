@@ -7,6 +7,7 @@ import { ComfyModelDownloadError, type ComfyModelDownloads } from './comfyModelD
 import { readExternalOutputSourceRegistry } from './outputSources';
 import { readComfyConnection } from './providers/comfy/comfyConnection';
 import { checkComfyProvider, type ComfyServerFetch } from './providers/comfy/comfyModelCheck';
+import { resolveComfyRuntime } from './providers/comfy/comfyRuntime';
 import { readCustomWorkflow } from './providers/custom/customComfyWorkflow';
 import { listCustomProviderRecords } from './providers/custom/customProviderStore';
 import type { ProviderPresetSource } from './customProviderRoutes';
@@ -40,6 +41,18 @@ export function readComfyConnectionFor(
     }),
   );
   return readComfyConnection({ storage, libraryDir, registeredPaths, probe });
+}
+
+/** Each ComfyUI provider with the server it uses; the built-in one only when it has an address. */
+function comfyProviderServers() {
+  const servers = listCustomProviderRecords().flatMap(({ descriptor }) =>
+    descriptor.kind === 'comfy-workflow' ? [{ id: descriptor.id, url: descriptor.baseUrl }] : [],
+  );
+  try {
+    return [...servers, { id: 'comfy', url: resolveComfyRuntime(process.env).base }];
+  } catch {
+    return servers;
+  }
 }
 
 async function jsonBody(c: Context): Promise<Record<string, unknown>> {
@@ -84,7 +97,8 @@ function answer(c: Context, error: unknown) {
  * the host starts it. Agents start ComfyUI with that extension's own tools.
  *
  * `GET /server`, `DELETE /launcher/servers/:handle` and `POST /launcher/servers/:handle/hold` serve
- * the status widget and the embedded interface: state, the user's Stop of a server Studio started
+ * the status widget, the embedded interface and the Off state of ComfyUI providers (`offProviders`,
+ * which `studio_providers` also reads): state, the user's Stop of a server Studio started
  * (409 `comfy_busy` until `?force=1`), and no idle stop once the user opened the interface.
  *
  * `POST /launcher/open-log` opens the log of the launcher's failed start on this computer. The
@@ -109,7 +123,11 @@ export function createComfyStatusRoutes({
   fetch?: ComfyServerFetch;
 }) {
   const routes = new Hono<ComfyStartEnv>();
-  const readServer = createComfyServerReader({ detect: readConnection, fetch: fetchFn });
+  const readServer = createComfyServerReader({
+    detect: readConnection,
+    providers: comfyProviderServers,
+    fetch: fetchFn,
+  });
   routes.get('/server', async (c) => {
     c.header('Cache-Control', 'no-store');
     return c.json(

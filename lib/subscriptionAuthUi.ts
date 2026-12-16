@@ -28,6 +28,7 @@ export function providerReadyLabel({
   status: string;
 }) {
   if (canExecute) return t('settings.providers.ready');
+  if (status === 'off') return t('comfyWidget.off');
   if (status === 'planned') return t('settings.providers.planned');
   if (status === 'unknown') return t('settings.account.status.checking');
   if (status === 'not_configured') return t('settings.providers.notConfigured');

@@ -503,13 +503,19 @@ export function isOnboardingProviderReady({
   comfyConnected,
 }: {
   chatgptSignedIn: boolean;
-  providers: ReadonlyArray<{ providerId: string; canExecute: boolean; isDefault?: boolean }>;
+  providers: ReadonlyArray<{
+    providerId: string;
+    canExecute: boolean;
+    status?: string;
+    isDefault?: boolean;
+  }>;
   comfyConnected: boolean;
 }) {
   if (chatgptSignedIn || comfyConnected) return true;
   return providers.some(
     (provider) =>
-      provider.canExecute &&
+      // A ComfyUI provider whose server is off now is still set up.
+      (provider.canExecute || provider.status === 'off') &&
       provider.providerId !== 'dry_run' &&
       provider.providerId !== 'chatgpt' &&
       (provider.providerId !== 'codex' || provider.isDefault === true),

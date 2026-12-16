@@ -6,6 +6,8 @@ import type {
 } from '../../../packages/shared/src/outputSources';
 import { comfyProbeUrls, probeComfyServer } from './providers/comfy/comfyInstallDetection';
 import type { ComfyServerFetch } from './providers/comfy/comfyModelCheck';
+import { comfyEndpoint } from './providers/comfy/comfyRuntime';
+import { isLoopbackHost } from '../../../packages/shared/src/customProviders';
 
 /** A server that already answered may be busy loading a model. */
 const KNOWN_TIMEOUT_MS = 2_000;
@@ -17,22 +19,34 @@ interface Detection {
   manualUrl: string | null;
 }
 
+/** One key for the names of this computer, so `localhost` and `127.0.0.1` are the same server. */
+function serverKey(raw: string) {
+  const url = new URL(raw);
+  const host = isLoopbackHost(url.hostname) ? 'loopback' : url.hostname;
+  return `${url.protocol}//${host}:${url.port}${url.pathname.replace(/\/$/, '')}`;
+}
+
 /**
  * The state behind the status widget. Folder detection runs on the first read and when asked; the
  * ticks in between only ask the ports whether ComfyUI answers.
  */
 export function createComfyServerReader({
   detect,
+  providers = () => [],
   probe = probeComfyServer,
   fetch: fetchFn = fetch as ComfyServerFetch,
 }: {
   detect: () => Promise<{ comfyInstalls: ComfyInstallCandidate[]; comfy: ComfyConnectionReport }>;
+  /** The configured ComfyUI providers and the server each one uses. */
+  providers?: () => ReadonlyArray<{ id: string; url: string }>;
   probe?: typeof probeComfyServer;
   fetch?: ComfyServerFetch;
 }) {
   let detection: Detection | null = null;
   let known: { url: string; version: string | null; misses: number } | null = null;
   const frames = new Map<string, boolean>();
+  /** Provider servers that answered, with the timeouts since: a busy one is not off yet. */
+  const providerMisses = new Map<string, number>();
 
   async function frameable(url: string) {
     const cached = frames.get(url);
@@ -48,6 +62,41 @@ export function createComfyServerReader({
     } catch {
       return true;
     }
+  }
+
+  /** Any HTTP answer counts, also one that asks for a key. A refused connection is off at once. */
+  async function answers(key: string, url: string) {
+    try {
+      const response = await fetchFn(comfyEndpoint(url.replace(/\/$/, ''), 'system_stats'), {
+        signal: AbortSignal.timeout(KNOWN_TIMEOUT_MS),
+      });
+      await response.body?.cancel();
+      providerMisses.set(key, 0);
+      return true;
+    } catch (error) {
+      const misses = (providerMisses.get(key) ?? KNOWN_MISSES) + 1;
+      if ((error as Error | null)?.name === 'TimeoutError' && misses < KNOWN_MISSES) {
+        providerMisses.set(key, misses);
+        return true;
+      }
+      providerMisses.delete(key);
+      return false;
+    }
+  }
+
+  async function findOffProviders(running: string | null) {
+    const runningKey = running && serverKey(running);
+    const asked = new Map<string, Promise<boolean>>();
+    const rows = await Promise.all(
+      providers().map(async ({ id, url }) => {
+        const key = serverKey(url);
+        if (key === runningKey) return null;
+        const answer = asked.get(key) ?? answers(key, url);
+        asked.set(key, answer);
+        return (await answer) ? null : id;
+      }),
+    );
+    return rows.filter((id) => id !== null);
   }
 
   async function findExternal({ installs, manualUrl }: Detection) {
@@ -106,6 +155,7 @@ export function createComfyServerReader({
         installs.length > 0 && installs.every((install) => install.flavor.startsWith('desktop')),
       launcher,
       server,
+      offProviders: await findOffProviders(server?.url ?? null),
     };
   };
 }

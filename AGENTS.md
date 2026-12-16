@@ -58,6 +58,18 @@ If `rg` fails on Windows in this checkout, use PowerShell `Get-ChildItem` and `S
 - Default to no new test. Extend one existing case only for a meaningful uncovered failure. Import test APIs from `vitest`; `vitest.config.ts` owns test configuration.
 - Keep the legacy workspace snapshot shape export-only. Durable and UI image truth is Catalog Entry.
 
+## Interface quality
+
+Every interface change, however small, must meet the detail level of the ComfyUI status widget (`components/shell/ComfyStatusPill.tsx`, `components/comfy/comfyParts.tsx`). Read [Design](docs/DESIGN.md) first.
+
+- The surface says what it is: its real icon, a title and its state.
+- Values sit in aligned label and value rows. One main action is clear; the others are secondary, or icons with tooltips.
+- Design every state: off, loading, running, empty, busy and failed, with the fix beside the reason.
+- Show only essential text and put explanations in tooltips. Nothing is cut off, in English or Spanish, at desktop or narrow width.
+- It looks right in both themes, moves softly, and has a reduced-motion fallback.
+- Reuse the existing parts and match the neighbouring views.
+- Before you report, look at a 2x picture of each state you changed and correct what falls short.
+
 ## Agent skills
 
 Read [skill ownership and loading](docs/agents/skills.md) when selecting, updating, or installing a project skill. Keep contributor guidance portable; local ecosystem links must not replace the tracked skill sources.

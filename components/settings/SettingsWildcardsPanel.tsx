@@ -2,6 +2,7 @@
 // Each change saves at once; agents change the same fields with studio_update_settings.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {
+  IconAlertTriangleFilled as Alert,
   IconFolderOpen as FolderOpen,
   IconPalette as Palette,
   IconPuzzle as Puzzle,
@@ -27,6 +28,7 @@ import {
   searchWildcards,
   type WildcardSourceSummary,
 } from '../../services/studio-api/wildcards';
+import { EmptyState } from '../EmptyState';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 const WildcardBrowserSheet = lazy(() =>
@@ -45,61 +47,58 @@ const SOURCE_KIND_KEYS = {
   extension: 'settings.wildcards.kindExtension',
 } as const;
 
-function errorText(reason: unknown) {
-  return reason instanceof Error ? reason.message : String(reason);
-}
-
 export function SettingsWildcardsPanel() {
   const { t } = useT();
   const [settings, setSettings] = useState<WildcardSettings | null>(null);
   const [sources, setSources] = useState<WildcardSourceSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** What failed and how to do it again; the server's own words never reach the person. */
+  const [problem, setProblem] = useState<{ kind: 'load' | 'save'; retry: () => void } | null>(null);
   const [busy, setBusy] = useState(false);
   const [manage, setManage] = useState<boolean | null>(null);
 
-  const loadSources = () =>
-    searchWildcards('', { limit: 1 })
-      .then((result) => setSources(result.sources))
-      .catch((reason: unknown) => setError(errorText(reason)));
+  const load = async (rescan = false) => {
+    setBusy(true);
+    try {
+      if (rescan) await rescanWildcards();
+      const [saved, result] = await Promise.all([
+        getEditableStudioSettings(),
+        searchWildcards('', { limit: 1 }),
+      ]);
+      setSettings(saved.wildcards);
+      setSources(result.sources);
+      setProblem(null);
+    } catch {
+      setProblem({ kind: 'load', retry: () => void load(rescan) });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
-    getEditableStudioSettings()
-      .then((value) => setSettings(value.wildcards))
-      .catch((reason: unknown) => setError(errorText(reason)));
-    void loadSources();
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const save = async (patch: Partial<WildcardSettings>) => {
     setBusy(true);
-    setError(null);
     try {
       const saved = await updateEditableStudioSettings({ wildcards: patch });
       setSettings(saved.wildcards);
       publishWildcardSettings(saved.wildcards);
-      if (patch.disabledSources) await loadSources();
-    } catch (reason) {
-      setError(errorText(reason));
+      setProblem(null);
+    } catch {
+      setProblem({ kind: 'save', retry: () => void save(patch) });
+      return;
     } finally {
       setBusy(false);
     }
+    if (patch.disabledSources) await load();
   };
 
   const toggleSource = (id: string, enabled: boolean) => {
     if (!settings) return;
     const rest = settings.disabledSources.filter((item) => item !== id);
     void save({ disabledSources: enabled ? rest : [...rest, id] });
-  };
-
-  const rescan = async () => {
-    setBusy(true);
-    try {
-      await rescanWildcards();
-      await loadSources();
-    } catch (reason) {
-      setError(errorText(reason));
-    } finally {
-      setBusy(false);
-    }
   };
 
   const modes: { id: WildcardDefaultMode; label: string; tip: string }[] = [
@@ -151,6 +150,27 @@ export function SettingsWildcardsPanel() {
           </div>
         </SettingsRow>
       </SettingsGroup>
+      {problem && (sources || problem.kind === 'save') ? (
+        <div className="settings-wildcard-problem" role="alert">
+          <Alert width={15} height={15} aria-hidden="true" />
+          <span>
+            {t(
+              problem.kind === 'save'
+                ? 'settings.wildcards.saveFailed'
+                : 'wildcards.browser.failed',
+            )}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={problem.retry}
+          >
+            {t('wildcards.browser.retry')}
+          </Button>
+        </div>
+      ) : null}
       <SettingsGroup
         id="wildcards.sources"
         action={
@@ -171,7 +191,7 @@ export function SettingsWildcardsPanel() {
               aria-label={t('wildcards.browser.rescan')}
               data-tooltip={t('wildcards.browser.rescanTooltip')}
               disabled={busy}
-              onClick={() => void rescan()}
+              onClick={() => void load(true)}
             >
               <Refresh width={15} height={15} aria-hidden="true" />
             </Button>
@@ -189,7 +209,28 @@ export function SettingsWildcardsPanel() {
         }
       >
         <SettingsRow id="wildcardSources" layout="stack">
-          {sources === null ? null : sources.length === 0 ? (
+          {sources === null ? (
+            problem?.kind === 'load' ? (
+              <EmptyState
+                size="compact"
+                tone="error"
+                role="alert"
+                icon={<Alert />}
+                title={t('wildcards.browser.failed')}
+                actions={[
+                  {
+                    label: t('wildcards.browser.retry'),
+                    onClick: problem.retry,
+                    disabled: busy,
+                  },
+                ]}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground" role="status">
+                {t('wildcards.browser.loading')}
+              </p>
+            )
+          ) : sources.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('settings.wildcards.noSources')}</p>
           ) : (
             <ul className="settings-wildcard-sources">
@@ -244,16 +285,11 @@ export function SettingsWildcardsPanel() {
             open={manage}
             onOpenChange={(open) => {
               setManage(open);
-              if (!open) void loadSources();
+              if (!open) void load();
             }}
           />
         </Suspense>
       )}
-      {error ? (
-        <p className="text-sm text-[color:var(--wb-danger)]" role="alert">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

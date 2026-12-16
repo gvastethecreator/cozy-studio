@@ -13,6 +13,14 @@ A few bundled components are derived from upstream projects under different term
 
 If you add a new bundled component that is not under MIT, update this table in the same commit and keep the full upstream license text next to the component.
 
+## Packages inside the built page
+
+The portable ZIP does not install the packages that only the built page uses. Their licences travel in these places:
+
+- `dist/third-party-licenses.md`: the packages in the page's scripts. The page build writes it.
+- `third-party/page-licenses/`: the fonts and Tailwind CSS. The portable build copies them.
+- ONNX Runtime Web 1.23.2 (`onnxruntime-web` and `onnxruntime-common`), used by the depth model in the page: MIT, with the [ONNX Runtime](#onnx-runtime) text below.
+
 ## Optional Library semantic search
 
 These files are downloaded directly from the upstream publishers only when a user activates local semantic search. The portable app does not contain them.

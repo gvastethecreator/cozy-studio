@@ -18,6 +18,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import JSZip from 'jszip';
 import { uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
+import { PORTABLE_ZIP_LIMITS } from '../packages/shared/src/portableLimits';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -80,6 +81,49 @@ async function download(url: string) {
   });
   if (!response.ok) throw new Error(`Download failed (${response.status}): ${url}`);
   return response;
+}
+
+/**
+ * dist/third-party-licenses.md lists the packages in the page's scripts. Fonts and stylesheets
+ * are not in that list, so their licence files are copied beside the app.
+ */
+function copyStyleLicenses(appRoot: string, devDependencies: Record<string, string>) {
+  const target = path.join(appRoot, 'third-party', 'page-licenses');
+  mkdirSync(target, { recursive: true });
+  for (const name of Object.keys(devDependencies)) {
+    if (!name.startsWith('@fontsource') && name !== 'tailwindcss') continue;
+    copyFileSync(
+      path.join(repoRoot, 'node_modules', name, 'LICENSE'),
+      path.join(target, `${name.replace('@', '').replace('/', '-')}.txt`),
+    );
+  }
+}
+
+/** Counts a ZIP the way the updater does and refuses one that it could not install. */
+export async function assertPortableZipInstallable(
+  zipPath: string,
+  files: { extractedBytes: number; largestBytes: number },
+) {
+  const bytes = readFileSync(zipPath);
+  const entries = Object.keys((await JSZip.loadAsync(bytes)).files).length;
+  const problems = (
+    [
+      [entries, PORTABLE_ZIP_LIMITS.entries, 'entries'],
+      [bytes.length, PORTABLE_ZIP_LIMITS.downloadBytes, 'bytes in the ZIP'],
+      [files.extractedBytes, PORTABLE_ZIP_LIMITS.extractedBytes, 'bytes extracted'],
+      [files.largestBytes, PORTABLE_ZIP_LIMITS.downloadBytes, 'bytes in one file'],
+    ] as const
+  )
+    .filter(([value, limit]) => value > limit)
+    .map(([value, limit, unit]) => `${value} ${unit} (limit ${limit})`);
+  if (problems.length) {
+    throw new Error(
+      `${path.basename(zipPath)} is over the portable updater's limits: ${problems.join(', ')}. ` +
+        'Installed copies of Studio could not update to it. Remove files from the ZIP, such as ' +
+        'packages that only the built page needs (move them to devDependencies).',
+    );
+  }
+  return `${entries} entries, ${bytes.length} bytes, ${files.extractedBytes} extracted`;
 }
 
 async function* fileChunks(file: string) {
@@ -203,6 +247,7 @@ export async function buildPortable(targetName: string) {
     target.platform === 'win32' ? rootLauncher.replaceAll('\n', '\r\n') : rootLauncher,
   );
   cpSync(path.join(repoRoot, 'dist'), path.join(appRoot, 'dist'), { recursive: true });
+  copyStyleLicenses(appRoot, manifest.devDependencies);
   console.log(`[portable] Installing ${targetName} production dependencies with Bun ${version}.`);
   run(
     process.execPath,
@@ -261,6 +306,7 @@ export async function buildPortable(targetName: string) {
   );
 
   const archive = new JSZip();
+  const sizes = { extractedBytes: 0, largestBytes: 0 };
   function addDirectory(directory: string, prefix: string) {
     for (const name of readdirSync(directory)) {
       if (prefix === 'Cozy Studio/app/node_modules' && name === '.bin') continue;
@@ -272,14 +318,18 @@ export async function buildPortable(targetName: string) {
         continue;
       const file = path.join(directory, name);
       const entry = `${prefix}/${name}`;
-      if (statSync(file).isDirectory()) addDirectory(file, entry);
-      else
+      const stats = statSync(file);
+      if (stats.isDirectory()) addDirectory(file, entry);
+      else {
+        sizes.extractedBytes += stats.size;
+        sizes.largestBytes = Math.max(sizes.largestBytes, stats.size);
         archive.file(entry, Readable.from(fileChunks(file)), {
           unixPermissions:
             entry === `Cozy Studio/app/runtime/${runtimeName}` || /\.(?:sh|command)$/.test(entry)
               ? 0o100755
               : 0o100644,
         });
+      }
     }
   }
   addDirectory(portableRoot, 'Cozy Studio');
@@ -294,6 +344,7 @@ export async function buildPortable(targetName: string) {
     }),
     createWriteStream(zipPath),
   );
+  console.log(`[portable] ${await assertPortableZipInstallable(zipPath, sizes)}.`);
   const checksum = createHash('sha256');
   for await (const chunk of createReadStream(zipPath)) checksum.update(chunk);
   writeFileSync(`${zipPath}.sha256`, `${checksum.digest('hex')}  ${path.basename(zipPath)}\n`);

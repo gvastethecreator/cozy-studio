@@ -198,9 +198,9 @@ Before Studio changes the database for a new version, it keeps a copy of the old
 
 ### Studio 0.3.0 does not update to 1.0.0
 
-Symptoms: a Git checkout says that local commits differ from the update target, or `git pull` refuses to merge unrelated histories. A portable install says **The Studio release contains too many files.**
+Symptoms: a Git checkout says that local commits differ from the update target, or `git pull` refuses to merge unrelated histories.
 
-Neither one changes your files. Follow the [upgrade guide](UPGRADING.md).
+Neither one changes your files. A portable install updates from Settings. Follow the [upgrade guide](UPGRADING.md).
 
 ### Studio says a newer Studio updated the database
 

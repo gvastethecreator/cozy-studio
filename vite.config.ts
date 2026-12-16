@@ -28,6 +28,9 @@ export default defineConfig({
   },
   build: {
     emptyOutDir: true,
+    // The page carries code and fonts of packages that the portable ZIP does not install, so
+    // their licence texts travel inside dist/.
+    license: { fileName: 'third-party-licenses.md' },
     rolldownOptions: {
       output: {
         codeSplitting: {

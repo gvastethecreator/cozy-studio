@@ -15,7 +15,7 @@ import type {
 } from '../../../packages/shared/src';
 import { getSettings } from './config';
 import { ensureThumbnailVariant } from './libraryAssetVariants';
-import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
+import { catalogUntaggedClause } from './catalogUntaggedClause';
 import { backfillContentHashes } from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
 import { computeImageDHash } from './catalogDHash';
@@ -171,7 +171,7 @@ export async function findCatalogDuplicates(
       .query(`SELECT id, thumbnail_url AS thumbnailUrl, public_url AS publicUrl,
     created_at AS createdAt, is_favorite AS isFavorite, recipe_id AS recipeId,
     width, height, file_size_bytes AS fileSizeBytes, dhash, content_sha256 AS contentSha256,
-    (${CATALOG_TAG_COUNT_SQL} > 0 OR EXISTS (
+    (NOT ${catalogUntaggedClause()} OR EXISTS (
       SELECT 1 FROM catalog_collection_images
       JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
       WHERE catalog_collection_images.image_id = catalog_images.id

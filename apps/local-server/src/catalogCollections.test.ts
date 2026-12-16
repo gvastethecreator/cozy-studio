@@ -8,7 +8,7 @@ import {
   recordCatalogTagUse,
   updateCatalogTag,
 } from './catalogTags';
-import { listSuggestionImages, queryCatalog } from './catalog';
+import { countUnorganizedCatalogImages, listSuggestionImages, queryCatalog } from './catalog';
 import {
   groupUnorganizedImages,
   suggestCatalogOrganization,
@@ -361,6 +361,20 @@ describe('catalog collections', () => {
         (image) => image.id,
       ),
     ).toEqual(['extra']);
+    // An old import carries only tags that Studio wrote; a tag of the user's own organizes it.
+    const importTags = ['external-output-source', 'comfy', 'source-10f7cfebc1249816bb4d1c65'];
+    const unorganized = (tags: string[]) => {
+      sqlite
+        .prepare("UPDATE catalog_images SET origin = 'imported', tags = ? WHERE id = 'extra'")
+        .run(JSON.stringify(tags));
+      return [
+        queryCatalog({ workspaceId: 'default', unorganized: true }, database).total,
+        countUnorganizedCatalogImages(database),
+      ];
+    };
+    expect(unorganized(importTags)).toEqual([1, [{ workspaceId: 'default', count: 1 }]]);
+    expect(unorganized([...importTags, 'props'])).toEqual([0, []]);
+    expect(unorganized([...importTags.slice(0, 2), 'source-notes'])).toEqual([0, []]);
     // Suggest also reads tagged images that are in no collection.
     sqlite.prepare('UPDATE catalog_images SET tags = ? WHERE id = ?').run('["boss"]', 'extra');
     expect(queryCatalog({ workspaceId: 'default', unorganized: true }, database).images).toEqual(

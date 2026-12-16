@@ -9,7 +9,7 @@ import {
   type SemanticQuery,
 } from '../../../packages/shared/src/catalogSemantic';
 import type { SemanticSearch } from './semantic';
-import { CATALOG_TAG_COUNT_SQL } from './db/migrations';
+import { catalogUntaggedClause } from './catalogUntaggedClause';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { isSharedInputPath } from './inputStore';
 import { prepareImageDHash } from './catalogDHash';
@@ -556,7 +556,7 @@ function pushFilterClauses(
   if (filters.unorganized) {
     // Inputs stay out of Unorganized so uploaded references do not flood the counter.
     clauses.push(`origin <> 'input'
-      AND ${CATALOG_TAG_COUNT_SQL} = 0
+      AND ${catalogUntaggedClause()}
       AND ${NO_MANUAL_COLLECTION_SQL}`);
   }
   if (filters.favorite !== undefined) {
@@ -613,7 +613,7 @@ function pushFilterClauses(
   }
 }
 
-/** Live images with no tag and no manual collection, per workspace that has any, in one query. */
+/** Live images that nobody tagged, in no manual collection, per workspace that has any, in one query. */
 export function countUnorganizedCatalogImages(db?: Database): CatalogUnorganizedCount[] {
   const clauses: string[] = [];
   const params: (string | number)[] = [];

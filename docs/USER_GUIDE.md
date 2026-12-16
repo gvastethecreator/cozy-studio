@@ -76,7 +76,7 @@ In Create, the result thumbnails sit in a column to the right of the main image.
 
 **Undo.** Click **Undo** on the success notice, or open **Recent changes** in the **Tags** or **Collections** menu. The menu shows the last five changes, including changes made by an agent. Undo the newest active change first. It restores only the tags and memberships that change affected, so earlier ones stay. A newly created collection stays, empty. Studio keeps 20 changes per workspace; Undo does not move, archive or delete images.
 
-**Filter and search.** The **Tags** and **Collections** buttons filter Library. Search, Favorites and sorting still apply inside an open collection. **Unorganized**, next to **Favorites**, shows only the images with no tags and no manual collection in this workspace. Images leave that view as you organize them.
+**Filter and search.** The **Tags** and **Collections** buttons filter Library. Search, Favorites and sorting still apply inside an open collection. **Unorganized**, next to **Favorites**, shows only the images with no tags and no manual collection in this workspace. Images leave that view as you organize them. It includes older imports whose only tags are the source tags that Studio hides.
 
 **Smart collections.** In **Collections**, choose **New smart collection** to save a filter. Combine search text or hashtags with favorites, Unorganized, provider, workflow, style and a date range. The provider, workflow and style lists show values present in this workspace. Saving opens the collection; its images and count update as matching images change. Search, Favorites and sorting can narrow the view further.
 

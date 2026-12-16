@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmationModal } from '../ConfirmationModal';
-import { useT, type TranslationKey } from '../../lib/i18n';
+import { formatBytes, useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
 import { invalidateGenerationProviderReads } from '../../services/studio-api/providers';
 import {
@@ -88,12 +88,6 @@ function useScrollWhenRequested(requested: boolean) {
       });
   }, [requested]);
   return ref;
-}
-
-function formatBytes(value: number) {
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
-  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function errorText(reason: unknown) {

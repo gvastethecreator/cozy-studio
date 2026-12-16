@@ -1,9 +1,8 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Fragment, useState, type ReactNode } from 'react';
-import { formatChatgptCredits } from '../../packages/shared/src/chatgptUsage';
 import type { StudioUsageSummary } from '../../lib/studioDiagnostics';
-import { chatgptCreditBalanceLabel } from '../../lib/statusBarProjection';
+import { chatgptCreditBalanceLabel, formatCredits } from '../../lib/chatgptUsageCopy';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { useT } from '../../lib/i18n';
 import { usageLimitLabel } from '../../lib/usageLabels';
@@ -199,7 +198,7 @@ export function UsageStatusCard({
                   {measured.map((cost) => (
                     <span key={cost.imageModel} className="block">
                       {t('header.usage.imageCostValue', {
-                        credits: formatChatgptCredits(cost.perImage ?? 0),
+                        credits: formatCredits(cost.perImage ?? 0),
                       })}{' '}
                       <span className="whitespace-nowrap text-[color:var(--wb-muted)]">
                         {cost.imageModel}

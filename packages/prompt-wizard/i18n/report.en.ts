@@ -267,7 +267,7 @@ export const reportEn = {
   'promptWizard.report.original': 'Original',
   'promptWizard.report.notan3': 'Notan 3',
   'promptWizard.report.notan5': 'Notan 5',
-  'promptWizard.report.highlight': '{hex} ({percent}%) — click to highlight regions',
+  'promptWizard.report.highlight': '{hex} ({percent}) — click to highlight regions',
   'promptWizard.report.navigation': 'Prompt Wizard report sections',
   'promptWizard.report.breakdown': 'Breakdown',
   'promptWizard.report.promptCount': 'Prompts ({count})',

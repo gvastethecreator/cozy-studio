@@ -8,7 +8,7 @@ export const depthEs: {
   'depth.model.title': 'Modelo de profundidad',
   'depth.model.ready': 'Listo',
   'depth.model.missing': 'Sin descargar',
-  'depth.model.downloading': 'Descargando · {percent} %',
+  'depth.model.downloading': 'Descargando · {percent}',
   'depth.model.failed': 'La descarga falló: {message}',
   'depth.model.about':
     '{model} · {license}. Se ejecuta en este navegador y no gasta llamadas de imagen. Carpeta: {folder}',

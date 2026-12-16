@@ -21,7 +21,7 @@ import {
   IMAGE_WHEEL_ZOOM_MAX_SENSITIVITY,
   IMAGE_WHEEL_ZOOM_MIN_SENSITIVITY,
 } from '../../lib/imagePanZoom';
-import { useT } from '../../lib/i18n';
+import { formatPercent, useT } from '../../lib/i18n';
 import { ACCENT_LABELS } from '../../lib/accentLabels';
 import type { MessageKey } from '../../lib/i18n/en';
 import type { AppearanceMode } from '../../lib/workbenchAmbient';
@@ -163,7 +163,7 @@ function AppearanceDisplaySection({
   onPreview: (patch: Partial<ThemePreferences>) => void;
 }) {
   const { t } = useT();
-  const zoomPercent = `${Math.round(preferences.zoomSensitivity * 100)}%`;
+  const zoomPercent = formatPercent(preferences.zoomSensitivity * 100);
   return (
     <SettingsGroup id="appearance.display">
       <SettingsRow id="textSize">
@@ -225,7 +225,9 @@ function AppearanceFineTuneSection({
   onPreview: (patch: Partial<ThemePreferences>) => void;
 }) {
   const { t } = useT();
-  const brightnessLabel = `${preferences.surfaceBrightness > 0 ? '+' : ''}${preferences.surfaceBrightness}%`;
+  const brightnessLabel = formatPercent(preferences.surfaceBrightness, {
+    signDisplay: 'exceptZero',
+  });
   const slider = (
     key: 'surfaceBrightness' | 'surfaceContrast' | 'surfaceSaturation' | 'surfaceTint',
     labelKey: MessageKey,
@@ -284,7 +286,7 @@ function AppearanceFineTuneSection({
             'surfaceContrast',
             'settings.row.surfaceContrast',
             { min: 60, max: 150, step: 5 },
-            `${preferences.surfaceContrast}%`,
+            formatPercent(preferences.surfaceContrast),
           )}
         </SettingsRow>
         <SettingsRow id="surfaceSaturation">
@@ -292,7 +294,7 @@ function AppearanceFineTuneSection({
             'surfaceSaturation',
             'settings.row.surfaceSaturation',
             { min: 0, max: 160, step: 5 },
-            `${preferences.surfaceSaturation}%`,
+            formatPercent(preferences.surfaceSaturation),
           )}
         </SettingsRow>
         <SettingsRow id="surfaceTint">
@@ -300,7 +302,7 @@ function AppearanceFineTuneSection({
             'surfaceTint',
             'settings.row.surfaceTint',
             { min: 0, max: 100, step: 5 },
-            `${preferences.surfaceTint}%`,
+            formatPercent(preferences.surfaceTint),
           )}
         </SettingsRow>
         <SettingsRow id="spacing">
@@ -341,7 +343,7 @@ function AppearanceSoundsSection({
   onPreview: (patch: Partial<ThemePreferences>) => void;
 }) {
   const { t } = useT();
-  const soundVolumeLabel = `${Math.round(preferences.uiSoundsVolume * 100)}%`;
+  const soundVolumeLabel = formatPercent(preferences.uiSoundsVolume * 100);
   return (
     <SettingsGroup id="appearance.sounds">
       <SettingsRow id="uiSounds">

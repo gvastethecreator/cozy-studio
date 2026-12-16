@@ -146,7 +146,7 @@ describe('CompactStyleSelector', () => {
     expect(screen.getByLabelText('1 of 5 style slots').textContent).toContain('1 / 5');
     fireEvent.click(screen.getByRole('button', { name: 'Pause Silver Grain' }));
     expect(onToggleEnabled).toHaveBeenCalledWith('SPXA-001');
-    fireEvent.click(screen.getByRole('button', { name: 'Intensity for Silver Grain: 40 percent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Intensity for Silver Grain: 40%' }));
     expect(screen.getByRole('dialog', { name: 'Style intensity' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Intensity for Silver Grain'), {
       target: { value: '80' },

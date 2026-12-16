@@ -24,8 +24,7 @@ import {
 } from '../services/studio-api/imageConversion';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { downloadBlob } from '../utils/fileUtils';
-import { formatBytes } from '../lib/i18n';
-import { t } from '../lib/i18n';
+import { formatBytes, formatPercent, t } from '../lib/i18n';
 
 type ConversionItem = {
   image: GeneratedImage;
@@ -48,7 +47,7 @@ function sizeChange(source: number, output: number) {
   const change =
     difference === 0
       ? 'same size'
-      : `${percent === 0 ? '<0.1' : percent}% ${difference < 0 ? 'smaller' : 'larger'}`;
+      : `${percent === 0 ? `<${formatPercent(0.1, { maximumFractionDigits: 1 })}` : formatPercent(percent, { maximumFractionDigits: 1 })} ${difference < 0 ? 'smaller' : 'larger'}`;
   return `${formatBytes(source)} → ${formatBytes(output)} (${change})`;
 }
 

@@ -1,12 +1,30 @@
 import {
   describeChatgptUsage,
-  formatChatgptCreditBalance,
   formatChatgptUsageReset,
   type ChatgptCreditSpendPolicy,
   type ChatgptUsageCopy,
 } from '../packages/shared/src/chatgptUsage';
 import type { ChatgptUsageStatus } from '../packages/shared/src';
-import { t } from './i18n';
+import { formatNumber, t } from './i18n';
+
+/** An amount of ChatGPT credits with the decimal mark of the UI language. */
+export function formatCredits(credits: number) {
+  return formatNumber(credits, { maximumFractionDigits: 2 });
+}
+
+export function chatgptCreditBalanceLabel(status: ChatgptUsageStatus) {
+  if (status.creditsUnlimited) return t('usageCopy.unlimited');
+  return status.creditBalance === null ? null : formatCredits(status.creditBalance);
+}
+
+/** How long until the tightest window resets, such as `3 h`. */
+export function chatgptResetLabel(status: ChatgptUsageStatus, now = Date.now()) {
+  const time = formatChatgptUsageReset(status.resetsAt, now);
+  if (!time) return null;
+  const value = Number.parseInt(time, 10);
+  if (time.endsWith('d')) return t('usageCopy.time.days', { value });
+  return t(time.endsWith('h') ? 'usageCopy.time.hours' : 'usageCopy.time.minutes', { value });
+}
 
 function windowName(label: string | null) {
   if (!label) return t('usageCopy.window.generic');
@@ -15,15 +33,22 @@ function windowName(label: string | null) {
   return t('usageCopy.window.named', { name: label.toLowerCase() });
 }
 
+export interface LocalizedChatgptUsageCopy extends ChatgptUsageCopy {
+  /** The short text when Studio stops the jobs, with the time until the window resets. */
+  block?: string;
+}
+
 /** The shared wording in the UI language. State, tone and blocking stay the shared answer. */
 export function localizedChatgptUsage(
   status: ChatgptUsageStatus,
   policy: ChatgptCreditSpendPolicy,
   now = Date.now(),
-): ChatgptUsageCopy {
+): LocalizedChatgptUsageCopy {
   const copy = describeChatgptUsage(status, policy, now);
-  const reset = formatChatgptUsageReset(status.resetsAt, now);
+  const reset = chatgptResetLabel(status, now);
   const resets = reset ? t('usageCopy.resets', { time: reset }) : '';
+  const block = (state: string) =>
+    reset ? t('usageCopy.shortWithReset', { state, time: reset }) : state;
   const window = windowName(status.windowLabel);
   const usedUp =
     status.windowPercentLeft === null
@@ -44,15 +69,12 @@ export function localizedChatgptUsage(
         return {
           ...copy,
           short: t('usageCopy.stopped'),
+          block: block(t('usageCopy.stopped')),
           line: join(usedUp, t('usageCopy.stopLine'), resets),
         };
       }
-      const balance = formatChatgptCreditBalance(status);
-      const spend = balance
-        ? t('usageCopy.spendsBalance', {
-            balance: balance === 'unlimited' ? t('usageCopy.unlimited') : balance,
-          })
-        : t('usageCopy.spends');
+      const balance = chatgptCreditBalanceLabel(status);
+      const spend = balance ? t('usageCopy.spendsBalance', { balance }) : t('usageCopy.spends');
       return {
         ...copy,
         short: t('usageCopy.usingCredits'),
@@ -63,6 +85,7 @@ export function localizedChatgptUsage(
       return {
         ...copy,
         short: t('usageCopy.limitReached'),
+        block: block(t('usageCopy.limitReached')),
         line: join(t('usageCopy.exhausted'), resets),
       };
     default:

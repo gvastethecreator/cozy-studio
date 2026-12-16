@@ -96,12 +96,14 @@ type Params = Record<string, string | number>;
 function interpolate(template: string, params: Params | undefined) {
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in params ? formatParam(params[name]) : match,
+    name in params ? formatParam(name, params[name]) : match,
   );
 }
 
-function formatParam(value: string | number) {
-  return typeof value === 'number' ? formatNumber(value) : value;
+/** Texts write `{percent}` without the sign: the language decides its place and space. */
+function formatParam(name: string, value: string | number) {
+  if (typeof value !== 'number') return value;
+  return name === 'percent' ? formatPercent(value) : formatNumber(value);
 }
 
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
@@ -140,6 +142,11 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions) 
   return getNumberFormat(activeLanguage, options).format(value);
 }
 
+/** A percentage from 0 to 100 with its sign: `62%` in English, `62 %` in Spanish. */
+export function formatPercent(value: number, options?: Intl.NumberFormatOptions) {
+  return formatNumber(value / 100, { style: 'percent', ...options });
+}
+
 /** Date and time, or only the parts named in `options`. */
 export function formatDateTime(
   value: string | number | Date,
@@ -169,7 +176,15 @@ export function formatBytes(bytes: number) {
   return `${formatNumber(value, { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${BYTE_UNITS[unit]}`;
 }
 
-const I18N = { t, formatNumber, formatDateTime, formatDate, formatTime, formatBytes };
+const I18N = {
+  t,
+  formatNumber,
+  formatPercent,
+  formatDateTime,
+  formatDate,
+  formatTime,
+  formatBytes,
+};
 
 /** Re-renders the caller when the language changes. */
 export function useT() {

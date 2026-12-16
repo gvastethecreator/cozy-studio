@@ -111,6 +111,8 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 - Skip to content is the first Tab stop. It moves focus past the rail and header to the current view.
 - When the live connection to the local server drops, the status bar says that the Studio server is offline and announces its return. The provider pills alone do not explain a server loss.
 - The status bar never cuts a word. When it runs out of room it hides whole items in a fixed order (`FIT_STEPS` in `components/shell/StudioStatusBar.tsx`); a hidden label becomes the icon's tooltip. The workspace, the default provider and Activity with its running jobs stay at every width. Its panels share one header, rows and notice (`components/shell/widgetParts.tsx`).
+- Numbers follow the UI language. Use `formatNumber` and `formatPercent` from `lib/i18n`, and `formatCredits` from `lib/chatgptUsageCopy.ts`; a `{percent}` in a message is formatted for you, so do not write the sign. Leave out a value that is not known: `0 B` is not "unknown".
+- ChatGPT shows the OpenAI blossom and Codex the filled blossom with a terminal prompt, so each reads without its name (`components/ProviderBrandMark.tsx`). A provider dot is green when it can run, amber while it starts or misses something, and grey when it is off or not set up.
 - Destructive confirmations explain the impact and the recovery.
 - Demand-mounted surfaces show visible loading and error states. Do not leave silent gaps.
 - Show a command only when it has real behavior or a blocked reason that the user can act on.

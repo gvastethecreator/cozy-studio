@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { CozyLoader } from '../CozyMascot';
 import { SettingsInfo } from '../settings/SettingsLayout';
-import { formatNumber, useT, type TranslationKey } from '../../lib/i18n';
+import { formatNumber, formatPercent, useT, type TranslationKey } from '../../lib/i18n';
 import type {
   ExtensionRuntimeErrorCode,
   ExtensionRuntimeFolderOptions,
@@ -422,7 +422,7 @@ export function ExtensionRuntimeSection({
                           ? t('extensions.runtime.job.checking')
                           : thisJob.phase === 'unpacking'
                             ? t('extensions.runtime.job.unpacking')
-                            : (left ?? `${Math.floor(percent)}%`)}
+                            : (left ?? formatPercent(Math.floor(percent)))}
                       </span>
                       <Button
                         type="button"

@@ -112,7 +112,7 @@ export function describeSubscriptionHttpDiagnostic(value: unknown, nowMs = Date.
           t('httpDiag.scope.window', { window: reportedWindow(reset.windowMinutes) }),
           reset.primaryUsedPercent === null
             ? ''
-            : t('httpDiag.scope.used', { percent: String(reset.primaryUsedPercent) }),
+            : t('httpDiag.scope.used', { percent: reset.primaryUsedPercent }),
           t('httpDiag.scope.bucket'),
         ]
           .filter(Boolean)

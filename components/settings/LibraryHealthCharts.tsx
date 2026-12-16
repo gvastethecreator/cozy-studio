@@ -244,7 +244,7 @@ export function LibraryGrowthChart({ growth }: { growth: LibraryGrowthReport | n
 }
 
 export function ThumbnailCoverageChart({ audit }: { audit: StorageMaintenanceAuditReport | null }) {
-  const { t, formatNumber } = useT();
+  const { t, formatNumber, formatPercent } = useT();
   const rows = audit?.catalog.rows ?? 0;
   const missing = audit?.catalog.missingThumbnails ?? 0;
   const covered = Math.max(0, rows - missing);
@@ -254,7 +254,7 @@ export function ThumbnailCoverageChart({ audit }: { audit: StorageMaintenanceAud
       {audit ? (
         <div className="grid min-w-0 gap-(--space-2)">
           <span className="font-mono text-2xl font-semibold text-[color:var(--wb-ink)] tabular-nums">
-            {percent}%
+            {formatPercent(percent)}
           </span>
           <span
             role="meter"

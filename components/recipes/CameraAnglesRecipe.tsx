@@ -14,7 +14,7 @@ import type { ImageGenerationConfig } from '../../types';
 import { parseAspectRatio, useCameraViewport } from '../../hooks/useCameraViewport';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { createCameraRecipeParams } from '../../lib/recipeModules/camera';
-import { useT } from '../../lib/i18n';
+import { formatPercent, useT } from '../../lib/i18n';
 import { RecipeLayout } from './RecipeLayout';
 import { getRecipeModuleUiModel, getRecipeNumberDefault, getRecipeRange } from './recipeModuleUi';
 
@@ -216,7 +216,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
               {t('recipe.camera.zoom')}
             </div>
             <span className="shrink-0 text-[color:var(--wb-warning)] font-mono">
-              {Math.round(distance)}%
+              {formatPercent(distance)}
             </span>
           </div>
           <Slider
@@ -260,7 +260,7 @@ export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
                 {t('recipe.camera.height')}: {Math.round(elevation)}°
               </span>
               <span className="text-[color:var(--wb-warning)]">
-                {t('recipe.camera.zoom')}: {Math.round(distance)}%
+                {t('recipe.camera.zoom')}: {formatPercent(distance)}
               </span>
             </div>
           </div>

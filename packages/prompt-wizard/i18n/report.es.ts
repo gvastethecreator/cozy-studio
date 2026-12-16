@@ -274,7 +274,7 @@ export const reportEs: ModuleDictionary<typeof reportEn> = {
   'promptWizard.report.original': 'Original',
   'promptWizard.report.notan3': 'Notan 3',
   'promptWizard.report.notan5': 'Notan 5',
-  'promptWizard.report.highlight': '{hex} ({percent} %) · Pulsa para resaltar las regiones',
+  'promptWizard.report.highlight': '{hex} ({percent}) · Pulsa para resaltar las regiones',
   'promptWizard.report.navigation': 'Secciones del informe de Prompt Wizard',
   'promptWizard.report.breakdown': 'Desglose',
   'promptWizard.report.promptCount': 'Prompts ({count})',

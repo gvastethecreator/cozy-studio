@@ -3,7 +3,7 @@ export const depthEn = {
   'depth.model.title': 'Depth model',
   'depth.model.ready': 'Ready',
   'depth.model.missing': 'Not downloaded',
-  'depth.model.downloading': 'Downloading · {percent}%',
+  'depth.model.downloading': 'Downloading · {percent}',
   'depth.model.failed': 'Download failed: {message}',
   'depth.model.about':
     '{model} · {license}. Runs in this browser and spends no image calls. Folder: {folder}',

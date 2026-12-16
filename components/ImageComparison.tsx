@@ -4,7 +4,7 @@ import { IconHeart as Heart, IconHeartFilled as HeartSolid } from '@tabler/icons
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useImagePanZoom } from '../lib/imagePanZoom';
 import { providerBrandChipLabel } from '../lib/providerBrand';
-import { useT } from '../lib/i18n';
+import { formatPercent, useT } from '../lib/i18n';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import {
   buildGenerationConfigFromCatalogImage,
@@ -334,7 +334,7 @@ export function ImageComparison({
               −
             </Button>
             <span className="text-sm tabular-nums" title={t('compare.zoomHint')}>
-              {Math.round(zoom.scale * 100)}%
+              {formatPercent(zoom.scale * 100)}
             </span>
             <Button
               variant="secondary"

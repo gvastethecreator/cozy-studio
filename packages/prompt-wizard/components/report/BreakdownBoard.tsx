@@ -9,7 +9,7 @@ import {
   IconTagFilled as Tag,
 } from '@tabler/icons-react';
 import { requestStudioOpen } from '../../../../hooks/useStudioOpenRequest';
-import { formatNumber, useT } from '../../../../lib/i18n';
+import { formatNumber, formatPercent, useT } from '../../../../lib/i18n';
 import {
   getInstalledStylePacksVersion,
   subscribeInstalledStylePacks,
@@ -639,8 +639,8 @@ export function BreakdownBoard({
                         <span className="font-normal text-app-muted">{surf.finish}</span>
                       </span>
                       <span className="shrink-0 font-mono text-2xs text-app-muted">
-                        R {Math.round(surf.roughness * 100)}% · M {Math.round(surf.metalness * 100)}
-                        %
+                        R {formatPercent(surf.roughness * 100)} · M{' '}
+                        {formatPercent(surf.metalness * 100)}
                       </span>
                     </li>
                   ))}
@@ -1020,13 +1020,13 @@ export function BreakdownBoard({
           {bands && (
             <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
               <div className="rounded bg-app-inset px-2 py-1">
-                {t('promptWizard.sheet.light.shadows')} {Math.round(bands.shadows * 100)}%
+                {t('promptWizard.sheet.light.shadows')} {formatPercent(bands.shadows * 100)}
               </div>
               <div className="rounded bg-app-inset px-2 py-1">
-                {t('promptWizard.sheet.light.midtones')} {Math.round(bands.midtones * 100)}%
+                {t('promptWizard.sheet.light.midtones')} {formatPercent(bands.midtones * 100)}
               </div>
               <div className="rounded bg-app-inset px-2 py-1">
-                {t('promptWizard.sheet.light.highlights')} {Math.round(bands.highlights * 100)}%
+                {t('promptWizard.sheet.light.highlights')} {formatPercent(bands.highlights * 100)}
               </div>
             </div>
           )}
@@ -1054,7 +1054,8 @@ export function BreakdownBoard({
               />
               <div className="flex items-center justify-between px-2 py-1.5 text-[11px] text-app-muted">
                 <span>
-                  {t('promptWizard.report.strongEdges')} {maps.edgeDensityPct}%
+                  {t('promptWizard.report.strongEdges')}{' '}
+                  {formatPercent(maps.edgeDensityPct, { maximumFractionDigits: 1 })}
                 </span>
                 <span>{t('promptWizard.report.overlay')}</span>
               </div>
@@ -1088,13 +1089,17 @@ export function BreakdownBoard({
             <div className="rounded bg-app-inset p-2">
               <dt className="text-2xs text-app-muted">{t('promptWizard.report.saturation')}</dt>
               <dd className="font-mono font-semibold text-app-text">
-                {measured?.facts ? `${measured.facts.meanSaturation}%` : '—'}
+                {measured?.facts
+                  ? formatPercent(measured.facts.meanSaturation, { maximumFractionDigits: 1 })
+                  : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
               <dt className="text-2xs text-app-muted">{t('promptWizard.sheet.light.histogram')}</dt>
               <dd className="font-mono font-semibold text-app-text">
-                {measured?.facts ? `${measured.facts.meanBrightness}%` : '—'}
+                {measured?.facts
+                  ? formatPercent(measured.facts.meanBrightness, { maximumFractionDigits: 1 })
+                  : '—'}
               </dd>
             </div>
             <div className="rounded bg-app-inset p-2">

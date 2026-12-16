@@ -1,4 +1,4 @@
-import { useT } from '../../../../../lib/i18n';
+import { formatPercent, useT } from '../../../../../lib/i18n';
 
 export interface MeasuredBadgeProps {
   /** `measured` comes from `session.measured.*`; everything else is an estimate. */
@@ -15,12 +15,12 @@ export function MeasuredBadge({ kind, confidence }: MeasuredBadgeProps) {
   const label = measured
     ? t('promptWizard.sheet.measured')
     : hasConfidence
-      ? t('promptWizard.sheet.estimatedWithConfidence', { confidence: Math.round(confidence) })
+      ? t('promptWizard.sheet.estimatedWithConfidence', { confidence: formatPercent(confidence) })
       : t('promptWizard.sheet.estimated');
   const title = measured
     ? t('promptWizard.sheet.measuredHint')
     : hasConfidence
-      ? t('promptWizard.sheet.estimatedConfidence', { confidence: Math.round(confidence) })
+      ? t('promptWizard.sheet.estimatedConfidence', { confidence: formatPercent(confidence) })
       : t('promptWizard.sheet.estimatedHint');
   return (
     <span

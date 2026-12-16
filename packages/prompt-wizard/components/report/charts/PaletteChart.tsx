@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useT } from '../../../../../lib/i18n';
+import { formatPercent, useT } from '../../../../../lib/i18n';
 import {
   contrastRatio,
   formatOklch,
@@ -38,7 +38,7 @@ function colorText(hex: string, format: CopyFormat): string {
 }
 
 function pct(value: number) {
-  return value >= 10 ? Math.round(value).toString() : value.toFixed(1);
+  return formatPercent(value, { maximumFractionDigits: value >= 10 ? 0 : 1 });
 }
 
 export function PaletteChart({
@@ -127,7 +127,7 @@ export function PaletteChart({
           <div
             key={item.hex + item.share}
             style={{ width: `${((item.share || 0) / total) * 100}%`, backgroundColor: item.hex }}
-            title={`${item.hex} · ${pct(item.share || 0)}%`}
+            title={`${item.hex} · ${pct(item.share || 0)}`}
           />
         ))}
       </div>
@@ -169,7 +169,8 @@ export function PaletteChart({
                     : colorText(item.hex, format)}
                 </span>
                 <span className="block text-2xs text-app-muted">
-                  {pct(item.share || 0)}%{item.role ? ` · ${item.role}` : ''}
+                  {pct(item.share || 0)}
+                  {item.role ? ` · ${item.role}` : ''}
                 </span>
               </span>
             </button>

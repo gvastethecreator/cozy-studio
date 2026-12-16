@@ -165,15 +165,24 @@ export function formatTime(value: string | number | Date, options?: Intl.DateTim
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
-/** Binary multiples with the common KB/MB labels. Whole bytes below 1 KB, one decimal above. */
-export function formatBytes(bytes: number) {
+function bytesText(bytes: number, step: number) {
   let value = bytes;
   let unit = 0;
-  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
-    value /= 1024;
+  while (value >= step && unit < BYTE_UNITS.length - 1) {
+    value /= step;
     unit += 1;
   }
   return `${formatNumber(value, { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${BYTE_UNITS[unit]}`;
+}
+
+/** Binary multiples with the common KB/MB labels. Whole bytes below 1 KB, one decimal above. */
+export function formatBytes(bytes: number) {
+  return bytesText(bytes, 1024);
+}
+
+/** Decimal multiples, as model hosts state the size of a download (1.6 GB). */
+export function formatDecimalBytes(bytes: number) {
+  return bytesText(bytes, 1000);
 }
 
 const I18N = {

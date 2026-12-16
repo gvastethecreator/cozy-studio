@@ -4,8 +4,9 @@ import {
   IconFolderFilled as Folder,
   IconTrashFilled as Trash,
 } from '@tabler/icons-react';
-import { formatNumber, t, useT } from '../../../lib/i18n';
+import { formatDecimalBytes, formatNumber, t, useT } from '../../../lib/i18n';
 import { getStudioApiBase, request, StudioApiError } from '../../../services/studio-api/http';
+import { ProgressBar } from '../../../components/ui/progress-bar';
 import { Button } from './ui/Button';
 
 /**
@@ -92,18 +93,6 @@ interface Status {
 }
 
 const ROOT = '/api/prompt-wizard/v1/local-models';
-/** Decimal units, as Hugging Face and the plan state sizes (32.9 GB), not Cozy's binary ones. */
-function formatBytes(bytes: number) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
-    value /= 1000;
-    unit += 1;
-  }
-  return `${formatNumber(value, { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${units[unit]}`;
-}
-
 /** Memory is binary, as the machine reports it (a 24 GB card is 24 576 MiB). */
 function formatMemory(bytes: number) {
   return `${formatNumber(bytes / 1024 ** 3, { maximumFractionDigits: 1 })} GB`;
@@ -168,28 +157,19 @@ function JobView({ job, onCancel }: { job: Job; onCancel: () => void }) {
               <span className="text-app-muted">
                 {job.bytesPerSecond > 0
                   ? t('promptWizard.localModels.progress', {
-                      done: formatBytes(job.bytesDone),
-                      total: formatBytes(job.totalBytes),
-                      speed: formatBytes(job.bytesPerSecond),
+                      done: formatDecimalBytes(job.bytesDone),
+                      total: formatDecimalBytes(job.totalBytes),
+                      speed: formatDecimalBytes(job.bytesPerSecond),
                       eta: eta(job),
                     })
                   : t('promptWizard.localModels.progress.noEta', {
-                      done: formatBytes(job.bytesDone),
-                      total: formatBytes(job.totalBytes),
+                      done: formatDecimalBytes(job.bytesDone),
+                      total: formatDecimalBytes(job.totalBytes),
                     })}
               </span>
             )}
           </div>
-          <div
-            role="progressbar"
-            aria-label={title}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(percent)}
-            className="h-1.5 overflow-hidden rounded-full bg-app-line"
-          >
-            <div className="h-full bg-brand-500" style={{ width: `${percent}%` }} />
-          </div>
+          <ProgressBar value={percent} label={title} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-app-muted">{t('promptWizard.localModels.checkHint')}</span>
             <Button variant="secondary" onClick={onCancel}>
@@ -381,7 +361,7 @@ export default function LocalModelsPanel() {
         </div>
         <p className="text-app-muted">
           {t('promptWizard.localModels.meta', {
-            size: formatBytes(entry.totalBytes),
+            size: formatDecimalBytes(entry.totalBytes),
             license: entry.license,
           })}
           {fit?.available &&
@@ -399,7 +379,9 @@ export default function LocalModelsPanel() {
         )}
         {fit?.available && !entry.installed && !fit.diskFits && (
           <p className="text-app-warning">
-            {t('promptWizard.localModels.noDisk', { missing: formatBytes(fit.missingBytes) })}
+            {t('promptWizard.localModels.noDisk', {
+              missing: formatDecimalBytes(fit.missingBytes),
+            })}
           </p>
         )}
         {downloading && thisJob ? (
@@ -436,7 +418,7 @@ export default function LocalModelsPanel() {
                 >
                   {entry.partialBytes > 0
                     ? t('promptWizard.localModels.resume', {
-                        size: formatBytes(entry.partialBytes),
+                        size: formatDecimalBytes(entry.partialBytes),
                       })
                     : t('promptWizard.localModels.download')}
                 </Button>
@@ -567,7 +549,7 @@ export default function LocalModelsPanel() {
         <p className="text-app-muted">
           {free === null
             ? t('promptWizard.localModels.folder.unknownFree')
-            : t('promptWizard.localModels.folder.free', { free: formatBytes(free) })}
+            : t('promptWizard.localModels.folder.free', { free: formatDecimalBytes(free) })}
         </p>
         {registerDraft !== null && (
           <div className="studio-list-row space-y-2 px-3 py-3">
@@ -623,7 +605,7 @@ export default function LocalModelsPanel() {
                       {external && ` · ${t('promptWizard.localModels.installed.external')}`}
                     </span>
                     <span className="flex items-center gap-2 text-app-muted">
-                      {formatBytes(external ? entry.totalBytes : entry.folderBytes)}
+                      {formatDecimalBytes(external ? entry.totalBytes : entry.folderBytes)}
                       <Button
                         variant="ghost"
                         icon={<Trash width={14} height={14} />}
@@ -646,7 +628,7 @@ export default function LocalModelsPanel() {
                           external
                             ? 'promptWizard.localModels.deleteConfirm.unregister'
                             : 'promptWizard.localModels.deleteConfirm.delete',
-                          { name: entry.label, size: formatBytes(entry.folderBytes) },
+                          { name: entry.label, size: formatDecimalBytes(entry.folderBytes) },
                         )}
                       </p>
                       <Button
@@ -675,8 +657,8 @@ export default function LocalModelsPanel() {
         {engineEntry && !engineEntry.installed && (
           <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-app-muted">
             <span>
-              {engineEntry.label} · {formatBytes(engineEntry.totalBytes)}
-              {engineEntry.partialBytes > 0 && ` · ${formatBytes(engineEntry.partialBytes)}`}
+              {engineEntry.label} · {formatDecimalBytes(engineEntry.totalBytes)}
+              {engineEntry.partialBytes > 0 && ` · ${formatDecimalBytes(engineEntry.partialBytes)}`}
             </span>
             {job?.entryId === engineEntry.id && working ? (
               <JobView job={job} onCancel={() => void act(() => call('/job', 'DELETE'))} />

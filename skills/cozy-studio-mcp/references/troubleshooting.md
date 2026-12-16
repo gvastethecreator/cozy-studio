@@ -42,7 +42,7 @@ Input errors return 400 from both `studio_generate` and `studio_plan_generation`
 - `Style <packId>/<presetId> is not installed. ...`, `styles uses the styles workflow. ...`, `Pass styles instead of compiled style fields.`, `The selected styles have no visual fields to apply.`, `Style pack <packId> cannot be read: ...`, or 400 with style `issues`: see [styles-and-packs.md](styles-and-packs.md).
 - `Unknown ChatGPT image model. Use one of: <ids>.`: use one of the listed ids.
 - `This provider uses its Settings default model.`: only `chatgpt` and `codex` take `model`. Leave `model` out.
-- Code `chatgpt_transport_unavailable` (`ChatGPT Sign in is not ready. ...`): ask the user to sign in at Settings > Accounts & models. Do not switch to `codex`.
+- Code `chatgpt_transport_unavailable` (`ChatGPT Sign in is not ready. ...`): ask the user to sign in at Settings > Providers. Do not switch to `codex`.
 - Code `codex_transport_unavailable`: the Codex route is not ready. Use `chatgpt`. Set up Codex only when the user asks for it: `skills/cozy-studio-setup/SKILL.md` in the checkout.
 - Code `provider_runtime_blocked` (`Provider cannot execute jobs yet.`) with `detail` and `diagnostics`: the provider is not set up. Read `detail`. For a key-based provider, see [configure.md](configure.md). Tell the user what is missing.
 - Code `provider_not_registered` (`Provider is not registered.`): use a provider id from `studio_providers`.
@@ -68,7 +68,7 @@ Input errors return 400 from both `studio_generate` and `studio_plan_generation`
 
 The `error` of a failed ChatGPT job starts with one of these texts. Studio can add the provider's own message after it. A retry is `studio_retry_batch`, which spends usage.
 
-- `ChatGPT session expired or was rejected.`: ask the user to sign in again at Settings > Accounts & models.
+- `ChatGPT session expired or was rejected.`: ask the user to sign in again at Settings > Providers.
 - `ChatGPT reported an exhausted usage limit for this HTTP route.`: stop generating. Tell the user to wait for the limit to reset. Do not switch to `codex`.
 - `ChatGPT temporarily limited requests.`: wait, for the seconds in `Try again in <N> seconds.` when present. Then offer a retry.
 - `This account cannot access HTTP image generation.`: tell the user to check the ChatGPT account.

@@ -4,27 +4,31 @@ For installation and your first image, start with the [README](../README.md#quic
 
 ## Find a setting
 
-Open Settings from the app header. Settings starts in **Creation & startup**. Search opens the matching section and focuses its control. Changes apply when you select **Save**. **Discard** restores the saved values, including the theme, accent and motion previews. Refreshing diagnostics keeps your unsaved edits.
+Open Settings from the app header. Settings starts in **General**. Search opens the matching section and focuses its control. Changes apply when you select **Save**. **Discard** restores the saved values, including the theme, accent and motion previews. Refreshing diagnostics keeps your unsaved edits.
 
-An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the setup guide's **Open in Settings** open **Accounts & models**.
+An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the setup guide's **Open in Settings** open **Providers**.
 
-| Section                | Use it for                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| Creation & startup     | Language, startup workflow, workflow for new workspaces and style defaults    |
-| Appearance & layout    | Theme, accent, surface saturation, UI sounds, motion and panel positions      |
-| Accounts & models      | Sign in, provider selection and model execution defaults                      |
-| Files & naming         | Generated image destination, subfolders and filename templates                |
-| Data folder & imports  | Scan external images; export and import Library ZIPs with images and metadata |
-| Tags & collections     | Rename tags and collections; set tag colors and emojis                        |
-| Styles & workflows     | Install style packs and enable built-in workflows                             |
-| Advanced & maintenance | Agent access, allowed import folders, diagnostics and repair                  |
-| Help & updates         | The Cozy guide, update checks and managed restart                             |
+| Section             | Use it for                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| General             | Language, startup workflow, workflow for new workspaces, style defaults and the setup guide |
+| Appearance          | Theme, accent, text and motion, interface sounds and panel positions                        |
+| Providers           | Sign in, provider selection and model execution defaults                                    |
+| Generation & output | Generated image destination, subfolders and filename templates                              |
+| Library             | Scan external images; rename tags and collections; export and import Library ZIPs           |
+| Workspaces          | Rename, order and style your workspaces; the default workspace and its folders              |
+| Styles              | Install style packs; your own styles and the styles of each workspace                       |
+| Wildcards           | Wildcard options and the list sources                                                       |
+| Helpers             | Turn prompt guides on or off and pin them                                                   |
+| Extensions          | Turn built-in workflows and code extensions on or off; permissions and local models         |
+| Prompt Wizard       | The optional Prompt Wizard module, while it is on                                           |
+| Maintenance         | Agent access, allowed import folders, diagnostics and repair                                |
+| About & updates     | Installed version, updates, managed restart and the Cozy guide                              |
 
 A direct workflow link takes priority over the startup workflow.
 
 ### Agent access
 
-**Agent access (MCP)** in **Advanced & maintenance** sets what a local agent can do:
+**Agent access (MCP)** in **Maintenance** sets what a local agent can do:
 
 - **Off**
 - **Read only** (the default)
@@ -47,7 +51,7 @@ Click an image to select it. Ctrl-click (⌘ on macOS) adds or removes one image
 
 **Trash** in the navigation rail lists the images you moved there. **Restore** brings them back. **Delete permanently** and **Empty Trash** remove their files from disk and cannot be undone.
 
-To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick an existing workspace. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Files & naming**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. There is no undo; move images back the same way.
+To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick an existing workspace. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Generation & output**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. There is no undo; move images back the same way.
 
 Select 2 to 9 images and choose **Compare side by side**. All images share one zoom and position; **One at a time** switches between them without losing it. Scroll or use the zoom buttons; drag or use the arrow keys to pan. When the grid is taller than the window, the wheel scrolls it and Ctrl+wheel or pinch zooms. **Fit image** resets the view, and **Actual size** shows an original at 1:1. Each image shows what differs (prompt, style, model, provider, size). **Pick** marks your favorite. A missing original shows an error in its own cell.
 
@@ -88,7 +92,7 @@ Each selected group is one organize change. If a group fails, earlier completed 
 
 Search Library with `#boss` to match that exact tag in the current workspace, or with `#boss #forest` to require both. You can combine tags with prompt text, Favorites and sorting. For metadata tags with spaces, use quotes, such as `#"imported reference"`.
 
-To rename items, choose tag colors or collection emojis, open Settings → **Tags & collections**. It shows the tags and collections of the current workspace only. Edit the row, then select **Save** or **Cancel**.
+To rename items, choose tag colors or collection emojis, open Settings → **Library** → **Tags & collections**. It shows the tags and collections of the current workspace only. Edit the row, then select **Save** or **Cancel**.
 
 ## Keep and reuse creative work
 
@@ -104,13 +108,13 @@ While images are generating, the Generate button shows the animated Cozy cup. Ho
 
 ### Export and import a Library archive
 
-Open Settings → **Data folder & imports** → **Library archive**. **Export this workspace** downloads one ZIP with the original images, prompts, favorites, dates, tags, tag colors and collections. Missing files are listed in the archive.
+Open Settings → **Library** → **Backup & export**. **Export this workspace** downloads one ZIP with the original images, prompts, favorites, dates, tags, tag colors and collections. Missing files are listed in the archive.
 
 **Import a Library archive** accepts a Studio Library ZIP up to 1 GiB and opens a new workspace. The source workspace stays as it was. Invalid images and images above 64 MiB are skipped with a reason. Imported files get new IDs; references to local files, jobs and provider credentials are not restored. The metadata-only legacy workspace export remains export-only.
 
 ### Review duplicate images
 
-In Settings → **Advanced & maintenance**, use **Duplicate images** to scan the current workspace. **Same file** groups come first: those images have exactly the same bytes. **Looks alike** groups compare visual similarity, so review each one before moving images. Older images get their same-file check during the scan, a few at a time. Later scans reuse successful results and retry files that were previously missing or unreadable.
+In Settings → **Maintenance**, use **Duplicate images** to scan the current workspace. **Same file** groups come first: those images have exactly the same bytes. **Looks alike** groups compare visual similarity, so review each one before moving images. Older images get their same-file check during the scan, a few at a time. Later scans reuse successful results and retry files that were previously missing or unreadable.
 
 The same card sets what a folder import does when the file is already in the Library: link to the image this workspace has or import a copy, import a copy with a note or leave it out when another workspace has it, and restore the copy in the Trash or import a new one. The defaults are link, import with a note, and restore.
 
@@ -120,20 +124,20 @@ Studio prefers keeping a favorite, then an organized image, then the oldest. Oth
 
 Cozy Studio keeps its own data apart from your images. [Platform support](PLATFORMS.md#default-paths) lists the exact default paths for each OS.
 
-| What                                                                                       | Where                                                                                                      |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Studio data folder: SQLite, settings, references, thumbnails, temporary files, logs, trash | `Library` inside the private app-data folder                                                               |
-| Installed style packs                                                                      | `Extensions` in the same app-data folder                                                                   |
-| Sign-in tokens for ChatGPT, xAI and Google                                                 | A private file for the current user, never in SQLite                                                       |
-| Generated images                                                                           | `Cozy Studio` in your Pictures folder, or the folder you choose in onboarding or Settings → Files & naming |
+| What                                                                                       | Where                                                                                                           |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Studio data folder: SQLite, settings, references, thumbnails, temporary files, logs, trash | `Library` inside the private app-data folder                                                                    |
+| Installed style packs                                                                      | `Extensions` in the same app-data folder                                                                        |
+| Sign-in tokens for ChatGPT, xAI and Google                                                 | A private file for the current user, never in SQLite                                                            |
+| Generated images                                                                           | `Cozy Studio` in your Pictures folder, or the folder you choose in onboarding or Settings → Generation & output |
 
-Input images (Create references, masks, images you or an agent import) are kept once each in the Input Store, `.studio/inputs/` in the Studio data folder. Studio uses the same file for every job that needs that image, also when you upload it in Create and an agent imports it. If you used Studio before the Input Store, a notice above the health checks in Settings → **Advanced & maintenance** recommends moving the older input images there. **Move N images** moves them and updates every image and job that uses them; no image is lost and old links keep working. **Not now** hides the notice until Studio starts again or the count changes. Studio moves them only when you click it, and you can run it again safely.
+Input images (Create references, masks, images you or an agent import) are kept once each in the Input Store, `.studio/inputs/` in the Studio data folder. Studio uses the same file for every job that needs that image, also when you upload it in Create and an agent imports it. If you used Studio before the Input Store, a notice above the health checks in Settings → **Maintenance** recommends moving the older input images there. **Move N images** moves them and updates every image and job that uses them; no image is lost and old links keep working. **Not now** hides the notice until Studio starts again or the count changes. Studio moves them only when you click it, and you can run it again safely.
 
 A portable ZIP has a launcher in its main folder and the application inside `app/`. Start Studio with that outer launcher. It keeps the default Studio data folder, `Cozy Studio Library`, beside `app/`, unless you set `STUDIO_LIBRARY_DIR`.
 
 ### File names and folders
 
-Settings → Files & naming can add subfolders and change the file name. The default template is `{timestampUtc}_{generation}_{style}_{prompt}`.
+Settings → Generation & output can add subfolders and change the file name. The default template is `{timestampUtc}_{generation}_{style}_{prompt}`.
 
 The file name tokens are `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{generation}`, `{style}`, `{prompt}`, `{workspace}`, `{workflow}`, `{provider}`, `{model}`, `{job}`, `{jobId}` and `{recipe}`.
 
@@ -169,9 +173,9 @@ Save copies in the current output folder and Library, or prepare a download (a Z
 
 The setup guide walks through the Library, a way to generate, styles, workflows and agent access. Only the Library is required, progress is saved, and you can reopen it from **Help** in the navigation rail or **Settings → General → Setup guide**.
 
-The setup guide shows the actual images destination. Studio uses the Pictures folder that your OS reports. To use another images folder for new jobs, change it in Settings → Files & naming. Existing files do not move.
+The setup guide shows the actual images destination. Studio uses the Pictures folder that your OS reports. To use another images folder for new jobs, change it in Settings → Generation & output. Existing files do not move.
 
-To group new images by workspace, turn on **Use workspace as the top folder** in Settings → Files & naming and save. Studio adds a workspace subfolder inside the selected output directory, before any other folder levels. Jobs already in the queue keep the destination captured when they were submitted.
+To group new images by workspace, turn on **Use workspace as the top folder** in Settings → Generation & output and save. Studio adds a workspace subfolder inside the selected output directory, before any other folder levels. Jobs already in the queue keep the destination captured when they were submitted.
 
 To use another Studio data folder, set an absolute `STUDIO_LIBRARY_DIR` in `.env.local`. `STUDIO_IMAGES_DIR` sets the default images folder for a new data folder. Paths must be absolute for the OS that runs the server. Studio keeps an existing images destination or `STUDIO_LIBRARY_DIR`, and it does not migrate an older data folder automatically.
 
@@ -188,11 +192,11 @@ STUDIO_LIBRARY_DIR=/home/<your-user>/Cozy Studio Library
 
 ### Import external images
 
-**External folder to scan**, in Settings → Data folder & imports, finds images to import. It does not change the output folder for new images. Scan a registered source before you choose files. Each file in the list shows a small preview; Studio reads it from the folder and copies nothing until you import. Selected images are copied into the active workspace shown in the panel. **Select all** applies to the files that the scan returned. Files that import leave the list. Files that fail stay selected, so you can retry them.
+**External folder to scan**, in Settings → Library, finds images to import. It does not change the output folder for new images. Scan a registered source before you choose files. Each file in the list shows a small preview; Studio reads it from the folder and copies nothing until you import. Selected images are copied into the active workspace shown in the panel. **Select all** applies to the files that the scan returned. Files that import leave the list. Files that fail stay selected, so you can retry them.
 
 ## Style packs
 
-Studio loads styles only from installed style packs. Settings → Styles & workflows shows each pack's cover and sample cards before you install it. It installs and updates packs published on GitHub.
+Studio loads styles only from installed style packs. Settings → Styles shows each pack's cover and sample cards before you install it. It installs and updates packs published on GitHub.
 
 - The default sources are the public `gvastethecreator/cozy-styles` repository, which holds style packs, and the public `gvastethecreator/cozy-extensions` repository, which holds the official code extensions such as Cozy Organizer. Neither needs a token. Browse the styles at <https://gvastethecreator.github.io/cozy-styles/>. Code extensions appear under **Settings → Extensions**, not in the pack browser.
 - To add sources, set `STUDIO_EXTENSION_REMOTE_SOURCES=owner/repo,owner/repo`. A private source also needs `COZY_STYLES_GITHUB_TOKEN` in `.env.local`.
@@ -226,11 +230,11 @@ Use the provider control in the Create footer to choose the provider for the nex
 
 ### ChatGPT (recommended)
 
-Sign in from Settings → Accounts & models. In **Model and execution settings**, choose an image model for ChatGPT. The default stays GPT Image 2.5 Flare. The composer can override it for a draft; choose **Account default** to use Settings again. Regenerate keeps the result's requested image model.
+Sign in from Settings → Providers. In **Model and execution settings**, choose an image model for ChatGPT. The default stays GPT Image 2.5 Flare. The composer can override it for a draft; choose **Account default** to use Settings again. Regenerate keeps the result's requested image model.
 
 The static-image choices include `gpt-image-2.6-flare` and `gpt-image-2.6-sunburst` as requested aliases. ChatGPT may report a generic identifier such as `gpt-image-2-codex`, which does not confirm the exact variant. Job details show **Requested image model** and **Image model reported by ChatGPT** separately; older jobs may have no report. GIF generation remains available only through the OpenAI Images API.
 
-These jobs do not create Codex turns, so they do not spend the Codex app-server usage. They can still reach the ChatGPT HTTP usage limit. This path is not a second subscription. When its usage window is used up, jobs can spend the account's ChatGPT credits, which cost money; check the usage state before generating. The status bar, the composer and Setup show that state, and the status bar shows the credit balance. ChatGPT does not report a price per image, so Studio reads the balance before and after each job that spends credits and records what each image cost; the ChatGPT usage popover and the spend confirmation show the measured credits per image. Jobs that run at the same time share one balance drop, and credits spent outside Studio while a job runs count on that job. In Settings > Accounts & models, "When the ChatGPT window is used up" picks what Studio does then: ask before using credits (the default), use credits, or stop at 0%. Agents follow the same setting.
+These jobs do not create Codex turns, so they do not spend the Codex app-server usage. They can still reach the ChatGPT HTTP usage limit. This path is not a second subscription. When its usage window is used up, jobs can spend the account's ChatGPT credits, which cost money; check the usage state before generating. The status bar, the composer and Setup show that state, and the status bar shows the credit balance. ChatGPT does not report a price per image, so Studio reads the balance before and after each job that spends credits and records what each image cost; the ChatGPT usage popover and the spend confirmation show the measured credits per image. Jobs that run at the same time share one balance drop, and credits spent outside Studio while a job runs count on that job. In Settings > Providers, "When the ChatGPT window is used up" picks what Studio does then: ask before using credits (the default), use credits, or stop at 0%. Agents follow the same setting.
 
 ### Codex
 
@@ -245,13 +249,13 @@ Grok Build keeps its CLI login under `GROK_HOME`. Grok Build 2.x and Agents Wind
 
 ### Google Nano Banana (Untested)
 
-1. Open **Settings → Accounts & models**, find **Google**, and paste a restricted Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). Studio verifies the key live before saving it in its private local credential file. (`GOOGLE_API_KEY` or `GEMINI_API_KEY` in backend environment variables also works and takes precedence.)
+1. Open **Settings → Providers**, find **Google**, and paste a restricted Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). Studio verifies the key live before saving it in its private local credential file. (`GOOGLE_API_KEY` or `GEMINI_API_KEY` in backend environment variables also works and takes precedence.)
 2. Optional: if you prefer Google Cloud OAuth instead of an API key, expand **Google Cloud OAuth (Advanced)** inside the Google card, enter your Desktop OAuth Client ID and Google Cloud Project ID (with the Generative Language API enabled and your account added to test users while in testing), then connect Google there. (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_CLOUD_PROJECT_ID`, and optional `GOOGLE_OAUTH_CLIENT_SECRET` env vars are also supported.)
 3. Make sure that `bun run providers:preflight -- --provider=google` reports `canAttempt=true`.
 
 Nano Banana 3 (`gemini-nano-banana-3`) uses the Gemini Interactions API; older models use `:generateContent`. An API key takes priority over OAuth. Both direct API routes use the Cloud project billing and quota, separate from Antigravity and Flow.
 
-The existing default remains `gemini-nano-banana-2.1` (1K, 2K or 4K). Select **Nano Banana 3** for 1K, 2K, 4K or 8K, native transparent PNGs, up to 14 image references, and adjustable thinking. Its direct upscale and layered SVG operations are available in Create; use a prompt for layer decomposition, object isolation, segmentation, depth or surface-normal maps. Studio files all returned assets in order. Precision Inpaint submits a matching PNG mask, and MCP can supply a catalog PNG as a separate mask. Saved results keep the model and options. Studio also supports `gemini-3.1-flash-lite-image` (1K), `gemini-3.1-flash-image` (512px, 1K, 2K or 4K) and `gemini-3-pro-image` (1K, 2K or 4K). You can switch models and output sizes directly in **Create** or in **Settings → Accounts & models**. Saved jobs keep their selected model. See [Google's image model guide](https://ai.google.dev/gemini-api/docs/image-generation).
+The existing default remains `gemini-nano-banana-2.1` (1K, 2K or 4K). Select **Nano Banana 3** for 1K, 2K, 4K or 8K, native transparent PNGs, up to 14 image references, and adjustable thinking. Its direct upscale and layered SVG operations are available in Create; use a prompt for layer decomposition, object isolation, segmentation, depth or surface-normal maps. Studio files all returned assets in order. Precision Inpaint submits a matching PNG mask, and MCP can supply a catalog PNG as a separate mask. Saved results keep the model and options. Studio also supports `gemini-3.1-flash-lite-image` (1K), `gemini-3.1-flash-image` (512px, 1K, 2K or 4K) and `gemini-3-pro-image` (1K, 2K or 4K). You can switch models and output sizes directly in **Create** or in **Settings → Providers**. Saved jobs keep their selected model. See [Google's image model guide](https://ai.google.dev/gemini-api/docs/image-generation).
 
 **Billing:** Gemini API requires its own billed project. Flow credits do not pay for API requests. Eligible Google AI Pro and Ultra users can claim separate monthly developer Cloud credits under [My Benefits](https://me.developers.google.com/benefits) and apply them to the billed project; check [billing eligibility and prepaid balance requirements](https://developers.google.com/profile/help/faq) and [current image prices](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3). A key or successful model listing does not prove that generation is funded. Studio does not spend credits for a preview plan.
 
@@ -259,7 +263,7 @@ Source images must be in the Library or uploaded through Studio. Requests too la
 
 ### Nano Banana through Antigravity
 
-1. Install the official `agy` CLI. If you are not signed in yet, click **Sign in with Antigravity** in **Settings → Accounts & models** (which opens `agy acp --login`), finish Google sign-in, and click **Refresh status**.
+1. Install the official `agy` CLI. If you are not signed in yet, click **Sign in with Antigravity** in **Settings → Providers** (which opens `agy acp --login`), finish Google sign-in, and click **Refresh status**.
 2. Or verify from a terminal with `agy models` and `bun run providers:preflight -- --provider=antigravity` (`canAttempt=true`).
 3. Select Antigravity in Studio. By default Studio picks a lightweight Flash orchestration model (such as `gemini-3.8-flash-low`) so image jobs don't burn heavy reasoning quota. Nano Banana runs behind the CLI through `generate_image` or the built-in `image-generator` subagent, and Studio shows your live 5h/Weekly quota and G1 credits in Settings and the status bar.
 
@@ -272,7 +276,7 @@ Settings marks these adapters **Untested**. They follow each API's documented re
 To add a key, open **Settings → Providers**, open **Set up** on the provider and save its API key. Studio keeps the key in the OS credential store (Windows Credential Manager, macOS Keychain or the Linux Secret Service), or in a private file when the OS store is not available. Settings shows where the key comes from and only its first and last four characters. An environment variable such as `FAL_KEY` wins over a saved key.
 
 - fal.ai: a saved key, or `FAL_KEY` or `FAL_API_KEY`. `FAL_MODEL` overrides the model.
-- OpenAI Images API: a saved key, or `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Accounts & models**, select OpenAI and use **Model and execution settings** below the list to choose Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
+- OpenAI Images API: a saved key, or `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Providers**, select OpenAI and use **Model and execution settings** below the list to choose Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
 - Replicate: a saved token, or `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. Text-to-image only.
 - ComfyUI local: the server URL saved on the ComfyUI card in Settings, or `COMFY_API_URL` or `COMFYUI_API_URL`, which win over it. Runs also need `COMFY_WORKFLOW_TEMPLATE_PATH`.
 
@@ -295,7 +299,7 @@ Google's Gemini API key and optional OAuth client settings are saved from their 
 
 ## Workflows
 
-Open the workflow picker in Create to switch between image, character, camera, animation and game-asset tools. The picker uses the active workflow's icon and accent color. Choose a preferred workflow for startup and for new workspaces in **Creation & startup**.
+Open the workflow picker in Create to switch between image, character, camera, animation and game-asset tools. The picker uses the active workflow's icon and accent color. Choose a preferred workflow for startup and for new workspaces in **General**.
 
 - Timeline Frame prepares neighboring storyboard frames. Animation Sequence owns frame sequences and GIF export.
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
@@ -359,7 +363,7 @@ PNG keeps full alpha. Animation Sequence export can keep alpha or apply an expli
 
 Jobs separates Active, Review and History, with a workspace filter for each view. Active holds only queued and running jobs. Jobs that need review stay in Review and do not show as loading images in the gallery. Each job has its batch progress and retry. Worker details shows the active slots and provider limits. Queued jobs show why they wait. Providers take turns, and jobs of one provider keep their arrival order.
 
-If a provider rejects your sign-in, for example when the ChatGPT session expires, Studio pauses that provider's queue instead of failing each job. A notice asks you to sign in again, and Active shows the pause. After you sign in in Settings → Accounts & models, the paused jobs start again.
+If a provider rejects your sign-in, for example when the ChatGPT session expires, Studio pauses that provider's queue instead of failing each job. A notice asks you to sign in again, and Active shows the pause. After you sign in in Settings → Providers, the paused jobs start again.
 
 In Review, select several jobs with their check boxes, **Select group** or **Select all**. **Resume** reads the remote result of each selected job that Studio can still resume. **Mark as failed** moves the others to History after the same warning as for one job: if the provider already made an image, a retry uses usage again.
 
@@ -369,7 +373,7 @@ The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CO
 
 ## Updates and restart
 
-Studio checks its selected update channel when it starts and shows a notice when an update is available. Connected agents see the same source, channel and status through `studio_status`. In **Settings → Help & updates**, turn on **Notify me about updates** to also check every hour while Studio is visible. You can also check by hand.
+Studio checks its selected update channel when it starts and shows a notice when an update is available. Connected agents see the same source, channel and status through `studio_status`. In **Settings → About & updates**, turn on **Notify me about updates** to also check every hour while Studio is visible. You can also check by hand.
 
 Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions.
 

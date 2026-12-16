@@ -132,7 +132,7 @@ describe('CharacterLabRecipe', () => {
 
   it('blocks Generate with the provider hint and badges run readiness', () => {
     const onGenerate = vi.fn();
-    const block = 'Sign in to ChatGPT in Settings → Accounts & models to generate.';
+    const block = 'Sign in to ChatGPT in Settings → Providers to generate.';
     const context = {
       controls: null,
       action: null,

@@ -275,7 +275,7 @@ Scripts and the Codex SDK are automation surfaces for audits, migrations, tests 
 
 ## Storage maintenance
 
-Settings → Advanced & maintenance opens storage controls backed by `/api/maintenance`: storage audit, inline-payload compaction, thumbnail backfill, tooling-log pruning, duplicate review and the Input Store move.
+Settings → Maintenance opens storage controls backed by `/api/maintenance`: storage audit, inline-payload compaction, thumbnail backfill, tooling-log pruning, duplicate review and the Input Store move.
 
 The read-only audit worker counts extra live Catalog Entries with the same known SHA-256 within each workspace. It also checks indexed Input Store files older than 30 days against server references (ADR 0022 D13). Create registers attachment identities from all IndexedDB draft scopes through the browser-only `POST /api/references/drafts`. SQLite keeps the current and pending reservations by profile and tab in `draft_inputs`. The report excludes both sets and exposes aggregate counts and bytes. Offline browser drafts can retain attachment paths, so neither the UI nor agents can prune these files.
 

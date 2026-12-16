@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '../../lib/i18n';
+import { CORE_HELPER_ID } from '../../packages/shared/src/helpers/coreHelperText';
 import type { HelperSourceKind } from '../../packages/shared/src/helpers/types';
 import { saveHelperSettings, toggleHelperPin, useHelperSettings } from '../../hooks/useHelpers';
 import {
@@ -44,6 +45,8 @@ function errorText(reason: unknown) {
 
 export function SettingsHelpersPanel() {
   const { t } = useT();
+  const titleOf = (helper: HelperListItem) =>
+    helper.id === CORE_HELPER_ID ? t('helpers.core.title') : helper.title;
   const settings = useHelperSettings();
   const [sources, setSources] = useState<HelperSourceSummary[] | null>(null);
   const [helpers, setHelpers] = useState<HelperListItem[]>([]);
@@ -154,7 +157,7 @@ export function SettingsHelpersPanel() {
                               className="settings-wildcard-source-name"
                               data-tooltip={`${helper.id}\n${helper.description}`}
                             >
-                              {helper.title}
+                              {titleOf(helper)}
                             </span>
                             {helper.hasBrief ? null : (
                               <span
@@ -187,7 +190,7 @@ export function SettingsHelpersPanel() {
                             <Switch
                               className="shrink-0"
                               aria-label={t('settings.helpers.helperSwitch', {
-                                name: helper.title,
+                                name: titleOf(helper),
                               })}
                               checked={helper.enabled}
                               disabled={busy}

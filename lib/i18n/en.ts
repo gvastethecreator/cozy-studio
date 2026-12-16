@@ -1,4 +1,9 @@
 // Source dictionary. Plain strings take {name} params; plural entries pick a form from {count}.
+import {
+  CORE_HELPER_BRIEF,
+  CORE_HELPER_TITLE,
+} from '../../packages/shared/src/helpers/coreHelperText';
+
 export const en = {
   'image.copiedToClipboard': 'Image copied to clipboard',
   'create.dropZone.title': 'Drop images to synthesize',
@@ -1447,6 +1452,13 @@ export const en = {
   'settings.maintenance.confirmTitle': 'Confirm maintenance',
   'settings.maintenance.continue': 'Continue',
   'settings.maintenance.cancel': 'Cancel',
+  'settings.output.namePreset.timestamp': 'Date (UTC) · generation · style · prompt',
+  'settings.output.namePreset.dateStyle': 'Date · style · prompt',
+  'settings.output.namePreset.dateTime': 'Date · time · prompt',
+  'settings.output.namePreset.provider': 'Timestamp · provider · job',
+  'settings.output.namePreset.workspace': 'Workspace · workflow · time',
+  'settings.output.namePreset.workflow': 'Workflow · date',
+  'settings.output.namePreset.job': 'Job ID',
   'settings.output.workspaceFolders': 'Use workspace as the top folder',
   'settings.output.workspaceFoldersHint':
     'Save new generations and exports in a workspace subfolder. Keep the other folder levels and filenames.',
@@ -2314,11 +2326,10 @@ export const en = {
   'projectStyles.loadingCategories': 'Loading categories…',
   'projectStyles.categoriesError': 'Could not load the categories.',
   'projectStyles.presetLinks': { one: '{count} single style', other: '{count} single styles' },
-  'projectStyles.missingPack':
-    '{pack} is not installed. Install it in Settings → Styles & workflows.',
+  'projectStyles.missingPack': '{pack} is not installed. Install it in Settings → Styles.',
   'projectStyles.notInstalledTitle': 'Project styles are not installed',
   'projectStyles.notInstalledHint':
-    'The packs linked to this workspace are missing. Install them in Settings → Styles & workflows.',
+    'The packs linked to this workspace are missing. Install them in Settings → Styles.',
   'projectStyles.cancel': 'Cancel',
   'projectStyles.save': 'Save',
   'projectStyles.clear': 'Unlink all',
@@ -2686,7 +2697,7 @@ export const en = {
   'composer.notice.fallbackCatalog':
     'Using documented catalog while Codex app-server is not responding live.',
   'composer.notice.codexChecking': 'Checking the Codex execution route.',
-  'composer.notice.chatgptLogin': 'Sign in to ChatGPT in Settings → Accounts & models to generate.',
+  'composer.notice.chatgptLogin': 'Sign in to ChatGPT in Settings → Providers to generate.',
   'composer.notice.codexStart':
     'Codex app-server is not ready. Start the local Codex runtime before generating.',
   'composer.notice.chatgptUnavailable': 'ChatGPT Sign in · unavailable',
@@ -2695,13 +2706,13 @@ export const en = {
   'composer.notice.chatgptReview': 'ChatGPT HTTP · review execution settings',
   'composer.notice.codexChoose':
     'Choose a current Codex model, reasoning effort and speed before generating.',
-  'composer.notice.geminiKey': 'Add a Gemini API key in Settings → Accounts & models to generate.',
+  'composer.notice.geminiKey': 'Add a Gemini API key in Settings → Providers to generate.',
   'composer.notice.interactionId': 'Enter a valid previous Google interaction ID.',
   'composer.notice.upscaleInput': 'Add images or a previous interaction ID to upscale.',
   'composer.notice.upscaleConflict':
     'Choose either source images or a previous interaction, not both.',
   'composer.notice.antigravityLogin':
-    'Install and sign in to Antigravity CLI in Settings → Accounts & models to generate.',
+    'Install and sign in to Antigravity CLI in Settings → Providers to generate.',
   'composer.notice.antigravityQuota':
     'Antigravity quota is exhausted (0% left). Wait for reset or switch provider.',
   'composer.notice.antigravityDefault': 'Antigravity default',
@@ -4540,7 +4551,7 @@ export const en = {
   'settings.row.wildcardBatchMode': 'Batch picks',
   'settings.tip.wildcardBatchMode':
     'Each image picks its own entries, or the whole batch shares one pick. A job can still choose its own.',
-  'settings.row.wildcardSources': 'Lists from',
+  'settings.row.wildcardSources': 'Available lists',
   'settings.tip.wildcardSources':
     'Your collections, installed style packs and extensions. A source that is off is left out of menus and prompts.',
   'settings.wildcards.perImage': 'Per image',
@@ -4558,6 +4569,8 @@ export const en = {
     other: '{count} wildcard tokens became chips.',
   },
   // Helpers
+  'helpers.core.title': CORE_HELPER_TITLE,
+  'helpers.core.brief': CORE_HELPER_BRIEF,
   'helpers.title': 'Helpers',
   'helpers.button': 'Helpers ({count})',
   'helpers.buttonTooltip': 'Guides for writing prompts for these styles',

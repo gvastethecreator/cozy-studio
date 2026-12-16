@@ -1485,6 +1485,13 @@ export const es: Dictionary = {
   'settings.maintenance.confirmTitle': 'Confirmar mantenimiento',
   'settings.maintenance.continue': 'Continuar',
   'settings.maintenance.cancel': 'Cancelar',
+  'settings.output.namePreset.timestamp': 'Fecha (UTC) · generación · estilo · prompt',
+  'settings.output.namePreset.dateStyle': 'Fecha · estilo · prompt',
+  'settings.output.namePreset.dateTime': 'Fecha · hora · prompt',
+  'settings.output.namePreset.provider': 'Marca de tiempo · proveedor · trabajo',
+  'settings.output.namePreset.workspace': 'Espacio · flujo · hora',
+  'settings.output.namePreset.workflow': 'Flujo · fecha',
+  'settings.output.namePreset.job': 'ID del trabajo',
   'settings.output.workspaceFolders': 'Usar el espacio como primera carpeta',
   'settings.output.workspaceFoldersHint':
     'Guarda las nuevas generaciones y exportaciones en una subcarpeta de su espacio. Conserva los otros niveles y nombres de archivo.',
@@ -2375,10 +2382,10 @@ export const es: Dictionary = {
   'projectStyles.loadingCategories': 'Cargando categorías…',
   'projectStyles.categoriesError': 'No se pudieron cargar las categorías.',
   'projectStyles.presetLinks': { one: '{count} estilo suelto', other: '{count} estilos sueltos' },
-  'projectStyles.missingPack': '{pack} no está instalado. Instálalo en Ajustes → Estilos y flujos.',
+  'projectStyles.missingPack': '{pack} no está instalado. Instálalo en Ajustes → Estilos.',
   'projectStyles.notInstalledTitle': 'Los estilos del proyecto no están instalados',
   'projectStyles.notInstalledHint':
-    'Faltan los packs vinculados a este workspace. Instálalos en Ajustes → Estilos y flujos.',
+    'Faltan los packs vinculados a este workspace. Instálalos en Ajustes → Estilos.',
   'projectStyles.cancel': 'Cancelar',
   'projectStyles.save': 'Guardar',
   'projectStyles.clear': 'Quitar todos',
@@ -2753,7 +2760,7 @@ export const es: Dictionary = {
     'Se usa el catálogo de referencia porque Codex app-server no responde.',
   'composer.notice.codexChecking': 'Comprobando la vía de ejecución de Codex.',
   'composer.notice.chatgptLogin':
-    'Para generar, inicia sesión en ChatGPT desde Ajustes → Cuentas y modelos.',
+    'Para generar, inicia sesión en ChatGPT desde Ajustes → Proveedores.',
   'composer.notice.codexStart':
     'Codex app-server aún no está listo. Inicia el entorno local de Codex antes de generar.',
   'composer.notice.chatgptUnavailable': 'Inicio de sesión de ChatGPT · no disponible',
@@ -2763,14 +2770,14 @@ export const es: Dictionary = {
   'composer.notice.codexChoose':
     'Antes de generar, elige un modelo de Codex disponible, su nivel de razonamiento y velocidad.',
   'composer.notice.geminiKey':
-    'Para generar, añade una clave de API de Gemini en Ajustes → Cuentas y modelos.',
+    'Para generar, añade una clave de API de Gemini en Ajustes → Proveedores.',
   'composer.notice.interactionId': 'Introduce un ID válido de una interacción anterior de Google.',
   'composer.notice.upscaleInput':
     'Añade imágenes o el ID de una interacción anterior para ampliar.',
   'composer.notice.upscaleConflict':
     'Elige solo una fuente para ampliar, ya sean imágenes o una interacción anterior.',
   'composer.notice.antigravityLogin':
-    'Para generar, instala Antigravity CLI e inicia sesión en Ajustes → Cuentas y modelos.',
+    'Para generar, instala Antigravity CLI e inicia sesión en Ajustes → Proveedores.',
   'composer.notice.antigravityQuota':
     'Se agotó la cuota de Antigravity (queda un 0 %). Espera a que se renueve o cambia de proveedor.',
   'composer.notice.antigravityDefault': 'Predeterminado de Antigravity',
@@ -4645,7 +4652,7 @@ export const es: Dictionary = {
   'settings.row.wildcardBatchMode': 'Elección en lotes',
   'settings.tip.wildcardBatchMode':
     'Cada imagen elige sus propias entradas, o todo el lote comparte una elección. Un trabajo puede elegir la suya.',
-  'settings.row.wildcardSources': 'Listas de',
+  'settings.row.wildcardSources': 'Listas disponibles',
   'settings.tip.wildcardSources':
     'Tus colecciones, los packs de estilos instalados y las extensiones. Una fuente desactivada queda fuera de los menús y los prompts.',
   'settings.wildcards.perImage': 'Por imagen',
@@ -4664,6 +4671,15 @@ export const es: Dictionary = {
     other: '{count} comodines se convirtieron en fichas.',
   },
   // Helpers
+  'helpers.core.title': 'Escribir prompts de imagen',
+  'helpers.core.brief': `- Empieza por el sujeto: quién o qué, y qué hace, en pocas palabras concretas.
+- Añade un plano: encuadre (primer plano, cuerpo entero, general) y altura de la cámara.
+- Añade una luz: la hora del día, la fuente de luz o el ambiente.
+- Nombra el lugar en una frase corta, o déjalo liso a propósito.
+- Deja el acabado, la técnica y la paleta al estilo aplicado: no los repitas.
+- Mejor hechos visibles que adjetivos («lluvia en la ventana», no «melancólico»).
+- Una idea por imagen; reparte un deseo largo en varios prompts.
+- Pon en una ficha de comodines la parte que debe cambiar en cada imagen.`,
   'helpers.title': 'Guías',
   'helpers.button': 'Guías ({count})',
   'helpers.buttonTooltip': 'Guías para escribir prompts con estos estilos',

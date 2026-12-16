@@ -37,7 +37,7 @@ Portable releases start at `0.1.1`. The initial ZIPs are unsigned. Download only
 - **macOS:** for a trusted extracted folder, run `xattr -dr com.apple.quarantine "/path/to/Cozy Studio"`. This also removes quarantine from bundled libraries. In macOS 15 and later, a blocked app can also be approved in **System Settings → Privacy & Security → Open Anyway**. See [Apple's first-run guidance](https://support.apple.com/102445).
 - **Linux:** if extraction drops executable permissions, run `chmod +x "Cozy Studio.sh" app/scripts/portable-launch.sh app/runtime/bun` inside the extracted folder.
 
-Open **Settings → Help & updates** to check and apply an update. Portable installs always use the latest published release for their OS and CPU. Studio checks the asset's SHA-256 digest, stages only its `app/` files, verifies the version and target, then asks the root launcher to restart. The root launcher stays in place. Downloads made by Studio do not use a browser's quarantine metadata; these first-run steps apply to browser downloads.
+Open **Settings → About & updates** to check and apply an update. Portable installs always use the latest published release for their OS and CPU. Studio checks the asset's SHA-256 digest, stages only its `app/` files, verifies the version and target, then asks the root launcher to restart. The root launcher stays in place. Downloads made by Studio do not use a browser's quarantine metadata; these first-run steps apply to browser downloads.
 
 Git checkouts default to **Commits on main**. They can select **Releases (recommended)** to update only to the latest published release tag. Save the channel before checking. Both channels require a clean `main` branch and a fast-forward; local changes and diverged commits block the update. Jobs and mutations also block an update.
 
@@ -62,7 +62,7 @@ Windows honors redirected Pictures folders, including network paths. If Windows 
 ## Overrides and recovery
 
 - `STUDIO_LIBRARY_DIR` and `STUDIO_IMAGES_DIR` must be absolute for the server's OS. Do not paste a Windows drive path into Linux or macOS.
-- Settings → Files & naming changes the output destination for new jobs. Existing jobs keep their captured destination and existing files stay in place, except when workspace folders are on: then Move images moves existing output images into their workspace folders, and an image moved to another workspace moves its file too.
+- Settings → Generation & output changes the output destination for new jobs. Existing jobs keep their captured destination and existing files stay in place, except when workspace folders are on: then Move images moves existing output images into their workspace folders, and an image moved to another workspace moves its file too.
 - `STUDIO_EXTENSION_INSTALL_DIR` selects the extension store. `STUDIO_EXTENSION_SOURCES` accepts local source folders separated by `;` on Windows and `:` on macOS/Linux. Relative extension paths resolve from the app's working directory.
 - For the optional Codex provider, `STUDIO_CODEX_CLI_PATH` or `CODEX_CLI_PATH` selects a launcher. `CODEX_HOME` selects its absolute config, skill and generated-image root; otherwise it uses `~/.codex`. Studio discovers Unix Bun installs under `~/.bun/bin` as well as local/npm installs and PATH.
 - Existing Studio data folders and credential files are never migrated automatically. Changing an environment variable selects another location; it does not copy the old contents.
@@ -76,7 +76,7 @@ Follow the [bug report steps](../CONTRIBUTING.md#report-a-bug). For a platform f
 
 For a source checkout, run `bun run studio:onboard --probe` from the checkout root. The report's `host` field includes the OS, architecture, Bun and Node versions. For a Codex failure, also run `bun run runtime:doctor`. For another provider, run `bun run providers:preflight`.
 
-For a portable ZIP, open the root launcher for your OS and use the in-app onboarding checklist and **Settings → Advanced & maintenance**. Include the app version, printed URL and relevant launcher error. No global Bun installation is needed. If Studio cannot start, report the launcher error first. Do not run checkout setup or repair commands inside `app/`: their offline probe can inspect the checkout defaults instead of the portable data folder, and missing `.env.local` is valid for portable installs.
+For a portable ZIP, open the root launcher for your OS and use the in-app onboarding checklist and **Settings → Maintenance**. Include the app version, printed URL and relevant launcher error. No global Bun installation is needed. If Studio cannot start, report the launcher error first. Do not run checkout setup or repair commands inside `app/`: their offline probe can inspect the checkout defaults instead of the portable data folder, and missing `.env.local` is valid for portable installs.
 
 The probe can contain account-related status and personal paths. Redact usernames, private directories and account identifiers before posting it. Never attach `.env.local`, the credential file, SQLite databases or complete transcripts. Use the [private security channel](../SECURITY.md) for exposure of credentials or files.
 

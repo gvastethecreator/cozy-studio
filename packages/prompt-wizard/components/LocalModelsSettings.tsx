@@ -9,9 +9,10 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
-import { formatNumber, t, useT } from '../../../lib/i18n';
+import { formatDecimalBytes, formatNumber, t, useT } from '../../../lib/i18n';
 import { getStudioApiBase, request, StudioApiError } from '../../../services/studio-api/http';
 import { Badge, type BadgeTone } from '../../../components/ui/badge';
+import { ProgressBar } from '../../../components/ui/progress-bar';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 
@@ -103,18 +104,6 @@ interface Status {
 
 const ROOT = '/api/prompt-wizard/v1/local-models';
 const WORKING: JobPhase[] = ['checking', 'downloading', 'installing'];
-
-/** Decimal units matching model card sizes (e.g. 32.9 GB). */
-function formatBytes(bytes: number) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
-    value /= 1000;
-    unit += 1;
-  }
-  return `${formatNumber(value, { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${units[unit]}`;
-}
 
 /** Binary units for hardware RAM/VRAM readings. */
 function formatMemory(bytes: number) {
@@ -225,31 +214,19 @@ function JobProgressView({ job, onCancel }: { job: Job; onCancel: () => void }) 
               <span className="font-mono text-2xs text-[color:var(--wb-muted)]">
                 {job.bytesPerSecond > 0
                   ? t('promptWizard.localModels.progress', {
-                      done: formatBytes(job.bytesDone),
-                      total: formatBytes(job.totalBytes),
-                      speed: formatBytes(job.bytesPerSecond),
+                      done: formatDecimalBytes(job.bytesDone),
+                      total: formatDecimalBytes(job.totalBytes),
+                      speed: formatDecimalBytes(job.bytesPerSecond),
                       eta: eta(job),
                     })
                   : t('promptWizard.localModels.progress.noEta', {
-                      done: formatBytes(job.bytesDone),
-                      total: formatBytes(job.totalBytes),
+                      done: formatDecimalBytes(job.bytesDone),
+                      total: formatDecimalBytes(job.totalBytes),
                     })}
               </span>
             )}
           </div>
-          <div
-            role="progressbar"
-            aria-label={title}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(percent)}
-            className="h-2 overflow-hidden rounded-full border border-[color:var(--wb-line)] bg-[var(--wb-well)]"
-          >
-            <div
-              className="h-full rounded-full bg-[var(--wb-accent)] transition-[width] duration-200"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
+          <ProgressBar value={percent} label={title} />
           <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
             <span className="text-[color:var(--wb-muted)]">
               {t('promptWizard.localModels.checkHint')}
@@ -432,7 +409,7 @@ export default function LocalModelsSettings() {
           external
             ? 'promptWizard.localModels.deleteConfirm.unregister'
             : 'promptWizard.localModels.deleteConfirm.delete',
-          { name: entry.label, size: formatBytes(entry.folderBytes) },
+          { name: entry.label, size: formatDecimalBytes(entry.folderBytes) },
         )}
       </p>
       <div className="flex flex-wrap items-center gap-(--space-2)">
@@ -515,7 +492,7 @@ export default function LocalModelsSettings() {
             </div>
             <p className="text-[color:var(--wb-muted)]">
               {t('promptWizard.localModels.meta', {
-                size: formatBytes(entry.totalBytes),
+                size: formatDecimalBytes(entry.totalBytes),
                 license: entry.license,
               })}
               {fit?.available &&
@@ -539,7 +516,9 @@ export default function LocalModelsSettings() {
         )}
         {fit?.available && !entry.installed && !fit.diskFits && (
           <p className="text-[color:var(--wb-warning)]">
-            {t('promptWizard.localModels.noDisk', { missing: formatBytes(fit.missingBytes) })}
+            {t('promptWizard.localModels.noDisk', {
+              missing: formatDecimalBytes(fit.missingBytes),
+            })}
           </p>
         )}
 
@@ -591,7 +570,7 @@ export default function LocalModelsSettings() {
                     <IconDownload className="size-3.5" aria-hidden="true" />
                     {entry.partialBytes > 0
                       ? t('promptWizard.localModels.resume', {
-                          size: formatBytes(entry.partialBytes),
+                          size: formatDecimalBytes(entry.partialBytes),
                         })
                       : t('promptWizard.localModels.download')}
                   </Button>
@@ -611,7 +590,7 @@ export default function LocalModelsSettings() {
             </div>
             {entry.installed && (
               <span className="font-mono text-2xs text-[color:var(--wb-muted)]">
-                {formatBytes(external ? entry.totalBytes : entry.folderBytes)} ·{' '}
+                {formatDecimalBytes(external ? entry.totalBytes : entry.folderBytes)} ·{' '}
                 {t('promptWizard.localModels.installed.verified')}
                 {external ? ` · ${t('promptWizard.localModels.installed.external')}` : ''}
               </span>
@@ -684,7 +663,7 @@ export default function LocalModelsSettings() {
         <span className="shrink-0 font-mono text-2xs">
           {free === null
             ? t('promptWizard.localModels.folder.unknownFree')
-            : t('promptWizard.localModels.folder.free', { free: formatBytes(free) })}
+            : t('promptWizard.localModels.folder.free', { free: formatDecimalBytes(free) })}
         </span>
       </div>
 
@@ -719,7 +698,7 @@ export default function LocalModelsSettings() {
                 </span>
                 <span className="text-[color:var(--wb-muted)]">
                   ·{' '}
-                  {formatBytes(
+                  {formatDecimalBytes(
                     engineEntry.installed ? engineEntry.folderBytes : engineEntry.totalBytes,
                   )}
                 </span>

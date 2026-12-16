@@ -15,7 +15,13 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { CozyLoader } from '../CozyMascot';
 import { SettingsInfo } from '../settings/SettingsLayout';
-import { formatNumber, formatPercent, useT, type TranslationKey } from '../../lib/i18n';
+import {
+  formatDecimalBytes,
+  formatNumber,
+  formatPercent,
+  useT,
+  type TranslationKey,
+} from '../../lib/i18n';
 import type {
   ExtensionRuntimeErrorCode,
   ExtensionRuntimeFolderOptions,
@@ -38,18 +44,6 @@ import { createStudioEventStream } from '../../services/studioEventSource';
 // `ctx.runtime`). One row per model with its size on the button; explanations live in info
 // tooltips and technical facts stay folded. Nothing downloads without a click; what an agent asks
 // for waits here for the user's answer.
-
-/** Download sizes in decimal units, as model hosts state them (1.6 GB). */
-function formatBytes(bytes: number) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
-    value /= 1000;
-    unit += 1;
-  }
-  return `${formatNumber(value, { maximumFractionDigits: unit >= 3 ? 1 : 0 })} ${units[unit]}`;
-}
 
 /** Memory in binary units, as the machine reports it. */
 function formatMemory(mib: number) {
@@ -270,12 +264,12 @@ export function ExtensionRuntimeSection({
     [
       summaryOf(model),
       model.installed
-        ? t('extensions.runtime.facts.disk', { size: formatBytes(model.bytes) })
+        ? t('extensions.runtime.facts.disk', { size: formatDecimalBytes(model.bytes) })
         : t(
             engineToFetch
               ? 'extensions.runtime.facts.downloadWithEngine'
               : 'extensions.runtime.facts.download',
-            { size: formatBytes(model.bytes + engineToFetch) },
+            { size: formatDecimalBytes(model.bytes + engineToFetch) },
           ),
       model.vramMiB
         ? t('extensions.runtime.facts.memory', { size: formatMemory(model.vramMiB) })
@@ -335,10 +329,12 @@ export function ExtensionRuntimeSection({
             text={[
               request.action === 'download'
                 ? t('extensions.runtime.request.downloadFacts', {
-                    size: formatBytes(request.bytes),
+                    size: formatDecimalBytes(request.bytes),
                     folder: request.folder ?? status.folder.path,
                   })
-                : t('extensions.runtime.request.removeFacts', { size: formatBytes(request.bytes) }),
+                : t('extensions.runtime.request.removeFacts', {
+                    size: formatDecimalBytes(request.bytes),
+                  }),
               request.note ? t('extensions.runtime.request.note', { note: request.note }) : null,
               t('extensions.runtime.request.footnote'),
             ]
@@ -368,7 +364,7 @@ export function ExtensionRuntimeSection({
             >
               {request.action === 'download'
                 ? t('extensions.runtime.request.confirmDownload', {
-                    size: formatBytes(request.bytes),
+                    size: formatDecimalBytes(request.bytes),
                   })
                 : t('extensions.runtime.request.confirmRemove')}
             </Button>
@@ -407,12 +403,12 @@ export function ExtensionRuntimeSection({
                       className="flex w-56 max-w-full min-w-0 items-center gap-(--space-2)"
                       data-tooltip={`${[
                         t('extensions.runtime.job.progress', {
-                          done: formatBytes(thisJob.bytesDone),
-                          total: formatBytes(thisJob.totalBytes),
+                          done: formatDecimalBytes(thisJob.bytesDone),
+                          total: formatDecimalBytes(thisJob.totalBytes),
                         }),
                         thisJob.bytesPerSecond > 0
                           ? t('extensions.runtime.job.speed', {
-                              speed: formatBytes(thisJob.bytesPerSecond),
+                              speed: formatDecimalBytes(thisJob.bytesPerSecond),
                             })
                           : null,
                       ]
@@ -467,14 +463,16 @@ export function ExtensionRuntimeSection({
                       disabled={busy || running !== null}
                       aria-label={t('extensions.runtime.downloadAria', {
                         model: model.label,
-                        size: formatBytes(downloadBytes),
+                        size: formatDecimalBytes(downloadBytes),
                       })}
                       onClick={() =>
                         void act(() => downloadExtensionRuntimeModel(extensionId, model.id))
                       }
                     >
                       <Download aria-hidden="true" />
-                      {t('extensions.runtime.download', { size: formatBytes(downloadBytes) })}
+                      {t('extensions.runtime.download', {
+                        size: formatDecimalBytes(downloadBytes),
+                      })}
                     </Button>
                   )}
                 </span>
@@ -532,7 +530,7 @@ export function ExtensionRuntimeSection({
           />
           {status.folder.freeBytes !== null ? (
             <span className={`shrink-0 ${MUTED}`}>
-              {t('extensions.runtime.free', { size: formatBytes(status.folder.freeBytes) })}
+              {t('extensions.runtime.free', { size: formatDecimalBytes(status.folder.freeBytes) })}
             </span>
           ) : null}
           {!folders ? (
@@ -557,7 +555,7 @@ export function ExtensionRuntimeSection({
             {t('extensions.runtime.picker.title')}
             <SettingsInfo
               text={t('extensions.runtime.picker.need', {
-                size: formatBytes(folders.neededBytes),
+                size: formatDecimalBytes(folders.neededBytes),
               })}
               label={t('extensions.runtime.picker.title')}
             />
@@ -601,7 +599,9 @@ export function ExtensionRuntimeSection({
                     className={`ml-auto shrink-0 text-[11px] ${option.fits ? MUTED : 'text-[color:var(--wb-warning)]'}`}
                   >
                     {option.fits
-                      ? t('extensions.runtime.free', { size: formatBytes(option.freeBytes ?? 0) })
+                      ? t('extensions.runtime.free', {
+                          size: formatDecimalBytes(option.freeBytes ?? 0),
+                        })
                       : t('extensions.runtime.picker.notEnough')}
                   </span>
                 </span>
@@ -665,7 +665,7 @@ export function ExtensionRuntimeSection({
               {t('extensions.runtime.details.engineValue', {
                 build: status.engine.build,
                 accelerator: status.engine.accelerator,
-                size: formatBytes(status.engine.bytes),
+                size: formatDecimalBytes(status.engine.bytes),
                 license: status.engine.license,
               })}
             </dd>
@@ -695,7 +695,7 @@ export function ExtensionRuntimeSection({
             ? 'extensions.runtime.deleteDetailLast'
             : 'extensions.runtime.deleteDetail',
           {
-            size: formatBytes(
+            size: formatDecimalBytes(
               (deleting?.bytes ?? 0) +
                 (installed.length === 1 && status.engine?.installed ? status.engine.bytes : 0),
             ),

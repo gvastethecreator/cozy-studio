@@ -14,8 +14,8 @@ export const sheetEs: ModuleDictionary<typeof sheetEn> = {
   'promptWizard.sheet.estimated': 'Estimado',
   'promptWizard.sheet.estimatedHint': 'Estimado por el agente.',
   'promptWizard.sheet.estimatedConfidence':
-    'Estimado por el agente, con {confidence}% de seguridad.',
-  'promptWizard.sheet.estimatedWithConfidence': 'Estimado {confidence}%',
+    'Estimado por el agente, con {confidence} de seguridad.',
+  'promptWizard.sheet.estimatedWithConfidence': 'Estimado {confidence}',
   'promptWizard.sheet.palette.areaBar': 'Parte del área de la imagen que ocupa cada color',
   'promptWizard.sheet.palette.copy': 'Copiar {format} de {hex}',
   'promptWizard.sheet.palette.copied': 'Copiado',

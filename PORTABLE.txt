@@ -34,7 +34,7 @@ If STUDIO_LIBRARY_DIR points to that folder, set it to the new absolute path.
 Keep registered Output Folders and custom extension folders outside app/ too.
 The updater checks their current paths before staging and cleaning app copies.
 
-Settings > Help & updates checks published releases for this OS and CPU.
+Settings > About & updates checks published releases for this OS and CPU.
 Studio verifies the ZIP digest and staged version before restarting. Only
 app/ is replaced. Always use the root launcher for update and restart.
 If the new server fails before readiness, the launcher restores app.previous

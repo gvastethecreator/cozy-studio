@@ -102,7 +102,7 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
   'promptWizard.video.timelineHelp':
     'Cada barra es un plano, en orden. La altura es la energía de su acción y su cámara.',
   'promptWizard.video.shot': 'Plano {number}',
-  'promptWizard.video.energy': 'Energía {value} %',
+  'promptWizard.video.energy': 'Energía {value}',
   'promptWizard.video.anchor': 'Ancla',
   'promptWizard.video.copy': 'Copiar',
   'promptWizard.video.copied': 'Copiado',

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
-import { formatDate, formatNumber, formatTime, t, useT } from '../lib/i18n';
+import { formatBytes, formatDate, formatNumber, formatTime, t, useT } from '../lib/i18n';
 import { AnimatePresence } from '../lib/gsapMotion';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
@@ -417,14 +417,6 @@ export function formatRelativeDeletedLabel(deletedAt?: string | null): string | 
   if (days === 0) return t('library.trash.deletedToday');
   if (days === 1) return t('library.trash.deletedYesterday');
   return t('library.trash.deletedDaysAgo', { days: String(days) });
-}
-
-function formatTrashByteSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
-  const mb = bytes / (1024 * 1024);
-  if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
-  return `${mb.toFixed(1)} MB`;
 }
 
 function useImageItem(props: ImageItemProps) {
@@ -3118,7 +3110,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               <span className="hidden whitespace-nowrap text-xs text-[color:var(--wb-muted)] xl:inline">
                 {t('library.trash.summary', {
                   count: formatNumber(trashScopeCount),
-                  size: formatTrashByteSize(
+                  size: formatBytes(
                     model.trashWorkspace
                       ? (trashScopeFacet?.totalFileSizeBytes ?? 0)
                       : model.trashSummary.totalFileSizeBytes,

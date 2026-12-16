@@ -43,7 +43,7 @@ Screenshots show the desktop interface on October 8, 2026. Installed packs and r
 You need:
 
 - Bun on `PATH` for source checkouts. Install it yourself from <https://bun.sh/docs/installation>. Each platform-specific portable ZIP includes Bun; Cozy Studio never silent-installs Bun globally.
-- A supported provider account for real image jobs. ChatGPT is recommended; sign in through Settings → Accounts & models. That login is not bundled.
+- A supported provider account for real image jobs. ChatGPT is recommended; sign in through Settings → Providers. That login is not bundled.
 - A modern browser.
 - Optional, only for the Codex provider: Codex CLI from <https://github.com/openai/codex> with `codex login`.
 
@@ -60,7 +60,7 @@ bun run dev
 
 On Windows, keep `-c core.longpaths=true`. Some workflow asset paths are about 160 characters long, and a clone into a deep folder fails without it.
 
-Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → Help & updates**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
+Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → About & updates**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
 
 Prompt Wizard starts off. Turn it on in **Settings → Extensions**; until then its tab, routes and `wizard_*` tools do not exist and none of its code loads. Run `bun run prompt-wizard` to start the local runtime and get the standalone URL, or open `/prompt-wizard.html` on a running Studio. Both use the same library. Turning the module off keeps its library; the module's row in Settings can erase it after a checked backup.
 
@@ -80,7 +80,7 @@ After setup, an agent can drive Studio through the `cozy-studio-mcp` server: che
 
 ## First image
 
-1. Sign in with ChatGPT from the welcome screen or **Settings → Accounts & models**. Codex CLI is not required for this connection.
+1. Sign in with ChatGPT from the welcome screen or **Settings → Providers**. Codex CLI is not required for this connection.
 2. Open **Create** and choose **Default** in the workflow picker.
 3. Write a prompt. Optionally add a reference or open the style catalog and choose up to five styles.
 4. Check the provider and model in the Create footer, then select **Generate**.

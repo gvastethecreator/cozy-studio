@@ -30,7 +30,7 @@ import { inspectVisualClients } from '../services/visualAnalysisClient';
 import { buildMeasuredImageMaps, type PixelMapsResult } from '../lib/measure/maps';
 import { ElapsedClock } from './ElapsedClock';
 import { Button } from './ui/Button';
-import { useT } from '../../../lib/i18n';
+import { formatPercent, useT } from '../../../lib/i18n';
 import { AnalysisErrorBanner, NewSessionConfirm } from './AnalysisFlowNotices';
 import { PromptFormat } from '../types';
 
@@ -389,7 +389,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                 {currentSession.measured.palette.slice(0, 8).map((item) => (
                   <span
                     key={item.hex}
-                    title={`${item.hex} (${item.area_pct}%)`}
+                    title={`${item.hex} (${formatPercent(item.area_pct, { maximumFractionDigits: 1 })})`}
                     className="h-4 flex-1 rounded border border-app-line"
                     style={{ backgroundColor: item.hex }}
                   />

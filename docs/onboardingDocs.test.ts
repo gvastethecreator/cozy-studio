@@ -18,9 +18,7 @@ describe('onboarding docs contract', () => {
     expect(readme).toContain('never silent-installs Bun');
     expect(readme).toContain('https://bun.sh/docs/installation');
     expect(readme).toContain('https://github.com/openai/codex');
-    expect(readme).toContain(
-      'ChatGPT is recommended; sign in through Settings → Accounts & models',
-    );
+    expect(readme).toContain('ChatGPT is recommended; sign in through Settings → Providers');
     expect(readme).toContain('Optional, only for the Codex provider: Codex CLI');
     expect(readme).toContain('`codex login`');
     expect(readme).toContain('bun run studio:onboard --setup');
@@ -39,7 +37,7 @@ describe('onboarding docs contract', () => {
       'External folder to scan is an import source, not the generation destination',
     );
     expect(troubleshooting).toContain(
-      'Generate writes to the images folder chosen in onboarding or Settings → Files & naming',
+      'Generate writes to the images folder chosen in onboarding or Settings → Generation & output',
     );
   });
 

@@ -1,4 +1,4 @@
-import { useT } from '../../../lib/i18n';
+import { formatPercent, useT } from '../../../lib/i18n';
 import { MOTION_INTENSITIES, type MotionIntensity, type VideoPromptSet } from '../types';
 
 interface VideoShotsTimelineProps {
@@ -39,7 +39,7 @@ export function VideoShotsTimeline({ set, active, onSelect }: VideoShotsTimeline
               >
                 {shots.map((shot, index) => {
                   const energy = Math.min(1, Math.max(0, shot.energy));
-                  const label = `${t('promptWizard.video.shot', { number: index + 1 })} · ${t('promptWizard.video.energy', { value: Math.round(energy * 100) })}`;
+                  const label = `${t('promptWizard.video.shot', { number: index + 1 })} · ${t('promptWizard.video.energy', { value: formatPercent(energy * 100) })}`;
                   return (
                     <li
                       key={shot.id}

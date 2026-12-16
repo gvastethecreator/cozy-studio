@@ -7,6 +7,7 @@ import {
   IconRobot,
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -115,24 +116,6 @@ export function useComfyModelsEvents(onEvent: (payload: { state?: string }) => v
       stream.close();
     };
   }, [onEvent]);
-}
-
-function ProgressBar({ value, label }: { value: number; label: string }) {
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(value)}
-      className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-[color:var(--wb-line)]"
-    >
-      <div
-        className="h-full rounded-full bg-[color:var(--wb-accent)] transition-[width] duration-300 motion-reduce:transition-none"
-        style={{ width: `${Math.max(2, value)}%` }}
-      />
-    </div>
-  );
 }
 
 /**
@@ -288,7 +271,11 @@ export function ComfyModelSetupDialog({
               {running ? (
                 <div className="grid gap-(--space-2)" data-comfy-download="running">
                   <div className="flex min-w-0 items-center gap-(--space-3)">
-                    <ProgressBar value={percent} label={t('comfySetup.progress')} />
+                    <ProgressBar
+                      className="flex-1"
+                      value={percent}
+                      label={t('comfySetup.progress')}
+                    />
                     <span className="shrink-0 text-xs tabular-nums text-[color:var(--wb-muted)]">
                       {t('comfySetup.progressBytes', {
                         done: formatBytes(running.bytesDone),

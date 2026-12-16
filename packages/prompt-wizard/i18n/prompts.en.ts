@@ -99,7 +99,7 @@ export const promptsEn = {
   'promptWizard.video.timelineHelp':
     'Each bar is one shot, in order. Height is the energy of its action and camera.',
   'promptWizard.video.shot': 'Shot {number}',
-  'promptWizard.video.energy': 'Energy {value}%',
+  'promptWizard.video.energy': 'Energy {value}',
   'promptWizard.video.anchor': 'Anchor',
   'promptWizard.video.copy': 'Copy',
   'promptWizard.video.copied': 'Copied',

@@ -169,7 +169,16 @@ describe('image editor draft', () => {
     fireEvent.pointerUp(canvas, { pointerId: 1 });
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(draft?.mask).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+    expect(draft?.mask).toBe(mask);
+    fireEvent.keyDown(canvas, { key: 'Z', ctrlKey: true, shiftKey: true });
+    expect(draft?.mask).toBeNull();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Edit prompt' }), {
+      key: 'z',
+      ctrlKey: true,
+    });
+    expect(draft?.mask).toBeNull();
+    fireEvent.keyDown(canvas, { key: 'z', metaKey: true });
     expect(draft?.mask).toBe(mask);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await waitFor(() => expect(props.onClose).toHaveBeenCalledOnce());

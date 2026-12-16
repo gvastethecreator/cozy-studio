@@ -100,7 +100,7 @@ To rename items, choose tag colors or collection emojis, open Settings → **Lib
 
 **Use as source** puts the chosen result first in the references. **Use as reference** adds it to the references. In the image viewer, the reuse settings can keep the current references or restore the result's original references. If the originals cannot be read, the current references stay.
 
-Closing the image editor keeps its instruction and mask for that image and workflow during the current tab session. **Discard draft** clears that edit. This draft does not survive a reload of the tab.
+Closing the image editor keeps its instruction and mask for that image and workflow during the current tab session. **Discard draft** clears that edit. While you paint, Ctrl+Z (⌘Z on macOS) undoes the last step and Ctrl+Shift+Z repeats it; in the prompt box the keys undo your typing. This draft does not survive a reload of the tab.
 
 If a creation draft or reference cannot be saved, a notice offers a retry and a local copy. Keep that copy before you close the tab if saving still fails.
 

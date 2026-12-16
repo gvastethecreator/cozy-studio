@@ -6,6 +6,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import {
   IconArrowBackUp as Undo,
+  IconArrowForwardUp as Redo,
   IconBrush as Brush,
   IconBucketDroplet as Fill,
   IconContrast as Invert,
@@ -18,6 +19,7 @@ import {
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isImageEditorApplyDisabled } from '../lib/grokImagineUiPolicy';
 import { useT } from '../lib/i18n';
+import { modifierKey } from '../lib/modifierKey';
 import type { Attachment } from '../types';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { SettingsInfo } from './settings/SettingsLayout';
@@ -55,7 +57,9 @@ interface ImageEditorControlsPanelProps {
   onMaskOpacityChange: (v: number) => void;
   historyIndex: number;
   isGenerating: boolean;
+  canRedo: boolean;
   onUndo: () => void;
+  onRedo: () => void;
   onInvert: () => void;
   onFill: () => void;
   onReset: () => void;
@@ -78,7 +82,9 @@ function ImageEditorControlsPanel({
   onMaskOpacityChange,
   historyIndex,
   isGenerating,
+  canRedo,
   onUndo,
+  onRedo,
   onInvert,
   onFill,
   onReset,
@@ -89,6 +95,7 @@ function ImageEditorControlsPanel({
   backgroundControl,
 }: ImageEditorControlsPanelProps) {
   const { t } = useT();
+  const modKey = modifierKey();
   const missingStep = isGenerating
     ? null
     : requireMask && historyIndex < 0
@@ -196,16 +203,32 @@ function ImageEditorControlsPanel({
                 <Fill aria-hidden="true" />
                 {t('editor.fillMask')}
               </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                onClick={onUndo}
-                disabled={historyIndex < 0}
-              >
-                <Undo aria-hidden="true" />
-                {t('library.batch.undo')}
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  aria-label={t('editor.undo', { keys: `${modKey}+Z` })}
+                  aria-keyshortcuts="Control+Z Meta+Z"
+                  data-tooltip={t('editor.undo', { keys: `${modKey}+Z` })}
+                  onClick={onUndo}
+                  disabled={historyIndex < 0}
+                >
+                  <Undo aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  aria-label={t('editor.redo', { keys: `${modKey}+Shift+Z` })}
+                  aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
+                  data-tooltip={t('editor.redo', { keys: `${modKey}+Shift+Z` })}
+                  onClick={onRedo}
+                  disabled={!canRedo}
+                >
+                  <Redo aria-hidden="true" />
+                </Button>
+              </div>
               <Button
                 variant="secondary"
                 size="sm"
@@ -302,6 +325,7 @@ function useImageEditor({
   const isDrawingRef = useRef(false);
   const historyRef = useRef<(ImageData | null)[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const [historyCount, setHistoryCount] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   React.useLayoutEffect(() => {
@@ -344,6 +368,7 @@ function useImageEditor({
       if (mask && mask.width === canvas.width && mask.height === canvas.height) {
         ctx.putImageData(mask, 0, 0);
         historyRef.current = [mask];
+        setHistoryCount(1);
         setHistoryIndex(0);
       }
     };
@@ -403,6 +428,7 @@ function useImageEditor({
         mask === undefined ? ctx.getImageData(0, 0, canvas.width, canvas.height) : mask;
       newHistory.push(snapshot);
       historyRef.current = newHistory;
+      setHistoryCount(newHistory.length);
       setHistoryIndex(newHistory.length - 1);
       saveDraft(snapshot);
     },
@@ -428,6 +454,8 @@ function useImageEditor({
     if (!requireMask) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    // Take the focus from the prompt, so that undo belongs to the area once the user paints.
+    e.currentTarget.focus({ preventScroll: true });
     moveBrushCursor(e);
     isDrawingRef.current = true;
     const ctx = canvasRef.current?.getContext('2d');
@@ -482,23 +510,43 @@ function useImageEditor({
     }
   };
 
-  const handleUndo = () => {
+  const canRedo = historyIndex + 1 < historyCount;
+
+  /** Shows one step of the history; -1 is the empty area before the first step. */
+  const showStep = (index: number) => {
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx || !canvasRef.current) return;
-
-    if (historyIndex > 0) {
-      const newIndex = historyIndex - 1;
-      setHistoryIndex(newIndex);
-      const mask = historyRef.current[newIndex];
-      if (mask) ctx.putImageData(mask, 0, 0);
-      else ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-      saveDraft(mask);
-    } else {
-      ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-      setHistoryIndex(-1);
-      saveDraft(null);
-    }
+    const mask = historyRef.current[index] ?? null;
+    if (mask) ctx.putImageData(mask, 0, 0);
+    else ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+    setHistoryIndex(index);
+    saveDraft(mask);
   };
+  const handleUndo = () => {
+    if (historyIndex >= 0) showStep(historyIndex - 1);
+  };
+  const handleRedo = () => {
+    if (canRedo) showStep(historyIndex + 1);
+  };
+
+  const onShortcut = useLatestRef((event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'z')
+      return;
+    // In a text field the keys undo the typing. The sliders hold an input too, but no text.
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('textarea, input:not([type="range"]), select, [contenteditable="true"]'))
+      return;
+    event.preventDefault();
+    if (isDrawingRef.current) return;
+    if (event.shiftKey) handleRedo();
+    else handleUndo();
+  });
+  useEffect(() => {
+    if (!isOpen || !requireMask) return;
+    const listen = (event: KeyboardEvent) => onShortcut.current(event);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, [isOpen, requireMask, onShortcut]);
 
   const handleClose = useCallback(() => {
     const canvas = canvasRef.current;
@@ -599,7 +647,9 @@ function useImageEditor({
     textareaRef,
     handleClose,
     handleGenerate,
+    canRedo,
     handleUndo,
+    handleRedo,
     handleInvert,
     handleFill,
     handleReset,
@@ -667,7 +717,9 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
     textareaRef,
     handleClose,
     handleGenerate,
+    canRedo,
     handleUndo,
+    handleRedo,
     handleInvert,
     handleFill,
     handleReset,
@@ -763,12 +815,13 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             )}
             <canvas
               ref={canvasRef}
+              tabIndex={-1}
               onPointerDown={startDrawing}
               onPointerMove={draw}
               onPointerUp={stopDrawing}
               onPointerCancel={stopDrawing}
               onPointerLeave={stopDrawing}
-              className={`relative z-10 shadow-(--shadow-overlay) ${requireMask ? 'cursor-none touch-none' : 'pointer-events-none opacity-0'}`}
+              className={`relative z-10 shadow-(--shadow-overlay) outline-none ${requireMask ? 'cursor-none touch-none' : 'pointer-events-none opacity-0'}`}
               style={requireMask ? { opacity: maskOpacity / 100 } : undefined}
             />
             {requireMask ? (
@@ -802,7 +855,9 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             onMaskOpacityChange={setMaskOpacity}
             historyIndex={historyIndex}
             isGenerating={isGenerating}
+            canRedo={canRedo}
             onUndo={handleUndo}
+            onRedo={handleRedo}
             onInvert={handleInvert}
             onFill={handleFill}
             onReset={handleReset}

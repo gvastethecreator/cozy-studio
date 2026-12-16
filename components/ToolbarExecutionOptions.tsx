@@ -51,14 +51,7 @@ import type { ToolbarModel } from './Toolbar';
 
 function ToolbarGoogleModelOptions({ model }: { model: ToolbarModel }) {
   const { t } = useT();
-  const {
-    googleImageModels,
-    selectedGoogleImageModel,
-    handleSelectGoogleImageModel,
-    generationConfig,
-    updateConfig,
-  } = model;
-  void selectedGoogleImageModel;
+  const { googleImageModels, handleSelectGoogleImageModel, generationConfig, updateConfig } = model;
 
   return (
     <div className="create-execution-body min-w-0">

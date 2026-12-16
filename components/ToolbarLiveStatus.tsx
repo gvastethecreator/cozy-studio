@@ -68,7 +68,6 @@ export function LivePromptTextarea({
 
   const scrambledPrompt = useMemo(() => {
     if (!isScrambling) return null;
-    void scrambleTick;
     return buildScrambleText(prompt);
   }, [isScrambling, prompt, scrambleTick]);
 
@@ -142,7 +141,6 @@ export function GenerationElapsedStatus({
 
   const elapsedTime = useMemo(() => {
     if (!startTime) return '0.0';
-    void tick;
     return ((Date.now() - startTime) / 1000).toFixed(1);
   }, [startTime, tick]);
 

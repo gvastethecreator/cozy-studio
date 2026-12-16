@@ -732,13 +732,12 @@ describe('release scenes', () => {
       prerelease: false,
       assets: asset(version),
     });
-    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchImpl = vi.fn(async (url: string, _init?: RequestInit) => {
       if (url.endsWith('/releases/latest')) return Response.json(asJson(releases[0]!.version));
       if (url.includes('/releases?'))
         return Response.json(releases.slice(1).map((r) => asJson(r.version)));
       const body = bodies.get(url);
       if (!body) return new Response('missing', { status: 404 });
-      void init;
       return body();
     });
     const log = vi.fn();

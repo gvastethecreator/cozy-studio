@@ -15,6 +15,7 @@ import {
   IconPlayerPlayFilled as Play,
   IconLayoutGridFilled as ViewGrid,
   IconDatabaseFilled as Database,
+  IconTableFilled as Table,
   IconCube3dSphere as Sphere3d,
   IconStack2Filled as Layers,
   IconBulbFilled as Bulb,
@@ -44,6 +45,7 @@ const ICONS: Record<CodeExtensionWorkflowIcon, typeof Network> = {
   clock: Clock,
   grid: ViewGrid,
   database: Database,
+  table: Table,
 };
 
 const WORKFLOW_ICONS: Record<string, CodeExtensionWorkflowIcon> = {
@@ -66,7 +68,7 @@ const WORKFLOW_ICONS: Record<string, CodeExtensionWorkflowIcon> = {
   timeline: 'clock',
   'animation-sequence': 'play',
   spritesheet: 'grid',
-  'sprite-atlas': 'database',
+  'sprite-atlas': 'table',
 };
 
 /** A built-in workflow's icon, or the icon key an extension workflow names. */

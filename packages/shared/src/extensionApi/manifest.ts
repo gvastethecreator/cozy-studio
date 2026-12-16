@@ -15,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.21.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.22.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -60,7 +60,10 @@ export const CODE_EXTENSION_RAIL_ICONS = [
 ] as const;
 export type CodeExtensionRailIcon = (typeof CODE_EXTENSION_RAIL_ICONS)[number];
 
-/** Generic workflow icons Studio draws (API 1.3.2); an unknown key falls back to a neutral icon. */
+/**
+ * Generic workflow icons Studio draws (API 1.3.2; `table` since 1.22.0). An unknown key falls back
+ * to a neutral icon.
+ */
 export const CODE_EXTENSION_WORKFLOW_ICONS = [
   'image',
   'wand',
@@ -81,6 +84,7 @@ export const CODE_EXTENSION_WORKFLOW_ICONS = [
   'clock',
   'grid',
   'database',
+  'table',
 ] as const;
 export type CodeExtensionWorkflowIcon = (typeof CODE_EXTENSION_WORKFLOW_ICONS)[number];
 

@@ -4944,21 +4944,44 @@ html[data-theme='paper'] .cozy-mark {
 [aria-current='page'] .workspace-item-name {
   font-weight: 600;
 }
-.workspace-tile {
-  display: grid;
+/* One workspace mark everywhere: emoji or folder, centered on a tile tinted with its color. */
+.workspace-mark {
+  display: inline-grid;
   flex: none;
   place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--wb-ink) 8%, var(--card));
+  color: var(--wb-muted);
+  font-size: 13px;
+  line-height: 1;
+  user-select: none;
+}
+.workspace-mark[data-ws-accent] {
+  background: color-mix(in oklab, var(--ws-accent) var(--ws-tile-mix, 22%), var(--card));
+  color: var(--ws-accent);
+}
+.dark .workspace-mark[data-ws-accent] {
+  --ws-tile-mix: 34%;
+}
+.workspace-mark[data-size='xs'] {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.workspace-mark[data-size='md'] {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 15px;
+}
+.workspace-mark[data-size='lg'] {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: color-mix(in oklab, var(--wb-ink) 7%, var(--card));
-  color: var(--wb-muted);
   font-size: 16px;
-  line-height: 1;
-}
-.workspace-item[data-ws-accent] .workspace-tile {
-  background: color-mix(in oklab, var(--ws-accent) var(--ws-tile-mix), var(--card));
-  color: var(--ws-accent);
 }
 .workspace-item-thumbs {
   display: flex;
@@ -5047,7 +5070,7 @@ html[data-theme='paper'] .cozy-mark {
   min-height: 40px;
   padding: 7px 8px;
 }
-.workspace-items[data-view='grid'] .workspace-tile {
+.workspace-items[data-view='grid'] .workspace-mark {
   width: 24px;
   height: 24px;
   border-radius: 6px;

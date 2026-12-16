@@ -480,6 +480,8 @@ export interface JobDetailResponse {
   turn: CodexTurnRecord | null;
   transcriptEntries: JobTranscriptEntry[];
   catalogImages: CatalogImage[];
+  /** Images of this job in Trash. Set only when none is left outside it. */
+  trashedImageCount?: number;
   metrics: JobMetricSummary;
   traceSummary: JobTraceSummary;
 }

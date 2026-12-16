@@ -650,7 +650,13 @@ function JobOutputPreview({
           />
         ) : (
           <div className="flex min-h-20 items-center justify-center p-4 text-sm text-[color:var(--wb-muted)]">
-            {pending ? t('inspector.output.pendingBody') : t('inspector.output.none')}
+            {t(
+              pending
+                ? 'inspector.output.pendingBody'
+                : detail.trashedImageCount
+                  ? 'inspector.output.inTrash'
+                  : 'inspector.output.none',
+            )}
           </div>
         )}
       </div>

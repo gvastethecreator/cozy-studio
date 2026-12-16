@@ -459,6 +459,10 @@ export async function getJobDetail(jobId: string): Promise<JobDetailResponse | n
     turn,
     transcriptEntries,
     catalogImages,
+    // "No image" would be false for a job whose images are all in Trash.
+    ...(catalogImages.length === 0 && {
+      trashedImageCount: queryCatalogDetails({ jobId, isDeleted: true, limit: 1 }).total,
+    }),
     metrics,
     traceSummary: buildJobTraceSummary(job, turn, catalogImages, metrics),
   };

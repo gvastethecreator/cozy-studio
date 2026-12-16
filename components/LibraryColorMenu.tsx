@@ -35,8 +35,10 @@ export function LibraryColorMenu({
       <Popover open={open} onOpenChange={setOpen}>
         <Tooltip content={t('library.color.tooltip')} position="bottom">
           <PopoverTrigger
-            render={<Button variant="secondary" />}
+            render={<Button variant="ghost" size="sm" />}
             type="button"
+            className="library-tool"
+            data-active={color ? '' : undefined}
             aria-label={
               color ? t('library.color.active', { color: t(`library.color.name.${color}`) }) : title
             }
@@ -52,7 +54,7 @@ export function LibraryColorMenu({
             ) : (
               <Palette width={16} height={16} />
             )}
-            <span className="hidden max-w-28 truncate text-xs lg:inline">
+            <span className={color ? 'max-w-28 truncate' : 'library-tool-label'}>
               {color ? t(`library.color.name.${color}`) : title}
             </span>
           </PopoverTrigger>

@@ -33,6 +33,7 @@ import {
   IconDownloadFilled as Download,
   IconCirclePlusFilled as PlusCircle,
   IconRefresh as RefreshCw,
+  IconTrash as TrashOutline,
   IconTrashFilled as Trash2,
   IconCheck as Check,
   IconCopyFilled as Copy,
@@ -53,7 +54,6 @@ import {
   IconArrowRight as ArrowRight,
   IconDots as MoreHoriz,
   IconWand as Wand,
-  IconSparklesFilled as Sparkles,
   IconTextCaption as TitleCaption,
   IconFolder as FolderOutline,
   IconAlertTriangle as EmptyAlertIcon,
@@ -96,6 +96,8 @@ import {
 } from '../packages/shared/src';
 import { ImageOrganizationDialog } from './ImageOrganizationDialog';
 import { LibraryDetailsPanel } from './LibraryDetailsPanel';
+import { LibraryLoadingGrid } from './LibraryLoadingGrid';
+import { StudioOffline } from './StudioOffline';
 import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
@@ -117,7 +119,9 @@ import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGene
 import { useToastUi } from '../contexts/GlobalContext';
 import { useImageConversion } from '../contexts/ImageConversionContext';
 import { useImageRename } from '../contexts/ImageRenameContext';
+import { extensionIcon } from '../lib/extensionIcons';
 import { libraryCardTitle } from '../lib/libraryCardTitle';
+import { isSourceTag } from '../lib/sourceTags';
 import { readLibraryImageFacts } from '../lib/libraryCardMeta';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useLocalStorage } from '../hooks/useLocalStorage';
@@ -783,7 +787,8 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
 
   if (isListView) {
     const workspaceName = model.imageWorkspace?.name || 'Outputs';
-    const tags = image.tags ?? [];
+    const imageTags = image.tags ?? [];
+    const tags = imageTags.filter((tag) => !isSourceTag(tag, imageTags));
     const collections = image.collectionNames ?? [];
     const hiddenChipCount = Math.max(0, tags.length - 3) + Math.max(0, collections.length - 2);
     const createdDate = formatDate(image.createdAt, {
@@ -794,8 +799,12 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     const createdTime = formatTime(image.createdAt, { hour: '2-digit', minute: '2-digit' });
     const fileLine = [facts.fileSize, facts.format].filter(Boolean).join(' · ');
     const sourceLine = facts.provider ?? originBadge ?? '—';
+    const originLine = facts.model ?? image.importedFrom?.label;
     const recipeLine = facts.recipe ?? t('library.row.plainCreate');
-    const showPrompt = promptText !== titleText && !titleText.endsWith(promptText);
+    const showPrompt =
+      Boolean(image.config.prompt?.trim()) &&
+      promptText !== titleText &&
+      !titleText.endsWith(promptText);
     return (
       <div
         ref={itemRef}
@@ -875,8 +884,8 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           </div>
           <div className="library-row-cell" data-col="source">
             <span className="library-row-primary">{sourceLine}</span>
-            <span className="library-row-secondary" title={facts.model ?? undefined}>
-              {facts.model ?? '—'}
+            <span className="library-row-secondary" title={originLine}>
+              {originLine ?? '—'}
             </span>
           </div>
           <div className="library-row-cell" data-col="recipe">
@@ -2221,13 +2230,13 @@ function useImageGrid(props: ImageGridProps) {
       return [
         {
           id: 'restore',
-          label: t('library.trash.restoreSelected', { count: String(selectedImageCount) }),
+          label: t('library.trash.restore'),
           icon: <RefreshCw width={16} height={16} />,
         },
         {
           id: 'purge',
-          label: t('library.trash.deleteSelected', { count: String(selectedImageCount) }),
-          icon: <Trash2 width={16} height={16} />,
+          label: t('library.trash.deletePermanently'),
+          icon: <TrashOutline width={16} height={16} />,
           destructive: true,
         },
       ];
@@ -2235,28 +2244,26 @@ function useImageGrid(props: ImageGridProps) {
     const actions: BatchAction[] = [
       {
         id: 'organize',
-        label: t('library.organizeSelected', { count: String(selectedImageCount) }),
+        label: t('library.organizeSelected'),
         icon: <FolderPlus width={16} height={16} />,
       },
       {
         id: 'move',
-        label: t('library.moveSelected', { count: String(selectedImageCount) }),
+        label: t('library.moveSelected'),
         icon: <ArrowRight width={16} height={16} />,
       },
       ...(openRename
         ? [
             {
               id: 'rename',
-              label: t('library.renameSelected', { count: String(selectedImageCount) }),
+              label: t('library.rename.action'),
               icon: <RenameIcon width={16} height={16} />,
             },
           ]
         : []),
       {
         id: 'export',
-        label: isExporting
-          ? t('library.preparingDownload')
-          : t('library.downloadSelected', { count: String(selectedImageCount) }),
+        label: isExporting ? t('library.preparingDownload') : t('imageMenu.download'),
         icon: <Download width={16} height={16} />,
         disabled: isExporting,
       },
@@ -2271,29 +2278,27 @@ function useImageGrid(props: ImageGridProps) {
     if (promptWizardEnabled) {
       actions.push({
         id: 'analyze',
-        label: t('library.batch.analyzeWizard', { count: selectedImageCount }),
+        label: t('imageMenu.analyze'),
         icon: <Wand width={16} height={16} />,
       });
       actions.push({
         id: 'wizard-chat',
-        label: t('library.batch.askWizard', { count: String(selectedImageCount) }),
+        label: t('imageMenu.askWizard'),
         icon: <promptWizardModule.WizardHatIcon width={16} height={16} />,
       });
     }
     for (const extension of actionExtensions) {
+      const Icon = extensionIcon(extension);
       actions.push({
         id: `ext|${extension.id}|${extension.libraryActions[0]}`,
-        label: t('library.extensionAction.selection', {
-          name: extension.title,
-          count: String(selectedImageCount),
-        }),
-        icon: <Sparkles width={16} height={16} />,
+        label: t('library.extensionAction.selection', { name: extension.title }),
+        icon: <Icon width={16} height={16} />,
       });
     }
     actions.push({
       id: 'archive',
-      label: t('library.archiveSelected', { count: String(selectedImageCount) }),
-      icon: <Trash2 width={16} height={16} />,
+      label: t('viewer.moveToTrash'),
+      icon: <TrashOutline width={16} height={16} />,
       destructive: true,
     });
     return actions;
@@ -2534,17 +2539,6 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
             }
           />
           <AnimatePresence>
-            {generationPlaceholders.length > 0 && (
-              <div key="generating" className="library-job-summary" role="status">
-                <Loader2 size={18} />
-                <span>{t('library.activeJobs', { count: generationPlaceholders.length })}</span>
-                {model.onOpenJobs && (
-                  <Button variant="ghost" type="button" onClick={model.onOpenJobs}>
-                    {t('activityPanel.openJobs')}
-                  </Button>
-                )}
-              </div>
-            )}
             {catalogError && imageCount > 0 && (
               <div key="error" className="library-job-summary library-catalog-error" role="alert">
                 <span>{catalogError}</span>
@@ -2640,16 +2634,14 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
                         <span>
                           {selectedImageCount > COMPARE_MAX_IMAGES
                             ? t('library.compareLimit', { count: String(COMPARE_MAX_IMAGES) })
-                            : t('library.compareCount', { count: String(selectedImageCount) })}
+                            : t('library.compare')}
                         </span>
                       </MenuItem>
                     )}
                     {openConversion && (
                       <MenuItem onClick={() => handleBatchAction('convert')}>
                         <Photo width={15} height={15} />
-                        <span>
-                          {t('library.convertSelected', { count: String(selectedImageCount) })}
-                        </span>
+                        <span>{t('imageMenu.convert')}</span>
                       </MenuItem>
                     )}
                   </MenuContent>
@@ -2819,280 +2811,272 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
   const trashScopeCount = model.trashWorkspace
     ? (trashScopeFacet?.count ?? model.totalCount)
     : (model.trashSummary?.totalCount ?? model.totalCount);
+  const similar =
+    !model.isTrash &&
+    !model.isAllWorkspaces &&
+    model.originFilter !== 'input' &&
+    model.onSemanticChange;
   return (
-    <div
-      className="library-toolbar library-toolbar-stable studio-bar"
-      aria-label={t('library.controls')}
-    >
-      <div className="library-filter-row">
+    <div className="library-toolbar studio-bar" aria-label={t('library.controls')}>
+      <div className="library-find" data-similar={similar ? '' : undefined}>
         {!model.semantic && (
           <label className="library-search">
             <span className="sr-only">{t('library.search')}</span>
+            <EmptySearchIcon width={16} height={16} aria-hidden="true" />
             <LibrarySearchInput
               query={searchQuery}
               onCommit={(q) => onLibraryFiltersChange({ q })}
             />
           </label>
         )}
-        {!model.isTrash &&
-          !model.isAllWorkspaces &&
-          model.originFilter !== 'input' &&
-          model.onSemanticChange && (
-            <LibrarySemanticSearch
-              key={model.workspaceId}
-              workspaceId={model.workspaceId}
-              query={model.semantic}
-              onChange={model.onSemanticChange}
-              example={
-                model.selectedImageIds.length === 1
-                  ? model.sortedImages.find(
-                      (image) => image.id === model.selectedImageIds[0] && image.origin !== 'input',
-                    )
-                  : undefined
-              }
+        {similar && (
+          <LibrarySemanticSearch
+            key={model.workspaceId}
+            workspaceId={model.workspaceId}
+            query={model.semantic}
+            onChange={similar}
+            example={
+              model.selectedImageIds.length === 1
+                ? model.sortedImages.find(
+                    (image) => image.id === model.selectedImageIds[0] && image.origin !== 'input',
+                  )
+                : undefined
+            }
+          />
+        )}
+      </div>
+      <div
+        role="group"
+        aria-label={t('library.tools.filter')}
+        data-tools="filter"
+        className="library-tools"
+      >
+        {model.isTrash ? (
+          <div className="library-tool-set">
+            <Menu modal={false}>
+              <MenuTrigger
+                render={<Button variant="ghost" size="sm" />}
+                type="button"
+                aria-label={t('library.trash.filterWorkspace')}
+                className="library-tool"
+              >
+                {(() => {
+                  const selectedId = model.trashWorkspace;
+                  if (!selectedId) {
+                    return (
+                      <span>
+                        {t('library.trash.allWorkspacesCount', {
+                          count: String(model.trashSummary?.totalCount ?? model.totalCount),
+                        })}
+                      </span>
+                    );
+                  }
+                  const liveWs = model.workspacesById.get(selectedId);
+                  const summaryWs = model.trashSummary?.workspaces.find(
+                    (entry) => entry.workspaceId === selectedId,
+                  );
+                  return (
+                    <span className="max-w-36 truncate">
+                      {liveWs?.name || summaryWs?.name || selectedId}
+                    </span>
+                  );
+                })()}
+              </MenuTrigger>
+              <MenuContent side="bottom" align="start" className="w-64 p-1.5">
+                <MenuRadioGroup
+                  value={model.trashWorkspace ?? '__all__'}
+                  onValueChange={(value) =>
+                    onLibraryFiltersChange({ trashWorkspace: value === '__all__' ? null : value })
+                  }
+                >
+                  <MenuRadioItem value="__all__" label={t('library.trash.allWorkspaces')}>
+                    <span className="flex w-full items-center justify-between text-xs">
+                      <span>{t('library.trash.allWorkspaces')}</span>
+                      <span className="text-[color:var(--wb-dim)]">
+                        {model.trashSummary?.totalCount ?? model.totalCount}
+                      </span>
+                    </span>
+                  </MenuRadioItem>
+                  {(model.trashSummary?.workspaces ?? []).map((entry) => {
+                    const liveWs = model.workspacesById.get(entry.workspaceId);
+                    const displayName = liveWs?.name || entry.name || entry.workspaceId;
+                    return (
+                      <MenuRadioItem
+                        key={entry.workspaceId}
+                        value={entry.workspaceId}
+                        label={displayName}
+                      >
+                        <span className="flex w-full items-center justify-between gap-2 text-xs">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <WorkspaceMark
+                              accent={liveWs?.accent}
+                              emoji={liveWs?.emoji}
+                              size="xs"
+                            />
+                            <span className="truncate">{displayName}</span>
+                            {!liveWs && (
+                              <span className="shrink-0 text-[10px] text-[color:var(--wb-dim)]">
+                                {t('library.trash.deletedWorkspace')}
+                              </span>
+                            )}
+                          </span>
+                          <span className="shrink-0 text-[color:var(--wb-dim)]">{entry.count}</span>
+                        </span>
+                      </MenuRadioItem>
+                    );
+                  })}
+                </MenuRadioGroup>
+              </MenuContent>
+            </Menu>
+          </div>
+        ) : (
+          <>
+            <div role="group" aria-label={t('library.origin.label')} className="library-tool-set">
+              {(
+                [
+                  {
+                    value: 'outputs',
+                    label: 'library.origin.outputs',
+                    tip: 'library.origin.outputsTip',
+                  },
+                  { value: 'input', label: 'library.origin.input', tip: 'library.origin.inputTip' },
+                  { value: 'all', label: 'library.origin.all', tip: 'library.origin.allTip' },
+                ] as const satisfies ReadonlyArray<{
+                  value: LibraryOriginFilter;
+                  label: MessageKey;
+                  tip: MessageKey;
+                }>
+              ).map((option) => (
+                <ToolbarToggle
+                  key={option.value}
+                  label={t(option.label)}
+                  tip={t(option.tip)}
+                  pressed={model.originFilter === option.value}
+                  onPress={() => onLibraryFiltersChange({ origin: option.value })}
+                />
+              ))}
+            </div>
+            <div className="library-tool-set">
+              <ImageTagsMenu
+                workspaceId={model.workspaceId}
+                query={searchQuery}
+                onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
+              />
+              <ImageCollectionsMenu
+                workspaceId={model.workspaceId}
+                collectionId={model.collectionId}
+                selectedImageIds={model.selectedImageIds}
+                query={searchQuery}
+                favorites={model.showFavoritesOnly}
+                unorganized={model.showUnorganizedOnly}
+                color={model.colorFilter}
+                onOpenCollection={(collection) =>
+                  model.onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
+                }
+                onCatalogChanged={model.onRetryCatalog}
+              />
+              <LibraryColorMenu
+                color={model.colorFilter}
+                pending={model.colorFilter || sortOrder === 'color' ? model.catalogColorPending : 0}
+                onColorChange={(color) => onLibraryFiltersChange({ color })}
+              />
+            </div>
+          </>
+        )}
+        <div className="library-tool-set">
+          <ToolbarToggle
+            label={t('library.favorites')}
+            icon={
+              model.showFavoritesOnly ? (
+                <HeartSolid width={16} height={16} />
+              ) : (
+                <Heart width={16} height={16} />
+              )
+            }
+            collapses
+            pressed={model.showFavoritesOnly}
+            onPress={() => onLibraryFiltersChange({ favorites: !model.showFavoritesOnly })}
+          />
+          {!model.isTrash && (
+            <ToolbarToggle
+              label={t('library.unorganized')}
+              icon={<Label width={16} height={16} />}
+              collapses
+              pressed={model.showUnorganizedOnly}
+              onPress={() => onLibraryFiltersChange({ unorganized: !model.showUnorganizedOnly })}
             />
           )}
-        {!model.isTrash ? (
-          <>
-            <ImageTagsMenu
-              workspaceId={model.workspaceId}
-              query={searchQuery}
-              onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
-            />
-            <ImageCollectionsMenu
-              workspaceId={model.workspaceId}
-              collectionId={model.collectionId}
-              selectedImageIds={model.selectedImageIds}
-              query={searchQuery}
-              favorites={model.showFavoritesOnly}
-              unorganized={model.showUnorganizedOnly}
-              color={model.colorFilter}
-              onOpenCollection={(collection) =>
-                model.onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
-              }
-              onCatalogChanged={model.onRetryCatalog}
-            />
-            <LibraryColorMenu
-              color={model.colorFilter}
-              pending={model.colorFilter || sortOrder === 'color' ? model.catalogColorPending : 0}
-              onColorChange={(color) => onLibraryFiltersChange({ color })}
-            />
-          </>
-        ) : (
-          <Menu modal={false}>
-            <MenuTrigger
-              render={<Button variant="secondary" size="sm" />}
-              type="button"
-              aria-label={t('library.trash.filterWorkspace')}
-              className="h-(--control-height) gap-1.5 px-2.5 text-xs font-normal"
-            >
-              {(() => {
-                const selectedId = model.trashWorkspace;
-                if (!selectedId) {
-                  return (
-                    <span>
-                      {t('library.trash.allWorkspacesCount', {
-                        count: String(model.trashSummary?.totalCount ?? model.totalCount),
-                      })}
-                    </span>
-                  );
-                }
-                const liveWs = model.workspacesById.get(selectedId);
-                const summaryWs = model.trashSummary?.workspaces.find(
-                  (entry) => entry.workspaceId === selectedId,
-                );
-                return (
-                  <span className="max-w-36 truncate">
-                    {liveWs?.name || summaryWs?.name || selectedId}
-                  </span>
-                );
-              })()}
-            </MenuTrigger>
-            <MenuContent side="bottom" align="start" className="w-64 p-1.5">
-              <MenuRadioGroup
-                value={model.trashWorkspace ?? '__all__'}
-                onValueChange={(value) =>
-                  onLibraryFiltersChange({ trashWorkspace: value === '__all__' ? null : value })
-                }
-              >
-                <MenuRadioItem value="__all__" label={t('library.trash.allWorkspaces')}>
-                  <span className="flex w-full items-center justify-between text-xs">
-                    <span>{t('library.trash.allWorkspaces')}</span>
-                    <span className="text-[color:var(--wb-dim)]">
-                      {model.trashSummary?.totalCount ?? model.totalCount}
-                    </span>
-                  </span>
-                </MenuRadioItem>
-                {(model.trashSummary?.workspaces ?? []).map((entry) => {
-                  const liveWs = model.workspacesById.get(entry.workspaceId);
-                  const displayName = liveWs?.name || entry.name || entry.workspaceId;
-                  return (
-                    <MenuRadioItem
-                      key={entry.workspaceId}
-                      value={entry.workspaceId}
-                      label={displayName}
-                    >
-                      <span className="flex w-full items-center justify-between gap-2 text-xs">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <WorkspaceMark accent={liveWs?.accent} emoji={liveWs?.emoji} size="xs" />
-                          <span className="truncate">{displayName}</span>
-                          {!liveWs && (
-                            <span className="shrink-0 text-[10px] text-[color:var(--wb-dim)]">
-                              {t('library.trash.deletedWorkspace')}
-                            </span>
-                          )}
-                        </span>
-                        <span className="shrink-0 text-[color:var(--wb-dim)]">{entry.count}</span>
-                      </span>
-                    </MenuRadioItem>
-                  );
-                })}
-              </MenuRadioGroup>
-            </MenuContent>
-          </Menu>
-        )}
-        {/* Trash lists every origin; each card shows its Input badge. */}
-        {!model.isTrash ? (
-          <div
-            role="group"
-            aria-label={t('library.origin.label')}
-            className="flex h-(--control-height) shrink-0 items-stretch gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
-          >
-            {(
-              [
-                {
-                  value: 'outputs',
-                  label: 'library.origin.outputs',
-                  tip: 'library.origin.outputsTip',
-                },
-                { value: 'input', label: 'library.origin.input', tip: 'library.origin.inputTip' },
-                { value: 'all', label: 'library.origin.all', tip: 'library.origin.allTip' },
-              ] as const satisfies ReadonlyArray<{
-                value: LibraryOriginFilter;
-                label: MessageKey;
-                tip: MessageKey;
-              }>
-            ).map((option) => {
-              const selected = model.originFilter === option.value;
-              return (
-                <Tooltip key={option.value} content={t(option.tip)} position="bottom">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => onLibraryFiltersChange({ origin: option.value })}
-                    className={`studio-segment h-full min-h-0 rounded-[var(--wb-radius)] px-2.5 text-xs ${
-                      selected
-                        ? ''
-                        : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-                    }`}
-                  >
-                    {t(option.label)}
-                  </Button>
-                </Tooltip>
-              );
-            })}
-          </div>
-        ) : null}
+        </div>
       </div>
-      <div className="library-toolbar-actions" role="toolbar" aria-label={t('library.actions')}>
-        <ImageGridActions model={model} />
+      <div
+        role="group"
+        aria-label={t('library.tools.view')}
+        data-tools="view"
+        className="library-tools"
+      >
         <div
           role="group"
           aria-label={t('library.viewActive', { view: t(activeViewOption.labelKey) })}
-          className="flex h-(--control-height) items-stretch gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-0.5"
+          className="library-tool-set"
         >
-          {IMAGE_GRID_VIEW_OPTIONS.map(({ value, labelKey, descriptionKey, Icon }) => {
-            const label = t(labelKey);
-            const description = t(descriptionKey);
-            const selected = value === viewMode;
-
-            return (
-              <Tooltip key={value} content={`${label}: ${description}`} position="bottom">
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => handleViewModeChange(value)}
-                  aria-label={t('library.viewLabel', { view: label })}
-                  aria-pressed={selected}
-                  className={`studio-segment flex h-full min-h-0 w-7 min-w-7 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] transition-[background-color,color,box-shadow] ${
-                    selected
-                      ? ''
-                      : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-                  }`}
-                >
-                  <Icon width={16} height={16} className="pointer-events-none" />
-                </Button>
-              </Tooltip>
-            );
-          })}
-        </div>
-        {viewMode === 'grid' || viewMode === 'mosaic' ? (
-          <Tooltip
-            content={
-              model.titleMode === 'always'
-                ? t('library.titleMode.alwaysTip')
-                : t('library.titleMode.hoverTip')
-            }
-            position="bottom"
-          >
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={t('library.titleMode.label')}
-              aria-pressed={model.titleMode === 'always'}
-              onClick={() => model.setTitleMode(model.titleMode === 'always' ? 'hover' : 'always')}
-              className={`studio-segment flex size-(--control-height) min-h-0 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] ${
-                model.titleMode === 'always'
-                  ? ''
-                  : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-              }`}
-            >
-              <TitleCaption width={16} height={16} className="pointer-events-none" />
-            </Button>
-          </Tooltip>
-        ) : null}
-        <Tooltip content={t('library.thumbnailSize')} position="bottom">
-          <label className="studio-control flex items-center gap-2 px-2 text-[color:var(--wb-muted)]">
-            <Photo width={15} height={15} />
-            <Slider
-              aria-label={t('library.thumbnailSize')}
-              min={MIN_THUMBNAIL_SIZE}
-              max={MAX_THUMBNAIL_SIZE}
-              step={THUMBNAIL_SIZE_STEP}
-              value={thumbnailSize}
-              className="w-20 min-w-16"
-              onValueChange={(nextValue) => setThumbnailSize(nextValue)}
+          {IMAGE_GRID_VIEW_OPTIONS.map(({ value, labelKey, descriptionKey, Icon }) => (
+            <ToolbarToggle
+              key={value}
+              label={t('library.viewLabel', { view: t(labelKey) })}
+              tip={`${t(labelKey)}: ${t(descriptionKey)}`}
+              icon={<Icon width={16} height={16} />}
+              iconOnly
+              pressed={value === viewMode}
+              onPress={() => handleViewModeChange(value)}
             />
-          </label>
-        </Tooltip>
-        {model.semantic ? (
-          <span className="library-sort-label text-xs text-muted-foreground">
-            {t('library.similar.relevance')}
-          </span>
-        ) : (
-          <div className="relative">
+          ))}
+        </div>
+        <div className="library-tool-set">
+          <Tooltip content={t('library.thumbnailSize')} position="bottom">
+            <label className="library-tool-size">
+              <Slider
+                aria-label={t('library.thumbnailSize')}
+                min={MIN_THUMBNAIL_SIZE}
+                max={MAX_THUMBNAIL_SIZE}
+                step={THUMBNAIL_SIZE_STEP}
+                value={thumbnailSize}
+                onValueChange={(nextValue) => setThumbnailSize(nextValue)}
+              />
+            </label>
+          </Tooltip>
+          {viewMode === 'grid' || viewMode === 'mosaic' ? (
+            <ToolbarToggle
+              label={t('library.titleMode.label')}
+              tip={
+                model.titleMode === 'always'
+                  ? t('library.titleMode.alwaysTip')
+                  : t('library.titleMode.hoverTip')
+              }
+              icon={<TitleCaption width={16} height={16} />}
+              iconOnly
+              pressed={model.titleMode === 'always'}
+              onPress={() => model.setTitleMode(model.titleMode === 'always' ? 'hover' : 'always')}
+            />
+          ) : null}
+        </div>
+        <div className="library-tool-set">
+          {model.semantic ? (
+            <span className="library-tool-note">{t('library.similar.relevance')}</span>
+          ) : (
             <Menu open={isSortMenuOpen} onOpenChange={setIsSortMenuOpen} modal={false}>
               <Tooltip content={t('library.sortTooltip')} position="bottom">
                 <MenuTrigger
-                  render={<Button variant="secondary" />}
+                  render={<Button variant="ghost" size="sm" />}
                   ref={sortButtonRef}
                   type="button"
                   aria-label={t('library.sortActive', { label: t(activeSortOption.labelKey) })}
                   aria-haspopup="menu"
                   aria-expanded={isSortMenuOpen}
                   aria-controls={sortMenuId}
-                  className={`  ${
-                    isSortMenuOpen
-                      ? 'border-[color:var(--wb-line)] bg-[color:var(--wb-bar)]/95 text-[color:var(--wb-ink)]'
-                      : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)]'
-                  }`}
+                  className="library-tool"
                 >
                   <ArrowUpDown width={16} height={16} />
-                  <span className="library-sort-label max-w-32 truncate font-normal">
-                    {t(activeSortOption.labelKey)}
-                  </span>
+                  <span className="library-sort-label">{t(activeSortOption.labelKey)}</span>
                 </MenuTrigger>
               </Tooltip>
               <MenuContent
@@ -3135,33 +3119,27 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 </MenuRadioGroup>
               </MenuContent>
             </Menu>
-          </div>
-        )}
-        {model.onDetailsPanelChange ? (
-          <Tooltip
-            content={
-              model.detailsPanel ? t('library.panel.toggleOnTip') : t('library.panel.toggleOffTip')
-            }
-            position="bottom"
-          >
-            <Button
-              variant="ghost"
-              type="button"
-              aria-label={t('library.panel.toggle')}
-              aria-pressed={model.detailsPanel}
-              onClick={() => model.onDetailsPanelChange?.(!model.detailsPanel)}
-              className={`studio-segment flex size-(--control-height) min-h-0 touch-manipulation items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] ${
+          )}
+          {model.onDetailsPanelChange ? (
+            <ToolbarToggle
+              label={t('library.panel.toggle')}
+              tip={
                 model.detailsPanel
-                  ? ''
-                  : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]'
-              }`}
-            >
-              <SidebarRight width={16} height={16} className="pointer-events-none" />
-            </Button>
-          </Tooltip>
-        ) : null}
+                  ? t('library.panel.toggleOnTip')
+                  : t('library.panel.toggleOffTip')
+              }
+              icon={<SidebarRight width={16} height={16} />}
+              iconOnly
+              pressed={model.detailsPanel}
+              onPress={() => model.onDetailsPanelChange?.(!model.detailsPanel)}
+            />
+          ) : null}
+        </div>
+      </div>
+      <div className="library-toolbar-actions" role="toolbar" aria-label={t('library.actions')}>
+        <ImageGridActions model={model} />
         {model.isTrash ? (
-          <div className="flex shrink-0 items-center gap-2">
+          <>
             {model.trashSummary ? (
               <span className="hidden whitespace-nowrap text-xs text-[color:var(--wb-muted)] xl:inline">
                 {t('library.trash.summary', {
@@ -3190,151 +3168,139 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 </span>
               </Button>
             ) : null}
-          </div>
-        ) : (
-          model.imageCount > 0 &&
-          !model.isPartialCatalog && (
-            <Menu modal={false}>
-              <Tooltip content={t('library.actions')} position="bottom">
-                <MenuTrigger
-                  render={<Button variant="secondary" size="icon" />}
-                  type="button"
-                  aria-label={t('library.actions')}
-                >
-                  <MoreHoriz width={16} height={16} />
-                </MenuTrigger>
-              </Tooltip>
-              <MenuContent side="bottom" align="end" className="w-56 p-1.5">
-                <MenuItem
-                  disabled={model.isExporting}
-                  onClick={() => model.onDownloadAll(model.sortedImages)}
-                >
-                  <Download width={15} height={15} />
-                  <span>
-                    {model.isExporting
-                      ? t('library.preparingDownload')
-                      : t('library.downloadCount', { count: String(model.imageCount) })}
-                  </span>
-                </MenuItem>
-                {!model.isAllWorkspaces && !model.semantic && (
-                  <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
-                    <Trash2 width={15} height={15} />
-                    <span>{t('library.archiveWorkspace')}</span>
-                  </MenuItem>
-                )}
-              </MenuContent>
-            </Menu>
-          )
-        )}
+          </>
+        ) : null}
       </div>
     </div>
   );
 }
 
+/** A latching key of the Library toolbar. With `collapses`, its text leaves at narrow widths. */
+function ToolbarToggle({
+  label,
+  tip = label,
+  icon,
+  iconOnly = false,
+  collapses = false,
+  pressed,
+  onPress,
+}: {
+  label: string;
+  tip?: string;
+  icon?: React.ReactNode;
+  iconOnly?: boolean;
+  collapses?: boolean;
+  pressed: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Tooltip content={tip} position="bottom">
+      <Button
+        variant="ghost"
+        size="sm"
+        type="button"
+        aria-label={icon ? label : undefined}
+        aria-pressed={pressed}
+        onClick={onPress}
+        className="library-tool"
+      >
+        {icon}
+        {iconOnly ? null : (
+          <span className={collapses ? 'library-tool-label' : undefined}>{label}</span>
+        )}
+      </Button>
+    </Tooltip>
+  );
+}
+
+/** What acts on the whole view: select, suggest a filing, and the Library's own menu. */
 function ImageGridActions({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const [suggestionsWorkspace, setSuggestionsWorkspace] = useState<string | null>(null);
   if (suggestionsWorkspace && suggestionsWorkspace !== model.workspaceId)
     setSuggestionsWorkspace(null);
-  const {
-    imageCount,
-    totalCount,
-    isAllSelected,
-    onDeselectAll,
-    onSelectAllByQuery,
-    onLibraryFiltersChange,
-    showFavoritesOnly,
-    showUnorganizedOnly,
-    selectedImageCount,
-  } = model;
-  const selectAllLabel = t('library.selectAll', { count: formatNumber(totalCount) });
+  const { imageCount, totalCount, isAllSelected, onDeselectAll, onSelectAllByQuery } = model;
+  const canSelect = totalCount > 1 || imageCount > 1 || model.selectedImageCount > 0;
+  const canSuggest =
+    !model.isAllWorkspaces &&
+    !model.isTrash &&
+    model.originFilter !== 'input' &&
+    !model.semantic &&
+    // A workspace of references alone has no images in this view: Suggest starts on References.
+    (imageCount > 0 || (model.originFilter === 'outputs' && (model.viewCounts?.all ?? 0) > 0));
+  const hasMenu = !model.isTrash && imageCount > 0 && !model.isPartialCatalog;
+  if (!canSelect && !canSuggest && !hasMenu) return null;
   return (
-    <div className="flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1">
-      {(totalCount > 1 || imageCount > 1 || selectedImageCount > 0) && (
-        <Tooltip
-          content={isAllSelected || totalCount === 0 ? t('library.deselectAll') : selectAllLabel}
-          position="bottom"
-        >
-          <Button
-            type="button"
-            variant={isAllSelected ? 'ghost' : 'secondary'}
-            className={isAllSelected ? 'bg-accent-tint text-[color:var(--wb-ink)]' : undefined}
-            size="icon"
-            aria-label={
-              isAllSelected || totalCount === 0 ? t('library.deselectAll') : selectAllLabel
-            }
-            aria-pressed={isAllSelected}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (isAllSelected || totalCount === 0) onDeselectAll();
-              else void onSelectAllByQuery();
-            }}
-          >
-            {isAllSelected ? (
+    <div className="library-tools" data-tools="actions">
+      {canSelect && (
+        <ToolbarToggle
+          label={
+            isAllSelected || totalCount === 0
+              ? t('library.deselectAll')
+              : t('library.selectAll', { count: formatNumber(totalCount) })
+          }
+          icon={
+            isAllSelected ? (
               <CheckSquare width={16} height={16} />
             ) : (
               <Square width={16} height={16} />
-            )}
-            {isAllSelected && (
-              <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-signal" />
-            )}
+            )
+          }
+          iconOnly
+          pressed={isAllSelected}
+          onPress={() => {
+            if (isAllSelected || totalCount === 0) onDeselectAll();
+            else void onSelectAllByQuery();
+          }}
+        />
+      )}
+      {canSuggest && (
+        <Tooltip content={t('library.suggest')} position="bottom">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="library-tool"
+            aria-label={t('library.suggest')}
+            onClick={() => setSuggestionsWorkspace(model.workspaceId)}
+          >
+            <FolderPlus width={16} height={16} />
           </Button>
         </Tooltip>
       )}
-      <Tooltip content={t('library.favorites')} position="bottom">
-        <Toggle
-          variant="default"
-          className="h-(--control-height) min-w-(--control-height) gap-1.5 px-2.5"
-          aria-label={t('library.favorites')}
-          pressed={showFavoritesOnly}
-          onClick={(event) => event.stopPropagation()}
-          onPressedChange={(pressed) => onLibraryFiltersChange({ favorites: pressed })}
-        >
-          {showFavoritesOnly ? (
-            <HeartSolid width={15} height={15} />
-          ) : (
-            <Heart width={15} height={15} stroke={2.2} />
-          )}
-          <span className="library-filter-label text-xs">{t('library.favorites')}</span>
-        </Toggle>
-      </Tooltip>
-      {!model.isTrash && (
-        <Tooltip content={t('library.unorganized')} position="bottom">
-          <Toggle
-            variant="default"
-            className="h-(--control-height) min-w-(--control-height) gap-1.5 px-2.5"
-            aria-label={t('library.unorganized')}
-            pressed={showUnorganizedOnly}
-            onClick={(event) => event.stopPropagation()}
-            onPressedChange={(pressed) => onLibraryFiltersChange({ unorganized: pressed })}
-          >
-            {<Label width={15} height={15} strokeWidth={2.2} />}
-            <span className="library-filter-label text-xs">{t('library.unorganized')}</span>
-          </Toggle>
-        </Tooltip>
-      )}
-      {!model.isAllWorkspaces &&
-        !model.isTrash &&
-        model.originFilter !== 'input' &&
-        !model.semantic &&
-        // A workspace of references alone has no images in this view: Suggest starts on References.
-        (imageCount > 0 ||
-          (model.originFilter === 'outputs' && (model.viewCounts?.all ?? 0) > 0)) && (
-          <Tooltip content={t('library.suggest')} position="bottom">
-            <Button
+      {hasMenu && (
+        <Menu modal={false}>
+          <Tooltip content={t('library.actions')} position="bottom">
+            <MenuTrigger
+              render={<Button variant="ghost" size="sm" />}
               type="button"
-              variant="secondary"
-              size="icon"
-              aria-label={t('library.suggest')}
-              onClick={(event) => {
-                event.stopPropagation();
-                (() => setSuggestionsWorkspace(model.workspaceId))();
-              }}
+              aria-label={t('library.actions')}
+              className="library-tool"
             >
-              {<FolderPlus width={16} height={16} />}
-            </Button>
+              <MoreHoriz width={16} height={16} />
+            </MenuTrigger>
           </Tooltip>
-        )}
+          <MenuContent side="bottom" align="end" className="w-56 p-1.5">
+            <MenuItem
+              disabled={model.isExporting}
+              onClick={() => model.onDownloadAll(model.sortedImages)}
+            >
+              <Download width={15} height={15} />
+              <span>
+                {model.isExporting
+                  ? t('library.preparingDownload')
+                  : t('library.downloadCount', { count: String(model.imageCount) })}
+              </span>
+            </MenuItem>
+            {!model.isAllWorkspaces && !model.semantic && (
+              <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
+                <Trash2 width={15} height={15} />
+                <span>{t('library.archiveWorkspace')}</span>
+              </MenuItem>
+            )}
+          </MenuContent>
+        </Menu>
+      )}
       {!model.isAllWorkspaces && suggestionsWorkspace === model.workspaceId && (
         <OrganizeSuggestionsDialog
           key={suggestionsWorkspace}
@@ -3350,15 +3316,23 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
 function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const { catalogError, onRetryCatalog, isCatalogLoading } = model;
-  const offline = catalogError === studioOfflineMessage();
+  // A retry clears the error while it loads; the offline screen stays until the server answers.
+  const [offline, setOffline] = useState(false);
+  const offlineNow = catalogError
+    ? catalogError === studioOfflineMessage()
+    : offline && isCatalogLoading;
+  if (offlineNow !== offline) setOffline(offlineNow);
+  const gap = useSpacingGridGap();
+  if (offlineNow && onRetryCatalog)
+    return <StudioOffline className="min-h-0 flex-1" onRetry={onRetryCatalog} />;
   if (catalogError)
     return (
       <EmptyState
         className="min-h-0 flex-1"
         tone="error"
-        icon={offline ? <CozyMascot compact size={30} state="offline" /> : <EmptyAlertIcon />}
-        title={offline ? t('library.offlineTitle') : t('library.catalogError')}
-        detail={offline ? t('library.offlineHint') : catalogError}
+        icon={<EmptyAlertIcon />}
+        title={t('library.catalogError')}
+        detail={catalogError}
         actions={
           onRetryCatalog
             ? [{ label: t('library.retry'), variant: 'secondary', onClick: onRetryCatalog }]
@@ -3368,9 +3342,12 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
     );
   if (isCatalogLoading)
     return (
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center p-(--gutter) text-center">
-        <p role="status">{t('library.loadingImages')}</p>
-      </div>
+      <LibraryLoadingGrid
+        viewMode={model.viewMode}
+        titleMode={model.titleMode}
+        thumbnailSize={model.thumbnailSize}
+        gap={gap}
+      />
     );
   if (model.semantic)
     return (

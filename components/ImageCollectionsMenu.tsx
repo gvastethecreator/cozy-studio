@@ -291,21 +291,22 @@ function OrganizationMenu({
           position="bottom"
         >
           <PopoverTrigger
-            render={<Button variant="secondary" />}
+            render={<Button variant="ghost" size="sm" />}
             ref={ref}
             type="button"
             disabled={isAllScope && !isTag}
             aria-label={title}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className=" "
+            className="library-tool"
+            data-active={active || (isTag && search.tags.length > 0) ? '' : undefined}
           >
             {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
-            <span className="hidden max-w-28 truncate text-xs lg:inline">
+            <span className={active ? 'max-w-28 truncate' : 'library-tool-label'}>
               {active?.name ?? title}
             </span>
             {isTag && search.tags.length > 0 && (
-              <span className="text-xs">{search.tags.length}</span>
+              <span className="tabular-nums">{search.tags.length}</span>
             )}
           </PopoverTrigger>
         </Tooltip>

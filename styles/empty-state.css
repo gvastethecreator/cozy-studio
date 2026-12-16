@@ -199,3 +199,18 @@
 .es[data-size='compact'] .es-actions {
   margin-top: 4px;
 }
+
+/* The local server does not answer (`components/StudioOffline.tsx`): the mascot stands on its own. */
+.es.studio-offline .es-icon {
+  width: auto;
+  height: auto;
+  margin-bottom: 0;
+  background: none;
+  box-shadow: none;
+}
+.studio-offline-countdown {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-muted);
+}

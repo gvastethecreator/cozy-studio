@@ -141,6 +141,36 @@
   }
 }
 
+/* Loading placeholders, drawn by components/ui/skeleton.tsx. */
+@layer components {
+  .ui-skeleton {
+    --skeleton-base: color-mix(in oklab, var(--foreground) 9%, transparent);
+    position: relative;
+    overflow: hidden;
+    border-radius: calc(var(--wb-radius) - 2px);
+  }
+  .ui-skeleton[data-shape='circle'] {
+    border-radius: 999px;
+  }
+  .ui-skeleton[data-shape='text'] {
+    border-radius: 4px;
+  }
+  .ui-skeleton-solid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--skeleton-base);
+  }
+}
+@keyframes ui-skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+
 /* Base layer so Tailwind utilities on these dialogs win over the reset. */
 @layer base {
   :where(dialog.studio-modal) {

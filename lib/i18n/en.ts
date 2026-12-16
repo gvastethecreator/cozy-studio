@@ -56,6 +56,7 @@ export const en = {
   'library.panel.cardHint': 'Double-click or press Enter to open the viewer',
   'library.panel.workspaces': 'Workspaces',
   'library.panel.formats': 'Formats',
+  'library.panel.size': 'Size',
   'library.panel.favorites': 'Favorites',
   'library.panel.actions': 'Actions',
   'library.panel.partial': {
@@ -76,6 +77,8 @@ export const en = {
   'library.row.plainCreate': 'Create',
   'library.row.unorganized': 'No tags',
   'library.controls': 'Library controls',
+  'library.tools.filter': 'Filter',
+  'library.tools.view': 'View',
   'library.search': 'Search library',
   'library.searchPlaceholder': 'Search or #tag',
   'library.similar.title': 'Search by similarity',
@@ -147,12 +150,13 @@ export const en = {
   'library.noFavoritesWorkspace': 'No favorite images in this workspace.',
   'library.catalogError': 'Catalog failed to load',
   'library.offlineTitle': "Studio can't reach its local server",
-  'library.offlineHint': 'Start Cozy Studio again, then press Retry.',
   'startup.loading': 'Loading workspace…',
   'startup.offlineHint': 'Start Cozy Studio again. This page reconnects by itself.',
   'startup.failedTitle': 'Could not load the current workspace',
   'startup.failedHint': 'Press Retry. If it keeps failing, restart Cozy Studio.',
   'startup.retry': 'Retry',
+  'startup.retryingIn': 'Trying again in {seconds} s',
+  'startup.retrying': 'Trying again…',
   'workspaces.filterLabel': 'Find a workspace',
   'workspaces.filterPlaceholder': 'Find a workspace…',
   'workspaces.noMatch': 'No workspace matches.',
@@ -241,7 +245,6 @@ export const en = {
   'workspaces.toast.removeFailed': 'Unable to remove workspace',
   'workspaces.toast.renamed': 'Workspace renamed',
   'library.retry': 'Retry',
-  'library.activeJobs': { one: '{count} active job', other: '{count} active jobs' },
   'library.loadingImages': 'Loading images…',
   'library.createImage': 'Create an image',
   'library.deselectAll': 'Deselect all',
@@ -313,8 +316,6 @@ export const en = {
   'library.card.copyFailed': 'Could not copy image.',
   'library.card.unavailable': 'Image unavailable',
   'library.card.selected': 'Selected',
-  'library.batch.analyzeWizard': 'Analyze in Prompt Wizard ({count})',
-  'library.batch.askWizard': 'Ask the Wizard ({count})',
   'library.batch.more': 'More actions',
   'library.batch.undo': 'Undo',
   'library.batch.undone': 'Undone.',
@@ -330,14 +331,6 @@ export const en = {
   'library.batch.purged': {
     one: 'Permanently deleted {count} image.',
     other: 'Permanently deleted {count} images.',
-  },
-  'library.trash.restoreSelected': {
-    one: 'Restore ({count} selected)',
-    other: 'Restore ({count} selected)',
-  },
-  'library.trash.deleteSelected': {
-    one: 'Delete permanently ({count} selected)',
-    other: 'Delete permanently ({count} selected)',
   },
   'library.trash.restore': 'Restore',
   'library.trash.select': 'Select',
@@ -414,24 +407,10 @@ export const en = {
     one: 'Changed the tags or collections of {count} image.',
     other: 'Changed the tags or collections of {count} images.',
   },
-  'library.organizeSelected': {
-    one: 'Tags and collections ({count} selected)',
-    other: 'Tags and collections ({count} selected)',
-  },
+  'library.organizeSelected': 'Tags and collections',
   'library.compareLimit': 'Compare up to {count} images',
-  'library.compareCount': 'Compare {count} images',
-  'library.downloadSelected': {
-    one: 'Download selected ({count})',
-    other: 'Download selected ({count})',
-  },
-  'library.convertSelected': {
-    one: 'Convert selected ({count})',
-    other: 'Convert selected ({count})',
-  },
-  'library.moveSelected': {
-    one: 'Move to workspace… ({count} selected)',
-    other: 'Move to workspace… ({count} selected)',
-  },
+  'library.compare': 'Compare side by side',
+  'library.moveSelected': 'Move to workspace…',
   'library.move.heading': 'Move to workspace',
   'library.move.description': {
     one: 'Move {count} image and its file to another workspace. It keeps its tags and leaves the collections of this workspace.',
@@ -451,10 +430,6 @@ export const en = {
   'library.move.partial':
     'Moved {moved} to {workspace}. {skipped} skipped, {failed} failed and stayed here: select them and move them again.',
   'library.move.failed': 'Could not move the images.',
-  'library.renameSelected': {
-    one: 'Rename… ({count} selected)',
-    other: 'Rename… ({count} selected)',
-  },
   'library.rename.action': 'Rename…',
   'library.rename.heading': {
     one: 'Rename image',
@@ -534,10 +509,6 @@ export const en = {
   'library.rename.undo': 'Undo',
   'library.rename.undone': 'Rename undone.',
   'library.rename.undoFailed': 'Could not undo the rename.',
-  'library.archiveSelected': {
-    one: 'Move to Trash ({count})',
-    other: 'Move to Trash ({count})',
-  },
   'library.noResultsQuery': 'No results for “{query}” in this workspace.',
   'emptyState.clearSearch': 'Clear search',
   'emptyState.library.createTip': 'Open Create in this workspace',
@@ -583,7 +554,7 @@ export const en = {
   'library.organize.allImages': 'All images',
   'library.organize.showMore': 'Show more',
   'library.organize.loading': 'Loading…',
-  'library.extensionAction.selection': 'Send to {name} ({count})',
+  'library.extensionAction.selection': 'Send to {name}',
   'library.extensionAction.workspace': 'Open in {name}',
   'library.organize.retry': 'Retry',
   'library.organize.you': 'You',
@@ -705,7 +676,7 @@ export const en = {
   'library.suggestions.preview': 'Group {number} preview {preview}',
   'library.suggestions.imageCount': { one: '{count} image', other: '{count} images' },
   'library.suggestions.collectionCount': {
-    one: '{count} collections',
+    one: '{count} collection',
     other: '{count} collections',
   },
   'library.suggestions.tags': 'Tags',
@@ -730,19 +701,19 @@ export const en = {
   'library.suggestions.undoUnconfirmed':
     'Undo was not confirmed. {error} Retry Undo checks the same recorded change.',
   'library.suggestions.organizedTags': {
-    one: 'Organized {count} images with tags.',
+    one: 'Organized {count} image with tags.',
     other: 'Organized {count} images with tags.',
   },
   'library.suggestions.confirmedTags': {
-    one: 'Confirmed: organized {count} images with tags.',
+    one: 'Confirmed: organized {count} image with tags.',
     other: 'Confirmed: organized {count} images with tags.',
   },
   'library.suggestions.organizedCollections': {
-    one: 'Organized {count} images into {collections}.',
+    one: 'Organized {count} image into {collections}.',
     other: 'Organized {count} images into {collections}.',
   },
   'library.suggestions.confirmedCollections': {
-    one: 'Confirmed: organized {count} images into {collections}.',
+    one: 'Confirmed: organized {count} image into {collections}.',
     other: 'Confirmed: organized {count} images into {collections}.',
   },
   'settings.nav.general': 'General',
@@ -2539,12 +2510,10 @@ export const en = {
   'viewer.details.collections': 'Collections',
   'viewer.details.imageTags': 'Image tags',
   'viewer.details.imageCollections': 'Image collections',
-  'viewer.details.edit': '+ Edit',
-  'viewer.details.add': '+ Add',
+  'viewer.details.add': 'Add',
+  'viewer.details.none': 'None',
   'viewer.details.editTags': 'Edit tags',
   'viewer.details.editCollections': 'Edit collections',
-  'viewer.details.noTags': 'No tags',
-  'viewer.details.noCollections': 'No collections',
   'library.organize.fileMoveFailed': {
     one: '1 file could not move to its collection folder. Close any app using it and organize it again.',
     other:
@@ -2574,8 +2543,9 @@ export const en = {
   'viewer.details.originImported': 'Imported',
   'viewer.details.originInput': 'Reference',
   'viewer.details.originGenerated': 'Generated in Studio',
+  'viewer.details.importSource': 'Import source',
+  'viewer.details.originalFile': 'Original file',
   'viewer.details.negativePrompt': 'Negative prompt',
-  'viewer.details.sourceTags': 'Source tags',
   'viewer.variationCount': {
     one: '{count} variation',
     other: '{count} variations',

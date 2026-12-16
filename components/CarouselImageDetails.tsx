@@ -5,6 +5,8 @@ import {
   IconCheck as Check,
   IconMapPin as MapPin,
   IconMapPinFilled as MapPinFilled,
+  IconPencil as Pencil,
+  IconPlus as Plus,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';
 import { providerBrandChipLabel } from '../lib/providerBrand';
@@ -13,7 +15,6 @@ import {
   getGoogleImageModelOption,
   isGoogleImageModel,
 } from '../packages/shared/src/googleImageContract';
-import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { useCatalogOrganization } from '../hooks/useCatalogOrganization';
 import {
   getCatalogCollectionSelection,
@@ -21,6 +22,7 @@ import {
 } from '../services/studio-api/catalog';
 import type { CatalogCollectionSelection } from '../packages/shared/src';
 import { ImageOrganizationPicker } from './ImageOrganizationPicker';
+import { isSourceTag } from '../lib/sourceTags';
 import { tagChipProps } from '../lib/tagColor';
 import { formatBytes, formatDateTime, useT } from '../lib/i18n';
 import { readAppliedStyles } from '../utils/catalogImageGenerationConfig';
@@ -30,20 +32,6 @@ import { DerivedFromLink } from './DerivedFromLink';
 
 /** A prompt longer than this starts folded, with a button to show the rest. */
 const FOLDED_PROMPT_LENGTH = 320;
-
-const SOURCE_TAG =
-  /^(external-output-source|source-[a-f0-9]{8,}|imported reference|unknown-provider)$/i;
-
-/**
- * Tags Studio adds on import say where an image came from, not how the user filed it. An External
- * Output Source import also carries its provider id as a tag.
- */
-export function isSourceTag(tag: string, tags: readonly string[]) {
-  return (
-    SOURCE_TAG.test(tag) ||
-    (tags.includes('external-output-source') && getProviderManifest(tag) !== null)
-  );
-}
 
 function readModel(image: GeneratedImageWithConfig) {
   const rawModel =
@@ -63,36 +51,51 @@ function readModel(image: GeneratedImageWithConfig) {
   return rawModel;
 }
 
+/** The height the tag and collection editor can need. */
+const EDITOR_ROOM = 360;
+
 function OrganizeEditor({
   kind,
   image,
   workspaceId,
-  label,
+  empty,
   onSaved,
 }: {
   kind: 'tag' | 'collection';
   image: GeneratedImageWithConfig;
   workspaceId: string;
-  label: string;
+  /** Nothing is set yet: the button adds the first one. */
+  empty: boolean;
   onSaved: () => void;
 }) {
   const { t } = useT();
+  const name = kind === 'tag' ? t('viewer.details.editTags') : t('viewer.details.editCollections');
   return (
-    <details className="viewer-organize-edit">
-      <summary
-        aria-label={
-          kind === 'tag' ? t('viewer.details.editTags') : t('viewer.details.editCollections')
-        }
-      >
-        {label}
+    <details
+      className="viewer-organize-edit"
+      onToggle={(event) => {
+        // Near the panel's end the editor opens upwards, so it is never cut.
+        const editor = event.currentTarget;
+        const row = editor.getBoundingClientRect();
+        const panel = (
+          editor.closest('.library-details-panel') ?? editor.closest('aside')
+        )?.getBoundingClientRect();
+        const below = Math.min(panel?.bottom ?? Infinity, window.innerHeight) - row.bottom;
+        const above = row.top - Math.max(panel?.top ?? 0, 0);
+        editor.dataset.side = below < EDITOR_ROOM && above > below ? 'top' : 'bottom';
+      }}
+    >
+      <summary aria-label={name} data-tooltip={empty ? undefined : name}>
+        {empty ? (
+          <>
+            <Plus width={14} height={14} aria-hidden="true" />
+            {t('viewer.details.add')}
+          </>
+        ) : (
+          <Pencil width={14} height={14} aria-hidden="true" />
+        )}
       </summary>
-      <div
-        role="menu"
-        className="viewer-organize-popover"
-        aria-label={
-          kind === 'tag' ? t('viewer.details.editTags') : t('viewer.details.editCollections')
-        }
-      >
+      <div role="menu" className="viewer-organize-popover" aria-label={name}>
         <ImageOrganizationPicker
           key={`${image.id}-${kind}`}
           kind={kind}
@@ -180,7 +183,6 @@ export function CarouselImageDetails({
 
   const allTags = image.tags ?? [];
   const userTags = allTags.filter((tag) => !isSourceTag(tag, allTags));
-  const sourceTags = allTags.filter((tag) => isSourceTag(tag, allTags));
   const tagColor = (name: string) => tags.find((tag) => tag.name === name)?.color;
   const styles = readAppliedStyles(image.config);
   const googleOptions = image.providerId === 'google' ? image.config.googleImageOptions : undefined;
@@ -225,6 +227,8 @@ export function CarouselImageDetails({
             ? t('viewer.details.originGenerated')
             : null,
     ],
+    [t('viewer.details.importSource'), image.importedFrom?.label ?? null],
+    [t('viewer.details.originalFile'), image.importedFrom?.file ?? null],
     [t('viewer.details.created'), image.createdAt ? formatDateTime(image.createdAt) : null],
     [t('viewer.details.negativePrompt'), image.config.negativePrompt?.trim() || null],
   ];
@@ -283,31 +287,34 @@ export function CarouselImageDetails({
           <section className="viewer-section" aria-label={t('viewer.details.fullPrompt')}>
             <header className="viewer-section-head">
               <h3>{t('viewer.details.prompt')}</h3>
-              {onCopyPrompt && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  type="button"
-                  aria-label={t('viewer.details.copyPrompt')}
-                  onClick={onCopyPrompt}
-                  className="viewer-icon-button"
-                >
-                  {copiedPrompt ? <Check width={15} /> : <Copy width={15} />}
-                </Button>
-              )}
-              {!readOnly && promptWizardModule.enabled() ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  type="button"
-                  aria-label={t('imageMenu.askWizard')}
-                  title={t('imageMenu.askWizard')}
-                  onClick={() => promptWizardModule.openChat(imageChatRequest(image))}
-                  className="viewer-icon-button"
-                >
-                  <promptWizardModule.WizardHatIcon width={15} height={15} />
-                </Button>
-              ) : null}
+              <div className="viewer-section-tools">
+                {onCopyPrompt && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                    aria-label={t('viewer.details.copyPrompt')}
+                    data-tooltip={t('viewer.details.copyPrompt')}
+                    onClick={onCopyPrompt}
+                    className="viewer-icon-button"
+                  >
+                    {copiedPrompt ? <Check width={15} /> : <Copy width={15} />}
+                  </Button>
+                )}
+                {!readOnly && promptWizardModule.enabled() ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                    aria-label={t('imageMenu.askWizard')}
+                    data-tooltip={t('imageMenu.askWizard')}
+                    onClick={() => promptWizardModule.openChat(imageChatRequest(image))}
+                    className="viewer-icon-button"
+                  >
+                    <promptWizardModule.WizardHatIcon width={15} height={15} />
+                  </Button>
+                ) : null}
+              </div>
             </header>
             <p
               key={prompt}
@@ -339,18 +346,7 @@ export function CarouselImageDetails({
             role="group"
             aria-label={t('viewer.details.imageTags')}
           >
-            <div className="viewer-organize-head">
-              <span>{t('viewer.details.tags')}</span>
-              {!readOnly && !hidden ? (
-                <OrganizeEditor
-                  kind="tag"
-                  image={image}
-                  workspaceId={workspaceId}
-                  onSaved={saved}
-                  label={userTags.length ? t('viewer.details.edit') : t('viewer.details.add')}
-                />
-              ) : null}
-            </div>
+            <span className="viewer-organize-label">{t('viewer.details.tags')}</span>
             {userTags.length ? (
               <div className="viewer-chips">
                 {userTags.map((name) => (
@@ -367,26 +363,24 @@ export function CarouselImageDetails({
                 ))}
               </div>
             ) : (
-              <p className="viewer-empty">{t('viewer.details.noTags')}</p>
+              <p className="viewer-empty">{t('viewer.details.none')}</p>
             )}
+            {!readOnly && !hidden ? (
+              <OrganizeEditor
+                kind="tag"
+                image={image}
+                workspaceId={workspaceId}
+                onSaved={saved}
+                empty={userTags.length === 0}
+              />
+            ) : null}
           </div>
           <div
             className="viewer-organize-group"
             role="group"
             aria-label={t('viewer.details.imageCollections')}
           >
-            <div className="viewer-organize-head">
-              <span>{t('viewer.details.collections')}</span>
-              {!readOnly && !hidden ? (
-                <OrganizeEditor
-                  kind="collection"
-                  image={image}
-                  workspaceId={workspaceId}
-                  onSaved={saved}
-                  label={collections.length ? t('viewer.details.edit') : t('viewer.details.add')}
-                />
-              ) : null}
-            </div>
+            <span className="viewer-organize-label">{t('viewer.details.collections')}</span>
             {collectionError ? (
               <p role="alert" className="viewer-empty">
                 {collectionError}{' '}
@@ -428,10 +422,19 @@ export function CarouselImageDetails({
                 ))}
               </div>
             ) : (
-              <p className="viewer-empty">{t('viewer.details.noCollections')}</p>
+              <p className="viewer-empty">{t('viewer.details.none')}</p>
             )}
+            {!readOnly && !hidden ? (
+              <OrganizeEditor
+                kind="collection"
+                image={image}
+                workspaceId={workspaceId}
+                onSaved={saved}
+                empty={collections.length === 0}
+              />
+            ) : null}
             {folderError ? (
-              <p role="alert" className="viewer-empty">
+              <p role="alert" className="viewer-empty viewer-organize-error">
                 {folderError}
               </p>
             ) : null}
@@ -466,22 +469,6 @@ export function CarouselImageDetails({
                     className="viewer-chip"
                   >
                     {style.presetName}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {sourceTags.length > 0 ? (
-            <div className="viewer-technical-group" aria-label={t('viewer.details.sourceTags')}>
-              <span>{t('viewer.details.sourceTags')}</span>
-              <div className="viewer-chips">
-                {sourceTags.map((name) => (
-                  <span
-                    key={name}
-                    className="viewer-chip is-quiet"
-                    {...tagChipProps(tagColor(name))}
-                  >
-                    #{name}
                   </span>
                 ))}
               </div>

@@ -9,6 +9,7 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { Workspace } from '../types';
 import { useLibraryUrlState, type LibraryFilters } from '../hooks/useLibraryUrlState';
 import { runtimeLogger } from '../utils/runtimeLogger';
@@ -34,6 +35,8 @@ import {
   type WorkspaceAccent,
   type WorkspaceStyleRef,
 } from '../packages/shared/src/workspaceContracts';
+import { EmptyState } from '../components/EmptyState';
+import { StudioOffline } from '../components/StudioOffline';
 import { useToastUi } from './ToastUiContext';
 
 interface WorkspaceState {
@@ -194,9 +197,10 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
   const { query, setQuery, hasInitialLibraryLink } = useLibraryUrlState();
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
   const [isHydrated, setIsHydrated] = useState(false);
-  // 'offline' when the local server did not answer; Studio then retries by itself.
+  // 'offline' when the local server did not answer; its screen then retries by itself.
   const [hydrationError, setHydrationError] = useState<'offline' | 'failed' | null>(null);
   const [retryVersion, setRetryVersion] = useState(0);
+  const retryHydration = useCallback(() => setRetryVersion((version) => version + 1), []);
   const { addToast } = useToastUi();
   const activePersistRef = useRef<number | null>(null);
   const normalizedInitialQuery = useRef(false);
@@ -308,13 +312,6 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       cancelled = true;
     };
   }, [retryVersion]);
-
-  useEffect(() => {
-    if (hydrationError !== 'offline') return;
-    // Retry quietly: the message stays until the server answers.
-    const timer = window.setTimeout(() => setRetryVersion((version) => version + 1), 4000);
-    return () => window.clearTimeout(timer);
-  }, [hydrationError, retryVersion]);
 
   // An agent can create a workspace while this window is open. Add only that workspace, so a
   // pending optimistic create or delete in this window keeps its state.
@@ -607,27 +604,20 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       {isHydrated ? (
         children
       ) : (
-        <div className="studio-startup-state" role={hydrationError ? 'alert' : 'status'}>
-          {hydrationError ? (
-            <>
-              <strong>
-                {hydrationError === 'offline'
-                  ? t('library.offlineTitle')
-                  : t('startup.failedTitle')}
-              </strong>
-              <span>
-                {hydrationError === 'offline' ? t('startup.offlineHint') : t('startup.failedHint')}
-              </span>
-              <button
-                type="button"
-                className="studio-ghost-control"
-                onClick={() => setRetryVersion((version) => version + 1)}
-              >
-                {t('startup.retry')}
-              </button>
-            </>
+        <div className="studio-startup-state">
+          {hydrationError === 'offline' ? (
+            <StudioOffline onRetry={retryHydration} />
+          ) : hydrationError ? (
+            <EmptyState
+              role="alert"
+              tone="error"
+              icon={<IconAlertTriangle />}
+              title={t('startup.failedTitle')}
+              detail={t('startup.failedHint')}
+              actions={[{ label: t('startup.retry'), variant: 'default', onClick: retryHydration }]}
+            />
           ) : (
-            <span>{t('startup.loading')}</span>
+            <span role="status">{t('startup.loading')}</span>
           )}
         </div>
       )}

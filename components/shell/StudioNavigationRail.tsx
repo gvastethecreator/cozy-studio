@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconBook2Filled as BookStack,
-  IconWandFilled as MagicWand,
   IconMenu2 as Menu,
   IconPaletteFilled as Palette,
   IconSparklesFilled as Sparks,
@@ -11,12 +10,6 @@ import {
   IconListDetailsFilled as ListSelect,
   IconHeart as Heart,
   IconMessageCircleFilled as ChatBubble,
-  IconPuzzleFilled as Puzzle,
-  IconTagsFilled as Tags,
-  IconPhotoFilled as Photo,
-  IconFoldersFilled as Folders,
-  IconFlaskFilled as Flask,
-  IconScissors as Scissors,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -28,6 +21,7 @@ import { getLanguage, useT } from '../../lib/i18n';
 import Logo from '../Logo';
 import { useAnimationEngine } from '../../lib/animation';
 import { extensionViewId, useCodeExtensions } from '../../lib/codeExtensionState';
+import { extensionIcon } from '../../lib/extensionIcons';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { StudioHelpMenu } from './StudioHelpMenu';
 
@@ -36,18 +30,6 @@ const RAIL_KEY = 'cozy-studio-navigation-expanded';
 const WizardRailIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <promptWizardModule.WizardHatIcon filled {...props} />
 );
-// Generic rail icons an extension manifest may name; anything else shows the puzzle piece.
-const EXTENSION_RAIL_ICONS: Record<string, typeof Puzzle> = {
-  puzzle: Puzzle,
-  tags: Tags,
-  sparkles: Sparks,
-  wand: MagicWand,
-  photo: Photo,
-  folders: Folders,
-  flask: Flask,
-  layout: LayoutLeft,
-  scissors: Scissors,
-};
 
 export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen: boolean }) {
   const { t } = useT();
@@ -140,7 +122,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
         id: extensionViewId(extension.id),
         label,
         name: t('nav.extensionOpen', { name: label }),
-        Icon: EXTENSION_RAIL_ICONS[extension.rail?.icon ?? ''] ?? Puzzle,
+        Icon: extensionIcon(extension),
       };
     });
   function items(showLabels: boolean) {

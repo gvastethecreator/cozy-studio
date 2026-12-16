@@ -4,7 +4,7 @@ For installation and your first image, start with the [README](../README.md#quic
 
 ## Find a setting
 
-Open Settings from the app header. Settings starts in **General**. Search opens the matching section and focuses its control. Changes apply when you select **Save**. **Discard** restores the saved values, including the theme, accent and motion previews. Refreshing diagnostics keeps your unsaved edits.
+Open **Settings** from the navigation rail. Settings starts in **General**. Search opens the matching section and focuses its control. Changes apply when you select **Save**. **Discard** restores the saved values, including the theme, accent and motion previews. Refreshing diagnostics keeps your unsaved edits.
 
 An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the setup guide's **Open in Settings** open **Providers**.
 
@@ -301,6 +301,10 @@ Google's Gemini API key and optional OAuth client settings are saved from their 
 
 Open the workflow picker in Create to switch between image, character, camera, animation and game-asset tools. The picker uses the active workflow's icon and accent color. Choose a preferred workflow for startup and for new workspaces in **General**.
 
+- Visual Perception makes segmentation, depth, normals and G-buffer sheets from an image.
+- Parallax 2.5D splits an image into layers and animates them. Layers makes one clean background or one element on transparency.
+- Relight changes the key light of an image. New view renders the same image from another camera angle.
+- Camera View composes a subject from a described camera angle and takes no reference image. Use New view to re-angle an image.
 - Timeline Frame prepares neighboring storyboard frames. Animation Sequence owns frame sequences and GIF export.
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
 - Style packs can ship wildcard lists (`files.wildcards`); they show in the `@` menu and the wildcard browser.
@@ -315,6 +319,8 @@ Prompt Wizard turns a reference image into a technical report and prompts. It st
 3. Read the report: light, camera, composition, palette and the pieces of the image. Palette area and the luma histogram are measured in your browser; everything the agent writes is marked as estimated.
 4. Copy prompts for the whole image or per piece, in image or video format. A video prompt starts from the image as its first frame, in three intensities.
 5. Generate from the bar at the bottom. Cozy makes the images and files them in `Prompt Wizard`. Compare a result with its reference, or save the analysis as a Cozy style in the style editor.
+
+The Wizard chat, opened from Create, the Library or the image viewer, answers questions, composes prompts and makes variations of an image.
 
 The **Prompts** view lists the prompts you saved on purpose. Turning the module off keeps your library; **Erase** in the module's row in Settings removes it after a backup.
 
@@ -361,11 +367,11 @@ PNG keeps full alpha. Animation Sequence export can keep alpha or apply an expli
 
 ## Jobs
 
-Jobs separates Active, Review and History, with a workspace filter for each view. Active holds only queued and running jobs. Jobs that need review stay in Review and do not show as loading images in the gallery. Each job has its batch progress and retry. Worker details shows the active slots and provider limits. Queued jobs show why they wait. Providers take turns, and jobs of one provider keep their arrival order.
+Jobs separates Active, Review, Failed and Done, with a workspace filter for each view. Active holds only queued and running jobs. Jobs that need review stay in Review and do not show as loading images in the gallery. Each job has its batch progress and retry. Worker details shows the active slots and provider limits. Queued jobs show why they wait. Providers take turns, and jobs of one provider keep their arrival order.
 
 If a provider rejects your sign-in, for example when the ChatGPT session expires, Studio pauses that provider's queue instead of failing each job. A notice asks you to sign in again, and Active shows the pause. After you sign in in Settings → Providers, the paused jobs start again.
 
-In Review, select several jobs with their check boxes, **Select group** or **Select all**. **Resume** reads the remote result of each selected job that Studio can still resume. **Mark as failed** moves the others to History after the same warning as for one job: if the provider already made an image, a retry uses usage again.
+In Review, select several jobs with their check boxes, **Select group** or **Select all**. **Resume** reads the remote result of each selected job that Studio can still resume. **Mark as failed** moves the others to Failed after the same warning as for one job: if the provider already made an image, a retry uses usage again.
 
 In the Jobs header, **Clear** hides finished jobs and review requests. The choice persists in this browser and syncs across its Studio tabs. Jobs that are active when you clear stay visible after they finish. Images and job records are kept. **Show cleared jobs** restores the hidden items.
 

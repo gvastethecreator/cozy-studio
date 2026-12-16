@@ -853,6 +853,8 @@ describe('catalog routes', () => {
       [{ ...both, imageIds: Array.from({ length: 2001 }, (_, i) => `id-${i}`), addTags: ['x'] }],
       [{ ...both, addTags: Array.from({ length: 33 }, (_, i) => `tag-${i}`) }],
       [{ ...both, addTags: ['jefe'], removeFromCollection: 'Missing' }],
+      // A collection id is not a name: it must not become a new collection.
+      [{ ...both, addToCollection: 'collection-00000000-0000-4000-8000-000000000000' }],
       // Each image is checked before the first write, wherever it sits in the batch.
       [
         {

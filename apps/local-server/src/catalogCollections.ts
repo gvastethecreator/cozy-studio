@@ -5,6 +5,7 @@ import {
   CatalogOrganizeError,
   CatalogOrganizeConflict,
   parseCatalogSmartRule,
+  refuseCatalogCollectionIdAsName,
   type CatalogSmartRule,
   type CatalogCollection,
   type CatalogCollectionPatch,
@@ -475,6 +476,13 @@ export function organizeCatalogImages(
       throw new CatalogOrganizeError(
         'Smart collections update automatically. Edit the rules instead.',
       );
+    }
+    if (addToCollection && !target) {
+      try {
+        refuseCatalogCollectionIdAsName(addToCollection);
+      } catch (error) {
+        throw new CatalogOrganizeError(`${(error as Error).message} Nothing changed.`);
+      }
     }
     if (removeFromCollection && !removeFrom)
       throw new CatalogOrganizeError(

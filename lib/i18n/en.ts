@@ -797,7 +797,17 @@ export const en = {
   'settings.nav.library': 'Library',
   'settings.nav.extensions': 'Extensions',
   'settings.nav.maintenance': 'Maintenance',
-  'settings.nav.help': 'About & updates',
+  'settings.nav.help': 'About',
+  'settings.nav.updates': 'Updates',
+  'settings.group.about': 'About Cozy Studio',
+  'settings.tip.aboutStudio': 'The installed version, the source code, licenses and support.',
+  'settings.about.tagline': 'A local image studio',
+  'settings.about.version': 'Version',
+  'settings.about.licence': 'License',
+  'settings.about.licenceName': 'MIT',
+  'settings.about.source': 'Source code',
+  'settings.about.thirdParty': 'Third-party licenses',
+  'settings.about.bug': 'Report a bug',
   'settings.chrome.title': 'Studio Settings',
   'settings.saved': 'Studio Settings saved',
   'settings.chrome.refresh': 'Refresh settings',
@@ -1710,7 +1720,7 @@ export const en = {
   'library.organize.searchCollections': 'Search collections',
   'library.organize.noMatch': 'No matches.',
   'updates.notice':
-    'Studio version {version} is available. Open Settings → About & updates to update and restart.',
+    'Studio version {version} is available. Open Settings → Updates to update and restart.',
   'smartCollection.new': 'New smart collection',
   'smartCollection.edit': 'Edit smart collection',
   'smartCollection.editRules': 'Edit rules…',
@@ -5290,8 +5300,8 @@ export const en = {
   'jobs.deepLink.batchMissing':
     'Could not open the batch from the link. It may have been removed. Showing the Library.',
   'updates.notice.noReconnect':
-    'Studio did not reconnect. Check Settings → About & updates or the launch terminal.',
-  'updates.notice.updateFailed': 'Studio could not update. Open Settings → About & updates.',
+    'Studio did not reconnect. Check Settings → Updates or the launch terminal.',
+  'updates.notice.updateFailed': 'Studio could not update. Open Settings → Updates.',
   'workspaces.delete.description':
     'This deletes the workspace with its tags and collections. Its images move to Trash, where you can restore them.',
   'workspaces.delete.tagsNote': 'Its tags and collections will be deleted.',

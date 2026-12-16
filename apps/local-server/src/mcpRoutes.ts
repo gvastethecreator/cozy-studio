@@ -1207,7 +1207,7 @@ export function createMcpRoutes({
             unavailableNotice: `Studio did not answer ${[...new Set(unavailable)].join(', ')} within ${STATUS_READ_TIMEOUT_MS / 1000} s; those fields are null or empty and the rest is current. Call studio_status again in a minute.`,
           }),
           ...(behind > 0 && {
-            notice: `${update?.channel === 'releases' ? `Studio version ${update.latestVersion} is available.` : `Studio is ${behind} commit${behind === 1 ? '' : 's'} behind origin/main.`} Tell the user an update is available and ask before applying it with studio_apply_update, or point them to Settings > About & updates.`,
+            notice: `${update?.channel === 'releases' ? `Studio version ${update.latestVersion} is available.` : `Studio is ${behind} commit${behind === 1 ? '' : 's'} behind origin/main.`} Tell the user an update is available and ask before applying it with studio_apply_update, or point them to Settings > Updates.`,
           }),
           ...(total > 0 && {
             organizeNotice: `${total} image${total === 1 ? '' : 's'} in ${workspaceCount} workspace${workspaceCount === 1 ? '' : 's'} ${total === 1 ? 'has' : 'have'} no tags or collection (see unorganized.workspaces). Recommend organizing them one workspace at a time: propose a scheme, apply only after the user confirms.`,

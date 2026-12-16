@@ -123,7 +123,7 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 
 ### Check after the update
 
-1. **Settings → About & updates** shows 1.0.0.
+1. **Settings → Updates** shows 1.0.0.
 2. Each workspace shows the same number of images, and an image opens.
 3. **Settings → Providers** shows your providers. Sign in again if a provider asks.
 4. **Settings → Styles** lists your style packs.

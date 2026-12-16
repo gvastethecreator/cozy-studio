@@ -806,7 +806,17 @@ export const es: Dictionary = {
   'settings.nav.library': 'Biblioteca',
   'settings.nav.extensions': 'Extensiones',
   'settings.nav.maintenance': 'Mantenimiento',
-  'settings.nav.help': 'Acerca de y actualizaciones',
+  'settings.nav.help': 'Acerca de',
+  'settings.nav.updates': 'Actualizaciones',
+  'settings.group.about': 'Acerca de Cozy Studio',
+  'settings.tip.aboutStudio': 'La versión instalada, el código fuente, las licencias y el apoyo.',
+  'settings.about.tagline': 'Un estudio de imágenes local',
+  'settings.about.version': 'Versión',
+  'settings.about.licence': 'Licencia',
+  'settings.about.licenceName': 'MIT',
+  'settings.about.source': 'Código fuente',
+  'settings.about.thirdParty': 'Licencias de terceros',
+  'settings.about.bug': 'Reportar un error',
   'settings.chrome.title': 'Ajustes de Studio',
   'settings.saved': 'Ajustes de Studio guardados',
   'settings.chrome.refresh': 'Actualizar ajustes',
@@ -1751,7 +1761,7 @@ export const es: Dictionary = {
   'library.organize.searchCollections': 'Buscar colecciones',
   'library.organize.noMatch': 'Sin coincidencias.',
   'updates.notice':
-    'La versión {version} de Studio está disponible. Abre Ajustes → Acerca de y actualizaciones para actualizar y reiniciar.',
+    'La versión {version} de Studio está disponible. Abre Ajustes → Actualizaciones para actualizar y reiniciar.',
   'smartCollection.new': 'Nueva colección inteligente',
   'smartCollection.edit': 'Editar colección inteligente',
   'smartCollection.editRules': 'Editar reglas…',
@@ -5412,9 +5422,8 @@ export const es: Dictionary = {
   'jobs.deepLink.batchMissing':
     'No se pudo abrir el lote desde el enlace. Quizá se eliminó. Mostrando la Biblioteca.',
   'updates.notice.noReconnect':
-    'Studio no se reconectó. Revisa Ajustes → Acerca de y actualizaciones o la terminal de inicio.',
-  'updates.notice.updateFailed':
-    'Studio no pudo actualizarse. Abre Ajustes → Acerca de y actualizaciones.',
+    'Studio no se reconectó. Revisa Ajustes → Actualizaciones o la terminal de inicio.',
+  'updates.notice.updateFailed': 'Studio no pudo actualizarse. Abre Ajustes → Actualizaciones.',
   'workspaces.delete.description':
     'Esto elimina el espacio con sus etiquetas y colecciones. Sus imágenes van a la Papelera, donde puedes restaurarlas.',
   'workspaces.delete.tagsNote': 'Se eliminarán sus etiquetas y colecciones.',

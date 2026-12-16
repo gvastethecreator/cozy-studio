@@ -61,6 +61,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions' },
   { id: 'prompt-wizard', labelKey: 'promptWizard.settings.nav', icon: 'promptWizard' },
   { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance' },
+  { id: 'updates', labelKey: 'settings.nav.updates', icon: 'updates' },
   { id: 'help', labelKey: 'settings.nav.help', icon: 'about' },
 ] as const satisfies readonly {
   id: string;
@@ -266,7 +267,13 @@ export const SETTINGS_GROUPS = [
     labelKey: 'settings.agents.heading',
     icon: 'agents',
   },
-  { id: 'help.updates', section: 'help', labelKey: 'settings.group.updates', icon: 'updates' },
+  {
+    id: 'updates.studio',
+    section: 'updates',
+    labelKey: 'settings.group.updates',
+    icon: 'updates',
+  },
+  { id: 'help.about', section: 'help', labelKey: 'settings.group.about', icon: 'about' },
   { id: 'help.guide', section: 'help', labelKey: 'settings.group.guide', icon: 'guide' },
 ] as const satisfies readonly GroupDefinition[];
 
@@ -772,23 +779,30 @@ export const SETTINGS_ROWS = [
   },
   {
     id: 'studioUpdates',
-    group: 'help.updates',
+    group: 'updates.studio',
     labelKey: 'settings.group.updates',
     tooltipKey: 'settings.tip.studioUpdates',
     keywords: ['version', 'restart', 'check', 'update and restart'],
   },
   {
     id: 'updateChannel',
-    group: 'help.updates',
+    group: 'updates.studio',
     labelKey: 'updates.channel',
     tooltipKey: 'updates.git',
     keywords: ['channel', 'releases', 'commits', 'main'],
   },
   {
     id: 'notifyUpdates',
-    group: 'help.updates',
+    group: 'updates.studio',
     labelKey: 'settings.row.notifyUpdates',
     tooltipKey: 'settings.tip.notifyUpdates',
+  },
+  {
+    id: 'aboutStudio',
+    group: 'help.about',
+    labelKey: 'settings.group.about',
+    tooltipKey: 'settings.tip.aboutStudio',
+    keywords: ['version', 'license', 'licence', 'github', 'support', 'bug', 'links', 'licencias'],
   },
   {
     id: 'gettingStarted',

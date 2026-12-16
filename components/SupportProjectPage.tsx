@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { t } from '../lib/i18n';
 
-const SUPPORT_LINKS = [
+export const SUPPORT_LINKS = [
   {
     href: 'https://github.com/sponsors/gvastethecreator/',
     labelKey: 'support.github',

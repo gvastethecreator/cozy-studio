@@ -22,7 +22,8 @@ An invalid or empty filename template blocks Save and stays visible in the foote
 | Extensions          | Turn built-in workflows and code extensions on or off; permissions and local models         |
 | Prompt Wizard       | The optional Prompt Wizard module, while it is on                                           |
 | Maintenance         | Agent access, allowed import folders, diagnostics and repair                                |
-| About & updates     | Installed version, updates, managed restart and the Cozy guide                              |
+| Updates             | Installed version, updates, update channel, notifications and managed restart               |
+| About               | Version, links, licences, support and the Cozy guide                                        |
 
 A direct workflow link takes priority over the startup workflow.
 
@@ -379,7 +380,7 @@ The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CO
 
 ## Updates and restart
 
-Studio checks its selected update channel when it starts and shows a notice when an update is available. Connected agents see the same source, channel and status through `studio_status`. In **Settings → About & updates**, turn on **Notify me about updates** to also check every hour while Studio is visible. You can also check by hand.
+Studio checks its selected update channel when it starts and shows a notice when an update is available. Connected agents see the same source, channel and status through `studio_status`. In **Settings → Updates**, turn on **Notify me about updates** to also check every hour while Studio is visible. You can also check by hand.
 
 Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions.
 

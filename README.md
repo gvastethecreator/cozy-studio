@@ -60,7 +60,7 @@ bun run dev
 
 On Windows, keep `-c core.longpaths=true`. Some workflow asset paths are about 160 characters long, and a clone into a deep folder fails without it.
 
-Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → About & updates**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
+Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → Updates**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
 
 Prompt Wizard starts off. Turn it on in **Settings → Extensions**; until then its tab, routes and `wizard_*` tools do not exist and none of its code loads. Run `bun run prompt-wizard` to start the local runtime and get the standalone URL, or open `/prompt-wizard.html` on a running Studio. Both use the same library. Turning the module off keeps its library; the module's row in Settings can erase it after a checked backup.
 

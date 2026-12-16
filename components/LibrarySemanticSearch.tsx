@@ -3,7 +3,10 @@ import { IconPhotoSearch, IconSearch, IconX } from '@tabler/icons-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { ProgressBar } from './ui/progress-bar';
 import Tooltip from './StudioTooltip';
+import { ComfyDot } from './comfy/comfyParts';
+import { WidgetHeader, WidgetNotice, WidgetRow, WidgetRows } from './shell/widgetParts';
 import { useT } from '../lib/i18n';
 import {
   SEMANTIC_RESULT_LIMIT,
@@ -14,6 +17,18 @@ import {
 import { semanticSearchStatus, changeSemanticSearch } from '../services/studio-api/catalog';
 import type { GeneratedImage } from '../types';
 import { useWorkspaceState } from '../contexts/WorkspaceContext';
+
+/** The state dots of the status bar panels. */
+const PHASE_DOTS = {
+  unavailable: 'off',
+  off: 'off',
+  downloading: 'starting',
+  checking: 'starting',
+  indexing: 'starting',
+  paused: 'off',
+  ready: 'running',
+  error: 'failed',
+} as const satisfies Record<SemanticStatus['phase'], string>;
 
 interface Props {
   workspaceId: string;
@@ -102,7 +117,9 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
   const setup = phase === 'off' || phase === 'error';
   // A silent re-check keeps the form mounted so typing and focus survive; only submit waits.
   const showForm = canSearch || (phase === 'checking' && !!status && status.indexed > 0);
-  const total = t('library.similar.limit', { count: SEMANTIC_RESULT_LIMIT });
+  const busyPhase = phase === 'downloading' || phase === 'checking' || phase === 'indexing';
+  const hasCounts = !!status && phase !== 'downloading' && (status.total > 0 || phase === 'ready');
+  const quiet = 'm-0 text-[color:var(--wb-muted)]';
   const size = (bytes: number) => formatNumber(Math.ceil(bytes / 1_000_000));
   const submit = (value: SemanticQuery) => {
     onChange(value);
@@ -154,166 +171,194 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
           side="bottom"
           initialFocus={showForm ? 'auto' : 'content'}
           aria-label={title}
-          className="w-[min(25rem,92vw)] max-h-[80vh] overflow-auto p-4 text-sm"
+          className="w-[min(22rem,92vw)] max-h-[80vh] overflow-auto p-3 text-xs"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold">{title}</h3>
-            {phase && (
-              <span role="status" className="text-xs text-muted-foreground">
-                {t(`library.similar.phase.${phase}`)}
-              </span>
+          <div className="flex flex-col gap-3">
+            <WidgetHeader icon={<IconPhotoSearch size={18} aria-hidden="true" />} title={title}>
+              {phase && (
+                <>
+                  <ComfyDot status={PHASE_DOTS[phase]} className="size-1.5" />
+                  <span className="truncate">{t(`library.similar.phase.${phase}`)}</span>
+                </>
+              )}
+            </WidgetHeader>
+            {failed && (
+              <WidgetNotice tone="danger" alert>
+                {t('library.similar.actionError')}
+              </WidgetNotice>
+            )}
+            {readFailed && (
+              <WidgetNotice tone="warning" alert>
+                {t('library.similar.readError')}
+              </WidgetNotice>
+            )}
+            {phase === 'unavailable' && <p className={quiet}>{t('library.similar.unsupported')}</p>}
+            {status?.supported && (
+              <>
+                {status.error && (
+                  <WidgetNotice tone="danger" alert>
+                    {t(`library.similar.error.${status.error}`)}
+                  </WidgetNotice>
+                )}
+                {setup && <p className={quiet}>{t('library.similar.intro')}</p>}
+                {busyPhase && (
+                  <ProgressBar
+                    label={t(`library.similar.phase.${status.phase}`)}
+                    value={
+                      phase === 'downloading' && status.downloadBytes > 0
+                        ? (status.downloadedBytes / status.downloadBytes) * 100
+                        : phase === 'indexing' && status.total > 0
+                          ? ((status.indexed + status.failed) / status.total) * 100
+                          : null
+                    }
+                  />
+                )}
+                {(setup || phase === 'downloading' || hasCounts) && (
+                  <WidgetRows>
+                    {(setup || phase === 'downloading') && (
+                      <WidgetRow
+                        label={t('library.similar.row.download')}
+                        note={t('library.similar.row.downloadNote')}
+                        className="tabular-nums"
+                      >
+                        {phase === 'downloading'
+                          ? t('library.similar.transfer', {
+                              current: size(status.downloadedBytes),
+                              total: size(status.downloadBytes),
+                            })
+                          : t('library.similar.row.upTo', { size: size(status.downloadBytes) })}
+                      </WidgetRow>
+                    )}
+                    {setup && (
+                      <WidgetRow
+                        label={t('library.similar.row.disk')}
+                        note={t('library.similar.row.diskNote')}
+                        className="tabular-nums"
+                      >
+                        {t('library.similar.row.about', { size: size(status.installedBytes) })}
+                      </WidgetRow>
+                    )}
+                    {hasCounts && (
+                      <WidgetRow label={t('library.similar.row.indexed')} className="tabular-nums">
+                        {t('library.similar.indexed', {
+                          indexed: formatNumber(status.indexed),
+                          total: formatNumber(status.total),
+                        })}
+                      </WidgetRow>
+                    )}
+                    {hasCounts && status.failed > 0 && (
+                      <WidgetRow label={t('library.similar.row.failed')} className="tabular-nums">
+                        {formatNumber(status.failed)}
+                      </WidgetRow>
+                    )}
+                  </WidgetRows>
+                )}
+                {showForm && (
+                  <>
+                    <form
+                      className="flex gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (canSearch && text.trim()) submit({ text: text.trim() });
+                      }}
+                    >
+                      <Input
+                        aria-label={t('library.similar.prompt')}
+                        placeholder={t('library.similar.placeholder')}
+                        autoComplete="off"
+                        maxLength={512}
+                        value={text}
+                        onChange={(event) => setText(event.target.value)}
+                      />
+                      <Button
+                        type="submit"
+                        disabled={busy || !canSearch || !text.trim()}
+                        aria-label={t('library.similar.submit')}
+                        data-tooltip={t('library.similar.limit', { count: SEMANTIC_RESULT_LIMIT })}
+                        size="icon"
+                      >
+                        <IconSearch aria-hidden="true" />
+                      </Button>
+                    </form>
+                    {example ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy || !canSearch}
+                        onClick={() => submit({ imageId: example.id })}
+                      >
+                        <img
+                          className="size-5 rounded object-cover"
+                          alt=""
+                          src={example.thumbnail || example.src}
+                        />
+                        {t('library.similar.useExample')}
+                      </Button>
+                    ) : (
+                      <p className={quiet}>{t('library.similar.selectExample')}</p>
+                    )}
+                  </>
+                )}
+                {setup && actionButton('activate')}
+                {(phase === 'downloading' || phase === 'checking') && actionButton('disable')}
+                {phase === 'indexing' && actionButton('pause')}
+                {phase === 'paused' && actionButton('resume')}
+                {(phase !== 'off' || status.indexed > 0 || status.failed > 0) &&
+                  phase !== 'downloading' &&
+                  phase !== 'checking' && (
+                    <details className="studio-disclosure library-similar-manage">
+                      <summary>{t('library.similar.manage')}</summary>
+                      {confirm ? (
+                        <div className="grid gap-2 pt-1">
+                          <p role="alert" className="m-0">
+                            {t('library.similar.confirm')}
+                          </p>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              className="flex-1"
+                              onClick={() => setConfirm(false)}
+                            >
+                              {t('confirm.cancel')}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              className="flex-1"
+                              onClick={() => void act('purge')}
+                            >
+                              {t('library.similar.action.purge')}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          {phase === 'ready' && actionButton('pause')}
+                          {(phase === 'ready' || phase === 'paused') && actionButton('rebuild')}
+                          {phase !== 'off' && actionButton('disable')}
+                          {(status.indexed > 0 || status.failed > 0) && (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              className="viewer-danger-quiet"
+                              disabled={busy}
+                              onClick={() => setConfirm(true)}
+                            >
+                              {t('library.similar.action.purge')}
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </details>
+                  )}
+              </>
             )}
           </div>
-          {failed && <p role="alert">{t('library.similar.actionError')}</p>}
-          {readFailed && <p role="alert">{t('library.similar.readError')}</p>}
-          {phase === 'unavailable' && <p>{t('library.similar.unsupported')}</p>}
-          {status?.supported && (
-            <>
-              {status.error && <p role="alert">{t(`library.similar.error.${status.error}`)}</p>}
-              {setup && (
-                <>
-                  <p>{t('library.similar.intro')}</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {t('library.similar.cost', {
-                      download: size(status.downloadBytes),
-                      installed: size(status.installedBytes),
-                    })}
-                  </p>
-                </>
-              )}
-              {phase === 'downloading' && (
-                <div className="grid gap-1">
-                  <progress
-                    className="w-full accent-current"
-                    aria-label={t('library.similar.phase.downloading')}
-                    value={status.downloadedBytes}
-                    max={status.downloadBytes}
-                  />
-                  <span className="text-xs">
-                    {t('library.similar.transfer', {
-                      current: size(status.downloadedBytes),
-                      total: size(status.downloadBytes),
-                    })}
-                  </span>
-                </div>
-              )}
-              {phase === 'indexing' && status.total > 0 && (
-                <progress
-                  className="w-full accent-current"
-                  aria-label={t('library.similar.phase.indexing')}
-                  value={status.indexed + status.failed}
-                  max={status.total}
-                />
-              )}
-              {(status.total > 0 || phase === 'ready') && (
-                <p role="status" className="text-xs text-muted-foreground">
-                  {t('library.similar.indexed', { indexed: status.indexed, total: status.total })}
-                  {status.failed > 0 && ' ' + t('library.similar.failed', { count: status.failed })}
-                </p>
-              )}
-              {showForm && (
-                <>
-                  <form
-                    className="flex gap-2"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (canSearch && text.trim()) submit({ text: text.trim() });
-                    }}
-                  >
-                    <Input
-                      aria-label={t('library.similar.prompt')}
-                      placeholder={t('library.similar.placeholder')}
-                      autoComplete="off"
-                      maxLength={512}
-                      value={text}
-                      onChange={(event) => setText(event.target.value)}
-                    />
-                    <Button
-                      type="submit"
-                      disabled={busy || !canSearch || !text.trim()}
-                      aria-label={t('library.similar.submit')}
-                      size="icon"
-                    >
-                      <IconSearch aria-hidden="true" />
-                    </Button>
-                  </form>
-                  {example ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={busy || !canSearch}
-                      onClick={() => submit({ imageId: example.id })}
-                    >
-                      <img
-                        className="size-7 rounded object-cover"
-                        alt=""
-                        src={example.thumbnail || example.src}
-                      />
-                      {t('library.similar.useExample')}
-                    </Button>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      {t('library.similar.selectExample')}
-                    </p>
-                  )}
-                  <p className="text-xs text-muted-foreground">{total}</p>
-                </>
-              )}
-              {setup && actionButton('activate')}
-              {(phase === 'downloading' || phase === 'checking') && actionButton('disable')}
-              {phase === 'indexing' && actionButton('pause')}
-              {phase === 'paused' && actionButton('resume')}
-              {(phase !== 'off' || status.indexed > 0 || status.failed > 0) &&
-                phase !== 'downloading' &&
-                phase !== 'checking' && (
-                  <details className="border-t border-border pt-3">
-                    <summary className="cursor-pointer text-xs text-muted-foreground">
-                      {t('library.similar.manage')}
-                    </summary>
-                    {confirm ? (
-                      <div className="grid gap-2 pt-3">
-                        <p role="alert">{t('library.similar.confirm')}</p>
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => setConfirm(false)}
-                          >
-                            {t('confirm.cancel')}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => void act('purge')}
-                          >
-                            {t('library.similar.action.purge')}
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-2 pt-3">
-                        {phase === 'ready' && actionButton('pause')}
-                        {(phase === 'ready' || phase === 'paused') && actionButton('rebuild')}
-                        {phase !== 'off' && actionButton('disable')}
-                        {(status.indexed > 0 || status.failed > 0) && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() => setConfirm(true)}
-                          >
-                            {t('library.similar.action.purge')}
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </details>
-                )}
-            </>
-          )}
         </PopoverContent>
       </Popover>
       {query && (

@@ -446,7 +446,7 @@ export function CarouselImageDetails({
             {exportActions}
           </section>
         ) : null}
-        <details className="viewer-technical">
+        <details className="viewer-technical studio-disclosure">
           <summary>{t('viewer.section.technical')}</summary>
           <dl className="viewer-technical-list">
             {technical

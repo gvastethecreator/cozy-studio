@@ -6,6 +6,7 @@ import {
   IconAlertTriangle as Alert,
   IconCheck as Check,
   IconFolderPlus as FolderPlus,
+  IconFolderSearch as FolderSearch,
   IconInfoCircle as Info,
   IconPlus as Plus,
   IconX as Close,
@@ -47,10 +48,13 @@ export function OrganizeSuggestionsDialog({
   workspaceId,
   onClose: onClosed,
   onCatalogChanged,
+  onShowUnorganized,
 }: {
   workspaceId: string;
   onClose: () => void;
   onCatalogChanged?: () => void;
+  /** Shows the images with no tags or collections in the Library, to organize them by hand. */
+  onShowUnorganized: (source: 'outputs' | 'references') => void;
 }) {
   const [dialogOpen, setDialogOpen] = React.useState(true);
   const onClose = () => setDialogOpen(false);
@@ -386,6 +390,10 @@ export function OrganizeSuggestionsDialog({
             error={error}
             onRetryLoad={() => setRevision((value) => value + 1)}
             emptySuggestions={Boolean(suggestion && !groups.length)}
+            onShowUnorganized={() => {
+              onShowUnorganized(source);
+              close();
+            }}
             uncertainGroup={uncertainGroup}
             appliedCount={applied.length}
             finished={finished}
@@ -466,6 +474,7 @@ function OrganizeSuggestionsStatusBanners({
   error,
   onRetryLoad,
   emptySuggestions,
+  onShowUnorganized,
   uncertainGroup,
   appliedCount,
   finished,
@@ -478,6 +487,7 @@ function OrganizeSuggestionsStatusBanners({
   error: DialogError | null;
   onRetryLoad: () => void;
   emptySuggestions: boolean;
+  onShowUnorganized: () => void;
   uncertainGroup: { index: number; name: string } | null;
   appliedCount: number;
   finished: boolean;
@@ -545,9 +555,16 @@ function OrganizeSuggestionsStatusBanners({
         <EmptyState
           size="compact"
           backdrop={false}
-          icon={<FolderPlus />}
+          icon={<FolderSearch />}
           title={t('library.suggestions.none')}
-          detail={t('library.suggestions.noneHint')}
+          actions={[
+            {
+              label: t('library.suggestions.showUnorganized'),
+              tooltip: t('library.suggestions.showUnorganizedTip'),
+              variant: 'secondary',
+              onClick: onShowUnorganized,
+            },
+          ]}
         />
       )}
       {uncertainGroup && (

@@ -4,19 +4,12 @@ export const es: Dictionary = {
   'image.copiedToClipboard': 'Imagen copiada al portapapeles',
   'create.dropZone.title': 'Suelta imágenes para sintetizar',
   'library.sort.newest': 'Más recientes',
-  'library.sort.newestDescription': 'Generaciones recientes primero',
   'library.sort.oldest': 'Más antiguas',
-  'library.sort.oldestDescription': 'Generaciones antiguas primero',
   'library.sort.deletedDesc': 'Eliminadas recientes',
-  'library.sort.deletedDescDescription': 'Movidas a la Papelera más recientemente',
   'library.sort.prompt': 'Prompt A-Z',
-  'library.sort.promptDescription': 'Prompts en orden alfabético',
   'library.sort.promptDesc': 'Prompt Z-A',
-  'library.sort.promptDescDescription': 'Prompts en orden inverso',
   'library.sort.ratio': 'Relación de aspecto',
-  'library.sort.ratioDescription': 'Agrupar por formato de salida',
   'library.sort.color': 'Por color',
-  'library.sort.colorDescription': 'Agrupar por color principal, de claro a oscuro',
   'library.color.title': 'Color',
   'library.color.tooltip':
     'Muestra las imágenes con un color. Studio lee los colores de cada imagen en este equipo, sin modelo.',
@@ -37,7 +30,6 @@ export const es: Dictionary = {
   'library.color.name.gray': 'Gris',
   'library.color.name.black': 'Negro',
   'library.sort.id': 'ID de imagen',
-  'library.sort.idDescription': 'Orden estable por archivo o ID',
   'library.view.grid': 'Cuadrícula',
   'library.view.gridDescription': 'Miniaturas uniformes',
   'library.view.mosaic': 'Mosaico',
@@ -87,9 +79,16 @@ export const es: Dictionary = {
   'library.searchPlaceholder': 'Buscar o #etiqueta',
   'library.similar.title': 'Buscar por similitud',
   'library.similar.intro':
-    'Describe una escena o elige una imagen de ejemplo. Studio crea un índice de este espacio en tu equipo. Las imágenes y consultas se quedan aquí.',
-  'library.similar.cost':
-    'La primera activación descarga hasta {download} MB. El motor y el modelo compartidos ocupan unos {installed} MB en disco, más un índice por espacio.',
+    'Describe una escena o elige una imagen de ejemplo. Las imágenes y las búsquedas se quedan en tu equipo.',
+  'library.similar.row.download': 'Descarga',
+  'library.similar.row.downloadNote': 'Solo la primera vez que la activas',
+  'library.similar.row.upTo': 'Hasta {size} MB',
+  'library.similar.row.disk': 'En disco',
+  'library.similar.row.diskNote':
+    'El motor y el modelo sirven para todos los espacios. Cada espacio suma su índice.',
+  'library.similar.row.about': 'Unos {size} MB',
+  'library.similar.row.indexed': 'Indexadas',
+  'library.similar.row.failed': 'Sin indexar',
   'library.similar.manage': 'Administrar índice',
   'library.similar.limit':
     'Hasta {count} resultados por similitud entre las imágenes indexadas. Revisa la selección antes de organizar.',
@@ -100,15 +99,11 @@ export const es: Dictionary = {
   'library.similar.submit': 'Buscar imágenes similares',
   'library.similar.useExample': 'Buscar imágenes como esta',
   'library.similar.selectExample':
-    'Para buscar por imagen, selecciona un resultado en la cuadrícula y vuelve a abrir este panel.',
+    'Para buscar por imagen, selecciona una y vuelve a abrir este panel.',
   'library.similar.literal': 'Volver a la búsqueda literal',
   'library.similar.confirm':
     '¿Borrar el índice de este espacio y desactivar la búsqueda por similitud? Se conservan las imágenes y la descarga compartida.',
-  'library.similar.indexed': 'Imágenes indexadas: {indexed} de {total}.',
-  'library.similar.failed': {
-    one: 'No se pudo indexar {count} imagen.',
-    other: 'No se pudieron indexar {count} imágenes.',
-  },
+  'library.similar.indexed': '{indexed} de {total}',
   'library.similar.transfer': '{current} de {total} MB',
   'library.similar.readError': 'No se pudo leer el estado del índice. Se reintenta.',
   'library.similar.actionError':
@@ -118,7 +113,7 @@ export const es: Dictionary = {
   'library.similar.noResults': 'No hay imágenes similares',
   'library.similar.noResultsHint':
     'Prueba con otro ejemplo o revisa los filtros y el progreso del índice.',
-  'library.similar.action.activate': 'Activar y descargar si hace falta',
+  'library.similar.action.activate': 'Activar',
   'library.similar.action.pause': 'Pausar índice',
   'library.similar.action.resume': 'Reanudar índice',
   'library.similar.action.rebuild': 'Reconstruir índice',
@@ -302,6 +297,9 @@ export const es: Dictionary = {
     other: 'Esta vista no incluye las entradas. Ahí hay {count} imágenes de referencia.',
   },
   'library.filters.showInputs': 'Mostrar entradas',
+  'library.filters.noInputs': 'Aún no hay entradas aquí',
+  'library.filters.noInputsHint': 'Aquí aparecen las imágenes que usas como referencia.',
+  'library.filters.showOutputs': 'Mostrar resultados',
   'library.selectAll': {
     one: 'Seleccionar todo ({count}) · Ctrl+A',
     other: 'Seleccionar todo ({count}) · Ctrl+A',
@@ -652,7 +650,9 @@ export const es: Dictionary = {
   'library.suggestions.conflictHint':
     'Usa Cambios recientes en Etiquetas o Colecciones para deshacer primero los cambios posteriores.',
   'library.suggestions.none': 'No hay grupos',
-  'library.suggestions.noneHint': 'Organiza estas imágenes a mano.',
+  'library.suggestions.showUnorganized': 'Ver imágenes sin organizar',
+  'library.suggestions.showUnorganizedTip':
+    'Selecciónalas en la Biblioteca y dales etiquetas o colecciones',
   'library.suggestions.existing': 'Se suman a la colección que ya existe',
   'library.suggestions.usage':
     'Usa el inicio de los prompts, estilos y flujos de trabajo. No consume uso de proveedores.',
@@ -4031,7 +4031,7 @@ export const es: Dictionary = {
   'statusBar.allWorkspaces': 'Todos los espacios',
   'statusBar.workspace': 'Espacio {name}',
   'statusBar.defaultWorkspace': 'Salidas',
-  'statusBar.selectedCount': '{count} seleccionadas',
+  'statusBar.selectedCount': { one: '{count} seleccionada', other: '{count} seleccionadas' },
   'statusBar.clearSelection': 'Limpiar selección',
   'statusBar.loadingImages': 'Cargando imágenes…',
   'statusBar.imageCount': { one: '{count} imagen', other: '{count} imágenes' },

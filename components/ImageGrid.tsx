@@ -1,5 +1,4 @@
 import { Badge } from '@/components/ui/badge';
-import { Toggle } from '@/components/ui/toggle';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -41,7 +40,7 @@ import {
   IconLayoutGridFilled as LayoutGrid,
   IconColumns3 as LayoutCollage,
   IconList as LayoutList,
-  IconHierarchy2 as LayoutCards,
+  IconPolaroid as LayoutCards,
   IconSquareCheckFilled as CheckSquare,
   IconSquare as Square,
   IconLayoutColumns as ViewColumns2,
@@ -245,47 +244,38 @@ const IMAGE_GRID_SORT_OPTIONS = [
   {
     value: 'deleted_desc',
     labelKey: 'library.sort.deletedDesc',
-    descriptionKey: 'library.sort.deletedDescDescription',
   },
   {
     value: 'desc',
     labelKey: 'library.sort.newest',
-    descriptionKey: 'library.sort.newestDescription',
   },
   {
     value: 'asc',
     labelKey: 'library.sort.oldest',
-    descriptionKey: 'library.sort.oldestDescription',
   },
   {
     value: 'prompt',
     labelKey: 'library.sort.prompt',
-    descriptionKey: 'library.sort.promptDescription',
   },
   {
     value: 'prompt_desc',
     labelKey: 'library.sort.promptDesc',
-    descriptionKey: 'library.sort.promptDescDescription',
   },
   {
     value: 'ratio',
     labelKey: 'library.sort.ratio',
-    descriptionKey: 'library.sort.ratioDescription',
   },
   {
     value: 'color',
     labelKey: 'library.sort.color',
-    descriptionKey: 'library.sort.colorDescription',
   },
   {
     value: 'id',
     labelKey: 'library.sort.id',
-    descriptionKey: 'library.sort.idDescription',
   },
 ] satisfies Array<{
   value: ImageGridSortOption;
   labelKey: MessageKey;
-  descriptionKey: MessageKey;
 }>;
 
 const IMAGE_GRID_VIEW_OPTIONS = [
@@ -319,8 +309,6 @@ const IMAGE_GRID_VIEW_OPTIONS = [
   descriptionKey: MessageKey;
   Icon: React.ElementType<{ size?: number; className?: string }>;
 }>;
-
-type GridItem = { image: GeneratedImageWithConfig };
 
 export interface ImageGridProps {
   semantic?: SemanticQuery;
@@ -495,11 +483,11 @@ function useImageItem(props: ImageItemProps) {
   const relativeDeleted = props.isTrash ? formatRelativeDeletedLabel(image.deletedAt) : null;
   const metaItems = [
     relativeDeleted,
-    facts.provider,
     // An imported image has no generation config: its default ratio is not a real size.
     facts.resolution || (image.providerId ? image.config.aspectRatio : null),
     facts.fileSize,
     facts.format,
+    facts.provider,
   ].filter(Boolean);
 
   React.useEffect(() => {
@@ -683,6 +671,23 @@ function useImageItem(props: ImageItemProps) {
   };
 }
 type ImageItemModel = ReturnType<typeof useImageItem>;
+
+function LibraryRowCell({ col, lines }: { col: string; lines: (string | null | undefined)[] }) {
+  const [primary = '—', secondary] = lines;
+  return (
+    <div className="library-row-cell" data-col={col}>
+      <span className="library-row-primary" title={primary ?? undefined}>
+        {primary}
+      </span>
+      {secondary ? (
+        <span className="library-row-secondary" title={secondary}>
+          {secondary}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function ImageItemView({ model }: { model: ImageItemModel }) {
   const {
     frameAspectRatio,
@@ -759,15 +764,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     );
   };
 
-  const metadataLine = (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
-      {metaItems.map((item) => (
-        <span key={String(item)} className="max-w-36 truncate">
-          {item}
-        </span>
-      ))}
-    </div>
-  );
+  const metadataLine = <div className="library-card-facts">{metaItems.join(' · ')}</div>;
 
   const originBadge =
     image.origin === 'input'
@@ -788,10 +785,20 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       day: 'numeric',
     });
     const createdTime = formatTime(image.createdAt, { hour: '2-digit', minute: '2-digit' });
-    const fileLine = [facts.fileSize, facts.format].filter(Boolean).join(' · ');
-    const sourceLine = facts.provider ?? originBadge ?? '—';
-    const originLine = facts.model ?? image.importedFrom?.label;
-    const recipeLine = facts.recipe ?? t('library.row.plainCreate');
+    // Each column starts with what is known, and one dash stands for a column with nothing.
+    const fileLines = (
+      facts.resolution
+        ? [facts.resolution, [facts.fileSize, facts.format].filter(Boolean).join(' · ')]
+        : [facts.format, facts.fileSize]
+    ).filter(Boolean);
+    const sourceName = facts.provider ?? originBadge;
+    const sourceLines = [sourceName, facts.model ?? image.importedFrom?.label].filter(Boolean);
+    const recipeLines = [
+      facts.recipe ?? (facts.provider ? t('library.row.plainCreate') : null),
+      facts.style,
+    ].filter(Boolean);
+    // The Provider column already says it.
+    const rowBadge = originBadge === sourceName ? null : originBadge;
     const showPrompt =
       Boolean(image.config.prompt?.trim()) &&
       promptText !== titleText &&
@@ -848,7 +855,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                     aria-label={t('library.badge.favorite')}
                   />
                 ) : null}
-                {originBadge ? <Badge className="library-chip">{originBadge}</Badge> : null}
+                {rowBadge ? <Badge className="library-chip">{rowBadge}</Badge> : null}
                 {model.isAnalyzed && !model.isTrash ? (
                   <Badge className="library-chip" tone="accent">
                     {t('library.badge.analyzed')}
@@ -860,31 +867,16 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                 <span data-fold="3">
                   {[facts.resolution, facts.fileSize, facts.format].filter(Boolean).join(' · ')}
                 </span>
-                <span data-fold="2">{[sourceLine, facts.model].filter(Boolean).join(' · ')}</span>
+                <span data-fold="2">{[sourceName, facts.model].filter(Boolean).join(' · ')}</span>
                 <span data-fold="1">
-                  {[recipeLine, facts.style, relativeDeleted ?? createdDate]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  {[...recipeLines, relativeDeleted ?? createdDate].join(' · ')}
                 </span>
               </span>
             </span>
           </Button>
-          <div className="library-row-cell" data-col="file">
-            <span className="library-row-primary">{facts.resolution ?? '—'}</span>
-            <span className="library-row-secondary">{fileLine || '—'}</span>
-          </div>
-          <div className="library-row-cell" data-col="source">
-            <span className="library-row-primary">{sourceLine}</span>
-            <span className="library-row-secondary" title={originLine}>
-              {originLine ?? '—'}
-            </span>
-          </div>
-          <div className="library-row-cell" data-col="recipe">
-            <span className="library-row-primary">{recipeLine}</span>
-            <span className="library-row-secondary" title={facts.style ?? undefined}>
-              {facts.style ?? '—'}
-            </span>
-          </div>
+          <LibraryRowCell col="file" lines={fileLines} />
+          <LibraryRowCell col="source" lines={sourceLines} />
+          <LibraryRowCell col="recipe" lines={recipeLines} />
           <div className="library-row-cell" data-col="organize">
             <span className="library-row-primary library-row-workspace">
               <WorkspaceMark
@@ -989,7 +981,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           {renderImageFrame({
             // The layout model sizes the card; the frame fills what the caption leaves.
             frameClassName:
-              'library-card-image block h-full w-full overflow-hidden bg-[color:var(--wb-well)] ring-1 ring-inset ring-white/10',
+              'library-card-image block h-full w-full overflow-hidden ring-1 ring-inset ring-white/10',
             imageClassName: 'block h-full w-full cursor-pointer object-contain',
             style: { aspectRatio: 'auto' },
           })}
@@ -1094,7 +1086,6 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
     setActionMenuPoint,
     isActionMenuOpen,
     setIsActionMenuOpen,
-    viewMode,
     openConversion,
     withFullConfig,
     onLoadConfig,
@@ -1189,7 +1180,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
             setIsActionMenuOpen((open) => !open);
           }}
         >
-          •••
+          <MoreHoriz width={16} height={16} aria-hidden="true" />
         </Button>
         <ImageActionsMenu
           image={image}
@@ -2565,7 +2556,8 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               tabIndex={-1}
               onScroll={handleScroll}
               style={{ overflowAnchor: 'none' }}
-              className={`custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
+              data-view={model.viewMode}
+              className={`library-scroller custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
             >
               <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
                 <ImageGridVirtualCells model={model} />
@@ -3017,7 +3009,10 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             />
           ))}
         </div>
-        <div className="library-tool-set">
+        <div
+          className="library-tool-set"
+          data-only={viewMode === 'list' || viewMode === 'cards' ? 'size' : undefined}
+        >
           <Tooltip content={t('library.thumbnailSize')} position="bottom">
             <label className="library-tool-size">
               <Slider
@@ -3069,7 +3064,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                 id={sortMenuId}
                 side="bottom"
                 align="end"
-                className="w-64 overflow-hidden p-1.5"
+                className="w-56 overflow-hidden p-1.5"
               >
                 <div className="px-2 pb-1 pt-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]">
                   {t('library.sortHeading')}
@@ -3079,7 +3074,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                   onValueChange={(value) =>
                     onLibraryFiltersChange({ sort: value as typeof sortOrder })
                   }
-                  className="grid gap-1"
+                  className="grid gap-0.5"
                 >
                   {IMAGE_GRID_SORT_OPTIONS.filter(
                     (option) => model.isTrash || option.value !== 'deleted_desc',
@@ -3091,14 +3086,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                         label={t(option.labelKey)}
                         className="w-full text-left"
                       >
-                        <span className="min-w-0">
-                          <span className="block truncate text-[length:var(--wbp-label)] font-normal tracking-normal">
-                            {t(option.labelKey)}
-                          </span>
-                          <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-normal normal-case tracking-normal text-[color:var(--wb-dim)]">
-                            {t(option.descriptionKey)}
-                          </span>
-                        </span>
+                        {t(option.labelKey)}
                       </MenuRadioItem>
                     );
                   })}
@@ -3266,7 +3254,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
               <MoreHoriz width={16} height={16} />
             </MenuTrigger>
           </Tooltip>
-          <MenuContent side="bottom" align="end" className="w-56 p-1.5">
+          <MenuContent side="bottom" align="end" className="w-max p-1.5">
             <MenuItem
               disabled={model.isExporting}
               onClick={() => model.onDownloadAll(model.sortedImages)}
@@ -3293,6 +3281,13 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           workspaceId={suggestionsWorkspace}
           onClose={() => setSuggestionsWorkspace(null)}
           onCatalogChanged={model.onRetryCatalog}
+          onShowUnorganized={(source) =>
+            model.onLibraryFiltersChange({
+              ...clearedLibraryFilters(false, null),
+              unorganized: true,
+              origin: source === 'references' ? 'input' : 'outputs',
+            })
+          }
         />
       )}
     </div>
@@ -3478,13 +3473,13 @@ function ImageGridPagination({ model }: { model: ImageGridModel }) {
     <div className="flex flex-col items-center gap-3 py-6 text-center">
       {hasMore && onLoadMore && (
         <Button
-          variant="ghost"
+          variant="secondary"
+          size="sm"
           type="button"
           onClick={onLoadMore}
           disabled={isCatalogLoading}
-          className="inline-flex items-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-4 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] disabled:cursor-not-allowed "
         >
-          {isCatalogLoading ? <Loader2 size={18} /> : <RefreshCw width={14} height={14} />}
+          {isCatalogLoading ? <Loader2 size={16} /> : null}
           {isCatalogLoading ? t('library.loading') : t('library.loadMore')}
         </Button>
       )}
@@ -3639,6 +3634,23 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
             variant: 'ghost',
             tooltip: t('emptyState.library.browseStylesTip'),
             onClick: () => openStudioView('styles'),
+          },
+        ]}
+      />
+    );
+  // Inputs is a view, not a search: a workspace without references has nothing to match.
+  if (originFilter === 'input' && filterChips.length === 1)
+    return (
+      <EmptyState
+        className={pageClass}
+        icon={<Photo />}
+        title={t('library.filters.noInputs')}
+        info={t('library.filters.noInputsHint')}
+        actions={[
+          {
+            label: t('library.filters.showOutputs'),
+            variant: 'default',
+            onClick: () => onLibraryFiltersChange({ origin: 'outputs' }),
           },
         ]}
       />

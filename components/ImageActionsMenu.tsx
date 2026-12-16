@@ -1,6 +1,10 @@
 import React from 'react';
 import {
+  IconClipboardFilled as CopyText,
   IconCopyFilled as Copy,
+  IconExternalLink as ExternalLink,
+  IconFileImport as FileImport,
+  IconFolderOpenFilled as FolderOpen,
   IconPencilFilled as Brush,
   IconDownloadFilled as Download,
   IconArrowsMaximize as Expand,
@@ -147,6 +151,8 @@ export function ImageActionsMenu({
         sideOffset={anchorPoint ? 0 : 6}
         side="bottom"
         align={anchorPoint ? 'start' : 'end'}
+        // The menu is long: it moves to where it fits whole instead of running past the window.
+        collisionAvoidance={{ side: anchorPoint ? 'shift' : 'flip', align: 'shift' }}
         className="library-image-menu"
         aria-label={t('create.preview.imageActions')}
         onClick={(event) => event.stopPropagation()}
@@ -211,7 +217,7 @@ export function ImageActionsMenu({
                 run(() => promptWizardModule.openChat(imageChatRequest(image, 'variations')))
               }
             >
-              <Refresh width={15} />
+              <Sparks width={15} />
               {t('imageMenu.wizardVariations')}
             </MenuItem>
           </>
@@ -247,7 +253,7 @@ export function ImageActionsMenu({
         <MenuSeparator />
         {onCopyPrompt ? (
           <MenuItem onSelect={() => run(onCopyPrompt)}>
-            <Copy width={15} />
+            <CopyText width={15} />
             {t('imageMenu.copyPrompt')}
           </MenuItem>
         ) : null}
@@ -269,12 +275,12 @@ export function ImageActionsMenu({
             }
             onSelect={closeMenu}
           >
-            <MediaImage width={15} />
+            <ExternalLink width={15} />
             {t('imageMenu.openNewTab')}
           </MenuItem>
         ) : (
           <MenuItem disabled title={t('imageMenu.noBrowserUrl')}>
-            <MediaImage width={15} />
+            <ExternalLink width={15} />
             {t('imageMenu.openNewTab')}
           </MenuItem>
         )}
@@ -292,7 +298,7 @@ export function ImageActionsMenu({
             })
           }
         >
-          <Folder width={15} />
+          <FolderOpen width={15} />
           {t('imageMenu.openFolder')}
         </MenuItem>
         {canRename ? (
@@ -319,6 +325,7 @@ export function ImageActionsMenu({
             {t('imageMenu.convert')}
           </MenuItem>
         )}
+        {onLoadConfig || (onLoadFromImage && !isSvg) || onRegenerate ? <MenuSeparator /> : null}
         {onLoadConfig ? (
           <MenuItem onSelect={() => run(onLoadConfig)}>
             <Clock width={15} />
@@ -327,7 +334,7 @@ export function ImageActionsMenu({
         ) : null}
         {onLoadFromImage && !isSvg ? (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onLoadFromImage)}>
-            <MediaImage width={15} />
+            <FileImport width={15} />
             {t('imageMenu.loadFromImage')}
           </MenuItem>
         ) : null}
@@ -337,6 +344,7 @@ export function ImageActionsMenu({
             {t('imageMenu.regenerate')}
           </MenuItem>
         ) : null}
+        {onDelete ? <MenuSeparator /> : null}
         {onDelete ? (
           <MenuItem variant="destructive" onSelect={() => run(onDelete)}>
             <Trash width={15} />

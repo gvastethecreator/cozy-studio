@@ -66,7 +66,7 @@ export function computeImageGridLayout({
   thumbnailSize,
   viewportWidth,
   titleMode,
-  gap = IMAGE_GRID_COLUMN_GAP,
+  gap: cardGap = IMAGE_GRID_COLUMN_GAP,
 }: {
   entries: readonly LayoutEntry[];
   containerWidth: number;
@@ -74,9 +74,10 @@ export function computeImageGridLayout({
   thumbnailSize: number;
   viewportWidth: number;
   titleMode?: ImageGridTitleMode;
-  /** Space between cards; it follows the Spacing preference. */
+  /** Space between cards; it follows the Spacing preference. Rows use half of it. */
   gap?: number;
 }): ImageGridLayout {
+  const gap = viewMode === 'list' ? Math.round(cardGap / 2) : cardGap;
   const count = entries.length;
   const width = Math.max(1, containerWidth);
   const columnCount = resolveImageGridColumnCount({

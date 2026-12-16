@@ -276,6 +276,18 @@
     display: none;
   }
 
+  /* Long notices shorten, so the pills at the end stay on screen. */
+  .studio-status-bar > span:has(> .studio-status-item) {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .studio-status-bar .studio-status-item {
+    min-width: 24px;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+
   .studio-status-spacer {
     min-width: 0;
   }
@@ -1744,6 +1756,7 @@
 .create-footer-meta {
   display: flex;
   min-height: 16px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -1754,6 +1767,7 @@
 .create-local-status {
   display: flex;
   min-width: 0;
+  flex: 1 1 10rem;
   align-items: center;
   gap: 6px;
 }
@@ -1802,6 +1816,7 @@
   }
 }
 .create-shortcut-hint {
+  margin-left: auto;
   font-family: inherit;
   font-size: var(--wbp-label, 12px);
   color: var(--create-muted);

@@ -3,6 +3,7 @@ import type {
   ComfyLauncherSummary,
   ExtensionComfyStartResult,
 } from '../../packages/shared/src/extensionApi/comfyLauncher';
+import type { ComfyServerState } from '../../packages/shared/src/comfyServer';
 import { request } from './http';
 
 // The ComfyUI launcher of code extensions (Extension API 1.6.0). Allow, Not now and Revoke are the
@@ -40,4 +41,23 @@ export function startComfyLauncher() {
   return request<{ result: ExtensionComfyStartResult }>('/api/comfy/launcher/start', {
     method: 'POST',
   });
+}
+
+export function getComfyServer(detect: boolean) {
+  return request<ComfyServerState>(`/api/comfy/server${detect ? '?detect=1' : ''}`);
+}
+
+/** Fails with code `comfy_busy` while ComfyUI has work, until `force`. */
+export function stopComfyServer(handle: string, force: boolean) {
+  return request<{ launcher: ComfyLauncherSummary | null }>(
+    `/api/comfy/launcher/servers/${encodeURIComponent(handle)}${force ? '?force=1' : ''}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function holdComfyServer(handle: string) {
+  return request<{ launcher: ComfyLauncherSummary | null }>(
+    `/api/comfy/launcher/servers/${encodeURIComponent(handle)}/hold`,
+    { method: 'POST' },
+  );
 }

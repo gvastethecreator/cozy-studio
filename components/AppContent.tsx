@@ -51,6 +51,9 @@ const CreateWorkspace = React.lazy(() =>
 const CreateResults = React.lazy(() =>
   import('./create/CreateWorkspace').then((module) => ({ default: module.CreateResults })),
 );
+const ComfyView = React.lazy(() =>
+  import('./comfy/ComfyView').then((module) => ({ default: module.ComfyView })),
+);
 // Code extension views (ADR 0016) load with their host runtime on first visit.
 const ExtensionView = React.lazy(() => import('./extensions/ExtensionView'));
 const StudioGenerationDock = React.lazy(() =>
@@ -98,6 +101,8 @@ function useStudioViewName(routeView: string, isTrashOpen = false) {
       return t('nav.styles');
     case 'jobs':
       return t('nav.jobs');
+    case 'comfy':
+      return 'ComfyUI';
     default:
       return '';
   }
@@ -400,7 +405,8 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
         <div
           {...ambient}
           className={cn(
-            'studio-experience fixed inset-0 font-sans flex flex-col selection:bg-accent-500/35 overflow-hidden',
+            // `clip`, not `hidden`: a focus inside the ComfyUI frame must never scroll the shell.
+            'studio-experience fixed inset-0 font-sans flex flex-col selection:bg-accent-500/35 overflow-clip',
             ambient.className,
           )}
           data-ui-chrome-suppressed={shell.root.isUiChromeSuppressed ? 'true' : 'false'}
@@ -417,7 +423,8 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
               <StudioNavigationRail {...shell.headerToolbar.props} workspaceOpen={workspaceOpen} />
             )}
             <div className="flex flex-col flex-1 min-w-0 min-h-0">
-              {shell.headerToolbar.isVisible && (
+              {/* The ComfyUI view has its own strip. */}
+              {shell.headerToolbar.isVisible && shell.viewport.routeView !== 'comfy' && (
                 <HeaderToolbar
                   {...shell.headerToolbar.props}
                   workspaceOpen={workspaceOpen}
@@ -506,6 +513,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
   } = model;
   const routeView = shell.viewport.routeView;
   const extensionViewId = isExtensionView(routeView) ? routeView.slice(4) : null;
+  const isComfy = routeView === 'comfy';
+  const [hasOpenedComfy, setHasOpenedComfy] = useState(isComfy);
+  if (isComfy && !hasOpenedComfy) {
+    setHasOpenedComfy(true);
+  }
   const viewName = useStudioViewName(routeView, shell.headerToolbar.props.isTrashOpen);
   useEffect(() => {
     document.title = viewName ? `${viewName} · Cozy Studio` : 'Cozy Studio';
@@ -568,6 +580,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
           <StudioViewport {...shell.viewport} />
         </div>
+      ) : null}
+      {hasOpenedComfy ? (
+        <Suspense fallback={null}>
+          <ComfyView active={isComfy} />
+        </Suspense>
       ) : null}
       <StudioOperationsRail
         {...shell.operationsRail}

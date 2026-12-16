@@ -118,6 +118,7 @@ export function resolveHashRouterState(
   if (
     hash === 'styles' ||
     hash === 'jobs' ||
+    hash === 'comfy' ||
   ) {
     return { ...DEFAULT_ROUTE, view: hash };
   }

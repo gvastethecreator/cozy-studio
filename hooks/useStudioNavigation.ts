@@ -93,6 +93,7 @@ export function useStudioNavigation({
     'recipe',
     'styles',
     'jobs',
+    'comfy',
   ].indexOf(route.view);
   let direction = 0;
   if (currentViewIndex !== previousViewIndexRef.current) {
@@ -168,6 +169,7 @@ export function useStudioNavigation({
       if (
         newView === 'styles' ||
         newView === 'jobs' ||
+        newView === 'comfy' ||
         isExtensionView(newView)
       ) {
         if (route.view !== newView || route.overlay !== 'none') navigateToModule(newView);

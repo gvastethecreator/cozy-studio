@@ -93,6 +93,13 @@ export function projectStatusBarItems({
   updateStatus,
   skippedVersion,
 }: {
+  currentView?:
+    | 'studio'
+    | 'recipes'
+    | 'styles'
+    | 'jobs'
+    | 'comfy'
+    | `ext/${string}`;
   isAllWorkspaces?: boolean;
   selectedCount?: number;
   totalCount?: number;

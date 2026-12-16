@@ -1120,6 +1120,9 @@ export const en = {
   'extensions.trust.runtimeFiles': 'No, files only',
   'extensions.trust.tools': 'Agent tools',
   'extensions.trust.noTools': 'None',
+  'extensions.trust.toolCount': { one: '{count} tool', other: '{count} tools' },
+  'extensions.trust.newPermission': 'New',
+  'extensions.trust.technicalNames': 'Technical names',
   'extensions.trust.permissions': 'It may',
   'extensions.trust.noPermissions': 'Nothing beyond showing its view',
   'extensions.trust.warning':

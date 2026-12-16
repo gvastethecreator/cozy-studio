@@ -1152,6 +1152,9 @@ export const es: Dictionary = {
   'extensions.trust.runtimeFiles': 'No, solo archivos',
   'extensions.trust.tools': 'Herramientas para agentes',
   'extensions.trust.noTools': 'Ninguna',
+  'extensions.trust.toolCount': { one: '{count} herramienta', other: '{count} herramientas' },
+  'extensions.trust.newPermission': 'Nuevo',
+  'extensions.trust.technicalNames': 'Nombres técnicos',
   'extensions.trust.permissions': 'Puede',
   'extensions.trust.noPermissions': 'Nada más que mostrar su vista',
   'extensions.trust.warning':

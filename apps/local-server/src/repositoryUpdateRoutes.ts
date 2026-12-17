@@ -48,6 +48,10 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
   });
   routes.post('/stop', (c) => {
     if (!stop) return c.json({ error: 'This Studio cannot stop itself.' }, 409);
+    // Stopping mid-update would cut the merge, the install or the staging of the new app.
+    if (updates.status().phase === 'updating') {
+      return c.json({ error: 'An update operation is already running.' }, 409);
+    }
     // Allow the accepted response to reach the caller before closing HTTP.
     setTimeout(stop, 500);
     return c.json({ stopping: true }, 202);

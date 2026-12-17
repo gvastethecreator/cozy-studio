@@ -413,6 +413,27 @@ describe('release channel in a Git checkout', { timeout: GIT_TIMEOUT }, () => {
     expect(readFileSync(join(f.root, 'app.txt'), 'utf8')).toBe('v1');
     expect(f.install).not.toHaveBeenCalled();
   });
+
+  it('keeps a merged commit that still needs its install when the channel changes', async () => {
+    let channel: RepositoryUpdateChannel = 'commits';
+    const readRelease = vi.fn(async () => ({ version: '0.1.1', tag: 'v0.1.1', assets: [] }));
+    const f = fixture({ getChannel: () => channel, readRelease });
+    f.install.mockRejectedValueOnce(new Error('install failed'));
+    const target = f.advance();
+    await f.updates.check();
+    f.updates.apply(target);
+    await vi.waitFor(() => expect(f.updates.status().phase).toBe('error'), {
+      timeout: GIT_TIMEOUT,
+    });
+    channel = 'releases';
+    expect(f.updates.status()).toMatchObject({
+      channel: 'releases',
+      latestCommit: target,
+      canUpdate: true,
+    });
+    f.updates.apply(target);
+    await vi.waitFor(() => expect(f.restart).toHaveBeenCalledTimes(1), { timeout: GIT_TIMEOUT });
+  });
 });
 
 async function releaseFixture(edit?: (zip: JSZip) => void) {
@@ -570,6 +591,31 @@ describe('portable release updates', () => {
     f.updates.apply(f.digest);
     await vi.waitFor(() => expect(f.updates.status().error).toContain('new release'));
     expect(f.restart).not.toHaveBeenCalled();
+  });
+
+  it('refuses to stop during an update and drops old notes when the re-check fails', async () => {
+    const f = await releaseFixture();
+    expect(await f.updates.check()).toMatchObject({ releaseNotes: [expect.anything()] });
+    const gate = Promise.withResolvers<Response>();
+    f.fetchImpl.mockImplementationOnce(() => gate.promise);
+    f.updates.apply(f.digest);
+    const stop = vi.fn();
+    const app = new Hono();
+    app.route('/api/updates', createRepositoryUpdateRoutes(f.updates, stop));
+    const refused = await app.request('/api/updates/stop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    expect(refused.status).toBe(409);
+    expect(stop).not.toHaveBeenCalled();
+    gate.reject(new Error('offline'));
+    await vi.waitFor(() => expect(f.updates.status().phase).toBe('error'));
+    const failed = f.updates.status();
+    expect(failed.releaseNotes).toBeUndefined();
+    expect(failed.showcase).toBeUndefined();
+    // Restarting is a new state: the old error does not travel with it.
+    expect(f.updates.restart()).toMatchObject({ phase: 'restarting', error: null });
   });
 
   it.each(['unsafe path', 'symlink', 'wrong target', 'wrong version'])(

@@ -440,17 +440,19 @@ export function createReleaseUpdates({
     const blocked = blocker() ?? updateBusyReason(activeWork(), force);
     if (blocked) throw withServerText(new Error(blocked), updateBlockerText(blocked)!);
   }
+  /** Notes and scenes belong to the release a check found; a failed check must not keep them. */
+  function dropTargetDetails() {
+    state.releaseNotes = undefined;
+    state.showcase = undefined;
+    showcaseRun += 1;
+    showcases?.reset();
+  }
   async function inspect(withNotes = false) {
     state.canUpdate = false;
     state.latestCommit = null;
     state.latestVersion = null;
     state.behind = 0;
-    if (withNotes) {
-      state.releaseNotes = undefined;
-      state.showcase = undefined;
-      showcaseRun += 1;
-      showcases?.reset();
-    }
+    if (withNotes) dropTargetDetails();
     assetUrl = null;
     const release = await readPublishedStudioRelease(fetchImpl, withNotes ? current.version : null);
     const asset = release.assets.find((item) => item.name === `Cozy-Studio-${current.target}.zip`);
@@ -503,6 +505,7 @@ export function createReleaseUpdates({
         state.phase = 'error';
         state.error = error.message;
         state.canUpdate = false;
+        dropTargetDetails();
       });
     try {
       await pending;
@@ -513,6 +516,8 @@ export function createReleaseUpdates({
   }
   function scheduleRestart() {
     state.phase = 'restarting';
+    state.error = null;
+    state.errorText = null;
     setTimeout(() => restart?.(), 500);
   }
   function apply(token: string, force = false) {
@@ -526,7 +531,10 @@ export function createReleaseUpdates({
     state.error = null;
     state.errorText = null;
     pending = (async () => {
-      await inspect();
+      await inspect().catch((error: unknown) => {
+        dropTargetDetails();
+        throw error;
+      });
       if (token !== state.latestCommit || version !== state.latestVersion)
         throw new Error('A new release arrived. Check and review the update again.');
       if (!state.canUpdate) throw new Error('Studio is already up to date.');

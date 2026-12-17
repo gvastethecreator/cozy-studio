@@ -170,3 +170,37 @@ it('populates release version status without toast and reports pending restart e
   expect(api.forget).toHaveBeenCalledTimes(1);
   expect(addToast).toHaveBeenCalledWith('Update verification failed.', 'error');
 });
+
+it('keeps one fast poll for all callers and drops a request error once the status is good', async () => {
+  vi.useFakeTimers();
+  api.status.mockResolvedValue(checked(0, 'same'));
+  const { result, unmount } = renderHook(() => {
+    useRepositoryUpdateStatus();
+    return useRepositoryUpdateStatus();
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  const idleTimers = vi.getTimerCount();
+
+  api.status.mockResolvedValue({ ...checked(0, 'same'), phase: 'updating' });
+  await act(async () => {
+    await result.current.refresh();
+  });
+  // Two callers share one interval; each used to start its own.
+  expect(vi.getTimerCount()).toBe(idleTimers + 1);
+
+  api.check.mockRejectedValue(new Error('Update failed'));
+  await act(async () => {
+    await result.current.check().catch(() => undefined);
+  });
+  expect(result.current.error).toBe('Update failed');
+  expect(result.current.action).toBe('idle');
+  api.status.mockResolvedValue(checked(0, 'same'));
+  await act(async () => {
+    await result.current.refresh();
+  });
+  expect(result.current.error).toBeNull();
+  expect(vi.getTimerCount()).toBe(idleTimers);
+  unmount();
+});

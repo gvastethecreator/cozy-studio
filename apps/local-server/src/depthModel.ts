@@ -76,7 +76,11 @@ interface DepthModelServiceOptions {
 export function createDepthModelService(options: DepthModelServiceOptions) {
   const fetchImpl = options.fetchImpl ?? fetch;
   const allowed = options.isAllowedUrl ?? isAllowedDepthModelHost;
-  let download: { controller: AbortController; bytesDone: number } | null = null;
+  let download: {
+    controller: AbortController;
+    bytesDone: number;
+    done: Promise<void>;
+  } | null = null;
   let lastError: DepthModelStatus['error'] = null;
   /** The verified file path, so a serve hashes the file once per start. */
   let verifiedPath: string | null = null;
@@ -204,10 +208,23 @@ export function createDepthModelService(options: DepthModelServiceOptions) {
   /** Starts the download in the background; the caller reads progress with `status`. */
   async function startDownload() {
     if (download) return status();
-    const target = await modelPath();
-    if ((await fileSize(target)) === DEPTH_MODEL.size) return status();
+    // Taken before the first `await`: a double click or a second tab starts one download.
     const controller = new AbortController();
-    download = { controller, bytesDone: 0 };
+    const finished = Promise.withResolvers<void>();
+    download = { controller, bytesDone: 0, done: finished.promise };
+    let target: string;
+    try {
+      target = await modelPath();
+      if ((await fileSize(target)) === DEPTH_MODEL.size) {
+        download = null;
+        finished.resolve();
+        return status();
+      }
+    } catch (error) {
+      download = null;
+      finished.resolve();
+      throw error;
+    }
     lastError = null;
     void runDownload(target, controller)
       .catch(async (error: unknown) => {
@@ -219,12 +236,16 @@ export function createDepthModelService(options: DepthModelServiceOptions) {
       })
       .finally(() => {
         download = null;
+        finished.resolve();
       });
     return status();
   }
 
   async function cancelDownload() {
-    download?.controller.abort();
+    const current = download;
+    current?.controller.abort();
+    // The answer comes after the partial file is removed, so Remove and Folder work at once.
+    await current?.done;
     return status();
   }
 

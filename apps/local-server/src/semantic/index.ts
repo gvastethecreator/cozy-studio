@@ -170,6 +170,7 @@ export function createSemanticSearch({
           status[vector ? 'indexed' : 'failed']++;
         }
         status.phase = 'ready';
+        status.error = null;
         if (changed)
           publishEvent?.('catalog.batch_changed', {
             action: 'semantic',
@@ -264,6 +265,9 @@ export function createSemanticSearch({
           item.status.phase = 'error';
           item.status.error = failure(error);
           verified = false;
+          // An indexing run in progress must not finish later and show Ready beside this error.
+          item.controller.abort();
+          item.controller = new AbortController();
         }
         throw unavailable();
       }

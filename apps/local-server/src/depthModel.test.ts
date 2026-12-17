@@ -1,4 +1,5 @@
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -57,5 +58,37 @@ describe('depth model download', () => {
     expect(status.error?.code).toBe('mismatch');
     expect(readdirSync(status.folder)).toEqual([]);
     expect(await service.readVerifiedModelPath()).toBeNull();
+  });
+
+  it('starts one download for a double click and answers Cancel after its cleanup', async () => {
+    // A local fake server serves a file that never ends.
+    let requests = 0;
+    const server = createServer((request, response) => {
+      requests += 1;
+      response.writeHead(200, { 'content-length': '999999999' });
+      const timer = setInterval(() => response.write(Buffer.alloc(64, 1)), 25);
+      request.on('close', () => clearInterval(timer));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as { port: number }).port;
+    const service = createDepthModelService({
+      readLibraryDir: () => libraryDir,
+      fetchImpl: ((_url: URL, init?: RequestInit) =>
+        fetch(`http://127.0.0.1:${port}/model`, init)) as unknown as typeof fetch,
+    });
+    try {
+      const [first, second] = await Promise.all([service.startDownload(), service.startDownload()]);
+      expect([first.state, second.state]).toEqual(['downloading', 'downloading']);
+      for (let wait = 0; wait < 100 && requests === 0; wait += 1)
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(requests).toBe(1);
+      const cancelled = await service.cancelDownload();
+      expect(cancelled.state).toBe('missing');
+      expect(readdirSync(cancelled.folder)).toEqual([]);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });

@@ -3,6 +3,7 @@ import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useS
 
 import { useStudioShell } from '../hooks/useStudioShell';
 import { hasMountedStudioOverlay } from '../lib/studioOverlayVisibility';
+import { StudioUpdateGuideHost } from './overlays/StudioSystemOverlays';
 
 import { HeaderToolbar } from './HeaderToolbar';
 import { AnimatePresence } from '../lib/gsapMotion';
@@ -517,6 +518,15 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
           <AnimatePresence>
             {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
           </AnimatePresence>
+          <StudioUpdateGuideHost
+            ready={
+              shell.overlays.systemOverlays.onboarding.isReady &&
+              !shell.overlays.systemOverlays.onboarding.isOffline &&
+              !hasActiveOverlay
+            }
+            openStudioView={shell.overlays.systemOverlays.openStudioView}
+            openSettings={shell.overlays.systemOverlays.settingsModule.open}
+          />
         </div>
       </RecipeWorkbenchResultsContext>
     </RecipeWorkbenchContext>

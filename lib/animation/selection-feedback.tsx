@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { dispatchAnimation, killEngineTweens, useEngineRuntimes } from './hooks';
+import { commitBeforePaint, dispatchAnimation, killEngineTweens, useEngineRuntimes } from './hooks';
 import type { MotionPreference } from './motion';
 import { useAnimationEngine } from './runtime';
 import type { AnimationEngine } from './types';
@@ -70,16 +70,20 @@ export function SelectionFeedback({
     const currentTransform = computed.transform;
     const currentOpacity = computed.opacity;
     killEngineTweens(runtimes, element);
-    element.style.transition = 'none';
-    // Hold the frame as translateY + scale, the functions every engine animates; Anime.js and
-    // Motion cannot continue from a computed matrix() and would stick or jump.
     const matrix = /^matrix\(([^)]+)\)/.exec(currentTransform)?.[1].split(',').map(Number);
-    element.style.transform = `translateY(${matrix?.[5] ?? 0}px) scale(${matrix?.[0] ?? 1})`;
-    element.style.opacity = currentOpacity;
-    // Authored at Instrument's 180 ms; the runtime scales it to the motion config.
-    dispatchAnimation(effectiveAnimationEngine, runtimes, [{ element, props: target }], {
-      duration: 180,
-      ease: 'power2.out',
+    // Written after every mark has read its own frame, so one mark's write does not make the next
+    // one's read restyle the page.
+    commitBeforePaint(element, () => {
+      element.style.transition = 'none';
+      // Hold the frame as translateY + scale, the functions every engine animates; Anime.js and
+      // Motion cannot continue from a computed matrix() and would stick or jump.
+      element.style.transform = `translateY(${matrix?.[5] ?? 0}px) scale(${matrix?.[0] ?? 1})`;
+      element.style.opacity = currentOpacity;
+      // Authored at Instrument's 180 ms; the runtime scales it to the motion config.
+      dispatchAnimation(effectiveAnimationEngine, runtimes, [{ element, props: target }], {
+        duration: 180,
+        ease: 'power2.out',
+      });
     });
   }, [active, mark, reduceMotion, effectiveAnimationEngine, runtimes]);
   React.useEffect(() => {

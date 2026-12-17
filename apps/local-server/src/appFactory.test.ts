@@ -437,6 +437,12 @@ describe('createStudioApp', () => {
     });
     const probe = () => studio.app.request('/api/sprite-atlas/projects');
 
+    // Sprite Atlas starts off on a new installation; turn it on first.
+    await studio.app.request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ disabledWorkflowModules: [] }),
+    });
     expect(await (await probe()).text()).not.toContain('workflow_module_disabled');
     await studio.app.request('/api/settings', {
       method: 'PATCH',

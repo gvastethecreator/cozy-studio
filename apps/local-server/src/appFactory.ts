@@ -112,6 +112,7 @@ import {
   resolvePublicLibraryAssetRequest,
 } from './libraries';
 import { log } from './logger';
+import { isWorkflowModuleInUse } from './workflowModuleUsage';
 import {
   applyWorkflowModuleDefaults,
   readEditableStudioSettings,
@@ -552,11 +553,21 @@ export async function createStudioApp(
     getSetting: getSettingValue,
     setSetting: setSettingValue,
   };
-  // Prompt Wizard starts off, unless this user already has its library.
+  // Default-off modules start off, unless this user already has data for them: the Prompt Wizard
+  // library, or jobs, images and runs of the four workflows that 0.3.0 had on.
   applyWorkflowModuleDefaults(settingsStorage, (id) => {
-    if (id !== 'prompt-wizard') return false;
+    if (id === 'prompt-wizard') {
+      try {
+        return existsSync(resolvePromptWizardLibraryFile());
+      } catch {
+        return false;
+      }
+    }
     try {
-      return existsSync(resolvePromptWizardLibraryFile());
+      return isWorkflowModuleInUse(id, {
+        db: getDb(),
+        libraryDirs: [getSettings().libraryDir, ...listLibraries().map((entry) => entry.path)],
+      });
     } catch {
       return false;
     }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyWorkflowModuleDefaults,
   EDITABLE_STUDIO_SETTINGS_KEY,
   readEditableStudioSettings,
   updateEditableStudioSettings,
@@ -54,6 +55,25 @@ describe('studioSettingsStore', () => {
     expect(settings.defaultProviderId).toBe('fal');
     expect(raw).toContain('fal-ai/nano-banana/edit');
     expect(raw).not.toContain('must-not-persist');
+  });
+
+  it('starts four workflows off unless the user used them, and keeps them on afterwards', () => {
+    const fresh = createMemoryStorage();
+    applyWorkflowModuleDefaults(fresh, () => false);
+    expect(readEditableStudioSettings(fresh).disabledWorkflowModules).toEqual([
+      'character-lab',
+      'cinematic',
+      'animation-sequence',
+      'sprite-atlas',
+      'prompt-wizard',
+    ]);
+
+    const used = createMemoryStorage();
+    applyWorkflowModuleDefaults(used, (id) => id === 'sprite-atlas' || id === 'cinematic');
+    expect(readEditableStudioSettings(used).disabledWorkflowModules).toEqual(['character-lab', 'animation-sequence', 'prompt-wizard']);
+    // The first decision is final: a later start with new data changes nothing.
+    applyWorkflowModuleDefaults(used, () => true);
+    expect(readEditableStudioSettings(used).disabledWorkflowModules).toHaveLength(3);
   });
 
   it('falls back to defaults when the stored payload is corrupt', () => {

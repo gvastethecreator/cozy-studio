@@ -89,6 +89,7 @@ export const WORKFLOW_MODULES = [
       'character-transforms',
     ],
     apiPrefixes: [],
+    defaultOff: true,
   },
   {
     id: 'character-sheet',
@@ -113,6 +114,7 @@ export const WORKFLOW_MODULES = [
     recipeIds: ['cinematic'],
     workflows: ['cinematic'],
     apiPrefixes: [],
+    defaultOff: true,
   },
   {
     id: 'timeline',
@@ -129,6 +131,7 @@ export const WORKFLOW_MODULES = [
     recipeIds: ['animation-sequence'],
     workflows: ['animation-sequence'],
     apiPrefixes: ['/api/animation-sequence'],
+    defaultOff: true,
   },
   {
     id: 'spritesheet',
@@ -145,6 +148,7 @@ export const WORKFLOW_MODULES = [
     recipeIds: ['sprite-atlas'],
     workflows: ['sprite-atlas'],
     apiPrefixes: ['/api/sprite-atlas'],
+    defaultOff: true,
   },
   {
     // Its tab and Library entry points are not navigation workflows; the UI asks

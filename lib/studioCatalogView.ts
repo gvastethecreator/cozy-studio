@@ -18,21 +18,22 @@ export function createCatalogView(
   entries: CatalogImage[],
   { preserveOrder = false }: { preserveOrder?: boolean } = {},
 ): StudioCatalogView {
-  const timestamps = new Map(entries.map((entry) => [entry, createdAtMs(entry)]));
-  const sortedEntries = preserveOrder
-    ? entries
-    : entries.toSorted(
-        (a, b) => timestamps.get(b)! - timestamps.get(a)! || a.id.localeCompare(b.id),
-      );
+  let sortedEntries = entries;
+  if (!preserveOrder) {
+    const timestamps = new Map(entries.map((entry) => [entry, createdAtMs(entry)]));
+    sortedEntries = entries.toSorted(
+      (a, b) => timestamps.get(b)! - timestamps.get(a)! || a.id.localeCompare(b.id),
+    );
+  }
   const byId = new Map<string, CatalogImage>();
   const byBatchId = new Map<string, CatalogImage[]>();
 
   for (const entry of sortedEntries) {
     byId.set(entry.id, entry);
     const batchId = resolveCatalogEntryBatchId(entry);
-    const batchEntries = byBatchId.get(batchId) ?? [];
-    batchEntries.push(entry);
-    byBatchId.set(batchId, batchEntries);
+    const batchEntries = byBatchId.get(batchId);
+    if (batchEntries) batchEntries.push(entry);
+    else byBatchId.set(batchId, [entry]);
   }
 
   return {

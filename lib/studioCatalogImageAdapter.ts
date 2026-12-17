@@ -29,25 +29,32 @@ export function resolveCatalogEntryThumbnailUrl(
 /** Two responsive grid thumbnail widths (320w, 640w) for `/library/...` originals. */
 export function resolveCatalogThumbnailSrcSet(sourceUrl?: string | null): string | undefined {
   if (!sourceUrl) return undefined;
-  try {
-    const url = new URL(sourceUrl);
-    if (
-      !url.pathname.startsWith('/library/') ||
-      url.pathname.includes('/.studio/thumbnails/') ||
-      url.pathname.includes('/thumbnails/')
-    ) {
-      return undefined;
-    }
-    const build = (maxEdge: number) => {
-      const variant = new URL(url.toString());
-      variant.searchParams.set('variant', 'thumb');
-      variant.searchParams.set('max', String(maxEdge));
-      return `${variant.toString()} ${maxEdge}w`;
-    };
-    return `${build(320)}, ${build(640)}`;
-  } catch {
+  const hashIndex = sourceUrl.indexOf('#');
+  const withoutHash = hashIndex >= 0 ? sourceUrl.slice(0, hashIndex) : sourceUrl;
+  const queryIndex = withoutHash.indexOf('?');
+  const base = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
+  let pathname = base;
+  const schemeIndex = base.indexOf('://');
+  if (schemeIndex >= 0) {
+    const pathStart = base.indexOf('/', schemeIndex + 3);
+    pathname = pathStart >= 0 ? base.slice(pathStart) : '';
+  }
+  if (
+    !pathname.startsWith('/library/') ||
+    pathname.includes('/.studio/thumbnails/') ||
+    pathname.includes('/thumbnails/')
+  ) {
     return undefined;
   }
+  const rawQuery = queryIndex >= 0 ? withoutHash.slice(queryIndex + 1) : '';
+  const keptParams = rawQuery
+    ? rawQuery
+        .split('&')
+        .filter((part) => part && !part.startsWith('variant=') && !part.startsWith('max='))
+        .join('&')
+    : '';
+  const prefix = keptParams ? `${base}?${keptParams}&` : `${base}?`;
+  return `${prefix}variant=thumb&max=320 320w, ${prefix}variant=thumb&max=640 640w`;
 }
 
 export function resolveCatalogEntryPreviewUrl(

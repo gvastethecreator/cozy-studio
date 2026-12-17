@@ -12,7 +12,7 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
 
 1. Find candidates.
    - Call `studio_recipes` with `q` set to the user's words, for example `{q: "storyboard"}`.
-   - Each summary has `id`, `title`, `description`, `targetRecipeId`, `category` (the picker group, such as `character`), `supportedTasks`, `supportedProviders`, `requiredParameterIds`. UI-only workflows add `uiOnly: true`. A workflow whose module is turned off adds `enabled: false`; studio_generate refuses it until the user turns the module on.
+   - Each summary has `id`, `title`, `description`, `targetRecipeId`, `category` (the picker group, such as `character`), `supportedTasks`, `supportedProviders`, `requiredParameterIds`. UI-only workflows add `uiOnly: true`. A workflow whose module is turned off adds `enabled: false`; studio_generate refuses it until the user turns the module on. Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation, so expect `enabled: false` for them; only the user turns them on, in Settings > Extensions.
    - A workflow from a code extension adds `extensionId`, `version`, `enabled` and `mcp`. `mcp: "ui-only"` runs only in the Studio UI. `enabled: false` means the extension is off: only the user enables it, in Settings > Extensions. It has no `supportedProviders`: the user's provider choice applies.
    - For a plain image, leave `recipeId` out. For styles only, use `styles` instead of `recipeId` ([styles-and-packs.md](styles-and-packs.md)).
    - Done when you have one to three candidates that are not `uiOnly` and not `enabled: false`, or you know the request is UI-only (see the table below).
@@ -42,17 +42,14 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
 | Restore or reinterpret a reference image               | `remaster`                                                                                                                                 |
 | Character reference sheet                              | `character`                                                                                                                                |
 | Character poses, sprites, scenes, variants, transforms | `character-lab`, or an alias: `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`     |
-| Compose a subject from a described camera angle        | `camera`, prompt only with `azimuth`, `elevation`, `distance`; no `referenceIds` (to re-angle an image, use `new-view`)                    |
+| Compose a subject from a described camera angle        | `camera`, prompt only with `azimuth`, `elevation`, `distance`; no `referenceIds`                                                           |
 | Storyboard grid                                        | `cinematic`                                                                                                                                |
 | Neighboring storyboard frames                          | `timeline`                                                                                                                                 |
 | One sprite-sheet image                                 | `spritesheet`                                                                                                                              |
 | Apply style presets, or make style cards               | `styles`; to apply presets, pass the `styles` input                                                                                        |
 | Frame animation with GIF export                        | `animation-sequence` (UI only)                                                                                                             |
 | Runtime sprite atlas                                   | `sprite-atlas` (UI only)                                                                                                                   |
-| 2.5D parallax layers and motion                        | `parallax` (UI only)                                                                                                                       |
 | Relight one image with a new key light                 | `relight` with one base `referenceIds` image; set `recipeParams.preset`, or `lightX`, `lightY`, `behind`, `color`, `softness`, `intensity` |
-| Clean background or one element on transparency        | `layers`, one call per layer; `recipeParams.role` is `background` (with `remove`) or `element` (with `element`, `inFront`)                 |
-| The same image from another camera angle               | `new-view` with one base `referenceIds` image; set `recipeParams.preset`, or `azimuth`, `elevation`, `framing`                             |
 
 ## UI-only work
 
@@ -62,7 +59,6 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
 | ----------------------------------------- | ----------------------------------------------------------------------------------- |
 | Sprite Atlas runs                         | A run coordinates row prompts, layout guides, extraction and QA across many frames. |
 | Animation Sequence runs                   | A run builds frames one by one, with a correction flow and GIF export.              |
-| Parallax 2.5D runs                        | Depth, layer cuts, fills, preview and export run in the browser on local pixels.    |
 | Component Studio (pack component layouts) | It composes and exports a PNG in the UI. No MCP tool drives it.                     |
 
 A UI-only workflow returns 400 "This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images."

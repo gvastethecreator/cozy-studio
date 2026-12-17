@@ -71,6 +71,12 @@ In VS Code, **Test file** runs the active `.test.ts` or `.test.tsx` file. **Test
 | `bun run core-assets:smoke`          | Isolated build and route smoke, no packs                                                                             |
 | `bun run portability:smoke`          | Isolated local API health smoke                                                                                      |
 
+## Workflows that are not published
+
+Three built-in workflows are not offered in 1.0.0: Parallax 2.5D, Layers and New view. Settings, the workflow picker, onboarding, command search, `studio_recipes`, `studio_generate` and the settings API treat them as off for everyone. Jobs and images made with them stay readable in the Library.
+
+To work on them, start the server with `STUDIO_UNPUBLISHED_WORKFLOWS=1` (`1` or `true`). The switch is read by the server only and applies to a Studio started from your checkout; never set it in a Studio that holds real work. Unpublished modules are the ones marked `unpublished` in `packages/shared/src/workflowModules.ts`.
+
 ## Release scenes
 
 `release/showcase/` holds the animated "what's new" scenes of the next release: `manifest.json` (version, scenes, translated change list) and one `<scene id>.svg` per scene. `bun run release:showcase` builds `showcase.json` from that folder; the app bundles it and a release publishes it. `bun run release:showcase:check` reads the same files with the validator that the app uses and prints one line for each fault. It fails when `showcase.json` is stale, the version does not follow the release (a fix release may keep an older manifest; a minor or major release needs scenes or an explicit `"scenes": []`), an English or Spanish text is missing, a limit is broken, a scene makes a request or is blank, or its last frame differs from its still version by more than 0.1 % of the picture. The last-frame comparison averages 8 x 8 pixel blocks, because the engine smooths text edges differently once an animation has run. The check uses the Chromium that Playwright already installs for CI. With scenes it also writes a film strip for human review, light and dark, English and Spanish, to `.scratch/showcase-film/`. With no scenes it runs no browser.

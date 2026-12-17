@@ -25,7 +25,7 @@
 - **Your ChatGPT plan, no API key.** Sign in from Studio Settings and generate with GPT Image models over ChatGPT's own HTTP path. You do not need `OPENAI_API_KEY`, and ordinary jobs do not start `codex app-server`.
 - **Files you can find.** Images go to a `Cozy Studio` folder in your Pictures folder, all in one place, named `{timestampUtc}_{generation}_{style}_{prompt}`, for example `2026-10-03_183042Z_000127_kodak-portra-400_retired-lighthouse-keeper-selling-handmade-kites.png`. Sorting by name follows the generation date, time and sequence.
 - **Private by default.** The database, thumbnails, logs and sign-in tokens stay in a private app-data folder on your machine. Nothing goes to a hosted library.
-- **Workflows beyond a prompt box.** Remaster, Visual Perception, Parallax 2.5D, Relight, Layers, New view, Character Lab, Camera View, Cinematic Storyboard, Timeline Frame, Animation Sequence with GIF export, Sprite Sheet and Sprite Atlas.
+- **Workflows beyond a prompt box.** Remaster, Visual Perception, Relight, Character Sheet, Camera View, Timeline Frame and Sprite Sheet, with Character Lab, Cinematic Storyboard, Animation Sequence with GIF export and Sprite Atlas available to turn on.
 - **Other providers when you want them.** Codex app-server, Grok Imagine, Google Nano Banana and Antigravity sit behind the same backend.
 
 | Create                                                                                                                                      | Styles                                                                                                                                                  |
@@ -34,7 +34,7 @@
 | **Style packs**                                                                                                                             | **Generation and output**                                                                                                                               |
 | <img src="docs/assets/screenshots/packs.webp" alt="Installed style packs in Settings, Styles" />                                            | <img src="docs/assets/screenshots/output.webp" alt="Generation and output settings with output folder and filename preview" />                          |
 | **Workflow picker**                                                                                                                         | **Image viewer**                                                                                                                                        |
-| <img src="docs/assets/screenshots/workflows.webp" alt="Visual workflow picker for creation, relighting, layers and character tools" />      | <img src="docs/assets/screenshots/viewer.webp" alt="Image viewer with a stained-glass cat illustration, inspector details, tags and reusable prompt" /> |
+| <img src="docs/assets/screenshots/workflows.webp" alt="Visual workflow picker for creation, relighting and character tools" />              | <img src="docs/assets/screenshots/viewer.webp" alt="Image viewer with a stained-glass cat illustration, inspector details, tags and reusable prompt" /> |
 
 Screenshots show the desktop interface on December 16, 2026. Installed packs and results depend on your local library.
 

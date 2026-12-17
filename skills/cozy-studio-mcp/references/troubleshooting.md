@@ -40,7 +40,7 @@ Input errors return 400 from both `studio_generate` and `studio_plan_generation`
 - `Catalog reference not found` with `imageId`: no Library image has that id. Find the image with `studio_catalog` and the `workspace_id` of the workspace where it should be.
 - `Catalog reference is unavailable` with `imageId`: the image is in the Trash or its file is missing. Choose another image. When the user asks, restore it with `studio_restore_images`.
 - `Unknown workflow. ...`, `Workflow <id> does not support ...`, a workflow parameter error or code `workflow_module_disabled`, `workflow_unavailable`, `workflow_params_invalid` or `workflow_spec_invalid`: see [workflows-and-recipes.md](workflows-and-recipes.md).
-- `This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images.`: Sprite Atlas, Animation Sequence and Parallax 2.5D runs work only in the Studio UI. Tell the user to run that workflow in Studio.
+- `This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images.`: Sprite Atlas and Animation Sequence runs work only in the Studio UI. Tell the user to run that workflow in Studio.
 - `Style <packId>/<presetId> is not installed. ...`, `styles uses the styles workflow. ...`, `Pass styles instead of compiled style fields.`, `The selected styles have no visual fields to apply.`, `Style pack <packId> cannot be read: ...`, or 400 with style `issues`: see [styles-and-packs.md](styles-and-packs.md).
 - `Unknown ChatGPT image model. Use one of: <ids>.`: use one of the listed ids.
 - `This provider uses its Settings default model.`: only `chatgpt` and `codex` take `model`. Leave `model` out.

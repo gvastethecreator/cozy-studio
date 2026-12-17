@@ -303,10 +303,9 @@ Google's Gemini API key and optional OAuth client settings are saved from their 
 Open the workflow picker in Create to switch between image, character, camera, animation and game-asset tools. The picker uses the active workflow's icon and accent color. Choose a preferred workflow for startup and for new workspaces in **General**.
 
 - Visual Perception makes segmentation, depth, normals and G-buffer sheets from an image. For **Points and boxes** and **Described objects**, press on the picture to add a point, or drag to draw a box. Drag a mark's number to move it; with the number in focus, the arrow keys move it, Shift with the arrows resizes a box, and Delete removes it.
-- Parallax 2.5D splits an image into layers and animates them. Layers makes one clean background or one element on transparency.
-- Relight changes the key light of an image. New view renders the same image from another camera angle.
-- Camera View composes a subject from a described camera angle and takes no reference image. Use New view to re-angle an image.
-- Timeline Frame prepares neighboring storyboard frames. **Before** and **After** say on which side of the selected frame the new one goes, and the strip shows its place. Animation Sequence owns frame sequences and GIF export.
+- Relight changes the key light of an image.
+- Camera View composes a subject from a described camera angle and takes no reference image.
+- Timeline Frame prepares neighboring storyboard frames. **Before** and **After** say on which side of the selected frame the new one goes, and the strip shows its place. Animation Sequence owns frame sequences and GIF export. Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation and stay on if you used them before; turn them on in Settings → Extensions.
 - Sprite Sheet: press a cell on the sheet to say what goes in it; Enter goes to the next cell. While the page is open, a smaller grid keeps the prompts of the cells it hides and gives them back with the larger grid. Without a picture, choose a style: Studio then uses a front view until you choose another.
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
 - Style packs can ship wildcard lists (`files.wildcards`); they show in the `@` menu and the wildcard browser.

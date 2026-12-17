@@ -38,6 +38,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 ### Create and workflows
 
 - New workflows: Visual Perception and Relight (workflow picker).
+- Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation. They stay on if you used them before; turn them on in Settings → Extensions.
 - Camera View has a new 3D studio stage (Create → Camera View).
 - Wildcards: chips, a list browser, your own lists, imports, favorites, variables, preview, prompt templates and combination batches (Create; Settings → Wildcards).
 - Helpers: short prompt guides that you can apply or pin (book button beside the prompt).

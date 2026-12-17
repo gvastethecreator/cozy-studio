@@ -119,6 +119,7 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 - Your language, Agent access and other saved choices stay.
 - New settings start like this: tagging new images is on, the Library details panel is on, result thumbnails are on the right, and Prompt Wizard is off.
 - The new workflows are on. Turn them off in **Settings → Extensions**.
+- Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard stay on if you made a job, an image or a run with them in 0.3.0. If you did not, they are off. Turn them on in **Settings → Extensions**.
 - **Settings → Maintenance** can offer to move old input files into one place. Nothing moves until you select it.
 
 ### Check after the update
@@ -234,7 +235,7 @@ A browser agent in the open Studio page also gets page tools (`page_state`, `pag
 | `studio_generate`                                           | New: `expectedProviderApprovalId`, for extension providers                                                                                                                                                             |
 | `studio_import_reference`, `studio_import_reference_file`   | New: `preservePng`. An image the workspace already has is not imported twice                                                                                                                                           |
 | `studio_save_smart_collection`                              | New rule field: `color`                                                                                                                                                                                                |
-| `studio_update_settings`                                    | New keys (below); `disabledWorkflowModules` accepts `visual-perception`, `parallax`, `relight`, `layers`, `new-view` and `prompt-wizard`                                                                               |
+| `studio_update_settings`                                    | New keys (below); `disabledWorkflowModules` accepts `visual-perception`, `relight` and `prompt-wizard`, besides the built-in workflows that 0.3.0 had                                                                  |
 | `studio_providers`                                          | Adds models, live usage, custom and extension providers                                                                                                                                                                |
 | `studio_recipes`                                            | Adds `enabled` and extension workflows                                                                                                                                                                                 |
 | `studio_batch`, `studio_job`                                | Add credit and provider details                                                                                                                                                                                        |

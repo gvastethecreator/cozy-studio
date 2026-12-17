@@ -1,5 +1,5 @@
 import { getLibraryForFilePath } from './libraries';
-import { existsSync, mkdirSync, copyFileSync, unlinkSync, constants, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
@@ -1384,22 +1384,52 @@ export function softDeleteCatalogImage(id: string, db?: Database) {
       ? relativeFromLibrary
       : null;
   const trashedPath = path.join(trashDir, `${id}-${path.basename(image.filePath)}`);
-  if (existsSync(image.filePath)) {
-    copyFileSync(image.filePath, trashedPath, constants.COPYFILE_EXCL);
-    unlinkSync(image.filePath);
-  }
-  database
-    .query(
-      'UPDATE catalog_images SET is_deleted = 1, deleted_at = ?, deleted_from_path = ?, deleted_workspace_name = ?, file_path = ?, public_url = ? WHERE id = ?',
-    )
-    .run(
-      now(),
-      deletedFromPath,
-      deletedWorkspaceName,
-      trashedPath,
-      toPublicAssetUrl(trashedPath, { libraryId: trashLibrary.id, rootPath: trashLibrary.path }),
-      id,
+  const hasFile = existsSync(image.filePath);
+  let moveId: number | null = null;
+  if (hasFile) {
+    moveId = beginFileMove(
+      { imageId: id, fromPath: image.filePath, toPath: trashedPath },
+      database,
     );
+    try {
+      moveFileOnDisk(image.filePath, trashedPath);
+    } catch (error) {
+      try {
+        finishFileMove(moveId, 'failed', database);
+      } catch {
+        // Preserve the original file-move error.
+      }
+      throw error;
+    }
+  }
+  const commitDelete = database.transaction(() => {
+    if (moveId !== null) finishFileMove(moveId, 'done', database);
+    database
+      .query(
+        'UPDATE catalog_images SET is_deleted = 1, deleted_at = ?, deleted_from_path = ?, deleted_workspace_name = ?, file_path = ?, public_url = ? WHERE id = ?',
+      )
+      .run(
+        now(),
+        deletedFromPath,
+        deletedWorkspaceName,
+        trashedPath,
+        toPublicAssetUrl(trashedPath, { libraryId: trashLibrary.id, rootPath: trashLibrary.path }),
+        id,
+      );
+  });
+  try {
+    commitDelete();
+  } catch (error) {
+    if (moveId !== null) {
+      try {
+        moveFileOnDisk(trashedPath, image.filePath);
+        finishFileMove(moveId, 'rolled_back', database);
+      } catch {
+        // Leave the move log row pending so startup recovery can put the file back.
+      }
+    }
+    throw error;
+  }
   return getCatalogImage(id, database);
 }
 
@@ -1471,22 +1501,52 @@ export function restoreCatalogImage(id: string, db?: Database) {
   let restoredPath = path.join(desired.dir, `${desired.name}${desired.ext}`);
   for (let index = 2; existsSync(restoredPath); index += 1)
     restoredPath = path.join(desired.dir, `${desired.name}-${index}${desired.ext}`);
-  if (existsSync(image.filePath)) {
-    copyFileSync(image.filePath, restoredPath, constants.COPYFILE_EXCL);
-    unlinkSync(image.filePath);
-  }
-  database
-    .query(
-      'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, deleted_workspace_name = NULL, workspace_id = ?, file_path = ?, public_url = ? WHERE id = ?',
-    )
-    .run(
-      workspaceId,
-      restoredPath,
-      toPublicAssetUrl(restoredPath, { libraryId: library.id, rootPath: library.path }),
-      id,
+  const hasFile = existsSync(image.filePath);
+  let moveId: number | null = null;
+  if (hasFile) {
+    moveId = beginFileMove(
+      { imageId: id, fromPath: image.filePath, toPath: restoredPath },
+      database,
     );
-  // A workspace delete removes its tag rows, so a restored image brings its tags back.
-  recordCatalogTagUse(workspaceId, image.tags, database);
+    try {
+      moveFileOnDisk(image.filePath, restoredPath);
+    } catch (error) {
+      try {
+        finishFileMove(moveId, 'failed', database);
+      } catch {
+        // Preserve the original file-move error.
+      }
+      throw error;
+    }
+  }
+  const commitRestore = database.transaction(() => {
+    if (moveId !== null) finishFileMove(moveId, 'done', database);
+    database
+      .query(
+        'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, deleted_workspace_name = NULL, workspace_id = ?, file_path = ?, public_url = ? WHERE id = ?',
+      )
+      .run(
+        workspaceId,
+        restoredPath,
+        toPublicAssetUrl(restoredPath, { libraryId: library.id, rootPath: library.path }),
+        id,
+      );
+    // A workspace delete removes its tag rows, so a restored image brings its tags back.
+    recordCatalogTagUse(workspaceId, image.tags, database);
+  });
+  try {
+    commitRestore();
+  } catch (error) {
+    if (moveId !== null) {
+      try {
+        moveFileOnDisk(restoredPath, image.filePath);
+        finishFileMove(moveId, 'rolled_back', database);
+      } catch {
+        // Leave the move log row pending so startup recovery can put the file back.
+      }
+    }
+    throw error;
+  }
   return getCatalogImage(id, database);
 }
 

@@ -16,7 +16,13 @@ import {
   collectionFolderName,
   formatOutputRelativePath,
 } from '../../../packages/shared/src/outputLayout';
-import { getCatalogImage, moveCatalogImageFile, updateCatalogImage } from './catalog';
+import {
+  getCatalogImage,
+  moveCatalogImageFile,
+  restoreCatalogImage,
+  softDeleteCatalogImage,
+  updateCatalogImage,
+} from './catalog';
 import {
   addImageToNamedCollection,
   collectionChangedImageIds,
@@ -554,5 +560,119 @@ describe('File Move Log', () => {
     expect(where('a')).toEqual(['Heroes', 'Studies', '2026-12-10', 'a.png']);
     expect(where('b')).toEqual(['Heroes', '2026-12-10', 'b.png']);
     expect(existsSync(path.join(root, 'Heroes', 'Drafts'))).toBe(false);
+  });
+
+  it('keeps one good file and a matching row when archive or restore stops at any step', () => {
+    const database = testDb.current!;
+    const libRoot = path.join(root, 'lib');
+    mkdirSync(libRoot, { recursive: true });
+    database
+      .query(
+        `INSERT INTO libraries (id, name, path, is_default, created_at, kind)
+         VALUES ('default', 'Default', ?, 1, '2026-12-10T00:00:00.000Z', 'library')`,
+      )
+      .run(libRoot);
+    const livePath = path.join(libRoot, 'assets', 'a.png');
+    mkdirSync(path.dirname(livePath), { recursive: true });
+    writeFileSync(livePath, 'img-a');
+    database
+      .query(
+        `INSERT INTO catalog_images (id, library_id, file_path, public_url, mime_type, workspace_id, created_at)
+         VALUES ('a', 'default', ?, '/library/default/assets/a.png', 'image/png', 'default', '2026-12-10T00:00:00.000Z')`,
+      )
+      .run(livePath);
+
+    const trashPath = path.join(libRoot, '.studio', '.trash', 'assets', 'a-a.png');
+    mkdirSync(path.dirname(trashPath), { recursive: true });
+
+    // Never overwrite an existing file in Trash.
+    expect(getCatalogImage('a')).toMatchObject({ filePath: livePath, libraryId: 'default' });
+    writeFileSync(trashPath, 'existing-trash');
+    expect(() => softDeleteCatalogImage('a')).toThrow('already exists');
+    expect(readFileSync(livePath, 'utf8')).toBe('img-a');
+    expect(readFileSync(trashPath, 'utf8')).toBe('existing-trash');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: livePath, isDeleted: false });
+    rmSync(trashPath);
+
+    // Crash after copy (both files exist) during archive: startup recovery removes the copy.
+    beginFileMove({ imageId: 'a', fromPath: livePath, toPath: trashPath });
+    writeFileSync(trashPath, 'img-a');
+    expect(recoverCatalogFileMoves()).toEqual({ rolledBack: 1, unresolved: [] });
+    expect(existsSync(trashPath)).toBe(false);
+    expect(readFileSync(livePath, 'utf8')).toBe('img-a');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: livePath, isDeleted: false });
+
+    // Crash mid-copy (the first bytes at trashPath): startup recovery removes the partial copy.
+    beginFileMove({ imageId: 'a', fromPath: livePath, toPath: trashPath });
+    writeFileSync(trashPath, 'img-');
+    expect(recoverCatalogFileMoves()).toEqual({ rolledBack: 1, unresolved: [] });
+    expect(existsSync(trashPath)).toBe(false);
+    expect(readFileSync(livePath, 'utf8')).toBe('img-a');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: livePath, isDeleted: false });
+
+    // Another file at trashPath is never removed.
+    beginFileMove({ imageId: 'a', fromPath: livePath, toPath: trashPath });
+    writeFileSync(trashPath, 'other');
+    expect(recoverCatalogFileMoves().unresolved).toHaveLength(1);
+    expect(readFileSync(trashPath, 'utf8')).toBe('other');
+    rmSync(trashPath);
+
+    // Crash after unlink/rename (only trashPath exists) during archive: startup recovery puts it back.
+    beginFileMove({ imageId: 'a', fromPath: livePath, toPath: trashPath });
+    renameSync(livePath, trashPath);
+    expect(recoverCatalogFileMoves()).toEqual({ rolledBack: 1, unresolved: [] });
+    expect(existsSync(trashPath)).toBe(false);
+    expect(readFileSync(livePath, 'utf8')).toBe('img-a');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: livePath, isDeleted: false });
+
+    // DB error during archive rolls back the file move.
+    database.run(`
+      CREATE TRIGGER fail_archive BEFORE UPDATE ON catalog_images
+      BEGIN SELECT RAISE(ABORT, 'simulated_busy'); END;
+    `);
+    expect(() => softDeleteCatalogImage('a')).toThrow('simulated_busy');
+    database.run('DROP TRIGGER fail_archive;');
+    expect(existsSync(trashPath)).toBe(false);
+    expect(readFileSync(livePath, 'utf8')).toBe('img-a');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: livePath, isDeleted: false });
+
+    // Normal archive succeeds.
+    const archived = softDeleteCatalogImage('a');
+    expect(archived).toMatchObject({ filePath: trashPath, isDeleted: true });
+    expect(existsSync(livePath)).toBe(false);
+    expect(readFileSync(trashPath, 'utf8')).toBe('img-a');
+
+    // Crash after copy during restore: startup recovery removes the copy.
+    beginFileMove({ imageId: 'a', fromPath: trashPath, toPath: livePath });
+    writeFileSync(livePath, 'img-a');
+    expect(recoverCatalogFileMoves()).toEqual({ rolledBack: 1, unresolved: [] });
+    expect(existsSync(livePath)).toBe(false);
+    expect(readFileSync(trashPath, 'utf8')).toBe('img-a');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: trashPath, isDeleted: true });
+
+    // Crash after unlink/rename during restore: startup recovery puts it back in Trash.
+    beginFileMove({ imageId: 'a', fromPath: trashPath, toPath: livePath });
+    renameSync(trashPath, livePath);
+    expect(recoverCatalogFileMoves()).toEqual({ rolledBack: 1, unresolved: [] });
+    expect(existsSync(livePath)).toBe(false);
+    expect(readFileSync(trashPath, 'utf8')).toBe('img-a');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: trashPath, isDeleted: true });
+
+    // DB error during restore rolls back the file to Trash.
+    database.run(`
+      CREATE TRIGGER fail_restore BEFORE UPDATE ON catalog_images
+      BEGIN SELECT RAISE(ABORT, 'simulated_busy'); END;
+    `);
+    expect(() => restoreCatalogImage('a')).toThrow('simulated_busy');
+    database.run('DROP TRIGGER fail_restore;');
+    expect(existsSync(livePath)).toBe(false);
+    expect(readFileSync(trashPath, 'utf8')).toBe('img-a');
+    expect(getCatalogImage('a')).toMatchObject({ filePath: trashPath, isDeleted: true });
+
+    // Normal restore succeeds.
+    const restored = restoreCatalogImage('a');
+    expect(restored).toMatchObject({ filePath: livePath, isDeleted: false });
+    expect(existsSync(trashPath)).toBe(false);
+    expect(readFileSync(livePath, 'utf8')).toBe('img-a');
   });
 });

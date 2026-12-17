@@ -42,20 +42,46 @@ function sameFileBytes(left: string, right: string) {
   return hash(left) === hash(right);
 }
 
+/** True when `copy` holds the first bytes of `source`: a whole or a stopped copy of it. */
+function isCopyPrefix(source: string, copy: string) {
+  const copied = readFileSync(copy);
+  const original = readFileSync(source);
+  return copied.length <= original.length && original.subarray(0, copied.length).equals(copied);
+}
+
 /** Renames on one volume. Across volumes it copies, compares SHA-256 and only then deletes. */
 export function moveFileOnDisk(fromPath: string, toPath: string) {
+  if (existsSync(toPath)) throw new Error('A file already exists at the target path.');
   try {
     renameSync(fromPath, toPath);
     return;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
   }
-  copyFileSync(fromPath, toPath, constants.COPYFILE_EXCL);
+  try {
+    copyFileSync(fromPath, toPath, constants.COPYFILE_EXCL);
+  } catch (error) {
+    try {
+      unlinkSync(toPath);
+    } catch {
+      // Best-effort cleanup of a partial copy.
+    }
+    throw error;
+  }
   if (!sameFileBytes(fromPath, toPath)) {
     unlinkSync(toPath);
     throw new Error('The copied file did not match the original. Nothing moved.');
   }
-  unlinkSync(fromPath);
+  try {
+    unlinkSync(fromPath);
+  } catch (error) {
+    try {
+      unlinkSync(toPath);
+    } catch {
+      // Best-effort cleanup of the newly created copy.
+    }
+    throw error;
+  }
 }
 
 export function createFileMoveOperation(
@@ -184,10 +210,11 @@ export function recoverCatalogFileMoves(db?: Database): FileMoveRecoveryResult {
     const atFrom = existsSync(move.from_path);
     const atTo = existsSync(move.to_path);
     try {
-      if (atTo && !atFrom) renameSync(move.to_path, move.from_path);
+      if (atTo && !atFrom) moveFileOnDisk(move.to_path, move.from_path);
       else if (atTo && atFrom) {
-        // A cross-volume copy that stopped before the source was deleted.
-        if (!sameFileBytes(move.from_path, move.to_path)) throw new Error('Two different files.');
+        // A cross-volume copy that stopped before the source was deleted (complete or partial).
+        // Any other file at the target is not Studio's to remove.
+        if (!isCopyPrefix(move.from_path, move.to_path)) throw new Error('Two different files.');
         unlinkSync(move.to_path);
       } else if (!atFrom) throw new Error('The file is missing.');
       finishFileMove(move.id, 'rolled_back', database);

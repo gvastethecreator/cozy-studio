@@ -5820,6 +5820,8 @@ export const en = {
   'queue.batchCard.retryRequest': 'Retry request',
   'queue.bulk.selectAllAria': 'Select all jobs in Review',
   'queue.bulk.marking': 'Marking…',
+  'queue.bulk.markFailedOne': 'Studio could not mark this job.',
+  'queue.bulk.markFailedSome': 'Studio could not mark {failed} of {total} jobs.',
   'queue.bulk.keep': 'Keep in Review',
   'grid.retryMissing': 'Retry missing images',
   'subscriptionDiagnostic.noRecovery': 'No recovery time is guaranteed.',

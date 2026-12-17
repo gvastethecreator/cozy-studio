@@ -5955,6 +5955,8 @@ export const es: Dictionary = {
   'queue.batchCard.retryRequest': 'Reintentar la petición',
   'queue.bulk.selectAllAria': 'Seleccionar todos los trabajos en revisión',
   'queue.bulk.marking': 'Marcando…',
+  'queue.bulk.markFailedOne': 'Studio no pudo marcar este trabajo.',
+  'queue.bulk.markFailedSome': 'Studio no pudo marcar {failed} de {total} trabajos.',
   'queue.bulk.keep': 'Dejar en revisión',
   'grid.retryMissing': 'Reintentar las imágenes que faltan',
   'subscriptionDiagnostic.noRecovery': 'No se garantiza ningún plazo de recuperación.',

@@ -767,6 +767,29 @@ export function createSpriteAtlasPresetSummaries(): SpriteAtlasPresetSummary[] {
   });
 }
 
+export const SPRITE_ATLAS_STYLE_PRESETS = [
+  'pixel-art',
+  'illustration',
+  'painterly',
+  'realistic',
+  'anime',
+  'vector',
+  'custom',
+] as const;
+
+/** A style is one of the listed names. A style in words is `custom` with those words beside it. */
+function resolveSpriteAtlasStyle(input: Record<string, unknown>, presetStyle: string) {
+  const named = (style: string) =>
+    (SPRITE_ATLAS_STYLE_PRESETS as readonly string[]).includes(style);
+  const requested = readString(input, 'stylePreset', presetStyle);
+  const stylePreset = named(requested) ? requested : 'custom';
+  const words = stylePreset !== 'custom' ? '' : !named(requested) ? requested : presetStyle;
+  return {
+    stylePreset,
+    customStyle: readString(input, 'customStyle') || (named(words) ? null : words || null),
+  };
+}
+
 export function createSpriteAtlasContract(
   params: Record<string, unknown> | null | undefined = {},
 ): SpriteAtlasContract {
@@ -779,8 +802,7 @@ export function createSpriteAtlasContract(
   const frameBudgetValue = readString(input, 'frameBudget', 'preset');
   const backgroundRemovalValue = readString(input, 'backgroundRemoval', 'alpha');
   const qaModeValue = readString(input, 'qaMode', 'standard');
-  const stylePreset = readString(input, 'stylePreset', preset.style || 'pixel-art');
-  const customStyle = readString(input, 'customStyle');
+  const { stylePreset, customStyle } = resolveSpriteAtlasStyle(input, preset.style || 'pixel-art');
   const cellWidth = Math.max(16, Math.round(readNumber(input, 'cellWidth', preset.cell.width)));
   const cellHeight = Math.max(16, Math.round(readNumber(input, 'cellHeight', preset.cell.height)));
   const columns = Math.max(1, Math.round(readNumber(input, 'columns', preset.columns)));
@@ -809,7 +831,7 @@ export function createSpriteAtlasContract(
     workflowLane,
     frameSemantics,
     stylePreset,
-    customStyle: customStyle || null,
+    customStyle,
     frameBudget: isSpriteAtlasFrameBudget(frameBudgetValue) ? frameBudgetValue : 'preset',
     backgroundRemoval: normalizeSpriteAtlasBackgroundRemoval(backgroundRemovalValue),
     chromaKey: readString(input, 'chromaKey', '#00FF00'),

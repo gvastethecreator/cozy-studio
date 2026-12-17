@@ -62,7 +62,16 @@ describe('spriteAtlasContracts', () => {
       workflowLane: 'static-items',
       frameSemantics: 'items',
     });
-    expect(createSpriteAtlasContract({ presetId: 'texture-pack' }).rows[0]).toMatchObject({
+    // A preset style in words is not one of the listed names, so the request carries it as custom.
+    const written = createSpriteAtlasContract({ presetId: 'texture-pack' });
+    expect(written).toMatchObject({
+      stylePreset: 'custom',
+      customStyle: expect.stringContaining('seamless material textures'),
+    });
+    expect(createSpriteAtlasContract({ presetId: 'texture-pack', stylePreset: 'custom' })).toEqual(
+      written,
+    );
+    expect(written.rows[0]).toMatchObject({
       repeatMode: 'self',
     });
     const loops = Object.fromEntries(

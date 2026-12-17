@@ -3,6 +3,7 @@ import {
   createSpriteAtlasPresetSummaries,
   SPRITE_ATLAS_BACKGROUND_REMOVAL,
   SPRITE_ATLAS_FRAME_BUDGETS,
+  SPRITE_ATLAS_STYLE_PRESETS,
 } from '../../packages/shared/src/spriteAtlasContracts';
 import { createModuleDirectives, directive, getString } from './directiveHelpers';
 import { createRecipeModule, options } from './params';
@@ -11,7 +12,7 @@ import type { RecipeDefinition, RecipeParams } from './types';
 
 const SPRITE_ATLAS_OPTIONS = {
   presetId: createSpriteAtlasPresetSummaries().map((preset) => preset.id),
-  stylePreset: ['pixel-art', 'illustration', 'painterly', 'realistic', 'anime', 'vector', 'custom'],
+  stylePreset: [...SPRITE_ATLAS_STYLE_PRESETS],
   frameBudget: [...SPRITE_ATLAS_FRAME_BUDGETS],
   backgroundRemoval: [...SPRITE_ATLAS_BACKGROUND_REMOVAL],
   qaMode: ['standard', 'strict'],

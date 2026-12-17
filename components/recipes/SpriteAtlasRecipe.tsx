@@ -669,6 +669,8 @@ function useSpriteAtlasRecipeController({
       updateConfig('recipeParams', {
         ...getParams(config),
         [key]: value,
+        // A chosen style replaces one written in words.
+        ...(key === 'stylePreset' && { customStyle: '' }),
       });
     },
     [config, updateConfig],
@@ -868,6 +870,7 @@ function useSpriteAtlasRecipeController({
       ...getParams(config),
       presetId: preset.id,
       stylePreset: createSpriteAtlasContract({ presetId: preset.id }).stylePreset,
+      customStyle: '',
     });
   };
 

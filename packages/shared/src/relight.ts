@@ -14,6 +14,10 @@ export type RelightSoftness = (typeof RELIGHT_SOFTNESS)[number];
 export const RELIGHT_INTENSITY = ['low', 'medium', 'high'] as const;
 export type RelightIntensity = (typeof RELIGHT_INTENSITY)[number];
 
+/** Flat, low, medium and high. */
+export const RELIGHT_RELIEF = [0, 1, 2, 3] as const;
+export type RelightRelief = (typeof RELIGHT_RELIEF)[number];
+
 export const RELIGHT_PRESET_IDS = [
   'golden-hour',
   'studio-soft',
@@ -39,9 +43,13 @@ export type RelightParams = {
   intensity: RelightIntensity;
   /** A local light guide travels as the second image. */
   guide: boolean;
+  /** The preset a `custom` light started from. Its mood stays in the prompt. */
+  mood?: RelightPresetId;
+  /** How strongly the local preview and the guide follow the depth. Missing means automatic. */
+  relief?: RelightRelief;
 };
 
-interface RelightPreset extends Omit<RelightParams, 'preset' | 'guide'> {
+interface RelightPreset extends Omit<RelightParams, 'preset' | 'guide' | 'mood' | 'relief'> {
   /** One English phrase the prompt adds for the preset's mood. */
   mood: string;
 }
@@ -130,8 +138,13 @@ function oneOf<T extends string>(options: readonly T[], value: unknown, fallback
     : fallback;
 }
 
-/** Fills missing or invalid fields from the default preset. Agents can send any subset. */
-export function normalizeRelightParams(input: Record<string, unknown> | null | undefined) {
+/**
+ * Fills missing or invalid fields from the default preset. Agents can send any subset. `mood` and
+ * `relief` stay missing when the input has none, so an older job keeps its exact request.
+ */
+export function normalizeRelightParams(
+  input: Record<string, unknown> | null | undefined,
+): RelightParams {
   const source = input ?? {};
   const preset = oneOf<RelightPresetId | 'custom'>(
     [...RELIGHT_PRESET_IDS, 'custom'],
@@ -143,6 +156,9 @@ export function normalizeRelightParams(input: Record<string, unknown> | null | u
     typeof source.color === 'string' && /^#[0-9a-f]{6}$/i.test(source.color)
       ? source.color.toLowerCase()
       : base.color;
+  const mood =
+    preset === 'custom' ? RELIGHT_PRESET_IDS.find((id) => id === source.mood) : undefined;
+  const relief = RELIGHT_RELIEF.find((level) => level === source.relief);
   return {
     preset,
     lightX: clampUnit(source.lightX, base.lightX),
@@ -152,7 +168,9 @@ export function normalizeRelightParams(input: Record<string, unknown> | null | u
     softness: oneOf(RELIGHT_SOFTNESS, source.softness, base.softness),
     intensity: oneOf(RELIGHT_INTENSITY, source.intensity, base.intensity),
     guide: typeof source.guide === 'boolean' ? source.guide : false,
-  } satisfies RelightParams;
+    ...(mood ? { mood } : {}),
+    ...(relief === undefined ? {} : { relief }),
+  };
 }
 
 /** Image-model calls one run spends: one edit per variant. The preview and guide are local. */
@@ -293,7 +311,8 @@ export function relightNoteFromPrompt(prompt: string | null | undefined) {
  */
 export function buildRelightPrompt(input: Record<string, unknown> | RelightParams) {
   const params = normalizeRelightParams(input as Record<string, unknown>);
-  const mood = params.preset === 'custom' ? null : RELIGHT_PRESETS[params.preset].mood;
+  const moodPreset = params.preset === 'custom' ? params.mood : params.preset;
+  const mood = moodPreset ? RELIGHT_PRESETS[moodPreset].mood : null;
   const color = describeLightColor(params.color);
   return [
     RELIGHT_PROMPT_START,

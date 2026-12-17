@@ -8,7 +8,7 @@ import {
   IconUserFilled as LikenessIcon,
 } from '@tabler/icons-react';
 import { Switch } from '@/components/ui/switch';
-import type { RelightParams } from '../../../packages/shared/src/relight';
+import type { RelightParams, RelightRelief } from '../../../packages/shared/src/relight';
 import type { ImageSize } from '../../../types';
 import { useT } from '../../../lib/i18n';
 import { DepthModelPanel, type useDepthModelStatus } from '../depth/DepthModelPanel';
@@ -19,7 +19,7 @@ import { LightPad, type LightPosition } from './LightPad';
 
 /** How strongly the depth bends the surfaces, per level. */
 export const RELIEF_LEVELS = [0, 3, 6, 10] as const;
-export const AUTO_RELIEF = 2;
+export const AUTO_RELIEF: RelightRelief = 2;
 const RELIEF_NAMES = ['flat', 'low', 'medium', 'high'] as const;
 
 export function RelightAdvanced({
@@ -36,9 +36,9 @@ export function RelightAdvanced({
   light: RelightParams;
   position: { text: string; auto: AutoValue; onChange: (next: LightPosition) => void };
   relief: {
-    level: number;
+    level: RelightRelief;
     auto: AutoValue;
-    onChange: (level: number) => void;
+    onChange: (level: RelightRelief) => void;
     shown: boolean;
     onShow: (shown: boolean) => void;
     /** The relief is being read, or a run uses it. */
@@ -109,7 +109,7 @@ export function RelightAdvanced({
               label={t('relight.relief')}
               levels={RELIEF_NAMES.map((name) => t(`relight.relief.${name}`))}
               value={relief.level}
-              onChange={relief.onChange}
+              onChange={(level) => relief.onChange(level as RelightRelief)}
             />
             <IconSwitch
               label={t('relight.view.reliefHint')}

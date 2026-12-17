@@ -1,6 +1,7 @@
 import {
   RELIGHT_INTENSITY,
   RELIGHT_PRESET_IDS,
+  RELIGHT_RELIEF,
   RELIGHT_SOFTNESS,
   buildRelightPrompt,
   describeLightColor,
@@ -69,6 +70,23 @@ const module = createRecipeModule({
       options: [...RELIGHT_INTENSITY],
     },
     { id: 'guide', label: 'Light guide', kind: 'boolean', control: 'toggle', defaultValue: false },
+    // No default: a job without them has no mood of its own and automatic relief.
+    {
+      id: 'mood',
+      label: 'Mood of a custom light',
+      kind: 'enum',
+      control: 'select',
+      options: [...RELIGHT_PRESET_IDS],
+    },
+    {
+      id: 'relief',
+      label: 'Relief of the light guide',
+      kind: 'number',
+      control: 'slider',
+      min: RELIGHT_RELIEF[0],
+      max: RELIGHT_RELIEF[RELIGHT_RELIEF.length - 1],
+      step: 1,
+    },
   ],
 });
 

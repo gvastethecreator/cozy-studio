@@ -26,7 +26,7 @@ import {
 } from '../../packages/shared/src/relight';
 import type { Job } from '../../packages/shared/src/types';
 import type { ImageGenerationConfig, ImageSize } from '../../types';
-import { useT } from '../../lib/i18n';
+import { useModuleMessagesReady, useT } from '../../lib/i18n';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { useDepthModelStatus } from './depth/DepthModelPanel';
 import { closestAspectRatio } from './depth/depthField';
@@ -49,6 +49,7 @@ import { registerRelightMessages } from './relight/i18n/register';
 import type { LightPosition } from './relight/LightPad';
 import { AUTO_RELIEF, RELIEF_LEVELS, RelightAdvanced } from './relight/RelightAdvanced';
 import { shadeTiles } from './relight/relightPictures';
+import { RELIGHT_SAMPLES } from './relight/relightSamples';
 import { blurField, normalsFromDepth, shadeRelight } from './relight/relightShading';
 import { RelightStage } from './relight/RelightStage';
 import { ReliefChip } from './relight/ReliefChip';
@@ -87,16 +88,8 @@ const LIGHT_COLORS = [
   { color: RELIGHT_PRESETS.neon.color, id: 'magenta' },
 ] as const;
 
-/** The light of a tile while there is no picture to show it on. */
-function presetGlyph(id: RelightPresetId) {
-  const { color, lightX, lightY, behind } = RELIGHT_PRESETS[id];
-  const style = {
-    '--light': color,
-    '--light-x': `${50 + lightX * 45}%`,
-    '--light-y': `${50 - lightY * 45}%`,
-  } as React.CSSProperties;
-  return <span className="relight-tile-glyph" data-behind={behind || undefined} style={style} />;
-}
+const MODULE_MESSAGES = ['relight', 'workflow-dock', 'depth'];
+const registerMessages = () => Promise.all([registerRelightMessages(), registerDepthMessages()]);
 
 export const RelightRecipe: React.FC<RelightRecipeProps> = ({
   config,
@@ -106,20 +99,9 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
   activeProviderId = 'google',
 }) => {
   const { t } = useT();
-  const [messagesReady, setMessagesReady] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([registerRelightMessages(), registerDepthMessages()]).finally(() => {
-      if (!cancelled) setMessagesReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const messagesReady = useModuleMessagesReady(MODULE_MESSAGES, registerMessages);
 
   const { light, key: lightKey, preset, patch, write } = useRelightLight(config, updateConfig);
-  /** Null follows Auto. */
-  const [manualRelief, setManualRelief] = useState<number | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
   const [showRelief, setShowRelief] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -131,7 +113,7 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
   const sourceSrc = attachment?.dataUrl || attachment?.sourceUrl || null;
   const sourceName = attachment?.name ?? 'image.png';
 
-  const reliefLevel = depthModel.ready ? (manualRelief ?? AUTO_RELIEF) : 0;
+  const reliefLevel = depthModel.ready ? (light.relief ?? AUTO_RELIEF) : 0;
   const source = useRelightSource(
     attachment?.id ?? null,
     sourceSrc,
@@ -200,10 +182,7 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
   if (savedGuideId && loadedGuide?.id !== savedGuideId)
     setLoadedGuide({ id: savedGuideId, key: lightKey });
   const reusesGuide =
-    savedGuideId !== null &&
-    loadedGuide?.id === savedGuideId &&
-    loadedGuide.key === lightKey &&
-    manualRelief === null;
+    savedGuideId !== null && loadedGuide?.id === savedGuideId && loadedGuide.key === lightKey;
 
   const state = useWorkflowRun(t('relight.title'));
   const { begin, clear, onJobCreated } = state;
@@ -280,13 +259,12 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
   const positionAuto = light.lightX === base.lightX && light.lightY === base.lightY;
   const changed =
     !positionAuto ||
-    manualRelief !== null ||
+    light.relief !== undefined ||
     !light.guide ||
     (isGoogle && size !== AUTO_SIZE) ||
     (isGoogle && !isNb3);
   const reset = () => {
-    patch({ ...autoPosition, guide: true });
-    setManualRelief(null);
+    patch({ ...autoPosition, guide: true, relief: undefined });
     updateConfig('imageSize', AUTO_SIZE);
     if (isGoogle && !isNb3) applyNb3();
   };
@@ -307,10 +285,13 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
         }}
         relief={{
           level: reliefLevel,
-          auto: { active: manualRelief === null, onAuto: () => setManualRelief(null) },
-          onChange: (level) => {
+          auto: {
+            active: light.relief === undefined,
+            onAuto: () => patch({ relief: undefined }),
+          },
+          onChange: (relief) => {
             setShowOriginal(false);
-            setManualRelief(level);
+            patch({ relief });
           },
           shown: Boolean(reliefImage),
           onShow: (shown) => {
@@ -352,16 +333,25 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
           choices={RELIGHT_PRESET_IDS.map((id) => ({
             id,
             label: t(`relight.preset.${id}`),
-            image: tiles?.[id] ?? null,
-            glyph: presetGlyph(id),
+            // The sample never flashes before the person's own picture.
+            image: tiles?.[id] ?? (attachment ? null : RELIGHT_SAMPLES[id]),
           }))}
           onChange={(id) => {
             setShowOriginal(false);
-            write(relightParamsFromPreset(id, light.guide));
+            write({ ...relightParamsFromPreset(id, light.guide), relief: light.relief });
           }}
         />
       </DockRow>
-      <DockRow>
+      <DockRow
+        end={
+          <AdvancedButton
+            ref={advancedButton}
+            open={advancedOpen}
+            changed={changed}
+            onToggle={() => (advancedOpen ? closeAdvanced() : setAdvancedOpen(true))}
+          />
+        }
+      >
         <DockGroup>
           <ColorSwatches
             label={t('relight.color')}
@@ -406,14 +396,6 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
             failed={depthError}
             onRefresh={depthModel.refresh}
             onRetry={retryDepth}
-          />
-        </DockGroup>
-        <DockGroup>
-          <AdvancedButton
-            ref={advancedButton}
-            open={advancedOpen}
-            changed={changed}
-            onToggle={() => (advancedOpen ? closeAdvanced() : setAdvancedOpen(true))}
           />
         </DockGroup>
       </DockRow>

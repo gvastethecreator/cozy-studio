@@ -32,7 +32,7 @@ export function useRelightLight(config: ImageGenerationConfig, updateConfig: Upd
   const write = useCallback(
     (next: RelightParams) => {
       updateConfig('recipeId', 'relight');
-      updateConfig('recipeParams', { ...next });
+      updateConfig('recipeParams', { ...normalizeRelightParams(next) });
     },
     [updateConfig],
   );
@@ -40,17 +40,26 @@ export function useRelightLight(config: ImageGenerationConfig, updateConfig: Upd
     if (!saved) write(light);
   }, [light, saved, write]);
 
-  // A custom light keeps the preset it started from for as long as this page wrote it.
+  // A custom light saves the preset it started from, so its mood stays in the request. An older job
+  // has no such preset: the closest one gives the automatic values while this page changes it.
   const key = JSON.stringify(light);
   const [origin, setOrigin] = useState<{ key: string; preset: RelightPresetId } | null>(null);
   const preset = useMemo(
-    () => (light.preset === 'custom' && origin?.key === key ? origin.preset : closestPreset(light)),
+    () => light.mood ?? (origin?.key === key ? origin.preset : closestPreset(light)),
     [key, light, origin],
   );
   const patch = useCallback(
     (changes: Partial<RelightParams>) => {
-      const next: RelightParams = { ...light, ...changes };
-      next.preset = matchesPreset(next, preset) ? preset : 'custom';
+      const moved = { ...light, ...changes };
+      const next = normalizeRelightParams(
+        matchesPreset(moved, preset)
+          ? { ...moved, preset }
+          : {
+              ...moved,
+              preset: 'custom',
+              mood: light.preset === 'custom' ? light.mood : light.preset,
+            },
+      );
       setOrigin({ key: JSON.stringify(next), preset });
       write(next);
     },

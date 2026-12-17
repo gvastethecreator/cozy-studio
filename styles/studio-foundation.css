@@ -12,7 +12,7 @@
     background: color-mix(in oklab, var(--badge-tone) 12%, transparent);
     color: var(--wb-ink);
     font-size: max(12px, var(--type-2xs));
-    font-weight: 550;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
   }
@@ -67,7 +67,7 @@
   }
   &:is([aria-checked='true'], [aria-pressed='true'], [data-checked]) {
     background: var(--accent-tint);
-    font-weight: 550;
+    font-weight: 500;
   }
   &[data-inset] {
     padding-inline-start: 2rem;
@@ -298,6 +298,18 @@ react-scan-overlay,
   #root {
     height: 100vh;
     width: 100vw;
+  }
+
+  /* The title face is for real titles of 16 px or more: the view title in the header, dialog and
+     sheet titles, and the empty-state title. Section labels, small dialog titles and file names stay
+     in the interface face, where the wide title face would not fit. */
+  :is(
+    .studio-context-header > h1,
+    [data-name='overlay-title'],
+    [data-name='sheet-title'],
+    .es:not([data-size='compact']) .es-title
+  ):not(.text-sm, .text-xs, .sr-only) {
+    font-family: var(--app-heading-font-family);
   }
 
   ::selection {

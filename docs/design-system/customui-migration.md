@@ -20,6 +20,14 @@ Use the public [registry](https://ui.gvaste.dev/r) for future component installs
 - Phase 3 migrates Settings, confirmation, information, archive, setup, image operation and viewer dialogs, workspace and image action menus, recipe selectors, workflow chooser, searchable style filters, style pickers, creation and usage popovers, and the mobile controls sheet. The product owns domain state and close guards. Studio uses the 220 ms eased overlay entry and the registry exit; the overlay shadow includes the top edge.
 - Phase 3 evidence and changed-file lists: `.local/customui-phase3/INDEX.md`.
 
+## Copies by hand
+
+Studio takes later customUI changes by hand, one fix or part at a time, and never whole token or theme files. Each row names the customUI commit that the copy was taken from.
+
+| Date       | Studio files                                                       | customUI commit | What was taken                                                                                 |
+| ---------- | ------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------- |
+| 2026-12-17 | `third-party/customui-fonts/` (12 woff2 files), `styles/fonts.css` | `54bebd6`       | Surco UI, Brio Display and Pulso Mono, weights 400 to 700, with copyright and OFL name records |
+
 ## Component map
 
 Names in the customUI column are catalog or registry names unless the row says to keep a Studio component. Product components retain domain-specific orchestration and copy. Replace only their shared presentation and interaction parts.

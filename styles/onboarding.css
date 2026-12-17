@@ -31,7 +31,7 @@
 }
 .ob-brand {
   font-size: var(--type-sm);
-  font-weight: 650;
+  font-weight: 600;
 }
 .ob-count {
   color: var(--wb-muted);
@@ -191,7 +191,7 @@
 }
 .ob-heading {
   font-size: var(--type-2xl);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;

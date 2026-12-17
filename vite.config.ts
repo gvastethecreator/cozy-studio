@@ -11,9 +11,7 @@ function preloadPrimaryFonts() {
       handler(html: string, ctx: { bundle?: Record<string, unknown> }) {
         if (!ctx.bundle) return html;
         const targets = Object.keys(ctx.bundle).filter((file) =>
-          /(?:^|\/)(?:inter-tight-latin-wght-normal|jetbrains-mono-latin-wght-normal)-[^/]+\.woff2$/.test(
-            file,
-          ),
+          /(?:^|\/)SurcoUI-(?:Regular|Semibold)-[^/]+\.woff2$/.test(file),
         );
         if (targets.length === 0) return html;
         const tags = targets

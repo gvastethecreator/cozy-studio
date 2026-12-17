@@ -50,18 +50,20 @@
   --layer-toast: 60;
   --layer-tooltip: 70;
   /* The factory default (Graphite) is neutral grey in both appearances: chroma 0 surfaces, and a
-     neutral primary, signal and ring. src/components/theme/theme-palette.ts derives every color
-     below; tokens.test.ts keeps these first-paint values equal to it. */
+     neutral primary, signal and ring. */
   --brand: oklch(0.205 0 0);
-  /* The stack the theme runtime writes for the default face (theme-data.ts FONT_PRESETS[0], with
-     the metric fallback), so Copy theme and an installed theme render like the first paint. */
-  --app-font-family: 'Inter Tight Variable', 'Inter Tight Fallback', system-ui, sans-serif;
+  /* Surco UI for the interface. Inter Tight draws the letters that Surco lacks (Polish, Czech,
+     Cyrillic, Greek); the metric fallback keeps the width while the files load. */
+  --app-font-family: 'Surco UI', 'Surco UI Fallback', 'Inter Tight Variable', system-ui, sans-serif;
+  /* Brio Display for real titles of 16 px or more; see the title rule in studio-foundation.css. */
+  --app-heading-font-family: 'Brio Display', 'Brio Display Fallback', var(--app-font-family);
   --app-font-size: 1rem;
   --app-font-weight: 400;
   --app-line-height: 1.5;
   --app-letter-spacing: 0px;
   --app-font-mono:
-    'JetBrains Mono Variable', 'JetBrains Mono Fallback', ui-monospace, 'Cascadia Mono', monospace;
+    'Pulso Mono', 'Pulso Mono Fallback', 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono',
+    monospace;
   /* Figures in prose; data sets lining tabular figures in every face. */
   --app-figures: normal;
   /* State light: 1 lights the LED of Toggles and Tabs that follow the theme beside their fill. */

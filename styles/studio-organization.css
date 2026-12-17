@@ -124,7 +124,7 @@
   min-width: 0;
   min-height: var(--control-height);
   padding: 4px var(--space-3);
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-family: var(--app-font-mono);
   font-size: 12px;
 }
 .organization-custom-color {
@@ -341,7 +341,7 @@
 }
 .style-example-modal aside :is(h2, h3) {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: var(--space-2);
 }
 .style-example-modal dl > div {

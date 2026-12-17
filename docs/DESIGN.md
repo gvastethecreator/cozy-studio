@@ -25,7 +25,8 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 
 ## Typography and icons
 
-- Use Inter Tight Variable for UI text and JetBrains Mono Variable for readouts.
+- Use the owner's faces from `third-party/customui-fonts/` (SIL Open Font License 1.1): Surco UI (`--app-font-family`) for interface text, Brio Display (`--app-heading-font-family`) for real titles of 16 px or more (the view title, dialog and sheet titles, the empty-state title), and Pulso Mono (`--app-font-mono`) for numbers, code, file names and keys. Section labels and file names stay in Surco UI 600.
+- Use only weights 400, 500, 600 and 700, and no fixed width for a label. Inter Tight Variable and JetBrains Mono Variable stay next in the stacks for the letters that the own faces lack (Polish, Czech, Cyrillic, Greek and others), so one word can show two faces.
 - Controls use the customUI UI step (15px at the default type scale). Captions use the XS step (12px).
 - Preserve Studio layout and content roles.
 - Use Tabler Filled icons (`@tabler/icons-react`, mapped in `components/theme/icon-catalogs/tabler.tsx`) for primary navigation, settings and object glyphs; fall back to Tabler stroke glyphs where no filled form exists (such as arrows, chevrons, checkmarks, plus/minus and close).
@@ -42,12 +43,13 @@ Shell surface motion uses the customUI runtime with CSS as the default, a 220ms 
 
 ## CSS load order and owners
 
-`index.html` loads `index.css` and `main.tsx`. The stylesheet imports the two local Fontsource packages. `index.css` imports these sources in this order:
+`index.html` loads `index.css` and `main.tsx` and preloads Surco UI 400 and 600. `index.css` imports these sources in this order:
 
 | Source                                                                    | Owns                                                                                         |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `tailwindcss`                                                             | Theme, one Preflight reset, generated utilities and Tailwind layers                          |
-| `@fontsource-variable/inter-tight`, `@fontsource-variable/jetbrains-mono` | Self-hosted variable fonts                                                                   |
+| `@fontsource-variable/inter-tight`, `@fontsource-variable/jetbrains-mono` | Self-hosted variable fonts for the letters that the own faces lack                           |
+| `styles/fonts.css`, `styles/font-fallbacks.css`                           | The own faces with their character ranges, and metric-matched local fallbacks                |
 | `styles/customui-tokens.css`                                              | customUI semantic token values and light/dark themes                                         |
 | `styles/customui-theme.css`                                               | customUI Tailwind inline theme map and dark variant                                          |
 | `styles/workbench-tokens.css`                                             | Current component roles mapped to customUI and remaining scoped geometry                     |

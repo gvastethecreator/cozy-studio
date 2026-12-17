@@ -200,7 +200,7 @@
   min-width: 0;
   font-size: 13px;
   line-height: 18px;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--wb-ink);
 }
 .job-group-header p > span {

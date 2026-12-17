@@ -7,6 +7,7 @@ interface UsePretextFitTextOptions {
   minFontSize: number;
   maxFontSize: number;
   maxLines?: number;
+  /** Defaults to the weight and family that the element renders with. */
   fontWeight?: number;
   fontFamily?: string;
   lineHeightRatio?: number;
@@ -17,8 +18,8 @@ export function usePretextFitText({
   minFontSize,
   maxFontSize,
   maxLines = 2,
-  fontWeight = 900,
-  fontFamily = 'Manrope',
+  fontWeight,
+  fontFamily,
   lineHeightRatio = 1.08,
 }: UsePretextFitTextOptions) {
   const ref = useRef<HTMLElement | null>(null);
@@ -31,6 +32,9 @@ export function usePretextFitText({
     const update = () => {
       const width = node.clientWidth;
       if (width <= 0 || !text.trim()) return;
+      const computed = getComputedStyle(node);
+      const weight = fontWeight ?? computed.fontWeight;
+      const family = fontFamily ?? computed.fontFamily;
 
       let low = minFontSize;
       let high = maxFontSize;
@@ -39,7 +43,7 @@ export function usePretextFitText({
       for (let i = 0; i < 8; i += 1) {
         const candidate = (low + high) / 2;
         const lineHeight = candidate * lineHeightRatio;
-        const prepared = prepare(text, `${fontWeight} ${candidate}px ${fontFamily}`, {
+        const prepared = prepare(text, `${weight} ${candidate}px ${family}`, {
           letterSpacing: 0,
         });
         const result = layout(prepared, width, lineHeight);
@@ -56,9 +60,17 @@ export function usePretextFitText({
     };
 
     update();
+    // The width of a text changes when its face finishes loading.
+    let active = true;
+    void document.fonts?.ready.then(() => {
+      if (active) update();
+    });
     const observer = new ResizeObserver(update);
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
   }, [fontFamily, fontWeight, lineHeightRatio, maxFontSize, maxLines, minFontSize, text]);
 
   const style = useMemo<React.CSSProperties>(

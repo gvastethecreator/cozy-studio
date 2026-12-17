@@ -2,6 +2,14 @@ import React from 'react';
 import type { RecipeId } from '../types';
 import type { StylesRecipe as StylesRecipeComponent } from '../components/recipes/StylesRecipe';
 
+function settleWithin<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+  return Promise.race([
+    promise.catch(() => undefined),
+    new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms)),
+  ]);
+}
+
+
 function createPreloadableRecipe<TProps>(
   loader: () => Promise<{ default: React.ComponentType<TProps> }>,
 ) {

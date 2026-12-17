@@ -4593,7 +4593,16 @@ export const en = {
   'settings.wildcards.perImageTip': 'Each image of a batch picks again',
   'settings.wildcards.perBatch': 'Per batch',
   'settings.wildcards.perBatchTip': 'Every image of a batch gets the same picks',
-  'settings.wildcards.noSources': 'No lists yet. Create or import one in Manage lists.',
+  'settings.wildcards.noSources': 'No lists yet',
+  'settings.wildcards.noSourcesTip':
+    'Add the starter lists, or create and import your own in Manage lists.',
+  'settings.wildcards.addStarter': 'Add starter lists',
+  'settings.wildcards.addStarterTip':
+    'Copies common prompt terms, in English, to your Wildcards folder. Your edited lists are not changed.',
+  'settings.wildcards.starterAdded': 'Added {added} starter lists',
+  'settings.wildcards.starterAddedMissing':
+    'Added {added} missing lists. The other {kept} were not changed.',
+  'settings.wildcards.starterNothing': 'The starter lists are already there. Nothing changed.',
   'settings.wildcards.saveFailed': 'The change was not saved',
   'settings.wildcards.kindUser': 'Your collection',
   'settings.wildcards.kindPack': 'Style pack',

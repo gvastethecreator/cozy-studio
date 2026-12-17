@@ -1,0 +1,26 @@
+# Lens look and camera height or tilt.
+eye level view
+low angle looking up
+high angle looking down
+bird's eye view
+worm's eye view
+tilted diagonal horizon
+wide angle distortion
+normal natural perspective
+compressed telephoto depth
+shallow depth of field
+everything in sharp focus
+creamy blurred background
+fisheye curved edges
+macro lens detail
+slight motion blur
+long exposure light trails
+isometric three quarter angle
+straight-on flat view
+side profile view
+three quarter front angle
+drone view from above
+ground level close angle
+tilt-shift miniature effect
+soft focus edges
+foreground bokeh circles

@@ -97,6 +97,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_undo_rename' },
   { name: 'studio_wildcards', untrusted: true },
   { name: 'studio_save_wildcards', untrusted: true },
+  { name: 'studio_add_starter_wildcards' },
   { name: 'studio_helpers', untrusted: true },
 ];
 
@@ -440,6 +441,11 @@ export async function registerStudioWebMcp(
           return generateWithConfirmation(input, readPage(), callSignal);
         if (renames) return renameWithConfirmation(input, readPage(), callSignal);
         if (savesList) return saveWildcardWithConfirmation(input, readPage(), callSignal);
+        if (name === 'studio_add_starter_wildcards')
+          return callStudioMcpTool(name, input ?? {}, callSignal).then(async (result) => {
+            await refreshWildcardLists(true);
+            return result;
+          });
         return callStudioMcpTool(name, input ?? {}, callSignal);
       },
     });

@@ -207,6 +207,7 @@
     "POST /api/wildcards/rescan": "ui: the Rescan action in Create; reads also rescan when a list file changed",
     "POST /api/wildcards/resolve": "tool:studio_wildcards",
     "POST /api/wildcards/save": "tool:studio_save_wildcards",
+    "POST /api/wildcards/starter": "tool:studio_add_starter_wildcards",
     "POST /api/wildcards/templates": "tool:studio_save_prompt_template",
     "POST /api/wildcards/reveal": "ui: opens a folder on the user's desktop; UI only",
     "POST /api/workflow-modules/prompt-wizard/data/erase": "user: Erases the Wizard library.",

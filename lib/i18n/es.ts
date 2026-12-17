@@ -4697,7 +4697,16 @@ export const es: Dictionary = {
   'settings.wildcards.perImageTip': 'Cada imagen del lote elige de nuevo',
   'settings.wildcards.perBatch': 'Por lote',
   'settings.wildcards.perBatchTip': 'Todas las imágenes del lote reciben las mismas elecciones',
-  'settings.wildcards.noSources': 'Aún no hay listas. Crea o importa una en Administrar listas.',
+  'settings.wildcards.noSources': 'Aún no hay listas',
+  'settings.wildcards.noSourcesTip':
+    'Añade las listas iniciales, o crea e importa las tuyas en Administrar listas.',
+  'settings.wildcards.addStarter': 'Añadir listas iniciales',
+  'settings.wildcards.addStarterTip':
+    'Copia términos comunes para prompts, en inglés, a tu carpeta Wildcards. Las listas que hayas editado no cambian.',
+  'settings.wildcards.starterAdded': 'Listas iniciales añadidas: {added}',
+  'settings.wildcards.starterAddedMissing':
+    'Listas que faltaban añadidas: {added}. Sin cambios: {kept}.',
+  'settings.wildcards.starterNothing': 'Las listas iniciales ya estaban. No cambió nada.',
   'settings.wildcards.saveFailed': 'El cambio no se guardó',
   'settings.wildcards.kindUser': 'Tu colección',
   'settings.wildcards.kindPack': 'Pack de estilos',

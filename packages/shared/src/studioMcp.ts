@@ -428,6 +428,12 @@ export const studioMcpTools = {
       collection: z.string().min(1).max(240),
     }),
   },
+  studio_add_starter_wildcards: {
+    access: 'organize',
+    description:
+      'Add the starter wildcard lists that ship with Studio (common prompt terms in English: subjects, people, places, sky, light, camera and look) to the user collection user.starter. Copies only the lists that are missing and never overwrites an edited one; returns {source, added, kept}. Needs Organize or Full control access.',
+    schema: empty,
+  },
   studio_save_prompt_template: {
     access: 'organize',
     description:

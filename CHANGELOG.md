@@ -10,6 +10,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 
 - **Extensions.** Add views, workflows and agent tools to Studio; the first official one, Cozy Organizer, plans tags and collections for you to review (Settings → Extensions).
 - **Wildcards and helpers.** Type `@` in a prompt to vary it from your own lists, and apply short prompt guides (Create; Settings → Wildcards and Helpers).
+- **Starter wildcard lists.** Add ready lists of common prompt terms and edit them as your own (Settings → Wildcards → Add starter lists).
 - **A new Library.** Select with a click, read details in a side panel, and search by color or by similarity (Library).
 - **Your own providers.** Add an OpenAI-compatible image server or a ComfyUI workflow and use it like any other provider (Settings → Providers).
 - **Prompt Wizard.** Turn a reference image into a report and image or video prompts; it starts off (Settings → Extensions).

@@ -760,6 +760,14 @@ describe('Wildcard collections', () => {
           })
         ).status,
       ).toBe(200);
+      // Adding the starter lists again restores what is missing and keeps an edited list.
+      const starter = async () => (await call('studio_add_starter_wildcards', {})).json();
+      expect(await starter()).toEqual({ source: 'user.starter', added: 16, kept: 0 });
+      writeFileSync(path.join(index.folder(), 'starter', 'look', 'mood.txt'), 'mine\n');
+      expect(await starter()).toEqual({ source: 'user.starter', added: 0, kept: 16 });
+      expect(readFileSync(path.join(index.folder(), 'starter', 'look', 'mood.txt'), 'utf8')).toBe(
+        'mine\n',
+      );
       // A folder compressed by the system carries archiver leftovers and files Studio never reads.
       const wrapped = new JSZip()
         .file('wrap/list.txt', 'one')

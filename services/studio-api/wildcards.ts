@@ -12,6 +12,7 @@ import type {
   WildcardPick,
   WildcardRankContext,
   WildcardSourceKind,
+  WildcardStarterResult,
 } from '../../packages/shared/src/wildcards/types';
 import {
   getStudioApiBase,
@@ -196,4 +197,8 @@ export function saveWildcardTemplate(input: { prompt: string; collection?: strin
     created: boolean;
     entryCount: number;
   }>('/api/wildcards/templates', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function addStarterWildcards() {
+  return request<WildcardStarterResult>('/api/wildcards/starter', { method: 'POST' });
 }

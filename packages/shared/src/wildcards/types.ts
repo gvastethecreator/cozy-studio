@@ -197,3 +197,10 @@ export interface WildcardRequestOptions {
   /** `everyCombination` only: the job count the caller confirmed. It must equal the batch size. */
   confirmJobs?: number;
 }
+
+/** What adding the starter lists did: lists copied, and lists already there and left alone. */
+export interface WildcardStarterResult {
+  source: string;
+  added: number;
+  kept: number;
+}

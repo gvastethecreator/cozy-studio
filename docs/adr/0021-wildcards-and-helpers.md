@@ -19,6 +19,8 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 - **D1. Core engine, declarative content.** Studio owns the syntax, parser, seeded resolver, limits, index, search, editor, intake step, recipe fields and agent tools (`packages/shared/src/wildcards/`, `apps/local-server/src/wildcards/`). Lists and helpers are content: user files now; style packs and extensions later carry them as static files. The engine never names a pack.
 - **D3. User lists are plain files** in the Studio Data Folder: `Wildcards/<collection>/<category>/<list>.txt`. Each top folder is one Wildcard Collection, source id `user.<folder-slug>`; an optional `collection.json` gives its title and kind. One entry per line; a BOM is dropped, `#` starts a full-line comment, `n::text` gives a weight. Studio writes user lists only on request. Pack and extension lists stay read-only.
 
+- **Starter lists.** Studio ships a `Starter` collection of common prompt terms in `apps/local-server/src/wildcards/starter/`. Nothing is written until the user (**Add starter lists** in Settings → Wildcards) or an agent (`studio_add_starter_wildcards`) asks. Then Studio copies only the missing files into `Wildcards/starter/`, and they are user lists from then on.
+
 ### Syntax
 
 - **D2. Cozy tokens are the stored form.** `@{path}`, `@{source:path}`, and `@{path=value}` for a pinned value (`\}` and `\\` escape inside it). `\@{` is a literal `@{`. A list id is `<source>:<path>`; ids are lower case with `/` separators, spaces as `-`, no `.txt`.

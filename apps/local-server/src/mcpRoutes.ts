@@ -1671,6 +1671,8 @@ export function createMcpRoutes({
           '/api/wildcards/import',
           studioMcpTools.studio_import_wildcards.schema.parse(args),
         );
+      case 'studio_add_starter_wildcards':
+        return post('/api/wildcards/starter', {});
       case 'studio_save_prompt_template':
         return post(
           '/api/wildcards/templates',

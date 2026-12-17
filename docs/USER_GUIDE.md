@@ -329,6 +329,7 @@ The **Prompts** view lists the prompts you saved on purpose. Turning the module 
 
 A wildcard list is a text file with one entry per line. Type `@` in the Create prompt to pick a list: it becomes a chip, and each image of the batch picks a new entry from it. Pick a word from the menu to pin that one value; **Alt+Enter** writes it as plain text. Click a chip to choose **Random** (a new pick for each image) or pin one entry; **Advanced** turns it into plain text or edits its token.
 
+- **Settings > Wildcards > Add starter lists** copies a **Starter** collection into `Wildcards/starter/`: common prompt terms in English for subjects, people, places, sky, light, camera and look. They are yours to edit or delete. Adding them again restores only the missing lists and never overwrites one you changed.
 - Lists live in `Wildcards/<collection>/<category>/<list>.txt` inside the Studio data folder. When there is none yet, the `@` menu offers to open that folder. Lines starting with `#` are comments; `3::red` makes an entry three times as likely.
 - An entry can name another list, such as `a knight with @{head/haircuts}`.
 - Prompts pasted from other tools that use `__list__` become chips when the list exists.

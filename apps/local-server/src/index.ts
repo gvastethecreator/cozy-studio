@@ -183,6 +183,7 @@ if (import.meta.main) {
         pathname === '/api/agent/events' ||
         pathname === '/api/workspaces/import' ||
         pathname === '/api/maintenance/storage/audit' ||
+        pathname === '/api/maintenance/inputs/move' ||
         // Waits while the user browses the OS folder dialog; the picker has its own timeout.
         pathname === '/api/system/pick-folder' ||
         /^\/api\/workspaces\/[^/]+\/export$/.test(pathname)

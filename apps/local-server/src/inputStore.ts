@@ -325,7 +325,7 @@ function pathForms(libraryDir: string, fromPath: string, toPath: string) {
 
 function replaceAll(text: string, forms: [string, string][]) {
   let next = text;
-  for (const [from, to] of forms) next = next.split(from).join(to);
+  for (const [from, to] of forms) if (next.includes(from)) next = next.split(from).join(to);
   return next;
 }
 
@@ -338,19 +338,55 @@ interface MovePlan {
   byteLength: number;
 }
 
+const jobColumns = [
+  'source_spec_json',
+  'execution_json',
+  'original_prompt',
+  'expanded_prompt',
+  'final_prompt_used',
+] as const;
+
+// Scan each payload column once per move, not once per group of 50 files. Keep only
+// rowids. The full path comparison and updates still run inside each batch transaction.
+function indexLegacyRows(database: Database) {
+  function index(table: string, columns: readonly string[]) {
+    const byFile = new Map<string, Set<number>>();
+    const rows = database.query<{ rowid: number } & Record<string, string | null>, []>(
+      `SELECT rowid, ${columns.join(', ')} FROM ${table}
+       WHERE ${columns.map((column) => `instr(${column}, 'references') > 0`).join(' OR ')}`,
+    );
+    for (const row of rows.iterate()) {
+      for (const column of columns) {
+        const text = row[column];
+        if (!text) continue;
+        for (const match of text.matchAll(/[0-9a-f]{64}\.(?:webp|png|jpe?g|gif)/gi)) {
+          const ids = byFile.get(match[0]) ?? new Set<number>();
+          ids.add(row.rowid);
+          byFile.set(match[0], ids);
+        }
+      }
+    }
+    return (plans: MovePlan[]) =>
+      JSON.stringify(
+        plans.flatMap((plan) => [...(byFile.get(path.basename(plan.fromPath)) ?? [])]),
+      );
+  }
+  return {
+    configs: index('catalog_images', ['generation_config']),
+    jobs: index('jobs', jobColumns),
+    attempts: index('job_attempts', ['job_json']),
+  };
+}
+
 /** Repoints every row that names a planned file. Runs inside the move transaction. */
-function rewriteRows(database: Database, libraryDir: string, libraryId: string, plans: MovePlan[]) {
+function rewriteRows(
+  database: Database,
+  libraryDir: string,
+  libraryId: string,
+  plans: MovePlan[],
+  candidates: ReturnType<typeof indexLegacyRows>,
+) {
   const forms = plans.flatMap((plan) => pathForms(libraryDir, plan.fromPath, plan.toPath));
-  const legacyMarkers = [
-    ...new Set(
-      LEGACY_INPUT_FOLDERS.flatMap((segments) => {
-        const folder = resolveLibraryPathFromRoot(libraryDir, ...segments);
-        return [folder, jsonText(folder), libraryUrlPath(libraryDir, folder)];
-      }),
-    ),
-  ];
-  const markerSql = (column: string) =>
-    legacyMarkers.map(() => `instr(${column}, ?) > 0`).join(' OR ');
   let rows = 0;
 
   const setCatalog = database.query(
@@ -365,30 +401,21 @@ function rewriteRows(database: Database, libraryDir: string, libraryId: string, 
   }
   const configRows = database
     .query(
-      `SELECT id, generation_config FROM catalog_images WHERE generation_config IS NOT NULL AND (${markerSql('generation_config')})`,
+      `SELECT id, generation_config FROM catalog_images WHERE rowid IN (SELECT value FROM json_each(?))`,
     )
-    .all(...legacyMarkers) as { id: string; generation_config: string }[];
+    .all(candidates.configs(plans)) as { id: string; generation_config: string }[];
   const setConfig = database.query('UPDATE catalog_images SET generation_config = ? WHERE id = ?');
   for (const row of configRows) {
     const next = replaceAll(row.generation_config, forms);
     if (next !== row.generation_config) rows += setConfig.run(next, row.id).changes;
   }
 
-  const jobColumns = [
-    'source_spec_json',
-    'execution_json',
-    'original_prompt',
-    'expanded_prompt',
-    'final_prompt_used',
-  ] as const;
   const jobRows = database
     .query(
-      `SELECT id, library_root, ${jobColumns.join(', ')} FROM jobs WHERE ${jobColumns
-        .map((column) => `(${column} IS NOT NULL AND (${markerSql(column)}))`)
-        .join(' OR ')}`,
+      `SELECT id, ${jobColumns.join(', ')} FROM jobs WHERE rowid IN (SELECT value FROM json_each(?))`,
     )
-    .all(...jobColumns.flatMap(() => legacyMarkers)) as Array<
-    Record<(typeof jobColumns)[number], string | null> & { id: string; library_root: string | null }
+    .all(candidates.jobs(plans)) as Array<
+    Record<(typeof jobColumns)[number], string | null> & { id: string }
   >;
   for (const job of jobRows) {
     const updates = jobColumns.flatMap((column) => {
@@ -414,8 +441,10 @@ function rewriteRows(database: Database, libraryDir: string, libraryId: string, 
   }
 
   const attempts = database
-    .query(`SELECT job_id, attempt, job_json FROM job_attempts WHERE ${markerSql('job_json')}`)
-    .all(...legacyMarkers) as { job_id: string; attempt: number; job_json: string }[];
+    .query(
+      `SELECT job_id, attempt, job_json FROM job_attempts WHERE rowid IN (SELECT value FROM json_each(?))`,
+    )
+    .all(candidates.attempts(plans)) as { job_id: string; attempt: number; job_json: string }[];
   const setAttempt = database.query(
     'UPDATE job_attempts SET job_json = ? WHERE job_id = ? AND attempt = ?',
   );
@@ -446,6 +475,11 @@ export function moveLegacyInputs(
     status: readInputStoreStatus(libraryDir),
   };
   const files = listLegacyFiles(libraryDir);
+  if (!files.length) return result;
+  const version = () =>
+    (database.query('PRAGMA data_version').get() as { data_version: number }).data_version;
+  let indexedAt = version();
+  let candidates = indexLegacyRows(database);
   for (let start = 0; start < files.length; start += MOVE_CHUNK) {
     const plans: MovePlan[] = [];
     for (const file of files.slice(start, start + MOVE_CHUNK)) {
@@ -473,30 +507,39 @@ export function moveLegacyInputs(
     }
     if (plans.length === 0) continue;
     const timestamp = now();
-    result.rowsUpdated += database.transaction(() => {
-      const recordMove = database.query(
-        `INSERT INTO input_store_moves (from_path, sha256, mime_type, moved_at) VALUES (?, ?, ?, ?)
+    result.rowsUpdated += database
+      .transaction(() => {
+        // Another connection can commit between batches. Recheck after acquiring the
+        // write lock so a newly added reference cannot be left pointing at a removed file.
+        const current = version();
+        if (current !== indexedAt) {
+          candidates = indexLegacyRows(database);
+          indexedAt = current;
+        }
+        const recordMove = database.query(
+          `INSERT INTO input_store_moves (from_path, sha256, mime_type, moved_at) VALUES (?, ?, ?, ?)
          ON CONFLICT(from_path) DO UPDATE SET sha256 = excluded.sha256,
            mime_type = excluded.mime_type, moved_at = excluded.moved_at`,
-      );
-      for (const plan of plans) {
-        const dimensions = database
-          .query(
-            'SELECT width, height FROM catalog_images WHERE file_path = ? AND width IS NOT NULL LIMIT 1',
-          )
-          .get(plan.fromPath) as { width: number; height: number } | null;
-        upsertBlob(database, {
-          sha256: plan.sha256,
-          mimeType: plan.mimeType,
-          byteLength: plan.byteLength,
-          width: dimensions?.width ?? null,
-          height: dimensions?.height ?? null,
-          timestamp,
-        });
-        recordMove.run(plan.relative, plan.sha256, plan.mimeType, timestamp);
-      }
-      return rewriteRows(database, libraryDir, libraryId, plans);
-    })();
+        );
+        for (const plan of plans) {
+          const dimensions = database
+            .query(
+              'SELECT width, height FROM catalog_images WHERE file_path = ? AND width IS NOT NULL LIMIT 1',
+            )
+            .get(plan.fromPath) as { width: number; height: number } | null;
+          upsertBlob(database, {
+            sha256: plan.sha256,
+            mimeType: plan.mimeType,
+            byteLength: plan.byteLength,
+            width: dimensions?.width ?? null,
+            height: dimensions?.height ?? null,
+            timestamp,
+          });
+          recordMove.run(plan.relative, plan.sha256, plan.mimeType, timestamp);
+        }
+        return rewriteRows(database, libraryDir, libraryId, plans, candidates);
+      })
+      .immediate();
     for (const plan of plans) {
       try {
         unlinkSync(plan.fromPath);

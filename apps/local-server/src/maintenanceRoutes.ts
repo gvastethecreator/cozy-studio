@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
+import type { InputStoreMoveResult } from '../../../packages/shared/src';
 
 import {
   findCatalogDuplicates,
+  isStorageVacuumRunning,
   backfillStorageThumbnails,
   compactStorageInlinePayloadFields,
   readStorageMaintenanceAuditInWorker,
@@ -11,10 +13,33 @@ import {
   type CatalogDuplicateScanOptions,
 } from './storageMaintenance';
 import { getDb } from './db/connection';
-import { moveLegacyInputs, readInputStoreStatus } from './inputStore';
+import { readInputStoreStatus } from './inputStore';
 import { ensureDefaultLibrary } from './libraries';
 import { readLibraryGrowth } from './libraryGrowth';
 import { pruneToolingLogs } from './toolingLogMaintenance';
+
+let movingInputs = false;
+
+export function isMovingInputs() {
+  return movingInputs;
+}
+
+// File copies, verification and database work all run off the HTTP thread.
+function moveInputsInWorker(libraryDir: string, libraryId: string, dbPath: string) {
+  return new Promise<InputStoreMoveResult>((resolve, reject) => {
+    const worker = new Worker(new URL('./inputMoveWorker.ts', import.meta.url).href);
+    worker.onmessage = (event: MessageEvent<InputStoreMoveResult | null>) => {
+      worker.terminate();
+      if (event.data) resolve(event.data);
+      else reject(new Error('The input move stopped. Retry to finish the remaining files.'));
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      reject(new Error('The input move worker failed.'));
+    };
+    worker.postMessage({ libraryDir, libraryId, dbPath });
+  });
+}
 
 interface MaintenanceRoutesDependencies {
   findDuplicates?: (input: CatalogDuplicateScanOptions) => ReturnType<typeof findCatalogDuplicates>;
@@ -24,7 +49,7 @@ interface MaintenanceRoutesDependencies {
   backfillThumbnails?: typeof backfillStorageThumbnails;
   pruneLogs?: typeof pruneToolingLogs;
   readInputStore?: () => ReturnType<typeof readInputStoreStatus>;
-  moveInputs?: () => ReturnType<typeof moveLegacyInputs>;
+  moveInputs?: () => Promise<InputStoreMoveResult>;
   /** Why Studio should not be locked out of its database now (running or queued jobs), or null. */
   readBusyReason?: () => string | null;
 }
@@ -48,7 +73,7 @@ export function createMaintenanceRoutes({
   readInputStore = () => readInputStoreStatus(ensureDefaultLibrary().path),
   moveInputs = () => {
     const library = ensureDefaultLibrary();
-    return moveLegacyInputs(library.path, library.id, getDb());
+    return moveInputsInWorker(library.path, library.id, getDb().filename);
   },
   readBusyReason = () => null,
 }: MaintenanceRoutesDependencies = {}) {
@@ -90,7 +115,7 @@ export function createMaintenanceRoutes({
     const vacuum = body.write === true && body.vacuum === true;
     // VACUUM holds the write lock for its whole run. A job's write would wait on the main thread
     // for up to the 5 s busy timeout and then fail, so VACUUM starts only when no job is active.
-    const busyReason = vacuum ? readBusyReason() : null;
+    const busyReason = vacuum ? (movingInputs ? 'moving inputs' : readBusyReason()) : null;
     if (busyReason) return c.json({ error: `Compaction with VACUUM is busy: ${busyReason}` }, 409);
     try {
       return c.json(
@@ -122,10 +147,16 @@ export function createMaintenanceRoutes({
 
   // The user's Move inputs into the Input Store (ADR 0022). Jobs read these files, so it waits
   // until no job is running or queued.
-  routes.post('/inputs/move', (c) => {
-    const busyReason = readBusyReason();
+  routes.post('/inputs/move', async (c) => {
+    const busyReason =
+      movingInputs || isStorageVacuumRunning() ? 'maintenance in progress' : readBusyReason();
     if (busyReason) return c.json({ error: `Moving inputs is busy: ${busyReason}` }, 409);
-    return c.json(moveInputs());
+    movingInputs = true;
+    try {
+      return c.json(await moveInputs());
+    } finally {
+      movingInputs = false;
+    }
   });
 
   routes.post('/tooling/logs/prune', async (c) => {

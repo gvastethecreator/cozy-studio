@@ -168,7 +168,7 @@ describe('maintenanceRoutes', () => {
     }
   });
 
-  it('refuses VACUUM with 409 while jobs run or another VACUUM is running', async () => {
+  it('prevents concurrent input moves, jobs and VACUUM', async () => {
     const compactStorage = vi.fn(async () => {
       throw new StorageMaintenanceBusyError('A storage compaction with VACUUM is already running.');
     });
@@ -198,6 +198,28 @@ describe('maintenanceRoutes', () => {
 
     const concurrent = createMaintenanceRoutes({ compactStorage });
     expect((await request(concurrent, true)).status).toBe(409);
+
+    const move = (routes: ReturnType<typeof createMaintenanceRoutes>) =>
+      routes.request('/inputs/move', { method: 'POST' });
+    expect((await move(busy)).status).toBe(409);
+    const pending = Promise.withResolvers<void>();
+    const moving = createMaintenanceRoutes({
+      moveInputs: async () => {
+        await pending.promise;
+        const empty = { files: 0, bytes: 0 };
+        return {
+          moved: 0,
+          rowsUpdated: 0,
+          skipped: [],
+          status: { store: empty, legacy: empty, moveRecommended: false },
+        };
+      },
+    });
+    const first = move(moving);
+    expect((await move(moving)).status).toBe(409);
+    expect((await request(moving, true)).status).toBe(409);
+    pending.resolve();
+    expect((await first).status).toBe(200);
   });
 
   it('passes bounded thumbnail backfill write confirmation', async () => {

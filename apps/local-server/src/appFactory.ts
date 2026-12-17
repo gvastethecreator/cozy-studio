@@ -188,7 +188,7 @@ import { createReleaseUpdates, studioAppRoot } from './releaseUpdates';
 import { readExternalOutputSourceRegistry } from './outputSources';
 import { createRepositoryUpdateRoutes } from './repositoryUpdateRoutes';
 import { listRecoverableJobs } from './db/jobs';
-import { createMaintenanceRoutes } from './maintenanceRoutes';
+import { createMaintenanceRoutes, isMovingInputs } from './maintenanceRoutes';
 import { isStorageVacuumRunning } from './storageMaintenance';
 import { createEventStreamRoutes } from './eventStreamRoutes';
 import { createLibraryRoutes } from './libraryRoutes';
@@ -742,7 +742,9 @@ export async function createStudioApp(
       activeMutations -= 1;
     }
   };
+  const inputMoveMessage = 'Studio is moving inputs. Retry when the move finishes.';
   const guardMutation = <T>(run: () => Promise<T>) => {
+    if (isMovingInputs()) throw new Error(inputMoveMessage);
     if (updates.blocksMutations()) throw new Error(updateBlockedMessage);
     return trackMutation(run);
   };
@@ -756,6 +758,9 @@ export async function createStudioApp(
       return next();
     }
     if (updates.blocksMutations()) return c.json({ error: updateBlockedMessage }, 503);
+    if (isMovingInputs()) return c.json({ error: inputMoveMessage }, 503);
+    if (c.req.path === '/api/maintenance/inputs/move' && activeMutations > 0)
+      return c.json({ error: 'Wait for active writes to finish before moving inputs.' }, 409);
     // VACUUM holds the database write lock; a write would stop the whole server until it ends.
     if (isStorageVacuumRunning() && !c.req.path.startsWith('/api/maintenance')) {
       return c.json(

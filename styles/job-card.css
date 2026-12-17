@@ -290,6 +290,8 @@
 /* Job detail header: the actions go beside the title only when the panel, not the window, has room. */
 .job-detail {
   container: job-detail / inline-size;
+  /* On a wide screen the preview and the actions stay near each other. */
+  max-width: 1200px;
 }
 .job-detail-header {
   display: grid;

@@ -107,7 +107,7 @@ export function JobCard({
   children,
 }: {
   job: StudioJob;
-  /** The prompt as the card shows it: the part that differs from the rest of its group. */
+  /** The prompt as the card shows it: the part that differs from the rest of its group, or none. */
   promptText: string;
   /** Off in a group, whose header names the workflow. */
   showWorkflow: boolean;
@@ -160,12 +160,14 @@ export function JobCard({
           <JobCancelButton job={job} className="job-card-cancel" onClick={onCancel} />
         ) : null}
       </div>
-      <div className="job-card-prompt">
-        {previewSrc ? (
-          <img src={previewSrc} alt="" width={40} height={40} loading="lazy" decoding="async" />
-        ) : null}
-        <p>{promptText}</p>
-      </div>
+      {previewSrc || promptText ? (
+        <div className="job-card-prompt">
+          {previewSrc ? (
+            <img src={previewSrc} alt="" width={40} height={40} loading="lazy" decoding="async" />
+          ) : null}
+          {promptText ? <p>{promptText}</p> : null}
+        </div>
+      ) : null}
       {reason ? (
         <p
           className="job-card-reason"

@@ -53,6 +53,7 @@ function nullableString(value: unknown) {
   return typeof value === 'string' ? value : null;
 }
 
+// The list queries read one character past the limit, so a cut prompt gets its ellipsis here.
 function createPromptPreview(value: string | null | undefined, limit = 160) {
   const text = (value ?? '').trim();
   if (text.length <= limit) return text;
@@ -523,7 +524,7 @@ export function getJobStatus(id: string, db?: Database) {
 export const JOB_SUMMARY_COLUMNS = `id, attempt, attempt_queued_at, workspace_id, recipe_id, batch_id, aspect_ratio,
   kind, provider_id, status, execution_json, remote_execution_json,
   json_extract(finalization_outputs_json, '$.outputIndex') AS finalization_output_index,
-  substr(COALESCE(NULLIF(trim(final_prompt_used), ''), original_prompt, ''), 1, 160) AS prompt_preview,
+  substr(COALESCE(NULLIF(trim(final_prompt_used), ''), original_prompt, ''), 1, 161) AS prompt_preview,
   error, created_at, updated_at, completed_at`;
 const OPEN_JOB_SQL = "status IN ('queued', 'running', 'needs_review')";
 // Unary `+` keeps the planner off the status index: history is most of the table, so walking
@@ -642,7 +643,7 @@ const JOBS_SUMMARY_FAILURE_WINDOW_MS = 24 * 60 * 60 * 1000;
 const JOBS_SUMMARY_LONG_RUNNING_MS = 30 * 60 * 1000;
 const JOBS_SUMMARY_COLUMNS = `jobs.id, jobs.batch_id, jobs.workspace_id, jobs.provider_id, jobs.status,
   jobs.error, jobs.updated_at, COALESCE(workspaces.name, jobs.workspace_id) AS workspace_name,
-  substr(COALESCE(NULLIF(trim(jobs.final_prompt_used), ''), jobs.original_prompt, ''), 1, 160) AS prompt_preview`;
+  substr(COALESCE(NULLIF(trim(jobs.final_prompt_used), ''), jobs.original_prompt, ''), 1, 161) AS prompt_preview`;
 const JOBS_SUMMARY_FROM = 'jobs LEFT JOIN workspaces ON jobs.workspace_id = workspaces.id';
 
 interface JobsSummaryRow {

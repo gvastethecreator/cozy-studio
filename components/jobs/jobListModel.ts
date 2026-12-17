@@ -107,6 +107,9 @@ export function jobTimeLabel(job: StudioJob, nowMs: number, createdAtMs: number 
  */
 export function splitSharedPromptOpening(prompts: string[]) {
   if (prompts.length < 2) return { opening: '', tails: prompts };
+  // One prompt run several times: the group names it once and its cards add nothing.
+  if (prompts.every((prompt) => prompt === prompts[0]))
+    return { opening: prompts[0]!, tails: prompts.map(() => '') };
   let shared = prompts[0] ?? '';
   for (const prompt of prompts.slice(1)) {
     let index = 0;
@@ -120,7 +123,7 @@ export function splitSharedPromptOpening(prompts: string[]) {
   if (cut < 24) return { opening: '', tails: prompts };
   return {
     // The cut often falls after a comma, which reads as a mistake on its own line.
-    opening: shared.slice(0, cut).replace(/[\s,;:–—-]+$/, ''),
+    opening: `${shared.slice(0, cut).replace(/[\s,;:–—-]+$/, '')}…`,
     tails: prompts.map((prompt) => prompt.slice(cut).trim() || prompt),
   };
 }

@@ -786,7 +786,9 @@ function JobsGroupSection({
           key={job.id}
           job={job}
           showWorkflow={group.length === 1}
-          promptText={opening ? t('jobs.row.variation', { text: tails[idx]! }) : tails[idx]!}
+          promptText={
+            opening && tails[idx] ? t('jobs.row.variation', { text: tails[idx] }) : tails[idx]!
+          }
           isSelected={selectedJobId === job.id}
           selection={
             showReviewCheckboxes

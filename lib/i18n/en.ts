@@ -2381,6 +2381,8 @@ export const en = {
   'nav.libraryOpen': 'Open Library',
   'nav.trash': 'Trash',
   'nav.styles': 'Styles',
+  'betaBadge.label': 'Beta',
+  'betaBadge.hint': 'It works, but it is still being polished.',
   'nav.jobs': 'Jobs',
   'nav.jobsOpen': 'Open jobs ({active} active, {review} need review)',
   'nav.jobsTooltip': 'Jobs · {active} active · {review} need review',

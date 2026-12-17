@@ -2430,6 +2430,8 @@ export const es: Dictionary = {
   'nav.libraryOpen': 'Abrir la Biblioteca',
   'nav.trash': 'Papelera',
   'nav.styles': 'Estilos',
+  'betaBadge.label': 'Beta',
+  'betaBadge.hint': 'Funciona, pero todavía se está puliendo.',
   'nav.jobs': 'Trabajos',
   'nav.jobsOpen': 'Abrir trabajos ({active} activos, {review} por revisar)',
   'nav.jobsTooltip': 'Trabajos · {active} activos · {review} por revisar',

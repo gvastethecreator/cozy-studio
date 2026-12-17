@@ -559,6 +559,8 @@
   opacity: 0.55;
 }
 .settings-wildcard-source-name {
+  flex: none;
+  max-width: 50%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -566,7 +568,7 @@
   font-weight: 500;
 }
 .settings-wildcard-source-meta {
-  flex: none;
+  min-width: 0;
   color: var(--wb-muted);
   font-size: var(--type-xs);
 }

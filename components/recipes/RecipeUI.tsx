@@ -89,7 +89,6 @@ export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string)
           aria-controls={popoverId}
           className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-[color:var(--wb-border)] studio-pressable"
         >
-          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 mix-blend-overlay" />
           <Pipette
             width={14}
             height={14}

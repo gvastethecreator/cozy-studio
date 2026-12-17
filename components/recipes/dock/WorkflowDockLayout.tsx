@@ -1,7 +1,8 @@
 // The page of a workflow with a dock: the picture, the advanced panel beside it and the controls
 // under it. Results take the picture's place; any control brings the picture back.
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { IconPhotoFilled as ResultsIcon } from '@tabler/icons-react';
+import { FileUpload } from '@/components/ui/file-upload';
 import '../../../styles/workflow-dock.css';
 import { WorkflowCardArt } from '../../create/WorkflowCardArt';
 import { useT } from '../../../lib/i18n';
@@ -85,7 +86,7 @@ export function WorkflowDockLayout({
       </div>
       <div
         className="workflow-dock"
-        role="toolbar"
+        role="group"
         aria-label={t('dock.label', { workflow: title })}
         onClickCapture={showEditor}
         onKeyDownCapture={(event) => {
@@ -99,12 +100,61 @@ export function WorkflowDockLayout({
 }
 
 /** Controls that belong together, with a thin line between groups. */
-export function DockRow({ children }: { children: React.ReactNode }) {
-  return <div className="workflow-dock-row">{children}</div>;
+export function DockRow({
+  children,
+  end,
+}: {
+  children: React.ReactNode;
+  /** Stays in reach while the other controls scroll. */
+  end?: React.ReactNode;
+}) {
+  const scroll = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  // The edge that hides controls fades, so a cut control reads as more to scroll to.
+  const mark = useCallback(() => {
+    const element = scroll.current;
+    if (!element) return;
+    const left = element.scrollWidth - element.clientWidth - element.scrollLeft;
+    element.toggleAttribute('data-more-before', element.scrollLeft > 1);
+    element.toggleAttribute('data-more-after', left > 1);
+  }, []);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(mark);
+    for (const ref of [scroll, content]) if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [mark]);
+  return (
+    <div className="workflow-dock-row">
+      <div ref={scroll} className="workflow-dock-scroll" onScroll={mark}>
+        <div ref={content} className="workflow-dock-content">
+          {children}
+        </div>
+      </div>
+      {end ? <div className="workflow-dock-end">{end}</div> : null}
+    </div>
+  );
 }
 
-export function DockGroup({ children }: { children: React.ReactNode }) {
-  return <div className="workflow-dock-group">{children}</div>;
+export function DockGroup({
+  name,
+  children,
+}: {
+  /** A short name over the group, for a row with more than one main choice. */
+  name?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="workflow-dock-group" data-named={name ? '' : undefined}>
+      {name ? (
+        // The control inside already carries the name for screen readers.
+        <span className="workflow-dock-group-name" aria-hidden="true">
+          {name}
+        </span>
+      ) : null}
+      {children}
+    </div>
+  );
 }
 
 /** The one card of an empty stage: what the workflow does, and how to give it a picture. */
@@ -118,42 +168,61 @@ export function StageEmpty({
   onFiles: (files: File[]) => void;
 }) {
   const { t } = useT();
-  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="workflow-empty">
       <div className="workflow-empty-art">
         <WorkflowCardArt id={workflow} />
       </div>
-      <h3>{title}</h3>
-      <div className="workflow-empty-actions">
-        <button
-          type="button"
-          className="workflow-empty-action"
-          onClick={() => {
-            window.location.hash = 'library';
-          }}
-        >
-          {t('dock.empty.library')}
-        </button>
-        <button
-          type="button"
-          className="workflow-empty-action is-main"
-          onClick={() => inputRef.current?.click()}
-        >
-          {t('dock.empty.upload')}
-        </button>
-      </div>
-      <input
-        ref={inputRef}
-        type="file"
+      <FileUpload
+        className="workflow-empty-drop"
+        value={[]}
+        multiple={false}
+        maxFiles={1}
         accept="image/*"
-        hidden
-        onChange={(event) => {
-          const files = [...(event.target.files ?? [])];
-          event.target.value = '';
+        emptyTitle={title}
+        emptyDescription={t('dock.empty.drop')}
+        hint={null}
+        dropzoneLabel={t('dock.empty.upload')}
+        onValueChange={(files) => {
           if (files.length) onFiles(files);
         }}
+        // This area takes the file, so the drop area of the whole page must not take it too.
+        onDragOver={(event) => event.stopPropagation()}
+        onDrop={(event) => event.stopPropagation()}
       />
+      <button
+        type="button"
+        className="workflow-empty-action"
+        onClick={() => {
+          window.location.hash = 'library';
+        }}
+      >
+        {t('dock.empty.library')}
+      </button>
+    </div>
+  );
+}
+
+/** The person's own picture, as large as the stage allows. */
+export function StagePicture({ src, label }: { src: string; label: string }) {
+  const { t } = useT();
+  const [failed, setFailed] = useState<string | null>(null);
+  // The picture fills the stage in its own shape; the shape is known when it loads.
+  const [ratio, setRatio] = useState(1);
+  return (
+    <div className="workflow-picture">
+      {failed === src ? (
+        <p role="status">{t('dock.picture.error')}</p>
+      ) : (
+        <img
+          src={src}
+          alt={label}
+          draggable={false}
+          style={{ '--picture-ratio': ratio } as React.CSSProperties}
+          onLoad={({ currentTarget: image }) => setRatio(image.naturalWidth / image.naturalHeight)}
+          onError={() => setFailed(src)}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,8 @@
-// English texts shared by every workflow that uses the dock. es.ts must have every key.
+// English texts of the dock, with the texts of the small workflows that use it, so they load as one
+// file. es.ts must have every key.
+import { cameraEn } from '../../camera/i18n/en';
+import { remasterEn } from '../../remaster/i18n/en';
+
 export const dockEn = {
   'dock.label': '{workflow} controls',
   'dock.view.label': 'Canvas view',
@@ -40,8 +44,12 @@ export const dockEn = {
     one: '{count} image with {provider}',
     other: '{count} images with {provider}',
   },
-  'dock.empty.upload': 'Upload',
-  'dock.empty.library': 'Library',
+  'dock.empty.upload': 'Add a picture',
+  'dock.empty.drop': 'Drop a picture here, or press to choose one',
+  'dock.empty.library': 'Choose from the Library',
+  'dock.picture.error': 'This picture did not open',
+  ...remasterEn,
+  ...cameraEn,
 } as const;
 
 export type DockMessages = typeof dockEn;

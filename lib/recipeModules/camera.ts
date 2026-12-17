@@ -28,6 +28,7 @@ const module = createRecipeModule({
   description: 'Compose a subject from a described camera angle: orbit, pitch, zoom and framing.',
   defaultTask: 'image_generate',
   variation: 'none',
+  composer: { dock: true },
   supportedTasks: ['image_generate'],
   requires: { features: ['multi_reference'] },
   parameters: [

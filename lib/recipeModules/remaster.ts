@@ -44,7 +44,7 @@ const module = createRecipeModule({
   description: 'Restore or reinterpret a reference image with controlled fidelity.',
   defaultTask: 'image_generate',
   variation: 'none',
-  composer: { sourceFirst: true, aspectFromSource: true },
+  composer: { sourceFirst: true, aspectFromSource: true, dock: true },
   outputFidelity: 'source',
   supportedTasks: ['image_generate', 'image_edit'],
   requires: { features: ['multi_reference'] },

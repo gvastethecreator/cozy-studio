@@ -1,8 +1,9 @@
 // The small visual controls of a workflow dock. Each one shows its value without words; the name
 // and the explanation are in the tooltip.
-import React from 'react';
-import { IconMinus as Minus, IconPlus as Plus } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
+import React, { useEffect, useRef } from 'react';
+import { InputNumberField } from '@/components/ui/number-field';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+import { Slider } from '@/components/ui/Slider';
 import { useT } from '../../../lib/i18n';
 
 const ARROWS: Record<string, number> = {
@@ -31,6 +32,8 @@ function moveChoice<T extends string>(
 export interface DockChoice<T extends string> {
   id: T;
   label: string;
+  /** What the choice does, in the tooltip. */
+  hint?: string;
   /** A picture of the result, made from the person's own image when that is free. */
   image?: string | null;
   /** Shown while there is no picture. */
@@ -54,8 +57,20 @@ export function ChoiceTiles<T extends string>({
   onChange: (id: T) => void;
 }) {
   const ids = choices.map((choice) => choice.id);
+  const tiles = useRef<HTMLDivElement>(null);
+  // A choice outside the visible part of the row comes into view, without moving the page.
+  useEffect(() => {
+    const scroll = tiles.current?.closest('.workflow-dock-scroll');
+    const tile = tiles.current?.querySelector('[aria-checked="true"]');
+    if (!scroll || !tile) return;
+    const view = scroll.getBoundingClientRect();
+    const box = tile.getBoundingClientRect();
+    if (box.left < view.left || box.right > view.right)
+      scroll.scrollLeft += box.left - view.left - (view.width - box.width) / 2;
+  }, [value]);
   return (
     <div
+      ref={tiles}
       role="radiogroup"
       aria-label={label}
       className="dock-tiles"
@@ -70,6 +85,7 @@ export function ChoiceTiles<T extends string>({
             role="radio"
             aria-checked={selected}
             data-choice={choice.id}
+            data-tooltip={choice.hint}
             data-changed={(selected && changed) || undefined}
             tabIndex={selected || (!value && index === 0) ? 0 : -1}
             className="dock-tile"
@@ -325,33 +341,99 @@ export function Stepper({
 }) {
   const { t } = useT();
   return (
-    <div className="dock-stepper" role="group" aria-label={label}>
+    <div className="dock-stepper">
       <span className="dock-stepper-label" data-tooltip={hint}>
         {label}
       </span>
-      <span className="dock-stepper-keys">
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t('dock.stepper.less')}
-          disabled={value <= min}
-          onClick={() => onChange(value - 1)}
-        >
-          <Minus aria-hidden="true" />
-        </Button>
-        <output aria-live="polite">{value}</output>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t('dock.stepper.more')}
-          disabled={value >= max}
-          onClick={() => onChange(value + 1)}
-        >
-          <Plus aria-hidden="true" />
-        </Button>
-      </span>
+      <InputNumberField
+        size="sm"
+        className="dock-number"
+        aria-label={label}
+        decrementAriaLabel={t('dock.stepper.less')}
+        incrementAriaLabel={t('dock.stepper.more')}
+        value={value}
+        min={min}
+        max={max}
+        onValueChange={(next) => onChange(Math.round(next))}
+      />
     </div>
+  );
+}
+
+/** A number between two ends: drag for the feel, type for the exact value. */
+export function RangeField({
+  label,
+  inputLabel = label,
+  value,
+  min,
+  max,
+  unit,
+  onChange,
+}: {
+  label: string;
+  inputLabel?: string;
+  value: number;
+  min: number;
+  max: number;
+  unit?: string;
+  onChange: (value: number) => void;
+}) {
+  const { t } = useT();
+  const set = (next: number) => {
+    if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, Math.round(next))));
+  };
+  return (
+    <div className="dock-range">
+      <Slider aria-label={label} min={min} max={max} step={1} value={value} onValueChange={set} />
+      <InputNumberField
+        size="sm"
+        className="dock-number"
+        aria-label={inputLabel}
+        decrementAriaLabel={t('dock.stepper.less')}
+        incrementAriaLabel={t('dock.stepper.more')}
+        value={value}
+        min={min}
+        max={max}
+        suffix={unit}
+        onValueChange={set}
+      />
+    </div>
+  );
+}
+
+/** One of several words, when the words are too long to stand side by side. */
+export function OptionList<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly { id: T; label: string }[];
+  onChange: (id: T) => void;
+}) {
+  return (
+    <Select<string>
+      value={value}
+      onValueChange={(next: string | null) => {
+        if (next !== null) onChange(next as T);
+      }}
+      items={options.map((option) => ({ value: option.id, label: option.label }))}
+      modal={false}
+    >
+      <SelectTrigger size="sm" aria-label={label} className="w-full min-w-0">
+        <span className="min-w-0 flex-1 truncate text-left">
+          {options.find((option) => option.id === value)?.label}
+        </span>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {options.map((option) => (
+          <SelectItem key={option.id} value={option.id}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

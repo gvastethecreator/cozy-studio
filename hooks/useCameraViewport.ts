@@ -52,12 +52,24 @@ export interface UseCameraViewportResult {
   mountRef: React.RefObject<HTMLDivElement | null>;
   cameraState: CameraViewportState;
   viewportError: string | null;
+  /** Grows when the stage opens or changes its colors; 0 while there is no stage. */
+  stageVersion: number;
+  /** One small picture per camera, as that camera sees the subject. Empty without a stage. */
+  renderViews: (views: readonly CameraViewportState[], width: number, height: number) => string[];
   setAzimuth: React.Dispatch<React.SetStateAction<number>>;
   setElevation: React.Dispatch<React.SetStateAction<number>>;
   setDistance: React.Dispatch<React.SetStateAction<number>>;
 }
 
 const DEFAULT_LABELS: CameraStageLabels = { front: 'Front', back: 'Back' };
+
+const STAGE_FOV = 36;
+
+/** A stage narrower than it is tall sees the same width, so the circle is never cut at the sides. */
+const stageFov = (aspect: number) =>
+  aspect >= 1
+    ? STAGE_FOV
+    : (Math.atan(Math.tan((STAGE_FOV * Math.PI) / 360) / aspect) * 360) / Math.PI;
 
 export const parseAspectRatio = (aspectRatio: string) => {
   const [width = 1, height = 1] = aspectRatio.split(':').map(Number);
@@ -103,6 +115,8 @@ export const useCameraViewport = ({
   const [viewportError, setViewportError] = useState<string | null>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<CameraStage | null>(null);
+  const [stageVersion, setStageVersion] = useState(0);
+  const renderViewsRef = useRef<UseCameraViewportResult['renderViews']>(() => []);
   const requestRenderRef = useRef<() => void>(() => {});
   const targetRef = useRef<CameraViewportState>(initialCamera);
 
@@ -180,7 +194,12 @@ export const useCameraViewport = ({
       stageRef.current = stage;
       const activeStage = stage;
 
-      const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 200);
+      const camera = new THREE.PerspectiveCamera(
+        stageFov(width / height || 1),
+        width / height || 1,
+        0.1,
+        200,
+      );
       camera.position.set(19, 14.5, 24.5);
       camera.lookAt(0, STAGE_TARGET_Y - 1.2, 0);
 
@@ -221,6 +240,30 @@ export const useCameraViewport = ({
         }
       };
 
+      // The small renderer also draws the pictures of the view choices, then goes back to its size.
+      renderViewsRef.current = (views, width, height) => {
+        if (disposed || !pipRenderer || !pipMountNode) return [];
+        const viewCamera = new THREE.PerspectiveCamera(STAGE_VIEW_FOV, width / height, 0.1, 100);
+        const ratio = pipRenderer.getPixelRatio();
+        activeStage.guides.forEach((guide) => {
+          guide.visible = false;
+        });
+        pipRenderer.setPixelRatio(1);
+        pipRenderer.setSize(width, height, false);
+        const pictures = views.map((view) => {
+          activeStage.update(view, viewCamera);
+          pipRenderer!.render(activeStage.scene, viewCamera);
+          return pipRenderer!.domElement.toDataURL('image/webp', 0.85);
+        });
+        activeStage.guides.forEach((guide) => {
+          guide.visible = true;
+        });
+        pipRenderer.setPixelRatio(ratio);
+        pipRenderer.setSize(pipMountNode.clientWidth, pipMountNode.clientHeight);
+        draw();
+        return pictures;
+      };
+
       const animate = (time: number) => {
         frameId = 0;
         const step = lastTime ? Math.min(0.05, (time - lastTime) / 1000) : 1 / 60;
@@ -256,6 +299,7 @@ export const useCameraViewport = ({
       };
       requestRenderRef.current = requestRender;
       requestRender();
+      setStageVersion((version) => version + 1);
 
       // Drag to orbit (mouse, pen or touch), wheel to zoom.
       let dragPointer: number | null = null;
@@ -312,6 +356,7 @@ export const useCameraViewport = ({
           themeFrameId = 0;
           activeStage.setPalette(readStagePalette(mountNode));
           draw();
+          setStageVersion((version) => version + 1);
         });
       });
       themeObserver.observe(document.documentElement, {
@@ -331,7 +376,10 @@ export const useCameraViewport = ({
 
           const nextWidth = mountNode.clientWidth;
           const nextHeight = mountNode.clientHeight;
+          // Results can take the place of the stage; it keeps its last size until it is back.
+          if (!nextWidth || !nextHeight) return;
           camera.aspect = nextWidth / nextHeight;
+          camera.fov = stageFov(camera.aspect);
           camera.updateProjectionMatrix();
           renderer.setSize(nextWidth, nextHeight);
 
@@ -355,6 +403,7 @@ export const useCameraViewport = ({
         }
         if (requestRenderRef.current === requestRender) requestRenderRef.current = () => {};
         if (stageRef.current === activeStage) stageRef.current = null;
+        renderViewsRef.current = () => [];
         themeObserver.disconnect();
         observer.disconnect();
         if (resizeObserver === observer) resizeObserver = null;
@@ -398,8 +447,15 @@ export const useCameraViewport = ({
     };
   }, [aspectRatio, labelsRef, setAzimuth, setDistance, setElevation]);
 
+  const renderViews = useCallback<UseCameraViewportResult['renderViews']>(
+    (...args) => renderViewsRef.current(...args),
+    [],
+  );
+
   return {
     viewportError,
+    stageVersion,
+    renderViews,
     mountRef,
     cameraState: { azimuth, elevation, distance },
     setAzimuth,

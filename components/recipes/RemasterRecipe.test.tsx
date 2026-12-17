@@ -16,10 +16,14 @@ const remasterConfig = (overrides: Partial<ImageGenerationConfig> = {}): ImageGe
 });
 
 describe('RemasterRecipe', () => {
-  it('shows reused settings and builds Reinterpret from them without preserve conflicts', () => {
+  it('shows reused settings and builds Reinterpret from them without preserve conflicts', async () => {
     const updateConfig = vi.fn();
     const view = render(
-      <RemasterRecipe config={remasterConfig()} updateConfig={updateConfig} isGenerating={false} />,
+      <RemasterRecipe
+        config={remasterConfig()}
+        updateConfig={updateConfig}
+        onFileSelect={vi.fn()}
+      />,
     );
     view.rerender(
       <RemasterRecipe
@@ -27,15 +31,12 @@ describe('RemasterRecipe', () => {
           recipeParams: { style: 'Analog Film', text: 'Remove Text', fidelity: 60 },
         })}
         updateConfig={updateConfig}
-        isGenerating={false}
+        onFileSelect={vi.fn()}
       />,
     );
-    expect(screen.getByRole('spinbutton', { name: 'Fidelity value' })).toHaveProperty(
-      'value',
-      '60',
-    );
+    expect(await screen.findByLabelText('Fidelity value')).toHaveProperty('value', '60');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reinterpret' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Reinterpret' }));
     const params = updateConfig.mock.lastCall?.[1];
     expect(params).toEqual({
       style: 'Realistic Reconstruction',

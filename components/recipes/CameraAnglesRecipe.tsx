@@ -1,21 +1,23 @@
-import { Slider } from '@/components/ui/Slider';
-import { Button } from '@/components/ui/button';
-import { RecipeControls } from './RecipeWorkbenchContext';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  IconRefresh as RotateCw,
-  IconArrowUp as ArrowUpFromLine,
-  IconZoomInFilled as ZoomIn,
-  IconEyeFilled as Eye,
-  IconAxisX as Move3d,
-  IconPointerFilled as MousePointer2,
+  IconBubbleTextFilled as WordsIcon,
+  IconCameraFilled as CameraIcon,
+  IconPictureInPictureFilled as PreviewIcon,
+  IconRotate as ResetIcon,
+  IconViewfinder as PositionIcon,
 } from '@tabler/icons-react';
+import { getCameraZones } from '../../packages/shared/src/cameraAngles';
 import type { ImageGenerationConfig } from '../../types';
 import { parseAspectRatio, useCameraViewport } from '../../hooks/useCameraViewport';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { createCameraRecipeParams } from '../../lib/recipeModules/camera';
-import { formatPercent, useT } from '../../lib/i18n';
-import { RecipeLayout } from './RecipeLayout';
+import { useModuleMessagesReady, useT } from '../../lib/i18n';
+import { CozyLoader } from '../CozyMascot';
+import { FramingGlyph, HeightGlyph, OrbitGlyph } from './camera/cameraGlyphs';
+import { AdvancedButton, AdvancedGroup, AdvancedPanel, AdvancedRow } from './dock/AdvancedPanel';
+import { ChoiceTiles, IconChoice, IconSwitch, RangeField } from './dock/dockControls';
+import { registerDockMessages } from './dock/i18n/register';
+import { DockGroup, DockRow, WorkflowDockLayout } from './dock/WorkflowDockLayout';
 import { getRecipeModuleUiModel, getRecipeNumberDefault, getRecipeRange } from './recipeModuleUi';
 
 interface CameraAnglesRecipeProps {
@@ -24,7 +26,6 @@ interface CameraAnglesRecipeProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
-  isGenerating: boolean;
 }
 
 const { module: CAMERA_MODULE, defaults: CAMERA_DEFAULTS } = getRecipeModuleUiModel('camera');
@@ -33,289 +34,347 @@ const CAMERA_RANGES = {
   elevation: getRecipeRange(CAMERA_MODULE, 'elevation', { min: -85, max: 85, step: 1 }),
   distance: getRecipeRange(CAMERA_MODULE, 'distance', { min: 20, max: 200, step: 1 }),
 };
-// The camera-view preview keeps the output aspect ratio inside a 240×180 box.
-const PIP_BOX = { width: 240, height: 180 };
-const pipSize = (aspectRatio: string): React.CSSProperties => {
-  const ratio = parseAspectRatio(aspectRatio);
-  const width = ratio >= PIP_BOX.width / PIP_BOX.height ? PIP_BOX.width : PIP_BOX.height * ratio;
-  return {
-    ['--pip-w' as string]: `${Math.round(width)}px`,
-    ['--pip-h' as string]: `${Math.round(width / ratio)}px`,
-  };
-};
-
 const CAMERA_RESET = {
   azimuth: getRecipeNumberDefault(CAMERA_DEFAULTS, 'azimuth', 0),
   elevation: getRecipeNumberDefault(CAMERA_DEFAULTS, 'elevation', 0),
   distance: getRecipeNumberDefault(CAMERA_DEFAULTS, 'distance', 100),
 };
 
-interface CameraAnglesInfoPanelProps {
-  hPos: string;
-  vPos: string;
-  framing: string;
+// One choice per zone of the prompt, at the middle of the zone, so the words and the picture agree.
+// The order is a walk around the subject, with the front near the middle.
+const SIDES = [
+  { id: 'backLeft', azimuth: -135 },
+  { id: 'left', azimuth: -90 },
+  { id: 'frontLeft', azimuth: -45 },
+  { id: 'front', azimuth: 0 },
+  { id: 'frontRight', azimuth: 45 },
+  { id: 'right', azimuth: 90 },
+  { id: 'backRight', azimuth: 135 },
+  { id: 'back', azimuth: 180 },
+] as const;
+const HEIGHTS = [
+  { id: 'ground', elevation: -72 },
+  { id: 'low', elevation: -40 },
+  { id: 'level', elevation: 0 },
+  { id: 'high', elevation: 40 },
+  { id: 'overhead', elevation: 75 },
+] as const;
+const FRAMINGS = [
+  { id: 'wide', distance: 35, scale: 0.9 },
+  { id: 'medium', distance: 100, scale: 1.7 },
+  { id: 'close', distance: 150, scale: 2.8 },
+  { id: 'detail', distance: 185, scale: 4.6 },
+] as const;
+
+type SideId = (typeof SIDES)[number]['id'];
+
+function sideOf(azimuth: number, zone: ReturnType<typeof getCameraZones>['orbit']): SideId {
+  const right = azimuth > 0;
+  if (zone === 'threeQuarter') return right ? 'frontRight' : 'frontLeft';
+  if (zone === 'side') return right ? 'right' : 'left';
+  if (zone === 'rearThreeQuarter') return right ? 'backRight' : 'backLeft';
+  return zone;
 }
 
-function CameraAnglesInfoPanel({ hPos, vPos, framing }: CameraAnglesInfoPanelProps) {
+const TILE = { width: 176, height: 122 };
+/** The tiles follow the height and the framing after the drag, not during it. */
+const TILE_DELAY = 180;
+
+// The camera preview keeps the output shape inside this box.
+const PREVIEW_BOX = { width: 220, height: 165 };
+const previewSize = (aspectRatio: string): React.CSSProperties => {
+  const ratio = parseAspectRatio(aspectRatio);
+  const width = Math.min(PREVIEW_BOX.width, PREVIEW_BOX.height * ratio);
+  return {
+    ['--preview-w' as string]: `${Math.round(width)}px`,
+    ['--preview-h' as string]: `${Math.round(width / ratio)}px`,
+  };
+};
+
+const MODULE_MESSAGES = ['workflow-dock'];
+
+export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({ config, updateConfig }) => {
+  const messagesReady = useModuleMessagesReady(MODULE_MESSAGES, registerDockMessages);
+  // The 3D view mounts with its container, so nothing opens before the texts are ready.
+  return messagesReady ? <CameraEditor config={config} updateConfig={updateConfig} /> : null;
+};
+
+function CameraEditor({ config, updateConfig }: CameraAnglesRecipeProps) {
   const { t } = useT();
-  return (
-    <>
-      {/* Output Stats */}
-      <div className="shrink-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-5 shadow-xl">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="p-2 bg-cyan-500/10 rounded-[var(--wb-radius)]">
-            <Eye width={14} height={14} className="text-[color:var(--wb-info)]" />
-          </div>
-          <div>
-            <h3 className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-              {t('recipe.camera.virtualFraming')}
-            </h3>
-            <p className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] font-bold">
-              {t('recipe.camera.virtualFramingHint')}
-            </p>
-          </div>
-        </div>
-        <div className="p-3 bg-[color:var(--wb-well)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] space-y-2">
-          <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span
-              aria-hidden="true"
-              className="mr-1.5 inline-block size-2 rounded-full align-middle bg-[color:var(--wb-info)]"
-            />
-            {t('recipe.camera.position')}: {hPos}
-          </p>
-          <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span
-              aria-hidden="true"
-              className="mr-1.5 inline-block size-2 rounded-full align-middle bg-[color:var(--wb-danger)]"
-            />
-            {t('recipe.camera.angle')}: {vPos}
-          </p>
-          <p className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] leading-relaxed">
-            <span
-              aria-hidden="true"
-              className="mr-1.5 inline-block size-2 rounded-full align-middle bg-[color:var(--wb-warning)]"
-            />
-            {t('recipe.camera.framing')}: {framing}
-          </p>
-        </div>
-      </div>
-    </>
-  );
-}
-
-/** Re-angling an existing image is New view's job; attached images do not reach Camera View. */
-function NewViewHint({ hasImages }: { hasImages: boolean }) {
-  const { t } = useT();
-  return (
-    <p
-      className={`flex min-w-0 flex-wrap items-center gap-x-1.5 text-[length:var(--wbp-label)] ${hasImages ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'}`}
-    >
-      <span className="cursor-help" data-tooltip={t('recipe.camera.newViewTooltip')}>
-        {hasImages ? t('recipe.camera.imagesIgnored') : t('recipe.camera.newViewHint')}
-      </span>
-      <a
-        href="#recipe-new-view"
-        data-tooltip={t('recipe.camera.newViewTooltip')}
-        className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
-      >
-        {t('recipe.camera.newViewLink')}
-      </a>
-    </p>
-  );
-}
-
-export const CameraAnglesRecipe: React.FC<CameraAnglesRecipeProps> = ({
-  config,
-  updateConfig,
-  isGenerating,
-}) => {
-  const { t, language } = useT();
-  const hasImages = config.attachments.length > 0;
+  const saved = config.recipeId === 'camera' ? (config.recipeParams ?? undefined) : undefined;
   const {
     mountRef,
     viewportError,
+    stageVersion,
+    renderViews,
     cameraState: { azimuth, elevation, distance },
     setAzimuth,
     setElevation,
     setDistance,
   } = useCameraViewport({
     aspectRatio: config.aspectRatio,
-    initialState: config.recipeId === 'camera' ? (config.recipeParams ?? undefined) : undefined,
+    initialState: saved,
     ranges: CAMERA_RANGES,
     labels: { front: t('recipe.camera.front'), back: t('recipe.camera.back') },
   });
 
-  const recipeParams = useMemo(
-    () => createCameraRecipeParams({ azimuth, elevation, distance }),
-    [azimuth, distance, elevation],
-  );
-  const { hPos, vPos, framing } = recipeParams;
-
+  // Parameters this view did not write come from a loaded recipe: the camera goes there.
+  const written = useRef(new WeakSet<object>());
+  const recipeParams = useMemo(() => {
+    const params = createCameraRecipeParams({ azimuth, elevation, distance });
+    written.current.add(params);
+    return params;
+  }, [azimuth, distance, elevation]);
   useRecipeContextRegistration(updateConfig, 'camera', recipeParams);
+  useEffect(() => {
+    if (!saved || written.current.has(saved)) return;
+    written.current.add(saved);
+    const { azimuth: side, elevation: height, distance: zoom } = saved;
+    if (typeof side === 'number') setAzimuth(side);
+    if (typeof height === 'number') setElevation(height);
+    if (typeof zoom === 'number') setDistance(zoom);
+  }, [saved, setAzimuth, setDistance, setElevation]);
 
-  const handleResetCamera = () => {
-    setAzimuth(CAMERA_RESET.azimuth);
-    setElevation(CAMERA_RESET.elevation);
-    setDistance(CAMERA_RESET.distance);
+  const [tiles, setTiles] = useState<string[]>([]);
+  useEffect(() => {
+    if (!stageVersion) return;
+    const timer = window.setTimeout(
+      () =>
+        setTiles(
+          renderViews(
+            SIDES.map((side) => ({ azimuth: side.azimuth, elevation, distance })),
+            TILE.width,
+            TILE.height,
+          ),
+        ),
+      TILE_DELAY,
+    );
+    return () => window.clearTimeout(timer);
+  }, [distance, elevation, renderViews, stageVersion]);
+
+  const [showPreview, setShowPreview] = useState(true);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedButton = useRef<HTMLButtonElement>(null);
+  const closeAdvanced = () => {
+    setAdvancedOpen(false);
+    advancedButton.current?.focus();
   };
 
-  const BottomDock = useMemo(
-    () => (
-      <div className="flex w-full min-w-0 flex-col gap-4">
-        <NewViewHint hasImages={hasImages} />
-        <div className="min-w-0 space-y-2">
-          <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
-            <div className="flex min-w-0 items-center gap-2">
-              <RotateCw width={12} height={12} className="shrink-0 text-[color:var(--wb-info)]" />{' '}
-              {t('recipe.camera.orbit')}
-            </div>
-            <span className="shrink-0 text-[color:var(--wb-info)] font-mono">
-              {Math.round(azimuth)}°
-            </span>
-          </div>
-          <Slider
-            min={CAMERA_RANGES.azimuth.min}
-            max={CAMERA_RANGES.azimuth.max}
-            step={CAMERA_RANGES.azimuth.step}
-            value={azimuth}
-            aria-label={t('recipe.camera.orbit')}
-            className=""
-            onValueChange={(nextValue) => setAzimuth(Math.trunc(nextValue))}
-          />
-        </div>
-
-        <div className="min-w-0 space-y-2">
-          <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
-            <div className="flex min-w-0 items-center gap-2">
-              <ArrowUpFromLine
-                width={12}
-                height={12}
-                className="shrink-0 text-[color:var(--wb-danger)]"
-              />{' '}
-              {t('recipe.camera.height')}
-            </div>
-            <span className="shrink-0 text-[color:var(--wb-danger)] font-mono">
-              {Math.round(elevation)}°
-            </span>
-          </div>
-          <Slider
-            min={CAMERA_RANGES.elevation.min}
-            max={CAMERA_RANGES.elevation.max}
-            step={CAMERA_RANGES.elevation.step}
-            value={elevation}
-            aria-label={t('recipe.camera.height')}
-            className=""
-            onValueChange={(nextValue) => setElevation(Math.trunc(nextValue))}
-          />
-        </div>
-
-        <div className="min-w-0 space-y-2">
-          <div className="flex justify-between gap-2 text-[length:var(--wbp-label)] font-normal tracking-normal text-[color:var(--wb-muted)]">
-            <div className="flex min-w-0 items-center gap-2">
-              <ZoomIn width={12} height={12} className="shrink-0 text-[color:var(--wb-warning)]" />{' '}
-              {t('recipe.camera.zoom')}
-            </div>
-            <span className="shrink-0 text-[color:var(--wb-warning)] font-mono">
-              {formatPercent(distance)}
-            </span>
-          </div>
-          <Slider
-            min={CAMERA_RANGES.distance.min}
-            max={CAMERA_RANGES.distance.max}
-            step={CAMERA_RANGES.distance.step}
-            value={distance}
-            aria-label={t('recipe.camera.zoom')}
-            className=""
-            onValueChange={(nextValue) => setDistance(Math.trunc(nextValue))}
-          />
-        </div>
-      </div>
-    ),
-    [azimuth, elevation, distance, hasImages, setAzimuth, setElevation, setDistance, t, language],
-  );
+  const zones = getCameraZones(recipeParams.azimuth, recipeParams.elevation, recipeParams.distance);
+  const side = sideOf(recipeParams.azimuth, zones.orbit);
+  // -180 and 180 are the same place.
+  const sideAzimuth = SIDES.find((item) => item.id === side)!.azimuth;
+  const heightElevation = HEIGHTS.find((item) => item.id === zones.height)!.elevation;
+  const framingDistance = FRAMINGS.find((item) => item.id === zones.framing)!.distance;
+  const onSide =
+    recipeParams.azimuth === sideAzimuth ||
+    (side === 'back' && Math.abs(recipeParams.azimuth) === sideAzimuth);
+  const onHeight = recipeParams.elevation === heightElevation;
+  const onFraming = recipeParams.distance === framingDistance;
+  const changed = !onSide || !onHeight || !onFraming;
+  const atStart =
+    recipeParams.azimuth === CAMERA_RESET.azimuth &&
+    recipeParams.elevation === CAMERA_RESET.elevation &&
+    recipeParams.distance === CAMERA_RESET.distance;
+  const groupIcon = { width: 14, height: 14, 'aria-hidden': true } as const;
 
   return (
-    <RecipeLayout
-      editorLabel={t('recipe.camera.editor')}
-      isGenerating={isGenerating}
-      bottomDock={BottomDock}
-      className="flex min-h-0 flex-col"
-    >
-      <div className="custom-scrollbar flex h-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain lg:flex-row lg:gap-6 lg:overflow-hidden">
-        {/* LEFT: THREE.JS VIEWPORT */}
-        <div className="relative flex min-h-[320px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[radial-gradient(120%_90%_at_50%_28%,var(--wb-panel)_0%,var(--wb-well)_100%)] sm:min-h-100 lg:min-h-0">
-          {/* Viewport Overlay Controls */}
-          <div className="absolute top-6 left-6 z-20 flex flex-col gap-2 pointer-events-none">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] backdrop-blur-sm">
-              <Move3d width={12} height={12} className="text-[color:var(--wb-info)]" />
-              <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-                {t('recipe.camera.orbitAndZoom')}
-              </span>
-            </div>
-            <div className="flex flex-col gap-1 text-[length:var(--wbp-label)] font-mono text-[color:var(--wb-muted)] bg-[color:var(--wb-well)] p-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
-              <span className="text-[color:var(--wb-info)]">
-                {t('recipe.camera.orbit')}: {Math.round(azimuth)}°
-              </span>
-              <span className="text-[color:var(--wb-danger)]">
-                {t('recipe.camera.height')}: {Math.round(elevation)}°
-              </span>
-              <span className="text-[color:var(--wb-warning)]">
-                {t('recipe.camera.zoom')}: {formatPercent(distance)}
-              </span>
-            </div>
-          </div>
-
-          {/* CANVAS CONTAINER */}
-          <div ref={mountRef} className="flex-1 size-full relative touch-none group">
+    <WorkflowDockLayout
+      title={t('create.workflow.title.camera')}
+      icon={<CameraIcon width={17} height={17} aria-hidden="true" />}
+      stageActions={
+        <>
+          <IconSwitch
+            label={t('recipe.camera.camView')}
+            pressed={showPreview}
+            onChange={setShowPreview}
+          >
+            <PreviewIcon width={18} height={18} aria-hidden="true" />
+          </IconSwitch>
+          <button
+            type="button"
+            className="dock-icon-switch"
+            aria-label={t('recipe.camera.reset')}
+            data-tooltip={t('recipe.camera.reset')}
+            disabled={atStart}
+            onClick={() => {
+              setAzimuth(CAMERA_RESET.azimuth);
+              setElevation(CAMERA_RESET.elevation);
+              setDistance(CAMERA_RESET.distance);
+            }}
+          >
+            <ResetIcon width={18} height={18} aria-hidden="true" />
+          </button>
+        </>
+      }
+      stage={
+        <div className="camera-stage">
+          <div
+            ref={mountRef}
+            className="camera-stage-view"
+            role="img"
+            aria-label={t('camera.stage')}
+          >
             <div
-              style={pipSize(config.aspectRatio)}
-              className="pip-viewport absolute right-3 top-3 z-30 hidden h-[calc(var(--pip-h)*0.6)] w-[calc(var(--pip-w)*0.6)] overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[radial-gradient(120%_100%_at_50%_30%,var(--wb-panel)_0%,var(--wb-well)_100%)] shadow-lg pointer-events-none sm:block lg:right-6 lg:top-6 lg:h-[var(--pip-h)] lg:w-[var(--pip-w)]"
-            >
-              <div className="absolute top-0 left-0 px-2 py-0.5 bg-[color:var(--wb-well)] text-[color:var(--wb-info)] text-[length:var(--wbp-label)] font-semibold tracking-normal">
-                {t('recipe.camera.camView')}
-              </div>
+              className="pip-viewport camera-preview"
+              data-off={!showPreview || !stageVersion || Boolean(viewportError) || undefined}
+              style={previewSize(config.aspectRatio)}
+            />
+          </div>
+          {viewportError ? (
+            <div role="status" className="camera-stage-note">
+              <strong>{t('camera.error')}</strong>
+              <span>{t('camera.errorHint')}</span>
             </div>
-
-            {viewportError ? (
-              <div
-                role="status"
-                className="absolute inset-0 z-40 grid place-items-center bg-[color:var(--wb-panel)] p-6 text-center text-sm text-[color:var(--wb-ink)]"
-              >
-                {viewportError}
-              </div>
+          ) : !stageVersion ? (
+            <div role="status" className="camera-stage-note">
+              <CozyLoader size={28} />
+              <span>{t('camera.loading')}</span>
+            </div>
+          ) : null}
+          <div className="camera-stage-foot">
+            {config.attachments.length > 0 ? (
+              <span className="is-warning">{t('recipe.camera.imagesIgnored')}</span>
+            ) : atStart && stageVersion > 0 && !viewportError ? (
+              <span>
+                {t('recipe.camera.dragToOrbit')} · {t('recipe.camera.scrollToZoom')}
+              </span>
             ) : null}
-            {/* Instruction Overlay */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] border border-[color:var(--wb-line)] backdrop-blur-sm text-[color:var(--wb-muted)] text-[length:var(--wbp-label)] font-semibold pointer-events-none hidden items-center gap-3 sm:flex">
-              <span className="flex items-center gap-1.5">
-                <MousePointer2 width={12} height={12} className="text-[color:var(--wb-ink)]" />{' '}
-                {t('recipe.camera.dragToOrbit')}
-              </span>
-              <span className="w-px h-3 bg-[color:var(--wb-line)]" />
-              <span className="flex items-center gap-1.5">
-                <ZoomIn width={12} height={12} className="text-[color:var(--wb-ink)]" />{' '}
-                {t('recipe.camera.scrollToZoom')}
-              </span>
-            </div>
           </div>
         </div>
-
-        <RecipeControls>
-          <div className="flex w-full min-h-0 min-w-0 shrink-0 flex-col gap-4">
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={handleResetCamera}
-              className=" self-start px-3 py-2"
+      }
+      dock={
+        <>
+          <DockRow>
+            <ChoiceTiles<SideId>
+              label={t('camera.side')}
+              value={side}
+              changed={!onSide}
+              choices={SIDES.map((item, index) => ({
+                id: item.id,
+                label: t(`camera.side.${item.id}`),
+                image: tiles[index] ?? null,
+                glyph: <OrbitGlyph azimuth={item.azimuth} />,
+              }))}
+              onChange={(id) => setAzimuth(SIDES.find((item) => item.id === id)!.azimuth)}
+            />
+          </DockRow>
+          <DockRow
+            end={
+              <AdvancedButton
+                ref={advancedButton}
+                open={advancedOpen}
+                changed={changed}
+                onToggle={() => (advancedOpen ? closeAdvanced() : setAdvancedOpen(true))}
+              />
+            }
+          >
+            <DockGroup>
+              <IconChoice
+                label={t('camera.height')}
+                value={zones.height}
+                choices={HEIGHTS.map((item) => ({
+                  id: item.id,
+                  label: t(`camera.height.${item.id}`),
+                  icon: <HeightGlyph elevation={item.elevation} />,
+                }))}
+                onChange={(id) => setElevation(HEIGHTS.find((item) => item.id === id)!.elevation)}
+              />
+            </DockGroup>
+            <DockGroup>
+              <IconChoice
+                label={t('camera.framing')}
+                value={zones.framing}
+                choices={FRAMINGS.map((item) => ({
+                  id: item.id,
+                  label: t(`camera.framing.${item.id}`),
+                  icon: <FramingGlyph scale={item.scale} />,
+                }))}
+                onChange={(id) => setDistance(FRAMINGS.find((item) => item.id === id)!.distance)}
+              />
+            </DockGroup>
+          </DockRow>
+        </>
+      }
+      advanced={
+        <AdvancedPanel
+          open={advancedOpen}
+          changed={changed}
+          onClose={closeAdvanced}
+          onReset={() => {
+            setAzimuth(sideAzimuth);
+            setElevation(heightElevation);
+            setDistance(framingDistance);
+          }}
+        >
+          <AdvancedGroup title={t('camera.group.position')} icon={<PositionIcon {...groupIcon} />}>
+            <AdvancedRow
+              label={t('recipe.camera.orbit')}
+              hint={t('camera.orbit.hint')}
+              value={t(`camera.side.${side}`)}
+              auto={{ active: onSide, onAuto: () => setAzimuth(sideAzimuth) }}
+              stack
             >
-              {t('recipe.camera.reset')}
-            </Button>
-            <details className="recipe-advanced">
-              <summary>{t('recipe.camera.details')}</summary>
-              <CameraAnglesInfoPanel hPos={hPos} vPos={vPos} framing={framing} />
-            </details>
-          </div>
-        </RecipeControls>
-      </div>
-    </RecipeLayout>
+              <RangeField
+                label={t('recipe.camera.orbit')}
+                value={recipeParams.azimuth}
+                min={CAMERA_RANGES.azimuth.min}
+                max={CAMERA_RANGES.azimuth.max}
+                unit="°"
+                onChange={setAzimuth}
+              />
+            </AdvancedRow>
+            <AdvancedRow
+              label={t('recipe.camera.height')}
+              hint={t('camera.height.hint')}
+              value={t(`camera.height.${zones.height}`)}
+              auto={{ active: onHeight, onAuto: () => setElevation(heightElevation) }}
+              stack
+            >
+              <RangeField
+                label={t('recipe.camera.height')}
+                value={recipeParams.elevation}
+                min={CAMERA_RANGES.elevation.min}
+                max={CAMERA_RANGES.elevation.max}
+                unit="°"
+                onChange={setElevation}
+              />
+            </AdvancedRow>
+            <AdvancedRow
+              label={t('recipe.camera.zoom')}
+              hint={t('camera.zoom.hint')}
+              value={t(`camera.framing.${zones.framing}`)}
+              auto={{ active: onFraming, onAuto: () => setDistance(framingDistance) }}
+              stack
+            >
+              <RangeField
+                label={t('recipe.camera.zoom')}
+                value={recipeParams.distance}
+                min={CAMERA_RANGES.distance.min}
+                max={CAMERA_RANGES.distance.max}
+                unit="%"
+                onChange={setDistance}
+              />
+            </AdvancedRow>
+          </AdvancedGroup>
+          <AdvancedGroup title={t('camera.group.words')} icon={<WordsIcon {...groupIcon} />}>
+            {(
+              [
+                ['recipe.camera.position', recipeParams.hPos],
+                ['recipe.camera.angle', recipeParams.vPos],
+                ['recipe.camera.framing', recipeParams.framing],
+              ] as const
+            ).map(([label, words]) => (
+              <AdvancedRow key={label} label={t(label)} hint={t('camera.words.hint')} stack>
+                <p className="camera-words" lang="en">
+                  {words}
+                </p>
+              </AdvancedRow>
+            ))}
+          </AdvancedGroup>
+        </AdvancedPanel>
+      }
+      advancedOpen={advancedOpen}
+    />
   );
-};
+}

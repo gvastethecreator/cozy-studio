@@ -57,7 +57,7 @@ export function resolveImageGridCaptionHeight(
 export const IMAGE_GRID_MAX_COLUMNS = 12;
 export const IMAGE_GRID_CARD_MIN_WIDTH = 256;
 export const IMAGE_GRID_PRIORITY_VIEWPORT_OVERSCAN_PX = 96;
-export const IMAGE_GRID_VIRTUAL_OVERSCAN_PX = 960;
+export const IMAGE_GRID_VIRTUAL_OVERSCAN_PX = 640;
 
 export function resolveImageGridColumnCount({
   viewportWidth,

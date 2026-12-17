@@ -65,6 +65,8 @@ export interface RecipeComposerLayout {
   ownsGenerate?: boolean;
   /** A new source image sets the aspect ratio. */
   aspectFromSource?: boolean;
+  /** The controls sit in a dock under the picture, so Create shows no Workflow column. */
+  dock?: boolean;
 }
 
 export type RecipeParams = Record<string, unknown>;

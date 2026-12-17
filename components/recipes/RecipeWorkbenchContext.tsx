@@ -17,9 +17,11 @@ export function RecipeControls({
 }) {
   const context = useContext(RecipeWorkbenchContext);
   const target = compact ? context.compactControls : context.controls;
-  return target
-    ? createPortal(<section className="recipe-controls min-w-0">{children}</section>, target)
-    : children;
+  if (target) {
+    return createPortal(<section className="recipe-controls min-w-0">{children}</section>, target);
+  }
+  const hasHost = compact ? context.hasCompactControlsHost : context.hasControlsHost;
+  return hasHost ? null : children;
 }
 
 export function useWorkflowPrompt(prompt: WorkflowPrompt) {

@@ -16,6 +16,9 @@ export type WorkflowPrompt = {
 
 export type WorkflowAction = { execute: () => void; disabled: boolean };
 
+/** The short form of a provider block, and the Settings step that fixes it. */
+export type GenerateBlockFix = { short: string; action: 'signIn' | 'addKey' | 'setUp' | null };
+
 /** The open workflow's prompt, kept outside React state so typing re-renders only its readers. */
 export type WorkflowPromptStore = {
   get: () => WorkflowPrompt | null;
@@ -89,7 +92,8 @@ export const RecipeWorkbenchContext = createContext<{
   setPrimaryAction?: (action: WorkflowAction | null) => void;
   /** Why the selected provider cannot run this workflow; set by the context-only composer. */
   generateBlock?: string | null;
-  setGenerateBlock?: (message: string | null) => void;
+  generateBlockFix?: GenerateBlockFix | null;
+  setGenerateBlock?: (message: string | null, fix?: GenerateBlockFix | null) => void;
   stylesOpen?: boolean;
   catalogExpanded?: boolean;
   /** A workflow with its own editor in the stage claims room for it while it is mounted. */
@@ -97,6 +101,9 @@ export const RecipeWorkbenchContext = createContext<{
   openStyles?: (expanded?: boolean) => void;
   closeStyles?: () => void;
   compactControls?: HTMLElement | null;
+  /** True when CreateWorkspace mounts a dedicated portal host so controls do not flash inline. */
+  hasControlsHost?: boolean;
+  hasCompactControlsHost?: boolean;
 }>({
   controls: null,
   action: null,

@@ -173,15 +173,19 @@ export function resolveHashRouterState(
   return DEFAULT_ROUTE;
 }
 
-function replaceHash(hash: string) {
+function replaceHash(hash: string, { inPlace = !hash } = {}) {
   const target = hash ? `#${hash}` : '';
   const current = window.location.hash;
   if (current === target) {
     return;
   }
 
-  if (!target) {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  if (inPlace) {
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search + target,
+    );
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     return;
   }
@@ -361,6 +365,7 @@ export function useHashRouter() {
   }, [commitRoute]);
 
   const closeOverlay = useCallback(() => {
+    // Back must not return to a viewer or an editor that is closed.
     const currentRoute = routeRef.current;
     const nextRoute: HashRouterState = {
       ...currentRoute,
@@ -374,13 +379,14 @@ export function useHashRouter() {
           currentRoute.activeRecipeId,
           currentRoute.activeRecipeAliasId,
         )}`,
+        { inPlace: true },
       );
       return;
     }
 
     if (currentRoute.view !== 'studio' && currentRoute.view !== 'recipe') {
       commitRoute(nextRoute);
-      replaceHash(currentRoute.view);
+      replaceHash(currentRoute.view, { inPlace: true });
       return;
     }
 

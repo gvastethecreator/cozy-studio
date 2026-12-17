@@ -131,6 +131,8 @@ export function useStudioNavigation({
     }
 
     if (route.overlay === 'modal') {
+      // A reload or the Back button can bring this address without an image to show.
+      if (!isModalOpenRef.current) closeOverlay();
       return;
     }
 

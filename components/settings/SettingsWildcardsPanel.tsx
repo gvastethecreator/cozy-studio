@@ -3,7 +3,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   IconAlertTriangleFilled as Alert,
+  IconEdit as Edit,
   IconFolderOpen as FolderOpen,
+  IconList as List,
+  IconPlaylistAdd as AddLists,
   IconPalette as Palette,
   IconPuzzle as Puzzle,
   IconRefresh as Refresh,
@@ -11,6 +14,7 @@ import {
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { useToastUi } from '../../contexts/GlobalContext';
 import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
 import type { WildcardSettings } from '../../packages/shared/src/studioSettings';
@@ -18,12 +22,13 @@ import type {
   WildcardDefaultMode,
   WildcardSourceKind,
 } from '../../packages/shared/src/wildcards/types';
-import { publishWildcardSettings } from '../../hooks/useWildcardLists';
+import { publishWildcardSettings, refreshWildcardLists } from '../../hooks/useWildcardLists';
 import {
   getEditableStudioSettings,
   updateEditableStudioSettings,
 } from '../../services/studio-api/settings';
 import {
+  addStarterWildcards,
   rescanWildcards,
   revealWildcardsFolder,
   searchWildcards,
@@ -51,6 +56,7 @@ const SOURCE_KIND_KEYS = {
 export function SettingsWildcardsPanel() {
   const { t } = useT();
   const extensionTitle = useExtensionTitle();
+  const { addToast } = useToastUi();
   const [settings, setSettings] = useState<WildcardSettings | null>(null);
   const [sources, setSources] = useState<WildcardSourceSummary[] | null>(null);
   /** What failed and how to do it again; the server's own words never reach the person. */
@@ -95,6 +101,31 @@ export function SettingsWildcardsPanel() {
       setBusy(false);
     }
     if (patch.disabledSources) await load();
+  };
+
+  const addStarter = async () => {
+    setBusy(true);
+    try {
+      const { added, kept } = await addStarterWildcards();
+      addToast(
+        !added
+          ? t('settings.wildcards.starterNothing')
+          : kept
+            ? t('settings.wildcards.starterAddedMissing', {
+                added: String(added),
+                kept: String(kept),
+              })
+            : t('settings.wildcards.starterAdded', { added: String(added) }),
+        added ? 'success' : 'info',
+      );
+      setProblem(null);
+    } catch {
+      setProblem({ kind: 'save', retry: () => void addStarter() });
+      return;
+    } finally {
+      setBusy(false);
+    }
+    await Promise.all([load(), refreshWildcardLists(true)]);
   };
 
   const toggleSource = (id: string, enabled: boolean) => {
@@ -177,14 +208,29 @@ export function SettingsWildcardsPanel() {
         id="wildcards.sources"
         action={
           <div className="flex gap-1">
+            {sources?.length ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                data-tooltip={t('settings.wildcards.addStarterTip')}
+                disabled={busy}
+                onClick={() => void addStarter()}
+              >
+                <AddLists width={15} height={15} aria-hidden="true" />
+                <span className="max-sm:sr-only">{t('settings.wildcards.addStarter')}</span>
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
               variant="secondary"
+              data-tooltip={t('wildcards.manage.title')}
               disabled={busy}
               onClick={() => setManage(true)}
             >
-              {t('wildcards.manage.title')}
+              <Edit width={15} height={15} className="sm:hidden" aria-hidden="true" />
+              <span className="max-sm:sr-only">{t('wildcards.manage.title')}</span>
             </Button>
             <Button
               type="button"
@@ -233,7 +279,22 @@ export function SettingsWildcardsPanel() {
               </p>
             )
           ) : sources.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('settings.wildcards.noSources')}</p>
+            <EmptyState
+              size="compact"
+              icon={<List />}
+              title={t('settings.wildcards.noSources')}
+              info={t('settings.wildcards.noSourcesTip')}
+              actions={[
+                {
+                  label: t('settings.wildcards.addStarter'),
+                  icon: <AddLists aria-hidden="true" />,
+                  variant: 'default',
+                  tooltip: t('settings.wildcards.addStarterTip'),
+                  onClick: () => void addStarter(),
+                  disabled: busy,
+                },
+              ]}
+            />
           ) : (
             <ul className="settings-wildcard-sources">
               {sources.map((source) => {

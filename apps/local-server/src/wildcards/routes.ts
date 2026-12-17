@@ -16,6 +16,7 @@ import { convertForeignTokens } from '../../../../packages/shared/src/wildcards/
 import type { WildcardRankContext } from '../../../../packages/shared/src/wildcards/types';
 import { listInfo, type WildcardIndex } from './index';
 import { saveTemplateEntry } from './savedTemplates';
+import { addStarterLists } from './starterLists';
 import {
   exportWildcards,
   importWildcards,
@@ -248,6 +249,15 @@ export function createWildcardRoutes({
       const body: unknown = await c.req.json().catch(() => null);
       const saved = saveUserList(index, body);
       return c.json(saved, saved.created ? 201 : 200);
+    } catch (error) {
+      return fileError(error);
+    }
+  });
+
+  // Copies the starter lists that ship with Studio; the files that are there stay as they are.
+  routes.post('/starter', (c) => {
+    try {
+      return c.json(addStarterLists(index));
     } catch (error) {
       return fileError(error);
     }

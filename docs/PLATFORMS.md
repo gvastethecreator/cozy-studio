@@ -15,6 +15,8 @@ Studio runs a local Bun server and opens a browser. Windows, macOS and Linux sha
 
 `bun run studio` runs one Studio server that serves the built UI at <http://localhost:17223>, without the Vite dev server. It builds `dist/` when the folder is missing or was built from another commit, and builds it again after each update restart. Run `bun run studio -- --rebuild` after you edit the UI without a commit. `STUDIO_SERVER_PORT` changes the port and `STUDIO_UI_DIST` the build folder. Stop `bun run dev` first: both use the same backend port. Keep `bun run dev` for UI development.
 
+The launchers show a Windows tray icon for the server. `STUDIO_TRAY_ICON=0` keeps it off; set it for throwaway proof or test servers, because the icon outlives a dead server and one red icon would pile up per folder.
+
 Portable and built-app modes need `dist/`. A source checkout makes it with `bun run build`. Launchers find the app folder from their own location, not from the terminal's current folder. If browser opening is not available, use the printed loopback URL.
 
 Portable wrappers set `STUDIO_PORTABLE=1`. The default Studio data folder is `Cozy Studio Library` beside `app/`. This does not move existing data or change where credentials are stored. [PORTABLE.txt](../PORTABLE.txt) explains how to launch a ZIP.

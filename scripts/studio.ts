@@ -18,6 +18,7 @@ import {
 import { STUDIO_RESTART_EXIT_CODE } from '../packages/shared/src/repositoryUpdates';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
 import { openLocalBrowser } from './portable-start';
+import { showStudioTrayIcon } from './studioTrayIcon';
 
 const root = path.resolve(import.meta.dirname, '..');
 const port = Number(process.env.STUDIO_SERVER_PORT) || 17223;
@@ -84,6 +85,13 @@ const stopOptions = {
 let processes: ReturnType<typeof Bun.spawn>[] = [];
 
 function startServer() {
+  showStudioTrayIcon({
+    flavor: 'studio',
+    url: `http://127.0.0.1:${port}/`,
+    healthUrl: `http://127.0.0.1:${port}/api/health`,
+    cwd: root,
+    start: ['bun', 'run', 'studio'],
+  });
   processes = [
     Bun.spawn([process.execPath, 'apps/local-server/src/index.ts'], {
       cwd: root,

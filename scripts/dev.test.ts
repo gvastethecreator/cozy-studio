@@ -28,6 +28,7 @@ describe('development launcher', { timeout: 30_000 }, () => {
             STUDIO_SERVER_PORT: String(port),
             STUDIO_LIBRARY_DIR: path.join(os.tmpdir(), `cozy-dev-port-${process.pid}-${port}`),
             STUDIO_IMAGES_DIR: path.join(os.tmpdir(), `cozy-dev-images-${process.pid}-${port}`),
+            STUDIO_TRAY_ICON: '0',
           },
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],

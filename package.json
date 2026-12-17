@@ -93,6 +93,7 @@
     "react-dom": "^19.3.1",
     "semver": "^7.8.6",
     "sharp": "0.35.6",
+    "trayserve": "0.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

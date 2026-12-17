@@ -77,6 +77,7 @@ import {
   listJobSummaries,
   markReviewJobFailed,
   readJobsSummary,
+  readOpenJobCounts,
   requeueJob,
   updateJobFinalPrompt,
 } from './db/jobs';
@@ -881,6 +882,7 @@ export async function createStudioApp(
       readGrokOnboardingFacts: () => grokOnboardingFactsFromDoctor(readGrokRuntimeDoctorFn()),
       readEditableSettings: () => readEditableStudioSettings(settingsStorage),
       readStorage: options.readStorage,
+      readOpenJobCounts: () => readOpenJobCounts(),
     }),
   );
 

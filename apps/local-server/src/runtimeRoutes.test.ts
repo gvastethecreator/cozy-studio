@@ -201,6 +201,9 @@ describe('runtimeRoutes', () => {
     expect(healthResponse.status).toBe(200);
     const healthPayload = (await healthResponse.json()) as {
       ok: boolean;
+      status: string;
+      text: string;
+      lines: string[];
       checks: { onboardingReady: boolean };
       appServer: { running: boolean };
       codexRuntime: { canRunJobs: boolean; candidates: unknown[]; selectedExecutable: string };
@@ -211,6 +214,24 @@ describe('runtimeRoutes', () => {
     expect(healthPayload.codexRuntime.canRunJobs).toBe(true);
     expect(healthPayload.codexRuntime.candidates).toEqual([]);
     expect(healthPayload.codexRuntime.selectedExecutable).toBe('codex');
+    // The tray contract summarizes an unfinished setup instead of the job counts.
+    expect(healthPayload.status).toBe('warn');
+    expect(healthPayload.text).toBe('Setup incomplete');
+    expect(healthPayload.lines).toEqual(['Open Studio to finish setup']);
+
+    const readyRoutes = createRoutes({
+      readSubscriptionFacts: () => ({ codexSignedIn: true, grokSignedIn: false }),
+      readOpenJobCounts: () => ({ queued: 1, running: 2, needs_review: 3 }),
+    });
+    const readyResponse = await readyRoutes.request('/health');
+    const readyPayload = (await readyResponse.json()) as {
+      status: string;
+      text: string;
+      lines: string[];
+    };
+    expect(readyPayload.status).toBe('ok');
+    expect(readyPayload.text).toBe('2 running, 1 queued');
+    expect(readyPayload.lines).toEqual(['3 to review']);
 
     const doctorResponse = await routes.request('/runtime/doctor');
     expect(doctorResponse.status).toBe(200);

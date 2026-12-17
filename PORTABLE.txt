@@ -16,6 +16,10 @@ install is needed. The launcher starts a local server and opens a browser.
 If the browser does not open, use the printed URL. The ZIP does not bundle ChatGPT login.
 Sign in from Studio after it opens.
 
+On Windows a small icon appears next to the clock. Its color is the server
+state, a click opens Studio in the browser again, and its menu can start,
+restart or stop the server. It may hide behind the ^ arrow; drag it out.
+
 The ZIPs are unsigned. For a trusted download:
   Windows: before extraction, right-click the ZIP, open Properties, select
   Unblock and apply. If SmartScreen intervenes, More info > Run anyway may

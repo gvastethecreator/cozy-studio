@@ -81,12 +81,14 @@ describe('portable launchers', () => {
   it('starts local-server in production mode and opens the browser', async () => {
     let opened = '';
     const env: NodeJS.ProcessEnv = { STUDIO_PORTABLE: '1' };
+    const showTrayIcon = vi.fn();
     const started = await runPortableStart({
       env,
       cwd: 'D:/unzipped/cozy-studio',
       distReady: () => true,
       waitMs: async () => undefined,
       forwardOutput: () => undefined,
+      showTrayIcon,
       openBrowser: (url) => {
         opened = url;
       },
@@ -112,6 +114,15 @@ describe('portable launchers', () => {
 
     expect(started.url).toBe('http://127.0.0.1:17229');
     expect(opened).toBe('http://127.0.0.1:17229');
+    // Without portable.json the checkout is not an unpacked portable, so Start is the plain script.
+    expect(showTrayIcon).toHaveBeenCalledWith({
+      flavor: 'portable',
+      url: 'http://127.0.0.1:17229/',
+      healthUrl: 'http://127.0.0.1:17229/api/health',
+      cwd: 'D:/unzipped/cozy-studio',
+      start: ['bun', 'run', 'start'],
+      startCwd: 'D:/unzipped/cozy-studio',
+    });
     expect(parseListeningUrl('ready on http://127.0.0.1:17223 today')).toBe(
       portableStudioUrl(17223),
     );
@@ -138,6 +149,7 @@ describe('portable launchers', () => {
     const pending = path.join(app, '.update-pending');
     writeFileSync(pending, '');
     const openBrowser = vi.fn();
+    const showTrayIcon = vi.fn();
     try {
       const dependencies = {
         cwd: app,
@@ -145,6 +157,7 @@ describe('portable launchers', () => {
         distReady: () => true,
         forwardOutput: () => undefined,
         openBrowser,
+        showTrayIcon,
       };
       await expect(
         runPortableStart({
@@ -179,6 +192,13 @@ describe('portable launchers', () => {
       expect(started.libraryDir).toBe(path.join(root, PORTABLE_STUDIO_LIBRARY_FOLDER_NAME));
       expect(existsSync(pending)).toBe(false);
       expect(openBrowser).not.toHaveBeenCalled();
+      // An unpacked portable starts through the root launcher, so updates keep applying.
+      expect(showTrayIcon).toHaveBeenCalledWith(
+        expect.objectContaining({
+          start: ['cmd.exe', '/d', '/c', 'Cozy Studio.bat'],
+          startCwd: root,
+        }),
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

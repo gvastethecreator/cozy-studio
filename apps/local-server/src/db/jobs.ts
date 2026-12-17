@@ -686,14 +686,20 @@ function groupJobsSummaryRows(rows: JobsSummaryRow[]) {
     });
 }
 
+/** Open-job counts in one indexed scan, for small status reads like the health response. */
+export function readOpenJobCountsFromDb(database: Database) {
+  const counts = { queued: 0, running: 0, needs_review: 0 };
+  const grouped = database
+    .query(`SELECT status, COUNT(*) AS count FROM jobs WHERE ${OPEN_JOB_SQL} GROUP BY status`)
+    .all() as Array<{ status: keyof typeof counts; count: number }>;
+  for (const row of grouped) counts[row.status] = row.count;
+  return counts;
+}
+
 /** Every query reads through the status or batch index; none walks the job history. */
 export function readJobsSummaryFromDb(database: Database, at = Date.now()): JobsSummary {
   return database.transaction(() => {
-    const counts = { queued: 0, running: 0, needs_review: 0 };
-    const grouped = database
-      .query(`SELECT status, COUNT(*) AS count FROM jobs WHERE ${OPEN_JOB_SQL} GROUP BY status`)
-      .all() as Array<{ status: keyof typeof counts; count: number }>;
-    for (const row of grouped) counts[row.status] = row.count;
+    const counts = readOpenJobCountsFromDb(database);
     const { reviewGroups } = database
       .query(
         "SELECT COUNT(DISTINCT COALESCE(batch_id, id)) AS reviewGroups FROM jobs WHERE status = 'needs_review'",
@@ -755,6 +761,10 @@ export function readJobsSummaryFromDb(database: Database, at = Date.now()): Jobs
 
 export function readJobsSummary(db?: Database) {
   return readJobsSummaryFromDb(getDb(db));
+}
+
+export function readOpenJobCounts(db?: Database) {
+  return readOpenJobCountsFromDb(getDb(db));
 }
 
 export function listRecoverableJobs(db?: Database) {

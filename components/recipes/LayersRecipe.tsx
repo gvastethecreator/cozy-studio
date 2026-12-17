@@ -32,6 +32,7 @@ import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { CozyLoader as Loader } from '../CozyMascot';
 import { RecipeLayout } from './RecipeLayout';
 import { RecipePrimaryAction } from './RecipeWorkbenchContext';
+import { ProviderNeedLine } from './dock/WorkflowStatusLine';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { DepthModelPanel, useDepthModelStatus } from './depth/DepthModelPanel';
 import type { DepthField } from './depth/depthField';
@@ -653,11 +654,6 @@ export const LayersRecipe: React.FC<LayersRecipeProps> = ({
       </section>
 
       <RecipePrimaryAction execute={makeAll} disabled={disabled}>
-        {providerBlock ? (
-          <p role="status" className="mb-2 break-words text-xs text-[color:var(--wb-warning)]">
-            {providerBlock}
-          </p>
-        ) : null}
         {progress ? <Note>{progress}</Note> : null}
         {error ? <Note tone="warn">{t('layers.error', { message: error })}</Note> : null}
         <div className="flex min-w-0 gap-1.5">
@@ -667,7 +663,7 @@ export const LayersRecipe: React.FC<LayersRecipeProps> = ({
             onClick={makeAll}
             disabled={disabled}
             data-tooltip={t('layers.action.hint', { count: calls, provider: providerLabel })}
-            className="min-w-0 flex-1"
+            className="workflow-primary-button min-w-0 flex-1"
           >
             {busy === 'layers' ? (
               <Loader size={13} className="animate-spin" />
@@ -682,6 +678,7 @@ export const LayersRecipe: React.FC<LayersRecipeProps> = ({
             </Button>
           ) : null}
         </div>
+        <ProviderNeedLine />
       </RecipePrimaryAction>
     </div>
   );

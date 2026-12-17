@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { IconFolderFilled as Folder, IconPlus as Plus } from '@tabler/icons-react';
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useT } from '../../lib/i18n';
 import type { SettingsRowId } from '../../lib/settingsSchema';
@@ -154,8 +154,14 @@ function WorkspaceSettingsRow({
               </span>
             ) : null}
           </div>
-          <div className="mt-0.5 break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-            {folderPath}
+          <div className="mt-0.5 font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] wrap-anywhere">
+            {/* A long path breaks after a separator, not in the middle of a name. */}
+            {folderPath.split(/(?<=[\\/])/).map((part, index) => (
+              <Fragment key={index}>
+                {part}
+                <wbr />
+              </Fragment>
+            ))}
           </div>
         </div>
       </div>

@@ -22,6 +22,7 @@ import {
   IconMinus as Minus,
   IconPlus as Plus,
   IconArrowsMaximize as OpenFull,
+  IconAdjustmentsHorizontal as ViewTools,
   IconPaperclip as Paperclip,
   IconPhotoFilled as Photo,
   IconWand as Wand,
@@ -40,6 +41,17 @@ import type { Attachment, GeneratedImageWithConfig } from '../../types';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../../utils/fileUtils';
 import { formatPercent, t, useT } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuItem,
+  MenuLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '../ui/menu';
 import Tooltip from '../StudioTooltip';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { getCatalogImageDetail } from '../../services/studio-api/catalog';
@@ -617,6 +629,7 @@ function RecipeResultToolbar({
               </Button>
             </Tooltip>
           </div>
+          <ResultViewOverflow model={model} />
         </div>
         <p
           key={selected?.config.prompt}
@@ -627,6 +640,66 @@ function RecipeResultToolbar({
         </p>
       </div>
     </div>
+  );
+}
+
+const STAGE_BACKGROUNDS: readonly StageBackground[] = ['dark', 'light', 'checkered'];
+
+/** On a narrow stage the background and zoom buttons move into this menu, so the toolbar keeps one row. */
+function ResultViewOverflow({
+  model,
+}: {
+  model: Pick<RecipeResultPreviewViewModel, 'background' | 'setBackground' | 'panZoom'>;
+}) {
+  const { background, setBackground, panZoom } = model;
+  return (
+    <Menu modal={false}>
+      <MenuTrigger
+        render={<Button variant="ghost" size="icon" />}
+        type="button"
+        className="studio-icon-action result-view-overflow"
+        aria-label={t('viewer.toolbar')}
+        data-tooltip={t('viewer.toolbar')}
+      >
+        <ViewTools width={14} height={14} aria-hidden="true" />
+      </MenuTrigger>
+      <MenuContent side="bottom" align="end" className="w-56 p-1.5">
+        <MenuGroup>
+          <MenuLabel>{t('viewer.background')}</MenuLabel>
+          <MenuRadioGroup
+            value={background}
+            onValueChange={(value) => setBackground(value as StageBackground)}
+          >
+            {STAGE_BACKGROUNDS.map((value) => (
+              <MenuRadioItem
+                key={value}
+                value={value}
+                label={t(`viewer.background.${value}`)}
+                closeOnSelect={false}
+              >
+                {t(`viewer.background.${value}`)}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        <MenuGroup>
+          <MenuLabel>{t('viewer.zoomControls')}</MenuLabel>
+          <MenuItem closeOnSelect={false} onSelect={panZoom.zoomIn}>
+            <Plus width={14} height={14} aria-hidden="true" />
+            {t('viewer.zoomIn')}
+          </MenuItem>
+          <MenuItem closeOnSelect={false} onSelect={panZoom.zoomOut}>
+            <Minus width={14} height={14} aria-hidden="true" />
+            {t('viewer.zoomOut')}
+          </MenuItem>
+          <MenuItem onSelect={panZoom.actualSize} shortcut={formatPercent(panZoom.scale * 100)}>
+            {t('viewer.zoomReset')}
+          </MenuItem>
+          <MenuItem onSelect={panZoom.fit}>{t('viewer.fitImage')}</MenuItem>
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
   );
 }
 

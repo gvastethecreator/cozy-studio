@@ -18,6 +18,7 @@ import {
   RecipeOptionsPanel,
 } from './RecipeWorkbenchContext';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
+import { needLine, useProviderRunNeed, WorkflowStatusLine } from './dock/WorkflowStatusLine';
 import React from 'react';
 import {
   IconAlertTriangleFilled as AlertTriangle,
@@ -910,7 +911,6 @@ function useSpriteAtlasRecipeController({
     pipeline,
     error,
     message,
-    providerBlock,
     rowQuery,
     setRowQuery,
     rowStatusFilter,
@@ -966,7 +966,6 @@ function SpriteAtlasRecipeView({
   pipeline,
   error,
   message,
-  providerBlock,
   rowQuery,
   setRowQuery,
   rowStatusFilter,
@@ -994,7 +993,6 @@ function SpriteAtlasRecipeView({
           handleQueueRow={handleQueueRow}
           canQueue={canQueue}
           activeProviderId={activeProviderId}
-          providerBlock={providerBlock}
           handleBlockRow={handleBlockRow}
           busy={busy}
           rowCatalogImageId={rowCatalogImageId}
@@ -1016,7 +1014,6 @@ function SpriteAtlasRecipeView({
           currentPreset={currentPreset}
           handleCreateRun={handleCreateRun}
           busy={busy}
-          providerBlock={providerBlock}
           prepareRequirement={prepareRequirement}
         />
 
@@ -1028,7 +1025,6 @@ function SpriteAtlasRecipeView({
           busy={busy}
           handleSyncRun={handleSyncRun}
           activeProviderId={activeProviderId}
-          providerBlock={providerBlock}
           handleQueueRow={handleQueueRow}
           canQueue={canQueue}
           handleComposeFixture={handleComposeFixture}
@@ -1281,7 +1277,6 @@ function AtlasRowDetails({
   handleQueueRow,
   canQueue,
   activeProviderId,
-  providerBlock,
   handleBlockRow,
   busy,
   rowCatalogImageId,
@@ -1300,7 +1295,6 @@ function AtlasRowDetails({
   | 'handleQueueRow'
   | 'canQueue'
   | 'activeProviderId'
-  | 'providerBlock'
   | 'handleBlockRow'
   | 'busy'
   | 'rowCatalogImageId'
@@ -1361,7 +1355,6 @@ function AtlasRowDetails({
                 <AtlasRowGuideTab
                   activeRun={activeRun}
                   selectedRow={selectedRow}
-                  providerBlock={providerBlock}
                   handleQueueRow={handleQueueRow}
                   canQueue={canQueue}
                   activeProviderId={activeProviderId}
@@ -1419,7 +1412,6 @@ function AtlasRowDetails({
 function AtlasRowGuideTab({
   activeRun,
   selectedRow,
-  providerBlock,
   handleQueueRow,
   canQueue,
   activeProviderId,
@@ -1434,7 +1426,6 @@ function AtlasRowGuideTab({
   selectedRow: NonNullable<SpriteAtlasRecipeViewModel['selectedRow']>;
 } & Pick<
   SpriteAtlasRecipeViewModel,
-  | 'providerBlock'
   | 'handleQueueRow'
   | 'canQueue'
   | 'activeProviderId'
@@ -1446,6 +1437,7 @@ function AtlasRowGuideTab({
   | 'handleImportRow'
 >) {
   const { t } = useT();
+  const providerNeed = useProviderRunNeed();
   return (
     <div className="grid gap-3">
       <div className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2">
@@ -1462,11 +1454,7 @@ function AtlasRowGuideTab({
         />
       </div>
 
-      {providerBlock ? (
-        <p role="status" className="break-words text-xs text-[color:var(--wb-warning)]">
-          {providerBlock}
-        </p>
-      ) : null}
+      {providerNeed ? <WorkflowStatusLine line={needLine(providerNeed)} /> : null}
 
       <div className="flex min-w-0 flex-wrap gap-2">
         <Button
@@ -1569,7 +1557,6 @@ function AtlasConfiguration({
   currentPreset,
   handleCreateRun,
   busy,
-  providerBlock,
   prepareRequirement,
 }: Pick<
   SpriteAtlasRecipeViewModel,
@@ -1583,10 +1570,10 @@ function AtlasConfiguration({
   | 'currentPreset'
   | 'handleCreateRun'
   | 'busy'
-  | 'providerBlock'
   | 'prepareRequirement'
 >) {
   const { t } = useT();
+  const providerNeed = useProviderRunNeed();
   return (
     <RecipeControls>
       <details open={!activeRun} className="recipe-draft-settings">
@@ -1709,14 +1696,6 @@ function AtlasConfiguration({
               execute={handleCreateRun}
               disabled={busy || Boolean(prepareRequirement)}
             >
-              {providerBlock ? (
-                <p
-                  role="status"
-                  className="mb-2 break-words text-xs text-[color:var(--wb-warning)]"
-                >
-                  {providerBlock}
-                </p>
-              ) : null}
               <Button
                 variant="default"
                 type="button"
@@ -1725,7 +1704,7 @@ function AtlasConfiguration({
                 aria-describedby={
                   prepareRequirement ? 'sprite-atlas-prepare-requirement' : undefined
                 }
-                className="min-h-(--control-height) w-full min-w-0 disabled:cursor-not-allowed"
+                className="workflow-primary-button min-h-(--control-height) w-full min-w-0 disabled:cursor-not-allowed"
               >
                 {busy ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -1734,14 +1713,15 @@ function AtlasConfiguration({
                 )}
                 {t('recipe.atlas.prepareRun')}
               </Button>
-              {prepareRequirement && (
-                <p
+              {/* Preparing plans the rows and spends nothing; the provider is needed to queue them. */}
+              {prepareRequirement ? (
+                <WorkflowStatusLine
                   id="sprite-atlas-prepare-requirement"
-                  className="mt-2 text-xs text-[color:var(--wb-muted)]"
-                >
-                  {prepareRequirement}
-                </p>
-              )}
+                  line={{ tone: 'is-waiting', text: prepareRequirement }}
+                />
+              ) : providerNeed ? (
+                <WorkflowStatusLine line={needLine(providerNeed)} />
+              ) : null}
             </RecipePrimaryAction>
           </div>
         </aside>
@@ -1903,7 +1883,6 @@ function AtlasStage({
   busy,
   handleSyncRun,
   activeProviderId,
-  providerBlock,
   handleQueueRow,
   canQueue,
   handleComposeFixture,
@@ -1936,7 +1915,6 @@ function AtlasStage({
   | 'busy'
   | 'handleSyncRun'
   | 'activeProviderId'
-  | 'providerBlock'
   | 'handleQueueRow'
   | 'canQueue'
   | 'handleComposeFixture'
@@ -1962,6 +1940,7 @@ function AtlasStage({
   | 'setInspectorTab'
 >) {
   const { t } = useT();
+  const providerNeed = useProviderRunNeed();
   return (
     <div
       data-recipe-stage
@@ -2010,15 +1989,11 @@ function AtlasStage({
         </div>
       </div>
 
-      {providerBlock && !error && (
-        <div
-          role="status"
-          className="m-3 flex items-start gap-2 rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] p-3 text-sm text-[color:var(--wb-warning)]"
-        >
-          <AlertTriangle width={16} height={16} className="mt-0.5 shrink-0" />
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{providerBlock}</span>
+      {providerNeed && !error ? (
+        <div className="m-3">
+          <WorkflowStatusLine line={needLine(providerNeed)} />
         </div>
-      )}
+      ) : null}
       {error && (
         <div className="m-3 flex items-start gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-sm text-[color:var(--wb-danger)] ">
           <AlertTriangle width={16} height={16} className="mt-0.5 shrink-0" />

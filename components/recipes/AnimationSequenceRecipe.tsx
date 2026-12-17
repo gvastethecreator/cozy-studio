@@ -20,6 +20,8 @@ import {
   RecipeOptionsPanel,
 } from './RecipeWorkbenchContext';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
+import { needLine, useProviderRunNeed, WorkflowStatusLine } from './dock/WorkflowStatusLine';
+import { SettingsInfo } from '../settings/SettingsLayout';
 import React from 'react';
 import { AnimationFramePreview } from './AnimationFramePreview';
 import {
@@ -451,25 +453,33 @@ function describeSharedReferences(
     sharedReferenceCount,
     Math.max(0, ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES - selectedFrameReferenceCount),
   );
-  if (sharedReferenceCount === 0) return t('recipe.animation.noSharedReferences');
+  if (sharedReferenceCount === 0) {
+    return { text: t('recipe.animation.noSharedReferences'), dropped: false };
+  }
   const frame = selectedPlanFrame?.id ?? t('recipe.animation.eachFrame');
   const frameReferences = t('recipe.animation.frameReferenceCount', {
     count: selectedFrameReferenceCount,
   });
   return sentSharedReferenceCount === sharedReferenceCount
-    ? t('recipe.animation.sharedReferencesSent', {
-        frame,
-        shared: t('recipe.animation.sharedReferenceCount', { count: sharedReferenceCount }),
-        frameReferences,
-      })
-    : t('recipe.animation.sharedReferencesDropped', {
-        frame,
-        sent: sentSharedReferenceCount,
-        total: sharedReferenceCount,
-        max: ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES,
-        frameReferences,
-        dropped: sharedReferenceCount - sentSharedReferenceCount,
-      });
+    ? {
+        text: t('recipe.animation.sharedReferencesSent', {
+          frame,
+          shared: t('recipe.animation.sharedReferenceCount', { count: sharedReferenceCount }),
+          frameReferences,
+        }),
+        dropped: false,
+      }
+    : {
+        text: t('recipe.animation.sharedReferencesDropped', {
+          frame,
+          sent: sentSharedReferenceCount,
+          total: sharedReferenceCount,
+          max: ANIMATION_SEQUENCE_MAX_REQUEST_IMAGES,
+          frameReferences,
+          dropped: sharedReferenceCount - sentSharedReferenceCount,
+        }),
+        dropped: true,
+      };
 }
 
 function describeSequenceExecution(
@@ -1029,7 +1039,6 @@ function AnimationSequenceRecipeView({
           selectedFrame={selectedFrame}
           handleCreateRun={handleCreateRun}
           busy={busy}
-          providerBlock={providerBlock}
           isRunsLoading={isRunsLoading}
           runsLoadError={runsLoadError}
           refreshRuns={refreshRuns}
@@ -1205,7 +1214,6 @@ function AnimationSequenceControls({
   selectedFrame,
   handleCreateRun,
   busy,
-  providerBlock,
   isRunsLoading,
   runsLoadError,
   refreshRuns,
@@ -1223,13 +1231,13 @@ function AnimationSequenceControls({
   | 'selectedFrame'
   | 'handleCreateRun'
   | 'busy'
-  | 'providerBlock'
   | 'isRunsLoading'
   | 'runsLoadError'
   | 'refreshRuns'
   | 'runs'
   | 'setActiveRun'
 >) {
+  const providerNeed = useProviderRunNeed();
   return (
     <RecipeControls>
       <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] xl:min-h-0">
@@ -1253,16 +1261,25 @@ function AnimationSequenceControls({
                   })}
                 </p>
               </div>
-              <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] ">
-                <Gif width={20} height={20} />
+              <span
+                role="img"
+                aria-label={t('recipe.animation.transparencyHelp')}
+                data-tooltip={t('recipe.animation.transparencyHelp')}
+                className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_srgb,var(--wb-warning)_35%,transparent)] bg-[color:color-mix(in_srgb,var(--wb-warning)_10%,transparent)] text-[color:var(--wb-warning)] "
+              >
+                <Gif width={20} height={20} aria-hidden="true" />
               </span>
             </div>
           </div>
 
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
             <label className="mt-3 grid gap-1.5">
-              <span className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
+              <span className="flex items-center gap-1 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
                 {t('recipe.animation.identityAnchor')}
+                <SettingsInfo
+                  label={t('recipe.animation.identityAnchor')}
+                  text={sharedReferenceNote.text}
+                />
               </span>
               <Input
                 value={
@@ -1291,16 +1308,18 @@ function AnimationSequenceControls({
               />
             </label>
 
-            <div className="mt-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_3%,transparent)] p-2 text-[11px] leading-relaxed text-[color:var(--wb-muted)]">
-              {sharedReferenceNote}
-            </div>
+            {/* Dropped references change the result, so that note stays on screen. */}
+            {sharedReferenceNote.dropped ? (
+              <p role="status" className="studio-warning-notice">
+                {sharedReferenceNote.text}
+              </p>
+            ) : null}
 
             {selectedFrame?.warning && (
               <p role="status" className="studio-warning-notice">
                 {selectedFrame.warning}
               </p>
             )}
-            <p className="studio-field-description">{t('recipe.animation.transparencyHelp')}</p>
             <div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
               <NumberField
                 label={t('recipe.animation.frames')}
@@ -1390,20 +1409,12 @@ function AnimationSequenceControls({
 
             {!activeRun && (
               <RecipePrimaryAction execute={handleCreateRun} disabled={busy || !prompt.trim()}>
-                {providerBlock ? (
-                  <p
-                    role="status"
-                    className="mb-2 break-words text-xs text-[color:var(--wb-warning)]"
-                  >
-                    {providerBlock}
-                  </p>
-                ) : null}
                 <Button
                   type="button"
                   variant="default"
                   onClick={handleCreateRun}
                   disabled={busy || !prompt.trim()}
-                  className="w-full min-w-0"
+                  className="workflow-primary-button w-full min-w-0"
                 >
                   {busy ? (
                     <Loader2 size={13} className="animate-spin" />
@@ -1412,17 +1423,17 @@ function AnimationSequenceControls({
                   )}
                   {t('recipe.animation.prepare')}
                 </Button>
+                {/* Preparing plans the frames and spends nothing; the provider is needed for the frames. */}
+                {!prompt.trim() ? (
+                  <WorkflowStatusLine
+                    id="animation-prompt-requirement"
+                    line={{ tone: 'is-waiting', text: t('recipe.animation.promptRequired') }}
+                  />
+                ) : providerNeed ? (
+                  <WorkflowStatusLine line={needLine(providerNeed)} />
+                ) : null}
               </RecipePrimaryAction>
             )}
-
-            {!prompt.trim() ? (
-              <p
-                id="animation-prompt-requirement"
-                className="mt-2 text-[11px] text-[color:var(--wb-muted)]"
-              >
-                {t('recipe.animation.promptRequired')}
-              </p>
-            ) : null}
           </div>
         </details>
         <AnimationRecentRuns
@@ -1588,13 +1599,10 @@ function AnimationFrameActions({
   | 'attachSelectedGeneratedFrame'
   | 'selectedCatalogMatch'
 >): React.ReactElement {
+  const providerNeed = useProviderRunNeed();
   return (
     <div className="mt-3 grid min-w-0 gap-2">
-      {providerBlock ? (
-        <p role="status" className="break-words text-xs text-[color:var(--wb-warning)]">
-          {providerBlock}
-        </p>
-      ) : null}
+      {providerNeed ? <WorkflowStatusLine line={needLine(providerNeed)} /> : null}
       <Button
         type="button"
         variant="default"

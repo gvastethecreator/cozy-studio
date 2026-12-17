@@ -12,7 +12,11 @@ import {
   updateBusyReason,
   type UpdateWork,
 } from './releaseUpdates';
-import { errorServerText, withServerText } from '../../../packages/shared/src/serverMessages';
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import type { ReleaseShowcases } from './releaseShowcase';
 
 const exec = promisify(execFile);
@@ -159,7 +163,9 @@ export function createRepositoryUpdates({
     const top = await git(
       ['rev-parse', '--show-toplevel'],
       'Updates require a Git checkout with an origin remote.',
-    );
+    ).catch((error: Error) => {
+      throw withServerText(error, serverText('update.noGit'));
+    });
     if (resolve(top) !== resolve(root))
       throw new Error('Updates require the Studio repository root.');
     state.currentCommit = await git(['rev-parse', 'HEAD'], 'Cannot read the installed commit.');
@@ -295,6 +301,7 @@ export function createRepositoryUpdates({
       .catch((error: Error) => {
         state.phase = 'error';
         state.error = error.message;
+        state.errorText = errorServerText(error);
         state.canUpdate = false;
         dropTargetDetails();
       });

@@ -468,6 +468,35 @@ export function buildComposerProviderProjection({
           }
         : null;
 
+  // Built-in providers without a composer of their own (API keys, ComfyUI) still name what they
+  // miss, with its fix. ComfyUI that is off keeps its own Start line (`useComfyModelBlock`).
+  const manifest = getProviderManifest(providerId);
+  const setupBlock: GrokImagineGenerateBlock | null =
+    kind === 'other' &&
+    providerId !== 'dry_run' &&
+    manifest?.origin === 'built_in' &&
+    !providerReadiness.canExecute &&
+    providerReadiness.status !== undefined &&
+    providerReadiness.status !== 'off'
+      ? manifest.requiresSecret
+        ? {
+            code: 'provider_key_missing',
+            message: t('composer.notice.providerKey', { provider: manifest.shortLabel }),
+            short: t('create.block.noKey', { provider: providerBrandChipLabel(providerId) }),
+            action: 'addKey',
+          }
+        : {
+            code: 'provider_not_ready',
+            message:
+              localizedDiagnostics({
+                diagnostics: providerReadiness.diagnostics ?? [],
+                diagnosticTexts: providerReadiness.diagnosticTexts,
+              })[0] || t('composer.notice.providerSetUp', { provider: manifest.shortLabel }),
+            short: t('create.block.notReady', { provider: providerBrandChipLabel(providerId) }),
+            action: 'setUp',
+          }
+      : null;
+
   const googleModeTag =
     selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL
       ? googleImageOptions?.operation === 'upscale'
@@ -508,6 +537,7 @@ export function buildComposerProviderProjection({
       codexBlock ??
       googleBlock ??
       antigravityBlock ??
+      setupBlock ??
       (kind === 'chatgpt' &&
       providerReadiness.usage?.blocksGeneration &&
       providerReadiness.usage.line

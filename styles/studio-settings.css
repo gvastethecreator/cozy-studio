@@ -1059,6 +1059,15 @@
 .settings-provider-credit-policy strong {
   display: inline;
 }
+/* The select keeps the width of the other provider selects. */
+@media (min-width: 768px) {
+  .settings-provider-credit-policy {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settings-provider-credit-policy > label {
+    grid-column: 1 / -1;
+  }
+}
 
 /* Didactic Maintenance guides and diagnostic prompts */
 .settings-health-tile {

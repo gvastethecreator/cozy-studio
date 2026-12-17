@@ -265,13 +265,16 @@
   gap: 6px;
   white-space: nowrap;
 }
-.create-workspace .create-tool-footer .create-generate-button:disabled {
+/* A workflow's main button looks the same as Generate when it cannot run. */
+.create-workspace .create-tool-footer .create-generate-button:disabled,
+.create-workspace .workflow-primary-button:disabled {
   background: var(--muted);
   border-color: var(--wb-line);
   color: var(--wb-muted);
   opacity: 1;
 }
-.create-workspace .create-tool-footer .create-generate-button:disabled :is(span, svg) {
+.create-workspace .create-tool-footer .create-generate-button:disabled :is(span, svg),
+.create-workspace .workflow-primary-button:disabled :is(span, svg) {
   color: inherit;
 }
 /* The line keeps the height of its fix button, so the dock stays still when one appears. */
@@ -282,6 +285,19 @@
 }
 .create-workspace .create-local-status {
   line-height: 1.35;
+}
+/* Under Generate the line stays one row in every language: a long state ends in an ellipsis,
+   its fix button stays beside it, and the tooltip gives the full reason. */
+.create-workspace .create-tool-footer .create-footer-meta {
+  flex-wrap: nowrap;
+}
+.create-workspace .create-tool-footer .create-local-status {
+  flex: 1 1 0%;
+}
+.create-workspace .create-tool-footer .create-local-status > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .create-workspace .cs-heading h2 {
   white-space: nowrap;

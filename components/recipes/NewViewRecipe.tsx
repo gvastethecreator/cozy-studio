@@ -24,6 +24,7 @@ import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { CozyLoader as Loader } from '../CozyMascot';
 import { RecipeLayout } from './RecipeLayout';
 import { RecipePrimaryAction } from './RecipeWorkbenchContext';
+import { ProviderNeedLine } from './dock/WorkflowStatusLine';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { DepthModelPanel, useDepthModelStatus } from './depth/DepthModelPanel';
 import { closestAspectRatio, type DepthField } from './depth/depthField';
@@ -404,11 +405,6 @@ export const NewViewRecipe: React.FC<NewViewRecipeProps> = ({
       </section>
 
       <RecipePrimaryAction execute={generate} disabled={disabled}>
-        {providerBlock ? (
-          <p role="status" className="mb-2 break-words text-xs text-[color:var(--wb-warning)]">
-            {providerBlock}
-          </p>
-        ) : null}
         {message ? <Note>{message}</Note> : null}
         {error ? <Note tone="warn">{t('newView.error', { message: error })}</Note> : null}
         <Button
@@ -417,7 +413,7 @@ export const NewViewRecipe: React.FC<NewViewRecipeProps> = ({
           onClick={generate}
           disabled={disabled}
           data-tooltip={t('newView.action.hint', { count: calls, provider: providerLabel })}
-          className="w-full min-w-0"
+          className="workflow-primary-button w-full min-w-0"
         >
           {isGenerating ? (
             <Loader size={13} className="animate-spin" />
@@ -426,6 +422,7 @@ export const NewViewRecipe: React.FC<NewViewRecipeProps> = ({
           )}
           {t('newView.action', { count: calls })}
         </Button>
+        <ProviderNeedLine />
       </RecipePrimaryAction>
     </div>
   );

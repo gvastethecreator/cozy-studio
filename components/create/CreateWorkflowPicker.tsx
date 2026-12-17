@@ -218,7 +218,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
             sideOffset={8}
             initialFocus="none"
             aria-label={t('create.workflow.choose')}
-            className="custom-scrollbar w-[min(880px,calc(100vw-32px))] max-w-none max-h-[min(640px,calc(100dvh-5rem),var(--available-height,100dvh))] gap-0 overflow-hidden p-0"
+            className="custom-scrollbar w-[min(1440px,calc(100vw-32px))] max-w-none max-h-[min(80vh,calc(100dvh-5rem),var(--available-height,100dvh))] gap-0 overflow-hidden p-0"
           >
             <WorkflowPickerPopoverBody
               onAdd={() => {

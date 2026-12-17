@@ -2793,6 +2793,9 @@ export const en = {
   'composer.notice.codexChoose':
     'Choose a current Codex model, reasoning effort and speed before generating.',
   'composer.notice.geminiKey': 'Add a Gemini API key in Settings → Providers to generate.',
+  'composer.notice.providerKey':
+    'Add an API key for {provider} in Settings → Providers to generate.',
+  'composer.notice.providerSetUp': 'Set up {provider} in Settings → Providers to generate.',
   'composer.notice.interactionId': 'Enter a valid previous Google interaction ID.',
   'composer.notice.upscaleInput': 'Add images or a previous interaction ID to upscale.',
   'composer.notice.upscaleConflict':
@@ -2872,7 +2875,9 @@ export const en = {
   'composer.options.interaction': 'Interaction ID',
   'composer.options.interactionPlaceholder': 'Optional',
   'composer.options.templates': 'Layer templates',
-  'composer.options.perception': 'Visual Perception · 2K · High · PNG',
+  'composer.options.perception': 'Perception maps',
+  'composer.options.perceptionHint':
+    'Each map adds a Visual Perception prompt. It runs at 2K, High effort, as PNG.',
   'settings.modules.openSettings': '{name} settings',
   'settings.modules.offSettings':
     'This module is off. Turn it on and reload Studio to see all its settings. Its library stays on disk.',
@@ -3692,9 +3697,6 @@ export const en = {
   'recipe.characterLab.openFull': 'Open full Character Lab',
   'recipe.characterLab.transparentExport':
     'Exports a transparent PNG. Native transparency needs the ChatGPT provider.',
-  'recipe.characterLab.unavailableAction': 'Unavailable: {action}',
-  'recipe.characterLab.needsSourceAction': 'Needs source: {action}',
-  'recipe.characterLab.notReadyAction': 'Not ready: {action}',
   'recipe.characterLab.queueAction': 'Queue {action}',
   'recipe.characterLab.generateAction': 'Generate {action}',
   'recipe.characterLab.backgroundColor': 'Background color',
@@ -6222,6 +6224,7 @@ export const en = {
     'Start Studio with the launcher in the main Cozy Studio folder to update.',
   'server.update.dataFolder':
     'Move Studio data, output folders and user extension folders outside the app folder before updating.',
+  'server.update.noGit': 'Updates require a Git checkout with an origin remote.',
   'server.comfyLaunch.noAnswer': 'ComfyUI did not answer within {seconds} s. Try again.',
   'server.comfyLaunch.exited': 'ComfyUI closed while starting.',
   'server.comfyLaunch.noPython': 'The install has no Python of its own.',

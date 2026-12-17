@@ -1,6 +1,6 @@
 // The one main button of a workflow and the line under it. The button names the next step and its
 // cost; while work runs it shows the progress and stops the run.
-import React, { useContext } from 'react';
+import React from 'react';
 import {
   IconPhotoFilled as ImageIcon,
   IconPlayerStopFilled as StopIcon,
@@ -8,33 +8,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { requestStudioOpen } from '../../../hooks/useStudioOpenRequest';
 import { useT } from '../../../lib/i18n';
-import { openStudioSettings } from '../../../lib/studioSettingsDomains';
 import { CozyLoader as Loader } from '../../CozyMascot';
 import { RecipePrimaryAction } from '../RecipeWorkbenchContext';
-import { RecipeWorkbenchContext } from '../recipeWorkbenchContextState';
 import type { useWorkflowRun } from './useWorkflowRun';
+import {
+  needLine,
+  useProviderRunNeed,
+  WorkflowStatusLine,
+  type RunLine,
+  type RunNeed,
+} from './WorkflowStatusLine';
 
-const FIX_LABELS = {
-  signIn: 'settings.account.signIn',
-  addKey: 'settings.customProviders.row.addKey',
-  setUp: 'settings.providers.setUp',
-} as const;
-
-/** What stops the run, with the fix beside it. */
-export interface RunNeed {
-  text: string;
-  detail?: string;
-  /** Studio is already working on it; there is nothing to fix. */
-  busy?: boolean;
-  fix?: { label: string; onClick: () => void };
-}
-
-type RunLine = {
-  tone: 'is-ready' | 'is-busy' | 'is-warning' | 'is-failed' | 'is-off';
-  text: string;
-  detail?: string;
-  fix?: RunNeed['fix'];
-};
+export type { RunNeed } from './WorkflowStatusLine';
 
 export function WorkflowRunAction({
   label,
@@ -56,7 +41,7 @@ export function WorkflowRunAction({
   onRun: (count: number) => void;
 }) {
   const { t } = useT();
-  const { generateBlock, generateBlockFix } = useContext(RecipeWorkbenchContext);
+  const providerNeed = useProviderRunNeed();
   const { run, running, busyElsewhere, canStop, stop } = state;
   // Only what failed for certain: an image that needs review may already be paid.
   const missing = run?.phase === 'failed' ? Math.min(cost, run.failed) : cost;
@@ -70,20 +55,8 @@ export function WorkflowRunAction({
       }
     : null;
   const failedBatchId = run?.batchId;
-  const action = generateBlockFix?.action;
   // The provider comes first: without it nothing else can be tried.
-  const blocked: RunNeed | null = generateBlock
-    ? {
-        text: generateBlockFix?.short ?? generateBlock,
-        detail: generateBlock,
-        fix: action
-          ? {
-              label: t(FIX_LABELS[action]),
-              onClick: () => openStudioSettings('providers', 'modelSettings'),
-            }
-          : undefined,
-      }
-    : need;
+  const blocked: RunNeed | null = providerNeed ?? need;
   const disabled = !running && (busyElsewhere || Boolean(blocked));
   const execute = () => (running ? void stop() : onRun(missing));
 
@@ -96,12 +69,7 @@ export function WorkflowRunAction({
         )}`,
       }
     : blocked
-      ? {
-          tone: blocked.busy ? 'is-busy' : 'is-warning',
-          text: blocked.text,
-          detail: blocked.detail,
-          fix: blocked.fix,
-        }
+      ? needLine(blocked)
       : busyElsewhere
         ? { tone: 'is-busy', text: t('dock.run.busy') }
         : run?.phase === 'failed'
@@ -173,19 +141,7 @@ export function WorkflowRunAction({
             </>
           )}
         </Button>
-        <div className="create-footer-meta">
-          <span className={`create-local-status ${line.tone}`} data-tooltip={line.detail}>
-            <span className="create-status-dot" aria-hidden="true" />
-            <span role="status" className="workflow-run-text">
-              {line.text}
-            </span>
-          </span>
-          {line.fix ? (
-            <Button type="button" variant="secondary" size="sm" onClick={line.fix.onClick}>
-              {line.fix.label}
-            </Button>
-          ) : null}
-        </div>
+        <WorkflowStatusLine line={line} />
       </div>
     </RecipePrimaryAction>
   );

@@ -254,6 +254,7 @@ export type ServerMessageCode =
   | 'update.busy'
   | 'update.launcher'
   | 'update.dataFolder'
+  | 'update.noGit'
   // The ComfyUI launcher: a start that did not work, and a stop that needs a yes
   | 'comfyLaunch.noAnswer'
   | 'comfyLaunch.exited'

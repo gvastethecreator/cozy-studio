@@ -75,7 +75,9 @@ describe('CharacterLabRecipe', () => {
       />,
     );
 
-    const unavailable = screen.getByRole('button', { name: /^Unavailable:/ }) as HTMLButtonElement;
+    const unavailable = document.querySelector(
+      '[data-character-lab-generate-button]',
+    ) as HTMLButtonElement;
     expect(unavailable.disabled).toBe(true);
     expect(
       screen.getByText(
@@ -92,7 +94,8 @@ describe('CharacterLabRecipe', () => {
       />,
     );
     expect(
-      (screen.getByRole('button', { name: /^Unavailable:/ }) as HTMLButtonElement).disabled,
+      (document.querySelector('[data-character-lab-generate-button]') as HTMLButtonElement)
+        .disabled,
     ).toBe(true);
     expect(
       screen.getByText(
@@ -106,15 +109,15 @@ describe('CharacterLabRecipe', () => {
         config={activateCharacterLabView(DEFAULT_GENERATION_CONFIG, 'poses')}
       />,
     );
-    expect(screen.queryByRole('button', { name: /^Unavailable:/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Generate Front View/ }));
     expect(onGenerate).toHaveBeenCalledOnce();
 
     const effects = activateCharacterLabView(DEFAULT_GENERATION_CONFIG, 'effects');
     rerender(<CharacterLabRecipe {...props} config={effects} />);
     expect(
-      (screen.getByRole('button', { name: /^Needs source:/ }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: /^Generate Zoom Out/ }) as HTMLButtonElement).disabled,
     ).toBe(true);
+    expect(screen.getByText('Needs source', { selector: '.workflow-run-text' })).toBeTruthy();
     rerender(
       <CharacterLabRecipe
         {...props}
@@ -152,7 +155,7 @@ describe('CharacterLabRecipe', () => {
         />
       </RecipeWorkbenchContext>,
     );
-    const button = screen.getByRole('button', { name: /^Not ready: Front View/ });
+    const button = screen.getByRole('button', { name: /^Generate Front View/ });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(block)).toBeTruthy();
     expect(screen.getByText('Not ready', { selector: 'span' })).toBeTruthy();
@@ -167,7 +170,8 @@ describe('CharacterLabRecipe', () => {
         />
       </RecipeWorkbenchContext>,
     );
-    expect(screen.getByText('Needs source', { selector: 'span' })).toBeTruthy();
+    // The badge and the line under the button.
+    expect(screen.getAllByText('Needs source', { selector: 'span' })).toHaveLength(2);
     expect(screen.queryByText('Ready', { selector: 'span' })).toBeNull();
   });
 

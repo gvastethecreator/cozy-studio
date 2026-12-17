@@ -46,7 +46,7 @@ function ChatGptExecutionDefaults({
     (value.reasoningEffort && value.reasoningEffort !== CODEX_HTTP_REASONING) ||
     value.serviceTier;
   return (
-    <div className="md:col-span-2 space-y-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4)">
+    <div className="md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) md:grid-cols-2">
       <Field className="flex min-w-0 flex-col gap-(--space-2)">
         <FieldLabel
           aria-label={t('settings.defaults.chatImage')}
@@ -86,25 +86,28 @@ function ChatGptExecutionDefaults({
           </SelectContent>
         </Select>
       </Field>
+      {/* Only older saved values need the fix; it sits beside the reason. */}
       {incompatible ? (
-        <p role="status" className="text-xs text-[color:var(--wb-warning)] ">
-          {t('settings.defaults.httpAlert')}
-        </p>
+        <div className="flex flex-wrap items-center gap-(--space-2) md:col-span-2">
+          <p role="status" className="min-w-0 flex-1 text-xs text-[color:var(--wb-warning)]">
+            {t('settings.defaults.httpAlert')}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            onClick={() =>
+              onChange({
+                model: CODEX_HTTP_CHAT_MODEL,
+                reasoningEffort: CODEX_HTTP_REASONING,
+                serviceTier: null,
+              })
+            }
+          >
+            {t('settings.defaults.httpApply')}
+          </Button>
+        </div>
       ) : null}
-      <Button
-        variant="ghost"
-        type="button"
-        onClick={() =>
-          onChange({
-            model: CODEX_HTTP_CHAT_MODEL,
-            reasoningEffort: CODEX_HTTP_REASONING,
-            serviceTier: null,
-          })
-        }
-        className="rounded bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-(--space-3) py-(--space-2) text-xs text-[color:var(--wb-ink)]"
-      >
-        {t('settings.defaults.httpApply')}
-      </Button>
     </div>
   );
 }

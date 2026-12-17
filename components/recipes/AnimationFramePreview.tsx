@@ -100,7 +100,7 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
             }}
           />
         </div>
-        <span className="min-w-0">
+        <span className="min-w-0" data-tooltip={t('recipe.animationPreview.partialNote')}>
           {t('recipe.animationPreview.summary', {
             index: currentIndex + 1,
             total: frames.length,
@@ -110,9 +110,6 @@ export function AnimationFramePreview({ frames, fps }: { frames: PreviewFrame[];
           })}
         </span>
       </div>
-      <p className="mt-2 text-xs text-[color:var(--wb-muted)]">
-        {t('recipe.animationPreview.partialNote')}
-      </p>
     </section>
   );
 }

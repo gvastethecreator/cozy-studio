@@ -25,6 +25,7 @@ import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { CozyLoader as Loader } from '../CozyMascot';
 import { RecipeLayout } from './RecipeLayout';
 import { RecipePrimaryAction } from './RecipeWorkbenchContext';
+import { ProviderNeedLine } from './dock/WorkflowStatusLine';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { DepthModelPanel, useDepthModelStatus } from './depth/DepthModelPanel';
 import { closestAspectRatio, depthFromRgba, type DepthField } from './depth/depthField';
@@ -558,11 +559,6 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
       </section>
 
       <RecipePrimaryAction execute={() => void fillBackground()} disabled={fillDisabled}>
-        {providerBlock ? (
-          <p role="status" className="mb-2 break-words text-xs text-[color:var(--wb-warning)]">
-            {providerBlock}
-          </p>
-        ) : null}
         {progress ? <Note>{progress}</Note> : null}
         {error ? <Note tone="warn">{t('parallax.error', { message: error })}</Note> : null}
         <div className="flex min-w-0 gap-1.5">
@@ -571,7 +567,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
             variant="default"
             onClick={() => void fillBackground()}
             disabled={fillDisabled}
-            className="min-w-0 flex-1"
+            className="workflow-primary-button min-w-0 flex-1"
           >
             {busy === 'fill' ? (
               <Loader size={13} className="animate-spin" />
@@ -586,6 +582,7 @@ export const ParallaxRecipe: React.FC<ParallaxRecipeProps> = ({
             </Button>
           ) : null}
         </div>
+        <ProviderNeedLine />
       </RecipePrimaryAction>
     </div>
   );

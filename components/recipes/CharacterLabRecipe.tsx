@@ -65,6 +65,12 @@ import {
 } from './RecipeWorkbenchContext';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { RecipeLayout } from './RecipeLayout';
+import {
+  needLine,
+  useProviderRunNeed,
+  WorkflowStatusLine,
+  type RunLine,
+} from './dock/WorkflowStatusLine';
 import { getLanguage, t, useT, type TranslationKey } from '../../lib/i18n';
 import spanishLabels from '../../lib/characterLabLabels.es.json';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
@@ -394,7 +400,8 @@ function SelectField({
             <span className="block truncate text-[12px] font-semibold leading-tight text-[color:var(--wb-ink)]">
               {selectedText.primary}
             </span>
-            <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold leading-tight text-[color:var(--wb-dim)]">
+            {/* Two lines, so a narrow dock still shows the whole choice. */}
+            <span className="mt-0.5 line-clamp-2 whitespace-normal text-[length:var(--wbp-label)] font-bold leading-tight text-[color:var(--wb-dim)]">
               {selectedText.detail}
             </span>
           </span>
@@ -1374,24 +1381,24 @@ function CharacterExecutionControls({
 }: {
   model: React.ComponentProps<typeof CharacterLabRecipeSessionView>['model'];
 }) {
-  const {
-    isGenerating,
-    selectedAction,
-    runAction,
-    sourceRequired,
-    providerBlock,
-    unavailableMessage,
-    config,
-  } = model;
-  const blockMessage =
-    unavailableMessage || (sourceRequired ? sourceRequiredMessage() : providerBlock);
+  const { isGenerating, selectedAction, runAction, sourceRequired, unavailableMessage, config } =
+    model;
+  const providerNeed = useProviderRunNeed();
+  // The same line as every workflow dock: the reason in a few words, the fix beside it.
+  const blockLine: RunLine | null = unavailableMessage
+    ? { tone: 'is-off', text: unavailableMessage }
+    : sourceRequired
+      ? {
+          tone: 'is-warning',
+          text: t('recipe.characterLab.needsSource'),
+          detail: sourceRequiredMessage(),
+        }
+      : providerNeed
+        ? needLine(providerNeed)
+        : null;
+  const blockMessage = Boolean(blockLine);
   return (
-    <RecipePrimaryAction execute={() => runAction(selectedAction)} disabled={Boolean(blockMessage)}>
-      {blockMessage && (
-        <p className="mb-2 break-words text-xs leading-relaxed text-[color:var(--wb-muted)]">
-          {blockMessage}
-        </p>
-      )}
+    <RecipePrimaryAction execute={() => runAction(selectedAction)} disabled={blockMessage}>
       {!blockMessage &&
         config.outputBackground !== 'transparent' &&
         resolveCharacterLabOutputBackground(selectedAction.id, config.outputBackground) ===
@@ -1401,13 +1408,13 @@ function CharacterExecutionControls({
           </p>
         )}
       <Button
-        variant={blockMessage ? 'secondary' : 'default'}
+        variant="default"
         type="button"
         onClick={() => runAction(selectedAction)}
-        disabled={Boolean(blockMessage)}
+        disabled={blockMessage}
         data-character-lab-generate-button
         data-generate-active={isGenerating ? 'true' : 'false'}
-        className="group relative min-h-(--control-height-lg) w-full min-w-0 gap-2 overflow-hidden py-2 text-left"
+        className="workflow-primary-button group relative min-h-(--control-height-lg) w-full min-w-0 gap-2 overflow-hidden py-2 text-left"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-canvas)]">
           {isGenerating ? (
@@ -1418,23 +1425,16 @@ function CharacterExecutionControls({
         </span>
         <span className="min-w-0">
           <span className="block truncate text-[length:var(--wbp-label)] font-semibold tracking-normal">
-            {unavailableMessage
-              ? t('recipe.characterLab.unavailableAction', { action: actionName(selectedAction) })
-              : sourceRequired
-                ? t('recipe.characterLab.needsSourceAction', { action: actionName(selectedAction) })
-                : providerBlock
-                  ? t('recipe.characterLab.notReadyAction', { action: actionName(selectedAction) })
-                  : isGenerating
-                    ? t('recipe.characterLab.queueAction', { action: actionName(selectedAction) })
-                    : t('recipe.characterLab.generateAction', {
-                        action: actionName(selectedAction),
-                      })}
+            {isGenerating && !blockMessage
+              ? t('recipe.characterLab.queueAction', { action: actionName(selectedAction) })
+              : t('recipe.characterLab.generateAction', { action: actionName(selectedAction) })}
           </span>
           <span className="mt-0.5 block truncate text-[length:var(--wbp-label)] font-bold tracking-normal text-current">
             {t(`recipe.characterLab.title.${selectedAction.mode}`)}
           </span>
         </span>
       </Button>
+      {blockLine ? <WorkflowStatusLine line={blockLine} /> : null}
     </RecipePrimaryAction>
   );
 }

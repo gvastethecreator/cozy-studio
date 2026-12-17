@@ -2,8 +2,6 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as SliderPrimitive from '@ui-sdk/react/slider';
 import { useDrag } from '@use-gesture/react';
-import { useOptionalThemeConfig } from '@/components/theme/theme-config-context';
-import { defaultTheme } from '@/components/theme/use-theme';
 import { SkeletonBoundary } from '@/components/ui/skeleton';
 import {
   dispatchAnimation,
@@ -72,6 +70,13 @@ type SliderThumbVariant =
   | 'diamond'
   | 'notch'
   | 'capsule';
+
+// Studio has no theme editor, so the slider keeps one fixed look.
+const SLIDER_THEME = {
+  sliderHandlerStyle: 'default',
+  sliderControlSize: 16,
+  sliderElasticity: true,
+} as const;
 
 type ResolvedSliderThumbVariant = 'theme' | SliderThumbVariant;
 
@@ -944,7 +949,7 @@ function MotionSlider({
   renderThumb,
   ...rootProps
 }: MotionSliderProps) {
-  const theme = useOptionalThemeConfig() ?? defaultTheme;
+  const theme = SLIDER_THEME;
   const trackRef = React.useRef<HTMLDivElement>(null);
   const thumbRef = React.useRef<HTMLDivElement>(null);
   const fillRef = React.useRef<HTMLDivElement>(null);
@@ -1481,8 +1486,7 @@ function PanelSlider({
   const values = (controlled ? ([] as number[]).concat(valueProp) : uncontrolledValues).map(clamp);
   const first = values[0] ?? min;
   const last = values.at(-1) ?? first;
-  const theme = useOptionalThemeConfig();
-  const isElastic = elastic ?? theme?.sliderElasticity ?? true;
+  const isElastic = elastic ?? SLIDER_THEME.sliderElasticity;
   const inputDisabled = disabled || readOnly || loading;
   const {
     effectiveAnimationEngine,

@@ -32,6 +32,8 @@ import { DerivedFromLink } from './DerivedFromLink';
 
 /** A prompt longer than this starts folded, with a button to show the rest. */
 const FOLDED_PROMPT_LENGTH = 320;
+/** A list entry cuts its prompt near this length. */
+const PROMPT_EXCERPT_LENGTH = 200;
 
 function readModel(image: GeneratedImageWithConfig) {
   const rawModel =
@@ -70,12 +72,24 @@ function OrganizeEditor({
 }) {
   const { t } = useT();
   const name = kind === 'tag' ? t('viewer.details.editTags') : t('viewer.details.editCollections');
+  // The list of every tag or collection is only built when the user opens it.
+  const [open, setOpen] = useState(false);
   return (
     <details
       className="viewer-organize-edit"
+      onKeyDown={(event) => {
+        const editor = event.currentTarget;
+        if (event.key !== 'Escape' || !editor.open || event.defaultPrevented) return;
+        // Escape leaves the editor first, not the whole viewer.
+        event.preventDefault();
+        event.stopPropagation();
+        editor.open = false;
+        editor.querySelector('summary')?.focus();
+      }}
       onToggle={(event) => {
         // Near the panel's end the editor opens upwards, so it is never cut.
         const editor = event.currentTarget;
+        setOpen(editor.open);
         const row = editor.getBoundingClientRect();
         const panel = (
           editor.closest('.library-details-panel') ?? editor.closest('aside')
@@ -96,13 +110,15 @@ function OrganizeEditor({
         )}
       </summary>
       <div role="menu" className="viewer-organize-popover" aria-label={name}>
-        <ImageOrganizationPicker
-          key={`${image.id}-${kind}`}
-          kind={kind}
-          workspaceId={workspaceId}
-          images={[image]}
-          onSaved={onSaved}
-        />
+        {open ? (
+          <ImageOrganizationPicker
+            key={`${image.id}-${kind}`}
+            kind={kind}
+            workspaceId={workspaceId}
+            images={[image]}
+            onSaved={onSaved}
+          />
+        ) : null}
       </div>
     </details>
   );
@@ -153,7 +169,10 @@ export function CarouselImageDetails({
     collections: availableCollections,
     refresh,
   } = useCatalogOrganization(workspaceId, !hidden);
-  const [collections, setCollections] = useState<CatalogCollectionSelection[]>([]);
+  const [loadedCollections, setLoadedCollections] = useState<{
+    imageId: string;
+    items: CatalogCollectionSelection[];
+  } | null>(null);
   const [collectionError, setCollectionError] = useState('');
   const [folderError, setFolderError] = useState('');
   const [movingFolder, setMovingFolder] = useState(false);
@@ -161,16 +180,23 @@ export function CarouselImageDetails({
   const [promptOpen, setPromptOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [copyStatus, setCopyStatus] = useState('');
-  useEffect(() => setPromptOpen(false), [image.id]);
+  useEffect(() => {
+    setPromptOpen(false);
+    setFolderError('');
+    setCopiedId(false);
+    setCopyStatus('');
+  }, [image.id]);
   useEffect(() => {
     if (hidden) return;
     let cancelled = false;
-    setCollections([]);
     setCollectionError('');
     void getCatalogCollectionSelection(workspaceId, [image.id]).then(
       (value) => {
         if (!cancelled)
-          setCollections(value.filter((collection) => collection.selectedImageCount > 0));
+          setLoadedCollections({
+            imageId: image.id,
+            items: value.filter((collection) => collection.selectedImageCount > 0),
+          });
       },
       () => {
         if (!cancelled) setCollectionError(t('viewer.details.collectionsFailed'));
@@ -180,6 +206,22 @@ export function CarouselImageDetails({
       cancelled = true;
     };
   }, [workspaceId, image.id, hidden, revision, availableCollections, t]);
+
+  // The list entry already names the collections, so the row has its final shape at once.
+  const collections: Pick<
+    CatalogCollectionSelection,
+    'id' | 'name' | 'emoji' | 'folderImageCount'
+  >[] =
+    loadedCollections?.imageId === image.id
+      ? loadedCollections.items
+      : (image.collectionNames ?? []).map(
+          (name) =>
+            availableCollections.find((collection) => collection.name === name) ?? {
+              id: name,
+              name,
+              emoji: null,
+            },
+        );
 
   const allTags = image.tags ?? [];
   const userTags = allTags.filter((tag) => !isSourceTag(tag, allTags));
@@ -233,7 +275,9 @@ export function CarouselImageDetails({
     [t('viewer.details.negativePrompt'), image.config.negativePrompt?.trim() || null],
   ];
   const prompt = image.config.prompt;
-  const folds = (prompt?.length ?? 0) > FOLDED_PROMPT_LENGTH;
+  // A list entry carries the start of a long prompt; its folded place is kept for the rest.
+  const isExcerpt = Boolean(prompt?.endsWith('…') && prompt.length >= PROMPT_EXCERPT_LENGTH);
+  const folds = isExcerpt || (prompt?.length ?? 0) > FOLDED_PROMPT_LENGTH;
   const saved = () => {
     refresh();
     setRevision((value) => value + 1);
@@ -317,10 +361,9 @@ export function CarouselImageDetails({
               </div>
             </header>
             <p
-              key={prompt}
               id={`${idPrefix}-prompt-text`}
-              className="viewer-prompt image-metadata-enter"
-              data-folded={folds && !promptOpen ? 'true' : undefined}
+              className="viewer-prompt"
+              data-folded={folds && !promptOpen ? (isExcerpt ? 'excerpt' : 'true') : undefined}
             >
               {prompt}
             </p>
@@ -454,7 +497,7 @@ export function CarouselImageDetails({
               .map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
-                  <dd className="image-metadata-enter">{value}</dd>
+                  <dd>{value}</dd>
                 </div>
               ))}
           </dl>

@@ -19,5 +19,12 @@ describe('useGenerationQueueController', () => {
 
     rerender({ isGenerating: true, isQueueOpen: true });
     expect(setIsQueueOpen).toHaveBeenCalledOnce();
+
+    // On a narrow screen Activity lies over the page, so it waits for its button.
+    vi.stubGlobal('innerWidth', 390);
+    rerender({ isGenerating: false, isQueueOpen: false });
+    rerender({ isGenerating: true, isQueueOpen: false });
+    vi.unstubAllGlobals();
+    expect(setIsQueueOpen).toHaveBeenCalledOnce();
   });
 });

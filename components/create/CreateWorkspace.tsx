@@ -1,4 +1,3 @@
-import { IconPaletteFilled as StylesIcon } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import '../../styles/create-composer.css';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
@@ -163,9 +162,11 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     setPanelExpanded(false);
     restoreControlsFocus(catalogTrigger.current, true);
   }, [restoreControlsFocus]);
+  // With a dock, Prompt and Styles are always two tabs of one column: the picture keeps its room.
   const layout =
+    !workflowDock &&
     workspaceWidth >=
-    WIDE_WORKSPACE_WIDTH[pane === 'styles' ? 'styles' : editors > 0 ? 'editor' : 'default']
+      WIDE_WORKSPACE_WIDTH[pane === 'styles' ? 'styles' : editors > 0 ? 'editor' : 'default']
       ? 'wide'
       : workspaceWidth >= 720
         ? 'split'
@@ -295,19 +296,6 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
             inert={promptHidden}
             aria-hidden={promptHidden}
           >
-            {workflowDock && layout === 'wide' && pane !== 'styles' ? (
-              <div className="create-panel-launchers">
-                <Button
-                  variant="ghost"
-                  type="button"
-                  aria-expanded={false}
-                  onClick={() => selectPane('styles')}
-                >
-                  <StylesIcon width={15} height={15} aria-hidden="true" />
-                  {t('styleBrowser.title')}
-                </Button>
-              </div>
-            ) : null}
             {workflowName && !workflowDock && pane !== 'workflow' && (
               <div className="create-panel-launchers">
                 <Button

@@ -1,5 +1,7 @@
 // Spanish texts of the workflow dock. Same keys as en.ts (typecheck fails if one is missing).
 import type { PluralForms } from '../../../../lib/i18n/en';
+import { cameraEs } from '../../camera/i18n/es';
+import { remasterEs } from '../../remaster/i18n/es';
 import type { DockMessages } from './en';
 
 export const dockEs: {
@@ -45,6 +47,10 @@ export const dockEs: {
     one: '{count} imagen con {provider}',
     other: '{count} imágenes con {provider}',
   },
-  'dock.empty.upload': 'Subir',
-  'dock.empty.library': 'Biblioteca',
+  'dock.empty.upload': 'Añadir una imagen',
+  'dock.empty.drop': 'Suelta una imagen aquí o pulsa para elegirla',
+  'dock.empty.library': 'Elegir de la Biblioteca',
+  'dock.picture.error': 'Esta imagen no se abrió',
+  ...remasterEs,
+  ...cameraEs,
 };

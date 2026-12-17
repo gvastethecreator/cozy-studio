@@ -11,7 +11,13 @@ describe('eventStreamRoutes', () => {
   it('exports connected event helper and keepalive interval', () => {
     const event = createServerConnectedEvent();
     expect(event.type).toBe('server.connected');
-    expect(event.payload).toEqual({ ok: true, revision: 0, reconciled: true });
+    expect(event.payload).toEqual({
+      ok: true,
+      revision: 0,
+      reconciled: true,
+      bootId: expect.any(String),
+    });
+    expect(createServerConnectedEvent(1).payload.bootId).toBe(event.payload.bootId);
     expect(event.revision).toBe(0);
     expect(typeof event.createdAt).toBe('string');
     expect(EVENT_STREAM_KEEPALIVE_MS).toBe(10_000);

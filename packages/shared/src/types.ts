@@ -730,7 +730,7 @@ export interface WorkflowRunUpdatedEventPayload {
 export type StudioEvent =
   | {
       type: 'server.connected';
-      payload: { ok: true; revision?: number; reconciled?: boolean };
+      payload: { ok: true; revision?: number; reconciled?: boolean; bootId?: string };
       createdAt: string;
       revision?: number;
     }

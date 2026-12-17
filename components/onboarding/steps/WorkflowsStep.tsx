@@ -8,7 +8,10 @@ import type { StudioOnboardingController } from '../../../hooks/useStudioOnboard
 import { useT } from '../../../lib/i18n';
 import { getWorkflowModuleTitle } from '../../../lib/recipeShellMetadata';
 import type { PreferredWorkflow } from '../../../packages/shared/src/workflowCatalog';
-import { WORKFLOW_MODULES } from '../../../packages/shared/src/workflowModules';
+import {
+  isWorkflowModuleHidden,
+  listVisibleWorkflowModules,
+} from '../../../lib/workflowModuleState';
 import { WorkflowCardArt } from '../../create/WorkflowCardArt';
 import { StepFrame } from '../ui';
 
@@ -17,6 +20,7 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
   const [adding, setAdding] = useState(false);
   const { disabled, setEnabled, needsReload } = controller.workflows;
   const isDone = controller.model.steps.workflows.state === 'done';
+  const modules = listVisibleWorkflowModules();
 
   return (
     <StepFrame
@@ -42,13 +46,13 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
         <span className="ob-title">{t('onboarding.workflows.builtIn')}</span>
         <span className="ob-count">
           {t('onboarding.workflows.count', {
-            on: WORKFLOW_MODULES.length - disabled.length,
-            n: WORKFLOW_MODULES.length,
+            on: modules.length - disabled.filter((id) => !isWorkflowModuleHidden(id)).length,
+            n: modules.length,
           })}
         </span>
       </p>
       <ul className="ob-workflows">
-        {WORKFLOW_MODULES.map((module) => {
+        {modules.map((module) => {
           const artId = module.workflows[0] as PreferredWorkflow | undefined;
           const titleId = `ob-workflow-${module.id}`;
           return (

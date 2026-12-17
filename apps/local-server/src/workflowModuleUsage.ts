@@ -2,9 +2,16 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import {
+  hiddenWorkflowModules,
+  UNPUBLISHED_WORKFLOWS_ENV,
   WORKFLOW_MODULES,
   type WorkflowModuleId,
 } from '../../../packages/shared/src/workflowModules';
+
+/** The unpublished modules of this server: all of them unless the developer switch is on. */
+export function serverHiddenWorkflowModules() {
+  return hiddenWorkflowModules(process.env[UNPUBLISHED_WORKFLOWS_ENV]);
+}
 
 /** Run folders under `<library>/state/` that only one module writes. */
 const MODULE_RUN_FOLDERS: Partial<Record<WorkflowModuleId, string>> = {

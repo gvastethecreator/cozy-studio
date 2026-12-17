@@ -76,6 +76,11 @@ export interface EditableStudioSettings {
   libraryDetailsPanel: boolean;
   /** Optional workflow modules the user turned off (ADR 0011). */
   disabledWorkflowModules: WorkflowModuleId[];
+  /**
+   * Modules that are not published: always off and absent from every list. Set by the server from
+   * the developer switch; never stored and not part of a patch.
+   */
+  hiddenWorkflowModules: WorkflowModuleId[];
   /** Wildcard lists (ADR 0021): the `@` menu, sources the user turned off, the batch mode. */
   wildcards: WildcardSettings;
   /** Helpers (ADR 0021): helpers the user turned off and the ones pinned in Create. */
@@ -352,6 +357,7 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     autoTagGenerated: true,
     libraryDetailsPanel: true,
     disabledWorkflowModules: [],
+    hiddenWorkflowModules: [],
     wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
     helpers: { disabled: [], pinned: [] },
     duplicateImports: { ...DEFAULT_DUPLICATE_IMPORT_POLICY },
@@ -603,6 +609,7 @@ export function mergeEditableStudioSettingsPatch(
     autoTagGenerated: patch.autoTagGenerated ?? current.autoTagGenerated ?? true,
     libraryDetailsPanel: patch.libraryDetailsPanel ?? current.libraryDetailsPanel ?? true,
     disabledWorkflowModules: patch.disabledWorkflowModules ?? current.disabledWorkflowModules ?? [],
+    hiddenWorkflowModules: normalizeDisabledWorkflowModules(current.hiddenWorkflowModules),
     wildcards: {
       enabled: patch.wildcards?.enabled ?? current.wildcards?.enabled ?? true,
       disabledSources: patch.wildcards?.disabledSources ?? current.wildcards?.disabledSources ?? [],

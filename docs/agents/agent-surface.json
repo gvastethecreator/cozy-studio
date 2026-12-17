@@ -223,6 +223,7 @@
     "commandCenterCompactMode": "ui: command center density preference",
     "defaultOutputMode": "user: provider settings stay with the user (D4)",
     "defaultProviderId": "user: provider settings stay with the user (D4); studio_generate takes providerId per call",
+    "hiddenWorkflowModules": "internal: set by the server from a developer switch; never stored or edited",
     "jobsPanelSide": "ui: panel layout preference",
     "libraryDetailsPanel": "ui: Library panel layout preference; agents read images with studio_image",
     "mcpAccess": "user: Agent access is the user's to set",

@@ -14,7 +14,7 @@ import {
   type OnboardingProgress,
   type OnboardingStepId,
 } from '../packages/shared/src';
-import { WORKFLOW_MODULES, type WorkflowModuleId } from '../packages/shared/src/workflowModules';
+import { type WorkflowModuleId } from '../packages/shared/src/workflowModules';
 import { t } from '../lib/i18n';
 import {
   getInstalledStylePacksVersion,
@@ -26,7 +26,7 @@ import {
   subscribeInstalledStylePacks,
 } from '../lib/installedStylePacks';
 import { deriveOnboardingSteps, type OnboardingStepsModel } from '../lib/onboardingSteps';
-import { isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { isWorkflowModuleEnabled, listVisibleWorkflowModules } from '../lib/workflowModuleState';
 import { useSubscriptionAuth } from '../components/settings/SubscriptionAuthControls';
 import { requestDefaultStylePack } from '../services/studio-api/extensions';
 import { getStudioApiBase, studioOfflineMessage } from '../services/studio-api/http';
@@ -204,7 +204,7 @@ export function useStudioOnboarding({
   // Workflow modules are read once before React mounts, so a change needs a reload.
   const needsReload =
     workflowDraft !== null &&
-    WORKFLOW_MODULES.some(
+    listVisibleWorkflowModules().some(
       (module) => workflowDraft.includes(module.id) === isWorkflowModuleEnabled(module.id),
     );
   const reloadIfNeeded = () => {

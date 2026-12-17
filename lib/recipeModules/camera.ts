@@ -24,7 +24,7 @@ export interface CameraRecipeParams extends CameraDirectorInstructions {
 const module = createRecipeModule({
   id: 'camera',
   title: 'Camera View',
-  // Composes a subject from the prompt. Re-angling an existing image is New view's job.
+  // Composes a subject from the prompt.
   description: 'Compose a subject from a described camera angle: orbit, pitch, zoom and framing.',
   defaultTask: 'image_generate',
   variation: 'none',

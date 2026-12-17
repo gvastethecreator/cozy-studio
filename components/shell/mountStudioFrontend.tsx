@@ -54,7 +54,7 @@ export async function mountStudioFrontend(root: HTMLElement, Surface: ComponentT
   const location = readWaitingLibraryLocation();
   const settings = getEditableStudioSettings(AbortSignal.timeout(4_000)).then((next) => {
     setBootstrapSettings(next);
-    registerDisabledWorkflowModules(next.disabledWorkflowModules);
+    registerDisabledWorkflowModules(next.disabledWorkflowModules, next.hiddenWorkflowModules);
     setLanguage(next.language);
   });
   const warmShell = [

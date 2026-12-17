@@ -4,15 +4,35 @@
 import {
   findWorkflowModuleForRecipe,
   findWorkflowModuleForWorkflow,
+  WORKFLOW_MODULES,
   type WorkflowModuleId,
 } from '../packages/shared/src/workflowModules';
 import { getExtensionRecipe } from './recipeIds';
 
 const disabledModules = new Set<WorkflowModuleId>();
+const hiddenModules = new Set<WorkflowModuleId>();
 
-export function registerDisabledWorkflowModules(ids: readonly WorkflowModuleId[]) {
+/** `hidden` are the unpublished modules: they are off too and no list shows them. */
+export function registerDisabledWorkflowModules(
+  ids: readonly WorkflowModuleId[],
+  hidden: readonly WorkflowModuleId[] = [],
+) {
   disabledModules.clear();
+  hiddenModules.clear();
   for (const id of ids) disabledModules.add(id);
+  for (const id of hidden) {
+    hiddenModules.add(id);
+    disabledModules.add(id);
+  }
+}
+
+/** The modules that Settings, onboarding and pickers list: all but the unpublished ones. */
+export function listVisibleWorkflowModules() {
+  return WORKFLOW_MODULES.filter((module) => !hiddenModules.has(module.id));
+}
+
+export function isWorkflowModuleHidden(id: WorkflowModuleId) {
+  return hiddenModules.has(id);
 }
 
 /** Whether an optional module is on, for modules that are not navigation workflows. */

@@ -3,7 +3,8 @@
 // workflows, loads none of its code, rejects its new jobs and closes its API routes. Its existing
 // jobs and images stay in the Studio Library. Most modules start on; a `defaultOff` module starts
 // off once per installation, unless the server finds the user's data for it (see
-// applyWorkflowModuleDefaults in apps/local-server/src/studioSettingsStore.ts).
+// applyWorkflowModuleDefaults in apps/local-server/src/studioSettingsStore.ts). An `unpublished`
+// module is off for everyone and absent from every list until STUDIO_UNPUBLISHED_WORKFLOWS=1.
 
 export interface WorkflowModule {
   id: string;
@@ -19,6 +20,11 @@ export interface WorkflowModule {
   mcpToolPrefixes?: readonly string[];
   /** Starts off on a new installation. */
   defaultOff?: boolean;
+  /**
+   * Not published yet. No screen, tool or setting offers it and its new jobs are refused, unless
+   * the developer switch is on. Its existing jobs and images stay readable in the Library.
+   */
+  unpublished?: boolean;
 }
 
 export const WORKFLOW_MODULES = [
@@ -47,6 +53,7 @@ export const WORKFLOW_MODULES = [
     recipeIds: ['parallax'],
     workflows: ['parallax'],
     apiPrefixes: [],
+    unpublished: true,
   },
   {
     id: 'relight',
@@ -65,6 +72,7 @@ export const WORKFLOW_MODULES = [
     recipeIds: ['layers'],
     workflows: ['layers'],
     apiPrefixes: [],
+    unpublished: true,
   },
   {
     id: 'new-view',
@@ -74,6 +82,7 @@ export const WORKFLOW_MODULES = [
     recipeIds: ['new-view'],
     workflows: ['new-view'],
     apiPrefixes: [],
+    unpublished: true,
   },
   {
     id: 'character-lab',
@@ -173,6 +182,20 @@ const MODULE_BY_ID = new Map<string, WorkflowModule>(MODULES.map((module) => [mo
 export const DEFAULT_OFF_WORKFLOW_MODULES: readonly WorkflowModuleId[] = MODULES.filter(
   (module) => module.defaultOff,
 ).map((module) => module.id);
+
+/** Environment variable that turns the unpublished modules on, for work on them only. */
+export const UNPUBLISHED_WORKFLOWS_ENV = 'STUDIO_UNPUBLISHED_WORKFLOWS';
+
+/** Modules that no screen, tool or setting offers while the developer switch is off. */
+export const UNPUBLISHED_WORKFLOW_MODULES: readonly WorkflowModuleId[] = MODULES.filter(
+  (module) => module.unpublished,
+).map((module) => module.id);
+
+/** The modules the developer switch keeps hidden: none when its value is `1` or `true`. */
+export function hiddenWorkflowModules(switchValue: string | undefined): WorkflowModuleId[] {
+  const value = switchValue?.trim().toLowerCase();
+  return value === '1' || value === 'true' ? [] : [...UNPUBLISHED_WORKFLOW_MODULES];
+}
 
 /** The module that owns a Studio MCP tool, or null for core tools. */
 export function findWorkflowModuleForMcpTool(toolName: string) {

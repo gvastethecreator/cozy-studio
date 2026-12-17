@@ -29,7 +29,8 @@ import {
   localizeExtension,
 } from '../../packages/shared/src/extensionApi/manifest';
 import type { AvailableExtension } from '../../packages/shared/src/extensions';
-import { WORKFLOW_MODULES } from '../../packages/shared/src/workflowModules';
+import type { WORKFLOW_MODULES } from '../../packages/shared/src/workflowModules';
+import { listVisibleWorkflowModules } from '../../lib/workflowModuleState';
 import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
 import {
   disableCodeExtension,
@@ -808,7 +809,8 @@ export function CodeExtensionsPanel({
 
   // One row for a built-in workflow and the extension that replaces it.
   const replaces = new Map<string, Module>();
-  for (const module of WORKFLOW_MODULES) {
+  const visibleModules = listVisibleWorkflowModules();
+  for (const module of visibleModules) {
     const owners = extensions.filter((item) =>
       item.workflows.some((workflow) =>
         (module.recipeIds as readonly string[]).includes(workflow.recipeId),
@@ -819,13 +821,15 @@ export function CodeExtensionsPanel({
   }
   const replaced = new Set(replaces.values());
   const entries = [
-    ...WORKFLOW_MODULES.filter((module) => !replaced.has(module)).map((module) => ({
-      key: `module:${module.id}`,
-      name: getWorkflowModuleTitle(module),
-      on: modules.isOn(module.id),
-      due: false,
-      row: <ModuleRow module={module} modules={modules} />,
-    })),
+    ...visibleModules
+      .filter((module) => !replaced.has(module))
+      .map((module) => ({
+        key: `module:${module.id}`,
+        name: getWorkflowModuleTitle(module),
+        on: modules.isOn(module.id),
+        due: false,
+        row: <ModuleRow module={module} modules={modules} />,
+      })),
     ...extensions.map((extension) => {
       const update = offers.items.find(
         (item) => item.extension.id === extension.id && item.extension.updateAvailable,

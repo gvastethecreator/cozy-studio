@@ -4,9 +4,11 @@ import {
   normalizeEditableStudioSettings,
   type EditableStudioSettings,
 } from '../../../packages/shared/src/studioSettings';
+import { serverHiddenWorkflowModules } from './workflowModuleUsage';
 import { validateOutputTemplate } from '../../../packages/shared/src/outputLayout';
 import {
   DEFAULT_OFF_WORKFLOW_MODULES,
+  normalizeDisabledWorkflowModules,
   type WorkflowModuleId,
 } from '../../../packages/shared/src/workflowModules';
 
@@ -27,8 +29,25 @@ function parseStoredSettings(value: string | null): EditableStudioSettings {
   }
 }
 
-export function readEditableStudioSettings(storage: StudioSettingsStorage): EditableStudioSettings {
+function readStoredStudioSettings(storage: StudioSettingsStorage): EditableStudioSettings {
   return parseStoredSettings(storage.getSetting(EDITABLE_STUDIO_SETTINGS_KEY));
+}
+
+/** The unpublished modules count as off for everyone, whatever was stored (see workflowModules). */
+function withHiddenModules(settings: EditableStudioSettings): EditableStudioSettings {
+  const hidden = serverHiddenWorkflowModules();
+  return {
+    ...settings,
+    hiddenWorkflowModules: hidden,
+    disabledWorkflowModules: normalizeDisabledWorkflowModules([
+      ...settings.disabledWorkflowModules,
+      ...hidden,
+    ]),
+  };
+}
+
+export function readEditableStudioSettings(storage: StudioSettingsStorage): EditableStudioSettings {
+  return withHiddenModules(readStoredStudioSettings(storage));
 }
 
 export function updateEditableStudioSettings(
@@ -37,7 +56,7 @@ export function updateEditableStudioSettings(
   updatedAt = new Date().toISOString(),
   outputDestination?: { id: string; path: string } | null,
 ): EditableStudioSettings {
-  const current = readEditableStudioSettings(storage);
+  const current = readStoredStudioSettings(storage);
   const next = mergeEditableStudioSettingsPatch(current, patch, updatedAt);
   const rawTemplate = (patch as { outputOrganization?: { fileNameTemplate?: unknown } } | null)
     ?.outputOrganization?.fileNameTemplate;
@@ -49,8 +68,18 @@ export function updateEditableStudioSettings(
     next.outputDirectoryId = outputDestination?.id ?? null;
     next.outputDirectory = outputDestination?.path ?? null;
   }
-  storage.setSetting(EDITABLE_STUDIO_SETTINGS_KEY, JSON.stringify(next), updatedAt);
-  return next;
+  // The hidden modules are not the user's choice: the Settings page sends them back as off.
+  const hidden = serverHiddenWorkflowModules();
+  storage.setSetting(
+    EDITABLE_STUDIO_SETTINGS_KEY,
+    JSON.stringify({
+      ...next,
+      hiddenWorkflowModules: [],
+      disabledWorkflowModules: next.disabledWorkflowModules.filter((id) => !hidden.includes(id)),
+    }),
+    updatedAt,
+  );
+  return withHiddenModules(next);
 }
 
 /** Ids of the default-off modules whose first state was already decided. */
@@ -76,7 +105,7 @@ export function applyWorkflowModuleDefaults(
   if (pending.length === 0) return;
   const off = pending.filter((id) => !inUse(id));
   if (off.length > 0) {
-    const { disabledWorkflowModules } = readEditableStudioSettings(storage);
+    const { disabledWorkflowModules } = readStoredStudioSettings(storage);
     updateEditableStudioSettings(
       storage,
       { disabledWorkflowModules: [...disabledWorkflowModules, ...off] },

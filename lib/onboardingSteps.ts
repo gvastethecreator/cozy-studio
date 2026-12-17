@@ -1,6 +1,6 @@
 // The guided setup's step model: what each step's rail row says and where the setup resumes.
 // Pure, so the wizard and the status bar reminder always agree.
-import { WORKFLOW_MODULES } from '../packages/shared/src/workflowModules';
+import { isWorkflowModuleHidden, listVisibleWorkflowModules } from './workflowModuleState';
 import {
   deriveOnboardingStepStates,
   isComfyConnected,
@@ -122,7 +122,9 @@ export function deriveOnboardingSteps(facts: OnboardingLiveFacts): OnboardingSte
     );
     if (other) providerNames.push(other.label);
   }
-  const disabled = settings?.disabledWorkflowModules.length ?? 0;
+  const modules = listVisibleWorkflowModules();
+  const disabled =
+    settings?.disabledWorkflowModules.filter((id) => !isWorkflowModuleHidden(id)).length ?? 0;
 
   const summaries: Record<OnboardingSetupStepId, OnboardingSummary> = {
     library: libraryReady
@@ -146,7 +148,7 @@ export function deriveOnboardingSteps(facts: OnboardingLiveFacts): OnboardingSte
       states.workflows === 'done'
         ? {
             key: 'onboarding.workflows.count',
-            params: { on: WORKFLOW_MODULES.length - disabled, n: WORKFLOW_MODULES.length },
+            params: { on: modules.length - disabled, n: modules.length },
           }
         : fallback(states.workflows),
     agents:

@@ -1023,7 +1023,6 @@ export function useStudioShell(): StudioShellController {
       handleLoadRecipeFromImage: loadRecipeFromCatalogImage,
       handleDelete,
       handleToggleFavorite,
-      transitioningImageId: null,
       activeModalImageId: modal.activeCarouselId,
       handleSelectAll,
       handleDeselectAll,

@@ -166,6 +166,8 @@ const SAVED_LIBRARY_SCROLL = new Map<
   { scrollTop: number; anchorId?: string; anchorOffset?: number }
 >();
 const MAX_SAVED_LIBRARY_SCROLL = 20;
+/** Longest gap between the two clicks of a double click that the grid follows. */
+const DOUBLE_CLICK_MS = 700;
 
 function saveLibraryScroll(
   scope: string,
@@ -206,7 +208,6 @@ interface ImageItemProps {
   onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
-  transitionName?: string;
   alwaysShowActions?: boolean;
   priorityLoad?: boolean;
   viewMode: ImageGridViewMode;
@@ -361,7 +362,6 @@ export interface ImageGridProps {
   onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
-  transitioningImageId: string | null;
   activeModalImageId?: string | null;
   onSelectAll: (images: GeneratedImageWithConfig[]) => void;
   onDeselectAll: () => void;
@@ -465,7 +465,6 @@ function useImageItem(props: ImageItemProps) {
     onLoadConfig,
     onDelete,
     onToggleFavorite,
-    transitionName,
     alwaysShowActions = false,
     priorityLoad = false,
     viewMode,
@@ -614,7 +613,6 @@ function useImageItem(props: ImageItemProps) {
     onRestoreImage: props.onRestoreImage,
     onPurgeImage: props.onPurgeImage,
     imageWorkspace: props.imageWorkspace,
-    transitionName,
     imageLoadFailed,
     imageSrc,
     thumbnailSrcSet,
@@ -685,7 +683,6 @@ function LibraryRowCell({ col, lines }: { col: string; lines: (string | null | u
 function ImageItemView({ model }: { model: ImageItemModel }) {
   const {
     frameAspectRatio,
-    transitionName,
     imageLoadFailed,
     imageSrc,
     thumbnailSrcSet,
@@ -732,7 +729,6 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
   }) => {
     const frameStyle = {
       aspectRatio: frameAspectRatio,
-      viewTransitionName: transitionName,
       ...style,
     };
 
@@ -1281,7 +1277,6 @@ function useImageGrid(props: ImageGridProps) {
     onLoadFromImage,
     onDelete,
     onToggleFavorite,
-    transitioningImageId,
     activeModalImageId,
     onDeselectAll,
     onDownloadSelected,
@@ -1642,6 +1637,7 @@ function useImageGrid(props: ImageGridProps) {
 
   // Cards are memoized, but parents rebuild these handlers when modal or route state changes.
   // Stable wrappers keep opening the image viewer from re-rendering every visible card.
+  const firstClickRef = useRef<{ image: GeneratedImageWithConfig; at: number } | null>(null);
   const latestItemHandlers = useLatestRef({
     onImageClick,
     onSelectionChange,
@@ -1683,6 +1679,7 @@ function useImageGrid(props: ImageGridProps) {
         }
         // A plain click selects only this image; the viewer opens on double click or Enter.
         selectionAnchorIdRef.current = image.id;
+        firstClickRef.current = { image, at: performance.now() };
         if (current.selectedImageIdSet.size === 1 && current.selectedImageIdSet.has(image.id))
           return;
         current.onSelectIds([image.id], 'replace');
@@ -1710,6 +1707,45 @@ function useImageGrid(props: ImageGridProps) {
     }),
     [hasOnLoadFromImage, latestItemHandlers],
   );
+
+  // The first click can open the details panel: the grid moves, or the panel slides in under the
+  // pointer. The second click of a double click opens the card of the first click, wherever it lands.
+  useEffect(() => {
+    const onSecondClick = (event: MouseEvent) => {
+      const first = firstClickRef.current;
+      const scroller = scrollContainerRef.current;
+      firstClickRef.current = null;
+      if (
+        !first ||
+        event.detail < 2 ||
+        event.button !== 0 ||
+        event.shiftKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        performance.now() - first.at > DOUBLE_CLICK_MS ||
+        !scroller ||
+        !(event.target as Element | null)?.closest?.('.library-scroller, .library-details-panel')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type === 'dblclick') return;
+      // The dblclick event that follows must stop here too.
+      firstClickRef.current = first;
+      const card = scroller.querySelector(
+        `[data-catalog-image-id="${CSS.escape(first.image.id)}"]`,
+      );
+      itemHandlers.onImageOpen(first.image, (card ?? scroller).getBoundingClientRect());
+    };
+    document.addEventListener('click', onSecondClick, true);
+    document.addEventListener('dblclick', onSecondClick, true);
+    return () => {
+      document.removeEventListener('click', onSecondClick, true);
+      document.removeEventListener('dblclick', onSecondClick, true);
+    };
+  }, [itemHandlers]);
 
   // Keyboard selection & card navigation (Ctrl+A, Escape, Arrow keys, Space).
   useEffect(() => {
@@ -2226,7 +2262,6 @@ function useImageGrid(props: ImageGridProps) {
     onCompareSelected,
     ...itemHandlers,
     onSelectIds,
-    transitioningImageId,
     alwaysShowCardActions,
     viewportHeight,
     thumbnailSize,
@@ -2463,7 +2498,6 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               focusCardAtIndexRef={model.focusCardAtIndexRef}
               scrollToTopRef={model.scrollToTopRef}
               activeModalImageId={model.activeModalImageId}
-              transitioningImageId={model.transitioningImageId}
               alwaysShowCardActions={model.alwaysShowCardActions}
               isCoarsePointer={model.isCoarsePointer}
               language={model.language}
@@ -3293,7 +3327,6 @@ interface ImageGridViewportProps {
   focusCardAtIndexRef: React.RefObject<((index: number) => void) | null>;
   scrollToTopRef: React.RefObject<(() => void) | null>;
   activeModalImageId?: string | null;
-  transitioningImageId: string | null;
   alwaysShowCardActions: boolean;
   isCoarsePointer: boolean;
   language: string;
@@ -3346,7 +3379,6 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
     focusCardAtIndexRef,
     scrollToTopRef,
     activeModalImageId,
-    transitioningImageId,
     alwaysShowCardActions,
     isCoarsePointer,
     language,
@@ -3838,7 +3870,6 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
                   onLoadFromImage={onLoadFromImage}
                   onDelete={onDelete}
                   onToggleFavorite={onToggleFavorite}
-                  transitionName={transitioningImageId === image.id ? 'master-canvas' : undefined}
                   alwaysShowActions={alwaysShowCardActions}
                   priorityLoad={shouldPriorityLoadImageGridItem({
                     estimatedTop: layout.y[index],

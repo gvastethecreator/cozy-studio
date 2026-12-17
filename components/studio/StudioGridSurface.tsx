@@ -42,7 +42,6 @@ export interface StudioGridSurfaceProps {
   handleLoadRecipeFromImage?: (imageId: string) => Promise<boolean> | void;
   handleDelete: (imageId: string) => void;
   handleToggleFavorite: (imageId: string) => void;
-  transitioningImageId: string | null;
   activeModalImageId: string | null;
   handleSelectAll: (images: GeneratedImageWithConfig[]) => void;
   handleDeselectAll: () => void;
@@ -97,7 +96,6 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   handleLoadRecipeFromImage,
   handleDelete,
   handleToggleFavorite,
-  transitioningImageId,
   activeModalImageId,
   handleSelectAll,
   handleDeselectAll,
@@ -297,7 +295,6 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             onLoadFromImage={handleLoadRecipeFromImage}
             onDelete={handleDelete}
             onToggleFavorite={handleToggleFavorite}
-            transitioningImageId={transitioningImageId}
             activeModalImageId={activeModalImageId}
             onSelectAll={handleGridSelectAll}
             onDeselectAll={handleDeselectAll}

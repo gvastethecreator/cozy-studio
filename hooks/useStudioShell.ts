@@ -663,15 +663,26 @@ export function useStudioShell(): StudioShellController {
     [historyCatalog.entries],
   );
   const carouselSource = requestedImages
-    ? { images: requestedImages, view: activeCatalog.view, hydrateDetail: hydrateCatalogDetail }
+    ? {
+        images: requestedImages,
+        list: undefined,
+        view: activeCatalog.view,
+        hydrateDetail: hydrateCatalogDetail,
+      }
     : !isCreateRoute
-      ? { images: imagesWithConfig, view: activeCatalog.view, hydrateDetail: hydrateCatalogDetail }
+      ? {
+          images: imagesWithConfig,
+          list: activeCatalog,
+          view: activeCatalog.view,
+          hydrateDetail: hydrateCatalogDetail,
+        }
       : {
           images: historyImages,
+          list: historyCatalog,
           view: historyCatalog.view,
           hydrateDetail: historyCatalog.hydrateDetail,
         };
-  const carouselImages = carouselSource.images;
+  const { images: carouselImages, list: carouselList } = carouselSource;
   const activeCarouselImage = useMemo(
     () =>
       resolveStudioCarouselImage({
@@ -832,6 +843,8 @@ export function useStudioShell(): StudioShellController {
         image: {
           modalImage: modal.isModalOpen ? activeCarouselImage : null,
           imagesWithConfig: carouselImages,
+          imageList: carouselList,
+          viewerKey: modal.openCount,
           activeGenerationConfig: pipeline.activeGenerationConfig,
           closeModal: handleCloseModal,
           handleDelete: deleteCatalogImage,
@@ -893,6 +906,8 @@ export function useStudioShell(): StudioShellController {
       activeCarouselImage,
       modal.isModalOpen,
       carouselImages,
+      carouselList,
+      modal.openCount,
       imagesWithConfig,
       pipeline.activeGenerationConfig,
       handleCloseModal,
@@ -1008,7 +1023,7 @@ export function useStudioShell(): StudioShellController {
       handleLoadRecipeFromImage: loadRecipeFromCatalogImage,
       handleDelete,
       handleToggleFavorite,
-      transitioningImageId: modal.transitioningImageId,
+      transitioningImageId: null,
       activeModalImageId: modal.activeCarouselId,
       handleSelectAll,
       handleDeselectAll,
@@ -1079,7 +1094,6 @@ export function useStudioShell(): StudioShellController {
     loadRecipeFromCatalogImage,
     handleDelete,
     handleToggleFavorite,
-    modal.transitioningImageId,
     modal.activeCarouselId,
     handleSelectAll,
     handleDeselectAll,

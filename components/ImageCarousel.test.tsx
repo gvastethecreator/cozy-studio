@@ -35,7 +35,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it('keeps the canvas while hiding details, navigates from a fitted image and pans a zoomed one', () => {
+it('keeps the canvas while hiding details, navigates from a fitted image and pans a zoomed one', async () => {
   const resizeCallbacks = new Map<Element, () => void>();
   vi.stubGlobal(
     'ResizeObserver',
@@ -114,21 +114,30 @@ it('keeps the canvas while hiding details, navigates from a fitted image and pan
     restoreOriginalReferences: true,
   });
   fireEvent.keyDown(screen.getByRole('button', { name: 'Next image' }), { key: 'ArrowRight' });
-  expect(select).toHaveBeenCalledWith('second');
+  // Studio hears about a step once the user stops, or at once when the viewer closes.
+  await waitFor(() => expect(select).toHaveBeenCalledWith('second'));
   select.mockClear();
   // A fitted image gives the arrows to navigation; once zoomed, they pan instead.
   fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
-  expect(select).toHaveBeenCalledOnce();
+  await waitFor(() => expect(select).toHaveBeenCalledOnce());
+  expect(
+    screen.getByRole('button', { name: 'Open image 1 of 2' }).getAttribute('aria-pressed'),
+  ).toBe('true');
   select.mockClear();
   fireEvent.keyDown(canvas, { key: '+' });
   fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
-  expect(select).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole('button', { name: 'Open image 1 of 2' }).getAttribute('aria-pressed'),
+  ).toBe('true');
   vi.stubGlobal('navigator', { clipboard: undefined });
   fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
   expect(toast.addToast).toHaveBeenCalledWith(
     'Clipboard is not available in this browser.',
     'error',
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Next image' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Close image viewer' }));
+  expect(select).toHaveBeenCalledWith('second');
 });
 
 it('opens full actions for an inactive thumbnail without changing selection or navigating with menu arrows', async () => {
@@ -170,11 +179,14 @@ it('opens full actions for an inactive thumbnail without changing selection or n
       onActiveImageChange={select}
     />,
   );
-  // The cached thumbnail fills the canvas until the full original has loaded.
+  // The size the Library already loaded fills the canvas until the original has loaded.
   const canvas = screen.getByRole('group', { name: /Image pan and zoom area/ });
   const canvasSources = () =>
     Array.from(canvas.querySelectorAll('img'), (image) => image.getAttribute('src'));
-  expect(canvasSources()).toEqual([images[0].thumbnail, images[0].sourceUrl]);
+  expect(canvasSources()).toEqual([
+    `${images[0].sourceUrl}?variant=thumb&max=320`,
+    images[0].sourceUrl,
+  ]);
   fireEvent.load(canvas.querySelector(`img[src="${images[0].sourceUrl}"]`)!);
   expect(canvasSources()).toEqual([images[0].sourceUrl]);
   fireEvent.contextMenu(screen.getByRole('button', { name: 'Open image 2 of 2' }), {

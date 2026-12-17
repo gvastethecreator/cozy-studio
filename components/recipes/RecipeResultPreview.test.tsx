@@ -106,7 +106,10 @@ describe('RecipeResultPreview', () => {
     act(resize);
     expect(image.style.transform).toContain('scale(1)');
     expect(screen.getByRole('button', { name: 'Reset zoom to 100%' }).textContent).toBe('100%');
-    fireEvent.click(screen.getByRole('button', { name: 'Fit image' }));
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Fit image' }));
+      vi.advanceTimersByTime(500);
+    });
     expect(image.style.transform).toContain('scale(0.5)');
     expect(screen.getByRole('button', { name: 'Reset zoom to 100%' }).textContent).toBe('50%');
     Object.defineProperty(canvas, 'clientHeight', { configurable: true, value: 512 });

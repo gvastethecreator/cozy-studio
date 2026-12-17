@@ -1,118 +1,37 @@
-import { useState, useCallback, useRef } from 'react';
-// react-doctor-disable-next-line react-doctor/no-flush-sync
-import { flushSync } from 'react-dom';
-import type { GeneratedImageWithConfig, RecipeId } from '../types';
-import { prefersReducedMotion } from '../lib/motionPreference';
-import { isGlobalTransitioning, setIsGlobalTransitioning } from '../utils/transitionUtils';
+import { useCallback, useRef, useState } from 'react';
+import type { GeneratedImageWithConfig } from '../types';
 
-export const useModalManager = (activeRecipe: RecipeId = null) => {
+/**
+ * Which image the viewer shows. Opening and closing are one plain state change each: the viewer
+ * owns its motion, and the hash router owns the address (`handleOpenModal`, `handleCloseModal`).
+ */
+export const useModalManager = () => {
   const [modalImage, setModalImage] = useState<GeneratedImageWithConfig | null>(null);
   const [activeCarouselId, setActiveCarouselId] = useState<string | null>(null);
-  const [transitioningImageId, setTransitioningImageId] = useState<string | null>(null);
-  const isTransitioningRef = useRef(false);
+  // An image opened while the viewer still closes gets a new viewer, so the old one cannot close it.
+  const [openCount, setOpenCount] = useState(0);
+  const latestOpen = useRef(0);
 
   const openModal = useCallback((image: GeneratedImageWithConfig) => {
-    window.location.hash = 'modal';
-
-    const update = () => {
-      setModalImage(image);
-      setActiveCarouselId(image.id);
-      setTransitioningImageId(null);
-    };
-
-    if (
-      prefersReducedMotion() ||
-      isGlobalTransitioning ||
-      isTransitioningRef.current ||
-      !document.startViewTransition ||
-      document.visibilityState !== 'visible'
-    ) {
-      update();
-      return;
-    }
-
-    isTransitioningRef.current = true;
-    setIsGlobalTransitioning(true);
-    document.documentElement.dataset.transitionType = 'open-modal';
-
-    // Set the transitioning ID *before* the transition starts to apply the view-transition-name CSS
-    // react-doctor-disable-next-line react-doctor/no-flush-sync
-    flushSync(() => {
-      setTransitioningImageId(image.id);
-    });
-
-    // react-doctor-disable-next-line react-doctor/no-document-start-view-transition
-    const transition = document.startViewTransition(() => {
-      // react-doctor-disable-next-line react-doctor/no-flush-sync
-      flushSync(update);
-    });
-
-    transition.ready.catch(() => {});
-    transition.finished.catch(() => {});
-
-    void transition.finished.finally(() => {
-      isTransitioningRef.current = false;
-      setIsGlobalTransitioning(false);
-      document.documentElement.removeAttribute('data-transition-type');
-      setTransitioningImageId(null);
-    });
+    setModalImage(image);
+    setActiveCarouselId(image.id);
+    latestOpen.current += 1;
+    setOpenCount(latestOpen.current);
   }, []);
 
-  const closeModal = useCallback(() => {
-    if (!modalImage) return;
-
-    if (window.location.hash === '#modal') {
-      const newHash = activeRecipe ? `#/recipe/${activeRecipe}` : '';
-      window.history.replaceState(
-        null,
-        '',
-        window.location.pathname + window.location.search + newHash,
-      );
-    }
-
-    const update = (animate = false) => {
-      setModalImage(null);
-      setTransitioningImageId(animate ? activeCarouselId : null);
-      setActiveCarouselId(null);
-    };
-
-    if (
-      prefersReducedMotion() ||
-      isGlobalTransitioning ||
-      isTransitioningRef.current ||
-      !document.startViewTransition ||
-      document.visibilityState !== 'visible'
-    ) {
-      update();
-      return;
-    }
-
-    isTransitioningRef.current = true;
-    setIsGlobalTransitioning(true);
-    document.documentElement.dataset.transitionType = 'close-modal';
-
-    // react-doctor-disable-next-line react-doctor/no-document-start-view-transition
-    const transition = document.startViewTransition(() => {
-      // react-doctor-disable-next-line react-doctor/no-flush-sync
-      flushSync(() => update(true));
-    });
-
-    transition.ready.catch(() => {});
-    transition.finished.catch(() => {});
-
-    void transition.finished.finally(() => {
-      isTransitioningRef.current = false;
-      setIsGlobalTransitioning(false);
-      setTransitioningImageId(null);
-      document.documentElement.removeAttribute('data-transition-type');
-    });
-  }, [modalImage, activeCarouselId, activeRecipe]);
+  /** With the `openCount` of a viewer it closes only that one; returns false when it is replaced. */
+  const closeModal = useCallback((viewer?: number) => {
+    if (viewer !== undefined && viewer !== latestOpen.current) return false;
+    setModalImage(null);
+    setActiveCarouselId(null);
+    return true;
+  }, []);
 
   return {
     modalImage,
     activeCarouselId,
+    openCount,
     setActiveCarouselId,
-    transitioningImageId,
     openModal,
     closeModal,
     isModalOpen: !!modalImage,

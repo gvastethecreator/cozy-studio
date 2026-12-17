@@ -9,6 +9,8 @@ import type {
 interface StudioOverlayImageContext {
   modalImage: StudioImageOverlaysProps['modalImage'];
   imagesWithConfig: StudioImageOverlaysProps['imagesWithConfig'];
+  imageList?: StudioImageOverlaysProps['imageList'];
+  viewerKey?: StudioImageOverlaysProps['viewerKey'];
   activeGenerationConfig: StudioImageOverlaysProps['activeGenerationConfig'];
   closeModal: StudioImageOverlaysProps['closeModal'];
   handleDelete: StudioImageOverlaysProps['handleDelete'];
@@ -122,6 +124,8 @@ export function buildStudioOverlayController({
     imageOverlays: {
       modalImage: image.modalImage,
       imagesWithConfig: image.imagesWithConfig,
+      imageList: image.imageList,
+      viewerKey: image.viewerKey,
       activeGenerationConfig: image.activeGenerationConfig,
       closeModal: image.closeModal,
       handleDelete: image.handleDelete,

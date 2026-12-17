@@ -11,6 +11,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
 import { useImagePanZoom } from '../lib/imagePanZoom';
+import { resolveViewerThumbnail } from '../lib/viewerPictures';
 import { providerBrandChipLabel } from '../lib/providerBrand';
 import { formatPercent, useT } from '../lib/i18n';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
@@ -81,6 +82,7 @@ const CompareCell = React.memo(function CompareCell({
 }) {
   const { t } = useT();
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const thumbnail = resolveViewerThumbnail(image);
   return (
     <figure
       hidden={hidden}
@@ -91,11 +93,18 @@ const CompareCell = React.memo(function CompareCell({
         data-pan-zoom-cell
         className={`relative min-h-32 flex-1 touch-none overflow-hidden rounded ${picked ? 'bg-accent-tint' : 'bg-[color:var(--wb-well)]'}`}
       >
-        {/* ponytail: originals in every cell; load thumbnails at fit if 9 large originals stall. */}
         <div
           className="absolute top-1/2 left-1/2 size-full"
           style={{ transform: 'var(--pan-zoom-transform, translate(-50%, -50%))' }}
         >
+          {thumbnail && status === 'loading' && (
+            <img
+              src={thumbnail}
+              alt=""
+              draggable={false}
+              className="absolute inset-0 size-full object-contain"
+            />
+          )}
           <img
             src={image.sourceUrl ?? image.src}
             alt={t('compare.imageAlt', {
@@ -104,7 +113,13 @@ const CompareCell = React.memo(function CompareCell({
             })}
             draggable={false}
             className={`size-full object-contain ${status === 'ready' ? '' : 'invisible'}`}
-            onLoad={() => setStatus('ready')}
+            decoding="sync"
+            onLoad={({ currentTarget: original }) => {
+              // It decodes while it is still hidden, so nine originals never hold up a frame.
+              const ready = () => setStatus('ready');
+              if (original.decode) original.decode().then(ready, ready);
+              else ready();
+            }}
             onError={() => setStatus('error')}
           />
         </div>
@@ -114,7 +129,7 @@ const CompareCell = React.memo(function CompareCell({
         >
           {number}
         </span>
-        {status !== 'ready' && (
+        {(status === 'error' || (status === 'loading' && !thumbnail)) && (
           <p
             role={status === 'error' ? 'alert' : 'status'}
             className="absolute inset-0 flex items-center justify-center p-3 text-center text-sm"
@@ -146,7 +161,7 @@ const CompareCell = React.memo(function CompareCell({
           aria-label={t('compare.pickImage', { number })}
           data-tooltip={t('compare.pickHelp')}
           onClick={() => onPick(image)}
-          className={cn('shrink-0', picked && 'bg-accent-tint')}
+          className={cn('shrink-0 text-xs', picked && 'bg-accent-tint')}
         >
           {image.isFavorite ? (
             <HeartSolid aria-hidden="true" width={14} height={14} />
@@ -184,13 +199,21 @@ export function ImageComparison({
   const idsKey = images.map((image) => image.id).join(':');
   const reference = single ? shown : 0;
   // Actual size is 1:1 for the reference original (the first, or the shown one) in its fitted cell.
-  const zoom = useImagePanZoom(true, `${idsKey}:${single}`, (viewport) => {
-    const cell = viewport.querySelectorAll<HTMLElement>('[data-pan-zoom-cell]')[reference];
-    const image = cell?.querySelector('img');
-    return cell?.clientWidth && cell.clientHeight && image?.naturalWidth
-      ? Math.max(image.naturalWidth / cell.clientWidth, image.naturalHeight / cell.clientHeight)
-      : 1;
+  const width = images[reference]?.width ?? 0;
+  const height = images[reference]?.height ?? 0;
+  const zoom = useImagePanZoom(true, `${idsKey}:${single}`, {
+    actualScale: (viewport) => {
+      const cell = viewport.querySelectorAll<HTMLElement>('[data-pan-zoom-cell]')[reference];
+      const original = cell?.querySelector<HTMLImageElement>('img:last-of-type');
+      if (!cell?.clientWidth || !cell.clientHeight) return 1;
+      return Math.max(
+        (original?.naturalWidth || width) / cell.clientWidth,
+        (original?.naturalHeight || height) / cell.clientHeight,
+      );
+    },
   });
+  const { repaint } = zoom;
+  useEffect(() => repaint(), [repaint, reference]);
   const title = t('compare.title', { count: images.length });
 
   useEffect(() => {
@@ -376,10 +399,22 @@ export function ImageComparison({
               >
                 <Plus aria-hidden="true" />
               </Button>
-              <Button variant="ghost" size="sm" type="button" onClick={zoom.fit}>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                className="text-xs"
+                onClick={zoom.fit}
+              >
                 {t('compare.fit')}
               </Button>
-              <Button variant="ghost" size="sm" type="button" onClick={zoom.actualSize}>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                className="text-xs"
+                onClick={zoom.actualSize}
+              >
                 {t('compare.actualSize')}
               </Button>
             </div>

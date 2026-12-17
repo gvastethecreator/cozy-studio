@@ -21,13 +21,18 @@ import type {
   Workspace,
 } from '../../types';
 import type { ConfirmationRequest } from '../../hooks/useStudioActionConfirmations';
+import type { ViewerImageList } from '../ImageCarousel';
 import type { ImageEditorDraft } from '../ImageEditorModal';
 
 export interface StudioImageOverlaysProps {
   modalImage: GeneratedImageWithConfig | null;
   imagesWithConfig: GeneratedImageWithConfig[];
+  /** The list behind `imagesWithConfig`: its full length, and how to load the rest of it. */
+  imageList?: ViewerImageList;
+  /** Changes with every opening of the viewer. */
+  viewerKey?: number;
   activeGenerationConfig: ImageGenerationConfig | null;
-  closeModal: () => void;
+  closeModal: (viewer?: number) => void;
   handleDelete: (imageId: string) => void;
   handleRestore?: (imageId: string) => Promise<number | null>;
   handlePurge?: (imageId: string) => Promise<boolean>;

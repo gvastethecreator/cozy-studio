@@ -1,7 +1,12 @@
 import { useGenerationDraft } from '../../contexts/GenerationContext';
 import { useComfyServer } from '../../hooks/useComfyServer';
 import { useToastUi } from '../../contexts/GlobalContext';
-import { addToastToStore, removeToastFromStore } from '../../contexts/toastStore';
+import {
+  addToastToStore,
+  getToastsSnapshot,
+  removeToastFromStore,
+  subscribeToasts,
+} from '../../contexts/toastStore';
 import type { ChatgptUsageCopy } from '../../packages/shared/src/chatgptUsage';
 import type {
   GenerationProviderCapabilitiesResponse,
@@ -14,15 +19,16 @@ import {
 } from '../../lib/grokImagineUiPolicy';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { t } from '../../lib/i18n';
-import type { ImageGenerationConfig } from '../../types';
+import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../../types';
 import { OutputBackgroundControl } from '../create/OutputBackgroundControl';
 import type { Attachment } from '../../types';
 import { getCatalogRegenerateIssue } from '../../utils/catalogImageGenerationConfig';
 import { AnimatePresence } from '../../lib/gsapMotion';
-import React, { Suspense } from 'react';
+import React, { Suspense, useCallback } from 'react';
+import { useLatestRef } from '../../hooks/useLatestRef';
 
 import { ErrorBoundary } from '../ErrorBoundary';
-import ImageCarousel from '../ImageCarousel';
+import ImageCarousel, { type VariationPlan } from '../ImageCarousel';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
 import type { StudioImageOverlaysProps } from './types';
 
@@ -111,6 +117,34 @@ function describeVariation(
     .join(' · ');
 }
 
+/**
+ * Runs an action after a pause that a notice announces. Closing the notice, by its button or any
+ * other way, stops the action.
+ */
+function holdWithNotice(
+  message: string,
+  cancelLabel: string,
+  run: () => void,
+  cancelled: () => void,
+) {
+  // Hold the job in the browser first: once queued, a free worker can start it at once.
+  const timer = window.setTimeout(() => {
+    unsubscribe();
+    removeToastFromStore(toastId);
+    run();
+  }, VARIATION_HOLD_MS);
+  const toastId = addToastToStore(message, 'info', VARIATION_HOLD_MS, {
+    label: cancelLabel,
+    run: () => removeToastFromStore(toastId),
+  });
+  const unsubscribe = subscribeToasts(() => {
+    if (getToastsSnapshot().some((toast) => toast.id === toastId)) return;
+    unsubscribe();
+    window.clearTimeout(timer);
+    cancelled();
+  });
+}
+
 export const StudioImageOverlays: React.FC<
   StudioImageOverlaysProps & {
     providerId: string;
@@ -125,6 +159,8 @@ export const StudioImageOverlays: React.FC<
   onOpenSettings,
   modalImage,
   imagesWithConfig,
+  imageList,
+  viewerKey,
   activeGenerationConfig,
   closeModal,
   handleDelete,
@@ -169,97 +205,116 @@ export const StudioImageOverlays: React.FC<
       ? () => updateGenerationConfig('googleImageModel', GOOGLE_NANO_BANANA_3_MODEL)
       : undefined;
   const editorKey = `${draftScopeKey}:${imageToEdit?.localPath || imageToEdit?.sourceUrl || imageToEdit?.dataUrl || ''}`;
+  // The viewer is memoized: this stays the same while a job runs, until the answer can change.
+  const planVariation = useCallback(
+    (config: ImageGenerationConfig): VariationPlan => {
+      const reason = variationBlock(providerId, providerDomain, chatgptUsage);
+      const comfyOff = providerDomain?.capabilities?.providers.some(
+        (provider) => provider.providerId === providerId && provider.status === 'off',
+      );
+      return {
+        summary: describeVariation(config, providerId, chatgptUsage),
+        provider: providerBrandChipLabel(providerId),
+        blocked:
+          getCatalogRegenerateIssue(config) ??
+          (comfyOff
+            ? {
+                field: 'comfy',
+                message: t(comfyStarting ? 'create.comfyStartingLine' : 'create.comfyOff'),
+              }
+            : reason
+              ? { field: 'provider', message: t('viewer.variationBlocked', { reason }) }
+              : null),
+      };
+    },
+    [providerId, providerDomain, chatgptUsage, comfyStarting],
+  );
+  const latest = useLatestRef({
+    closeModal,
+    onOpenSettings,
+    handleDelete,
+    handleRestore,
+    handlePurge,
+    handleAddToContext,
+    handleEditImage,
+    handleContinueGoogleInteraction,
+    handleUpscaleWithGoogle,
+    handleLoadRecipe,
+    handleLoadRecipeFromImage,
+    handleToggleFavorite,
+    handleGenerate,
+    regenerate: (config: ImageGenerationConfig) => {
+      const issue = getCatalogRegenerateIssue(config);
+      if (issue) {
+        addToast(issue.message, 'info');
+        return;
+      }
+      const blocked = variationBlock(providerId, providerDomain, chatgptUsage);
+      if (blocked) {
+        addToast(t('viewer.variationBlocked', { reason: blocked }), 'info');
+        return;
+      }
+      holdWithNotice(
+        t('viewer.variationPending', { what: describeVariation(config, providerId, chatgptUsage) }),
+        t('viewer.variationCancel'),
+        () => latest.current.handleGenerate(config.prompt, config, { preventModal: true }),
+        () => addToast(t('viewer.variationCancelled'), 'info'),
+      );
+    },
+  });
+  // One identity for the life of the overlays; each call runs the newest handler.
+  const [viewerActions] = React.useState(() => ({
+    onDelete: (id: string) => latest.current.handleDelete(id),
+    onRestore: async (id: string) => (await latest.current.handleRestore?.(id)) ?? null,
+    onPurge: async (id: string) => (await latest.current.handlePurge?.(id)) ?? false,
+    onRegenerate: (config: ImageGenerationConfig) => latest.current.regenerate(config),
+    onOpenSettings: () => {
+      latest.current.closeModal();
+      latest.current.onOpenSettings?.();
+    },
+    onAddToContext: (image: GeneratedImageWithConfig) => {
+      latest.current.handleAddToContext(image);
+      latest.current.closeModal();
+    },
+    onEditImage: (image: GeneratedImageWithConfig) => latest.current.handleEditImage?.(image),
+    onContinueGoogleInteraction: (image: GeneratedImageWithConfig) =>
+      latest.current.handleContinueGoogleInteraction?.(image),
+    onUpscaleWithGoogle: (image: GeneratedImageWithConfig) =>
+      latest.current.handleUpscaleWithGoogle?.(image),
+    onLoadConfig: async (
+      config: ImageGenerationConfig,
+      options?: { restoreOriginalReferences?: boolean },
+    ) => {
+      if (await latest.current.handleLoadRecipe(config, options)) latest.current.closeModal();
+    },
+    onLoadFromImage: async (id: string) => {
+      if (await latest.current.handleLoadRecipeFromImage?.(id)) latest.current.closeModal();
+    },
+    onToggleFavorite: (id: string) => latest.current.handleToggleFavorite(id),
+  }));
+  const closeViewer = useCallback(() => latest.current.closeModal(viewerKey), [latest, viewerKey]);
   return (
     <>
       {modalImage && (
         <ImageCarousel
+          key={viewerKey}
+          {...viewerActions}
+          onClose={closeViewer}
           activeImage={modalImage}
           allImages={imagesWithConfig}
+          list={imageList}
           activeGenerationConfig={activeGenerationConfig}
-          onClose={closeModal}
-          onDelete={handleDelete}
-          onRestore={handleRestore}
-          onPurge={handlePurge}
-          planVariation={(config) => {
-            const reason = variationBlock(providerId, providerDomain, chatgptUsage);
-            const comfyOff = providerDomain?.capabilities?.providers.some(
-              (provider) => provider.providerId === providerId && provider.status === 'off',
-            );
-            return {
-              summary: describeVariation(config, providerId, chatgptUsage),
-              provider: providerBrandChipLabel(providerId),
-              blocked:
-                getCatalogRegenerateIssue(config) ??
-                (comfyOff
-                  ? {
-                      field: 'comfy',
-                      message: t(comfyStarting ? 'create.comfyStartingLine' : 'create.comfyOff'),
-                    }
-                  : reason
-                    ? { field: 'provider', message: t('viewer.variationBlocked', { reason }) }
-                    : null),
-            };
-          }}
-          onOpenSettings={
-            onOpenSettings
-              ? () => {
-                  closeModal();
-                  onOpenSettings();
-                }
-              : undefined
+          planVariation={planVariation}
+          onRestore={handleRestore && viewerActions.onRestore}
+          onPurge={handlePurge && viewerActions.onPurge}
+          onOpenSettings={onOpenSettings && viewerActions.onOpenSettings}
+          onEditImage={handleEditImage && viewerActions.onEditImage}
+          onContinueGoogleInteraction={
+            handleContinueGoogleInteraction && viewerActions.onContinueGoogleInteraction
           }
-          onRegenerate={(config) => {
-            const issue = getCatalogRegenerateIssue(config);
-            if (issue) {
-              addToast(issue.message, 'info');
-              return;
-            }
-            const blocked = variationBlock(providerId, providerDomain, chatgptUsage);
-            if (blocked) {
-              addToast(t('viewer.variationBlocked', { reason: blocked }), 'info');
-              return;
-            }
-            // Hold the job in the browser first: once queued, a free worker can start it at once.
-            const timer = window.setTimeout(() => {
-              removeToastFromStore(toastId);
-              handleGenerate(config.prompt, config, { preventModal: true });
-            }, VARIATION_HOLD_MS);
-            const toastId = addToastToStore(
-              t('viewer.variationPending', {
-                what: describeVariation(config, providerId, chatgptUsage),
-              }),
-              'info',
-              VARIATION_HOLD_MS,
-              {
-                label: t('viewer.variationCancel'),
-                run: () => {
-                  window.clearTimeout(timer);
-                  removeToastFromStore(toastId);
-                  addToast(t('viewer.variationCancelled'), 'info');
-                },
-              },
-            );
-          }}
-          onAddToContext={(image) => {
-            handleAddToContext(image);
-            closeModal();
-          }}
-          onEditImage={handleEditImage}
-          onContinueGoogleInteraction={handleContinueGoogleInteraction}
-          onUpscaleWithGoogle={handleUpscaleWithGoogle}
-          onLoadConfig={async (config, options) => {
-            if (await handleLoadRecipe(config, options)) closeModal();
-          }}
-          onLoadFromImage={
-            handleLoadRecipeFromImage
-              ? async (imageId) => {
-                  if (await handleLoadRecipeFromImage(imageId)) closeModal();
-                }
-              : undefined
-          }
-          onToggleFavorite={handleToggleFavorite}
+          onUpscaleWithGoogle={handleUpscaleWithGoogle && viewerActions.onUpscaleWithGoogle}
+          onLoadFromImage={handleLoadRecipeFromImage && viewerActions.onLoadFromImage}
           onActiveImageChange={setActiveCarouselId}
-          transitionName="master-canvas"
         />
       )}
       <AnimatePresence>

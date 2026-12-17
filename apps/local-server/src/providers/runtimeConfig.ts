@@ -28,7 +28,7 @@ import {
   isGrokHttpCredentialReady,
   readXaiApiKey,
 } from '../auth/tokens';
-import { getSubscriptionAuthStore } from '../auth/store';
+import { getSubscriptionAuthStore, isSubscriptionLoggedIn } from '../auth/store';
 import { readGoogleOAuthConfig } from '../auth/googleOAuthConfig';
 import { readStoredGoogleCredentialsSafe } from '../auth/googleCredentials';
 import type { ProviderEnvRuntime } from './adapter';
@@ -609,6 +609,7 @@ export function createProviderReadinessMaps(
 function readStoredSubscriptionState(providerId: 'codex' | 'xai' | 'google') {
   try {
     const record = getSubscriptionAuthStore().readProvider(providerId);
+    if (isSubscriptionLoggedIn(record)) return 'logged_in' as const;
     if (record.status === 'logged_in' && !record.accessToken) return 'logged_out' as const;
     return record.status;
   } catch {

@@ -18,8 +18,11 @@ import { isAbsolutePlatformPath, resolveUserHome } from '../platformHome';
 import { STUDIO_OAUTH_FILE_NAME, STUDIO_OAUTH_STORE_VERSION } from './constants';
 import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 
+export type SubscriptionRefreshFailureKind = 'transient' | 'reauth_required';
+
 export interface StoredSubscriptionTokens {
   status: Exclude<SubscriptionAuthStatus, 'pending'>;
+  refreshFailureKind?: SubscriptionRefreshFailureKind;
   accessToken: string | null;
   refreshToken: string | null;
   expiresAt: string | null;
@@ -156,8 +159,13 @@ function parseProvider(value: unknown): StoredSubscriptionTokens {
   ) {
     throw invalidStoreField('timestamp');
   }
+  const refreshFailureKind =
+    value.refreshFailureKind === 'transient' || value.refreshFailureKind === 'reauth_required'
+      ? value.refreshFailureKind
+      : undefined;
   return {
     status: value.status,
+    ...(refreshFailureKind ? { refreshFailureKind } : {}),
     accessToken,
     refreshToken,
     expiresAt,
@@ -336,12 +344,12 @@ export function createSubscriptionAuthStore({
       return readSync().providers[providerId];
     },
     writeProvider(providerId, record) {
+      generations[providerId] += 1;
       const next = readSync();
       next.providers[providerId] = { ...record, updatedAt: now().toISOString() };
       writeSync(next);
     },
     clearProvider(providerId) {
-      generations[providerId] += 1;
       this.writeProvider(providerId, emptyRecord(now()));
     },
     generation(providerId) {
@@ -361,7 +369,14 @@ export function getSubscriptionAuthStore() {
 }
 
 export function isSubscriptionLoggedIn(
-  record: Pick<StoredSubscriptionTokens, 'status' | 'accessToken'>,
+  record: Pick<StoredSubscriptionTokens, 'status' | 'accessToken'> &
+    Partial<Pick<StoredSubscriptionTokens, 'refreshToken' | 'refreshFailureKind'>>,
 ) {
-  return record.status === 'logged_in' && Boolean(record.accessToken);
+  return (
+    (record.status === 'logged_in' && Boolean(record.accessToken)) ||
+    (record.status === 'refresh_failed' &&
+      record.refreshFailureKind === 'transient' &&
+      Boolean(record.accessToken) &&
+      Boolean(record.refreshToken))
+  );
 }

@@ -407,13 +407,13 @@ describe('subscription auth routes', () => {
     const googleStore = createGoogleCredentialsStore({
       resolveFilePath: () => path.join(dir, 'google-credentials.json'),
     });
-    const published: unknown[] = [];
+    const published: Array<{ type: string; payload: unknown }> = [];
     const controller = createSubscriptionAuthController({
       store: createSubscriptionAuthStore({
         resolveFilePath: () => path.join(dir, 'studio-oauth.json'),
       }),
       ensureCredentialStoreWritable: () => undefined,
-      publish: (_type, payload) => published.push(payload),
+      publish: (type, payload) => published.push({ type, payload }),
     });
     const fetchMock = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = requestUrl(input);
@@ -431,7 +431,7 @@ describe('subscription auth routes', () => {
         googleCredentialsStore: googleStore,
         env: {},
         fetch: fetchMock as typeof fetch,
-        publish: (_type, payload) => published.push(payload),
+        publish: (type, payload) => published.push({ type, payload }),
       }),
     );
 
@@ -448,6 +448,19 @@ describe('subscription auth routes', () => {
     });
     expect(invalid.status).toBe(400);
     expect(googleStore.read().apiKey).toBeNull();
+
+    // Saving only a Cloud project ID leaves Google without usable credentials.
+    const partial = await app.request('/api/auth/google/credentials', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cloudProjectId: 'my-studio-cloud' }),
+    });
+    expect(partial.status).toBe(200);
+    expect(published).toContainEqual({
+      type: 'provider.credentials_updated',
+      payload: { providerId: 'google', ready: false },
+    });
+    published.length = 0;
 
     const saved = await app.request('/api/auth/google/credentials', {
       method: 'PUT',
@@ -471,7 +484,10 @@ describe('subscription auth routes', () => {
       cloudProjectId: 'my-studio-cloud',
     });
     expect(JSON.stringify(savedBody)).not.toContain('AIzaSyGoodGeminiKey1234567890');
-    expect(published.length).toBeGreaterThan(0);
+    expect(published).toContainEqual({
+      type: 'provider.credentials_updated',
+      payload: { providerId: 'google', ready: true },
+    });
 
     const clearedKey = await app.request('/api/auth/google/credentials?scope=api_key', {
       method: 'DELETE',
@@ -480,5 +496,49 @@ describe('subscription auth routes', () => {
       apiKeyConfigured: false,
       oauthConfigured: true,
     });
+  });
+
+  it('aborts the Google start signal when cancelled before the loopback listener finishes registering', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'studio-oauth-routes-'));
+    dirs.push(dir);
+    const store = createSubscriptionAuthStore({
+      resolveFilePath: () => path.join(dir, 'studio-oauth.json'),
+    });
+    let capturedSignal!: AbortSignal;
+    let teardownSignal: AbortSignal | undefined;
+    let resolveStart!: (value: {
+      providerId: 'google';
+      authorizationUrl: string;
+      expiresAt: string;
+      poll: (signal?: AbortSignal) => Promise<never>;
+    }) => void;
+    const controller = createSubscriptionAuthController({
+      store,
+      ensureCredentialStoreWritable: () => undefined,
+      startGoogle: async (options) => {
+        capturedSignal = options!.signal!;
+        return new Promise((resolve) => {
+          resolveStart = resolve;
+        });
+      },
+    });
+
+    const startPromise = controller.start('google');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    controller.cancel('google');
+    // Simulate startGoogle resolving right around cancellation before observing abort.
+    resolveStart({
+      providerId: 'google',
+      authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+      expiresAt: '2026-09-01T00:15:00.000Z',
+      poll: async (signal) => {
+        teardownSignal = signal;
+        throw new Error('aborted teardown');
+      },
+    });
+
+    await expect(startPromise).resolves.toMatchObject({ status: 'logged_out' });
+    expect(capturedSignal.aborted).toBe(true);
+    expect(teardownSignal?.aborted).toBe(true);
   });
 });

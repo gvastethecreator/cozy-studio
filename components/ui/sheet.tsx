@@ -203,10 +203,15 @@ function useSheetGesture(sheet: NonNullable<React.ContextType<typeof SheetContex
   const pointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const panel = event.currentTarget;
     const target = event.target as HTMLElement;
+    // A popup opened from the sheet is a layer of its own, inside the panel or, with its own
+    // container, outside it: React brings its presses here either way.
+    const layer = target.closest('[popover]');
     if (
       event.defaultPrevented ||
       !event.isPrimary ||
       event.button !== 0 ||
+      !panel.contains(target) ||
+      (layer !== panel && panel.contains(layer)) ||
       target.closest(
         'input, textarea, select, a, [contenteditable], [role=slider], [role=combobox], button:not([data-slot=sheet-handle])',
       )
@@ -269,6 +274,10 @@ function useSheetGesture(sheet: NonNullable<React.ContextType<typeof SheetContex
             if (!sheet.dismissible) sheet.onDismissAttempt?.({ reason: 'swipe', event: up });
             else if (sheet.controller.close({ reason: 'swipe', event: up })) {
               panel.removeAttribute('data-swiping');
+              // A controlled sheet may stay open: once React has answered, bring it back.
+              requestAnimationFrame(() => {
+                if (!panel.hasAttribute('data-closed')) reset();
+              });
               return;
             }
           } else if (next.value !== null) sheet.changeSnap(next.value, 'swipe', up);

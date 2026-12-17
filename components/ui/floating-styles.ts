@@ -24,6 +24,10 @@ export const floatingSurfaceClass =
  */
 export const floatingPanelClass = `min-w-40 overflow-hidden rounded-xl p-1 ${floatingSurfaceClass} shadow-(--shadow-overlay) outline-hidden`;
 
+/** Content taller than the room beside the trigger scrolls inside the popup, clear of the page. */
+export const floatingScrollClass =
+  'max-h-(--available-height) max-w-(--available-width) overflow-x-hidden overflow-y-auto overscroll-contain';
+
 // Use before the surface classes on native popovers that have no component reset.
 export const nativePopoverResetClass =
   'm-0 border-0 p-0 bg-transparent text-inherit overflow-visible';

@@ -59,9 +59,10 @@ const PADDING = {
   lg: 'px-[calc(var(--control-padding-x)+0.25rem)]',
 } as const;
 
-/** A small machined action inside the well: clear, copy, or a caller's trailing button. */
+/** A small machined action inside the well: clear, copy, or a caller's trailing button. It is
+ * nearly as tall as the well, so its ring draws inside it, clear of the well's own edge. */
 const inputActionClass =
-  'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[translate,scale,color,background-color] duration-(--motion-spring-duration) ease-(--motion-spring) hover:bg-foreground/7 hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-focus-ring motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out) disabled:pointer-events-none disabled:opacity-(--disabled-opacity) motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none [&_svg]:size-3.5';
+  'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[translate,scale,color,background-color] duration-(--motion-spring-duration) ease-(--motion-spring) hover:bg-foreground/7 hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:-outline-offset-(--focus-ring-width) focus-visible:outline-focus-ring motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out) disabled:pointer-events-none disabled:opacity-(--disabled-opacity) motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none [&_svg]:size-3.5';
 
 type CopyState = 'idle' | 'copied' | 'error';
 

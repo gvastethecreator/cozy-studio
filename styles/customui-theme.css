@@ -400,3 +400,79 @@
   --surface-border-strong: oklch(0.371 0 0 / 0.208);
   --surface-tint-strength: 0.53;
 }
+
+@layer base {
+  /* Autofill keeps the theme's field: the control stays clear over its well (the browser's fill
+     waits out a transition it never finishes) and inks in the theme's foreground. */
+  input:autofill,
+  textarea:autofill,
+  select:autofill {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+    transition:
+      background-color 600000s 0s,
+      color 600000s 0s;
+  }
+  input:-webkit-autofill,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+    transition:
+      background-color 600000s 0s,
+      color 600000s 0s;
+  }
+}
+
+/* Forced colours (Windows contrast themes): the browser drops every author background and shadow,
+   so a state shown by a fill or a tint would vanish. A pressed, selected, checked or current part
+   fills with Highlight and inks in HighlightText; a lit part (`bg-signal`) paints in Highlight.
+   Unlayered, so it wins over the parts' own classes; focus rings keep their outline. */
+@media (forced-colors: active) {
+  /* Over the theme's inline color, for rings the browser leaves alone (SVG, adjusted parts). */
+  :root {
+    --focus-ring-color: Highlight !important;
+  }
+  :is(
+    [aria-pressed='true'],
+    [aria-selected='true'],
+    [aria-checked='true'],
+    [aria-checked='mixed'],
+    [aria-current='page'],
+    [aria-current='step'],
+    [aria-current='date'],
+    [aria-current='true']
+  ):not([data-forced-ring]) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    background-image: none;
+    color: HighlightText;
+    --focus-ring-color: CanvasText !important;
+    /* An inset ring is drawn on the fill, one ring in, so fill shows on both its sides. */
+    &:where([class*=':-outline-offset-']) {
+      --focus-ring-color: HighlightText !important;
+      outline-offset: calc(-2 * var(--focus-ring-width));
+    }
+  }
+  /* The keyboard's place in a list, beside the filled chosen row. */
+  :is([role='option'], [role^='menuitem'])[data-highlighted] {
+    outline: var(--focus-ring-width) solid;
+    outline-offset: calc(-2 * var(--focus-ring-width));
+  }
+  /* A held row thickens it. */
+  :is([role='option'], [role^='menuitem'])[data-highlighted]:active {
+    outline-width: calc(2 * var(--focus-ring-width));
+  }
+  /* A toggle laid over the content it names (a card) would hide that content under the fill, so it
+     rings in Highlight instead. */
+  [data-forced-ring]:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true']) {
+    forced-color-adjust: none;
+    background-color: transparent;
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 3px Highlight;
+  }
+  .bg-signal {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+}

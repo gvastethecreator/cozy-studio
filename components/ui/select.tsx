@@ -255,10 +255,12 @@ function SelectTrigger({
   );
 }
 
+// The popup holds the available height and the list scrolls inside it, so UI SDK's scroll arrows
+// stay at the popup's ends instead of moving with the rows.
 const SELECT_POPUP_CLASS =
-  'relative max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) transform-gpu overflow-x-hidden overflow-y-auto rounded-xl border-transparent bg-floating bg-(image:--surface-card-gradient) text-popover-foreground shadow-(--shadow-overlay) outline-hidden backdrop-blur-(--floating-blur) [contain:paint] backface-hidden in-data-[theme-material=glass]:backdrop-blur-(--surface-blur)';
+  'relative flex max-h-[var(--select-available-height,var(--available-height))] flex-col max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) transform-gpu overflow-hidden rounded-xl border-transparent bg-floating bg-(image:--surface-card-gradient) text-popover-foreground shadow-(--shadow-overlay) outline-hidden backdrop-blur-(--floating-blur) [contain:paint] backface-hidden in-data-[theme-material=glass]:backdrop-blur-(--surface-blur)';
 const SELECT_LIST_CLASS =
-  'max-h-[var(--select-available-height,var(--available-height))] scroll-py-1 p-1';
+  'max-h-[var(--select-available-height,var(--available-height))] min-h-0 shrink overflow-x-hidden overflow-y-auto scroll-py-6 p-1';
 
 function SelectContent({
   className,
@@ -270,6 +272,7 @@ function SelectContent({
   finalFocus,
   onPointerMoveCapture,
   onPointerOverCapture,
+  onKeyDown,
   animationEngine,
   motion,
   ref,
@@ -347,6 +350,17 @@ function SelectContent({
       onPointerOverCapture={(event) => {
         onPointerOverCapture?.(event);
         if (context?.highlightItemOnHover === false) event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        // With `items`, UI SDK moves the highlight but leaves the list where it was. The list's
+        // scroll padding keeps the row clear of the arrows.
+        const popup = event.currentTarget;
+        requestAnimationFrame(() =>
+          popup
+            .querySelector('[role=option][data-highlighted]')
+            ?.scrollIntoView({ block: 'nearest' }),
+        );
       }}
       style={withMotionStyle(entry.motionStyle, props.style)}
     >
@@ -444,6 +458,10 @@ function SelectSeparator({
 }
 
 const SELECT_SEPARATOR_CLASS = 'pointer-events-none -mx-1 my-1 h-(--border-size) bg-border/50';
+// UI SDK shows an arrow only while there is more to scroll. It floats over the end of the list: in
+// the flow it would resize the list and clip the option just scrolled to.
+const SELECT_ARROW_CLASS =
+  'absolute inset-x-0 z-10 flex cursor-default items-center justify-center bg-floating py-1 text-muted-foreground';
 
 function SelectScrollUpButton({
   className,
@@ -451,10 +469,7 @@ function SelectScrollUpButton({
 }: React.ComponentProps<typeof SelectPrimitive.SelectScrollUpArrow>) {
   return (
     <SelectPrimitive.SelectScrollUpArrow
-      className={cn(
-        'flex cursor-default items-center justify-center py-1 text-muted-foreground',
-        className,
-      )}
+      className={cn(SELECT_ARROW_CLASS, 'top-0', className)}
       {...props}
     >
       <AppIcon name="chevron-up" className="size-4" />
@@ -468,10 +483,7 @@ function SelectScrollDownButton({
 }: React.ComponentProps<typeof SelectPrimitive.SelectScrollDownArrow>) {
   return (
     <SelectPrimitive.SelectScrollDownArrow
-      className={cn(
-        'flex cursor-default items-center justify-center py-1 text-muted-foreground',
-        className,
-      )}
+      className={cn(SELECT_ARROW_CLASS, 'bottom-0', className)}
       {...props}
     >
       <AppIcon name="chevron-down" className="size-4" />

@@ -4,6 +4,7 @@ import * as PopoverPrimitive from '@ui-sdk/react/popover';
 import {
   floatingAnimatedPanelClass,
   floatingPanelClass,
+  floatingScrollClass,
   nativePopoverResetClass,
 } from '@/components/ui/floating-styles';
 import {
@@ -55,8 +56,9 @@ function PopoverTrigger({
 }
 
 const POPOVER_PANEL_CLASS =
-  // The theme's edge in the floating tone, and its own compositing layer.
-  'flex w-[min(92vw,20rem)] transform-gpu flex-col gap-3 border border-(--floating-border) p-[calc(var(--surface-space)*2/3)] [contain:paint] backface-hidden';
+  // The theme's edge in the floating tone, and its own compositing layer. A panel taller than the
+  // room scrolls inside.
+  `flex w-[min(92vw,20rem)] transform-gpu flex-col gap-3 border border-(--floating-border) p-[calc(var(--surface-space)*2/3)] ${floatingScrollClass} [contain:paint] backface-hidden`;
 
 type PopoverContentProps = React.ComponentProps<typeof PopoverPrimitive.PopoverContent> & {
   /** Runs the entry through this engine. Uses the active global engine when omitted. */

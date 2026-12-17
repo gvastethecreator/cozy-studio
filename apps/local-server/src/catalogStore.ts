@@ -20,7 +20,7 @@ import type {
   CatalogFacets,
   CatalogTrashSummaryFacet,
 } from '../../../packages/shared/src';
-import type { QueryCatalogFilters } from './catalog';
+import type { FolderImage, QueryCatalogFilters } from './catalog';
 
 export type { QueryCatalogFilters };
 
@@ -66,6 +66,7 @@ export interface StudioCatalogStore {
     libraryId?: string | null;
     isDeleted?: boolean;
   }): CatalogWorkspaceSummary[];
+  listLiveFolderImages(workspaceId?: string): FolderImage[];
   listCatalogImageIds(filters?: CatalogCommandFilter): string[];
   registerCatalogImage(input: RegisterCatalogImageInput): CatalogImage;
   updateCatalogImage(id: string, patch: CatalogUpdatePatch): CatalogImage | null;
@@ -138,17 +139,17 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     collection.kind === 'smart'
       ? {
           ...collection,
-          imageCount: queryCatalog({
+          imageCount: catalog.countCatalogMatches({
             workspaceId: collection.workspaceId,
             collectionId: collection.id,
-            limit: 1,
-          }).total,
+          }),
         }
       : collection;
 
   return {
     getCatalogImage,
     listCatalogImageIds,
+    listLiveFolderImages: catalog.listLiveFolderImages,
     queryCatalog,
     queryCatalogIds,
     queryUsesColor: (filters) => catalog.catalogQueryUsesColor(filters),

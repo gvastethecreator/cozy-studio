@@ -30,7 +30,17 @@ export function catalogWildcardClause(raw: string) {
   const list = "json_extract(choice.value, '$.list')";
   const match = filter.source ? list : `substr(${list}, instr(${list}, ':') + 1)`;
   return {
-    clause: `EXISTS (
+    // Narrow the scan with the partial indexes before opening JSON for each candidate.
+    clause: `catalog_images.rowid IN (
+      SELECT image.rowid FROM jobs
+      CROSS JOIN catalog_images AS image ON image.job_id = jobs.id
+      WHERE json_type(CASE WHEN json_valid(source_spec_json) THEN source_spec_json END,
+        '$.metadata.wildcards.picks') IS NOT NULL
+      UNION ALL
+      SELECT rowid FROM catalog_images INDEXED BY idx_catalog_wildcards WHERE job_id IS NULL
+        AND json_type(CASE WHEN json_valid(generation_config) THEN generation_config END,
+          '$.wildcardIndex') IS NOT NULL
+    ) AND EXISTS (
       SELECT 1 FROM json_each(
         CASE WHEN catalog_images.job_id IS NOT NULL THEN (
           SELECT CASE WHEN json_valid(source_spec_json) THEN source_spec_json END

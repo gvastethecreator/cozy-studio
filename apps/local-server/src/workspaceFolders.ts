@@ -2,7 +2,7 @@ import { existsSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import type { StudioWorkspace } from '../../../packages/shared/src/workspaceContracts';
 import { isDefaultWorkspaceId } from '../../../packages/shared/src/workspaceContracts';
-import type { CatalogImage } from './catalog';
+import type { CatalogImage, FolderImage } from './catalog';
 import { workspaceOutputSlug, workspaceOutputSlugMap } from './outputOrganization';
 
 /** The Output Folder and workspace slugs while workspace is the first folder level. */
@@ -60,7 +60,7 @@ function removeEmptyFolders(files: string[], top: string) {
  * collection folder of that old workspace is dropped with it. Returns null for images outside the
  * Output Folder.
  */
-export function workspaceFolderTarget(image: CatalogImage, layout: WorkspaceFolderLayout) {
+export function workspaceFolderTarget(image: FolderImage, layout: WorkspaceFolderLayout) {
   if (image.isDeleted || image.libraryId !== layout.libraryId) return null;
   const relative = path.relative(layout.rootPath, image.filePath);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return null;
@@ -126,7 +126,7 @@ export function moveImageToWorkspace(
 /** Moves every live Output Folder image into its workspace folder, yielding between chunks. */
 export async function applyWorkspaceFolders(
   layout: WorkspaceFolderLayout,
-  images: CatalogImage[],
+  images: FolderImage[],
   moveFile: (id: string, targetPath: string) => CatalogImage | null,
 ): Promise<WorkspaceFoldersResult> {
   const result: WorkspaceFoldersResult = {
@@ -177,7 +177,7 @@ export function renameWorkspaceWithFolder<Patch extends { name?: string }>(
     /** The selected Output Folder root, or null when generations stay in the data folder. */
     outputRoot: string | null;
     listWorkspaces: () => StudioWorkspace[];
-    listLiveImages: (workspaceId: string) => CatalogImage[];
+    listLiveImages: (workspaceId: string) => FolderImage[];
     updateWorkspace: (id: string, patch: Patch & { folderName?: string }) => StudioWorkspace | null;
     moveFile: (id: string, targetPath: string, operationId: string) => unknown;
     createOperation: (workspaceId: string) => string;

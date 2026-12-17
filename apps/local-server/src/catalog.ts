@@ -671,7 +671,9 @@ export function listSuggestionImages(
       `SELECT id, recipe_id, thumbnail_url, public_url,
         CASE WHEN origin = 'imported' AND prompt LIKE 'Imported from %: %' THEN NULL ELSE prompt END AS prompt,
         json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams') AS params
-      FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY.desc} LIMIT ?`,
+      FROM catalog_images WHERE rowid IN (
+        SELECT rowid FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY.desc} LIMIT ?
+      ) ORDER BY ${CATALOG_ORDER_BY.desc}`,
     )
     .all(...params, limit);
   return {
@@ -700,7 +702,13 @@ export function listCatalogFacets(workspaceId: string | null, db?: Database): Ca
   const params = workspaceId === null ? [] : [workspaceId];
   const providers = database
     .query(
-      `SELECT ${CATALOG_PROVIDER} AS id, COUNT(*) AS count FROM catalog_images WHERE ${where} GROUP BY 1 HAVING ${CATALOG_PROVIDER} IS NOT NULL AND ${CATALOG_PROVIDER} != '' ORDER BY id COLLATE NOCASE`,
+      `WITH live AS MATERIALIZED (
+        SELECT job_id, json_extract(${SAFE_GENERATION_CONFIG}, '$.providerId') AS fallback
+        FROM catalog_images INDEXED BY idx_catalog_facets WHERE ${where}
+      )
+      SELECT COALESCE(jobs.provider_id, live.fallback) AS id, COUNT(*) AS count
+      FROM live LEFT JOIN jobs INDEXED BY idx_jobs_provider ON jobs.id = live.job_id
+      GROUP BY 1 HAVING COALESCE(jobs.provider_id, live.fallback, '') != '' ORDER BY 1 COLLATE NOCASE`,
     )
     .all(...params) as CatalogFacets['providers'];
   const recipes = database
@@ -709,10 +717,14 @@ export function listCatalogFacets(workspaceId: string | null, db?: Database): Ca
     )
     .all(...params) as CatalogFacets['recipes'];
   const styles = database
-    .query(`WITH live AS (SELECT id, ${SAFE_GENERATION_CONFIG} AS config FROM catalog_images WHERE ${where}), styles AS (
-    SELECT live.id AS image_id, json_extract(config, '$.recipeParams.presetId') AS presetId, json_extract(config, '$.recipeParams.presetName') AS name FROM live
+    .query(`WITH live AS (
+      SELECT id AS image_id, json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams.presetId') AS presetId,
+        ${CATALOG_STYLE_NAME} AS name, ${SAFE_GENERATION_CONFIG} -> '$.recipeParams.selectedStyles' AS selected
+      FROM catalog_images INDEXED BY idx_catalog_facets WHERE ${where}
+    ), styles AS (
+    SELECT image_id, presetId, name FROM live
     UNION ALL
-    SELECT live.id AS image_id, json_extract(CASE WHEN style.type = 'object' THEN style.value ELSE '{}' END, '$.presetId'), json_extract(CASE WHEN style.type = 'object' THEN style.value ELSE '{}' END, '$.presetName') FROM live, json_each(live.config, '$.recipeParams.selectedStyles') AS style
+    SELECT live.image_id, json_extract(CASE WHEN style.type = 'object' THEN style.value ELSE '{}' END, '$.presetId'), json_extract(CASE WHEN style.type = 'object' THEN style.value ELSE '{}' END, '$.presetName') FROM live, json_each(live.selected) AS style
   ) SELECT presetId, COALESCE(MAX(NULLIF(name, '')), presetId) AS name, COUNT(DISTINCT image_id) AS count FROM styles WHERE presetId IS NOT NULL AND presetId != '' GROUP BY presetId ORDER BY name COLLATE NOCASE`)
     .all(...params) as CatalogFacets['styles'];
   return { providers, recipes, styles };
@@ -881,7 +893,11 @@ function buildCatalogQueryWhere(filters: QueryCatalogFilters, database: Database
     clauses.push('is_deleted = ?');
     params.push(filters.isDeleted ? 1 : 0);
   }
-  return { where: `WHERE ${clauses.join(' AND ')}`, params };
+  // Without statistics SQLite prefers the deletion or workspace index even for a single job.
+  let hint = '';
+  if (!filters.id && filters.jobId) hint = 'INDEXED BY idx_catalog_job ';
+  else if (!filters.id && filters.batchId) hint = 'INDEXED BY idx_catalog_batch ';
+  return { where: `${hint}WHERE ${clauses.join(' AND ')}`, params };
 }
 
 function countCatalogRows(database: Database, where: string, params: any[]): number {
@@ -960,6 +976,7 @@ function queryCatalogInternal(
   const limit = Math.min(Math.max(Number(filters.limit ?? 50), 1), 200);
   const offset = Math.max(Number(filters.offset ?? 0), 0);
   const total = countCatalogRows(database, where, params);
+  if (!filters.cursor && offset >= total) return { images: [], total, hasMore: false };
   const selectColumns = catalogColumns(options.includeGenerationConfig);
   let images: CatalogImage[];
   let hasMore: boolean;
@@ -981,10 +998,16 @@ function queryCatalogInternal(
     hasMore = rows.length > limit;
     images = (hasMore ? rows.slice(0, limit) : rows).map((row) => mapCatalogImage(row, options));
   } else {
+    // Sort narrow keys first. Only the returned page needs JSON, jobs and collection names.
+    const order = CATALOG_ORDER_BY[sort];
+    const sql =
+      (sort === 'asc' || sort === 'desc') && !filters.unorganized
+        ? `SELECT ${selectColumns} FROM catalog_images ${where} ORDER BY ${order} LIMIT ? OFFSET ?`
+        : `SELECT ${selectColumns} FROM catalog_images WHERE rowid IN (
+          SELECT rowid FROM catalog_images ${where} ORDER BY ${order} LIMIT ? OFFSET ?
+        ) ORDER BY ${order}`;
     images = database
-      .query(
-        `SELECT ${selectColumns} FROM catalog_images ${where} ORDER BY ${CATALOG_ORDER_BY[sort]} LIMIT ? OFFSET ?`,
-      )
+      .query(sql)
       .all(...params, limit, offset)
       .map((row) => mapCatalogImage(row, options));
     hasMore = offset + images.length < total;
@@ -1026,6 +1049,12 @@ export function queryCatalogIds(filters: QueryCatalogFilters = {}, db?: Database
     .all(...params, MAX_CATALOG_SELECT_IDS)
     .map((row: any) => String(row.id));
   return { ids, total, truncated: ids.length < total };
+}
+
+export function countCatalogMatches(filters: QueryCatalogFilters, db?: Database) {
+  const database = getDb(db);
+  const query = buildCatalogQueryWhere(filters, database);
+  return query ? countCatalogRows(database, query.where, query.params) : 0;
 }
 
 export function queryCatalog(
@@ -1122,6 +1151,24 @@ export function queryCatalogWorkspaceSummaries(
   return [...grouped.values()];
 }
 
+export type FolderImage = Pick<
+  CatalogImage,
+  'id' | 'workspaceId' | 'libraryId' | 'filePath' | 'isDeleted'
+>;
+
+/** Folder moves need paths, not a full recipe, job and two file probes per image. */
+export function listLiveFolderImages(workspaceId?: string, db?: Database): FolderImage[] {
+  const workspace = buildCatalogWorkspaceClause(workspaceId);
+  return getDb(db)
+    .query<Omit<FolderImage, 'isDeleted'>, string[]>(
+      `SELECT id, workspace_id AS workspaceId, library_id AS libraryId, file_path AS filePath
+       FROM catalog_images WHERE is_deleted = 0 ${workspace ? 'AND ' + workspace.clause : ''}
+       ORDER BY created_at DESC, id DESC`,
+    )
+    .all(...(workspace?.params ?? []))
+    .map((image) => ({ ...image, isDeleted: false }));
+}
+
 export function listCatalogImageIds(filters: CatalogCommandFilter = {}, db?: Database) {
   const clauses: string[] = [];
   const params: any[] = [];
@@ -1148,8 +1195,9 @@ export function listCatalogImageIds(filters: CatalogCommandFilter = {}, db?: Dat
   }
 
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+  const hint = filters.batchId ? 'INDEXED BY idx_catalog_batch' : '';
   return getDb(db)
-    .query(`SELECT id FROM catalog_images ${where} ORDER BY created_at DESC`)
+    .query(`SELECT id FROM catalog_images ${hint} ${where} ORDER BY created_at DESC`)
     .all(...params)
     .map((row: any) => String(row.id));
 }

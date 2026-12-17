@@ -1171,10 +1171,7 @@ export async function createStudioApp(
       applyWorkspaceFolders: async () => {
         const layout = readWorkspaceFolderLayout();
         if (!layout) return null;
-        const images = catalogStore
-          .listCatalogImageIds({ isDeleted: false })
-          .map((id) => catalogStore.getCatalogImage(id))
-          .filter((image) => image !== null);
+        const images = catalogStore.listLiveFolderImages();
         const operationId = createFileMoveOperation('workspace-folders', null);
         const result = await applyWorkspaceFolders(layout, images, (id, targetPath) =>
           moveCatalogImageFile(id, targetPath, { operationId }),
@@ -1292,11 +1289,7 @@ export async function createStudioApp(
             return (outputDirectoryId && getLibrary(outputDirectoryId)?.path) || null;
           })(),
           listWorkspaces,
-          listLiveImages: (workspaceId) =>
-            catalogStore
-              .listCatalogImageIds({ workspaceId, isDeleted: false })
-              .map((imageId) => catalogStore.getCatalogImage(imageId))
-              .filter((image) => image !== null),
+          listLiveImages: (workspaceId) => catalogStore.listLiveFolderImages(workspaceId),
           updateWorkspace: (workspaceId, update) =>
             updateWorkspaceInDb(getDb(), workspaceId, update),
           moveFile: (imageId, targetPath, operationId) =>

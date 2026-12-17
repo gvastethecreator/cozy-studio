@@ -785,6 +785,49 @@ const DATABASE_MIGRATIONS = [
       )`);
     },
   },
+  {
+    version: 47,
+    name: 'catalog-read-indexes',
+    migrate(database: Database) {
+      // A batch lookup, a workflow URL check and an input move each ran once per item.
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_catalog_batch ON catalog_images(batch_id) WHERE batch_id IS NOT NULL',
+      );
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_catalog_url ON catalog_images(public_url, is_deleted)',
+      );
+      database.run('CREATE INDEX IF NOT EXISTS idx_catalog_file ON catalog_images(file_path)');
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_assets_live_created ON assets(created_at DESC) WHERE deleted_at IS NULL',
+      );
+      // A palette batch refreshes open galleries. Keep both the pending queue and display order indexed.
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_pending_colors ON catalog_images(
+        is_deleted, created_at DESC, id, COALESCE(workspace_id, 'default'))
+        WHERE palette IS NULL`);
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_colors ON catalog_images(
+        is_deleted, color_sort IS NULL, color_sort, created_at DESC, id DESC,
+        COALESCE(workspace_id, 'default'), color_mask, origin)`);
+      // Index only facet values, not whole generation configs. Keep these expressions in sync with catalog.ts.
+      const config = "CASE WHEN json_valid(generation_config) THEN generation_config ELSE '{}' END";
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_facets ON catalog_images(
+        is_deleted, COALESCE(workspace_id, 'default'), job_id, id,
+        json_extract(${config}, '$.providerId'),
+        json_extract(${config}, '$.recipeParams.presetId'),
+        json_extract(${config}, '$.recipeParams.presetName'),
+        ${config} -> '$.recipeParams.selectedStyles')`);
+      database.run('CREATE INDEX IF NOT EXISTS idx_jobs_provider ON jobs(id, provider_id)');
+      // Only a few jobs and standalone copies have wildcard picks. Keep the two candidate sets sparse.
+      database.run(`CREATE INDEX IF NOT EXISTS idx_jobs_wildcards ON jobs(id)
+        WHERE json_type(CASE WHEN json_valid(source_spec_json) THEN source_spec_json END,
+          '$.metadata.wildcards.picks') IS NOT NULL`);
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_wildcards ON catalog_images(id)
+        WHERE job_id IS NULL AND json_type(CASE WHEN json_valid(generation_config) THEN generation_config END,
+          '$.wildcardIndex') IS NOT NULL`);
+      // Count tags and memberships without reading prompts or generation configs.
+      database.run(`CREATE INDEX IF NOT EXISTS idx_catalog_labels ON catalog_images(
+        is_deleted, COALESCE(workspace_id, 'default'), created_at DESC, id DESC, origin, tags, recipe_id)`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

@@ -137,8 +137,9 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
           : (
               database
                 .query(`SELECT member.image_id FROM catalog_collection_images member
-        JOIN catalog_images image ON image.id = member.image_id
-        WHERE member.collection_id = ? AND image.is_deleted = 0 AND COALESCE(image.workspace_id, 'default') = ?`)
+        CROSS JOIN catalog_images image ON image.id = member.image_id
+        WHERE member.collection_id = ? AND image.is_deleted = 0 AND COALESCE(image.workspace_id, 'default') = ?
+        ORDER BY image.created_at DESC, image.id DESC`)
                 .all(collection.id, workspaceId) as { image_id: string }[]
             ).map((member) => member.image_id),
     })),

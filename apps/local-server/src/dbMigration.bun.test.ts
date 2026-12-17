@@ -1039,7 +1039,7 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(46);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(47);
       expect(database.query("PRAGMA table_info('workflow_output_captures')").all()).toMatchObject([
         { name: 'identity_sha256', notnull: 1, pk: 1 },
         { name: 'catalog_id', notnull: 1, pk: 0 },

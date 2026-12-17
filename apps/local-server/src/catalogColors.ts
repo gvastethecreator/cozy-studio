@@ -215,7 +215,9 @@ function scopeClause(workspaceId: string | null) {
 export function countPendingCatalogColors(workspaceId: string | null, db?: Database) {
   const { clause, params } = scopeClause(workspaceId);
   const row = getDb(db)
-    .query(`SELECT COUNT(*) AS pending FROM catalog_images WHERE ${clause} AND palette IS NULL`)
+    .query(
+      `SELECT COUNT(*) AS pending FROM catalog_images INDEXED BY idx_catalog_pending_colors WHERE ${clause} AND palette IS NULL`,
+    )
     .get(...params) as { pending: number };
   return row.pending;
 }
@@ -236,7 +238,7 @@ export async function analyzeCatalogColorBatch(
   const database = getDb(db);
   const { clause, params } = scopeClause(workspaceId);
   const rows = database
-    .query(`SELECT id, file_path, thumbnail_path FROM catalog_images
+    .query(`SELECT id, file_path, thumbnail_path FROM catalog_images INDEXED BY idx_catalog_pending_colors
       WHERE ${clause} AND palette IS NULL ORDER BY created_at DESC, id ASC LIMIT ?`)
     .all(...params, limit) as Array<{
     id: string;

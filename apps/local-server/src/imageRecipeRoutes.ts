@@ -34,7 +34,8 @@ export interface ImageRecipeRoutesDependencies {
 export function listCatalogImagesBySize(bytes: number, limit: number) {
   const rows = getDb()
     .query(
-      'SELECT id FROM catalog_images WHERE is_deleted = 0 AND file_size_bytes = ? ORDER BY created_at DESC LIMIT ?',
+      `SELECT id FROM catalog_images INDEXED BY idx_catalog_deleted_workspace_created_cover
+       WHERE is_deleted = 0 AND file_size_bytes = ? ORDER BY created_at DESC, rowid LIMIT ?`,
     )
     .all(bytes, limit) as { id: string }[];
   return rows

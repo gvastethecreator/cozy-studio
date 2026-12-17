@@ -32,6 +32,113 @@ export interface UseCatalogResult {
   hydrateDetail: (imageId: string) => Promise<void>;
 }
 
+/** Cap extra pages chased when concurrent prepends push the previous tail past the target count. */
+const MAX_REFRESH_TAIL_CHASE_PAGES = 5;
+
+function summaryValuesEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (left == null || right == null || typeof left !== 'object' || typeof right !== 'object') {
+    return false;
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) {
+      return false;
+    }
+    for (let i = 0; i < left.length; i += 1) {
+      if (!summaryValuesEqual(left[i], right[i])) return false;
+    }
+    return true;
+  }
+  const leftObj = left as Record<string, unknown>;
+  const rightObj = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftObj);
+  const rightKeys = Object.keys(rightObj);
+  if (leftKeys.length !== rightKeys.length) return false;
+  for (let i = 0; i < leftKeys.length; i += 1) {
+    const key = leftKeys[i];
+    if (!Object.prototype.hasOwnProperty.call(rightObj, key)) return false;
+    if (!summaryValuesEqual(leftObj[key], rightObj[key])) return false;
+  }
+  return true;
+}
+
+function sameCatalogEntry(prev: CatalogImage, next: CatalogImage) {
+  const prevRec = prev as unknown as Record<string, unknown>;
+  const nextRec = next as unknown as Record<string, unknown>;
+  const keys = new Set<string>([...Object.keys(prevRec), ...Object.keys(nextRec)]);
+  for (const key of keys) {
+    if (!summaryValuesEqual(prevRec[key], nextRec[key])) return false;
+  }
+  return true;
+}
+
+/**
+ * Summary rows cut long prompts and leave out detail fields. Carries those over from an entry whose
+ * detail is already loaded; a row with another prompt stays a summary, so its detail loads again.
+ */
+function keepLoadedDetail(prev: CatalogImage, incoming: CatalogImage): CatalogImage {
+  if (prev.detailLevel !== 'detail' || incoming.detailLevel === 'detail') return incoming;
+  const samePrompt =
+    incoming.prompt === prev.prompt ||
+    Boolean(
+      incoming.prompt?.endsWith('…') && prev.prompt?.startsWith(incoming.prompt.slice(0, -1)),
+    );
+  if (!samePrompt) return incoming;
+  return {
+    ...incoming,
+    prompt: prev.prompt,
+    negativePrompt: prev.negativePrompt,
+    generationConfig: prev.generationConfig,
+    sourceExists: prev.sourceExists,
+    thumbnailExists: prev.thumbnailExists,
+    palette: incoming.palette ?? prev.palette,
+    detailLevel: 'detail',
+  };
+}
+
+/**
+ * Reconciles refreshed summary rows against loaded entries, preserving object identity for
+ * unchanged entries and the detail fields that are already loaded.
+ */
+function reconcileRefreshedEntries(
+  previous: readonly CatalogImage[],
+  refreshed: readonly CatalogImage[],
+): CatalogImage[] {
+  const prevById = new Map<string, CatalogImage>();
+  for (let i = 0; i < previous.length; i += 1) prevById.set(previous[i].id, previous[i]);
+  const seen = new Set<string>();
+  const merged: CatalogImage[] = [];
+  for (let i = 0; i < refreshed.length; i += 1) {
+    const incoming = refreshed[i];
+    if (seen.has(incoming.id)) continue;
+    seen.add(incoming.id);
+    const prev = prevById.get(incoming.id);
+    const resolved = prev ? keepLoadedDetail(prev, incoming) : incoming;
+    merged.push(prev && sameCatalogEntry(prev, resolved) ? prev : resolved);
+  }
+  // Always return a fresh outer array so callers that restart in-flight detail hydration when
+  // entries change do not stall after a refresh.
+  return merged;
+}
+
+function appendUniqueCatalogEntries(
+  previous: CatalogImage[],
+  incoming: readonly CatalogImage[],
+): CatalogImage[] {
+  if (incoming.length === 0) return previous;
+  const seen = new Set<string>();
+  for (let i = 0; i < previous.length; i += 1) seen.add(previous[i].id);
+  const additions: CatalogImage[] = [];
+  for (let i = 0; i < incoming.length; i += 1) {
+    const entry = incoming[i];
+    if (!seen.has(entry.id)) {
+      seen.add(entry.id);
+      additions.push(entry);
+    }
+  }
+  return additions.length > 0 ? [...previous, ...additions] : previous;
+}
+
 function normalizeCatalogError(error: unknown) {
   return error instanceof Error ? error : new Error(String(error));
 }
@@ -113,7 +220,7 @@ export function useCatalogPage({
       propagateError = false,
       cursor?: string | null,
     ) => {
-      setIsLoading(true);
+      if (mode === 'replace') setIsLoading(true);
       setError(null);
       try {
         const page = await queryCatalogPage({
@@ -125,9 +232,7 @@ export function useCatalogPage({
         if (mode === 'replace') await retainSelection(page.images, requestFilters, token);
         if (!requestGate.isCurrent(token)) return;
         setEntries((previous) =>
-          mode === 'append'
-            ? [...new Map([...previous, ...page.images].map((entry) => [entry.id, entry])).values()]
-            : page.images,
+          mode === 'append' ? appendUniqueCatalogEntries(previous, page.images) : page.images,
         );
         setTotal(page.total);
         if (mode === 'replace') setColorPending(page.colorPending ?? 0);
@@ -139,8 +244,9 @@ export function useCatalogPage({
         setError(normalizedError);
         if (propagateError) throw normalizedError;
       } finally {
+        const finished = requestGate.finish(token);
         // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- finally clears only the current request; stale completions must not reset a newer load
-        if (requestGate.finish(token)) setIsLoading(false);
+        if (mode === 'replace' && finished) setIsLoading(false);
       }
     },
     [pageSize, queryCatalogPage, requestGate, retainSelection],
@@ -160,6 +266,8 @@ export function useCatalogPage({
       const tailId = entriesRef.current.at(-1)?.id;
       let target = loadedCount;
       let tailStillMatches: boolean | undefined;
+      let seenTail = !tailId;
+      let tailChasePages = 0;
       const refreshed: CatalogImage[] = [];
       let page: CatalogPage;
       do {
@@ -170,13 +278,17 @@ export function useCatalogPage({
             refreshed.length < target ? Math.min(pageSize, target - refreshed.length) : pageSize,
         });
         if (!requestGate.isCurrent(token)) return;
-        refreshed.push(...page.images);
+        for (let i = 0; i < page.images.length; i += 1) {
+          const item = page.images[i];
+          refreshed.push(item);
+          if (!seenTail && item.id === tailId) seenTail = true;
+        }
         target = Math.max(target, loadedCount + Math.max(0, page.total - previousTotal));
         if (
           page.hasMore &&
           refreshed.length >= target &&
           tailId &&
-          !refreshed.some((image) => image.id === tailId) &&
+          !seenTail &&
           tailStillMatches === undefined
         ) {
           // A concurrent prepend can move the old tail beyond the counted window. Check membership
@@ -190,15 +302,18 @@ export function useCatalogPage({
           if (!requestGate.isCurrent(token)) return;
           tailStillMatches = tail.images.some((image) => image.id === tailId);
         }
+        if (refreshed.length >= target && tailStillMatches && !seenTail) {
+          tailChasePages += 1;
+        }
       } while (
         page.hasMore &&
         page.images.length &&
         (refreshed.length < target ||
-          (tailStillMatches && !refreshed.some((image) => image.id === tailId)))
+          (tailStillMatches && !seenTail && tailChasePages < MAX_REFRESH_TAIL_CHASE_PAGES))
       );
       await retainSelection(refreshed, { ...filtersRef.current }, token);
       if (!requestGate.isCurrent(token)) return;
-      setEntries([...new Map(refreshed.map((entry) => [entry.id, entry])).values()]);
+      setEntries((previous) => reconcileRefreshedEntries(previous, refreshed));
       setTotal(page.total);
       setColorPending(page.colorPending ?? 0);
       setHasMore(page.hasMore);

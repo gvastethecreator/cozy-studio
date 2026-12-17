@@ -887,7 +887,7 @@ const iconCatalogLoaders: Record<
   Exclude<IconLibrary, 'lucide'>,
   () => Promise<LoadedIconCatalog>
 > = {
-  tabler: () => import('./icon-catalogs/tabler').then((module) => module.default),
+  tabler: () => Promise.resolve(tablerCatalog),
   remix: () => import('./icon-catalogs/remix').then((module) => module.default),
   phosphor: () => import('./icon-catalogs/phosphor').then((module) => module.default),
   hugeicons: () => import('./icon-catalogs/hugeicons').then((module) => module.default),

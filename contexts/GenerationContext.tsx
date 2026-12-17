@@ -84,9 +84,9 @@ interface GenerationContextType {
     modalImage: GeneratedImageWithConfig | null;
     activeCarouselId: string | null;
     setActiveCarouselId: React.Dispatch<React.SetStateAction<string | null>>;
-    transitioningImageId: string | null;
+    openCount: number;
     openModal: (img: GeneratedImageWithConfig) => void;
-    closeModal: () => void;
+    closeModal: (viewer?: number) => boolean;
     isModalOpen: boolean;
     setModalImage: React.Dispatch<React.SetStateAction<GeneratedImageWithConfig | null>>;
   };
@@ -133,12 +133,12 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     modalImage,
     activeCarouselId,
     setActiveCarouselId,
-    transitioningImageId,
+    openCount,
     openModal,
     closeModal,
     isModalOpen,
     setModalImage,
-  } = useModalManager(activeRecipe);
+  } = useModalManager();
 
   const configHook = useGenerationConfig({
     log,
@@ -289,7 +289,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
       modalImage,
       activeCarouselId,
       setActiveCarouselId,
-      transitioningImageId,
+      openCount,
       openModal,
       closeModal,
       isModalOpen,
@@ -299,7 +299,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
       modalImage,
       activeCarouselId,
       setActiveCarouselId,
-      transitioningImageId,
+      openCount,
       openModal,
       closeModal,
       isModalOpen,

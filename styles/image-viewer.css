@@ -4,9 +4,77 @@
  * under the image.
  */
 .carousel-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   container-type: inline-size;
   container-name: expanded-viewer;
   color: var(--wb-ink);
+}
+/*
+ * Motion. The picture travels from its card to the stage and back (`lib/viewerFlight.ts`); all
+ * the rest only fades around it. The stage covers the page at once, so nothing behind it blurs.
+ */
+.carousel-viewer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #101012;
+}
+[data-name='overlay-backdrop']:has(+ [data-name='dialog-content'] > .carousel-viewer) {
+  display: none;
+}
+@keyframes viewer-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.carousel-viewer::before,
+.viewer-header,
+.viewer-nav,
+.viewer-view-tools,
+.viewer-filmstrip:empty,
+.viewer-filmstrip > *,
+.viewer-inspector:empty,
+.viewer-inspector > * {
+  animation: viewer-fade-in 160ms var(--wb-ease);
+}
+.carousel-viewer[data-closing]::before,
+.carousel-viewer[data-closing]
+  :is(.viewer-header, .viewer-nav, .viewer-view-tools, .viewer-filmstrip, .viewer-inspector) {
+  opacity: 0;
+  transition: opacity 160ms var(--wb-ease);
+}
+/* The empty viewer that carries the picture until the real one is mounted over it. */
+.viewer-lift {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.viewer-lift .viewer-flight > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  translate: -50% -50%;
+}
+/* On its way the picture passes over the bars around the stage. */
+.carousel-viewer[data-flying] :is(.viewer-stage, .viewer-canvas) {
+  overflow: visible;
+}
+.carousel-viewer[data-flying] :is(.viewer-stage-column, .viewer-stage) {
+  z-index: 60;
 }
 .carousel-viewer kbd {
   padding: 2px 5px;
@@ -42,7 +110,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -65,6 +133,7 @@
   height: 30px;
   min-height: 30px;
   border-radius: 8px;
+  font-size: 12.5px;
 }
 .viewer-header-actions [data-slot='button'][data-size='icon'] {
   width: 30px;
@@ -135,10 +204,10 @@
 }
 .viewer-stage-column {
   display: flex;
+  position: relative;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: #101012;
 }
 .viewer-stage {
   position: relative;
@@ -148,6 +217,66 @@
   justify-content: center;
   min-height: 0;
   overflow: hidden;
+}
+.viewer-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.viewer-canvas[data-viewer-background='light'] {
+  background: #f4f4f4;
+}
+.viewer-canvas[data-viewer-background='checkered'] {
+  background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 / 16px 16px;
+}
+.viewer-flight {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+/* The box has the size of the original; the small version and the original fill the same box. */
+.viewer-picture > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.viewer-picture > img:is([data-viewer-original], .viewer-reference) {
+  visibility: hidden;
+}
+.viewer-picture > img:is([data-viewer-original='shown'], [data-viewer-reference='shown']) {
+  visibility: visible;
+}
+.viewer-picture[data-comparing] > img:not(.viewer-reference) {
+  visibility: hidden;
+}
+.viewer-picture > .viewer-reference {
+  object-fit: contain;
+}
+/* Says that the original is still on its way, only when that takes long enough to notice. */
+.viewer-loading {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff40;
+  border-top-color: #fff;
+  border-radius: 999px;
+  filter: drop-shadow(0 0 2px #0009);
+  animation:
+    viewer-spin 800ms linear infinite,
+    viewer-fade-in 160ms 400ms backwards;
+}
+@keyframes viewer-spin {
+  to {
+    rotate: 360deg;
+  }
 }
 .viewer-canvas:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
@@ -171,11 +300,10 @@
   border: 0;
   border-radius: 999px;
   color: #fff;
-  background: color-mix(in srgb, #000 45%, transparent);
-  backdrop-filter: blur(6px);
+  background: #0009;
 }
 .carousel-viewer .viewer-nav:hover {
-  background: color-mix(in srgb, #000 68%, transparent);
+  background: #000c;
 }
 .viewer-nav.is-prev {
   left: 14px;
@@ -183,14 +311,14 @@
 .viewer-nav.is-next {
   right: 14px;
 }
-[data-viewer-background='dark'] {
+[data-viewer-swatch='dark'] {
   background: #101012;
 }
-[data-viewer-background='light'] {
+[data-viewer-swatch='light'] {
   background: #f4f4f4;
 }
-[data-viewer-background='checkered'] {
-  background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 / 16px 16px;
+[data-viewer-swatch='checkered'] {
+  background: repeating-conic-gradient(#bbb 0% 25%, #fff 0% 50%) 0 / 8px 8px;
 }
 
 /* Floating view tools: compare, relight, canvas background and zoom. */
@@ -207,8 +335,7 @@
   border: 1px solid #ffffff1f;
   border-radius: 999px;
   color: #eee;
-  background: color-mix(in srgb, #141416 80%, transparent);
-  backdrop-filter: blur(10px);
+  background: #161618e6;
 }
 .viewer-view-tools:empty {
   display: none;
@@ -226,17 +353,18 @@
   border-right: 1px solid #ffffff1f;
 }
 .viewer-background-controls {
-  gap: 5px;
+  gap: 9px;
+  padding-inline: 4px 12px;
 }
 .viewer-view-tools button {
   color: #eee;
 }
-.viewer-view-tools button:not([data-viewer-background]):hover {
+.viewer-view-tools button:not([data-viewer-swatch]):hover {
   color: #fff;
   background: #ffffff1f;
 }
 /* On the dark tool pill the accent tint is a translucent accent, so it reads apart from hover. */
-.viewer-view-tools button[aria-pressed='true']:not([data-viewer-background]) {
+.viewer-view-tools button[aria-pressed='true']:not([data-viewer-swatch]) {
   color: #fff;
   background: color-mix(in oklab, var(--signal) 45%, transparent);
 }
@@ -253,9 +381,8 @@
   border-radius: 999px;
 }
 .viewer-background-controls button[aria-pressed='true'] {
-  box-shadow:
-    0 0 0 2px #141416,
-    0 0 0 4px #fff;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .viewer-zoom-level {
   min-width: 44px;
@@ -265,44 +392,64 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Original unavailable: a readable card with a way to try again. */
+/* Original unavailable: the reason in the middle of the empty stage, with a way to try again. */
 .viewer-error-card {
   position: absolute;
-  top: 18px;
+  top: 50%;
   left: 50%;
   z-index: 25;
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 4px;
-  width: min(360px, calc(100% - 120px));
-  padding: 12px 14px;
-  translate: -50% 0;
-  border: 1px solid color-mix(in srgb, var(--wb-warning) 55%, transparent);
+  width: min(340px, calc(100% - 120px));
+  padding: 20px;
+  translate: -50% -50%;
+  border: 1px solid #ffffff1f;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 12.5px;
+  text-align: center;
   color: #f4f4f4;
-  background: color-mix(in oklab, var(--wb-warning) 12%, #141416);
-  box-shadow: 0 12px 30px #0006;
+  background: #1a1a1d;
   touch-action: auto;
   user-select: text;
 }
-.viewer-error-card span {
-  color: #d4d4d8;
+.viewer-error-card > svg {
+  margin-bottom: 6px;
+  color: #f0a63a;
 }
+.viewer-error-card strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.viewer-error-card span {
+  color: #b9b9c0;
+}
+/* The stage is dark in both themes, so its button is too. */
 .viewer-error-card button {
-  margin-top: 6px;
+  margin-top: 12px;
+  border-color: #ffffff1f;
+  font-size: 12.5px;
+  color: #f4f4f4;
+  background: #ffffff14;
+}
+.viewer-error-card button:hover {
+  background: #ffffff24;
 }
 
-/* Filmstrip */
+/* Filmstrip. Every thumbnail keeps the shape of its image inside these limits. */
 .viewer-filmstrip {
+  --thumbnail-height: 56px;
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  padding: 6px var(--space-3);
+  height: calc(var(--thumbnail-height) + 20px);
+  padding: 0 var(--space-3);
   overflow-x: auto;
+  overflow-y: hidden;
   border-top: 1px solid #ffffff12;
   background: #0b0b0d;
+  scrollbar-width: none;
 }
 .viewer-filmstrip[data-dragging='true'] {
   cursor: grabbing;
@@ -310,32 +457,41 @@
   user-select: none;
   touch-action: pan-y;
 }
-.viewer-thumbnail {
-  position: relative;
-  width: 88px;
-  height: 64px;
-  padding: 3px;
-  overflow: hidden;
-  border-radius: var(--wb-radius);
-  opacity: 0.6;
-  cursor: grab;
-  scroll-snap-align: center;
-  transition:
-    opacity 150ms var(--wb-ease),
-    box-shadow 150ms var(--wb-ease);
+.viewer-thumbnail-slot {
+  flex-shrink: 0;
 }
-.viewer-thumbnail:hover,
-.viewer-thumbnail[aria-pressed='true'] {
+.viewer-thumbnail-slot:first-child {
+  margin-left: auto;
+}
+.viewer-thumbnail-slot:last-child {
+  margin-right: auto;
+}
+.viewer-thumbnail[data-slot='button'] {
+  position: relative;
+  width: clamp(38px, calc(var(--thumbnail-height) * var(--thumbnail-ratio)), 100px);
+  height: var(--thumbnail-height);
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  color: #ffffff80;
+  background: #ffffff0d;
+  opacity: 0.55;
+  cursor: grab;
+  transition: opacity 150ms var(--wb-ease);
+}
+.viewer-thumbnail[data-slot='button']:is(:hover, [aria-pressed='true']) {
   opacity: 1;
 }
 .viewer-thumbnail[aria-pressed='true'] {
-  background: color-mix(in oklab, var(--primary) 34%, #ffffff14);
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .viewer-thumbnail img {
   width: 100%;
   min-width: 0;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 .viewer-thumbnail-favorite {
   position: absolute;
@@ -343,6 +499,7 @@
   right: 3px;
   display: grid;
   color: #ff8fa3;
+  filter: drop-shadow(0 0 2px #000);
 }
 
 /* Inspector: one text size for titles, labels, values and buttons, and one label column. */
@@ -450,6 +607,9 @@
   -webkit-line-clamp: 7;
   -webkit-box-orient: vertical;
 }
+.viewer-prompt[data-folded='excerpt'] {
+  min-height: 7lh;
+}
 .viewer-link {
   align-self: flex-start;
   padding: 0;
@@ -514,6 +674,7 @@
 /* Organize */
 /* One row each: the label, its values or "None", and the button that edits them. */
 .viewer-organize-group {
+  min-height: 28px;
   display: grid;
   grid-template-columns: var(--detail-label) minmax(0, 1fr) auto;
   gap: 4px 8px;
@@ -589,6 +750,10 @@
   border: 1px solid var(--wb-line);
   border-radius: 999px;
   font-size: 12px;
+}
+.viewer-chip:not([data-tag-color]) {
+  border-color: color-mix(in srgb, var(--wb-ink) 12%, transparent);
+  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
 }
 .viewer-chip.is-quiet {
   color: var(--wb-muted);
@@ -712,6 +877,13 @@
   color: var(--wb-ink);
 }
 
+/* Beside the stage the panel has a line for its edge; a shadow would fall on the picture. */
+@container expanded-viewer (min-width: 720.02px) {
+  .viewer-inspector {
+    box-shadow: none;
+  }
+}
+
 /* Phones and narrow windows: the image on top, the Inspector as a sheet below it. */
 @container expanded-viewer (max-width: 720px) {
   .viewer-hide-narrow {
@@ -783,11 +955,8 @@
     display: none;
   }
   .viewer-filmstrip {
-    padding-block: 4px;
-  }
-  .viewer-thumbnail {
-    width: 44px;
-    height: 44px;
+    --thumbnail-height: 44px;
+    height: calc(var(--thumbnail-height) + 14px);
   }
   .carousel-viewer .viewer-nav {
     width: 34px;
@@ -804,8 +973,17 @@
     width: auto;
   }
 }
+:root[data-motion='reduced'] .carousel-viewer,
+:root[data-motion='reduced'] .carousel-viewer::before,
+:root[data-motion='reduced'] .carousel-viewer * {
+  animation: none;
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .viewer-thumbnail {
+  .carousel-viewer,
+  .carousel-viewer::before,
+  .carousel-viewer * {
+    animation: none;
     transition: none;
   }
 }

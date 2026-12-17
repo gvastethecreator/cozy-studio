@@ -680,37 +680,12 @@ react-scan-overlay,
     }
   }
 
-  ::view-transition-group(master-canvas),
-  ::view-transition-group(modal-backdrop),
   ::view-transition-group(top-toolbar),
   ::view-transition-group(bottom-toolbar) {
     animation-duration: var(--studio-route-dur);
     animation-timing-function: var(--ease-out-expo);
   }
 
-  html:is([data-transition-type='open-modal'], [data-transition-type='close-modal'])
-    ::view-transition-old(root),
-  html:is([data-transition-type='open-modal'], [data-transition-type='close-modal'])
-    ::view-transition-new(root),
-  html:is([data-transition-type='open-modal'], [data-transition-type='close-modal'])
-    ::view-transition-old(modal-backdrop),
-  html:is([data-transition-type='open-modal'], [data-transition-type='close-modal'])
-    ::view-transition-new(modal-backdrop) {
-    animation: none;
-  }
-
-  html:is([data-transition-type='open-modal'], [data-transition-type='close-modal'])
-    ::view-transition-old(root),
-  html[data-transition-type='close-modal'] ::view-transition-old(modal-backdrop) {
-    opacity: 0;
-  }
-
-  ::view-transition-group(modal-backdrop) {
-    z-index: 100;
-  }
-  ::view-transition-group(master-canvas) {
-    z-index: 110;
-  }
   ::view-transition-group(top-toolbar),
   ::view-transition-group(bottom-toolbar) {
     z-index: 120;

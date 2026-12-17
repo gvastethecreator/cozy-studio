@@ -12,6 +12,7 @@ import type { Attachment, GeneratedImageWithConfig, RecipeId } from '../types';
 import { isWorkflowEnabled, isWorkflowModuleEnabled } from '../lib/workflowModuleState';
 import { isExtensionView } from '../lib/codeExtensionState';
 import type { HashRouterState, StudioModuleView, StudioSectionView } from './useHashRouter';
+import { liftFromCard } from '../lib/viewerFlight';
 
 interface UseStudioNavigationProps {
   route: HashRouterState;
@@ -29,7 +30,7 @@ interface UseStudioNavigationProps {
   modal: {
     isOpen: boolean;
     open: (image: GeneratedImageWithConfig) => void;
-    close: () => void;
+    close: (viewer?: number) => boolean;
     openRoute: () => void;
   };
   editor: {
@@ -292,16 +293,20 @@ export function useStudioNavigation({
 
   const handleOpenModal = useCallback(
     (image: GeneratedImageWithConfig) => {
-      openModal(image);
-      openModalRoute();
+      liftFromCard(image, () => {
+        openModal(image);
+        openModalRoute();
+      });
     },
     [openModal, openModalRoute],
   );
 
-  const handleCloseModal = useCallback(() => {
-    closeModal();
-    closeOverlay();
-  }, [closeModal, closeOverlay]);
+  const handleCloseModal = useCallback(
+    (viewer?: number) => {
+      if (closeModal(viewer)) closeOverlay();
+    },
+    [closeModal, closeOverlay],
+  );
 
   return {
     direction,

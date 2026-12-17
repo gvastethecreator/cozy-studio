@@ -1619,7 +1619,7 @@ export const es: Dictionary = {
   'compare.viewport':
     'Imágenes de comparación. Más y menos ajustan el zoom, las flechas desplazan y cero encaja la imagen.',
   'compare.zoomOut': 'Alejar comparación',
-  'compare.zoomHint': 'Zoom relativo a las imágenes encajadas',
+  'compare.zoomHint': 'Al 100\u00a0% cada píxel de la imagen ocupa un píxel de la pantalla',
   'compare.zoomIn': 'Acercar comparación',
   'compare.fit': 'Encajar',
   'compare.actualSize': 'Tamaño real',
@@ -2593,13 +2593,13 @@ export const es: Dictionary = {
   'viewer.zoomOut': 'Alejar',
   'viewer.zoomIn': 'Acercar',
   'viewer.zoomReset': 'Volver al zoom 100\u00a0%',
+  'viewer.zoomLevelHint': 'Ir al 100\u00a0%. Un doble clic en la imagen lo hace donde señalas.',
   'viewer.fitImage': 'Ajustar imagen',
   'viewer.fit': 'Ajustar',
   'viewer.referenceUnavailable': 'La imagen de referencia no está disponible.',
   'viewer.originalUnavailable': 'La imagen original no está disponible.',
   'viewer.originalUnavailableHint':
     'Puede que el archivo se haya movido o que Studio no pueda leerlo.',
-  'viewer.showingThumbnail': 'Se muestra la miniatura guardada.',
   'viewer.loadingOriginal': 'Cargando la imagen original',
   'viewer.toolbar': 'Herramientas de vista',
   'viewer.loading': 'Cargando…',

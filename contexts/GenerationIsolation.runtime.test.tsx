@@ -68,7 +68,7 @@ vi.mock('../hooks/useModalManager', () => ({
     modalImage: null,
     activeCarouselId: null,
     setActiveCarouselId: stable.setActiveCarouselId,
-    transitioningImageId: null,
+    openCount: 0,
     openModal: stable.openModal,
     closeModal: stable.closeModal,
     isModalOpen: false,

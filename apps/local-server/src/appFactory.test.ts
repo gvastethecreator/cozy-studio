@@ -403,6 +403,53 @@ describe('createStudioApp', () => {
     expect(removedProjectsResponse.status).toBe(404);
   });
 
+  it('refuses other routes and a second reset while a reset runs', async () => {
+    const worker = createWorkerDependency();
+    const gate = Promise.withResolvers<void>();
+    // The reset fails here, before it deletes anything, so no Library is touched.
+    worker.resetWorkerState = vi.fn(async () => {
+      await gate.promise;
+      throw new Error('reset stopped by the test');
+    });
+    const studio = await createStudioApp({
+      runInit: false,
+      dependencies: {
+        ...createFakeStores(),
+        catalogStore: createFakeCatalogStore(),
+        worker,
+      },
+    });
+    const post = () =>
+      studio.app.request('/api/studio/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: 'reset-studio' }),
+      });
+
+    const first = post();
+    await vi.waitFor(() => expect(worker.resetWorkerState).toHaveBeenCalledTimes(1));
+    const read = await studio.app.request('/api/settings');
+    expect(read.status).toBe(503);
+    await expect(read.json()).resolves.toMatchObject({ code: 'studio_resetting' });
+    const second = await post();
+    expect(second.status).toBe(409);
+    await expect(second.json()).resolves.toMatchObject({ task: 'resetting' });
+
+    // Update status reads stay up for the recovery UI; update actions do not.
+    const showcase = await studio.app.request('/api/updates/showcase');
+    expect(showcase.status).toBe(200);
+    const updateAction = await studio.app.request('/api/updates/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    expect(updateAction.status).toBe(503);
+    await expect(updateAction.json()).resolves.toMatchObject({ code: 'studio_resetting' });
+
+    gate.resolve();
+    expect((await first).status).toBe(500);
+    expect((await studio.app.request('/api/health')).status).toBe(200);
+  });
+
   it('allows configured local UI origins through the local API guard', async () => {
     const studio = await createStudioApp({
       runInit: false,

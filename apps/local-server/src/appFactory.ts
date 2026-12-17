@@ -192,7 +192,7 @@ import { readExternalOutputSourceRegistry } from './outputSources';
 import { createRepositoryUpdateRoutes } from './repositoryUpdateRoutes';
 import { listRecoverableJobs } from './db/jobs';
 import { createMaintenanceRoutes, isMovingInputs } from './maintenanceRoutes';
-import { isStorageVacuumRunning } from './storageMaintenance';
+import { isStorageVacuumRunning, runningMaintenanceTask } from './storageMaintenance';
 import { createEventStreamRoutes } from './eventStreamRoutes';
 import { createLibraryRoutes } from './libraryRoutes';
 import { createReferenceRoutes } from './referenceRoutes';
@@ -760,11 +760,32 @@ export async function createStudioApp(
     }
   };
   const inputMoveMessage = 'Studio is moving inputs. Retry when the move finishes.';
+  const maintenanceLockPaths = new Set([
+    '/api/maintenance/storage/compact',
+    '/api/maintenance/storage/thumbnails/backfill',
+    '/api/maintenance/inputs/move',
+    '/api/maintenance/catalog/duplicates',
+  ]);
   const guardMutation = <T>(run: () => Promise<T>) => {
     if (isMovingInputs()) throw new Error(inputMoveMessage);
     if (updates.blocksMutations()) throw new Error(updateBlockedMessage);
     return trackMutation(run);
   };
+  app.use('/api/*', async (c, next) => {
+    // Reset closes and deletes the database; any other call would reopen it mid-wipe.
+    if (
+      runningMaintenanceTask() === 'resetting' &&
+      c.req.path !== '/api/studio/reset' &&
+      !(c.req.path.startsWith('/api/updates') && ['GET', 'HEAD'].includes(c.req.method))
+    ) {
+      return c.json(
+        { error: 'Studio is resetting. Retry in a few seconds.', code: 'studio_resetting' },
+        503,
+        { 'Retry-After': '5' },
+      );
+    }
+    return next();
+  });
   app.use('/api/*', async (c, next) => {
     // MCP calls forward each mutation back through app.request, which passes this guard again.
     if (
@@ -775,11 +796,13 @@ export async function createStudioApp(
       return next();
     }
     if (updates.blocksMutations()) return c.json({ error: updateBlockedMessage }, 503);
-    if (isMovingInputs()) return c.json({ error: inputMoveMessage }, 503);
+    // These routes take the maintenance lock themselves and answer 409 with the running task.
+    const takesMaintenanceLock = maintenanceLockPaths.has(c.req.path);
+    if (isMovingInputs() && !takesMaintenanceLock) return c.json({ error: inputMoveMessage }, 503);
     if (c.req.path === '/api/maintenance/inputs/move' && activeMutations > 0)
       return c.json({ error: 'Wait for active writes to finish before moving inputs.' }, 409);
     // VACUUM holds the database write lock; a write would stop the whole server until it ends.
-    if (isStorageVacuumRunning() && !c.req.path.startsWith('/api/maintenance')) {
+    if (isStorageVacuumRunning() && !takesMaintenanceLock) {
       return c.json(
         {
           error: 'Studio is compacting its database. Retry in a few seconds.',

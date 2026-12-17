@@ -10,10 +10,24 @@ import { LIBRARY_FOLDERS, ensureLibrary, resolveLibraryPath } from './library';
 import { ensureDefaultLibrary } from './libraries';
 import { log } from './logger';
 import { closeRotatingLogs } from './rotatingLog';
+import { claimMaintenance } from './storageMaintenance';
 
 const LIBRARY_RESET_TARGETS = ['library.sqlite', ...LIBRARY_FOLDERS] as const;
 
 export async function resetStudioData(
+  worker: { resetWorkerState(): Promise<void> },
+  closeSemanticSearch: () => Promise<void> | undefined,
+) {
+  // One lock for all Library maintenance; the API answers 503 to other routes until it ends.
+  const release = claimMaintenance('resetting');
+  try {
+    return await wipeStudioData(worker, closeSemanticSearch);
+  } finally {
+    release();
+  }
+}
+
+async function wipeStudioData(
   worker: { resetWorkerState(): Promise<void> },
   closeSemanticSearch: () => Promise<void> | undefined,
 ) {

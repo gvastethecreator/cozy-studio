@@ -65,6 +65,33 @@ describe('performStudioReset', () => {
     expect(result).toBe(false);
     expect(calls).toEqual(['toast:error:backend reset failed']);
   });
+
+  it('still clears the screen when the server reset worked but IndexedDB fails', async () => {
+    const calls: string[] = [];
+
+    const result = await performStudioReset({
+      addToast: (_message, type) => calls.push(`toast:${type}`),
+      resetStudioState: () => calls.push('resetStudioState'),
+      refreshRuntime: async () => {
+        calls.push('refreshRuntime');
+      },
+      clearGenerationState: () => calls.push('clearGenerationState'),
+      clearUiState: () => calls.push('clearUiState'),
+      requestStudioReset: async () => {},
+      clearIndexedDb: async () => {
+        throw new Error('idb blocked');
+      },
+    });
+
+    expect(result).toBe(true);
+    expect(calls).toEqual([
+      'clearGenerationState',
+      'resetStudioState',
+      'clearUiState',
+      'refreshRuntime',
+      'toast:success',
+    ]);
+  });
 });
 
 describe('resetStudioUi', () => {

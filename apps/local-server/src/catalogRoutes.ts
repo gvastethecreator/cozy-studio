@@ -929,7 +929,9 @@ export function createCatalogRoutes({
   });
 
   routes.patch('/:id', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req
+      .json<Record<string, unknown>>()
+      .catch((): Record<string, unknown> => ({}));
     try {
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         throw new Error('Expected an image update object.');
@@ -944,7 +946,7 @@ export function createCatalogRoutes({
           : validateCatalogCollectionWorkspaceId(body.workspaceId);
       // An unknown workspace throws before anything is written.
       const result = catalogCommands.update(c.req.param('id'), {
-        isFavorite: body.isFavorite,
+        isFavorite: body.isFavorite as boolean | undefined,
         workspaceId,
       });
       if (!result.ok) return jsonNotFound(c);

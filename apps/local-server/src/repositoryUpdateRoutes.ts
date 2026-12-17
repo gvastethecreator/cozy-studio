@@ -28,7 +28,7 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
   });
   routes.post('/check', async (c) => c.json(await updates.check()));
   routes.post('/apply', async (c) => {
-    const body = await c.req.json().catch(() => null);
+    const body = await c.req.json<Record<string, unknown>>().catch(() => null);
     if (!body || typeof body.commit !== 'string' || !/^[a-f0-9]{40,64}$/.test(body.commit)) {
       return c.json({ error: 'Check for updates before updating.' }, 400);
     }
@@ -39,7 +39,7 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
     }
   });
   routes.post('/restart', async (c) => {
-    const body = await c.req.json().catch(() => null);
+    const body = await c.req.json<Record<string, unknown>>().catch(() => null);
     try {
       return c.json(updates.restart(body?.force === true), 202);
     } catch (error) {

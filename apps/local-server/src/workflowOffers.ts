@@ -195,7 +195,7 @@ export function createWorkflowOfferRoutes({
   });
 
   app.post('/install', async (c) => {
-    const body = await c.req.json().catch(() => null);
+    const body = await c.req.json<Record<string, unknown>>().catch(() => null);
     if (!source || typeof body?.id !== 'string' || typeof body.sha256 !== 'string')
       return c.json({ error: 'A reviewed official workflow is required' }, 400);
     try {

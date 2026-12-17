@@ -260,7 +260,7 @@ export function createLocalExtensionInstallHandler(
 ): Handler {
   return async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await c.req.json<Record<string, unknown>>();
       const parsed = parseExtensionReleaseIndex({ schemaVersion: 1, extensions: [body?.entry] });
       if (!parsed.ok) reject(parsed.issues.join('; '));
       const entry = parsed.index.extensions[0];

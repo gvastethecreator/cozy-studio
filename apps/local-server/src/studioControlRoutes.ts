@@ -17,7 +17,7 @@ export function createStudioControlRoutes({
   const routes = new Hono();
 
   routes.post('/reset', async (c) => {
-    const body = await c.req.json().catch(() => null);
+    const body = await c.req.json<Record<string, unknown>>().catch(() => null);
     if (body?.confirm !== STUDIO_RESET_CONFIRMATION) {
       return c.json(
         {

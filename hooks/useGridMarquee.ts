@@ -60,11 +60,15 @@ export function useGridMarquee({
   useBoxSelect(surfaceRef, {
     disabled,
     isEmptySpace: (event) => {
+      // A finger on the grid scrolls it; only a mouse or a pen draws the box.
+      if (event.pointerType === 'touch') return false;
       const target = event.target as Element | null;
       if (target === surfaceRef.current || target === cellsRef.current) return true;
       return event.altKey && Boolean(target?.closest?.(CARD_SELECTOR));
     },
     onChange: (rect) => {
+      // A box that ends, drawn or cancelled with Escape, is not a click on empty space.
+      if (rect === null && activeRef.current) suppressClickRef.current = true;
       activeRef.current = rect !== null;
       setBox(rect);
       latest.current.onPreview(rect ? toContent(rect) : null, modifierRef.current);

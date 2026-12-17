@@ -617,12 +617,17 @@ function useToolbarController(props: ToolbarProps) {
 
   // Context-only workflows render their own Generate button; hand them the provider block.
   const generateBlockMessage = mode === 'context-only' ? (generateBlock?.message ?? null) : null;
+  const generateBlockShort = generateBlock?.short ?? generateBlockMessage;
+  const generateBlockAction = generateBlock?.action ?? null;
   const { setGenerateBlock } = workbench;
   useEffect(() => {
     if (!setGenerateBlock) return;
-    setGenerateBlock(generateBlockMessage);
+    setGenerateBlock(
+      generateBlockMessage,
+      generateBlockShort ? { short: generateBlockShort, action: generateBlockAction } : null,
+    );
     return () => setGenerateBlock(null);
-  }, [setGenerateBlock, generateBlockMessage]);
+  }, [setGenerateBlock, generateBlockMessage, generateBlockShort, generateBlockAction]);
 
   const btnClass =
     'studio-ghost-control min-h-(--control-height-lg) w-full touch-manipulation sm:w-auto flex items-center justify-center gap-2 px-3 text-[length:var(--wbp-label)] font-semibold leading-none tracking-normal transition-[color,background-color,border-color,opacity,scale] hover:text-[color:var(--wb-ink)] disabled:opacity-30 group whitespace-nowrap cursor-pointer';

@@ -1,5 +1,5 @@
 import type { ImageGenerationConfig } from '../types';
-import React, { Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 import { useStudioShell } from '../hooks/useStudioShell';
 import { hasMountedStudioOverlay } from '../lib/studioOverlayVisibility';
@@ -17,11 +17,13 @@ import {
   RecipeWorkbenchResultsContext,
   type CanvasCompareChrome,
   createWorkflowPromptStore,
+  type GenerateBlockFix,
   type WorkflowAction,
 } from './recipes/recipeWorkbenchContextState';
 import ToastContainer from './ToastContainer';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import { ControlTooltips } from './StudioTooltip';
+import { getRecipeComposerLayout } from '../lib/recipeModules';
 import { getRecipeShellTitle } from '../lib/recipeShellMetadata';
 import { extensionViewId, isExtensionView, useCodeExtensions } from '../lib/codeExtensionState';
 import { StudioStatusBar } from './shell/StudioStatusBar';
@@ -199,7 +201,15 @@ function useAppWorkbench() {
   const [compactControls, setCompactControls] = useState<HTMLElement | null>(null);
   const [promptStore] = useState(createWorkflowPromptStore);
   const [primaryAction, setPrimaryAction] = useState<WorkflowAction | null>(null);
-  const [generateBlock, setGenerateBlock] = useState<string | null>(null);
+  const [generateBlock, setGenerateBlockMessage] = useState<string | null>(null);
+  const [generateBlockFix, setGenerateBlockFix] = useState<GenerateBlockFix | null>(null);
+  const setGenerateBlock = useCallback(
+    (message: string | null, fix: GenerateBlockFix | null = null) => {
+      setGenerateBlockMessage(message);
+      setGenerateBlockFix(message ? fix : null);
+    },
+    [],
+  );
   const [isNarrowWorkbench, setIsNarrowWorkbench] = useState(false);
   const [workspaceTab, setWorkspaceTab] = useState<'configure' | 'preview'>('configure');
   const [compare, setCompare] = useState<CanvasCompareChrome>(null);
@@ -250,6 +260,7 @@ function useAppWorkbench() {
     primaryAction,
     setPrimaryAction,
     generateBlock,
+    generateBlockFix,
     setGenerateBlock,
     isNarrowWorkbench,
     setIsNarrowWorkbench,
@@ -278,6 +289,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     primaryAction,
     setPrimaryAction,
     generateBlock,
+    generateBlockFix,
     setGenerateBlock,
     compare,
     setCompare,
@@ -378,6 +390,12 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       primaryAction,
       setPrimaryAction,
       generateBlock: selectionBlock?.message ?? generateBlock,
+      generateBlockFix: selectionBlock
+        ? {
+            short: selectionBlock.short ?? selectionBlock.message,
+            action: selectionBlock.action ?? null,
+          }
+        : generateBlockFix,
       setGenerateBlock,
       compare,
       setCompare,
@@ -390,6 +408,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       compare,
       controlsTarget,
       generateBlock,
+      generateBlockFix,
       selectionBlock,
       history,
       imageActions,
@@ -582,6 +601,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
                   ? getRecipeShellTitle(activeRecipe, shell.viewport.activeRecipeAliasId)
                   : undefined
               }
+              workflowDock={Boolean(isRecipe && getRecipeComposerLayout(activeRecipe).dock)}
               workflowControls={<div ref={setControlsTarget} className="create-recipe-controls" />}
               stage={<StudioViewport {...shell.viewport} />}
               action={<div className="recipe-primary-action" ref={setActionTarget} />}

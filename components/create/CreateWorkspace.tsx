@@ -1,3 +1,4 @@
+import { IconPaletteFilled as StylesIcon } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import '../../styles/create-composer.css';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
@@ -29,6 +30,9 @@ const ULTRAWIDE_WORKSPACE_WIDTH = 2280;
 // The narrowest workspace that shows every column. Below it the composer and the panel share one
 // column, so that the Styles column or a workflow's own editor keeps a usable width.
 const WIDE_WORKSPACE_WIDTH = { styles: 1520, editor: 1380, default: 1120 };
+type CreatePane = 'prompt' | 'workflow' | 'styles';
+const WORKFLOW_PANES: readonly CreatePane[] = ['prompt', 'workflow', 'styles'];
+const DOCK_PANES: readonly CreatePane[] = ['prompt', 'styles'];
 let lastMeasuredWorkspaceWidth: number | null = null;
 
 function readInitialWorkspaceWidth() {
@@ -57,6 +61,8 @@ export interface CreateWorkspaceProps {
   tools?: React.ReactNode;
   workflowControls?: React.ReactNode;
   workflowName?: string;
+  /** The workflow has its controls in a dock under the picture: there is no Workflow column. */
+  workflowDock?: boolean;
   action?: React.ReactNode;
   stage?: React.ReactNode;
   images?: GeneratedImageWithConfig[];
@@ -79,6 +85,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   tools,
   workflowControls,
   workflowName,
+  workflowDock = false,
   action,
   stage,
   images,
@@ -94,9 +101,14 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [workspaceWidth, setWorkspaceWidth] = useState(readInitialWorkspaceWidth);
   const context = useContext(RecipeWorkbenchContext);
-  const [pane, setPane] = useState<'prompt' | 'workflow' | 'styles'>(
-    workflowName ? 'workflow' : 'prompt',
-  );
+  const firstPane = workflowName && !workflowDock ? 'workflow' : 'prompt';
+  const routeDefaultPane = (width: number): CreatePane =>
+    !workflowDock && firstPane === 'prompt' && width >= ULTRAWIDE_WORKSPACE_WIDTH
+      ? 'styles'
+      : firstPane;
+  const startsUltrawide =
+    !workflowDock && firstPane === 'prompt' && workspaceWidth >= ULTRAWIDE_WORKSPACE_WIDTH;
+  const [pane, setPane] = useState<CreatePane>(() => routeDefaultPane(workspaceWidth));
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [editors, setEditors] = useState(0);
   const claimEditorRoom = React.useCallback(() => {
@@ -106,7 +118,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const [syncedRouteKey, setSyncedRouteKey] = useState(routeKey);
   if (syncedRouteKey !== routeKey) {
     setSyncedRouteKey(routeKey);
-    setPane(workflowName ? 'workflow' : 'prompt');
+    setPane(routeDefaultPane(workspaceWidth));
     setPanelExpanded(false);
   }
   const paneRef = useRef(pane);
@@ -162,11 +174,12 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   // in empty space. It opens once per crossing; the person can close it, and leaving ultrawide
   // closes it again only if it opened on its own.
   const ultrawide = layout === 'wide' && workspaceWidth >= ULTRAWIDE_WORKSPACE_WIDTH;
-  const autoOpenedStyles = useRef(false);
-  const wasUltrawide = useRef(false);
+  const autoOpenedStyles = useRef(startsUltrawide);
+  const wasUltrawide = useRef(startsUltrawide);
   const promptHidden = panelExpanded || (layout !== 'wide' && pane !== 'prompt');
-  const singlePane = layout === 'single' ? workspaceTab : null;
-  const tabs = ['prompt', 'workflow', 'styles'] as const;
+  // With a dock the picture and the composer share one narrow page, without Configure and Preview.
+  const singlePane = layout === 'single' && !workflowDock ? workspaceTab : null;
+  const tabs = workflowDock ? DOCK_PANES : WORKFLOW_PANES;
   const selectPane = (next: typeof pane) => {
     setPane(next);
     setPanelExpanded(false);
@@ -187,6 +200,8 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
       ?.focus();
   };
   const stylesOpen = pane === 'styles';
+  const hasControlsHost = Boolean(workflowControls && !workflowDock);
+  const hasCompactControlsHost = Boolean(tools);
   const workbench = React.useMemo(
     () => ({
       ...context,
@@ -195,8 +210,19 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
       catalogExpanded: panelExpanded,
       openStyles,
       closeStyles,
+      hasControlsHost,
+      hasCompactControlsHost,
     }),
-    [claimEditorRoom, closeStyles, context, openStyles, panelExpanded, stylesOpen],
+    [
+      claimEditorRoom,
+      closeStyles,
+      context,
+      hasCompactControlsHost,
+      hasControlsHost,
+      openStyles,
+      panelExpanded,
+      stylesOpen,
+    ],
   );
   useLayoutEffect(() => {
     const element = workspaceRef.current;
@@ -207,11 +233,11 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
         lastMeasuredWorkspaceWidth = width;
         setWorkspaceWidth((prev) => (prev === width ? prev : width));
       }
-      onNarrowChange?.(width < 720);
+      onNarrowChange?.(width < 720 && !workflowDock);
       const isUltrawideNow = width >= ULTRAWIDE_WORKSPACE_WIDTH;
       if (isUltrawideNow && !wasUltrawide.current) {
         wasUltrawide.current = true;
-        if (paneRef.current === 'prompt' && !panelExpandedRef.current) {
+        if (!workflowDock && paneRef.current === 'prompt' && !panelExpandedRef.current) {
           autoOpenedStyles.current = true;
           setPane('styles');
         }
@@ -229,7 +255,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     return () => {
       observer.disconnect();
     };
-  }, [onNarrowChange]);
+  }, [onNarrowChange, workflowDock]);
   useEffect(() => {
     const plan = buildRoutePreloadPlan({ routeView: 'recipes', activeRecipe: null });
     const timeoutId = window.setTimeout(() => preloadStudioViewportPlan(plan), plan.delayMs);
@@ -249,7 +275,8 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
         data-active-pane={pane}
         data-catalog-expanded={panelExpanded}
         data-ultrawide={ultrawide || undefined}
-        data-workspace-view={workspaceTab}
+        data-workspace-view={workflowDock ? undefined : workspaceTab}
+        data-workflow-dock={workflowDock || undefined}
       >
         <div className="create-tray-stack" inert={singlePane === 'preview'}>
           {workflowName ? (
@@ -268,7 +295,20 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
             inert={promptHidden}
             aria-hidden={promptHidden}
           >
-            {workflowName && pane !== 'workflow' && (
+            {workflowDock && layout === 'wide' && pane !== 'styles' ? (
+              <div className="create-panel-launchers">
+                <Button
+                  variant="ghost"
+                  type="button"
+                  aria-expanded={false}
+                  onClick={() => selectPane('styles')}
+                >
+                  <StylesIcon width={15} height={15} aria-hidden="true" />
+                  {t('styleBrowser.title')}
+                </Button>
+              </div>
+            ) : null}
+            {workflowName && !workflowDock && pane !== 'workflow' && (
               <div className="create-panel-launchers">
                 <Button
                   variant="ghost"
@@ -338,12 +378,12 @@ function CreatePaneSwitch({
   onSelectTab,
   onSelectPane,
 }: {
-  tabs: readonly ('prompt' | 'workflow' | 'styles')[];
-  pane: 'prompt' | 'workflow' | 'styles';
+  tabs: readonly CreatePane[];
+  pane: CreatePane;
   panelExpanded: boolean;
   layout: 'wide' | 'split' | 'single';
-  onSelectTab: (event: React.KeyboardEvent, tab: 'prompt' | 'workflow' | 'styles') => void;
-  onSelectPane: (pane: 'prompt' | 'workflow' | 'styles') => void;
+  onSelectTab: (event: React.KeyboardEvent, tab: CreatePane) => void;
+  onSelectPane: (pane: CreatePane) => void;
 }) {
   return (
     <div
@@ -386,13 +426,13 @@ function CreateSidePanel({
   onClosePanel,
   onSidePanelTarget,
 }: {
-  pane: 'prompt' | 'workflow' | 'styles';
-  tabs: readonly ('prompt' | 'workflow' | 'styles')[];
+  pane: CreatePane;
+  tabs: readonly CreatePane[];
   workflowName?: string | null;
   workflowControls?: React.ReactNode;
   layout: 'wide' | 'split' | 'single';
   panelExpanded: boolean;
-  onSelectPane: (pane: 'prompt' | 'workflow' | 'styles') => void;
+  onSelectPane: (pane: CreatePane) => void;
   onClosePanel: () => void;
   onSidePanelTarget?: (node: HTMLElement | null) => void;
 }) {
@@ -424,6 +464,7 @@ function CreateSidePanel({
                   onKeyDown={(event) => {
                     if (
                       !workflowName ||
+                      !tabs.includes('workflow') ||
                       !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
                     )
                       return;
@@ -460,7 +501,7 @@ function CreateSidePanel({
           ×
         </Button>
       </div>
-      {workflowName && (
+      {workflowName && tabs.includes('workflow') && (
         <div
           className="create-workflow-panel workbench-config custom-scrollbar min-w-0"
           role="tabpanel"

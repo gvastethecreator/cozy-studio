@@ -70,6 +70,7 @@
   .create-tool-body:has(.create-prompt-input)
   .create-tool-scroll {
   flex: 0 0 auto;
+  min-height: 96px;
 }
 .create-workspace .create-reference-list {
   min-width: 0;
@@ -326,4 +327,44 @@
   min-height: 24px;
   padding-inline: 10px;
   font-size: var(--type-xs);
+}
+
+/* A workflow with a dock: the composer is short, and its count sits next to the provider. */
+.create-workspace[data-workflow-dock] .create-tool-scroll {
+  display: flex;
+  flex-direction: column;
+}
+.create-workspace[data-workflow-dock] .create-tool-scroll > .create-recipe-controls {
+  order: 1;
+  margin-top: auto;
+}
+/* Narrow: the picture first, then the composer, on one page. */
+.create-workspace[data-workflow-dock][data-layout='single'] {
+  overflow-y: auto;
+}
+.create-workspace[data-workflow-dock][data-layout='single'] .create-stage {
+  order: -1;
+  flex: 1 0 460px;
+}
+.create-workspace[data-workflow-dock][data-layout='single'] .create-stage:has([data-advanced]) {
+  flex-basis: 700px;
+}
+.create-workspace[data-workflow-dock][data-layout='single'] .create-tray-stack {
+  flex: none;
+  height: auto;
+}
+.create-workspace[data-workflow-dock][data-layout='single']:not([data-active-pane='styles'])
+  :is(.create-tools, .create-tool-scroll) {
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+.create-workspace[data-workflow-dock][data-layout='single'][data-active-pane='styles']
+  .create-stage {
+  display: none;
+}
+.create-workspace[data-workflow-dock][data-layout='single'][data-active-pane='styles']
+  .create-tray-stack {
+  flex: 1;
+  min-height: 0;
 }

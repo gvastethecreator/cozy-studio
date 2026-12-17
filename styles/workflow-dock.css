@@ -1,0 +1,764 @@
+/* The workflow dock: the picture, the advanced panel beside it and the controls under it. It loads
+   with the workflows that use it. */
+.workflow-dock-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  container: workflow-dock / inline-size;
+}
+.workflow-dock-main {
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+}
+.workflow-dock-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.workflow-dock-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3) 0;
+}
+.workflow-dock-bar-end {
+  display: flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+.workflow-dock-picture,
+.workflow-dock-results {
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+}
+.workflow-dock-picture[hidden] {
+  display: none;
+}
+
+/* The dock is one raised surface with two rows: the main choice and its details. */
+.workflow-dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-3) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: calc(var(--create-radius) + 4px);
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-raised);
+}
+.workflow-dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  min-width: 0;
+  margin-inline: calc(var(--space-3) * -1);
+  padding: 2px var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.workflow-dock-row::-webkit-scrollbar {
+  display: none;
+}
+.workflow-dock-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.workflow-dock-group:empty {
+  display: none;
+}
+.workflow-dock-group + .workflow-dock-group {
+  margin-inline-start: var(--space-3);
+  padding-inline-start: var(--space-3);
+  box-shadow: inset 1px 0 0 var(--wb-line);
+}
+
+/* Picture tiles */
+.dock-tiles {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.dock-tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: 5px;
+  justify-items: center;
+  width: 88px;
+  padding: 5px 5px 6px;
+  border-radius: 10px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  line-height: 1.25;
+  cursor: pointer;
+}
+.dock-tile:hover {
+  color: var(--wb-ink);
+}
+.dock-tile[aria-checked='true'] {
+  background: var(--accent-tint);
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+/* The choice is the start of the light, and a value was moved away from it. */
+.dock-tile[data-changed]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wb-accent);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.45);
+}
+.dock-tile-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 78 / 54;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--wb-well);
+}
+.dock-tile-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+.dock-tile-label {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+/* Swatches */
+.dock-swatches {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.dock-swatch {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.dock-swatch::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.22),
+    0 1px 3px rgb(0 0 0 / 0.3);
+}
+.dock-swatch:hover {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+}
+.dock-swatch:is([aria-checked='true'], [data-selected]) {
+  background: var(--accent-tint);
+}
+.dock-swatch:is([aria-checked='true'], [data-selected])::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.72);
+}
+.dock-swatch-any::before {
+  background: conic-gradient(#ff5d5d, #ffd75d, #6fe07a, #5dd8ff, #7a7bff, #ff5de0, #ff5d5d);
+}
+.dock-swatch-any[data-selected]::after {
+  width: 12px;
+  height: 12px;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.5);
+}
+.dock-swatch-any input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.dock-swatch-any:focus-within {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+/* One well with pictures or words */
+.dock-icon-choice,
+.dock-text-choice {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--wb-well);
+  box-shadow: var(--well-shadow);
+}
+.dock-icon-choice button,
+.dock-text-choice button {
+  display: grid;
+  min-width: 32px;
+  height: 30px;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+.dock-text-choice button {
+  flex: 1 1 0%;
+  padding-inline: var(--space-2);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+:is(.dock-icon-choice, .dock-text-choice) button:hover {
+  color: var(--wb-ink);
+}
+:is(.dock-icon-choice, .dock-text-choice) button[aria-checked='true'] {
+  background: var(--accent-tint);
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+
+.dock-icon-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  height: 34px;
+  padding-inline: 8px;
+  border-radius: 9px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+.dock-icon-switch:hover {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  color: var(--wb-ink);
+}
+.dock-icon-switch:is([aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--accent-tint);
+  color: var(--wb-ink);
+}
+.dock-advanced-button[data-changed]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wb-accent);
+  box-shadow: 0 0 0 2px var(--wb-panel);
+}
+
+/* Bars */
+.dock-levels {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 34px;
+  padding-inline: 8px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.dock-levels:hover {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+}
+.dock-levels-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+}
+.dock-levels-bars span {
+  width: 7px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wb-ink) 20%, transparent);
+}
+.dock-levels-bars span[data-on] {
+  background: var(--wb-accent);
+}
+
+.dock-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 34px;
+  font-size: var(--type-xs);
+}
+.dock-stepper-label {
+  color: var(--wb-muted);
+}
+.dock-stepper-keys {
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+  background: var(--wb-well);
+  box-shadow: var(--well-shadow);
+}
+.dock-stepper-keys output {
+  min-width: 24px;
+  color: var(--wb-ink);
+  font-size: var(--type-ui);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Advanced settings: beside the picture, never over it. */
+.dock-advanced {
+  flex: none;
+  width: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  outline: none;
+}
+.dock-advanced[data-open] {
+  width: 320px;
+  opacity: 1;
+  visibility: visible;
+}
+.dock-advanced-inner {
+  display: flex;
+  flex-direction: column;
+  width: 308px;
+  height: calc(100% - var(--space-3) * 2);
+  margin-block: var(--space-3);
+  overflow: hidden;
+  border-radius: calc(var(--create-radius) + 4px);
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-raised);
+}
+.dock-advanced-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3);
+  color: var(--wb-muted);
+}
+.dock-advanced-head h3 {
+  flex: 1;
+  min-width: 0;
+  margin-inline-start: 4px;
+  color: var(--wb-ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.dock-advanced-body {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-3);
+  overflow-y: auto;
+}
+.dock-advanced-group {
+  display: grid;
+  gap: 6px;
+}
+.dock-advanced-group + .dock-advanced-group {
+  padding-top: var(--space-3);
+  box-shadow: inset 0 1px 0 var(--wb-line);
+}
+.dock-advanced-group > h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+.dock-row {
+  display: grid;
+  gap: 6px;
+  font-size: var(--type-xs);
+}
+.dock-row-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+}
+.dock-row-label {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--wb-ink);
+  cursor: help;
+}
+.dock-row-value {
+  color: var(--wb-muted);
+  text-align: end;
+}
+/* The state of a local model stays on one line beside its folder and removal. */
+.dock-row > .grid span {
+  white-space: nowrap;
+}
+.dock-row[data-off] :is(.dock-row-label, .dock-row-value) {
+  color: var(--wb-muted);
+}
+.dock-row[data-off] .dock-row-control {
+  opacity: 0.4;
+}
+.dock-auto {
+  flex: none;
+  height: 24px;
+  padding-inline: 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+.dock-auto:hover {
+  color: var(--wb-ink);
+}
+.dock-auto[aria-pressed='true'] {
+  background: var(--accent-tint);
+  color: var(--wb-ink);
+  cursor: default;
+}
+
+/* Main button */
+.workflow-run {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.create-tool-action-row:has(.workflow-run) {
+  align-items: flex-start;
+}
+.create-workspace .create-tool-footer .workflow-run-button {
+  position: relative;
+  overflow: hidden;
+}
+.workflow-run-button > :not(.workflow-run-fill) {
+  position: relative;
+}
+.workflow-run-fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--primary) 38%, transparent);
+  transform-origin: left;
+}
+.workflow-run-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 2px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+/* A provider's reason can be long; two lines show it and the tooltip has the rest. */
+.workflow-run-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Empty stage */
+.workflow-empty-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.workflow-empty {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  text-align: center;
+}
+.workflow-empty-art {
+  width: min(300px, 70%);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: var(--shadow-raised);
+}
+.workflow-empty h3 {
+  color: var(--wb-ink);
+  font-size: var(--type-ui);
+  font-weight: 600;
+}
+.workflow-empty-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.workflow-empty-action {
+  height: 36px;
+  padding-inline: var(--space-4);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--wb-ink) 9%, transparent);
+  color: var(--wb-ink);
+  font-size: var(--type-sm);
+  cursor: pointer;
+}
+.workflow-empty-action:hover {
+  background: color-mix(in srgb, var(--wb-ink) 15%, transparent);
+}
+.workflow-empty-action.is-main {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.workflow-empty-action.is-main:hover {
+  background: color-mix(in oklab, var(--primary) 90%, var(--foreground));
+}
+
+:is(
+  .dock-tile,
+  .dock-swatch,
+  .dock-icon-choice button,
+  .dock-text-choice button,
+  .dock-icon-switch,
+  .dock-levels,
+  .dock-auto,
+  .workflow-empty-action,
+  .relight-chip,
+  .relight-marker
+):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+/* Relight */
+.relight-stage {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  /* The observed box is the content box, so the picture keeps this margin. */
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.relight-picture {
+  position: relative;
+  flex: none;
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised);
+  touch-action: none;
+}
+.relight-picture[data-movable] {
+  cursor: crosshair;
+}
+.relight-picture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+.relight-marker {
+  position: absolute;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 12%, var(--light) 62%);
+  box-shadow:
+    0 0 0 3px rgb(0 0 0 / 0.5),
+    0 0 26px 6px color-mix(in srgb, var(--light) 60%, transparent);
+  color: rgb(0 0 0 / 0.72);
+  cursor: grab;
+  translate: -50% -50%;
+}
+.relight-marker:active {
+  cursor: grabbing;
+}
+/* A light behind the subject is an open ring. */
+.relight-marker[data-behind] {
+  background: rgb(0 0 0 / 0.35);
+  color: var(--light);
+  box-shadow:
+    inset 0 0 0 4px var(--light),
+    0 0 0 3px rgb(0 0 0 / 0.5),
+    0 0 26px 6px color-mix(in srgb, var(--light) 60%, transparent);
+}
+.relight-tile-glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at var(--light-x) var(--light-y), var(--light), transparent 70%), #1b1a1c;
+}
+.relight-tile-glyph[data-behind] {
+  background:
+    radial-gradient(circle at 50% 78%, #1b1a1c 34%, transparent 36%),
+    radial-gradient(circle at var(--light-x) var(--light-y), var(--light), transparent 78%), #1b1a1c;
+}
+.relight-shadow-glyph {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(100deg, #f4f2ee 49%, #26242a 51%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-ink) 25%, transparent);
+}
+.relight-shadow-glyph[data-edge='soft'] {
+  background: linear-gradient(100deg, #f4f2ee 18%, #26242a 88%);
+}
+.dock-row-control > [role='slider'] {
+  margin-inline: auto;
+}
+.relight-relief {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.relight-chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding-inline: 11px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  color: var(--wb-ink);
+  font-size: var(--type-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.relight-chip:hover {
+  background: color-mix(in srgb, var(--wb-ink) 14%, transparent);
+}
+.relight-chip.is-failed {
+  color: var(--wb-warning);
+}
+.relight-chip > :not(.relight-chip-fill) {
+  position: relative;
+}
+.relight-chip-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-tint);
+  transform-origin: left;
+}
+.relight-chip-note {
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow: the panel takes the place of the tiles under the picture. */
+@container workflow-dock (max-width: 620px) {
+  .workflow-dock-row {
+    justify-content: flex-start;
+  }
+  /* The settings button stays in reach while the other controls scroll. */
+  .workflow-dock-group:has(> .dock-advanced-button) {
+    position: sticky;
+    inset-inline-end: calc(var(--space-3) * -1);
+    z-index: 1;
+    margin-inline-start: auto;
+    padding-inline: var(--space-2) var(--space-3);
+    background: var(--wb-panel);
+  }
+  .workflow-dock-main {
+    flex-direction: column;
+  }
+  .workflow-dock-stage {
+    flex-basis: 250px;
+  }
+  .dock-advanced,
+  .dock-advanced[data-open] {
+    width: 100%;
+    max-height: 0;
+  }
+  .dock-advanced[data-open] {
+    max-height: 330px;
+  }
+  .dock-advanced-inner {
+    width: auto;
+    height: auto;
+    max-height: 318px;
+    margin: 0 var(--space-3) var(--space-3);
+  }
+  .workflow-dock-main[data-advanced] + .workflow-dock > .workflow-dock-row:first-child {
+    display: none;
+  }
+  .workflow-empty {
+    gap: var(--space-2);
+    padding-top: 0;
+  }
+  .workflow-empty-art {
+    width: min(210px, 60%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced'])
+    :is(
+      .dock-tile,
+      .dock-swatch,
+      .dock-icon-choice button,
+      .dock-text-choice button,
+      .dock-icon-switch,
+      .dock-levels,
+      .dock-levels-bars span,
+      .dock-auto,
+      .relight-chip,
+      .workflow-empty-action
+    ) {
+    transition:
+      background-color var(--dur-fast) var(--ease-ui),
+      color var(--dur-fast) var(--ease-ui);
+  }
+  :root:not([data-motion='reduced']) .dock-advanced {
+    transition:
+      width 220ms var(--motion-ease-out),
+      max-height 220ms var(--motion-ease-out),
+      opacity 180ms var(--motion-ease-out),
+      visibility 220ms;
+  }
+  :root:not([data-motion='reduced']) :is(.workflow-run-fill, .relight-chip-fill) {
+    transition: transform 400ms var(--motion-ease-out);
+  }
+  :root:not([data-motion='reduced']) .relight-marker {
+    transition: scale 140ms var(--motion-ease-out);
+  }
+  :root:not([data-motion='reduced']) .relight-marker:hover {
+    scale: 1.08;
+  }
+}

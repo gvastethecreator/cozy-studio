@@ -85,6 +85,13 @@ export function createRepositoryUpdates({
     showcaseRun += 1;
     showcases?.reset();
   }
+  /** After a failed check, notes and scenes of an older target must not stay on screen. */
+  function dropTargetDetails() {
+    state.releaseNotes = undefined;
+    state.behind = 0;
+    state.commits = [];
+    clearShowcase();
+  }
   function invalidateCheckedResult() {
     state.latestCommit = null;
     state.latestVersion = null;
@@ -101,7 +108,9 @@ export function createRepositoryUpdates({
     const channel = getChannel();
     if (state.channel !== channel) {
       state.channel = channel;
-      invalidateCheckedResult();
+      // A merged commit that still needs its install stays the target: with no target, check,
+      // apply and restart would all refuse and the install could never finish.
+      if (!needsInstall) invalidateCheckedResult();
     }
     return channel;
   }
@@ -287,6 +296,7 @@ export function createRepositoryUpdates({
         state.phase = 'error';
         state.error = error.message;
         state.canUpdate = false;
+        dropTargetDetails();
       });
     try {
       await pending;
@@ -298,6 +308,8 @@ export function createRepositoryUpdates({
 
   function scheduleRestart() {
     state.phase = 'restarting';
+    state.error = null;
+    state.errorText = null;
     // Allow the accepted response to reach the browser before closing HTTP.
     setTimeout(() => restart?.(), 500);
   }
@@ -323,7 +335,10 @@ export function createRepositoryUpdates({
             'The repository changed after the update. Restore the applied commit before retrying installation.',
           );
       } else {
-        await inspect(channel);
+        await inspect(channel).catch((error: unknown) => {
+          dropTargetDetails();
+          throw error;
+        });
         if (state.latestCommit !== expectedCommit)
           throw new Error('New commits arrived. Check and review the update again.');
         const blocked = state.blocker ?? updateBusyReason(activeWork(), force);

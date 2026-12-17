@@ -16,7 +16,10 @@ import type {
 import { ConfirmationModal } from '../ConfirmationModal';
 import { localizedServerText } from '../../lib/serverText';
 import { formatDateTime, t, useT } from '../../lib/i18n';
-import { useRepositoryUpdateStatus } from '../../hooks/useRepositoryUpdateStatus';
+import {
+  useRepositoryUpdateStatus,
+  type RepositoryUpdateAction,
+} from '../../hooks/useRepositoryUpdateStatus';
 import { WidgetHeader, WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
 import { SettingsRow } from './SettingsLayout';
 
@@ -43,6 +46,7 @@ function useRepositoryUpdates() {
   return {
     status,
     busy: store.busy,
+    action: store.action,
     error: store.error,
     connectionError: store.connectionError,
     confirmation,
@@ -70,16 +74,18 @@ const DOTS: Record<StateTone, string> = {
 /** The one line that says how Studio is. */
 function updateState(
   status: RepositoryUpdateStatus | null,
-  busy: boolean,
+  action: RepositoryUpdateAction,
   failed: boolean,
 ): { text: string; tone: StateTone } {
-  if (status?.phase === 'updating')
+  if (status?.phase === 'updating' || action === 'applying')
     return {
-      text: t(status.source === 'release' ? 'updates.staging' : 'updates.updatingDeps'),
+      text: t(status?.source === 'release' ? 'updates.staging' : 'updates.updatingDeps'),
       tone: 'busy',
     };
-  if (status?.phase === 'restarting') return { text: t('updates.restarting'), tone: 'busy' };
-  if (status?.phase === 'checking' || busy) return { text: t('updates.checking'), tone: 'busy' };
+  if (status?.phase === 'restarting' || action === 'restarting')
+    return { text: t('updates.restarting'), tone: 'busy' };
+  if (status?.phase === 'checking' || action === 'checking')
+    return { text: t('updates.checking'), tone: 'busy' };
   if (failed) return { text: t('updates.state.failed'), tone: 'danger' };
   if (status?.behind) return { text: t('updates.statusAvailable'), tone: 'accent' };
   return status?.checkedAt
@@ -145,6 +151,7 @@ export function SettingsUpdatesPanel({
   const {
     status,
     busy,
+    action,
     error,
     connectionError,
     confirmation,
@@ -161,7 +168,7 @@ export function SettingsUpdatesPanel({
     error ||
     (status?.error && localizedServerText(status.errorText, status.error)) ||
     connectionError;
-  const state = updateState(status, busy, Boolean(problem));
+  const state = updateState(status, action, Boolean(problem));
   const working = state.tone === 'busy';
   // The reason the buttons below are off; unsaved settings come first because Save is at hand.
   const reason = updating

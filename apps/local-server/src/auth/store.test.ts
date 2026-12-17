@@ -83,8 +83,9 @@ describe('subscription auth store', () => {
       lastError: null,
       updatedAt: '2026-09-01T00:00:00.000Z',
     });
-    store.bumpGeneration('codex');
     expect(store.generation('codex')).toBe(generationsBefore + 1);
+    store.bumpGeneration('codex');
+    expect(store.generation('codex')).toBe(generationsBefore + 2);
     expect(store.readProvider('codex').accessToken).toBe('one');
   });
 

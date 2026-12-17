@@ -3,9 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { createSubscriptionAuthStore } from './store';
+import { createSubscriptionAuthStore, isSubscriptionLoggedIn } from './store';
 import {
   getUsableAccessToken,
+  invalidateStoredAccessToken,
   isCodexHttpCredentialReady,
   isGoogleOAuthCredentialReady,
   isGrokHttpCredentialReady,
@@ -361,5 +362,229 @@ describe('subscription tokens', () => {
         getUsableAccessToken('codex', { store: secondStore, fetch: refresh('access-two') }),
       ]),
     ).resolves.toEqual(['access-one', 'access-two']);
+  });
+
+  it('prevents a stale refresh from overwriting tokens written by a fresh login', async () => {
+    const store = makeStore();
+    store.writeProvider('codex', {
+      status: 'logged_in',
+      accessToken: 'stale-access',
+      refreshToken: 'stale-refresh',
+      expiresAt: '2020-01-01T00:00:00.000Z',
+      accountLabel: 'old@example.com',
+      chatgptAccountId: null,
+      lastError: null,
+      updatedAt: '2020-01-01T00:00:00.000Z',
+    });
+    let finishRefresh!: (value: Response) => void;
+    const pending = getUsableAccessToken('codex', {
+      store,
+      fetch: (async () =>
+        new Promise<Response>((resolve) => {
+          finishRefresh = resolve;
+        })) as unknown as typeof fetch,
+      publish: () => {},
+    });
+
+    // User completes a fresh login while the old refresh request is still in flight.
+    store.writeProvider('codex', {
+      status: 'logged_in',
+      accessToken: 'brand-new-access',
+      refreshToken: 'brand-new-refresh',
+      expiresAt: '2027-01-01T00:00:00.000Z',
+      accountLabel: 'new@example.com',
+      chatgptAccountId: null,
+      lastError: null,
+      updatedAt: '2026-09-01T00:00:00.000Z',
+    });
+
+    finishRefresh(new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 }));
+    await expect(pending).rejects.toMatchObject({ code: 'invalid_grant' });
+    expect(store.readProvider('codex')).toMatchObject({
+      status: 'logged_in',
+      accessToken: 'brand-new-access',
+      refreshToken: 'brand-new-refresh',
+      accountLabel: 'new@example.com',
+    });
+  });
+
+  it('keeps the session signed in across transient 429 or network errors and restores logged_in on fast-path reads', async () => {
+    const store = makeStore();
+    const nowMs = Date.parse('2026-09-01T00:00:00.000Z');
+    store.writeProvider('codex', {
+      status: 'logged_in',
+      accessToken: 'valid-within-skew',
+      refreshToken: 'refresh-secret',
+      // Within 5-minute refresh skew so refresh runs, though accessToken is not yet expired.
+      expiresAt: new Date(nowMs + 60_000).toISOString(),
+      accountLabel: 'user@example.com',
+      chatgptAccountId: null,
+      lastError: null,
+      updatedAt: new Date(nowMs).toISOString(),
+    });
+    const published: Array<{ type: string; payload: unknown }> = [];
+    await expect(
+      getUsableAccessToken('codex', {
+        store,
+        now: () => nowMs,
+        fetch: (async () =>
+          new Response('rate limited', { status: 429 })) as unknown as typeof fetch,
+        publish: (type, payload) => published.push({ type, payload }),
+      }),
+    ).rejects.toMatchObject({ httpStatus: 429 });
+
+    expect(isSubscriptionLoggedIn(store.readProvider('codex'))).toBe(true);
+    expect(isCodexHttpCredentialReady(store)).toBe(true);
+    expect(published).toEqual([]);
+
+    // Earlier clock or un-expired fast path restores logged_in without logging tokens.
+    await expect(
+      getUsableAccessToken('codex', {
+        store,
+        now: () => nowMs - 10 * 60_000,
+        publish: (type, payload) => published.push({ type, payload }),
+      }),
+    ).resolves.toBe('valid-within-skew');
+    expect(store.readProvider('codex')).toMatchObject({
+      status: 'logged_in',
+      lastError: null,
+    });
+    expect(published).toEqual([
+      {
+        type: 'auth.updated',
+        payload: {
+          providerId: 'codex',
+          status: 'logged_in',
+          accountLabel: 'user@example.com',
+          source: 'refresh',
+        },
+      },
+    ]);
+    expect(JSON.stringify(published)).not.toContain('valid-within-skew');
+    expect(JSON.stringify(published)).not.toContain('refresh-secret');
+  });
+
+  it('publishes auth.updated without tokens when invalidating a rejected access token', () => {
+    const store = makeStore();
+    store.writeProvider('xai', {
+      status: 'logged_in',
+      accessToken: 'bad-access-token',
+      refreshToken: 'xai-refresh',
+      expiresAt: null,
+      accountLabel: 'grok-user',
+      chatgptAccountId: null,
+      lastError: null,
+      updatedAt: '2026-09-01T00:00:00.000Z',
+    });
+    const published: Array<{ type: string; payload: unknown }> = [];
+
+    invalidateStoredAccessToken('xai', 'Provider rejected the access token.', store, (type, p) =>
+      published.push({ type, payload: p }),
+    );
+
+    expect(store.readProvider('xai')).toMatchObject({
+      status: 'refresh_failed',
+      accessToken: null,
+      refreshFailureKind: 'reauth_required',
+    });
+    expect(published).toEqual([
+      {
+        type: 'auth.updated',
+        payload: { providerId: 'xai', status: 'refresh_failed', accountLabel: 'grok-user' },
+      },
+    ]);
+    expect(JSON.stringify(published)).not.toContain('bad-access-token');
+    expect(JSON.stringify(published)).not.toContain('xai-refresh');
+  });
+
+  it('never resurrects a reauth_required session on transient errors and treats non-JSON 401 as final', async () => {
+    const store = makeStore();
+    const nowMs = Date.parse('2026-09-01T00:00:00.000Z');
+
+    // Case 1: Invalidated record (reauth_required, accessToken: null) + subsequent 5xx stays signed out.
+    store.writeProvider('codex', {
+      status: 'logged_in',
+      accessToken: 'expired-access',
+      refreshToken: 'refresh-secret',
+      expiresAt: new Date(nowMs - 60_000).toISOString(),
+      accountLabel: 'user@example.com',
+      chatgptAccountId: null,
+      lastError: null,
+      updatedAt: new Date(nowMs - 120_000).toISOString(),
+    });
+    invalidateStoredAccessToken('codex', 'Rejected token', store, () => {});
+    const afterInvalidationEvents: Array<{ type: string; payload: unknown }> = [];
+    await expect(
+      getUsableAccessToken('codex', {
+        store,
+        now: () => nowMs,
+        fetch: (async () =>
+          new Response('upstream error', { status: 503 })) as unknown as typeof fetch,
+        publish: (type, payload) => afterInvalidationEvents.push({ type, payload }),
+      }),
+    ).rejects.toMatchObject({ httpStatus: 503 });
+    expect(store.readProvider('codex')).toMatchObject({
+      status: 'refresh_failed',
+      refreshFailureKind: 'reauth_required',
+      accessToken: null,
+    });
+    expect(isSubscriptionLoggedIn(store.readProvider('codex'))).toBe(false);
+    expect(afterInvalidationEvents).toEqual([
+      {
+        type: 'auth.updated',
+        payload: {
+          providerId: 'codex',
+          status: 'refresh_failed',
+          accountLabel: 'user@example.com',
+        },
+      },
+    ]);
+
+    // Case 2: Expired access token with valid refresh token keeps user signed in on transient 503.
+    store.writeProvider('xai', {
+      status: 'logged_in',
+      accessToken: 'expired-xai-access',
+      refreshToken: 'xai-refresh-secret',
+      expiresAt: new Date(nowMs - 60_000).toISOString(),
+      accountLabel: 'grok-user',
+      chatgptAccountId: null,
+      lastError: null,
+      updatedAt: new Date(nowMs - 120_000).toISOString(),
+    });
+    await expect(
+      getUsableAccessToken('xai', {
+        store,
+        now: () => nowMs,
+        fetch: (async () =>
+          new Response('service unavailable', { status: 503 })) as unknown as typeof fetch,
+        publish: () => {},
+      }),
+    ).rejects.toMatchObject({ httpStatus: 503 });
+    expect(store.readProvider('xai').refreshFailureKind).toBe('transient');
+    expect(isSubscriptionLoggedIn(store.readProvider('xai'))).toBe(true);
+
+    // Case 3: Non-JSON 401 on refresh is final and emits auth.updated asking for sign-in.
+    const nonJson401Events: Array<{ type: string; payload: unknown }> = [];
+    await expect(
+      getUsableAccessToken('xai', {
+        store,
+        now: () => nowMs,
+        fetch: (async () =>
+          new Response('<html>Unauthorized</html>', { status: 401 })) as unknown as typeof fetch,
+        publish: (type, payload) => nonJson401Events.push({ type, payload }),
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_grant', httpStatus: 401 });
+    expect(store.readProvider('xai')).toMatchObject({
+      status: 'refresh_failed',
+      refreshFailureKind: 'reauth_required',
+      accessToken: null,
+    });
+    expect(isSubscriptionLoggedIn(store.readProvider('xai'))).toBe(false);
+    expect(nonJson401Events).toEqual([
+      {
+        type: 'auth.updated',
+        payload: { providerId: 'xai', status: 'refresh_failed', accountLabel: 'grok-user' },
+      },
+    ]);
   });
 });

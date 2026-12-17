@@ -136,6 +136,10 @@ export function createSubscriptionAuthRoutes(
         status: oauthState.status,
         accountLabel: oauthState.accountLabel,
       });
+      publish('provider.credentials_updated', {
+        providerId: 'google',
+        ready: next.apiKeyConfigured || (oauthState.status === 'logged_in' && next.oauthConfigured),
+      });
       return c.json(next);
     } catch (error) {
       const mapped = handleError(error);
@@ -154,6 +158,10 @@ export function createSubscriptionAuthRoutes(
         providerId: 'google',
         status: oauthState.status,
         accountLabel: oauthState.accountLabel,
+      });
+      publish('provider.credentials_updated', {
+        providerId: 'google',
+        ready: next.apiKeyConfigured || (oauthState.status === 'logged_in' && next.oauthConfigured),
       });
       return c.json(next);
     } catch (error) {

@@ -123,6 +123,37 @@ describe('Google authorization code flow', () => {
     await poll;
   });
 
+  it('closes the loopback listener if cancelled right as listen completes before lifecycle wiring', async () => {
+    const lifecycle = new AbortController();
+    const originalRemove = lifecycle.signal.removeEventListener.bind(lifecycle.signal);
+    lifecycle.signal.removeEventListener = ((
+      ...args: Parameters<AbortSignal['removeEventListener']>
+    ) => {
+      originalRemove(...args);
+      lifecycle.abort();
+    }) as AbortSignal['removeEventListener'];
+
+    const cleanup = { poll: null as (() => Promise<unknown>) | null };
+    try {
+      await expect(
+        startGoogleAuthorizationCode({
+          env: {
+            GOOGLE_OAUTH_CLIENT_ID: 'studio.apps.googleusercontent.com',
+            GOOGLE_CLOUD_PROJECT_ID: 'studio-project',
+          },
+          random: deterministicRandom,
+          signal: lifecycle.signal,
+          loginTimeoutMs: 5_000,
+        }).then((value) => {
+          cleanup.poll = () => value.poll(AbortSignal.abort());
+          return value;
+        }),
+      ).rejects.toMatchObject({ name: 'AbortError' });
+    } finally {
+      await cleanup.poll?.().catch(() => undefined);
+    }
+  });
+
   it('rejects credential-bearing and non-loopback HTTP endpoints', () => {
     expect(() => resolveGoogleOAuthEndpoint('https://user:pass@example.com/token', '')).toThrow(
       'credential-free loopback URL',

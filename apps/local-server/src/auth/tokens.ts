@@ -1,4 +1,8 @@
-import type { SubscriptionProviderId } from '../../../../packages/shared/src';
+import type {
+  SubscriptionAuthUpdatedEventPayload,
+  SubscriptionProviderId,
+} from '../../../../packages/shared/src';
+import { publishEvent } from '../events';
 import { SubscriptionHttpError } from '../providers/subscriptionHttpError';
 import { PROVIDER_API_KEY_SLOT } from '../../../../packages/shared/src/providerSecrets';
 import { resolveProviderSecret } from '../providers/secretStore';
@@ -48,6 +52,7 @@ export interface TokenRefreshDependencies {
   now?: () => number;
   env?: Record<string, string | undefined>;
   revokeToken?: typeof revokeSubscriptionToken;
+  publish?: (type: string, payload: SubscriptionAuthUpdatedEventPayload) => unknown;
 }
 
 function formBody(fields: Record<string, string>) {
@@ -122,13 +127,15 @@ function asOAuthToken(value: unknown) {
 }
 
 async function readRefreshPayload(response: Response, providerLabel: string) {
+  const unauthorized = response.status === 401;
+  const transient = !unauthorized && (response.ok || isTransientRefreshStatus(response.status));
   try {
     return await readOAuthJson(response);
   } catch {
     throw withServerText(
       new SubscriptionHttpError(`${providerLabel} token refresh returned an invalid response.`, {
-        code: 'refresh_failed',
-        fallbackAllowed: true,
+        code: unauthorized ? 'invalid_grant' : 'refresh_failed',
+        fallbackAllowed: transient,
         httpStatus: response.status,
       }),
       serverText('auth.refreshInvalid', { provider: providerLabel }),
@@ -241,7 +248,6 @@ async function refreshCodexToken(
   } catch (error) {
     throwRefreshTransportError(error);
   }
-  const payload = await readRefreshPayload(response, 'Codex');
   if (response.status === 429) {
     throw withServerText(
       new SubscriptionHttpError(
@@ -255,6 +261,7 @@ async function refreshCodexToken(
       serverText('auth.codexRefreshRateLimited'),
     );
   }
+  const payload = await readRefreshPayload(response, 'Codex');
   if (!response.ok) {
     const code = oauthErrorCode(payload);
     const relogin = code === 'invalid_grant' || code === 'invalid_token' || response.status === 401;
@@ -300,7 +307,9 @@ async function refreshXaiToken(
   const payload = await readRefreshPayload(response, 'xAI');
   if (!response.ok) {
     const code = oauthErrorCode(payload);
-    const relogin = code === 'invalid_grant' || code === 'invalid_token' || response.status === 401;
+    const relogin =
+      response.status !== 429 &&
+      (code === 'invalid_grant' || code === 'invalid_token' || response.status === 401);
     throw withFallbackText(
       new SubscriptionHttpError(oauthErrorMessage(payload, 'xAI token refresh failed.'), {
         code: relogin ? 'invalid_grant' : 'refresh_failed',
@@ -354,7 +363,9 @@ async function refreshGoogleToken(
   const payload = await readRefreshPayload(response, 'Google');
   if (!response.ok) {
     const code = oauthErrorCode(payload);
-    const relogin = code === 'invalid_grant' || code === 'invalid_token' || response.status === 401;
+    const relogin =
+      response.status !== 429 &&
+      (code === 'invalid_grant' || code === 'invalid_token' || response.status === 401);
     throw withFallbackText(
       new SubscriptionHttpError(oauthErrorMessage(payload, 'Google token refresh failed.'), {
         code: relogin ? 'invalid_grant' : 'refresh_failed',
@@ -390,6 +401,7 @@ export async function getUsableAccessToken(
     now = Date.now,
     env = process.env,
     revokeToken = revokeSubscriptionToken,
+    publish = publishEvent,
   }: TokenRefreshDependencies = {},
 ): Promise<string> {
   if (providerId === 'xai') {
@@ -411,8 +423,19 @@ export async function getUsableAccessToken(
 
   void (async () => {
     const writeIfCurrent = (generation: number, record: StoredSubscriptionTokens) => {
-      if (store.generation(providerId) !== generation) return;
+      if (store.generation(providerId) !== generation) return false;
       store.writeProvider(providerId, record);
+      return true;
+    };
+    const writeAndPublish = (generation: number, record: StoredSubscriptionTokens) => {
+      if (!writeIfCurrent(generation, record)) return false;
+      publish('auth.updated', {
+        providerId,
+        status: record.status,
+        accountLabel: record.accountLabel,
+        ...(record.status === 'logged_in' ? { source: 'refresh' as const } : {}),
+      });
+      return true;
     };
     try {
       const generation = store.generation(providerId);
@@ -433,13 +456,24 @@ export async function getUsableAccessToken(
             ? XAI_ACCESS_TOKEN_REFRESH_SKEW_MS
             : GOOGLE_ACCESS_TOKEN_REFRESH_SKEW_MS;
       if (record.accessToken && !isExpired(record, now(), skew)) {
+        if (record.status !== 'logged_in' || record.refreshFailureKind || record.lastError) {
+          const restored: StoredSubscriptionTokens = {
+            ...record,
+            status: 'logged_in',
+            lastError: null,
+          };
+          delete restored.refreshFailureKind;
+          writeAndPublish(generation, restored);
+        }
         settle(record.accessToken);
         return;
       }
       if (!record.refreshToken) {
-        writeIfCurrent(generation, {
+        writeAndPublish(generation, {
           ...record,
           status: 'refresh_failed',
+          refreshFailureKind: 'reauth_required',
+          accessToken: null,
           lastError: 'Missing refresh token. Sign in again.',
         });
         throw withServerText(
@@ -492,13 +526,20 @@ export async function getUsableAccessToken(
           );
         }
         store.writeProvider(providerId, next);
+        publish('auth.updated', {
+          providerId,
+          status: next.status,
+          accountLabel: next.accountLabel,
+          source: 'refresh',
+        });
         settle(next.accessToken!);
       } catch (error) {
         if (error instanceof Error) rememberAuthError(error.message, error);
         if (error instanceof SubscriptionHttpError && error.code === 'invalid_grant') {
-          writeIfCurrent(generation, {
+          writeAndPublish(generation, {
             ...record,
             status: 'refresh_failed',
+            refreshFailureKind: 'reauth_required',
             accessToken: null,
             refreshToken: null,
             lastError: error.message,
@@ -509,11 +550,21 @@ export async function getUsableAccessToken(
             error.code === 'timeout' ||
             error.code === 'http_error')
         ) {
-          writeIfCurrent(generation, {
+          const transient =
+            error.fallbackAllowed &&
+            Boolean(record.accessToken) &&
+            record.refreshFailureKind !== 'reauth_required';
+          const nextRecord: StoredSubscriptionTokens = {
             ...record,
             status: 'refresh_failed',
+            refreshFailureKind: transient ? 'transient' : 'reauth_required',
             lastError: error.message,
-          });
+          };
+          if (transient) {
+            writeIfCurrent(generation, nextRecord);
+          } else {
+            writeAndPublish(generation, nextRecord);
+          }
         }
         throw error;
       }
@@ -553,14 +604,22 @@ export function invalidateStoredAccessToken(
   providerId: SubscriptionProviderId,
   message: string,
   store: SubscriptionAuthStore = getSubscriptionAuthStore(),
+  publish: (type: string, payload: SubscriptionAuthUpdatedEventPayload) => unknown = publishEvent,
 ) {
   store.bumpGeneration(providerId);
   const record = store.readProvider(providerId);
-  store.writeProvider(providerId, {
+  const next: StoredSubscriptionTokens = {
     ...record,
     status: record.refreshToken ? 'refresh_failed' : 'logged_out',
+    ...(record.refreshToken ? { refreshFailureKind: 'reauth_required' as const } : {}),
     accessToken: null,
     lastError: safeOAuthText(message) || 'Provider rejected the access token.',
+  };
+  store.writeProvider(providerId, next);
+  publish('auth.updated', {
+    providerId,
+    status: next.status,
+    accountLabel: next.accountLabel,
   });
 }
 

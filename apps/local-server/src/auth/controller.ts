@@ -91,13 +91,19 @@ export function createSubscriptionAuthController({
 }: SubscriptionAuthControllerDependencies = {}) {
   const pending = new Map<SubscriptionProviderId, PendingLogin>();
   const starting = new Map<SubscriptionProviderId, StartingLogin>();
+  const loginEpochs: Record<SubscriptionProviderId, number> = { codex: 0, xai: 0, google: 0 };
 
   const emit = (
     providerId: SubscriptionProviderId,
     status: SubscriptionAuthPublicStatus['status'],
     accountLabel: string | null,
   ) => {
-    publish('auth.updated', { providerId, status, accountLabel });
+    publish('auth.updated', {
+      providerId,
+      status,
+      accountLabel,
+      ...(status === 'logged_in' ? { source: 'sign_in' as const } : {}),
+    });
   };
 
   const readPublic = (providerId: SubscriptionProviderId): SubscriptionAuthPublicStatus => {
@@ -160,7 +166,7 @@ export function createSubscriptionAuthController({
     const startController = new AbortController();
 
     const work = (async () => {
-      const epoch = store.generation(providerId);
+      const epoch = loginEpochs[providerId];
       const current = store.readProvider(providerId);
       if (current.status === 'logged_in' && current.accessToken) {
         throw withServerText(
@@ -192,7 +198,9 @@ export function createSubscriptionAuthController({
         if (startController.signal.aborted) return readPublic(providerId);
         throw error;
       }
-      if (store.generation(providerId) !== epoch) {
+      if (loginEpochs[providerId] !== epoch) {
+        startController.abort();
+        void started.poll(AbortSignal.abort()).catch(() => undefined);
         return readPublic(providerId);
       }
       const controller = new AbortController();
@@ -208,7 +216,7 @@ export function createSubscriptionAuthController({
             if (
               controller.signal.aborted ||
               pending.get(providerId) !== login ||
-              store.generation(providerId) !== epoch
+              loginEpochs[providerId] !== epoch
             ) {
               try {
                 await revokeToken(providerId, tokens, { fetch: fetchImpl, env });
@@ -263,6 +271,7 @@ export function createSubscriptionAuthController({
   };
 
   const cancel = (providerId: SubscriptionProviderId) => {
+    loginEpochs[providerId] += 1;
     abortPending(providerId);
     store.bumpGeneration(providerId);
     const next = readPublic(providerId);
@@ -271,6 +280,7 @@ export function createSubscriptionAuthController({
   };
 
   const logout = async (providerId: SubscriptionProviderId) => {
+    loginEpochs[providerId] += 1;
     abortPending(providerId);
     const record = store.readProvider(providerId);
     store.clearProvider(providerId);

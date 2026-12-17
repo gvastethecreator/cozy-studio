@@ -18,10 +18,13 @@ export interface SubscriptionAuthPublicStatus {
   userCode: string | null;
 }
 
+export type SubscriptionAuthUpdateSource = 'sign_in' | 'refresh';
+
 export interface SubscriptionAuthUpdatedEventPayload {
   providerId: SubscriptionProviderId;
   status: SubscriptionAuthStatus;
   accountLabel: string | null;
+  source?: SubscriptionAuthUpdateSource;
 }
 
 export type GoogleCredentialsSource = 'env' | 'store' | null;

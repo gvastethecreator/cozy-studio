@@ -216,6 +216,11 @@ async function listenForAuthorizationCode({
     });
   });
 
+  if (signal?.aborted) {
+    close();
+    throw createAbortError();
+  }
+
   const address = server.address() as AddressInfo | null;
   if (!address || typeof address.port !== 'number') {
     server.close();

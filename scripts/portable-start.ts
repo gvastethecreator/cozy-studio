@@ -14,6 +14,7 @@ import {
 } from '../apps/local-server/src/libraryLocation';
 import { PORTABLE_STUDIO_LIBRARY_FOLDER_NAME } from '../packages/shared/src/onboardingContracts';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
+import { showStudioTrayIcon, type StudioTrayIconOptions } from './studioTrayIcon';
 
 export interface PortableStartDependencies {
   env?: NodeJS.ProcessEnv;
@@ -25,6 +26,7 @@ export interface PortableStartDependencies {
   forwardOutput?: (chunk: string) => void;
   now?: () => number;
   listenDeadlineMs?: number;
+  showTrayIcon?: (options: StudioTrayIconOptions) => void;
 }
 
 /**
@@ -137,6 +139,18 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
     child.kill();
     throw new Error('local-server did not report a listening URL before the deadline.');
   }
+
+  // The Windows tray icon Start goes through the root launcher so updates keep applying;
+  // in a repo checkout it is the plain start script.
+  const unpackedPortable = portable && unpacked;
+  (dependencies.showTrayIcon ?? showStudioTrayIcon)({
+    flavor: 'portable',
+    url: `${url}/`,
+    healthUrl: `${url}/api/health`,
+    cwd,
+    start: unpackedPortable ? ['cmd.exe', '/d', '/c', 'Cozy Studio.bat'] : ['bun', 'run', 'start'],
+    startCwd: unpackedPortable ? path.dirname(cwd) : cwd,
+  });
 
   // The page shows the progress from here on, so it opens before Studio is ready.
   if (env.STUDIO_PORTABLE_RESTART !== '1') {

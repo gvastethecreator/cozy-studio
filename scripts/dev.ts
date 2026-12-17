@@ -6,6 +6,8 @@ import {
   waitForRendererReady,
 } from './devPortFinder';
 import { STUDIO_RESTART_EXIT_CODE } from '../packages/shared/src/repositoryUpdates';
+import { showStudioTrayIcon } from './studioTrayIcon';
+import path from 'node:path';
 
 const defaultBackendPort = Number(process.env.STUDIO_SERVER_PORT) || 17223;
 const defaultUiPort = Number(process.env.STUDIO_UI_PORT) || 17222;
@@ -20,6 +22,16 @@ const availableBackendPort = await findAvailablePort(defaultBackendPort, 50, '12
   defaultUiPort,
 ]);
 const backendBaseUrl = `http://127.0.0.1:${availableBackendPort}`;
+const root = path.resolve(import.meta.dirname, '..');
+
+showStudioTrayIcon({
+  flavor: 'dev',
+  url: `http://127.0.0.1:${defaultUiPort}/`,
+  healthUrl: `${backendBaseUrl}/api/health`,
+  cwd: root,
+  start: ['bun', 'run', 'dev'],
+  name: 'Cozy Studio (dev)',
+});
 
 if (availableBackendPort !== defaultBackendPort) {
   console.log(

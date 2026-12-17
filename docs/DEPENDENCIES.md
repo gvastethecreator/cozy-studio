@@ -34,7 +34,7 @@ Vite+ stays on `1.10.0`. Vite+ `1.11.0` brings Rolldown `1.5`, which splits the 
 
 ## Runtime and page packages
 
-The portable ZIP installs with `--production`, so `dependencies` holds only what the local server and the portable scripts load. A package that only the built page uses belongs in `devDependencies`, also when its name sounds like a runtime library: Vite puts it into `dist/`. `react` and `react-dom` stay in `dependencies` because the extension host loads them to serve its module shims. `semver` is listed because the server requires it.
+The portable ZIP installs with `--production`, so `dependencies` holds only what the local server and the portable scripts load. A package that only the built page uses belongs in `devDependencies`, also when its name sounds like a runtime library: Vite puts it into `dist/`. `react` and `react-dom` stay in `dependencies` because the extension host loads them to serve its module shims. `semver` is listed because the server requires it. `trayserve` is listed because the launchers spawn it for the Windows tray icon; it does nothing on other platforms.
 
 An install from a checkout takes both groups, so `bun run studio` and the in-app updater can build the page. The licences of the page's packages travel in the ZIP, as [third-party licenses](../THIRD_PARTY_LICENSES.md#packages-inside-the-built-page) explains.
 

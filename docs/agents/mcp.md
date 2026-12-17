@@ -66,7 +66,7 @@ The API listens on 17223 unless `STUDIO_SERVER_PORT` changes it. When that port 
 
 The file is `{port, pid, startedAt, version}`. A file whose `pid` no longer runs is left from a crash: ignore it. The API is always on `http://127.0.0.1:<port>`. Without `COZY_STUDIO_API_URL`, the bridge reads this file on every call and falls back to 17223, so it follows a Studio that restarted on another port. `COZY_STUDIO_API_URL` overrides the file; it must be a loopback HTTP origin. External clients, such as editor extensions, should read the file the same way.
 
-The first live Studio owns the file. A second Studio that starts while the first one runs, such as a proof server on another port, leaves the file alone and logs a warning, so MCP clients keep using the first one. Start proof and test servers with `STUDIO_SERVER_DISCOVERY=off` so they never touch the file. `studio_status` returns `server: {origin, pid, dataFolder}`: before the first write, check that `dataFolder` is the user's Library.
+The first live Studio owns the file. A second Studio that starts while the first one runs, such as a proof server on another port, leaves the file alone and logs a warning, so MCP clients keep using the first one. Start proof and test servers with `STUDIO_SERVER_DISCOVERY=off` so they never touch the file, and with `STUDIO_TRAY_ICON=0` so they leave no icon in the Windows tray. `studio_status` returns `server: {origin, pid, dataFolder}`: before the first write, check that `dataFolder` is the user's Library.
 
 ## Access
 

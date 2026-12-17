@@ -56,6 +56,8 @@ interface RuntimeRoutesDependencies {
   readEditableSettings?: () => { defaultProviderId?: GenerationProviderId | null };
   /** The Library disk's free space and the database's size and schema; absent in tests. */
   readStorage?: () => StudioStorage;
+  /** Open-job counts for the tray summary; absent in tests. */
+  readOpenJobCounts?: () => { queued: number; running: number; needs_review: number };
 }
 
 function redactRuntimeDoctor(report: CodexRuntimeDoctorReport): CodexRuntimeDoctorReport {
@@ -140,6 +142,7 @@ export function createRuntimeRoutes({
   readSubscriptionFacts = readSubscriptionOnboardingFacts,
   readEditableSettings,
   readStorage,
+  readOpenJobCounts,
 }: RuntimeRoutesDependencies) {
   const routes = new Hono();
 
@@ -167,9 +170,50 @@ export function createRuntimeRoutes({
       appServerRunning &&
       localCodexSession?.canRunLocalJobs === true;
     const selectedProviderId = readEditableSettings?.().defaultProviderId ?? 'chatgpt';
+    const onboardingReady =
+      libraryReady &&
+      (selectedProviderId === 'codex'
+        ? cliReady
+        : selectedProviderId === 'chatgpt'
+          ? subscription.codexSignedIn
+          : true);
+    // The trayserve contract: a small status summary a tray icon can show without knowing Studio.
+    // The whole tooltip is cut at 127 characters, so every line stays short.
+    let openJobs: { queued: number; running: number; needs_review: number } | null = null;
+    try {
+      openJobs = readOpenJobCounts?.() ?? null;
+    } catch {
+      openJobs = null;
+    }
+    const lines: string[] = [];
+    let status: 'ok' | 'warn';
+    let text: string;
+    if (!libraryReady) {
+      status = 'warn';
+      text = 'Library not ready';
+      lines.push('Open Studio to repair it');
+    } else if (!onboardingReady) {
+      status = 'warn';
+      text = 'Setup incomplete';
+      lines.push('Open Studio to finish setup');
+    } else {
+      status = 'ok';
+      const running = openJobs?.running ?? 0;
+      const queued = openJobs?.queued ?? 0;
+      const review = openJobs?.needs_review ?? 0;
+      text =
+        [running ? `${running} running` : null, queued ? `${queued} queued` : null]
+          .filter((part) => part !== null)
+          .join(', ') || 'Ready';
+      if (review) lines.push(`${review} to review`);
+      if (providerDispatchHeld()) lines.push('Maintenance in progress');
+    }
 
     return {
       ok: true,
+      status,
+      text,
+      lines,
       checkedAt: new Date().toISOString(),
       libraryDir: settings.libraryDir,
       runtime: {
@@ -212,13 +256,7 @@ export function createRuntimeRoutes({
       checks: {
         libraryReady,
         codexReady: fullCodexRuntime.canRunJobs || subscription.codexSignedIn,
-        onboardingReady:
-          libraryReady &&
-          (selectedProviderId === 'codex'
-            ? cliReady
-            : selectedProviderId === 'chatgpt'
-              ? subscription.codexSignedIn
-              : true),
+        onboardingReady,
       },
       worker: readWorkerStatus(),
       eventLoop: readEventLoopStatus(),

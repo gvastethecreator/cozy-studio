@@ -33,57 +33,6 @@
   color: var(--wb-muted);
 }
 
-.cs-heading .cs-browse {
-  margin-left: auto;
-}
-
-.cs-browse {
-  flex: 0 0 auto;
-  height: var(--wb-control-height);
-  margin-left: auto;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.cs-browse button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--wb-radius);
-  background: transparent;
-  color: var(--wb-ink);
-  font-size: var(--wb-font-size);
-  font-weight: 600;
-}
-
-.cs-browse button svg {
-  color: var(--wb-accent);
-}
-
-.cs-browse button:hover:not([aria-pressed='true']) {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-}
-
-.cs-browse button[aria-pressed='true'] {
-  background: var(--accent-tint);
-  color: var(--wb-ink);
-  font-weight: 600;
-}
-
-.cs-browse button:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 1px;
-}
-
-.styles-catalog-header .cs-browse {
-  height: var(--control-height);
-}
-
 .cs-add {
   margin-top: 6px;
 }

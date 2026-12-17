@@ -123,7 +123,7 @@
     "clsx": "^2.1.1",
     "gsap": "^3.15.1",
     "jsdom": "^31.3.0",
-    "lucide-react": "^1.93.0",
+    "lucide-react": "^1.94.0",
     "nuqs": "2.10.3",
     "onnxruntime-web": "1.23.2",
     "oxfmt": "0.82.0",

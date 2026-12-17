@@ -18,6 +18,28 @@ import type { SpriteAtlasRecipe as SpriteAtlasRecipeComponent } from '../compone
 import type { SpritesheetRecipe as SpritesheetRecipeComponent } from '../components/recipes/SpritesheetRecipe';
 import type { StylesRecipe as StylesRecipeComponent } from '../components/recipes/StylesRecipe';
 import type { TimelineRecipe as TimelineRecipeComponent } from '../components/recipes/TimelineRecipe';
+import { registerDepthMessages } from '../components/recipes/depth/i18n/register';
+import { registerDockMessages } from '../components/recipes/dock/i18n/register';
+import { registerLayersMessages } from '../components/recipes/layers/i18n/register';
+import { registerNewViewMessages } from '../components/recipes/newView/i18n/register';
+import { registerParallaxMessages } from '../components/recipes/parallax/i18n/register';
+import { registerRelightMessages } from '../components/recipes/relight/i18n/register';
+import { preloadDepthModelStatus } from '../services/studio-api/depthModel';
+
+function settleWithin<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+  return Promise.race([
+    promise.catch(() => undefined),
+    new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms)),
+  ]);
+}
+
+function preloadDepthWorkflowAssets(registerWorkflowMessages: () => Promise<unknown>) {
+  return Promise.all([
+    registerWorkflowMessages(),
+    registerDepthMessages(),
+    settleWithin(preloadDepthModelStatus(), 2_000),
+  ]);
+}
 
 function createPreloadableRecipe<TProps>(
   loader: () => Promise<{ default: React.ComponentType<TProps> }>,
@@ -37,9 +59,11 @@ function createPreloadableRecipe<TProps>(
 
 const modules = {
   remaster: createPreloadableRecipe<React.ComponentProps<typeof RemasterRecipeComponent>>(() =>
-    import('../components/recipes/RemasterRecipe').then((module) => ({
-      default: module.RemasterRecipe,
-    })),
+    Promise.all([import('../components/recipes/RemasterRecipe'), registerDockMessages()]).then(
+      ([module]) => ({
+        default: module.RemasterRecipe,
+      }),
+    ),
   ),
   'visual-perception': createPreloadableRecipe<
     React.ComponentProps<typeof VisualPerceptionRecipeComponent>
@@ -49,22 +73,34 @@ const modules = {
     })),
   ),
   parallax: createPreloadableRecipe<React.ComponentProps<typeof ParallaxRecipeComponent>>(() =>
-    import('../components/recipes/ParallaxRecipe').then((module) => ({
+    Promise.all([
+      import('../components/recipes/ParallaxRecipe'),
+      preloadDepthWorkflowAssets(registerParallaxMessages),
+    ]).then(([module]) => ({
       default: module.ParallaxRecipe,
     })),
   ),
   relight: createPreloadableRecipe<React.ComponentProps<typeof RelightRecipeComponent>>(() =>
-    import('../components/recipes/RelightRecipe').then((module) => ({
+    Promise.all([
+      import('../components/recipes/RelightRecipe'),
+      preloadDepthWorkflowAssets(registerRelightMessages),
+    ]).then(([module]) => ({
       default: module.RelightRecipe,
     })),
   ),
   layers: createPreloadableRecipe<React.ComponentProps<typeof LayersRecipeComponent>>(() =>
-    import('../components/recipes/LayersRecipe').then((module) => ({
+    Promise.all([
+      import('../components/recipes/LayersRecipe'),
+      preloadDepthWorkflowAssets(registerLayersMessages),
+    ]).then(([module]) => ({
       default: module.LayersRecipe,
     })),
   ),
   'new-view': createPreloadableRecipe<React.ComponentProps<typeof NewViewRecipeComponent>>(() =>
-    import('../components/recipes/NewViewRecipe').then((module) => ({
+    Promise.all([
+      import('../components/recipes/NewViewRecipe'),
+      preloadDepthWorkflowAssets(registerNewViewMessages),
+    ]).then(([module]) => ({
       default: module.NewViewRecipe,
     })),
   ),
@@ -104,9 +140,9 @@ const modules = {
     })),
   ),
   camera: createPreloadableRecipe<React.ComponentProps<typeof CameraAnglesRecipeComponent>>(() =>
-    import('../components/recipes/CameraAnglesRecipe').then((module) => ({
-      default: module.CameraAnglesRecipe,
-    })),
+    Promise.all([import('../components/recipes/CameraAnglesRecipe'), registerDockMessages()]).then(
+      ([module]) => ({ default: module.CameraAnglesRecipe }),
+    ),
   ),
   timeline: createPreloadableRecipe<React.ComponentProps<typeof TimelineRecipeComponent>>(() =>
     import('../components/recipes/TimelineRecipe').then((module) => ({

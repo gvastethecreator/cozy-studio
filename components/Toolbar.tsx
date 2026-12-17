@@ -1693,12 +1693,16 @@ function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
     >
       <React.Suspense
         fallback={
-          <input
-            id="create-quantity-input"
-            aria-label={translate('composer.ui.count')}
-            value={currentBatch}
-            readOnly
-          />
+          <div data-name="number-field" className="flex items-center">
+            <input
+              id="create-quantity-input"
+              data-name="number-field-input"
+              aria-label={translate('composer.ui.count')}
+              value={currentBatch}
+              readOnly
+              className="h-full w-full bg-transparent text-center tabular-nums"
+            />
+          </div>
         }
       >
         <InputNumberField

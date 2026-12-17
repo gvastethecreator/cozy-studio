@@ -12,8 +12,10 @@ import { useT } from '../../../lib/i18n';
 import {
   cancelDepthModelDownload,
   downloadDepthModel,
+  getCachedDepthModelStatus,
   getDepthModel,
   removeDepthModel,
+  setCachedDepthModelStatus,
   setDepthModelFolder,
 } from '../../../services/studio-api/depthModel';
 import { pickFolder } from '../../../services/studio-api/system';
@@ -21,15 +23,17 @@ import { Hint, Note, errorText } from '../workflowControls';
 
 /** Reads the model state once and polls while a download runs. */
 export function useDepthModelStatus() {
-  const [status, setStatus] = useState<DepthModelStatus | null>(null);
+  const [status, setStatus] = useState<DepthModelStatus | null>(getCachedDepthModelStatus);
   const [statusError, setStatusError] = useState<string | null>(null);
   const refresh = useCallback((next?: DepthModelStatus) => {
     if (next) {
+      setCachedDepthModelStatus(next);
       setStatus(next);
       return;
     }
     getDepthModel()
       .then((value) => {
+        setCachedDepthModelStatus(value);
         setStatus(value);
         setStatusError(null);
       })
@@ -66,7 +70,9 @@ export function DepthModelPanel({
   if (!status) {
     return statusError ? (
       <Note tone="warn">{t('depth.model.statusError', { message: statusError })}</Note>
-    ) : null;
+    ) : (
+      <div className="min-h-6" aria-hidden="true" />
+    );
   }
   const size = formatBytes(status.model.size);
   const percent = Math.floor((status.bytesDone / Math.max(1, status.model.size)) * 100);

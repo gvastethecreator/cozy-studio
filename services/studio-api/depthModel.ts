@@ -1,6 +1,27 @@
 import type { DepthModelStatus } from '../../packages/shared/src/depthModel';
 import { getStudioApiBase, request } from './http';
 
+let cachedDepthModelStatus: DepthModelStatus | null = null;
+
+export function getCachedDepthModelStatus() {
+  return cachedDepthModelStatus;
+}
+
+export function setCachedDepthModelStatus(status: DepthModelStatus) {
+  cachedDepthModelStatus = status;
+}
+
+/** Preloads the depth model status alongside lazy depth workflows to avoid a post-mount jump. */
+export function preloadDepthModelStatus() {
+  if (cachedDepthModelStatus) return Promise.resolve(cachedDepthModelStatus);
+  return getDepthModel()
+    .then((value) => {
+      cachedDepthModelStatus = value;
+      return value;
+    })
+    .catch(() => null);
+}
+
 export function getDepthModel(signal?: AbortSignal) {
   return request<DepthModelStatus>('/api/depth-model', { signal });
 }

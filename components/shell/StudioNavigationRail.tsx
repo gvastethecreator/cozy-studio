@@ -12,6 +12,7 @@ import {
   IconMessageCircleFilled as ChatBubble,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { BetaBadge } from '@/components/ui/BetaBadge';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import type { HeaderToolbarProps } from '../HeaderToolbar';
@@ -20,7 +21,11 @@ import * as promptWizardModule from '../prompt-wizard/module';
 import { getLanguage, useT } from '../../lib/i18n';
 import Logo from '../Logo';
 import { useAnimationEngine } from '../../lib/animation';
-import { extensionViewId, useCodeExtensions } from '../../lib/codeExtensionState';
+import {
+  BETA_EXTENSION_IDS,
+  extensionViewId,
+  useCodeExtensions,
+} from '../../lib/codeExtensionState';
 import { extensionIcon } from '../../lib/extensionIcons';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { StudioHelpMenu } from './StudioHelpMenu';
@@ -125,6 +130,11 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
         Icon: extensionIcon(extension),
       };
     });
+  const betaViewIds: ReadonlySet<string> = new Set(
+    codeExtensions
+      .filter((extension) => BETA_EXTENSION_IDS.has(extension.id))
+      .map((extension) => extensionViewId(extension.id)),
+  );
   function items(showLabels: boolean) {
     return (
       <>
@@ -146,7 +156,10 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
               {...(id === 'prompt-wizard' ? wizardTabDropProps() : {})}
             >
               <Icon width={21} height={21} aria-hidden="true" />
-              <span className="studio-rail-label">{label}</span>
+              <span className="studio-rail-label">
+                {label}
+                {id === 'prompt-wizard' || betaViewIds.has(id) ? <BetaBadge /> : null}
+              </span>
             </Button>
           ))}
         </div>

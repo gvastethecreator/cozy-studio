@@ -21,7 +21,13 @@ import type { GenerationProviderId, WorkspaceAccent } from '../packages/shared/s
 import { WorkspaceMark } from './workspaces/WorkspaceMark';
 import { useTheme } from '../hooks/useTheme';
 import { getLanguage, useT } from '../lib/i18n';
-import { extensionViewId, isExtensionView, useCodeExtensions } from '../lib/codeExtensionState';
+import { BetaBadge } from '@/components/ui/BetaBadge';
+import {
+  BETA_EXTENSION_IDS,
+  extensionViewId,
+  isExtensionView,
+  useCodeExtensions,
+} from '../lib/codeExtensionState';
 import { CreateWorkflowPicker } from './create/CreateWorkflowPicker';
 import type { AppPageView, StudioSectionView } from '../hooks/useHashRouter';
 import * as promptWizardModule from './prompt-wizard/module';
@@ -96,11 +102,16 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
   const { appearance, toggleAppearance } = useTheme();
   const { t } = useT();
   const codeExtensions = useCodeExtensions();
-  const extensionTitle = (view: StudioSectionView) => {
+  const extensionFor = (view: StudioSectionView) => {
     if (!isExtensionView(view)) return null;
-    const extension = codeExtensions.find((item) => extensionViewId(item.id) === view);
+    return codeExtensions.find((item) => extensionViewId(item.id) === view) ?? null;
+  };
+  const extensionTitle = (view: StudioSectionView) => {
+    const extension = extensionFor(view);
     return extension ? (extension.rail?.labels[getLanguage()] ?? extension.title) : null;
   };
+  const betaInTitle =
+    currentView === 'prompt-wizard' || BETA_EXTENSION_IDS.has(extensionFor(currentView)?.id ?? '');
   const activeRecipeData = activeRecipe
     ? { name: getRecipeShellTitle(activeRecipe, activeRecipeAliasId) }
     : null;
@@ -109,19 +120,22 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
   return (
     <TopToolbar className="studio-toolbar-shell studio-bar w-full min-h-10 flex items-center px-3 py-1.5 z-40 shrink-0">
       <div className="studio-context-header relative z-50 flex w-full items-center gap-3">
-        <h1 className="min-w-0 truncate text-base font-semibold">
-          {currentView === 'studio'
-            ? isTrashOpen
-              ? t('nav.trash')
-              : t('nav.library')
-            : currentView === 'recipes'
-              ? t('nav.create')
-              : currentView === 'styles'
-                ? t('nav.styles')
-                : currentView === 'jobs'
-                  ? t('nav.jobs')
-                  : (extensionTitle(currentView) ?? t('nav.promptWizard'))}
-        </h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="min-w-0 truncate text-base font-semibold">
+            {currentView === 'studio'
+              ? isTrashOpen
+                ? t('nav.trash')
+                : t('nav.library')
+              : currentView === 'recipes'
+                ? t('nav.create')
+                : currentView === 'styles'
+                  ? t('nav.styles')
+                  : currentView === 'jobs'
+                    ? t('nav.jobs')
+                    : (extensionTitle(currentView) ?? t('nav.promptWizard'))}
+          </h1>
+          {betaInTitle ? <BetaBadge /> : null}
+        </div>
         <div className="studio-toolbar-workflow flex min-w-0 justify-center">
           {currentView === 'studio' || currentView === 'recipes' ? (
             <CreateWorkflowPicker

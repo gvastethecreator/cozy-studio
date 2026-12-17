@@ -2529,6 +2529,8 @@ export const es: Dictionary = {
   'nav.trash': 'Papelera',
   'nav.styles': 'Estilos',
   'nav.promptWizard': 'Prompt Wizard',
+  'betaBadge.label': 'Beta',
+  'betaBadge.hint': 'Funciona, pero todavía se está puliendo.',
   'nav.wizardChat': 'Chat del Wizard',
   'nav.wizardChatHint':
     'Pregunta por una imagen, o pide prompts. Las imágenes seleccionadas van con el chat.',

@@ -2474,6 +2474,8 @@ export const en = {
   'nav.trash': 'Trash',
   'nav.styles': 'Styles',
   'nav.promptWizard': 'Prompt Wizard',
+  'betaBadge.label': 'Beta',
+  'betaBadge.hint': 'It works, but it is still being polished.',
   'nav.wizardChat': 'Wizard Chat',
   'nav.wizardChatHint': 'Ask about an image, or ask for prompts. Selected images come along.',
   'nav.jobs': 'Jobs',

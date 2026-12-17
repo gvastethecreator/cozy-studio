@@ -119,6 +119,13 @@ export function extensionViewId(id: string): ExtensionViewId {
   return `${EXTENSION_VIEW_PREFIX}${id}`;
 }
 
+/**
+ * Code extensions that ship in the beta still being polished: their rail entry and view title
+ * carry the beta badge. First-party list, like the host's organizer plan migration; an extension
+ * cannot declare this itself, because the badge must show on the versions already installed.
+ */
+export const BETA_EXTENSION_IDS: ReadonlySet<string> = new Set(['cozy.organizer']);
+
 /** Enabled extensions with a view and at least one Library action (ADR 0016 → Library actions). */
 export function libraryActionExtensions(list: readonly CodeExtensionListItem[]) {
   return list.filter(

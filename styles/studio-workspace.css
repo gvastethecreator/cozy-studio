@@ -4586,6 +4586,10 @@ html[data-theme='paper'] .cozy-mark {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+.studio-navigation-rail .studio-rail-label [data-slot='badge'] {
+  margin-inline-start: var(--space-1);
+}
+
 .studio-navigation-rail .studio-rail-label {
   white-space: nowrap;
   transition:

@@ -14,6 +14,7 @@ import {
 } from './Icons';
 import { useAppStore } from '../contexts/AppContext';
 import { openPromptWizardSettings } from '../lib/openSettings';
+import { BetaBadge } from '../../../components/ui/BetaBadge';
 
 interface AppHeaderProps {
   onSwitchMode: (mode: SessionMode) => void;
@@ -83,6 +84,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <span className={standalone ? 'hidden md:block' : 'sr-only'}>
               {t('promptWizard.shell.bar.label')}
             </span>
+            {standalone ? <BetaBadge /> : null}
           </span>
           <nav aria-label={t('promptWizard.shell.bar.route')} className="min-w-0">
             <ol className="flex min-w-0 items-center gap-1 text-sm">

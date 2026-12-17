@@ -1,7 +1,11 @@
 // English texts of the dock, with the texts of the small workflows that use it, so they load as one
 // file. es.ts must have every key.
 import { cameraEn } from '../../camera/i18n/en';
+import { characterEn } from '../../character/i18n/en';
+import { perceptionEn } from '../../perception/i18n/en';
 import { remasterEn } from '../../remaster/i18n/en';
+import { spritesheetEn } from '../../spritesheet/i18n/en';
+import { timelineEn } from '../../timeline/i18n/en';
 
 export const dockEn = {
   'dock.label': '{workflow} controls',
@@ -48,8 +52,6 @@ export const dockEn = {
   'dock.empty.drop': 'Drop a picture here, or press to choose one',
   'dock.empty.library': 'Choose from the Library',
   'dock.picture.error': 'This picture did not open',
-  ...remasterEn,
-  ...cameraEn,
 } as const;
 
 export type DockMessages = typeof dockEn;

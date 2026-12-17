@@ -2672,8 +2672,6 @@ export const en = {
   'composer.notice.options': '{choices} or {last}',
   'composer.notice.unsupported':
     '{recipe} does not run on {provider}. Switch provider to {choices}.',
-  'composer.require.remaster': 'Add a source image to restore.',
-  'composer.require.spritesheet': 'Add a source image, or choose From prompt.',
   'composer.require.preserve': 'Add an image to preserve.',
   'composer.require.styles': 'Choose a style before generating.',
   'composer.require.motion': 'Add a motion prompt.',
@@ -4571,10 +4569,6 @@ export const en = {
   'recipe.result.generatingShort': 'Generating your next result',
   'recipe.result.panZoomHelp':
     'Drag to pan. Scroll or press + and - to zoom. Press 0 to fit the image.',
-  'recipe.colorPicker.open': 'Open color picker',
-  'recipe.colorPicker.title': 'Color picker',
-  'recipe.colorPicker.custom': 'Custom Color',
-  'recipe.colorPicker.pickCustom': 'Pick custom color',
   'styleBrowser.advanced.selectFirst': 'Select styles first',
   'styleBrowser.advanced.slot': 'Slot',
   'styleBrowser.advanced.on': 'On',

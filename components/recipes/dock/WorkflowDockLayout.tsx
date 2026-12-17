@@ -162,10 +162,13 @@ export function StageEmpty({
   workflow,
   title,
   onFiles,
+  action,
 }: {
   workflow: React.ComponentProps<typeof WorkflowCardArt>['id'];
   title: string;
   onFiles: (files: File[]) => void;
+  /** Another way to start, beside the Library. */
+  action?: { label: string; onClick: () => void };
 }) {
   const { t } = useT();
   return (
@@ -190,21 +193,36 @@ export function StageEmpty({
         onDragOver={(event) => event.stopPropagation()}
         onDrop={(event) => event.stopPropagation()}
       />
-      <button
-        type="button"
-        className="workflow-empty-action"
-        onClick={() => {
-          window.location.hash = 'library';
-        }}
-      >
-        {t('dock.empty.library')}
-      </button>
+      <div className="workflow-empty-actions">
+        {action ? (
+          <button type="button" className="workflow-empty-action" onClick={action.onClick}>
+            {action.label}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="workflow-empty-action"
+          onClick={() => {
+            window.location.hash = 'library';
+          }}
+        >
+          {t('dock.empty.library')}
+        </button>
+      </div>
     </div>
   );
 }
 
-/** The person's own picture, as large as the stage allows. */
-export function StagePicture({ src, label }: { src: string; label: string }) {
+/** The person's own picture, as large as the stage allows. `children` lie exactly over it. */
+export function StagePicture({
+  src,
+  label,
+  children,
+}: {
+  src: string;
+  label: string;
+  children?: React.ReactNode;
+}) {
   const { t } = useT();
   const [failed, setFailed] = useState<string | null>(null);
   // The picture fills the stage in its own shape; the shape is known when it loads.
@@ -214,14 +232,21 @@ export function StagePicture({ src, label }: { src: string; label: string }) {
       {failed === src ? (
         <p role="status">{t('dock.picture.error')}</p>
       ) : (
-        <img
-          src={src}
-          alt={label}
-          draggable={false}
+        <div
+          className="workflow-picture-frame"
           style={{ '--picture-ratio': ratio } as React.CSSProperties}
-          onLoad={({ currentTarget: image }) => setRatio(image.naturalWidth / image.naturalHeight)}
-          onError={() => setFailed(src)}
-        />
+        >
+          <img
+            src={src}
+            alt={label}
+            draggable={false}
+            onLoad={({ currentTarget: image }) =>
+              setRatio(image.naturalWidth / image.naturalHeight || 1)
+            }
+            onError={() => setFailed(src)}
+          />
+          {children}
+        </div>
       )}
     </div>
   );

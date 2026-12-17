@@ -40,6 +40,9 @@ export interface DockChoice<T extends string> {
   glyph?: React.ReactNode;
 }
 
+/** The faded end of a row that has more to show. */
+const EDGE = 36;
+
 /** The main choice: pictures with one word. */
 export function ChoiceTiles<T extends string>({
   label,
@@ -62,11 +65,17 @@ export function ChoiceTiles<T extends string>({
   useEffect(() => {
     const scroll = tiles.current?.closest('.workflow-dock-scroll');
     const tile = tiles.current?.querySelector('[aria-checked="true"]');
-    if (!scroll || !tile) return;
-    const view = scroll.getBoundingClientRect();
-    const box = tile.getBoundingClientRect();
-    if (box.left < view.left || box.right > view.right)
-      scroll.scrollLeft += box.left - view.left - (view.width - box.width) / 2;
+    if (!scroll || !tile || typeof ResizeObserver === 'undefined') return;
+    // The page can open while the row has no width yet, so it waits for the real one.
+    const observer = new ResizeObserver(() => {
+      const view = scroll.getBoundingClientRect();
+      const box = tile.getBoundingClientRect();
+      if (view.width < box.width) return;
+      if (box.left - EDGE < view.left) scroll.scrollLeft += box.left - EDGE - view.left;
+      else if (box.right + EDGE > view.right) scroll.scrollLeft += box.right + EDGE - view.right;
+    });
+    observer.observe(scroll);
+    return () => observer.disconnect();
   }, [value]);
   return (
     <div
@@ -159,7 +168,7 @@ export function ColorSwatches({
   );
 }
 
-/** Two to four pictures in one well. */
+/** A few small pictures in one well. */
 export function IconChoice<T extends string>({
   label,
   value,
@@ -168,10 +177,18 @@ export function IconChoice<T extends string>({
 }: {
   label: string;
   value: T;
-  choices: readonly { id: T; label: string; icon: React.ReactNode }[];
+  choices: readonly {
+    id: T;
+    label: string;
+    icon: React.ReactNode;
+    /** What the choice does, when the name alone does not say it. */
+    hint?: string;
+    /** Why the choice is not available now. */
+    off?: string | null;
+  }[];
   onChange: (id: T) => void;
 }) {
-  const ids = choices.map((choice) => choice.id);
+  const ids = choices.filter((choice) => !choice.off).map((choice) => choice.id);
   return (
     <div
       role="radiogroup"
@@ -179,22 +196,50 @@ export function IconChoice<T extends string>({
       className="dock-icon-choice"
       onKeyDown={(event) => moveChoice(event, ids, value, onChange)}
     >
-      {choices.map((choice) => (
-        <button
-          key={choice.id}
-          type="button"
-          role="radio"
-          aria-checked={choice.id === value}
-          aria-label={choice.label}
-          data-tooltip={choice.label}
-          data-choice={choice.id}
-          tabIndex={choice.id === value ? 0 : -1}
-          onClick={() => onChange(choice.id)}
-        >
-          {choice.icon}
-        </button>
-      ))}
+      {choices.map((choice) => {
+        const detail = choice.off ?? choice.hint;
+        return (
+          <button
+            key={choice.id}
+            type="button"
+            role="radio"
+            aria-checked={choice.id === value}
+            aria-label={choice.label}
+            // Not `disabled`: the button still has to say why it is off.
+            aria-disabled={choice.off ? true : undefined}
+            data-tooltip={detail ? `${choice.label} · ${detail}` : choice.label}
+            data-choice={choice.id}
+            tabIndex={choice.id === value ? 0 : -1}
+            onClick={() => {
+              if (!choice.off) onChange(choice.id);
+            }}
+          >
+            {choice.icon}
+          </button>
+        );
+      })}
     </div>
+  );
+}
+
+/** The name of the choice in use. All names share one place, so the row does not move. */
+export function ChoiceWord<T extends string>({
+  value,
+  hint,
+  words,
+}: {
+  value: T;
+  hint?: string;
+  words: readonly { id: T; label: string }[];
+}) {
+  return (
+    <span className="dock-word" data-tooltip={hint}>
+      {words.map((word) => (
+        <span key={word.id} data-on={word.id === value || undefined} aria-hidden="true">
+          {word.label}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -300,23 +345,29 @@ export function IconSwitch({
   label,
   hint,
   pressed,
+  off,
   onChange,
   children,
 }: {
   label: string;
   hint?: string;
   pressed: boolean;
+  /** Why the switch does nothing now. */
+  off?: string | null;
   onChange: (pressed: boolean) => void;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
-      aria-pressed={pressed}
+      aria-pressed={pressed && !off}
       aria-label={label}
-      data-tooltip={hint ?? label}
+      aria-disabled={off ? true : undefined}
+      data-tooltip={off ?? hint ?? label}
       className="dock-icon-switch"
-      onClick={() => onChange(!pressed)}
+      onClick={() => {
+        if (!off) onChange(!pressed);
+      }}
     >
       {children}
     </button>

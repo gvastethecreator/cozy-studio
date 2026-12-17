@@ -27,7 +27,9 @@ export interface SpriteAtlasRoutesDependencies {
 }
 
 async function readJsonBody(c: Context) {
-  return c.req.json().catch(() => ({ __invalidJson: true }) as { __invalidJson: true });
+  return c.req
+    .json<Record<string, unknown>>()
+    .catch(() => ({ __invalidJson: true }) as { __invalidJson: true });
 }
 
 function actionError(error: unknown) {
@@ -107,7 +109,7 @@ export function createSpriteAtlasRoutes({
     try {
       const run = await spriteAtlas.importRow(
         c.req.param('id'),
-        body as ImportSpriteAtlasRowRequest,
+        body as unknown as ImportSpriteAtlasRowRequest,
       );
       if (!run) return c.json({ error: 'Sprite Atlas row not found' }, 404);
       return c.json(run);

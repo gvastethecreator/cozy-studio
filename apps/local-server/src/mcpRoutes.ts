@@ -900,13 +900,13 @@ export function createMcpRoutes({
   );
   routes.post('/call', async (c) => {
     const clientHeader = c.req.header('X-Cozy-Mcp-Client')?.trim() || null;
-    const body = await c.req.json().catch(() => null);
+    const body = await c.req.json<Record<string, unknown>>().catch(() => null);
     const extensionTool =
       typeof body?.name === 'string' && !Object.hasOwn(studioMcpTools, body.name)
         ? await extensionHost?.findTool(body.name)
         : null;
     if (extensionTool && extensionHost) {
-      const name = body.name as string;
+      const name = body?.name as string;
       const settings = readSettings();
       if (!extensionTool.enabled) {
         recordMcpCall({
@@ -940,7 +940,7 @@ export function createMcpRoutes({
           403,
         );
       }
-      const args = body.arguments ?? {};
+      const args = body?.arguments ?? {};
       if (!args || typeof args !== 'object' || Array.isArray(args))
         return c.json({ error: 'Invalid tool arguments' }, 400);
       try {

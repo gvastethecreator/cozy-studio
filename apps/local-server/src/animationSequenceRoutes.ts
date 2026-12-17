@@ -24,7 +24,9 @@ export interface AnimationSequenceRoutesDependencies extends Pick<
 }
 
 async function readJsonBody(c: Context) {
-  return c.req.json().catch(() => ({ __invalidJson: true }) as { __invalidJson: true });
+  return c.req
+    .json<Record<string, unknown>>()
+    .catch(() => ({ __invalidJson: true }) as { __invalidJson: true });
 }
 
 export function createAnimationSequenceRoutes({

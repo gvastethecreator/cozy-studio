@@ -87,7 +87,7 @@
     "@fal-ai/client": "^1.11.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "effect": "4.2.1",
-    "hono": "^4.13.27",
+    "hono": "5.0.3",
     "jszip": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -75,7 +75,7 @@ export function createReferenceRoutes({
 
   routes.post('/handoff', async (c) => {
     const rawBody = await c.req
-      .json()
+      .json<Record<string, unknown>>()
       .catch(() => ({ __invalidJson: true }) as { __invalidJson: true });
 
     if ('__invalidJson' in rawBody) {

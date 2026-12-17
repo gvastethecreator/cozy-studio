@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   IconAlertTriangleFilled as Alert,
   IconDownload as Download,
@@ -135,7 +135,9 @@ export function ExtensionRuntimeSection({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<ExtensionRuntimeModelStatus | null>(null);
-
+  /** Each status read or action takes a number; a late answer from an older one is dropped. */
+  const latest = useRef(0);
+  const acting = useRef(false);
   const describe = useCallback(
     (reason: unknown) => {
       const code = (reason as { code?: string } | null)?.code as
@@ -146,8 +148,14 @@ export function ExtensionRuntimeSection({
     [t],
   );
   const load = useCallback(() => {
-    getExtensionRuntime(extensionId).then(setStatus, (reason: unknown) =>
-      setError(describe(reason)),
+    const seq = ++latest.current;
+    getExtensionRuntime(extensionId).then(
+      (next) => {
+        if (seq === latest.current) setStatus(next);
+      },
+      (reason: unknown) => {
+        if (seq === latest.current) setError(describe(reason));
+      },
     );
   }, [describe, extensionId]);
 
@@ -169,15 +177,20 @@ export function ExtensionRuntimeSection({
   }, [extensionId, load]);
 
   const act = async (action: () => Promise<ExtensionRuntimeStatus>) => {
+    if (acting.current) return false;
+    acting.current = true;
     setError(null);
     setBusy(true);
     try {
-      setStatus(await action());
+      const seq = ++latest.current;
+      const next = await action();
+      if (seq === latest.current) setStatus(next);
       return true;
     } catch (reason) {
       setError(describe(reason));
       return false;
     } finally {
+      acting.current = false;
       setBusy(false);
     }
   };

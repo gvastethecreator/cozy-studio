@@ -6,7 +6,7 @@ import {
   IconRefresh,
   IconRobot,
 } from '@tabler/icons-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -137,6 +137,11 @@ export function ComfyModelSetupDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  /** Reads of the plan and writes to the download status are ordered apart: a progress event
+   *  must not drop a plan answer that is still on its way. */
+  const latest = useRef(0);
+  const planLatest = useRef(0);
+  const starting = useRef(false);
 
   const describe = useCallback(
     (reason: unknown) => {
@@ -151,13 +156,20 @@ export function ComfyModelSetupDialog({
 
   const load = useCallback(
     (nextInstall?: string | null) => {
+      const planSeq = ++planLatest.current;
+      const seq = ++latest.current;
       getComfyModelSetup(providerId, nextInstall)
         .then((next) => {
-          setPlan(next);
-          setInstallId(next.installId);
-          setDownload(next.download?.providerId === providerId ? next.download : null);
+          if (planSeq === planLatest.current) {
+            setPlan(next);
+            setInstallId(next.installId);
+          }
+          if (seq === latest.current)
+            setDownload(next.download?.providerId === providerId ? next.download : null);
         })
-        .catch((reason: unknown) => setError(describe(reason)));
+        .catch((reason: unknown) => {
+          if (planSeq === planLatest.current) setError(describe(reason));
+        });
     },
     [describe, providerId],
   );
@@ -168,13 +180,15 @@ export function ComfyModelSetupDialog({
   useComfyModelsEvents(
     useCallback(
       (payload) => {
-        if (payload.state === 'running')
+        if (payload.state === 'running') {
+          const seq = ++latest.current;
           void getComfyModelDownload()
-            .then((next) =>
-              setDownload(next.download?.providerId === providerId ? next.download : null),
-            )
+            .then((next) => {
+              if (seq === latest.current)
+                setDownload(next.download?.providerId === providerId ? next.download : null);
+            })
             .catch(() => undefined);
-        else load(installId);
+        } else load(installId);
       },
       [installId, load, providerId],
     ),
@@ -192,14 +206,18 @@ export function ComfyModelSetupDialog({
     running && running.totalBytes > 0 ? (running.bytesDone / running.totalBytes) * 100 : 0;
 
   const start = async () => {
-    if (!installId) return;
+    if (!installId || starting.current) return;
+    starting.current = true;
     setError(null);
     setBusy(true);
     try {
-      setDownload((await startComfyModelDownload(providerId, installId)).download);
+      const seq = ++latest.current;
+      const next = (await startComfyModelDownload(providerId, installId)).download;
+      if (seq === latest.current) setDownload(next);
     } catch (reason) {
       setError(describe(reason));
     } finally {
+      starting.current = false;
       setBusy(false);
     }
   };

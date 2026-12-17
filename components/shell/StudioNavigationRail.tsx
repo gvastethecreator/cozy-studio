@@ -138,9 +138,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
               onClick={() => run(() => props.onViewChange(id as HeaderToolbarProps['currentView']))}
             >
               <Icon width={21} height={21} aria-hidden="true" />
-              <span className="studio-rail-label">
-                {label}
-              </span>
+              <span className="studio-rail-label">{label}</span>
             </Button>
           ))}
         </div>

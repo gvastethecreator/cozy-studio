@@ -8,7 +8,7 @@ import { Badge } from './badge';
 export function BetaBadge() {
   const { t } = useT();
   return (
-    <Badge tone="accent" data-tooltip={t('betaBadge.hint')}>
+    <Badge tone="accent" className="beta-badge" data-tooltip={t('betaBadge.hint')}>
       {t('betaBadge.label')}
       <span className="sr-only">{t('betaBadge.hint')}</span>
     </Badge>

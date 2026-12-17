@@ -915,9 +915,10 @@
 .create-workflow-options-shell [role='option'] {
   border-radius: 8px;
 }
+/* As many columns as the popover holds: three at tablet width, more on large screens. */
 .create-workflow-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: var(--space-3);
 }
 .create-workflow-card-group {
@@ -997,22 +998,6 @@
   color: var(--wb-muted);
   font-size: 13px;
   line-height: 1.5;
-}
-@media (max-width: 900px) {
-  .create-workflow-options {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 640px) {
-  .create-workflow-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-}
-@media (max-width: 380px) {
-  .create-workflow-options {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .create-workflow-chevron {
@@ -1369,24 +1354,33 @@
   flex-direction: column;
   gap: var(--create-control-gap);
 }
+/* Provider and model share one row by the length of their names, so the dock keeps its height.
+   A name that still does not fit ends in an ellipsis; the chip's tooltip gives it in full. */
 .create-tool-provider-row {
   container-type: inline-size;
-  display: grid;
+  display: flex;
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
   border: 0;
   background: transparent;
 }
 .create-tool-provider-row > * {
   display: flex;
+  flex: 1 1 auto;
+  width: auto;
   min-width: 0;
   align-items: stretch;
 }
-.create-tool-provider-row > :only-child {
-  grid-column: 1 / -1;
+/* Each chip starts from the width of its name, so a short name leaves room for the other. */
+.create-tool-provider-row :is(.create-engine-copy, .create-engine-name) {
+  flex-basis: auto;
+}
+/* Tighter gaps and a narrower right edge leave room for common names such as "Antigravity". */
+.create-tool-provider-row .create-tool-chip {
+  gap: 6px;
+  padding-right: var(--space-2);
 }
 @container (max-width: 250px) {
   .create-tool-provider-row > :not(:only-child) .create-provider-chip-label {
@@ -2312,6 +2306,20 @@
   align-items: center;
   justify-content: space-between;
 }
+/* The full Styles view: the tab row starts at the same gutter as the collections under it. */
+.styles-catalog-panel .styles-catalog-header[data-search-inline='true'] {
+  padding-inline: 16px;
+}
+@media (min-width: 640px) {
+  .styles-catalog-panel .styles-catalog-header[data-search-inline='true'] {
+    padding-inline: 20px;
+  }
+}
+@media (min-width: 1536px) {
+  .styles-catalog-panel .styles-catalog-header[data-search-inline='true'] {
+    padding-inline: 24px;
+  }
+}
 .styles-catalog-panel .styles-catalog-tabs {
   min-width: 0;
   flex: 1 1 auto;
@@ -2417,9 +2425,6 @@
   display: none;
 }
 @container style-catalog (max-width: 410px) {
-  .styles-catalog-title {
-    display: none;
-  }
   .styles-catalog-tab {
     padding-inline: 5px;
   }
@@ -2881,10 +2886,6 @@ html[data-theme='paper'] .cozy-mark {
   padding: var(--space-3) var(--space-6);
   align-items: center;
 }
-.styles-catalog-panel[data-workspace-expanded='true'] .styles-catalog-title {
-  display: block;
-  font-size: 16px;
-}
 .styles-catalog-panel[data-workspace-expanded='true'] .styles-catalog-search {
   flex: 1 1 220px;
   max-width: 420px;
@@ -3113,24 +3114,17 @@ html[data-theme='paper'] .cozy-mark {
   gap: var(--space-2);
   flex-shrink: 0;
 }
-/* Two full rows: the image actions, then the view controls. No row starts with a divider. */
+/* The background and zoom buttons live in the view menu until the stage has room for them. */
+.studio-experience .recipe-result-toolbar-row .result-view-overflow {
+  display: none;
+}
+/* One row: the background and zoom buttons move into the view menu. */
 @container result-stage (max-width: 780px) {
-  .recipe-result-toolbar-row::before {
-    content: '';
-    order: 1;
-    flex-basis: 100%;
+  .recipe-result-toolbar :is(.recipe-result-background, .recipe-result-zoom) {
+    display: none;
   }
-  .recipe-result-toolbar-row {
-    row-gap: 3px;
-  }
-  .result-view-controls {
-    order: 2;
-    border-inline-start: 0;
-    padding-inline-start: 0;
-    margin-inline-start: 0;
-  }
-  .recipe-result-prompt {
-    order: 2;
+  .studio-experience .recipe-result-toolbar-row .result-view-overflow {
+    display: inline-flex;
   }
 }
 @container result-stage (max-width: 580px) {
@@ -3257,6 +3251,25 @@ html[data-theme='paper'] .cozy-mark {
    the description is the tooltip. */
 .style-folder-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr));
+}
+/* The full Styles view has room for larger tiles; the docked panel keeps two small columns. */
+@container style-catalog (min-width: 960px) {
+  .style-folder-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 260px));
+  }
+}
+/* A workspace without project styles says so in one row, beside its actions. */
+.es.project-styles-empty[data-size] {
+  padding-block: 12px;
+}
+.es.project-styles-empty[data-size] .es-body {
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  max-width: none;
+}
+.es.project-styles-empty[data-size] .es-actions {
+  margin-top: 0;
 }
 .style-folder-card[data-slot='button'] {
   display: flex;

@@ -390,6 +390,7 @@ export function ToolbarNanoBananaAdvanced({
           />
           <TemplateChips
             label={t('composer.options.perception')}
+            hint={t('composer.options.perceptionHint')}
             items={VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => ({
               key: preset.id,
               label: t(`composer.preset.${preset.id}` as TranslationKey),
@@ -409,14 +410,19 @@ export function ToolbarNanoBananaAdvanced({
 /** Prompt templates as one row of equal chips: a click adds the template to the prompt. */
 function TemplateChips({
   label,
+  hint,
   items,
 }: {
   label: string;
+  /** What a click does, as the label's tooltip. */
+  hint?: string;
   items: Array<{ key: string; label: string; title?: string; onClick: () => void }>;
 }) {
   return (
     <div className="create-option-row create-option-row-stack">
-      <span className="create-option-label">{label}</span>
+      <span className="create-option-label" data-tooltip={hint}>
+        {label}
+      </span>
       <div className="flex flex-wrap gap-1">
         {items.map((item) => (
           <Button
@@ -1260,6 +1266,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 />
                 <TemplateChips
                   label={t('composer.options.perception')}
+                  hint={t('composer.options.perceptionHint')}
                   items={VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => ({
                     key: preset.id,
                     label: t(`composer.preset.${preset.id}` as TranslationKey),

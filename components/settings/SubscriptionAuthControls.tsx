@@ -264,11 +264,14 @@ export function SubscriptionAuthControls({
   providerId,
   compact = false,
   optional = false,
+  statusHint,
 }: {
   providerId: SubscriptionProviderId;
   compact?: boolean;
   /** The provider already runs another way (CLI or key), so signing in is extra. */
   optional?: boolean;
+  /** Why the provider cannot generate, shown as the tooltip of its status. */
+  statusHint?: string;
 }) {
   const {
     status,
@@ -306,6 +309,7 @@ export function SubscriptionAuthControls({
             <span className="settings-account-label">{t('settings.account.webAccount')}</span>
             <Badge
               className={cn('settings-account-status', subscriptionAuthPillClass(status?.status))}
+              data-tooltip={statusHint}
             >
               {optional && status?.status === 'logged_out'
                 ? t('settings.providers.signInOptional')

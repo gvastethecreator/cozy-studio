@@ -494,7 +494,7 @@ function ProviderAccountBody({
     <>
       {provider.status === 'off' ? (
         <ComfyOffLine />
-      ) : provider.canExecute ? null : (
+      ) : provider.canExecute || provider.providerId === 'chatgpt' ? null : (
         <p className="settings-provider-attention" title={attention}>
           {attention}
         </p>
@@ -503,6 +503,10 @@ function ProviderAccountBody({
         provider={provider}
         preflight={preflight}
         subscriptionId={subscriptionId}
+        // The sign-in row already says what is missing; the reason is its tooltip.
+        statusHint={
+          provider.providerId === 'chatgpt' && !provider.canExecute ? attention : undefined
+        }
         chatgptCreditSpend={chatgptCreditSpend}
         onChangeChatgptCreditSpend={onChangeChatgptCreditSpend}
         onRefreshProviders={onRefreshProviders}
@@ -639,10 +643,12 @@ function ProviderAccountAuthControls({
   onRefreshProviders,
   apiKey,
   onApiKeyChanged,
+  statusHint,
 }: {
   provider: ProviderCapability;
   preflight: ProviderPreflight | undefined;
   subscriptionId: ReturnType<typeof subscriptionProviderIdForGeneration>;
+  statusHint?: string;
   chatgptCreditSpend: ChatgptCreditSpendPolicy;
   onChangeChatgptCreditSpend: (policy: ChatgptCreditSpendPolicy) => void;
   onRefreshProviders?: () => Promise<void> | void;
@@ -662,6 +668,7 @@ function ProviderAccountAuthControls({
           providerId={subscriptionId}
           compact
           optional={provider.canExecute}
+          statusHint={statusHint}
         />
       ) : null}
       {provider.providerId === 'antigravity' ? (

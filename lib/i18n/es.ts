@@ -2715,6 +2715,9 @@ export const es: Dictionary = {
     'Antes de generar, elige un modelo de Codex disponible, su nivel de razonamiento y velocidad.',
   'composer.notice.geminiKey':
     'Para generar, añade una clave de API de Gemini en Ajustes → Proveedores.',
+  'composer.notice.providerKey':
+    'Para generar, añade una clave de API de {provider} en Ajustes → Proveedores.',
+  'composer.notice.providerSetUp': 'Para generar, configura {provider} en Ajustes → Proveedores.',
   'composer.notice.interactionId': 'Introduce un ID válido de una interacción anterior de Google.',
   'composer.notice.upscaleInput':
     'Añade imágenes o el ID de una interacción anterior para ampliar.',
@@ -2789,7 +2792,9 @@ export const es: Dictionary = {
   'composer.options.interaction': 'ID de interacción',
   'composer.options.interactionPlaceholder': 'Opcional',
   'composer.options.templates': 'Plantillas de capas',
-  'composer.options.perception': 'Percepción visual · 2K · Alto · PNG',
+  'composer.options.perception': 'Mapas de percepción',
+  'composer.options.perceptionHint':
+    'Cada mapa añade un prompt de percepción visual. Se ejecuta a 2K, esfuerzo alto, en PNG.',
   'settings.modules.openSettings': 'Ajustes de {name}',
   'settings.modules.offSettings':
     'Este módulo está desactivado. Actívalo y recarga Studio para ver todos sus ajustes. Su biblioteca sigue en el disco.',
@@ -4087,7 +4092,7 @@ export const es: Dictionary = {
   'create.block.signedOut': 'Sin sesión en {provider}',
   'create.block.notRunning': '{provider} no está en marcha',
   'create.block.noKey': 'Falta la clave de {provider}',
-  'create.block.notReady': '{provider} no está configurado',
+  'create.block.notReady': 'Falta configurar {provider}',
   'create.block.noProvider': 'Elige un proveedor',
   'create.comfyStart': 'Iniciar ComfyUI',
   'create.comfyStarting': 'Iniciando…',
@@ -5385,6 +5390,8 @@ export const es: Dictionary = {
     'Para actualizar, inicia Studio con el lanzador de la carpeta principal de Cozy Studio.',
   'server.update.dataFolder':
     'Antes de actualizar, mueve fuera de la carpeta de la aplicación los datos de Studio, las carpetas de salida y las carpetas de extensiones de usuario.',
+  'server.update.noGit':
+    'Para recibir actualizaciones, Studio necesita una copia de Git con un remoto origin.',
   'server.comfyLaunch.noAnswer': 'ComfyUI no respondió en {seconds} s. Inténtalo de nuevo.',
   'server.comfyLaunch.exited': 'ComfyUI se cerró al arrancar.',
   'server.comfyLaunch.noPython': 'La instalación no tiene su propio Python.',

@@ -56,7 +56,7 @@ import {
   IconLayoutSidebarRight as SidebarRight,
   IconCursorText as RenameIcon,
 } from '@tabler/icons-react';
-import { requestWizardBatchAnalysis } from '../lib/catalogImageDrag';
+import { requestWizardBatchAnalysis, writeCatalogImageDrag } from '../lib/catalogImageDrag';
 import * as promptWizardModule from './prompt-wizard/module';
 import { selectionChatRequest } from './prompt-wizard/chatContext';
 import {
@@ -84,8 +84,6 @@ import {
   MAX_CATALOG_SELECT_IDS,
   parseCatalogSearch,
   type CatalogMoveResult,
-  type CatalogOrganizeResult,
-  type CatalogOrganizeUndoResult,
   type CatalogTrashSummaryFacet,
 } from '../packages/shared/src';
 import { ImageOrganizationDialog } from './ImageOrganizationDialog';
@@ -99,13 +97,10 @@ import { BatchActionsBar, type BatchAction, type BatchNotice } from './ui/batch-
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import Tooltip from './StudioTooltip';
 import {
-  CATALOG_ORGANIZATION_CHANGED,
   getCatalogImageDetail,
   moveCatalogImages,
-  notifyCatalogOrganizationChanged,
   queryCatalogIds,
   restoreCatalogByFilter,
-  undoCatalogOrganize,
 } from '../services/studio-api/catalog';
 import { studioOfflineMessage } from '../services/studio-api/http';
 import { catalogImageOriginalUrl } from '../services/studio-api/imageRecipe';
@@ -121,18 +116,20 @@ import { useLatestRef } from '../hooks/useLatestRef';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useCatalogOrganization } from '../hooks/useCatalogOrganization';
 import { useGridMarquee } from '../hooks/useGridMarquee';
-import { resolveCatalogThumbnailSrcSet } from '../lib/studioCatalogImageAdapter';
 import {
   shouldAlwaysShowCatalogCardActions,
   shouldMountCatalogCardActions,
 } from '../lib/catalogCardActionSurface';
 import {
   computeImageGridLayout,
+  type ImageGridLayout,
+  type QuantizedImageGridWindow,
   resolveImageGridAnchor,
-  resolveImageGridLayoutWindow,
   resolveImageGridRangeIds,
+  resolveQuantizedImageGridWindow,
   selectImageGridIdsInRect,
 } from '../lib/imageGridLayout';
+import { resolveCatalogThumbnailSrcSet } from '../lib/studioCatalogImageAdapter';
 import {
   IMAGE_GRID_GAP_BY_SPACING,
   IMAGE_GRID_VIRTUAL_OVERSCAN_PX,
@@ -154,6 +151,42 @@ import {
 } from '../lib/imageGridPresentation';
 
 type SelectionModifiers = Pick<React.MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey'>;
+
+interface ImageCardStaticLabels {
+  untitledImage: string;
+  unavailable: string;
+  badgeInput: string;
+  badgeImported: string;
+  badgeFavorite: string;
+  badgeAnalyzed: string;
+  badgeAnalyzedTip: string;
+  cardSelected: string;
+  originOutputs: string;
+  rowPlainCreate: string;
+  rowUnorganized: string;
+}
+
+/** Preserves Library scroll position across view switches (e.g. Library -> Create -> Library). */
+const SAVED_LIBRARY_SCROLL = new Map<
+  string,
+  { scrollTop: number; anchorId?: string; anchorOffset?: number }
+>();
+const MAX_SAVED_LIBRARY_SCROLL = 20;
+
+function saveLibraryScroll(
+  scope: string,
+  entry: { scrollTop: number; anchorId?: string; anchorOffset?: number } | null,
+) {
+  if (!entry || entry.scrollTop <= 0) {
+    SAVED_LIBRARY_SCROLL.delete(scope);
+    return;
+  }
+  if (!SAVED_LIBRARY_SCROLL.has(scope) && SAVED_LIBRARY_SCROLL.size >= MAX_SAVED_LIBRARY_SCROLL) {
+    const oldest = SAVED_LIBRARY_SCROLL.keys().next().value;
+    if (oldest !== undefined) SAVED_LIBRARY_SCROLL.delete(oldest);
+  }
+  SAVED_LIBRARY_SCROLL.set(scope, entry);
+}
 
 interface ImageItemProps {
   workspaceId: string;
@@ -185,10 +218,17 @@ interface ImageItemProps {
   viewMode: ImageGridViewMode;
   thumbnailSize: number;
   itemWidth?: number;
+  itemHeight?: number;
   /** Grid and Mosaic: title under the image, or over it on hover and focus. */
   titleMode?: ImageGridTitleMode;
   /** Tag name → color, for the tag chips in Rows. */
   tagColors?: ReadonlyMap<string, string | null>;
+  isCoarsePointer: boolean;
+  isScrollingRef: React.RefObject<boolean>;
+  isHoveredAfterScroll: boolean;
+  onClearScrollHover: (id: string) => void;
+  language: string;
+  labels: ImageCardStaticLabels;
 }
 
 interface CompactActionButtonProps {
@@ -420,7 +460,6 @@ export function formatRelativeDeletedLabel(deletedAt?: string | null): string | 
 }
 
 function useImageItem(props: ImageItemProps) {
-  useT();
   const {
     image,
     isSelected,
@@ -438,20 +477,19 @@ function useImageItem(props: ImageItemProps) {
     viewMode,
     thumbnailSize,
     itemWidth,
+    itemHeight,
+    isCoarsePointer,
+    isScrollingRef,
+    isHoveredAfterScroll,
+    onClearScrollHover,
+    labels,
   } = props;
   const itemRef = useRef<HTMLDivElement>(null);
-  const { addToast } = useToastUi();
-  const openConversion = useImageConversion();
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [isActionSurfaceActive, setIsActionSurfaceActive] = useState(false);
   const [isActionSurfaceFocused, setIsActionSurfaceFocused] = useState(false);
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const [actionMenuPoint, setActionMenuPoint] = useState<{ x: number; y: number } | null>(null);
   const actionMenuTriggerRef = useRef<HTMLButtonElement>(null);
-  const [isCoarsePointer] = useState(
-    () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches,
-  );
-  const timeoutRef = useRef<number | null>(null);
   const primaryImageSrc = image.thumbnail || image.src;
   const thumbnailSrcSet = resolveCatalogThumbnailSrcSet(image.sourceUrl);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -459,37 +497,32 @@ function useImageItem(props: ImageItemProps) {
   const imageLoadFailed = failedSrc === primaryImageSrc;
   const imageAspectRatio = resolveImageGridAspectRatio(image);
   const imageIntrinsicSize = resolveImageGridIntrinsicSize(image);
+  // The card toolbar is hidden unless hovered, focused, or its menu is open.
   const shouldMountActions = shouldMountCatalogCardActions({
     alwaysShowActions,
-    isActionSurfaceActive: isActionSurfaceActive || isActionSurfaceFocused || isActionMenuOpen,
-    isSelected,
+    isActionSurfaceActive:
+      isActionSurfaceActive || isHoveredAfterScroll || isActionSurfaceFocused || isActionMenuOpen,
+    isSelected: false,
   });
   const isGridView = viewMode === 'grid';
   const isListView = viewMode === 'list';
   const frameAspectRatio = isGridView || isListView ? '1 / 1' : imageAspectRatio;
   const listThumbnailSize = resolveImageGridListThumbnailSize(thumbnailSize);
   const thumbnailSizes = `${Math.round(isListView ? listThumbnailSize : (itemWidth ?? thumbnailSize))}px`;
-  const promptText = image.config.prompt?.trim() || t('library.untitledImage');
+  const promptText = image.config.prompt?.trim() || labels.untitledImage;
   const titleText = libraryCardTitle(image);
   const facts = readLibraryImageFacts(image);
   const relativeDeleted = props.isTrash ? formatRelativeDeletedLabel(image.deletedAt) : null;
   const metaItems = [
     relativeDeleted,
-    // An imported image has no generation config: its default ratio is not a real size.
     facts.resolution || (image.providerId ? image.config.aspectRatio : null),
     facts.fileSize,
     facts.format,
     facts.provider,
-  ].filter(Boolean);
-
-  React.useEffect(() => {
-    const timeout = timeoutRef.current;
-    return () => {
-      if (timeout) {
-        clearTimeout(timeout);
-      }
-    };
-  }, []);
+  ].filter((value): value is string => Boolean(value));
+  const factsLine = [relativeDeleted, facts.resolution, facts.fileSize, facts.format]
+    .filter(Boolean)
+    .join(' · ');
 
   const handleImageError = () => {
     setFailedSrc(primaryImageSrc);
@@ -548,6 +581,24 @@ function useImageItem(props: ImageItemProps) {
     }
   };
 
+  const handleMouseEnter = () => {
+    if (!isScrollingRef.current) setIsActionSurfaceActive(true);
+  };
+
+  const handleMouseMove = () => {
+    if (!isScrollingRef.current && !isActionSurfaceActive) setIsActionSurfaceActive(true);
+  };
+
+  const handleMouseLeave = () => {
+    if (isActionSurfaceActive) setIsActionSurfaceActive(false);
+    if (isHoveredAfterScroll) onClearScrollHover(image.id);
+  };
+
+  const handleDragStart = (event: React.DragEvent) => {
+    if (event.altKey || props.isTrash) return;
+    writeCatalogImageDrag(event, image.id);
+  };
+
   const handleFocusCapture = () => {
     setIsActionSurfaceFocused(true);
   };
@@ -558,48 +609,6 @@ function useImageItem(props: ImageItemProps) {
     }
 
     setIsActionSurfaceFocused(false);
-  };
-
-  const runDownload = (stripMetadata: boolean) => {
-    const smartName = generateSmartFilename(
-      image.config.prompt,
-      image.id,
-      image.config.model,
-      image.config.aspectRatio,
-      undefined,
-      image.mimeType,
-      image.localPath,
-    );
-    const source = stripMetadata
-      ? catalogImageOriginalUrl(image.id, { stripMetadata: true })
-      : (image.sourceUrl ?? image.src);
-    void downloadImage(source, smartName).catch(() =>
-      addToast(t('library.card.downloadFailed'), 'error'),
-    );
-  };
-
-  const handleDownload = () => runDownload(false);
-  const handleDownloadWithoutMetadata = () => runDownload(true);
-
-  const withFullConfig = async (
-    action: (config: ImageGenerationConfig) => void | Promise<void>,
-  ) => {
-    try {
-      const detail = await getCatalogImageDetail(image.id);
-      await action(buildGenerationConfigFromCatalogImage(detail));
-    } catch {
-      addToast(t('library.card.actionFailed'), 'error');
-    }
-  };
-
-  const handleCopyPrompt = () => {
-    if (copiedPrompt) return;
-    void withFullConfig(async (config) => {
-      await navigator.clipboard.writeText(config.prompt || '');
-      setCopiedPrompt(true);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = window.setTimeout(() => setCopiedPrompt(false), 2000);
-    });
   };
 
   return {
@@ -621,16 +630,12 @@ function useImageItem(props: ImageItemProps) {
     handleImageError,
     metaItems,
     facts,
+    factsLine,
     relativeDeleted,
     titleMode: props.titleMode ?? 'always',
     tagColors: props.tagColors,
     onAddToContext,
     image,
-    handleCopyPrompt,
-    copiedPrompt,
-    handleDownload,
-    handleDownloadWithoutMetadata,
-    addToast,
     onToggleFavorite,
     handleSelectClick,
     isSelected,
@@ -640,8 +645,7 @@ function useImageItem(props: ImageItemProps) {
     isActionMenuOpen,
     setIsActionMenuOpen,
     viewMode,
-    openConversion,
-    withFullConfig,
+    itemHeight,
     onLoadConfig,
     onLoadFromImage: props.onLoadFromImage,
     onRegenerate,
@@ -650,7 +654,10 @@ function useImageItem(props: ImageItemProps) {
     itemRef,
     handleContextMenu,
     handleCardKeyDown,
-    setIsActionSurfaceActive,
+    handleMouseEnter,
+    handleMouseMove,
+    handleMouseLeave,
+    handleDragStart,
     handleFocusCapture,
     handleBlurCapture,
     handleImageClick,
@@ -660,6 +667,7 @@ function useImageItem(props: ImageItemProps) {
     titleText,
     shouldMountActions,
     isCoarsePointer,
+    labels,
   };
 }
 type ImageItemModel = ReturnType<typeof useImageItem>;
@@ -696,7 +704,10 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     itemRef,
     handleContextMenu,
     handleCardKeyDown,
-    setIsActionSurfaceActive,
+    handleMouseEnter,
+    handleMouseMove,
+    handleMouseLeave,
+    handleDragStart,
     handleFocusCapture,
     handleBlurCapture,
     isSelected,
@@ -707,13 +718,15 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     promptText,
     titleText,
     viewMode,
+    itemHeight,
     isActionMenuOpen,
     shouldMountActions,
     isCoarsePointer,
     facts,
+    factsLine,
     relativeDeleted,
+    labels,
   } = model;
-  const { t } = useT();
   const renderImageFrame = ({
     frameClassName,
     imageClassName = 'block h-full w-full cursor-pointer object-cover',
@@ -733,7 +746,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       <div
         className={`${frameClassName} flex items-center justify-center text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-dim)]`}
         style={frameStyle}
-        aria-label={t('library.card.unavailable')}
+        aria-label={labels.unavailable}
       >
         <ImageOff width={20} height={20} aria-hidden="true" />
       </div>
@@ -746,7 +759,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           alt=""
           width={imageIntrinsicSize.width}
           height={imageIntrinsicSize.height}
-          loading={priorityLoad ? 'eager' : 'lazy'}
+          loading="eager"
           fetchPriority={priorityLoad ? 'high' : 'auto'}
           decoding="async"
           onError={handleImageError}
@@ -760,13 +773,13 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
 
   const originBadge =
     image.origin === 'input'
-      ? t('library.badge.input')
+      ? labels.badgeInput
       : image.origin === 'imported'
-        ? t('library.badge.imported')
+        ? labels.badgeImported
         : null;
 
   if (isListView) {
-    const workspaceName = model.imageWorkspace?.name || 'Outputs';
+    const workspaceName = model.imageWorkspace?.name || labels.originOutputs;
     const imageTags = image.tags ?? [];
     const tags = imageTags.filter((tag) => !isSourceTag(tag, imageTags));
     const collections = image.collectionNames ?? [];
@@ -786,7 +799,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     const sourceName = facts.provider ?? originBadge;
     const sourceLines = [sourceName, facts.model ?? image.importedFrom?.label].filter(Boolean);
     const recipeLines = [
-      facts.recipe ?? (facts.provider ? t('library.row.plainCreate') : null),
+      facts.recipe ?? (facts.provider ? labels.rowPlainCreate : null),
       facts.style,
     ].filter(Boolean);
     // The Provider column already says it.
@@ -799,10 +812,13 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       <div
         ref={itemRef}
         data-catalog-image-id={image.id}
+        draggable={!model.isTrash}
+        onDragStart={handleDragStart}
         onContextMenu={handleContextMenu}
         onKeyDown={handleCardKeyDown}
-        onMouseEnter={() => setIsActionSurfaceActive(true)}
-        onMouseLeave={() => setIsActionSurfaceActive(false)}
+        onMouseEnter={handleMouseEnter}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
         data-selected={isSelected}
@@ -815,8 +831,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           onClick={handleImageClick}
           onDoubleClick={handleImageOpen}
         >
-          <Button
-            variant="ghost"
+          <button
             type="button"
             onClick={(event) => {
               event.stopPropagation();
@@ -828,7 +843,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             aria-pressed={isSelected}
             data-card-open=""
             data-tooltip-off
-            className="library-row-main"
+            className="library-row-main cursor-pointer"
           >
             {renderImageFrame({
               frameClassName: 'library-row-thumb',
@@ -844,13 +859,13 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                     className="library-row-favorite"
                     width={12}
                     height={12}
-                    aria-label={t('library.badge.favorite')}
+                    aria-label={labels.badgeFavorite}
                   />
                 ) : null}
                 {rowBadge ? <Badge className="library-chip">{rowBadge}</Badge> : null}
                 {model.isAnalyzed && !model.isTrash ? (
                   <Badge className="library-chip" tone="accent">
-                    {t('library.badge.analyzed')}
+                    {labels.badgeAnalyzed}
                   </Badge>
                 ) : null}
               </span>
@@ -865,7 +880,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                 </span>
               </span>
             </span>
-          </Button>
+          </button>
           <LibraryRowCell col="file" lines={fileLines} />
           <LibraryRowCell col="source" lines={sourceLines} />
           <LibraryRowCell col="recipe" lines={recipeLines} />
@@ -880,7 +895,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             </span>
             <span className="library-row-chips">
               {tags.length === 0 && collections.length === 0 ? (
-                <span className="library-row-secondary">{t('library.row.unorganized')}</span>
+                <span className="library-row-secondary">{labels.rowUnorganized}</span>
               ) : null}
               {tags.slice(0, 3).map((tag) => (
                 <Badge
@@ -932,34 +947,41 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
   // A hover title floats over the image, so a wide frame keeps its toolbar on the image too.
   const toolbarPlacement =
     captionKind !== 'overlay' && isWideImageGridFrame(image, viewMode) ? 'caption' : 'image';
-  const factsLine = [relativeDeleted, facts.resolution, facts.fileSize, facts.format]
-    .filter(Boolean)
-    .join(' · ');
+  const frameHeight = itemHeight !== undefined ? itemHeight - captionHeight - 2 : undefined;
+  const isShortFrame = frameHeight !== undefined && frameHeight <= 80;
 
   return (
     <div
       ref={itemRef}
       data-catalog-image-id={image.id}
+      draggable={!model.isTrash}
+      onDragStart={handleDragStart}
       onContextMenu={handleContextMenu}
       onKeyDown={handleCardKeyDown}
-      onMouseEnter={() => setIsActionSurfaceActive(true)}
-      onMouseLeave={() => setIsActionSurfaceActive(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       onFocusCapture={handleFocusCapture}
       onBlurCapture={handleBlurCapture}
       data-toolbar={toolbarPlacement}
+      data-short-toolbar={toolbarPlacement === 'image' && isShortFrame ? 'true' : undefined}
+      data-short-frame={captionKind === 'overlay' && isShortFrame ? 'true' : undefined}
       data-menu-open={isActionMenuOpen}
       data-caption={captionKind}
       data-selected={isSelected}
-      className={`catalog-art-card library-card group relative flex h-full min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] text-left transition-[border-color,box-shadow]
-        ${isSelected ? 'bg-accent-tint z-10' : 'bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)]'}
-      `}
-      style={{
-        ['--library-caption-height' as string]: `${captionHeight}px`,
-      }}
+      className={`library-card group relative flex h-full min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] text-left ${
+        isSelected
+          ? 'bg-accent-tint z-10'
+          : 'bg-[color:var(--wb-panel)] hover:border-[color:var(--wb-border)]'
+      }`}
+      style={
+        captionHeight > 0
+          ? { ['--library-caption-height' as string]: `${captionHeight}px` }
+          : undefined
+      }
     >
       <div className="library-card-frame relative min-h-0 flex-1 overflow-hidden rounded-t-[var(--wb-radius)]">
-        <Button
-          variant="ghost"
+        <button
           type="button"
           onClick={handleImageClick}
           onDoubleClick={handleImageOpen}
@@ -977,21 +999,21 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             imageClassName: 'block h-full w-full cursor-pointer object-contain',
             style: { aspectRatio: 'auto' },
           })}
-        </Button>
+        </button>
         {isSelected ? (
-          <span className="catalog-selected-mark" aria-label={t('library.card.selected')}>
+          <span className="catalog-selected-mark" aria-label={labels.cardSelected}>
             <Check width={14} height={14} />
           </span>
         ) : null}
         {image.origin === 'input' && !isCards ? (
-          <span className="library-card-origin-badge">{t('library.badge.input')}</span>
+          <span className="library-card-origin-badge">{labels.badgeInput}</span>
         ) : null}
         {model.isAnalyzed && !model.isTrash ? (
           <span
             className="library-card-origin-badge right-2 left-auto bg-accent-tint text-[color:var(--wb-ink)]"
-            title={t('library.badge.analyzedTip')}
+            title={labels.badgeAnalyzedTip}
           >
-            {t('library.badge.analyzed')}
+            {labels.badgeAnalyzed}
           </span>
         ) : null}
         {captionKind === 'overlay' ? (
@@ -1003,16 +1025,14 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         {(model.isAllWorkspaces || model.isTrash) && model.imageWorkspace ? (
           <span
             className="library-card-workspace-badge"
-            data-tooltip={model.imageWorkspace.name || t('library.origin.outputs')}
+            data-tooltip={model.imageWorkspace.name || labels.originOutputs}
           >
             <WorkspaceMark
               accent={model.imageWorkspace.accent}
               emoji={model.imageWorkspace.emoji}
               size="xs"
             />
-            <span className="truncate">
-              {model.imageWorkspace.name || t('library.origin.outputs')}
-            </span>
+            <span className="truncate">{model.imageWorkspace.name || labels.originOutputs}</span>
           </span>
         ) : null}
       </div>
@@ -1035,7 +1055,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                     className="library-card-favorite"
                     width={12}
                     height={12}
-                    aria-label={t('library.badge.favorite')}
+                    aria-label={labels.badgeFavorite}
                   />
                 ) : null}
                 {facts.provider ? (
@@ -1060,16 +1080,21 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
 }
 
 function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: boolean }) {
+  const { addToast } = useToastUi();
+  const openConversion = useImageConversion();
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const timeoutRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
   const {
     isTrash,
     onRestoreImage,
     onPurgeImage,
     onAddToContext,
     image,
-    handleCopyPrompt,
-    copiedPrompt,
-    handleDownload,
-    handleDownloadWithoutMetadata,
     onToggleFavorite,
     handleSelectClick,
     isSelected,
@@ -1078,13 +1103,50 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
     setActionMenuPoint,
     isActionMenuOpen,
     setIsActionMenuOpen,
-    openConversion,
-    withFullConfig,
     onLoadConfig,
     onLoadFromImage,
     onRegenerate,
     onDelete,
   } = model;
+
+  const runDownload = (stripMetadata: boolean) => {
+    const smartName = generateSmartFilename(
+      image.config.prompt,
+      image.id,
+      image.config.model,
+      image.config.aspectRatio,
+      undefined,
+      image.mimeType,
+      image.localPath,
+    );
+    const source = stripMetadata
+      ? catalogImageOriginalUrl(image.id, { stripMetadata: true })
+      : (image.sourceUrl ?? image.src);
+    void downloadImage(source, smartName).catch(() =>
+      addToast(t('library.card.downloadFailed'), 'error'),
+    );
+  };
+  const handleDownload = () => runDownload(false);
+  const handleDownloadWithoutMetadata = () => runDownload(true);
+  const withFullConfig = async (
+    action: (config: ImageGenerationConfig) => void | Promise<void>,
+  ) => {
+    try {
+      const detail = await getCatalogImageDetail(image.id);
+      await action(buildGenerationConfigFromCatalogImage(detail));
+    } catch {
+      addToast(t('library.card.actionFailed'), 'error');
+    }
+  };
+  const handleCopyPrompt = () => {
+    if (copiedPrompt) return;
+    void withFullConfig(async (config) => {
+      await navigator.clipboard.writeText(config.prompt || '');
+      setCopiedPrompt(true);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeoutRef.current = window.setTimeout(() => setCopiedPrompt(false), 2000);
+    });
+  };
   if (isTrash) {
     return (
       <div className="library-card-actions catalog-hover-actions">
@@ -1188,9 +1250,9 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           onCopyPrompt={handleCopyPrompt}
           onCopyImage={() => {
             void copyImageToClipboard(image.sourceUrl ?? image.src).then(
-              () => model.addToast(t('image.copiedToClipboard'), 'success'),
+              () => addToast(t('image.copiedToClipboard'), 'success'),
               (error: unknown) =>
-                model.addToast(
+                addToast(
                   error instanceof Error ? error.message : t('library.card.copyFailed'),
                   'error',
                 ),
@@ -1321,13 +1383,9 @@ function useImageGrid(props: ImageGridProps) {
   if (organizationSelection && organizationSelection.workspaceId !== workspaceId)
     setOrganizationSelection(null);
   const organizationImages = organizationSelection?.images ?? null;
-  const organizeOpsRef = useRef<string[]>([]);
-  const organizedCountRef = useRef(0);
   const setOrganizationImages = useCallback(
     (entries: GeneratedImageWithConfig[] | null) => {
       if (entries) {
-        organizeOpsRef.current = [];
-        organizedCountRef.current = entries.length;
         setOrganizationSelection({ workspaceId, images: entries });
       } else {
         setOrganizationSelection(null);
@@ -1338,12 +1396,33 @@ function useImageGrid(props: ImageGridProps) {
   const [moveWorkspace, setMoveWorkspace] = useState<string | null>(null);
   if (moveWorkspace && moveWorkspace !== workspaceId) setMoveWorkspace(null);
   const [batchNotice, setBatchNotice] = useState<BatchNotice | null>(null);
+  const undoInFlightRef = useRef(false);
   const [purgeConfirmIds, setPurgeConfirmIds] = useState<string[] | null>(null);
   const [isPurgingConfirm, setIsPurgingConfirm] = useState(false);
   const [pendingAction, setPendingAction] = useState<
     'organize' | 'export' | 'copy' | 'compare' | 'convert' | null
   >(null);
   const openConversion = useImageConversion();
+  const [isCoarsePointer] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(hover: none)').matches),
+  );
+  const cardLabels = useMemo<ImageCardStaticLabels>(
+    () => ({
+      untitledImage: t('library.untitledImage'),
+      unavailable: t('library.card.unavailable'),
+      badgeInput: t('library.badge.input'),
+      badgeImported: t('library.badge.imported'),
+      badgeFavorite: t('library.favorites'),
+      badgeAnalyzed: t('library.badge.analyzed'),
+      badgeAnalyzedTip: t('library.badge.analyzedTip'),
+      cardSelected: t('library.card.selected'),
+      originOutputs: t('library.origin.outputs'),
+      rowPlainCreate: t('library.row.plainCreate'),
+      rowUnorganized: t('library.row.unorganized'),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- language invalidates t()
+    [language, t],
+  );
   // View mode, thumbnail size and Grid/Mosaic titles are one stored Library view preference.
   const [storedViewPreferences, setStoredViewPreferences] = useLocalStorage<
     Partial<LibraryViewPreferences>
@@ -1381,14 +1460,12 @@ function useImageGrid(props: ImageGridProps) {
   );
   const sortButtonRef = useRef<HTMLButtonElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const surfaceRef = useRef<HTMLDivElement | null>(null);
   const cellsRef = useRef<HTMLDivElement | null>(null);
-  const autoLoadSentinelRef = useRef<HTMLDivElement | null>(null);
-  const scrollRafRef = useRef<number | null>(null);
   const autoLoadPendingRef = useRef(false);
-  const scrollTopRef = useRef(0);
-  const scrollViewportHeightRef = useRef(900);
   const selectionAnchorIdRef = useRef<string | null>(null);
+  const marqueeActiveRef = useRef<React.RefObject<boolean> | null>(null);
+  const focusCardAtIndexRef = useRef<((index: number) => void) | null>(null);
+  const scrollToTopRef = useRef<(() => void) | null>(null);
   const sortMenuId = React.useId();
   const viewportWidth = useSyncExternalStore(
     subscribeViewportSize,
@@ -1414,12 +1491,16 @@ function useImageGrid(props: ImageGridProps) {
     viewMode,
     thumbnailSize,
   ]);
-  const browsingAnchorRef = useRef<{ scope: string; id: string; offset: number } | null>(null);
-  const anchorScopeRef = useRef(catalogScope);
   const currentScope = useLatestRef(catalogScope);
+  const pendingScopeRef = useRef(catalogScope);
+  if (pendingScopeRef.current !== catalogScope) {
+    pendingScopeRef.current = catalogScope;
+    if (pendingAction !== null) setPendingAction(null);
+  }
 
   const sourceImageCount = images.length;
   const imageCount = images.length;
+  const hasImages = imageCount > 0;
   const alwaysShowCardActions = shouldAlwaysShowCatalogCardActions(viewportWidth);
   const totalCount = catalogTotal ?? sourceImageCount;
   const isPartialCatalog = hasMore || totalCount > sourceImageCount;
@@ -1444,7 +1525,9 @@ function useImageGrid(props: ImageGridProps) {
     }
 
     const updateGridWidth = () => {
-      setGridMeasuredWidth(element.clientWidth);
+      setGridMeasuredWidth((previous) =>
+        previous === element.clientWidth ? previous : element.clientWidth,
+      );
     };
 
     updateGridWidth();
@@ -1457,22 +1540,24 @@ function useImageGrid(props: ImageGridProps) {
     const resizeObserver = new ResizeObserver(updateGridWidth);
     resizeObserver.observe(element);
     return () => resizeObserver.disconnect();
-  }, [images.length, viewportWidth]);
+  }, [hasImages, viewportWidth]);
 
   const gridGap = useSpacingGridGap();
-  const layout = useMemo(
-    () =>
-      computeImageGridLayout({
-        entries: sortedImages,
-        containerWidth: gridMeasuredWidth || viewportWidth,
-        viewMode,
-        thumbnailSize,
-        viewportWidth,
-        titleMode,
-        gap: gridGap,
-      }),
-    [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize, titleMode, gridGap],
-  );
+  const layoutRef = useRef<ImageGridLayout | null>(null);
+  const layout = useMemo(() => {
+    const nextLayout = computeImageGridLayout({
+      entries: sortedImages,
+      containerWidth: gridMeasuredWidth || viewportWidth,
+      viewMode,
+      thumbnailSize,
+      viewportWidth,
+      titleMode,
+      gap: gridGap,
+      previousLayout: layoutRef.current,
+    });
+    layoutRef.current = nextLayout;
+    return nextLayout;
+  }, [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize, titleMode, gridGap]);
 
   const openRename = useImageRename();
   // The selection in Library order, so a template's {counter} follows what the user sees. Ids
@@ -1481,87 +1566,6 @@ function useImageGrid(props: ImageGridProps) {
     const position = (id: string) => layout.indexById.get(id) ?? Number.MAX_SAFE_INTEGER;
     return [...selectedImageIds].sort((left, right) => position(left) - position(right));
   }, [layout, selectedImageIds]);
-
-  const [visibleIndices, setVisibleIndices] = useState<number[]>(() =>
-    resolveImageGridLayoutWindow(
-      layout,
-      0,
-      scrollViewportHeightRef.current,
-      IMAGE_GRID_VIRTUAL_OVERSCAN_PX,
-    ),
-  );
-
-  const syncVisibleWindow = useCallback(() => {
-    const next = resolveImageGridLayoutWindow(
-      layout,
-      scrollTopRef.current,
-      scrollViewportHeightRef.current,
-      IMAGE_GRID_VIRTUAL_OVERSCAN_PX,
-    );
-    setVisibleIndices((previous) =>
-      previous.length === next.length && previous.every((value, index) => value === next[index])
-        ? previous
-        : next,
-    );
-  }, [layout]);
-
-  useEffect(() => {
-    const element = scrollContainerRef.current;
-    if (!element) {
-      scrollTopRef.current = 0;
-      scrollViewportHeightRef.current = viewportHeight;
-      syncVisibleWindow();
-      return;
-    }
-
-    const updateScrollViewport = () => {
-      scrollTopRef.current = element.scrollTop;
-      scrollViewportHeightRef.current = element.clientHeight || viewportHeight;
-      syncVisibleWindow();
-    };
-
-    updateScrollViewport();
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', updateScrollViewport);
-      return () => window.removeEventListener('resize', updateScrollViewport);
-    }
-
-    const resizeObserver = new ResizeObserver(updateScrollViewport);
-    resizeObserver.observe(element);
-    return () => resizeObserver.disconnect();
-  }, [viewportHeight, syncVisibleWindow, images.length]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollRafRef.current !== null) {
-        cancelAnimationFrame(scrollRafRef.current);
-      }
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const element = scrollContainerRef.current;
-    if (anchorScopeRef.current !== catalogScope) {
-      anchorScopeRef.current = catalogScope;
-      browsingAnchorRef.current = null;
-      if (element) scrollTopRef.current = element.scrollTop;
-      syncVisibleWindow();
-      return;
-    }
-    const anchor = browsingAnchorRef.current;
-    if (element && anchor?.scope === catalogScope) {
-      const index = layout.indexById.get(anchor.id);
-      if (index !== undefined) {
-        const targetTop = Math.max(0, layout.y[index] + anchor.offset);
-        if (Math.abs(element.scrollTop - targetTop) > 0.5) {
-          element.scrollTop = targetTop;
-          scrollTopRef.current = targetTop;
-        }
-      }
-    }
-    syncVisibleWindow();
-  }, [catalogScope, layout, syncVisibleWindow]);
 
   const requestAutoLoadMore = useCallback(() => {
     if (!hasMore || isCatalogLoading || !onLoadMore || autoLoadPendingRef.current) return;
@@ -1580,49 +1584,13 @@ function useImageGrid(props: ImageGridProps) {
     }, 350);
   }, [hasMore, isCatalogLoading, onLoadMore]);
 
-  const handleViewModeChange = useCallback((nextViewMode: ImageGridViewMode) => {
-    setViewMode(nextViewMode);
-    scrollTopRef.current = 0;
-    browsingAnchorRef.current = null;
-    scrollContainerRef.current?.scrollTo({ top: 0 });
-  }, []);
-
-  const handleScroll = useCallback(
-    (event: React.UIEvent<HTMLDivElement>) => {
-      const element = event.currentTarget;
-      scrollTopRef.current = element.scrollTop;
-      if (element.scrollTop <= 0) {
-        browsingAnchorRef.current = null;
-      } else {
-        const anchor = resolveImageGridAnchor(layout, element.scrollTop);
-        browsingAnchorRef.current = anchor ? { scope: catalogScope, ...anchor } : null;
-      }
-      if (scrollRafRef.current !== null) return;
-      scrollRafRef.current = requestAnimationFrame(() => {
-        scrollRafRef.current = null;
-        syncVisibleWindow();
-      });
+  const handleViewModeChange = useCallback(
+    (nextViewMode: ImageGridViewMode) => {
+      setViewMode(nextViewMode);
+      scrollToTopRef.current?.();
     },
-    [catalogScope, layout, syncVisibleWindow],
+    [setViewMode],
   );
-
-  useEffect(() => {
-    const root = scrollContainerRef.current;
-    const target = autoLoadSentinelRef.current;
-    if (!root || !target || !hasMore) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          requestAutoLoadMore();
-        }
-      },
-      { root, rootMargin: `${IMAGE_GRID_VIRTUAL_OVERSCAN_PX}px 0px` },
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [hasMore, requestAutoLoadMore, images.length, viewMode]);
 
   // Batch notice auto-dismisses after ~12s.
   useEffect(() => {
@@ -1631,97 +1599,14 @@ function useImageGrid(props: ImageGridProps) {
     return () => window.clearTimeout(timer);
   }, [batchNotice]);
 
-  // Track organize operationIds emitted while ImageOrganizationDialog is open for batch Undo.
-  useEffect(() => {
-    if (!organizationImages) return;
-    const onOrganized = (event: Event) => {
-      const detail = (
-        event as CustomEvent<(CatalogOrganizeResult | CatalogOrganizeUndoResult) | undefined>
-      ).detail;
-      if (!detail || !('operationId' in detail) || !detail.operationId) return;
-      if ('alreadyUndone' in detail) return;
-      if (!organizeOpsRef.current.includes(detail.operationId)) {
-        organizeOpsRef.current.push(detail.operationId);
-      }
-    };
-    window.addEventListener(CATALOG_ORGANIZATION_CHANGED, onOrganized);
-    return () => window.removeEventListener(CATALOG_ORGANIZATION_CHANGED, onOrganized);
-  }, [organizationImages]);
-
+  // Organize operations already emit their single Undo toast from useCatalogOrganization.
   const handleOrganizationClose = useCallback(() => {
-    const ops = [...organizeOpsRef.current];
-    const count = organizedCountRef.current;
-    organizeOpsRef.current = [];
     setOrganizationImages(null);
-    if (ops.length === 0) return;
-    setBatchNotice({
-      message: t('library.batch.organized', { count: String(count) }),
-      onUndo: () => {
-        void (async () => {
-          try {
-            for (const opId of [...ops].reverse()) {
-              const result = await undoCatalogOrganize(opId);
-              notifyCatalogOrganizationChanged(result);
-            }
-            onRetryCatalog?.();
-            setBatchNotice(null);
-            addToast(t('library.batch.undone'), 'info');
-          } catch {
-            addToast(t('library.batch.undoFailed'), 'error');
-          }
-        })();
-      },
-    });
-  }, [addToast, onRetryCatalog, setOrganizationImages, t]);
+  }, [setOrganizationImages]);
 
-  const [marqueePreviewIds, setMarqueePreviewIds] = useState<ReadonlySet<string> | null>(null);
-  const [marqueeAdditive, setMarqueeAdditive] = useState(false);
-
-  const marquee = useGridMarquee({
-    surfaceRef,
-    cellsRef,
-    scrollRef: scrollContainerRef,
-    disabled: imageCount === 0,
-    onPreview: (rect, additive) => {
-      if (!rect) {
-        setMarqueePreviewIds(null);
-        setMarqueeAdditive(false);
-        return;
-      }
-      const next = new Set(selectImageGridIdsInRect(layout, rect));
-      setMarqueeAdditive(additive);
-      setMarqueePreviewIds((previous) => {
-        if (previous && previous.size === next.size && [...next].every((id) => previous.has(id))) {
-          return previous;
-        }
-        return next;
-      });
-    },
-    onCommit: (rect, additive) => {
-      setMarqueePreviewIds(null);
-      setMarqueeAdditive(false);
-      const ids = selectImageGridIdsInRect(layout, rect);
-      setBatchNotice(null);
-      if (ids.length > 0 || !additive) {
-        onSelectIds(ids, additive ? 'add' : 'replace');
-        selectionAnchorIdRef.current = ids[0] ?? null;
-      }
-    },
-    onEmptyClick: () => {
-      if (selectedImageIds.length > 0) {
-        onDeselectAll();
-        selectionAnchorIdRef.current = null;
-      }
-    },
-  });
-
-  const effectiveSelectedIdSet = useMemo(() => {
-    if (!marqueePreviewIds) return selectedImageIdSet;
-    if (!marqueeAdditive) return marqueePreviewIds;
-    const merged = new Set(selectedImageIdSet);
-    for (const id of marqueePreviewIds) merged.add(id);
-    return merged;
-  }, [marqueeAdditive, marqueePreviewIds, selectedImageIdSet]);
+  const handleClearBatchNotice = useCallback(() => {
+    setBatchNotice(null);
+  }, []);
 
   const handleSelectAllByQuery = useCallback(async () => {
     try {
@@ -1908,7 +1793,7 @@ function useImageGrid(props: ImageGridProps) {
           openEditor.querySelector<HTMLElement>('summary')?.focus();
           return;
         }
-        if (!marquee.isActiveRef.current && (selectedImageCount > 0 || batchNotice)) {
+        if (!marqueeActiveRef.current?.current && (selectedImageCount > 0 || batchNotice)) {
           event.preventDefault();
           onDeselectAll();
           setBatchNotice(null);
@@ -1940,34 +1825,43 @@ function useImageGrid(props: ImageGridProps) {
         selectionAnchorIdRef.current = cardId;
         return;
       }
-      const delta =
-        event.key === 'ArrowLeft'
-          ? -1
-          : event.key === 'ArrowRight'
-            ? 1
-            : event.key === 'ArrowUp'
-              ? -layout.columnCount
-              : event.key === 'ArrowDown'
-                ? layout.columnCount
-                : 0;
-      if (delta === 0) return;
-      const nextIndex = Math.max(0, Math.min(layout.ids.length - 1, currentIndex + delta));
+      let nextIndex = currentIndex;
+      if (event.key === 'Home') {
+        nextIndex = 0;
+      } else if (event.key === 'End') {
+        nextIndex = layout.ids.length - 1;
+      } else if (event.key === 'PageUp' || event.key === 'PageDown') {
+        const pageRows = Math.max(
+          1,
+          Math.floor(
+            (scroller.clientHeight || viewportHeight) / Math.max(120, layout.maxItemHeight),
+          ),
+        );
+        const pageDelta = pageRows * layout.columnCount;
+        nextIndex = Math.max(
+          0,
+          Math.min(
+            layout.ids.length - 1,
+            currentIndex + (event.key === 'PageUp' ? -pageDelta : pageDelta),
+          ),
+        );
+      } else {
+        const delta =
+          event.key === 'ArrowLeft'
+            ? -1
+            : event.key === 'ArrowRight'
+              ? 1
+              : event.key === 'ArrowUp'
+                ? -layout.columnCount
+                : event.key === 'ArrowDown'
+                  ? layout.columnCount
+                  : 0;
+        if (delta === 0) return;
+        nextIndex = Math.max(0, Math.min(layout.ids.length - 1, currentIndex + delta));
+      }
       if (nextIndex === currentIndex) return;
       event.preventDefault();
-      const targetTop = layout.y[nextIndex];
-      const targetBottom = targetTop + layout.h[nextIndex];
-      const viewTop = scroller.scrollTop;
-      const viewBottom = viewTop + scroller.clientHeight;
-      if (targetTop < viewTop) scroller.scrollTop = targetTop;
-      else if (targetBottom > viewBottom) scroller.scrollTop = targetBottom - scroller.clientHeight;
-      scrollTopRef.current = scroller.scrollTop;
-      syncVisibleWindow();
-      const targetId = layout.ids[nextIndex];
-      requestAnimationFrame(() => {
-        scroller
-          .querySelector<HTMLElement>(`[data-catalog-image-id="${targetId}"] button`)
-          ?.focus({ preventScroll: true });
-      });
+      focusCardAtIndexRef.current?.(nextIndex);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -1977,7 +1871,6 @@ function useImageGrid(props: ImageGridProps) {
     handleSelectAllByQuery,
     isTrash,
     layout,
-    marquee.isActiveRef,
     moveWorkspace,
     onDeselectAll,
     onSelectionChange,
@@ -1986,7 +1879,7 @@ function useImageGrid(props: ImageGridProps) {
     renameOrder,
     selectedImageCount,
     selectedImageIdSet,
-    syncVisibleWindow,
+    viewportHeight,
   ]);
 
   const runEntryAction = useCallback(
@@ -2020,6 +1913,10 @@ function useImageGrid(props: ImageGridProps) {
 
   useEffect(() => {
     if (!pendingAction) return;
+    if (catalogError) {
+      setPendingAction(null);
+      return;
+    }
     if (selectedImages.length >= selectedImageIds.length || !hasMore || !onLoadMore) {
       const action = pendingAction;
       setPendingAction(null);
@@ -2030,6 +1927,7 @@ function useImageGrid(props: ImageGridProps) {
       requestAutoLoadMore();
     }
   }, [
+    catalogError,
     hasMore,
     isCatalogLoading,
     onLoadMore,
@@ -2088,16 +1986,22 @@ function useImageGrid(props: ImageGridProps) {
           setBatchNotice({
             message: t('library.batch.restored', { count: String(restoredCount) }),
             onUndo: () => {
-              void Promise.resolve(onDeleteSelected(ids)).then((reArchived) => {
-                if (reArchived === false) {
-                  addToast(t('library.batch.undoFailed'), 'error');
-                  return;
-                }
-                onRetryCatalog?.();
-                onSelectIds(ids, 'replace');
-                setBatchNotice(null);
-                addToast(t('library.batch.undone'), 'info');
-              });
+              if (undoInFlightRef.current) return;
+              undoInFlightRef.current = true;
+              void Promise.resolve(onDeleteSelected(ids))
+                .then((reArchived) => {
+                  if (reArchived === false) {
+                    addToast(t('library.batch.undoFailed'), 'error');
+                    return;
+                  }
+                  onRetryCatalog?.();
+                  onSelectIds(ids, 'replace');
+                  setBatchNotice(null);
+                  addToast(t('library.batch.undone'), 'info');
+                })
+                .finally(() => {
+                  undoInFlightRef.current = false;
+                });
             },
           });
         });
@@ -2130,15 +2034,21 @@ function useImageGrid(props: ImageGridProps) {
           setBatchNotice({
             message: t('library.batch.archived', { count: String(ids.length) }),
             onUndo: () => {
-              void restoreCatalogByFilter({ ids, isDeleted: true, keepDuplicates: true }).then(
-                () => {
-                  onRetryCatalog?.();
-                  onSelectIds(ids, 'replace');
-                  setBatchNotice(null);
-                  addToast(t('library.batch.undone'), 'info');
-                },
-                () => addToast(t('library.batch.undoFailed'), 'error'),
-              );
+              if (undoInFlightRef.current) return;
+              undoInFlightRef.current = true;
+              void restoreCatalogByFilter({ ids, isDeleted: true, keepDuplicates: true })
+                .then(
+                  () => {
+                    onRetryCatalog?.();
+                    onSelectIds(ids, 'replace');
+                    setBatchNotice(null);
+                    addToast(t('library.batch.undone'), 'info');
+                  },
+                  () => addToast(t('library.batch.undoFailed'), 'error'),
+                )
+                .finally(() => {
+                  undoInFlightRef.current = false;
+                });
             },
           });
         });
@@ -2147,6 +2057,8 @@ function useImageGrid(props: ImageGridProps) {
     [
       addToast,
       onDeleteSelected,
+      onDeselectAll,
+      onRestoreSelected,
       onRetryCatalog,
       onSelectIds,
       openRename,
@@ -2168,6 +2080,8 @@ function useImageGrid(props: ImageGridProps) {
       setBatchNotice({
         message: t('library.move.done', { count: movedIds.length, workspace: targetName }),
         onUndo: () => {
+          if (undoInFlightRef.current) return;
+          undoInFlightRef.current = true;
           // The server reports where each image came from, so Undo also works for images this
           // window never loaded (Select all in All workspaces).
           const idsBySource = new Map<string, string[]>();
@@ -2178,19 +2092,23 @@ function useImageGrid(props: ImageGridProps) {
           }
           void Promise.all(
             [...idsBySource].map(([sourceId, ids]) => moveCatalogImages(sourceId, ids)),
-          ).then(
-            (results) => {
-              onRetryCatalog?.();
-              if (results.some((undo) => undo.failed.length > 0)) {
-                addToast(t('library.batch.undoFailed'), 'error');
-                return;
-              }
-              onSelectIds(movedIds, 'replace');
-              setBatchNotice(null);
-              addToast(t('library.batch.undone'), 'info');
-            },
-            () => addToast(t('library.batch.undoFailed'), 'error'),
-          );
+          )
+            .then(
+              (results) => {
+                onRetryCatalog?.();
+                if (results.some((undo) => undo.failed.length > 0)) {
+                  addToast(t('library.batch.undoFailed'), 'error');
+                  return;
+                }
+                onSelectIds(movedIds, 'replace');
+                setBatchNotice(null);
+                addToast(t('library.batch.undone'), 'info');
+              },
+              () => addToast(t('library.batch.undoFailed'), 'error'),
+            )
+            .finally(() => {
+              undoInFlightRef.current = false;
+            });
         },
       });
     },
@@ -2320,10 +2238,36 @@ function useImageGrid(props: ImageGridProps) {
         undefined)
       : undefined,
   });
+  const viewCountScopeKey = isTrash ? '@trash' : workspaceId;
+  const lastUnfilteredCountsRef = useRef<{
+    scopeKey: string;
+    all: number;
+    outputs: number;
+  } | null>(null);
+  if (filterChips.length === 0 && !isCatalogLoading && !catalogError && totalCount > 0) {
+    const previous = lastUnfilteredCountsRef.current;
+    lastUnfilteredCountsRef.current = {
+      scopeKey: viewCountScopeKey,
+      all: Math.max(totalCount, previous?.scopeKey === viewCountScopeKey ? previous.all : 0),
+      outputs:
+        originFilter === 'outputs'
+          ? totalCount
+          : previous?.scopeKey === viewCountScopeKey
+            ? previous.outputs
+            : totalCount,
+    };
+  }
+  const fallbackViewCounts =
+    lastUnfilteredCountsRef.current?.scopeKey === viewCountScopeKey
+      ? lastUnfilteredCountsRef.current
+      : isTrash && trashSummary
+        ? { all: trashSummary.totalCount, outputs: trashSummary.totalCount }
+        : null;
   const viewCounts = useLibraryViewCounts(
-    workspaceId,
+    viewCountScopeKey,
     filterChips.length > 0 || imageCount === 0,
-    `${totalCount}:${isCatalogLoading}`,
+    String(totalCount),
+    fallbackViewCounts,
   );
 
   return {
@@ -2331,7 +2275,7 @@ function useImageGrid(props: ImageGridProps) {
     onSemanticChange,
     filterChips,
     viewCounts,
-    selectedImageIdSet: effectiveSelectedIdSet,
+    selectedImageIdSet,
     organizationImages,
     setOrganizationImages,
     handleOrganizationClose,
@@ -2345,6 +2289,7 @@ function useImageGrid(props: ImageGridProps) {
     isExporting,
     onCompareSelected,
     ...itemHandlers,
+    onSelectIds,
     transitioningImageId,
     alwaysShowCardActions,
     viewportHeight,
@@ -2403,12 +2348,18 @@ function useImageGrid(props: ImageGridProps) {
     sortMenuId,
     sortOrder,
     scrollContainerRef,
-    surfaceRef,
     cellsRef,
-    handleScroll,
+    catalogScope,
     layout,
-    visibleIndices,
-    marqueeBox: marquee.box,
+    selectionAnchorIdRef,
+    marqueeActiveRef,
+    focusCardAtIndexRef,
+    scrollToTopRef,
+    requestAutoLoadMore,
+    handleClearBatchNotice,
+    isCoarsePointer,
+    language,
+    cardLabels,
     batchActions,
     batchNotice,
     batchBusyMessage,
@@ -2416,7 +2367,6 @@ function useImageGrid(props: ImageGridProps) {
     handleBatchClear,
     handleSelectionClear,
     handleReturnFocus,
-    autoLoadSentinelRef,
     hasMore,
     onLoadMore,
     otherWorkspaceImageCount,
@@ -2460,13 +2410,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
   const {
     imageCount,
     selectedImageCount,
-    scrollContainerRef,
-    surfaceRef,
-    handleScroll,
-    autoLoadSentinelRef,
-    hasMore,
     catalogError,
-    marqueeBox,
     batchNotice,
     batchBusyMessage,
     batchActions,
@@ -2485,28 +2429,34 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
   const hasExtraMenu =
     !model.isTrash &&
     (Boolean(openConversion) || (selectedImageCount >= 2 && Boolean(onCompareSelected)));
+  const filterBar =
+    model.filterChips.length > 0 ? (
+      <LibraryFilterBar
+        chips={model.filterChips}
+        tagColors={model.tagColors}
+        shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
+        total={model.viewCounts?.all ?? null}
+        onChange={model.onLibraryFiltersChange}
+        onClear={() =>
+          model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
+        }
+      />
+    ) : null;
 
   return (
     <div
       className="library-surface w-full h-full relative flex min-h-0 flex-col"
       data-ws-accent={model.workspaceAccent ?? undefined}
     >
-      <ImageGridToolbar model={model} />
+      <div className="library-toolbar-container">
+        <ImageGridToolbar model={model} />
+      </div>
       <span id={LIBRARY_CARD_HINT_ID} hidden>
         {t('library.panel.cardHint')}
       </span>
       <div className="library-body">
         <div className="library-main">
-          <LibraryFilterBar
-            chips={model.filterChips}
-            tagColors={model.tagColors}
-            shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
-            total={model.viewCounts?.all ?? null}
-            onChange={model.onLibraryFiltersChange}
-            onClear={() =>
-              model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
-            }
-          />
+          {emptyContent ? filterBar : null}
           <AnimatePresence>
             {catalogError && imageCount > 0 && (
               <div key="error" className="library-job-summary library-catalog-error" role="alert">
@@ -2543,31 +2493,57 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
           )}
           {!emptyContent && model.viewMode === 'list' ? <LibraryRowHeader /> : null}
           {emptyContent || (
-            <div
-              ref={scrollContainerRef}
-              tabIndex={-1}
-              onScroll={handleScroll}
-              style={{ overflowAnchor: 'none' }}
-              data-view={model.viewMode}
-              className={`library-scroller custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
-            >
-              <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
-                <ImageGridVirtualCells model={model} />
-                {marqueeBox && (
-                  <div
-                    className="library-marquee-box"
-                    aria-hidden="true"
-                    style={{
-                      transform: `translate3d(${marqueeBox.x}px, ${marqueeBox.y}px, 0)`,
-                      width: marqueeBox.width,
-                      height: marqueeBox.height,
-                    }}
-                  />
-                )}
-                <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />
-                {hasMore && model.onLoadMore && <ImageGridPagination model={model} />}
-              </div>
-            </div>
+            <ImageGridViewport
+              scrollContainerRef={model.scrollContainerRef}
+              cellsRef={model.cellsRef}
+              catalogScope={model.catalogScope}
+              layout={model.layout}
+              sortedImages={model.sortedImages}
+              totalCount={model.totalCount}
+              viewMode={model.viewMode}
+              titleMode={model.titleMode}
+              thumbnailSize={model.thumbnailSize}
+              viewportHeight={model.viewportHeight}
+              barOpen={barOpen}
+              filterBar={filterBar}
+              filterChipCount={model.filterChips.length}
+              hasMore={model.hasMore}
+              isCatalogLoading={model.isCatalogLoading}
+              onLoadMore={model.onLoadMore}
+              requestAutoLoadMore={model.requestAutoLoadMore}
+              workspaceId={model.workspaceId}
+              workspacesById={model.workspacesById}
+              isAllWorkspaces={model.isAllWorkspaces}
+              isTrash={model.isTrash}
+              analyzedCatalogIds={model.analyzedCatalogIds}
+              tagColors={model.tagColors}
+              selectedImageIds={model.selectedImageIds}
+              selectedImageIdSet={model.selectedImageIdSet}
+              onSelectIds={model.onSelectIds}
+              onDeselectAll={model.onDeselectAll}
+              onClearBatchNotice={model.handleClearBatchNotice}
+              selectionAnchorIdRef={model.selectionAnchorIdRef}
+              marqueeActiveRef={model.marqueeActiveRef}
+              focusCardAtIndexRef={model.focusCardAtIndexRef}
+              scrollToTopRef={model.scrollToTopRef}
+              activeModalImageId={model.activeModalImageId}
+              transitioningImageId={model.transitioningImageId}
+              alwaysShowCardActions={model.alwaysShowCardActions}
+              isCoarsePointer={model.isCoarsePointer}
+              language={model.language}
+              cardLabels={model.cardLabels}
+              onImageClick={model.onImageClick}
+              onImageOpen={model.onImageOpen}
+              onSelectionChange={model.onSelectionChange}
+              onRegenerate={model.onRegenerate}
+              onAddToContext={model.onAddToContext}
+              onLoadConfig={model.onLoadConfig}
+              onLoadFromImage={model.onLoadFromImage}
+              onDelete={model.onDelete}
+              onToggleFavorite={model.onToggleFavorite}
+              onRestoreSelected={model.onRestoreSelected}
+              setPurgeConfirmIds={model.setPurgeConfirmIds}
+            />
           )}
           <BatchActionsBar
             count={barCount}
@@ -2685,7 +2661,11 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
                 void model
                   .onPurgeSelected(ids)
                   .then((purged) => {
-                    if (purged) model.onDeselectAll();
+                    if (!purged) return;
+                    const purgedSet = new Set(ids);
+                    const remaining = model.selectedImageIds.filter((id) => !purgedSet.has(id));
+                    if (remaining.length === 0) model.onDeselectAll();
+                    else model.onSelectIds(remaining, 'replace');
                   })
                   .finally(() => {
                     model.setIsPurgingConfirm(false);
@@ -3148,6 +3128,7 @@ function ToolbarToggle({
   icon,
   iconOnly = false,
   collapses = false,
+  disabled = false,
   pressed,
   onPress,
 }: {
@@ -3156,6 +3137,7 @@ function ToolbarToggle({
   icon?: React.ReactNode;
   iconOnly?: boolean;
   collapses?: boolean;
+  disabled?: boolean;
   pressed: boolean;
   onPress: () => void;
 }) {
@@ -3165,6 +3147,7 @@ function ToolbarToggle({
         variant="ghost"
         size="sm"
         type="button"
+        disabled={disabled}
         aria-label={icon ? label : undefined}
         aria-pressed={pressed}
         onClick={onPress}
@@ -3187,45 +3170,40 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
     setSuggestionsWorkspace(null);
   const { imageCount, totalCount, isAllSelected, onDeselectAll, onSelectAllByQuery } = model;
   const canSelect = totalCount > 1 || imageCount > 1 || model.selectedImageCount > 0;
+  const showSuggest =
+    !model.isAllWorkspaces && !model.isTrash && model.originFilter !== 'input' && !model.semantic;
   const canSuggest =
-    !model.isAllWorkspaces &&
-    !model.isTrash &&
-    model.originFilter !== 'input' &&
-    !model.semantic &&
+    showSuggest &&
     // A workspace of references alone has no images in this view: Suggest starts on References.
     (imageCount > 0 || (model.originFilter === 'outputs' && (model.viewCounts?.all ?? 0) > 0));
-  const hasMenu = !model.isTrash && imageCount > 0 && !model.isPartialCatalog;
-  if (!canSelect && !canSuggest && !hasMenu) return null;
+  const showMenu = !model.isTrash;
+  const canMenu = showMenu && imageCount > 0 && !model.isPartialCatalog;
   return (
     <div className="library-tools" data-tools="actions">
-      {canSelect && (
-        <ToolbarToggle
-          label={
-            isAllSelected || totalCount === 0
-              ? t('library.deselectAll')
-              : t('library.selectAll', { count: formatNumber(totalCount) })
-          }
-          icon={
-            isAllSelected ? (
-              <CheckSquare width={16} height={16} />
-            ) : (
-              <Square width={16} height={16} />
-            )
-          }
-          iconOnly
-          pressed={isAllSelected}
-          onPress={() => {
-            if (isAllSelected || totalCount === 0) onDeselectAll();
-            else void onSelectAllByQuery();
-          }}
-        />
-      )}
-      {canSuggest && (
+      <ToolbarToggle
+        label={
+          isAllSelected || totalCount === 0
+            ? t('library.deselectAll')
+            : t('library.selectAll', { count: formatNumber(totalCount) })
+        }
+        icon={
+          isAllSelected ? <CheckSquare width={16} height={16} /> : <Square width={16} height={16} />
+        }
+        iconOnly
+        disabled={!canSelect}
+        pressed={isAllSelected}
+        onPress={() => {
+          if (isAllSelected || totalCount === 0) onDeselectAll();
+          else void onSelectAllByQuery();
+        }}
+      />
+      {showSuggest && (
         <Tooltip content={t('library.suggest')} position="bottom">
           <Button
             type="button"
             variant="ghost"
             size="sm"
+            disabled={!canSuggest}
             className="library-tool"
             aria-label={t('library.suggest')}
             onClick={() => setSuggestionsWorkspace(model.workspaceId)}
@@ -3234,12 +3212,13 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           </Button>
         </Tooltip>
       )}
-      {hasMenu && (
+      {showMenu && (
         <Menu modal={false}>
           <Tooltip content={t('library.actions')} position="bottom">
             <MenuTrigger
               render={<Button variant="ghost" size="sm" />}
               type="button"
+              disabled={!canMenu}
               aria-label={t('library.actions')}
               className="library-tool"
             >
@@ -3248,7 +3227,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
           </Tooltip>
           <MenuContent side="bottom" align="end" className="w-max p-1.5">
             <MenuItem
-              disabled={model.isExporting}
+              disabled={model.isExporting || !canMenu}
               onClick={() => model.onDownloadAll(model.sortedImages)}
             >
               <Download width={15} height={15} />
@@ -3259,7 +3238,11 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
               </span>
             </MenuItem>
             {!model.isAllWorkspaces && !model.semantic && (
-              <MenuItem variant="destructive" onClick={() => model.onClearWorkspace()}>
+              <MenuItem
+                variant="destructive"
+                disabled={!canMenu}
+                onClick={() => model.onClearWorkspace()}
+              >
                 <Trash2 width={15} height={15} />
                 <span>{t('library.archiveWorkspace')}</span>
               </MenuItem>
@@ -3340,11 +3323,98 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
   return <ImageGridNoMatches model={model} />;
 }
 
-function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
+interface ImageGridViewportProps {
+  scrollContainerRef: React.RefObject<HTMLDivElement | null>;
+  cellsRef: React.RefObject<HTMLDivElement | null>;
+  catalogScope: string;
+  layout: ImageGridLayout;
+  sortedImages: GeneratedImageWithConfig[];
+  totalCount: number;
+  viewMode: ImageGridViewMode;
+  titleMode: ImageGridTitleMode;
+  thumbnailSize: number;
+  viewportHeight: number;
+  barOpen: boolean;
+  filterBar: React.ReactNode;
+  filterChipCount: number;
+  hasMore: boolean;
+  isCatalogLoading: boolean;
+  onLoadMore?: () => void | Promise<void>;
+  requestAutoLoadMore: () => void;
+  workspaceId: string;
+  workspacesById: ReadonlyMap<string, Workspace>;
+  isAllWorkspaces: boolean;
+  isTrash: boolean;
+  analyzedCatalogIds: ReadonlySet<string>;
+  tagColors: ReadonlyMap<string, string | null>;
+  selectedImageIds: string[];
+  selectedImageIdSet: ReadonlySet<string>;
+  onSelectIds: (ids: string[], mode: 'replace' | 'add') => void;
+  onDeselectAll: () => void;
+  onClearBatchNotice: () => void;
+  selectionAnchorIdRef: React.RefObject<string | null>;
+  marqueeActiveRef: React.RefObject<React.RefObject<boolean> | null>;
+  focusCardAtIndexRef: React.RefObject<((index: number) => void) | null>;
+  scrollToTopRef: React.RefObject<(() => void) | null>;
+  activeModalImageId?: string | null;
+  transitioningImageId: string | null;
+  alwaysShowCardActions: boolean;
+  isCoarsePointer: boolean;
+  language: string;
+  cardLabels: ImageCardStaticLabels;
+  onImageClick: ImageItemProps['onImageClick'];
+  onImageOpen: ImageItemProps['onImageOpen'];
+  onSelectionChange: ImageItemProps['onSelectionChange'];
+  onRegenerate: ImageItemProps['onRegenerate'];
+  onAddToContext: ImageItemProps['onAddToContext'];
+  onLoadConfig: ImageItemProps['onLoadConfig'];
+  onLoadFromImage?: ImageItemProps['onLoadFromImage'];
+  onDelete: ImageItemProps['onDelete'];
+  onToggleFavorite: ImageItemProps['onToggleFavorite'];
+  onRestoreSelected?: (imageIds: string[]) => Promise<number | null>;
+  setPurgeConfirmIds: React.Dispatch<React.SetStateAction<string[] | null>>;
+}
+
+const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) => {
   const {
+    scrollContainerRef,
+    cellsRef,
+    catalogScope,
+    layout,
+    sortedImages,
+    totalCount,
     viewMode,
-    activeModalImageId,
+    titleMode,
+    thumbnailSize,
+    viewportHeight,
+    barOpen,
+    filterBar,
+    filterChipCount,
+    hasMore,
+    isCatalogLoading,
+    onLoadMore,
+    requestAutoLoadMore,
+    workspaceId,
+    workspacesById,
+    isAllWorkspaces,
+    isTrash,
+    analyzedCatalogIds,
+    tagColors,
+    selectedImageIds,
     selectedImageIdSet,
+    onSelectIds,
+    onDeselectAll,
+    onClearBatchNotice,
+    selectionAnchorIdRef,
+    marqueeActiveRef,
+    focusCardAtIndexRef,
+    scrollToTopRef,
+    activeModalImageId,
+    transitioningImageId,
+    alwaysShowCardActions,
+    isCoarsePointer,
+    language,
+    cardLabels,
     onImageClick,
     onImageOpen,
     onSelectionChange,
@@ -3354,18 +3424,376 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
     onLoadFromImage,
     onDelete,
     onToggleFavorite,
-    transitioningImageId,
-    alwaysShowCardActions,
-    viewportHeight,
-    thumbnailSize,
-    cellsRef,
-    sortedImages,
-    layout,
-    visibleIndices,
-  } = model;
+    onRestoreSelected,
+    setPurgeConfirmIds,
+  } = props;
+  const { t } = useT();
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const autoLoadSentinelRef = useRef<HTMLDivElement | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const scrollIdleTimerRef = useRef<number | null>(null);
+  const isScrollingRef = useRef(false);
+  const scrollTopRef = useRef(0);
+  const scrollViewportHeightRef = useRef(viewportHeight);
+  const surfaceOffsetTopRef = useRef(0);
+  const browsingAnchorRef = useRef<{
+    scope: string;
+    id: string;
+    offset: number;
+    lastY: number;
+  } | null>(null);
+  const anchorScopeRef = useRef<string | null>(null);
+  const layoutGeometryKey = `${viewMode}:${thumbnailSize}:${titleMode}:${layout.columnCount}:${layout.itemWidth}`;
+  const prevLayoutGeometryRef = useRef<string>(layoutGeometryKey);
+  const [focusedImageId, setFocusedImageId] = useState<string | null>(null);
+  const [scrollSettledHoverId, setScrollSettledHoverId] = useState<string | null>(null);
+  const handleClearScrollHover = useCallback((id: string) => {
+    setScrollSettledHoverId((previous) => (previous === id ? null : previous));
+  }, []);
+  const focusedIndex =
+    focusedImageId !== null ? (layout.indexById.get(focusedImageId) ?? null) : null;
 
-  const onRestoreSelected = model.onRestoreSelected;
-  const setPurgeConfirmIds = model.setPurgeConfirmIds;
+  const latestRef = useLatestRef({
+    layout,
+    catalogScope,
+    focusedIndex,
+    hasMore,
+    requestAutoLoadMore,
+  });
+
+  const [windowState, setWindowState] = useState<QuantizedImageGridWindow>(() =>
+    resolveQuantizedImageGridWindow(null, {
+      layout,
+      scrollTop: 0,
+      viewportHeight: scrollViewportHeightRef.current,
+      overscanPx: IMAGE_GRID_VIRTUAL_OVERSCAN_PX,
+      focusedIndex: null,
+    }),
+  );
+
+  const syncVisibleWindow = useCallback(
+    (overrideFocusedIndex?: number | null) => {
+      const current = latestRef.current;
+      const gridScrollTop = Math.max(0, scrollTopRef.current - surfaceOffsetTopRef.current);
+      setWindowState((previous) =>
+        resolveQuantizedImageGridWindow(previous, {
+          layout: current.layout,
+          scrollTop: gridScrollTop,
+          viewportHeight: scrollViewportHeightRef.current,
+          overscanPx: IMAGE_GRID_VIRTUAL_OVERSCAN_PX,
+          focusedIndex:
+            overrideFocusedIndex !== undefined ? overrideFocusedIndex : current.focusedIndex,
+        }),
+      );
+    },
+    [latestRef],
+  );
+
+  useEffect(() => {
+    const element = scrollContainerRef.current;
+    if (!element) {
+      scrollTopRef.current = 0;
+      scrollViewportHeightRef.current = viewportHeight;
+      surfaceOffsetTopRef.current = 0;
+      syncVisibleWindow();
+      return;
+    }
+
+    const updateScrollViewport = () => {
+      scrollTopRef.current = element.scrollTop;
+      scrollViewportHeightRef.current = element.clientHeight || viewportHeight;
+      surfaceOffsetTopRef.current = surfaceRef.current?.offsetTop ?? 0;
+      syncVisibleWindow();
+    };
+
+    updateScrollViewport();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateScrollViewport);
+      return () => window.removeEventListener('resize', updateScrollViewport);
+    }
+
+    const resizeObserver = new ResizeObserver(updateScrollViewport);
+    resizeObserver.observe(element);
+    return () => resizeObserver.disconnect();
+  }, [scrollContainerRef, viewportHeight, syncVisibleWindow]);
+
+  useLayoutEffect(() => {
+    surfaceOffsetTopRef.current = surfaceRef.current?.offsetTop ?? 0;
+  }, [filterChipCount, viewMode]);
+
+  // Passive native scroll listener: isolates scroll updates to this viewport, avoids main-thread
+  // scroll blocking, and triggers proactive paging well before reaching the bottom.
+  useEffect(() => {
+    const element = scrollContainerRef.current;
+    if (!element) return;
+
+    const handleScroll = () => {
+      if (!isScrollingRef.current) {
+        setScrollSettledHoverId((previous) => (previous === null ? previous : null));
+      }
+      isScrollingRef.current = true;
+      if (scrollIdleTimerRef.current !== null) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+      }
+      scrollIdleTimerRef.current = window.setTimeout(() => {
+        scrollIdleTimerRef.current = null;
+        isScrollingRef.current = false;
+        const hoveredId =
+          element.querySelector<HTMLElement>('[data-catalog-image-id]:hover')?.dataset
+            .catalogImageId ?? null;
+        if (hoveredId) setScrollSettledHoverId(hoveredId);
+      }, 120);
+
+      scrollTopRef.current = element.scrollTop;
+      if (scrollRafRef.current !== null) return;
+      scrollRafRef.current = requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        const current = latestRef.current;
+        const currentScrollTop = element.scrollTop;
+        scrollTopRef.current = currentScrollTop;
+        const gridScrollTop = Math.max(0, currentScrollTop - surfaceOffsetTopRef.current);
+        if (gridScrollTop <= 0) {
+          browsingAnchorRef.current = null;
+          saveLibraryScroll(current.catalogScope, null);
+        } else {
+          const anchor = resolveImageGridAnchor(current.layout, gridScrollTop);
+          const anchorIndex = anchor ? current.layout.indexById.get(anchor.id) : undefined;
+          browsingAnchorRef.current =
+            anchor && anchorIndex !== undefined
+              ? { scope: current.catalogScope, ...anchor, lastY: current.layout.y[anchorIndex] }
+              : null;
+          saveLibraryScroll(current.catalogScope, {
+            scrollTop: currentScrollTop,
+            anchorId: anchor?.id,
+            anchorOffset: anchor?.offset,
+          });
+        }
+        syncVisibleWindow();
+        if (
+          current.hasMore &&
+          gridScrollTop +
+            scrollViewportHeightRef.current +
+            Math.max(2400, scrollViewportHeightRef.current * 2.5) >=
+            current.layout.totalHeight
+        ) {
+          current.requestAutoLoadMore();
+        }
+      });
+    };
+
+    element.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      element.removeEventListener('scroll', handleScroll);
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+      if (scrollIdleTimerRef.current !== null) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+        scrollIdleTimerRef.current = null;
+      }
+      isScrollingRef.current = false;
+    };
+  }, [latestRef, scrollContainerRef, syncVisibleWindow]);
+
+  useLayoutEffect(() => {
+    const element = scrollContainerRef.current;
+    const geometryChanged = prevLayoutGeometryRef.current !== layoutGeometryKey;
+    prevLayoutGeometryRef.current = layoutGeometryKey;
+    if (anchorScopeRef.current !== catalogScope) {
+      surfaceOffsetTopRef.current = surfaceRef.current?.offsetTop ?? 0;
+      anchorScopeRef.current = catalogScope;
+      browsingAnchorRef.current = null;
+      const saved = SAVED_LIBRARY_SCROLL.get(catalogScope);
+      if (element && saved && saved.scrollTop > 0 && layout.totalHeight > 0) {
+        let targetTop = saved.scrollTop;
+        if (saved.anchorId) {
+          const anchorIndex = layout.indexById.get(saved.anchorId);
+          if (anchorIndex !== undefined) {
+            targetTop = Math.max(
+              0,
+              surfaceOffsetTopRef.current + layout.y[anchorIndex] - (saved.anchorOffset ?? 0),
+            );
+            browsingAnchorRef.current = {
+              scope: catalogScope,
+              id: saved.anchorId,
+              offset: saved.anchorOffset ?? 0,
+              lastY: layout.y[anchorIndex],
+            };
+          }
+        }
+        const maxTop = Math.max(
+          0,
+          surfaceOffsetTopRef.current +
+            layout.totalHeight -
+            (element.clientHeight || viewportHeight),
+        );
+        const clampedTop = Math.min(targetTop, maxTop);
+        element.scrollTop = clampedTop;
+        scrollTopRef.current = clampedTop;
+      } else if (element) {
+        scrollTopRef.current = element.scrollTop;
+      }
+      syncVisibleWindow();
+      return;
+    }
+    const anchor = browsingAnchorRef.current;
+    if (element && anchor?.scope === catalogScope) {
+      const index = layout.indexById.get(anchor.id);
+      if (index !== undefined) {
+        const nextY = layout.y[index];
+        // Restore scroll when geometry changed or prepended cards shifted the anchor card.
+        if (geometryChanged || nextY !== anchor.lastY) {
+          if (geometryChanged) {
+            surfaceOffsetTopRef.current = surfaceRef.current?.offsetTop ?? 0;
+          }
+          const targetTop = Math.max(0, surfaceOffsetTopRef.current + nextY - anchor.offset);
+          anchor.lastY = nextY;
+          if (Math.abs(element.scrollTop - targetTop) > 0.5) {
+            element.scrollTop = targetTop;
+            scrollTopRef.current = targetTop;
+            saveLibraryScroll(catalogScope, {
+              scrollTop: targetTop,
+              anchorId: anchor.id,
+              anchorOffset: anchor.offset,
+            });
+          }
+        }
+      }
+    }
+    syncVisibleWindow();
+  }, [
+    catalogScope,
+    layout,
+    layoutGeometryKey,
+    focusedIndex,
+    scrollContainerRef,
+    syncVisibleWindow,
+    viewportHeight,
+  ]);
+
+  // If the focused card was removed while focused, keep keyboard navigation parked on the scroller.
+  useEffect(() => {
+    if (focusedImageId !== null && focusedIndex === null) {
+      setFocusedImageId(null);
+      const scroller = scrollContainerRef.current;
+      if (scroller && (document.activeElement === document.body || !document.activeElement)) {
+        scroller.focus({ preventScroll: true });
+      }
+    }
+  }, [focusedImageId, focusedIndex, scrollContainerRef]);
+
+  useEffect(() => {
+    scrollToTopRef.current = () => {
+      scrollTopRef.current = 0;
+      browsingAnchorRef.current = null;
+      saveLibraryScroll(latestRef.current.catalogScope, null);
+      scrollContainerRef.current?.scrollTo({ top: 0 });
+      syncVisibleWindow();
+    };
+    focusCardAtIndexRef.current = (nextIndex: number) => {
+      const scroller = scrollContainerRef.current;
+      const currentLayout = latestRef.current.layout;
+      if (!scroller || nextIndex < 0 || nextIndex >= currentLayout.ids.length) return;
+      const offsetTop = surfaceRef.current?.offsetTop ?? 0;
+      surfaceOffsetTopRef.current = offsetTop;
+      const targetTop = offsetTop + currentLayout.y[nextIndex];
+      const targetBottom = targetTop + currentLayout.h[nextIndex];
+      const viewTop = scroller.scrollTop;
+      const viewBottom = viewTop + scroller.clientHeight;
+      if (targetTop < viewTop) scroller.scrollTop = targetTop;
+      else if (targetBottom > viewBottom) scroller.scrollTop = targetBottom - scroller.clientHeight;
+      scrollTopRef.current = scroller.scrollTop;
+      const targetId = currentLayout.ids[nextIndex];
+      setFocusedImageId(targetId);
+      syncVisibleWindow(nextIndex);
+      requestAnimationFrame(() => {
+        scroller
+          .querySelector<HTMLElement>(`[data-catalog-image-id="${targetId}"] button`)
+          ?.focus({ preventScroll: true });
+      });
+    };
+    return () => {
+      scrollToTopRef.current = null;
+      focusCardAtIndexRef.current = null;
+    };
+  }, [focusCardAtIndexRef, latestRef, scrollContainerRef, scrollToTopRef, syncVisibleWindow]);
+
+  useEffect(() => {
+    const root = scrollContainerRef.current;
+    const target = autoLoadSentinelRef.current;
+    if (!root || !target || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          requestAutoLoadMore();
+        }
+      },
+      { root, rootMargin: `${IMAGE_GRID_VIRTUAL_OVERSCAN_PX}px 0px` },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, requestAutoLoadMore, scrollContainerRef, viewMode]);
+
+  const [marqueePreviewIds, setMarqueePreviewIds] = useState<ReadonlySet<string> | null>(null);
+  const [marqueeAdditive, setMarqueeAdditive] = useState(false);
+
+  const marquee = useGridMarquee({
+    surfaceRef,
+    cellsRef,
+    scrollRef: scrollContainerRef,
+    disabled: sortedImages.length === 0,
+    onPreview: (rect, additive) => {
+      if (!rect) {
+        setMarqueePreviewIds(null);
+        setMarqueeAdditive(false);
+        return;
+      }
+      const next = new Set(selectImageGridIdsInRect(layout, rect));
+      setMarqueeAdditive(additive);
+      setMarqueePreviewIds((previous) => {
+        if (previous && previous.size === next.size && [...next].every((id) => previous.has(id))) {
+          return previous;
+        }
+        return next;
+      });
+    },
+    onCommit: (rect, additive) => {
+      setMarqueePreviewIds(null);
+      setMarqueeAdditive(false);
+      const ids = selectImageGridIdsInRect(layout, rect);
+      onClearBatchNotice();
+      if (ids.length > 0 || !additive) {
+        onSelectIds(ids, additive ? 'add' : 'replace');
+        selectionAnchorIdRef.current = ids[0] ?? null;
+      }
+    },
+    onEmptyClick: () => {
+      if (selectedImageIds.length > 0) {
+        onDeselectAll();
+        selectionAnchorIdRef.current = null;
+      }
+    },
+  });
+
+  useEffect(() => {
+    marqueeActiveRef.current = marquee.isActiveRef;
+    return () => {
+      marqueeActiveRef.current = null;
+    };
+  }, [marquee.isActiveRef, marqueeActiveRef]);
+
+  const effectiveSelectedIdSet = useMemo(() => {
+    if (!marqueePreviewIds) return selectedImageIdSet;
+    if (!marqueeAdditive) return marqueePreviewIds;
+    const merged = new Set(selectedImageIdSet);
+    for (const id of marqueePreviewIds) merged.add(id);
+    return merged;
+  }, [marqueeAdditive, marqueePreviewIds, selectedImageIdSet]);
+
   const handleRestoreImage = useCallback(
     (id: string) => {
       void onRestoreSelected?.([id]);
@@ -3379,14 +3807,14 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
     [setPurgeConfirmIds],
   );
   const trashWorkspaceFallbacks = useMemo(() => {
-    if (!model.isTrash) return null;
+    if (!isTrash) return null;
     const map = new Map<
       string,
       { id: string; name: string; createdAt: number; accent: null; emoji: null }
     >();
     for (const image of sortedImages) {
       const wsId = image.workspaceId || 'default';
-      if (!model.workspacesById.has(wsId) && !map.has(wsId)) {
+      if (!workspacesById.has(wsId) && !map.has(wsId)) {
         map.set(wsId, {
           id: wsId,
           name: image.deletedWorkspaceName || wsId,
@@ -3397,82 +3825,161 @@ function ImageGridVirtualCells({ model }: { model: ImageGridModel }) {
       }
     }
     return map;
-  }, [model.isTrash, model.workspacesById, sortedImages]);
+  }, [isTrash, workspacesById, sortedImages]);
+
+  const handleFocusCapture = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
+    const card = (event.target as HTMLElement | null)?.closest?.<HTMLElement>(
+      '[data-catalog-image-id]',
+    );
+    const id = card?.dataset.catalogImageId ?? null;
+    if (id) setFocusedImageId(id);
+  }, []);
+
+  const handleBlurCapture = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setFocusedImageId(null);
+    }
+  }, []);
+
+  const visibleIndices = windowState.indices;
+  const listAriaLabel = `${t(isTrash ? 'nav.trash' : 'nav.library')} (${formatNumber(totalCount)})`;
 
   return (
-    <div ref={cellsRef} className="relative w-full" style={{ height: layout.totalHeight }}>
-      {visibleIndices.map((index) => {
-        const image = sortedImages[index];
-        if (!image) return null;
-        const wsId = image.workspaceId || 'default';
-        const imageWorkspace = model.workspacesById.get(wsId) ?? trashWorkspaceFallbacks?.get(wsId);
-        return (
+    <div
+      ref={scrollContainerRef}
+      tabIndex={-1}
+      onFocusCapture={handleFocusCapture}
+      onBlurCapture={handleBlurCapture}
+      style={{ overflowAnchor: 'none' }}
+      data-view={viewMode}
+      className={`library-scroller custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
+    >
+      {filterBar}
+      <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
+        <div
+          ref={cellsRef}
+          role="list"
+          aria-label={listAriaLabel}
+          className="library-grid-cells"
+          style={{ height: layout.totalHeight }}
+        >
+          {visibleIndices.map((index) => {
+            const image = sortedImages[index];
+            if (!image) return null;
+            const wsId = image.workspaceId || 'default';
+            const imageWorkspace = workspacesById.get(wsId) ?? trashWorkspaceFallbacks?.get(wsId);
+            return (
+              <div
+                key={image.id}
+                role="listitem"
+                aria-posinset={index + 1}
+                aria-setsize={totalCount}
+                style={{
+                  width: layout.w[index],
+                  height: layout.h[index],
+                  transform: `translate3d(${layout.x[index]}px, ${layout.y[index]}px, 0)`,
+                }}
+                className={`library-grid-cell ${
+                  activeModalImageId === image.id ? 'opacity-0' : 'opacity-100'
+                }`}
+              >
+                <ImageItem
+                  workspaceId={image.workspaceId || workspaceId}
+                  imageWorkspace={imageWorkspace}
+                  isAllWorkspaces={isAllWorkspaces}
+                  isTrash={isTrash}
+                  isAnalyzed={analyzedCatalogIds.has(image.id)}
+                  onRestoreImage={onRestoreSelected ? handleRestoreImage : undefined}
+                  onPurgeImage={handlePurgeImage}
+                  image={image}
+                  isSelected={effectiveSelectedIdSet.has(image.id)}
+                  onImageClick={onImageClick}
+                  onImageOpen={onImageOpen}
+                  onSelectionChange={onSelectionChange}
+                  onRegenerate={onRegenerate}
+                  onAddToContext={onAddToContext}
+                  onLoadConfig={onLoadConfig}
+                  onLoadFromImage={onLoadFromImage}
+                  onDelete={onDelete}
+                  onToggleFavorite={onToggleFavorite}
+                  transitionName={transitioningImageId === image.id ? 'master-canvas' : undefined}
+                  alwaysShowActions={alwaysShowCardActions}
+                  priorityLoad={shouldPriorityLoadImageGridItem({
+                    estimatedTop: layout.y[index],
+                    viewportHeight,
+                  })}
+                  viewMode={viewMode}
+                  thumbnailSize={thumbnailSize}
+                  itemWidth={layout.w[index]}
+                  itemHeight={layout.h[index]}
+                  titleMode={titleMode}
+                  tagColors={tagColors}
+                  isCoarsePointer={isCoarsePointer}
+                  isScrollingRef={isScrollingRef}
+                  isHoveredAfterScroll={scrollSettledHoverId === image.id}
+                  onClearScrollHover={handleClearScrollHover}
+                  language={language}
+                  labels={cardLabels}
+                />
+              </div>
+            );
+          })}
+        </div>
+        {marquee.box && (
           <div
-            key={image.id}
+            className="library-marquee-box"
+            aria-hidden="true"
             style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              width: layout.w[index],
-              height: layout.h[index],
-              transform: `translate3d(${layout.x[index]}px, ${layout.y[index]}px, 0)`,
+              transform: `translate3d(${marquee.box.x}px, ${marquee.box.y}px, 0)`,
+              width: marquee.box.width,
+              height: marquee.box.height,
             }}
-            className={activeModalImageId === image.id ? 'opacity-0' : 'opacity-100'}
-          >
-            <ImageItem
-              workspaceId={image.workspaceId || model.workspaceId}
-              imageWorkspace={imageWorkspace}
-              isAllWorkspaces={model.isAllWorkspaces}
-              isTrash={model.isTrash}
-              isAnalyzed={model.analyzedCatalogIds.has(image.id)}
-              onRestoreImage={onRestoreSelected ? handleRestoreImage : undefined}
-              onPurgeImage={handlePurgeImage}
-              image={image}
-              isSelected={selectedImageIdSet.has(image.id)}
-              onImageClick={onImageClick}
-              onImageOpen={onImageOpen}
-              onSelectionChange={onSelectionChange}
-              onRegenerate={onRegenerate}
-              onAddToContext={onAddToContext}
-              onLoadConfig={onLoadConfig}
-              onLoadFromImage={onLoadFromImage}
-              onDelete={onDelete}
-              onToggleFavorite={onToggleFavorite}
-              transitionName={transitioningImageId === image.id ? 'master-canvas' : undefined}
-              alwaysShowActions={alwaysShowCardActions}
-              priorityLoad={shouldPriorityLoadImageGridItem({
-                estimatedTop: layout.y[index],
-                viewportHeight,
-              })}
-              viewMode={viewMode}
-              thumbnailSize={thumbnailSize}
-              itemWidth={layout.w[index]}
-              titleMode={model.titleMode}
-              tagColors={model.tagColors}
-            />
-          </div>
-        );
-      })}
+          />
+        )}
+        <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />
+        {hasMore && onLoadMore && (
+          <ImageGridPagination
+            hasMore={hasMore}
+            onLoadMore={onLoadMore}
+            isCatalogLoading={isCatalogLoading}
+          />
+        )}
+      </div>
     </div>
   );
-}
+});
 
-function ImageGridPagination({ model }: { model: ImageGridModel }) {
+function ImageGridPagination({
+  hasMore,
+  onLoadMore,
+  isCatalogLoading,
+}: {
+  hasMore: boolean;
+  onLoadMore: () => void | Promise<void>;
+  isCatalogLoading: boolean;
+}) {
   const { t } = useT();
-  const { hasMore, onLoadMore, isCatalogLoading } = model;
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const busy = isCatalogLoading || isLoadingMore;
+
+  const handleLoadMore = () => {
+    if (busy) return;
+    setIsLoadingMore(true);
+    void Promise.resolve(onLoadMore()).finally(() => setIsLoadingMore(false));
+  };
 
   return (
     <div className="flex flex-col items-center gap-3 py-6 text-center">
-      {hasMore && onLoadMore && (
+      {hasMore && (
         <Button
           variant="secondary"
           size="sm"
           type="button"
-          onClick={onLoadMore}
-          disabled={isCatalogLoading}
+          onClick={handleLoadMore}
+          disabled={busy}
         >
-          {isCatalogLoading ? <Loader2 size={16} /> : null}
-          {isCatalogLoading ? t('library.loading') : t('library.loadMore')}
+          {busy ? <Loader2 size={16} /> : null}
+          {busy ? t('library.loading') : t('library.loadMore')}
         </Button>
       )}
     </div>

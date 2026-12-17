@@ -120,6 +120,7 @@ export function useLibraryViewCounts(
   scopeKey: string,
   enabled: boolean,
   revision: string,
+  fallback?: LibraryViewCounts | null,
 ): LibraryViewCounts | null {
   const [loaded, setLoaded] = useState<(LibraryViewCounts & { scopeKey: string }) | null>(null);
   useEffect(() => {
@@ -146,7 +147,9 @@ export function useLibraryViewCounts(
       active = false;
     };
   }, [scopeKey, enabled, revision]);
-  return enabled && loaded?.scopeKey === scopeKey ? loaded : null;
+  if (!enabled) return null;
+  if (loaded?.scopeKey === scopeKey) return loaded;
+  return fallback ?? null;
 }
 
 /** The active filters, between the toolbar and the grid. */

@@ -3464,25 +3464,31 @@ html[data-theme='paper'] .cozy-mark {
   translate: 0 0;
   pointer-events: auto;
 }
-/* Over the image, the strip measures the card: one lower than 80px has room for More alone. */
+/* Over the image, short cards (<80px frame) keep room for More alone via data-short-toolbar. */
 .library-card[data-toolbar='image'] .library-card-toolbar {
   inset: 6px;
   align-items: flex-start;
   pointer-events: none;
-  container: library-card-tools / size;
 }
-@container library-card-tools (max-height: 68px) {
-  .library-card-toolbar .library-card-actions {
-    align-self: center;
-    padding: 0;
-  }
-  .library-card-toolbar .library-card-actions > :not(.library-card-menu) {
-    display: none;
-  }
-  .studio-experience .library-card-toolbar .library-card-menu > button {
-    min-height: 0;
-    height: 24px;
-  }
+.library-card[data-toolbar='image'][data-short-toolbar='true']
+  .library-card-toolbar
+  .library-card-actions {
+  align-self: center;
+  padding: 0;
+}
+.library-card[data-toolbar='image'][data-short-toolbar='true']
+  .library-card-toolbar
+  .library-card-actions
+  > :not(.library-card-menu) {
+  display: none;
+}
+.studio-experience
+  .library-card[data-toolbar='image'][data-short-toolbar='true']
+  .library-card-toolbar
+  .library-card-menu
+  > button {
+  min-height: 0;
+  height: 24px;
 }
 .library-card-toolbar .library-card-actions {
   min-height: 0;
@@ -3491,8 +3497,7 @@ html[data-theme='paper'] .cozy-mark {
   padding: 2px;
   gap: 2px;
   justify-content: flex-end;
-  background: color-mix(in srgb, var(--wb-panel) 78%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--wb-panel) 92%, transparent);
   opacity: 1;
   clip-path: none;
   visibility: inherit;
@@ -3662,20 +3667,17 @@ html[data-theme='paper'] .cozy-mark {
   -webkit-line-clamp: 1;
   line-clamp: 1;
 }
-.library-card[data-caption='overlay'] .library-card-frame {
-  container: library-card-frame / size;
-}
-@container library-card-frame (max-height: 80px) {
+.library-card[data-caption='overlay'][data-short-frame='true'] .library-card-overlay-caption {
   /* Room for one line: the title, clear of More. */
-  .library-card-overlay-caption {
-    inset: 0;
-    justify-content: center;
-    padding-block: 0;
-    padding-inline-end: 48px;
-  }
-  .library-card-overlay-caption > :not(.library-card-caption-title) {
-    display: none;
-  }
+  inset: 0;
+  justify-content: center;
+  padding-block: 0;
+  padding-inline-end: 48px;
+}
+.library-card[data-caption='overlay'][data-short-frame='true']
+  .library-card-overlay-caption
+  > :not(.library-card-caption-title) {
+  display: none;
 }
 .library-card:is(:hover, :focus-within) .library-card-overlay-caption,
 .library-card[data-menu-open='true'] .library-card-overlay-caption {
@@ -3687,18 +3689,14 @@ html[data-theme='paper'] .cozy-mark {
   }
 }
 
-/* Rows: aligned columns. Each row is a size container; narrow rows fold columns into the name. */
+/* Rows: aligned columns. The grid surface is the inline container so narrow rows fold without per-row containers. */
 .library-row {
   position: relative;
   height: 100%;
   min-width: 0;
-  container-type: inline-size;
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
-  transition:
-    border-color var(--dur-fast) var(--ease-ui),
-    background-color var(--dur-fast) var(--ease-ui);
 }
 .library-row:hover {
   border-color: var(--wb-border);
@@ -3884,6 +3882,7 @@ html[data-theme='paper'] .cozy-mark {
 }
 .library-row[data-header='true'] {
   height: auto;
+  container-type: inline-size;
   border-color: transparent;
   background: transparent;
 }

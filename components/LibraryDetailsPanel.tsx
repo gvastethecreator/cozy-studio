@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   IconArrowsMaximize as OpenViewer,
   IconHistory as ClockRotateRight,
@@ -34,10 +34,12 @@ const TAG_LIMIT = 12;
 
 type Count = { name: string; count: number };
 
-function countBy(values: Iterable<string>): Count[] {
-  const counts = new Map<string, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts]
+function bumpCount(map: Map<string, number>, key: string) {
+  map.set(key, (map.get(key) ?? 0) + 1);
+}
+
+function finishCounts(map: Map<string, number>): Count[] {
+  return [...map]
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
@@ -51,40 +53,49 @@ export function summarizeLibrarySelection(
   let favorites = 0;
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
-  for (const image of images) {
+  const workspaces = new Map<string, number>();
+  const sources = new Map<string, number>();
+  const importSources = new Map<string, number>();
+  const formats = new Map<string, number>();
+  const tags = new Map<string, number>();
+  const collections = new Map<string, number>();
+
+  for (let i = 0; i < images.length; i += 1) {
+    const image = images[i];
     totalBytes += image.fileSizeBytes ?? 0;
     if (image.isFavorite) favorites += 1;
     if (Number.isFinite(image.createdAt)) {
-      first = Math.min(first, image.createdAt);
-      last = Math.max(last, image.createdAt);
+      if (image.createdAt < first) first = image.createdAt;
+      if (image.createdAt > last) last = image.createdAt;
+    }
+    bumpCount(workspaces, workspaceName(image.workspaceId || 'default'));
+    if (image.providerId) bumpCount(sources, providerBrandChipLabel(image.providerId));
+    if (image.importedFrom) bumpCount(importSources, image.importedFrom.label);
+    const format = image.mimeType?.split('/')[1]?.replace('+xml', '').toUpperCase();
+    if (format) bumpCount(formats, format);
+    const imageTags = image.tags;
+    if (imageTags?.length) {
+      for (let t = 0; t < imageTags.length; t += 1) {
+        const tag = imageTags[t];
+        if (!isSourceTag(tag, imageTags)) bumpCount(tags, tag);
+      }
+    }
+    const colNames = image.collectionNames;
+    if (colNames?.length) {
+      for (let c = 0; c < colNames.length; c += 1) bumpCount(collections, colNames[c]);
     }
   }
+
   return {
     totalBytes,
     favorites,
     created: Number.isFinite(first) ? { first, last } : null,
-    workspaces: countBy(images.map((image) => workspaceName(image.workspaceId || 'default'))),
-    sources: countBy(
-      images.flatMap((image) =>
-        image.providerId ? [providerBrandChipLabel(image.providerId)] : [],
-      ),
-    ),
-    importSources: countBy(
-      images.flatMap((image) => (image.importedFrom ? [image.importedFrom.label] : [])),
-    ),
-    formats: countBy(
-      images.flatMap((image) => {
-        const format = image.mimeType?.split('/')[1]?.replace('+xml', '').toUpperCase();
-        return format ? [format] : [];
-      }),
-    ),
-    tags: countBy(
-      images.flatMap((image) => {
-        const tags = image.tags ?? [];
-        return tags.filter((tag) => !isSourceTag(tag, tags));
-      }),
-    ),
-    collections: countBy(images.flatMap((image) => image.collectionNames ?? [])),
+    workspaces: finishCounts(workspaces),
+    sources: finishCounts(sources),
+    importSources: finishCounts(importSources),
+    formats: finishCounts(formats),
+    tags: finishCounts(tags),
+    collections: finishCounts(collections),
   };
 }
 
@@ -127,7 +138,9 @@ export interface LibraryDetailsPanelProps {
  * what they share and the selection actions. It docks beside the grid and replaces the floating
  * action bar while it is on.
  */
-export function LibraryDetailsPanel(props: LibraryDetailsPanelProps) {
+export const LibraryDetailsPanel = React.memo(function LibraryDetailsPanel(
+  props: LibraryDetailsPanelProps,
+) {
   const { open, onReturnFocus } = props;
   const { t } = useT();
   const rootRef = useRef<HTMLElement>(null);
@@ -170,7 +183,7 @@ export function LibraryDetailsPanel(props: LibraryDetailsPanelProps) {
       )}
     </section>
   );
-}
+});
 
 function PanelHeader({
   title,
@@ -444,7 +457,10 @@ function SelectionSummary({
   onClose,
 }: LibraryDetailsPanelProps) {
   const { t } = useT();
-  const summary = summarizeLibrarySelection(images, (id) => workspacesById.get(id)?.name ?? id);
+  const summary = useMemo(
+    () => summarizeLibrarySelection(images, (id) => workspacesById.get(id)?.name ?? id),
+    [images, workspacesById],
+  );
   const busy = Boolean(busyMessage);
   const regular = actions.filter((action) => !action.destructive);
   const destructive = actions.filter((action) => action.destructive);

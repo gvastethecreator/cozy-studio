@@ -364,8 +364,10 @@
   }
 }
 /* The Library toolbar keeps its geometry when selection or Jobs changes. */
-.library-surface {
+.library-toolbar-container {
   container-type: inline-size;
+  flex-shrink: 0;
+  min-width: 0;
 }
 .library-surface[data-ws-accent] .library-toolbar {
   box-shadow: inset 0 2px 0 color-mix(in oklab, var(--ws-accent) 55%, transparent);
@@ -572,7 +574,9 @@
   min-height: 0;
   width: 100%;
   padding: var(--gutter) var(--gutter) 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   mask-image: linear-gradient(to bottom, black 35%, transparent 96%);
   animation: library-loading-in 220ms ease-out 140ms backwards;
 }
@@ -628,8 +632,39 @@
   color: var(--wb-danger);
   justify-content: space-between;
 }
+.library-scroller {
+  scrollbar-gutter: stable;
+  contain: strict;
+}
+.library-scroller > .library-active-filters {
+  position: sticky;
+  top: calc(var(--gutter) * -1);
+  z-index: 20;
+  margin: calc(var(--gutter) * -1) calc(var(--gutter) * -1) var(--gutter);
+  background: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--wb-panel);
+}
+.library-scroller[data-view='list'] > .library-active-filters {
+  top: -8px;
+  margin-top: -8px;
+}
+.library-main .es-body {
+  min-width: min(380px, 100%);
+}
 .library-grid-surface {
   user-select: none;
+}
+.library-scroller[data-view='list'] .library-grid-surface {
+  container-type: inline-size;
+}
+.library-grid-cells {
+  position: relative;
+  width: 100%;
+}
+.library-grid-cell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  contain: size layout style;
 }
 .library-marquee-box {
   position: absolute;
@@ -640,9 +675,6 @@
   border-radius: var(--wb-radius);
   background: var(--accent-tint);
   opacity: 0.35;
-}
-.library-card-frame {
-  transition: padding 140ms ease;
 }
 .library-card-frame > button:focus-visible {
   outline-offset: -2px !important;
@@ -658,6 +690,7 @@
   inset-inline: 0;
   bottom: var(--gutter);
   z-index: 30;
+  container-type: inline-size;
   display: flex;
   justify-content: center;
   padding-inline: var(--gutter);
@@ -714,9 +747,6 @@
   background: var(--wb-line);
 }
 @media (prefers-reduced-motion: reduce) {
-  .library-card-frame {
-    transition: none;
-  }
   .batch-actions-bar {
     transition: opacity 120ms linear;
   }

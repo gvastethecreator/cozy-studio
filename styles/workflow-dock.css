@@ -96,6 +96,8 @@
   display: flex;
   align-items: center;
   width: max-content;
+  /* A row of words is as tall as a row of buttons. */
+  min-height: 34px;
 }
 .workflow-dock-end {
   flex: none;
@@ -191,6 +193,11 @@
   object-fit: cover;
   object-position: 50% 22%;
 }
+.dock-tile-glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .dock-tile-label {
   max-width: 100%;
   white-space: nowrap;
@@ -219,7 +226,7 @@
   border-radius: 50%;
   background: var(--swatch);
   box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.22),
+    inset 0 0 0 1px rgb(127 127 127 / 0.55),
     0 1px 3px rgb(0 0 0 / 0.3);
 }
 .dock-swatch:hover {
@@ -293,6 +300,11 @@
   font-weight: 600;
 }
 
+/* In the settings the well takes the whole line, like the words do. */
+.dock-row-control > .dock-icon-choice button {
+  flex: 1 1 0%;
+}
+
 .dock-icon-switch {
   position: relative;
   display: inline-flex;
@@ -308,11 +320,12 @@
   font-size: var(--type-xs);
   cursor: pointer;
 }
-.dock-icon-switch:disabled {
+/* A control that is off still says why, so it keeps its tooltip. */
+:is(.dock-icon-switch, .dock-icon-choice button):is(:disabled, [aria-disabled='true']) {
   opacity: 0.4;
   cursor: default;
 }
-.dock-icon-switch:not(:disabled):hover {
+.dock-icon-switch:not(:disabled, [aria-disabled='true']):hover {
   background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
   color: var(--wb-ink);
 }
@@ -605,6 +618,12 @@
 .workflow-empty > [data-slot='file-upload'] {
   width: min(400px, 100%);
 }
+.workflow-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
 .workflow-empty-action {
   height: 36px;
   padding-inline: var(--space-4);
@@ -627,6 +646,11 @@
   .dock-levels,
   .dock-auto,
   .workflow-empty-action,
+  .film-frame,
+  .film-action,
+  .mark-handle,
+  .perception-copy,
+  .perception-words summary,
   .relight-chip,
   .relight-marker
 ):focus-visible {
@@ -643,10 +667,16 @@
   place-items: center;
   container-type: size;
 }
-.workflow-picture img {
+.workflow-picture-frame {
+  position: relative;
   width: min(100cqw, 100cqh * var(--picture-ratio));
   border-radius: 12px;
   box-shadow: var(--shadow-raised);
+}
+.workflow-picture img {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
 }
 .workflow-picture p {
   color: var(--wb-muted);
@@ -828,6 +858,465 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Sprite Sheet */
+.sheet-stage,
+.film-stage,
+.perception-stage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.sheet-stage > .workflow-picture {
+  flex: 1 1 0%;
+  margin-bottom: 0;
+}
+.sheet-cells {
+  display: grid;
+  width: min(100cqw, 100cqh * var(--picture-ratio));
+  aspect-ratio: var(--picture-ratio);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sheet-fill);
+  box-shadow: var(--shadow-raised);
+}
+.sheet-cells[data-divided] {
+  gap: 2px;
+  background: var(--sheet-line);
+}
+.sheet-cells[data-clear] {
+  background: repeating-conic-gradient(
+      color-mix(in srgb, var(--wb-ink) 14%, var(--wb-panel)) 0% 25%,
+      var(--wb-panel) 0% 50%
+    )
+    0 0 / 18px 18px;
+}
+.sheet-cells[data-clear][data-divided] {
+  gap: 2px;
+}
+.sheet-cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  background: var(--sheet-fill);
+  cursor: text;
+  container: sheet-cell / size;
+}
+.sheet-cells[data-guides]:not([data-divided]) .sheet-cell {
+  outline: 1px dashed rgb(127 127 127 / 0.65);
+  outline-offset: -1px;
+}
+.sheet-cell:hover {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--wb-accent) 60%, transparent);
+}
+.sheet-cell[data-open] {
+  box-shadow: inset 0 0 0 3px var(--wb-accent);
+}
+/* The ring stays inside the cell, because the sheet cuts what leaves it, and shows on any color. */
+.sheet-cell:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--wb-accent) !important;
+  outline-offset: -3px !important;
+}
+/* The labels stay readable on every sheet color. */
+.sheet-cell-number,
+.sheet-cell-prompt {
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--wb-panel) 88%, transparent);
+  color: var(--wb-ink);
+  font-size: var(--type-xs);
+  line-height: 1.3;
+}
+.sheet-cell-number {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 5px;
+  min-width: 18px;
+  padding: 1px 5px;
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sheet-cells:not([data-guides]) .sheet-cell-number {
+  display: none;
+}
+.sheet-cell[data-filled] .sheet-cell-number {
+  background: var(--wb-accent-fill);
+  color: var(--wb-on-fill);
+}
+.sheet-cell-prompt {
+  display: -webkit-box;
+  max-width: calc(100% - 8px);
+  margin-block: 26px 6px;
+  padding: 2px 5px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+@container sheet-cell (max-width: 74px) or (max-height: 58px) {
+  .sheet-cell-prompt {
+    display: none;
+  }
+}
+@container sheet-cell (max-width: 44px) or (max-height: 34px) {
+  .sheet-cell-number {
+    inset: 2px auto auto 2px;
+    min-width: 0;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+}
+/* The line under the sheet and the editor take the same place. */
+.sheet-foot {
+  display: grid;
+  flex: none;
+  height: 52px;
+  padding-inline: var(--space-4);
+  place-items: center;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.sheet-editor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(560px, 100%);
+  padding: 3px 4px 3px 12px;
+  border-radius: 10px;
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-raised);
+}
+.sheet-editor > span {
+  flex: none;
+  color: var(--wb-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-editor > :last-child {
+  flex: 1 1 0%;
+}
+.sheet-editor .sheet-editor-input {
+  min-height: 32px;
+  height: 32px;
+  padding: 6px 8px;
+  overflow-y: auto;
+  font-size: var(--type-sm);
+  line-height: 20px;
+}
+.sheet-grids .dock-icon-choice {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+}
+.sheet-grids .dock-icon-choice button {
+  width: 44px;
+  height: 40px;
+}
+.sheet-background {
+  display: flex;
+}
+.sheet-background:disabled {
+  opacity: 0.4;
+}
+.sheet-background:disabled * {
+  pointer-events: none;
+}
+
+/* Timeline Frame */
+.film-picture,
+.perception-picture {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+.film-stage .workflow-picture,
+.perception-stage .workflow-picture {
+  height: calc(100% - var(--space-3));
+  margin-block: 0 var(--space-3);
+}
+.film-onion {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: contain;
+  filter: grayscale(1) brightness(1.2);
+  mix-blend-mode: screen;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.film {
+  flex: none;
+  min-width: 0;
+  margin: 0 var(--space-4) var(--space-3);
+}
+.film-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px var(--space-3);
+  min-height: 28px;
+  padding: 0 var(--space-4);
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.film > .film-head {
+  justify-content: space-between;
+  padding-inline: 2px;
+}
+.film-now {
+  color: var(--wb-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.film-count,
+.film-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.film-alert {
+  color: var(--wb-warning);
+}
+.film-action {
+  height: 24px;
+  padding-inline: 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--wb-ink) 9%, transparent);
+  color: var(--wb-ink);
+  cursor: pointer;
+}
+.film-action:hover {
+  background: color-mix(in srgb, var(--wb-ink) 15%, transparent);
+}
+.film-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.film-scroll {
+  position: relative;
+  overflow-x: auto;
+  border-radius: 11px;
+  background: var(--wb-well);
+  box-shadow: var(--well-shadow);
+}
+.film-frames {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  min-width: 100%;
+  padding: 7px;
+}
+.film-frame,
+.film-new {
+  position: relative;
+  flex: none;
+  width: 104px;
+  height: 66px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.film-frame {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--wb-line);
+}
+.film-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+}
+.film-frame:is(:hover, [aria-pressed='true']) img {
+  opacity: 1;
+}
+.film-frame[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--wb-accent);
+}
+.film-frame > span {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-start: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--wb-panel) 90%, transparent);
+  color: var(--wb-ink);
+  font-size: 11px;
+}
+.film-frame[data-origin] > span {
+  font-weight: 600;
+}
+.film-new {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border: 1.5px dashed color-mix(in srgb, var(--wb-accent) 75%, var(--wb-muted));
+  color: var(--wb-ink);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.film-new > span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Visual Perception */
+.perception-warning {
+  flex: none;
+  padding: 0 var(--space-4) var(--space-3);
+  color: var(--wb-warning);
+  font-size: var(--type-xs);
+  text-align: center;
+}
+.perception-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: var(--space-2);
+  color: var(--wb-ink);
+  font-size: var(--type-xs);
+}
+.perception-key > span {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22);
+}
+.mark-count {
+  align-self: center;
+  margin-inline-end: var(--space-2);
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+}
+.mark-layer {
+  position: absolute;
+  inset: 0;
+}
+.mark-layer[data-adding] {
+  cursor: crosshair;
+  touch-action: none;
+}
+.mark-layer > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.mark-handle {
+  position: absolute;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 1px 6px 2px rgb(0 0 0 / 0.45);
+  color: #000;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: grab;
+  translate: -50% -50%;
+  touch-action: none;
+}
+.mark-handle:active {
+  cursor: grabbing;
+}
+.mark-handle[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 5px var(--mark),
+    0 1px 8px 4px rgb(0 0 0 / 0.5);
+}
+.mark-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--mark);
+  box-shadow: 0 0 0 2px #fff;
+  cursor: nwse-resize;
+  translate: -50% -50%;
+  touch-action: none;
+}
+.mark-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mark-row > :not(.mark-chip, button) {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.mark-chip {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mark);
+  color: #000;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mark-row[data-selected] .mark-chip {
+  box-shadow: 0 0 0 2px var(--wb-ink);
+}
+.perception-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  cursor: pointer;
+}
+.perception-copy:hover {
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  color: var(--wb-ink);
+}
+.perception-example {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-xs);
+  line-height: 1.45;
+}
+.perception-example img {
+  flex: none;
+  width: 104px;
+  border-radius: 8px;
+}
+.perception-words {
+  font-size: var(--type-xs);
+}
+.perception-words summary {
+  padding-block: 6px;
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+.perception-words summary:hover {
+  color: var(--wb-ink);
+}
+.perception-words pre {
+  max-height: 190px;
+  padding: var(--space-2);
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--wb-well);
+  color: var(--wb-muted);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 /* Narrow: the panel takes the place of the tiles under the picture. */
 @container workflow-dock (max-width: 620px) {
   .workflow-dock {
@@ -883,8 +1372,13 @@
     padding-top: 0;
   }
   /* The drop area already says it all, and the stage is short. */
-  .workflow-empty-art {
+  .workflow-empty-art,
+  .workflow-empty-drop p + p {
     display: none;
+  }
+  .workflow-empty-drop [data-slot='file-upload-key'] {
+    width: 32px;
+    height: 32px;
   }
   .dock-icon-choice button {
     min-width: 28px;
@@ -898,6 +1392,33 @@
   }
   .dock-word {
     display: none;
+  }
+  /* The frames stand under the picture, so this stage is taller. */
+  .workflow-dock-stage:has(.film) {
+    flex-basis: 330px;
+  }
+  .film {
+    margin-inline: var(--space-3);
+  }
+  /* One line: the frames themselves say how many there are. */
+  .film-count > span,
+  .film-action:disabled,
+  .film-head:has(.film-alert) .film-now {
+    display: none;
+  }
+  .film-frame,
+  .film-new {
+    width: 84px;
+    height: 54px;
+  }
+  .sheet-foot {
+    padding-inline: var(--space-2);
+  }
+  .sheet-grids .dock-icon-choice button {
+    width: 37px;
+  }
+  .perception-key {
+    margin-inline-end: 4px;
   }
   .camera-preview {
     width: calc(var(--preview-w) * 0.55);
@@ -917,11 +1438,18 @@
       .dock-levels-bars span,
       .dock-auto,
       .relight-chip,
+      .sheet-cell,
+      .film-action,
+      .perception-copy,
       .workflow-empty-action
     ) {
     transition:
       background-color var(--dur-fast) var(--ease-ui),
+      box-shadow var(--dur-fast) var(--ease-ui),
       color var(--dur-fast) var(--ease-ui);
+  }
+  :root:not([data-motion='reduced']) .film-frame img {
+    transition: opacity var(--dur-fast) var(--ease-ui);
   }
   :root:not([data-motion='reduced']) .dock-advanced {
     transition:

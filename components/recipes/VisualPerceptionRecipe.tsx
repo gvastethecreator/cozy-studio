@@ -1,27 +1,18 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  IconCrosshair as CrosshairIcon,
-  IconCube3dSphere as SphereIcon,
-  IconInfoCircle as InfoIcon,
-  IconLayersIntersect as LayersIcon,
-  IconPhoto as PhotoIcon,
-  IconPolygon as PolygonIcon,
-  IconRulerMeasure as DepthIcon,
+  IconArrowBackUp as UndoIcon,
+  IconCopy as CopyIcon,
+  IconCube3dSphere as PerceptionIcon,
+  IconEyeFilled as ReadingIcon,
+  IconPhotoFilled as ResultIcon,
+  IconTrashFilled as TrashIcon,
 } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import type { GenerationProviderId } from '../../packages/shared/src';
-import { usePerceptionSetup } from './usePerceptionSetup';
 import {
   CAMERA_SPACE_NORMAL_LEGEND,
+  VISUAL_PERCEPTION_DEFAULTS,
   VISUAL_PERCEPTION_DEPTH_RANGES,
+  VISUAL_PERCEPTION_MASK_PALETTE,
   VISUAL_PERCEPTION_SEGMENTATION_VARIANTS,
   VISUAL_PERCEPTION_SHADER_PRESETS,
   buildVisualPerceptionPrompt,
@@ -31,15 +22,30 @@ import {
   type VisualPerceptionAnnotation,
   type VisualPerceptionMode,
   type VisualPerceptionParams,
-  type VisualPerceptionSegmentationVariant,
 } from '../../packages/shared/src/visualPerceptionContract';
 import type { ImageGenerationConfig } from '../../types';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
-import { useT } from '../../lib/i18n';
-import Tooltip from '../StudioTooltip';
-import { RecipeLayout } from './RecipeLayout';
-import { RecipeResults } from './RecipeWorkbenchContext';
-import { VisualPerceptionAnnotator } from './VisualPerceptionAnnotator';
+import { useModuleMessagesReady, useT } from '../../lib/i18n';
+import { AdvancedButton, AdvancedGroup, AdvancedPanel, AdvancedRow } from './dock/AdvancedPanel';
+import {
+  ChoiceTiles,
+  ChoiceWord,
+  ColorSwatches,
+  IconChoice,
+  TextChoice,
+} from './dock/dockControls';
+import { registerDockMessages } from './dock/i18n/register';
+import {
+  DockGroup,
+  DockRow,
+  StageEmpty,
+  StagePicture,
+  WorkflowDockLayout,
+} from './dock/WorkflowDockLayout';
+import { DraftInput } from './perception/DraftInput';
+import { MarkLayer, type MarkTool } from './perception/MarkLayer';
+import { MarkToolGlyph, PerceptionGlyph } from './perception/perceptionGlyphs';
+import { usePerceptionSetup } from './usePerceptionSetup';
 import { VISUAL_PERCEPTION_MODE_ART } from './visualPerceptionArt';
 
 interface VisualPerceptionRecipeProps {
@@ -48,7 +54,7 @@ interface VisualPerceptionRecipeProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
-  isGenerating: boolean;
+  onFileSelect: (files: File[]) => void;
   activeProviderId?: GenerationProviderId;
 }
 
@@ -57,22 +63,99 @@ type StoredPerceptionParams = Omit<VisualPerceptionParams, 'annotations'> & {
   annotationsJson: string;
 };
 
-type Translate = ReturnType<typeof useT>['t'];
-
-const MODE_ICONS: Record<VisualPerceptionMode, React.ReactNode> = {
-  normals: <SphereIcon width={14} height={14} aria-hidden="true" />,
-  depth: <DepthIcon width={14} height={14} aria-hidden="true" />,
-  segmentation: <PolygonIcon width={14} height={14} aria-hidden="true" />,
-  shader_sheet: <LayersIcon width={14} height={14} aria-hidden="true" />,
-};
-
+const MODULE_MESSAGES = ['workflow-dock'];
 const MODES: readonly VisualPerceptionMode[] = ['normals', 'depth', 'segmentation', 'shader_sheet'];
+const MARK_TOOLS: readonly MarkTool[] = ['point', 'box_2d'];
 
-/** Segmentation variants that read the point and box annotations. */
-const ANNOTATOR_VARIANTS: ReadonlySet<VisualPerceptionSegmentationVariant> = new Set([
-  'geometric',
-  'referring',
-]);
+/** How a map reads a hard surface. Each rule has two answers, and the first is the default. */
+const READING_RULES = {
+  normals: [
+    {
+      key: 'occlusionRule',
+      name: 'perceive.blockers',
+      options: [
+        {
+          id: 'preserve',
+          label: 'perception.normals.occluders.keep',
+          hint: 'perception.normals.occluders.keepHint',
+        },
+        {
+          id: 'remove_occluder',
+          label: 'perception.normals.occluders.remove',
+          hint: 'perception.normals.occluders.removeHint',
+        },
+      ],
+    },
+    {
+      key: 'mirrorRule',
+      name: 'perception.normals.mirrors',
+      options: [
+        {
+          id: 'flat_plane',
+          label: 'perception.normals.mirrors.flat',
+          hint: 'perception.normals.mirrors.flatHint',
+        },
+        {
+          id: 'reflected_scene',
+          label: 'perception.normals.mirrors.reflection',
+          hint: 'perception.normals.mirrors.reflectionHint',
+        },
+      ],
+    },
+    {
+      key: 'mediumRule',
+      name: 'perception.artwork',
+      options: [
+        {
+          id: 'physical_medium',
+          label: 'perception.normals.artwork.flat',
+          hint: 'perception.normals.artwork.flatHint',
+        },
+        {
+          id: 'depicted_3d',
+          label: 'perception.normals.artwork.subject',
+          hint: 'perception.normals.artwork.subjectHint',
+        },
+      ],
+    },
+  ],
+  depth: [
+    {
+      key: 'transparentRule',
+      name: 'perception.depth.glass',
+      options: [
+        {
+          id: 'through_glass',
+          label: 'perception.depth.glass.through',
+          hint: 'perception.depth.glass.throughHint',
+        },
+        {
+          id: 'first_surface',
+          label: 'perception.depth.glass.surface',
+          hint: 'perception.depth.glass.surfaceHint',
+        },
+      ],
+    },
+    {
+      key: 'depictedRule',
+      name: 'perception.artwork',
+      options: [
+        {
+          id: 'flat_surface',
+          label: 'perception.depth.artwork.flat',
+          hint: 'perception.depth.artwork.flatHint',
+        },
+        {
+          id: 'depicted_scene',
+          label: 'perception.depth.artwork.scene',
+          hint: 'perception.depth.artwork.sceneHint',
+        },
+      ],
+    },
+  ],
+  segmentation: [],
+  shader_sheet: [],
+} as const;
 
 function readPerceptionParams(stored: Record<string, unknown>): StoredPerceptionParams {
   const normalized = normalizeVisualPerceptionParams({
@@ -90,561 +173,438 @@ function readPerceptionParams(stored: Record<string, unknown>): StoredPerception
     mediumRule: normalized.mediumRule,
     shaderPreset: normalized.shaderPreset,
     targetFocus: normalized.targetFocus ?? '',
-    annotationsJson:
-      (normalized.annotations?.length ?? 0) > 0
-        ? serializeGeometricAnnotationsJson(normalized.annotations ?? [])
-        : '',
+    annotationsJson: marksJson(normalized.annotations ?? []),
   };
 }
 
-function StepHeading({ index, children }: { index: number; children: React.ReactNode }) {
-  return (
-    <h4 className="flex items-center gap-1.5">
-      <span
-        aria-hidden="true"
-        className="inline-flex size-4 items-center justify-center rounded-full bg-[color:var(--wb-well)] font-mono text-[10px] text-[color:var(--wb-muted)]"
-      >
-        {index}
-      </span>
-      {children}
-    </h4>
-  );
-}
-
-/** One segmented choice; each option explains itself in a tooltip. */
-function PerceptionSegments<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string; hint: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className={`create-option-row${options.length > 2 ? ' create-option-row-stack' : ''}`}>
-      <span className="create-option-label">{label}</span>
-      <ToggleGroup
-        aria-label={label}
-        size="sm"
-        required
-        value={[value]}
-        onValueChange={(next: string[]) => {
-          if (next[0]) onChange(next[0] as T);
-        }}
-        className="create-option-segments"
-      >
-        {options.map((item) => (
-          <Toggle
-            key={item.value}
-            value={item.value}
-            data-tooltip={item.hint}
-            className="h-7 min-w-0 px-2 text-xs"
-          >
-            {item.label}
-          </Toggle>
-        ))}
-      </ToggleGroup>
-    </div>
-  );
-}
-
-function PerceptionModeArt({
-  mode,
-  variant,
-  className = '',
-}: {
-  mode: VisualPerceptionMode;
-  variant: 'icon' | 'card';
-  className?: string;
-}) {
-  return (
-    <img
-      src={VISUAL_PERCEPTION_MODE_ART[mode][variant]}
-      alt=""
-      draggable={false}
-      className={`object-cover ${className}`}
-    />
-  );
-}
-
-function PerceptionOptions({
-  params,
-  annotatorVisible,
-  annotationCount,
-  onPatch,
-  onToggleAnnotator,
-  onOpenAnnotator,
-  t,
-}: {
-  params: StoredPerceptionParams;
-  annotatorVisible: boolean;
-  annotationCount: number;
-  onPatch: (patch: Partial<StoredPerceptionParams>) => void;
-  onToggleAnnotator: () => void;
-  onOpenAnnotator: () => void;
-  t: Translate;
-}) {
-  if (params.mode === 'normals') {
-    return (
-      <>
-        <PerceptionSegments
-          label={t('perception.normals.occluders')}
-          value={params.occlusionRule}
-          options={[
-            {
-              value: 'preserve',
-              label: t('perception.normals.occluders.keep'),
-              hint: t('perception.normals.occluders.keepHint'),
-            },
-            {
-              value: 'remove_occluder',
-              label: t('perception.normals.occluders.remove'),
-              hint: t('perception.normals.occluders.removeHint'),
-            },
-          ]}
-          onChange={(occlusionRule) => onPatch({ occlusionRule })}
-        />
-        <PerceptionSegments
-          label={t('perception.normals.mirrors')}
-          value={params.mirrorRule}
-          options={[
-            {
-              value: 'flat_plane',
-              label: t('perception.normals.mirrors.flat'),
-              hint: t('perception.normals.mirrors.flatHint'),
-            },
-            {
-              value: 'reflected_scene',
-              label: t('perception.normals.mirrors.reflection'),
-              hint: t('perception.normals.mirrors.reflectionHint'),
-            },
-          ]}
-          onChange={(mirrorRule) => onPatch({ mirrorRule })}
-        />
-        <PerceptionSegments
-          label={t('perception.artwork')}
-          value={params.mediumRule}
-          options={[
-            {
-              value: 'physical_medium',
-              label: t('perception.normals.artwork.flat'),
-              hint: t('perception.normals.artwork.flatHint'),
-            },
-            {
-              value: 'depicted_3d',
-              label: t('perception.normals.artwork.subject'),
-              hint: t('perception.normals.artwork.subjectHint'),
-            },
-          ]}
-          onChange={(mediumRule) => onPatch({ mediumRule })}
-        />
-      </>
-    );
-  }
-  if (params.mode === 'depth') {
-    return (
-      <>
-        <PerceptionSegments
-          label={t('perception.depth.scale')}
-          value={params.depthRange}
-          options={VISUAL_PERCEPTION_DEPTH_RANGES.map((range) => ({
-            value: range,
-            label: t(`perception.depth.scale.${range}`),
-            hint: t(`perception.depth.scale.${range}Hint`),
-          }))}
-          onChange={(depthRange) => onPatch({ depthRange })}
-        />
-        <PerceptionSegments
-          label={t('perception.depth.glass')}
-          value={params.transparentRule}
-          options={[
-            {
-              value: 'through_glass',
-              label: t('perception.depth.glass.through'),
-              hint: t('perception.depth.glass.throughHint'),
-            },
-            {
-              value: 'first_surface',
-              label: t('perception.depth.glass.surface'),
-              hint: t('perception.depth.glass.surfaceHint'),
-            },
-          ]}
-          onChange={(transparentRule) => onPatch({ transparentRule })}
-        />
-        <PerceptionSegments
-          label={t('perception.artwork')}
-          value={params.depictedRule}
-          options={[
-            {
-              value: 'flat_surface',
-              label: t('perception.depth.artwork.flat'),
-              hint: t('perception.depth.artwork.flatHint'),
-            },
-            {
-              value: 'depicted_scene',
-              label: t('perception.depth.artwork.scene'),
-              hint: t('perception.depth.artwork.sceneHint'),
-            },
-          ]}
-          onChange={(depictedRule) => onPatch({ depictedRule })}
-        />
-      </>
-    );
-  }
-  if (params.mode === 'segmentation') {
-    const usesAnnotator = ANNOTATOR_VARIANTS.has(params.segmentationVariant);
-    const variantLabel = t('perception.segmentation.variant');
-    return (
-      <>
-        <div className="create-option-row">
-          <span className="create-option-label">{variantLabel}</span>
-          <Select<string>
-            modal={false}
-            value={params.segmentationVariant}
-            onValueChange={(next: string | null) => {
-              if (!next) return;
-              const segmentationVariant = next as VisualPerceptionSegmentationVariant;
-              onPatch({ segmentationVariant });
-              if (segmentationVariant === 'geometric') onOpenAnnotator();
-            }}
-            items={VISUAL_PERCEPTION_SEGMENTATION_VARIANTS.map((variant) => ({
-              value: variant,
-              label: t(`perception.segmentation.${variant}`),
-            }))}
-          >
-            <SelectTrigger size="sm" className="w-full min-w-0" aria-label={variantLabel}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {VISUAL_PERCEPTION_SEGMENTATION_VARIANTS.map((variant) => (
-                <SelectItem key={variant} value={variant}>
-                  {t(`perception.segmentation.${variant}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <p className="text-[11px] leading-snug text-[color:var(--wb-muted)]">
-          {t(`perception.segmentation.${params.segmentationVariant}Hint`)}
-        </p>
-        {usesAnnotator ? (
-          <Button
-            type="button"
-            size="xs"
-            variant={annotatorVisible ? 'default' : 'secondary'}
-            aria-pressed={annotatorVisible}
-            onClick={onToggleAnnotator}
-            className="w-full justify-center"
-          >
-            <CrosshairIcon width={13} height={13} aria-hidden="true" />
-            {annotatorVisible
-              ? t('perception.annotator.hide', { count: annotationCount })
-              : annotationCount > 0
-                ? t('perception.annotator.openWithCount', { count: annotationCount })
-                : t('perception.annotator.open')}
-          </Button>
-        ) : null}
-      </>
-    );
-  }
-  return (
-    <div
-      className="grid gap-1.5"
-      role="radiogroup"
-      aria-label={t('perception.shader.presets')}
-      data-tooltip-off=""
-    >
-      {VISUAL_PERCEPTION_SHADER_PRESETS.map((preset) => {
-        const selected = params.shaderPreset === preset;
-        return (
-          <button
-            key={preset}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => onPatch({ shaderPreset: preset })}
-            className={`grid min-w-0 gap-0.5 rounded-[var(--wb-radius)] border px-2.5 py-1.5 text-left transition-colors ${
-              selected
-                ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
-                : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:bg-[color:var(--wb-well)]'
-            }`}
-          >
-            <span className="truncate text-xs font-medium text-[color:var(--wb-ink)]">
-              {t(`perception.shader.${preset}`)}
-            </span>
-            <span className="text-[11px] leading-snug text-[color:var(--wb-muted)]">
-              {t(`perception.shader.${preset}Hint`)}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function PerceptionProviderNote({
-  activeProviderId,
-  perception,
-  t,
-}: {
-  activeProviderId: GenerationProviderId;
-  perception: ReturnType<typeof usePerceptionSetup>;
-  t: Translate;
-}) {
-  const { supported, ready, applyRecommended } = perception;
-  if (!supported) {
-    return (
-      <p className="rounded-[var(--wb-radius)] border border-[color:var(--wb-warning,var(--wb-accent))]/40 px-2 py-1.5 text-[11px] leading-snug text-[color:var(--wb-ink)]">
-        {t('perception.provider.unsupported')}
-      </p>
-    );
-  }
-  if (!applyRecommended) return null;
-  const setup =
-    activeProviderId === 'google'
-      ? t('perception.provider.googleSetup')
-      : t('perception.provider.agySetup');
-  return (
-    <p className="text-[11px] leading-snug text-[color:var(--wb-muted)]">
-      {ready
-        ? t('perception.provider.ready', { setup })
-        : t('perception.provider.changed', { setup })}
-      {ready ? null : (
-        <>
-          {' '}
-          <button
-            type="button"
-            onClick={applyRecommended}
-            className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
-          >
-            {t('perception.provider.useRecommended')}
-          </button>
-        </>
-      )}
-    </p>
-  );
-}
+const marksJson = (marks: readonly VisualPerceptionAnnotation[]) =>
+  marks.length > 0 ? serializeGeometricAnnotationsJson(marks) : '';
 
 export const VisualPerceptionRecipe: React.FC<VisualPerceptionRecipeProps> = ({
   config,
   updateConfig,
-  isGenerating,
+  onFileSelect,
   activeProviderId = 'google',
 }) => {
   const { t } = useT();
-  const [showAnnotator, setShowAnnotator] = useState(false);
+  const messagesReady = useModuleMessagesReady(MODULE_MESSAGES, registerDockMessages);
   // Read the params by content. Registration writes them back to `config`, so params that change
   // identity with every `config` would register themselves again, without end.
   const storedKey = JSON.stringify(
     config.recipeId === 'visual-perception' ? (config.recipeParams ?? {}) : {},
   );
   const params = useMemo(() => readPerceptionParams(JSON.parse(storedKey)), [storedKey]);
-  const annotations = useMemo(
+  const marks = useMemo(
     () => normalizePerceptionAnnotations(params.annotationsJson),
     [params.annotationsJson],
   );
   useRecipeContextRegistration(updateConfig, 'visual-perception', params);
-
   const setParams = useCallback(
     (patch: Partial<StoredPerceptionParams>) =>
       updateConfig('recipeParams', { ...params, ...patch }),
     [params, updateConfig],
   );
-  const handleAnnotationsChange = useCallback(
-    (next: VisualPerceptionAnnotation[]) => {
-      setParams({
-        annotationsJson: next.length > 0 ? serializeGeometricAnnotationsJson(next) : '',
-        ...(next.length > 0 && params.mode === 'segmentation'
-          ? { segmentationVariant: 'geometric' }
-          : {}),
-      });
-    },
-    [params.mode, setParams],
+  const { supported, ready, applyRecommended } = usePerceptionSetup(
+    config,
+    updateConfig,
+    activeProviderId,
+  );
+  const instructions = useMemo(
+    () => buildVisualPerceptionPrompt({ ...params, annotations: marks }),
+    [marks, params],
   );
 
-  const perception = usePerceptionSetup(config, updateConfig, activeProviderId);
-  const compiledContract = useMemo(
-    () => buildVisualPerceptionPrompt({ ...params, annotations }),
-    [annotations, params],
-  );
-  const annotatorVisible =
-    params.mode === 'segmentation' &&
-    ANNOTATOR_VARIANTS.has(params.segmentationVariant) &&
-    (showAnnotator || params.segmentationVariant === 'geometric' || annotations.length > 0);
-  const primaryReference = config.attachments[0] ?? null;
-  const referenceSrc = primaryReference?.dataUrl || primaryReference?.sourceUrl || null;
-  const modeLabel = t(`perception.mode.${params.mode}`);
+  const [tool, setTool] = useState<MarkTool>('point');
+  const [nextColor, setNextColor] = useState<string>(VISUAL_PERCEPTION_MASK_PALETTE[0]!);
+  const [selectedMark, setSelectedMark] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedButton = useRef<HTMLButtonElement>(null);
+  if (!messagesReady) return null;
 
-  const resultInfo =
-    params.mode === 'normals' ? (
-      <div className="grid gap-1">
-        <span>{t('perception.result.normalsLegend')}</span>
-        {CAMERA_SPACE_NORMAL_LEGEND.map((item) => (
-          <span key={item.axis} className="inline-flex items-center gap-1.5 font-mono text-[10px]">
-            <span
-              className="size-2.5 rounded-full border border-black/30"
-              style={{ backgroundColor: item.hex }}
-              aria-hidden="true"
-            />
-            {item.axis} {item.direction} · RGB({item.rgb.join(', ')})
-          </span>
-        ))}
-      </div>
-    ) : (
-      t('perception.result.info')
-    );
+  const source = config.attachments.find((item) => !item.id.startsWith('mask-')) ?? null;
+  const sourceSrc = source?.dataUrl || source?.sourceUrl || null;
+  const { mode, segmentationVariant, depthRange, shaderPreset } = params;
+  const canMark =
+    mode === 'segmentation' &&
+    (segmentationVariant === 'geometric' || segmentationVariant === 'referring');
+  // Marks go with the request in every mode, so they never hide.
+  const showMarks = canMark || marks.length > 0;
+  const selected = selectedMark !== null && selectedMark < marks.length ? selectedMark : null;
+  const color = selected === null ? nextColor : marks[selected]!.mask_hex_color;
 
-  const BottomDock = (
-    <div className="create-tool-block min-w-0">
-      <section className="create-option-group" aria-label={t('perception.step.mode')}>
-        <StepHeading index={1}>{t('perception.step.mode')}</StepHeading>
-        <div
-          className="grid grid-cols-2 gap-1.5"
-          role="radiogroup"
-          aria-label={t('perception.step.mode')}
-          data-tooltip-off=""
-        >
-          {MODES.map((mode) => {
-            const selected = params.mode === mode;
-            return (
-              <button
-                key={mode}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => setParams({ mode })}
-                className={`flex min-w-0 items-center gap-2 rounded-[var(--wb-radius)] border p-1.5 text-left transition-colors ${
-                  selected
-                    ? 'border-[color:var(--wb-line)] bg-[var(--accent-tint)]'
-                    : 'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] hover:bg-[color:var(--wb-well)]'
-                }`}
-              >
-                <PerceptionModeArt
-                  mode={mode}
-                  variant="icon"
-                  className="size-9 shrink-0 rounded-[calc(var(--wb-radius)-2px)]"
-                />
-                <span className="grid min-w-0">
-                  <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-[color:var(--wb-ink)]">
-                    {MODE_ICONS[mode]}
-                    <span className="truncate">{t(`perception.mode.${mode}`)}</span>
-                  </span>
-                  <span className="truncate text-[11px] text-[color:var(--wb-muted)]">
-                    {t(`perception.mode.${mode}Hint`)}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-      <section className="create-option-group" aria-label={t('perception.step.result')}>
-        <StepHeading index={2}>{t('perception.step.result')}</StepHeading>
-        <div className="grid grid-cols-2 gap-1.5">
-          <figure className="grid min-w-0 gap-1">
-            {referenceSrc ? (
-              <img
-                src={referenceSrc}
-                alt={primaryReference?.name ?? ''}
-                draggable={false}
-                className="aspect-[4/3] w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] object-cover"
-              />
-            ) : (
-              <span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-2 text-center text-[10px] leading-snug text-[color:var(--wb-muted)]">
-                <PhotoIcon width={16} height={16} aria-hidden="true" />
-                {t('perception.result.noReference')}
-              </span>
-            )}
-            <figcaption className="truncate text-[10px] text-[color:var(--wb-muted)]">
-              {t('perception.result.yours')}
-            </figcaption>
-          </figure>
-          <figure className="grid min-w-0 gap-1">
-            <PerceptionModeArt
-              mode={params.mode}
-              variant="card"
-              className="block aspect-[4/3] w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]"
-            />
-            <figcaption className="truncate text-[10px] text-[color:var(--wb-muted)]">
-              {t('perception.result.example')}
-            </figcaption>
-          </figure>
-        </div>
-        <div className="flex min-w-0 items-start gap-1">
-          <p className="min-w-0 flex-1 text-[11px] leading-snug text-[color:var(--wb-ink)]">
-            {t(`perception.result.${params.mode}`)}
-          </p>
-          <Tooltip content={resultInfo} contentClassName="max-w-72">
-            <button
-              type="button"
-              aria-label={t('perception.result.more')}
-              className="inline-flex size-5 shrink-0 items-center justify-center rounded text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
-            >
-              <InfoIcon width={14} height={14} aria-hidden="true" />
-            </button>
-          </Tooltip>
-        </div>
-      </section>
-      <section
-        className="create-option-group"
-        aria-label={t('perception.step.options', { mode: modeLabel })}
-      >
-        <StepHeading index={3}>{t('perception.step.options', { mode: modeLabel })}</StepHeading>
-        <PerceptionOptions
-          params={params}
-          annotatorVisible={annotatorVisible}
-          annotationCount={annotations.length}
-          onPatch={setParams}
-          onToggleAnnotator={() => setShowAnnotator((open) => !open)}
-          onOpenAnnotator={() => setShowAnnotator(true)}
-          t={t}
-        />
-        {params.targetFocus ? (
-          <div className="flex min-w-0 items-center gap-2 text-[11px] text-[color:var(--wb-muted)]">
-            <span className="min-w-0 flex-1 truncate" title={params.targetFocus}>
-              {t('perception.focus.saved', { focus: params.targetFocus })}
-            </span>
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={() => setParams({ targetFocus: '' })}
-            >
-              {t('perception.focus.clear')}
-            </Button>
-          </div>
-        ) : null}
-        <PerceptionProviderNote activeProviderId={activeProviderId} perception={perception} t={t} />
-        <details className="recipe-advanced">
-          <summary>{t('perception.instructions.show')}</summary>
-          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 font-mono text-[11px] leading-relaxed text-[color:var(--wb-muted)]">
-            {compiledContract}
-          </pre>
-        </details>
-      </section>
-    </div>
+  const setMarks = (next: VisualPerceptionAnnotation[]) => {
+    setCopied(false);
+    if (next.length > marks.length)
+      setNextColor(
+        VISUAL_PERCEPTION_MASK_PALETTE[next.length % VISUAL_PERCEPTION_MASK_PALETTE.length]!,
+      );
+    setParams({ annotationsJson: marksJson(next) });
+  };
+  const removeMark = (index: number) => {
+    setSelectedMark(null);
+    setMarks(marks.filter((_, at) => at !== index));
+  };
+
+  const rules = READING_RULES[mode];
+  const changed =
+    Boolean(params.targetFocus) ||
+    rules.some(({ key }) => params[key] !== VISUAL_PERCEPTION_DEFAULTS[key]);
+  const closeAdvanced = () => {
+    setAdvancedOpen(false);
+    advancedButton.current?.focus();
+  };
+  const groupIcon = { width: 14, height: 14, 'aria-hidden': true } as const;
+
+  /** The second choice depends on the mode: pictures in one well and the name in use. */
+  const detail = <T extends string>(
+    name: string,
+    value: T,
+    options: readonly { id: T; label: string; hint: string }[],
+    onChange: (next: T) => void,
+  ) => (
+    <DockGroup>
+      <span className="dock-name">{name}</span>
+      <IconChoice<T>
+        label={name}
+        value={value}
+        choices={options.map((option) => ({
+          ...option,
+          icon: <PerceptionGlyph kind={option.id} />,
+        }))}
+        onChange={onChange}
+      />
+      <ChoiceWord
+        value={value}
+        hint={options.find((option) => option.id === value)?.hint}
+        words={options}
+      />
+    </DockGroup>
   );
 
   return (
-    <RecipeLayout isGenerating={isGenerating} bottomDock={BottomDock}>
-      {annotatorVisible ? (
-        <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-3">
-          <VisualPerceptionAnnotator
-            imageSrc={referenceSrc}
-            imageName={primaryReference?.name}
-            annotations={annotations}
-            onChange={handleAnnotationsChange}
-          />
-          <div className="min-h-[260px] flex-1">
-            <RecipeResults />
+    <WorkflowDockLayout
+      title={t('create.workflow.title.visual-perception')}
+      icon={<PerceptionIcon width={17} height={17} aria-hidden="true" />}
+      stageActions={
+        // The bar stays in every mode, so the picture keeps its size.
+        <>
+          {showMarks && sourceSrc ? (
+            <>
+              <span className="mark-count">
+                {marks.length
+                  ? t('perceive.marks.count', { count: marks.length })
+                  : t('perceive.marks.empty')}
+              </span>
+              <button
+                type="button"
+                className="dock-icon-switch"
+                aria-label={t('perceive.marks.undo')}
+                data-tooltip={t('perceive.marks.undo')}
+                disabled={!marks.length}
+                onClick={() => removeMark(marks.length - 1)}
+              >
+                <UndoIcon width={18} height={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="dock-icon-switch"
+                aria-label={t('perceive.marks.clear')}
+                data-tooltip={t('perceive.marks.clear')}
+                disabled={!marks.length}
+                onClick={() => {
+                  setSelectedMark(null);
+                  setMarks([]);
+                }}
+              >
+                <TrashIcon width={18} height={18} aria-hidden="true" />
+              </button>
+            </>
+          ) : null}
+        </>
+      }
+      stage={
+        <div className="perception-stage">
+          <div className="perception-picture">
+            {sourceSrc ? (
+              <StagePicture src={sourceSrc} label={t('perceive.picture')}>
+                {showMarks ? (
+                  <MarkLayer
+                    marks={marks}
+                    tool={tool}
+                    color={nextColor}
+                    canAdd={canMark}
+                    selected={selected}
+                    onSelect={setSelectedMark}
+                    onChange={setMarks}
+                  />
+                ) : null}
+              </StagePicture>
+            ) : (
+              <StageEmpty
+                workflow="visual-perception"
+                title={t('perceive.empty')}
+                onFiles={onFileSelect}
+              />
+            )}
           </div>
+          {supported ? null : (
+            <p role="status" className="perception-warning">
+              {t('perception.provider.unsupported')}
+            </p>
+          )}
         </div>
-      ) : (
-        <RecipeResults />
-      )}
-    </RecipeLayout>
+      }
+      dock={
+        <>
+          <DockRow>
+            <DockGroup name={t('perceive.map')}>
+              <ChoiceTiles<VisualPerceptionMode>
+                label={t('perceive.map')}
+                value={mode}
+                choices={MODES.map((id) => ({
+                  id,
+                  label: t(`perception.mode.${id}`),
+                  hint: t(`perception.result.${id}`),
+                  image: VISUAL_PERCEPTION_MODE_ART[id].card,
+                }))}
+                onChange={(next) => setParams({ mode: next })}
+              />
+            </DockGroup>
+          </DockRow>
+          <DockRow
+            end={
+              <AdvancedButton
+                ref={advancedButton}
+                open={advancedOpen}
+                changed={changed}
+                onToggle={() => (advancedOpen ? closeAdvanced() : setAdvancedOpen(true))}
+              />
+            }
+          >
+            {mode === 'segmentation'
+              ? detail(
+                  t('perceive.separate'),
+                  segmentationVariant,
+                  VISUAL_PERCEPTION_SEGMENTATION_VARIANTS.map((id) => ({
+                    id,
+                    label: t(`perception.segmentation.${id}`),
+                    hint: t(`perception.segmentation.${id}Hint`),
+                  })),
+                  (next) => setParams({ segmentationVariant: next }),
+                )
+              : null}
+            {mode === 'shader_sheet'
+              ? detail(
+                  t('perception.shader.presets'),
+                  shaderPreset,
+                  VISUAL_PERCEPTION_SHADER_PRESETS.map((id) => ({
+                    id,
+                    label: t(`perception.shader.${id}`),
+                    hint: t(`perception.shader.${id}Hint`),
+                  })),
+                  (next) => setParams({ shaderPreset: next }),
+                )
+              : null}
+            {mode === 'depth'
+              ? detail(
+                  t('perception.depth.scale'),
+                  depthRange,
+                  VISUAL_PERCEPTION_DEPTH_RANGES.map((id) => ({
+                    id,
+                    label: t(`perception.depth.scale.${id}`),
+                    hint: t(`perception.depth.scale.${id}Hint`),
+                  })),
+                  (next) => setParams({ depthRange: next }),
+                )
+              : null}
+            {mode === 'normals' ? (
+              <DockGroup>
+                <span className="dock-name">{t('perceive.legend')}</span>
+                {CAMERA_SPACE_NORMAL_LEGEND.map((item) => (
+                  <span key={item.axis} className="perception-key">
+                    <span aria-hidden="true" style={{ background: item.hex }} />
+                    {t(`perceive.legend.${LEGEND_KEYS[item.axis]}`)}
+                  </span>
+                ))}
+              </DockGroup>
+            ) : null}
+            {showMarks ? (
+              <DockGroup>
+                {canMark ? (
+                  <IconChoice<MarkTool>
+                    label={t('perceive.tool')}
+                    value={tool}
+                    choices={MARK_TOOLS.map((id) => ({
+                      id,
+                      label: t(`perceive.tool.${id}`),
+                      hint: t(`perceive.tool.${id}Hint`),
+                      icon: <MarkToolGlyph tool={id} />,
+                    }))}
+                    onChange={setTool}
+                  />
+                ) : null}
+                <ColorSwatches
+                  label={t('perception.marks.color')}
+                  anyLabel={t('perceive.color.any')}
+                  value={color}
+                  colors={VISUAL_PERCEPTION_MASK_PALETTE.map((hex) => ({
+                    color: hex,
+                    label: t('perceive.color', { hex }),
+                  }))}
+                  onChange={(hex) => {
+                    if (selected === null) setNextColor(hex);
+                    else
+                      setMarks(
+                        marks.map((mark, at) =>
+                          at === selected ? { ...mark, mask_hex_color: hex } : mark,
+                        ),
+                      );
+                  }}
+                />
+              </DockGroup>
+            ) : null}
+          </DockRow>
+        </>
+      }
+      advanced={
+        <AdvancedPanel
+          open={advancedOpen}
+          changed={changed}
+          onClose={closeAdvanced}
+          onReset={() =>
+            setParams({
+              targetFocus: '',
+              ...Object.fromEntries(rules.map(({ key }) => [key, VISUAL_PERCEPTION_DEFAULTS[key]])),
+            })
+          }
+        >
+          <AdvancedGroup title={t('perceive.group.reading')} icon={<ReadingIcon {...groupIcon} />}>
+            {rules.map(({ key, name, options }) => {
+              const current = options.find((option) => option.id === params[key]) ?? options[0];
+              return (
+                <AdvancedRow
+                  key={key}
+                  label={t(name)}
+                  hint={t(current.hint)}
+                  auto={{
+                    active: current === options[0],
+                    onAuto: () => setParams({ [key]: options[0].id }),
+                  }}
+                  stack
+                >
+                  <TextChoice<string>
+                    label={t(name)}
+                    value={current.id}
+                    choices={options.map((option) => ({ id: option.id, label: t(option.label) }))}
+                    onChange={(next) => setParams({ [key]: next })}
+                  />
+                </AdvancedRow>
+              );
+            })}
+            <AdvancedRow label={t('perceive.focus')} hint={t('perceive.focus.hint')} stack>
+              <DraftInput
+                label={t('perceive.focus')}
+                placeholder={t('perceive.focus.example')}
+                value={params.targetFocus}
+                onChange={(targetFocus) => setParams({ targetFocus })}
+              />
+            </AdvancedRow>
+          </AdvancedGroup>
+          {marks.length ? (
+            <AdvancedGroup
+              title={t('perceive.marks')}
+              icon={<MarkToolGlyph tool={marks[0]!.kind} />}
+            >
+              {marks.map((mark, index) => (
+                <div
+                  key={index}
+                  className="mark-row"
+                  data-selected={index === selected || undefined}
+                >
+                  <span
+                    className="mark-chip"
+                    aria-hidden="true"
+                    style={{ '--mark': mark.mask_hex_color } as React.CSSProperties}
+                  >
+                    {index + 1}
+                  </span>
+                  <DraftInput
+                    label={t('perception.marks.label', { index: index + 1 })}
+                    placeholder={t('perceive.mark.name')}
+                    maxLength={80}
+                    value={mark.label ?? ''}
+                    onChange={(label) =>
+                      setMarks(
+                        marks.map((item, at) =>
+                          at === index ? { ...item, label: label || undefined } : item,
+                        ),
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="dock-icon-switch"
+                    aria-label={t('perception.marks.remove', { index: index + 1 })}
+                    data-tooltip={t('perception.marks.remove', { index: index + 1 })}
+                    onClick={() => removeMark(index)}
+                  >
+                    <TrashIcon width={15} height={15} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="perception-copy"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(serializeGeometricAnnotationsJson(marks))
+                    .then(() => setCopied(true));
+                }}
+              >
+                <CopyIcon width={14} height={14} aria-hidden="true" />
+                {t(copied ? 'perceive.marks.copied' : 'perception.marks.copyJson')}
+              </button>
+            </AdvancedGroup>
+          ) : null}
+          <AdvancedGroup title={t('perceive.group.result')} icon={<ResultIcon {...groupIcon} />}>
+            <div className="perception-example">
+              <img src={VISUAL_PERCEPTION_MODE_ART[mode].card} alt="" draggable={false} />
+              <p>{t(`perception.result.${mode}`)}</p>
+            </div>
+            <AdvancedRow
+              label={t('perceive.file')}
+              hint={t('perception.result.info')}
+              value={t('perceive.file.value')}
+            />
+            {applyRecommended ? (
+              <AdvancedRow
+                label={t('perceive.setup')}
+                hint={t(
+                  activeProviderId === 'google'
+                    ? 'perception.provider.googleSetup'
+                    : 'perception.provider.agySetup',
+                )}
+                value={t(ready ? 'perceive.setup.ready' : 'perceive.setup.changed')}
+                auto={{ active: ready, onAuto: applyRecommended }}
+              />
+            ) : null}
+            <details className="perception-words">
+              <summary>{t('perception.instructions.show')}</summary>
+              <pre className="custom-scrollbar">{instructions}</pre>
+            </details>
+          </AdvancedGroup>
+        </AdvancedPanel>
+      }
+      advancedOpen={advancedOpen}
+    />
   );
 };
+
+const LEGEND_KEYS = {
+  '+Z': 'viewer',
+  '-X': 'left',
+  '+X': 'right',
+  '+Y': 'up',
+  '-Y': 'down',
+} as const;

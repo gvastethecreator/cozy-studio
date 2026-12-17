@@ -43,6 +43,7 @@ const module = createRecipeModule({
   description: 'Generate neighboring storyboard frames with motion and continuity controls.',
   defaultTask: 'image_generate',
   variation: 'none',
+  composer: { dock: true },
   supportedTasks: ['image_generate', 'image_edit'],
   requires: { features: ['multi_reference'] },
   parameters: [

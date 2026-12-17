@@ -95,13 +95,7 @@ function TimelineWithCatalog({
           Other tab
         </button>
       </div>
-      <TimelineRecipe
-        config={config}
-        updateConfig={updateConfig}
-        updateAttachment={() => {}}
-        onFileSelect={() => {}}
-        isGenerating={false}
-      />
+      <TimelineRecipe config={config} updateConfig={updateConfig} onFileSelect={() => {}} />
     </RecipeWorkbenchContext>
   );
 }
@@ -207,23 +201,19 @@ it('hydrates timeline indices, retries failures, and keeps later history pages n
   ]);
 });
 
-it('opens the first-keyframe upload without nesting a file input inside its button', () => {
+it('takes the first frame from a file input that is not inside a button', async () => {
   const onFileSelect = vi.fn();
   render(
     <TimelineRecipe
       config={{ ...DEFAULT_GENERATION_CONFIG, recipeId: 'timeline', attachments: [] }}
       updateConfig={vi.fn()}
-      updateAttachment={vi.fn()}
       onFileSelect={onFileSelect}
-      isGenerating={false}
     />,
   );
-  const upload = screen.getByLabelText('Upload file');
-  const openFilePicker = vi.spyOn(upload, 'click');
-  const button = screen.getByRole('button', { name: /Add first keyframe/ });
-  expect(button.contains(upload)).toBe(false);
-  fireEvent.click(button);
-  expect(openFilePicker).toHaveBeenCalledOnce();
+  const upload = await screen.findByLabelText('Add a picture');
+  expect(upload.closest('button')).toBeNull();
+  // Without a picture, the prompt alone can make the first frame.
+  expect(screen.getByRole('button', { name: 'Create from prompt' }).contains(upload)).toBe(false);
   const file = new File(['image'], 'frame.png', { type: 'image/png' });
   fireEvent.change(upload, { target: { files: [file] } });
   expect(onFileSelect).toHaveBeenCalledWith([file], undefined, { strength: 1 });

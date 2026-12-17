@@ -1,13 +1,8 @@
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import React, { useId, useRef, useState } from 'react';
-import { IconColorPicker as Pipette } from '@tabler/icons-react';
+import React, { useId } from 'react';
 
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useT } from '../../lib/i18n';
 import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
-import { t } from '../../lib/i18n';
 
 interface ControlDropdownProps {
   title?: string;
@@ -63,63 +58,6 @@ export const ControlDropdown: React.FC<ControlDropdownProps> = ({
           ))}
         </SelectContent>
       </Select>
-    </div>
-  );
-};
-
-export const MinimalColorPicker: React.FC<{ color: string; onChange: (c: string) => void }> = ({
-  color,
-  onChange,
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const nativePickerRef = useRef<HTMLInputElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const popoverId = useId();
-  return (
-    <div className="relative">
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
-        <PopoverTrigger
-          render={<Button variant="ghost" />}
-          ref={triggerRef}
-          type="button"
-          style={{ backgroundColor: color }}
-          aria-label={t('recipe.colorPicker.open')}
-          aria-haspopup="dialog"
-          aria-expanded={isOpen}
-          aria-controls={popoverId}
-          className="group relative flex h-10 w-12 items-center justify-center overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] transition-[border-color,scale] hover:border-[color:var(--wb-border)] studio-pressable"
-        >
-          <Pipette
-            width={14}
-            height={14}
-            className="text-[color:var(--wb-ink)] drop-shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-          />
-        </PopoverTrigger>
-        <PopoverContent
-          id={popoverId}
-          align="start"
-          aria-label={t('recipe.colorPicker.title')}
-          className="recipe-control-popover min-w-[200px] p-3"
-        >
-          <Button
-            variant="ghost"
-            type="button"
-            data-dropdown-item
-            onClick={() => nativePickerRef.current?.click()}
-            className="flex h-8 w-full items-center justify-center gap-2 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-          >
-            <Pipette width={12} height={12} /> {t('recipe.colorPicker.custom')}
-          </Button>
-          <Input
-            ref={nativePickerRef}
-            type="color"
-            value={color}
-            onChange={(e) => onChange(e.target.value)}
-            aria-label={t('recipe.colorPicker.pickCustom')}
-            className="pointer-events-none absolute opacity-0"
-          />
-        </PopoverContent>
-      </Popover>
     </div>
   );
 };

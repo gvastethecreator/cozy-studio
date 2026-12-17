@@ -1,18 +1,22 @@
-import React, { useMemo } from 'react';
-import {
-  IconLayoutSidebarFilled as Layout,
-  IconPaletteFilled as Palette,
-  IconCameraFilled as Camera,
-  IconUserScan as ScanFace,
-} from '@tabler/icons-react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { IconPhotoFilled as SheetIcon, IconUserFilled as CharacterIcon } from '@tabler/icons-react';
 import type { ImageGenerationConfig } from '../../types';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
-import { RecipeLayout } from './RecipeLayout';
-import { RecipeResults } from './RecipeWorkbenchContext';
-import { ControlDropdown } from './RecipeUI';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
-import { useT } from '../../lib/i18n';
+import { useModuleMessagesReady, useT } from '../../lib/i18n';
 import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
+import { CropGlyph } from './character/characterGlyphs';
+import { SHEET_SAMPLES } from './character/characterSamples';
+import { AdvancedButton, AdvancedGroup, AdvancedPanel, AdvancedRow } from './dock/AdvancedPanel';
+import { ChoiceTiles, ChoiceWord, IconChoice, OptionList } from './dock/dockControls';
+import { registerDockMessages } from './dock/i18n/register';
+import {
+  DockGroup,
+  DockRow,
+  StageEmpty,
+  StagePicture,
+  WorkflowDockLayout,
+} from './dock/WorkflowDockLayout';
 import { getRecipeModuleUiModel, getRecipeStringDefault } from './recipeModuleUi';
 
 interface CharacterSheetRecipeProps {
@@ -21,7 +25,7 @@ interface CharacterSheetRecipeProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
-  isGenerating: boolean;
+  onFileSelect: (files: File[]) => void;
 }
 
 const { module: CHARACTER_MODULE, defaults: CHARACTER_DEFAULTS } =
@@ -63,12 +67,29 @@ function withCompatibleShot<T extends Record<SheetParamKey, string>>(params: T):
   return shots.includes(params.shot) ? params : { ...params, shot: shots[0] ?? params.shot };
 }
 
+const MODULE_MESSAGES = ['workflow-dock'];
+
+const SHEET_TILES = [
+  { id: 'Classic Turnaround', look: 'turnaround' },
+  { id: 'Isometric Sheet', look: 'isometric' },
+  { id: 'Dynamic Sheet', look: 'action' },
+  { id: 'Expression Sheet', look: 'expressions' },
+  { id: 'Wireframe Sheet', look: 'wireframe' },
+  { id: 'Anatomy Sheet', look: 'anatomy' },
+  { id: 'Clothing Layers', look: 'clothes' },
+] as const;
+
+const ADVANCED_OPTIONS = ['focus', 'style'] as const;
+
 /** Controls follow the config so restored jobs show their saved values. */
 function readSheetParams(config: ImageGenerationConfig) {
   const saved = config.recipeId === 'character' ? (config.recipeParams ?? {}) : {};
+  // A value that is not in its list would stop the run, so it falls back to the default.
   const read = (key: SheetParamKey) => {
     const value = saved[key];
-    return typeof value === 'string' && value ? value : DEFAULT_PARAMS[key];
+    return typeof value === 'string' && CONTROL_OPTIONS[key].includes(value)
+      ? value
+      : DEFAULT_PARAMS[key];
   };
   return withCompatibleShot({
     layout: read('layout'),
@@ -81,75 +102,163 @@ function readSheetParams(config: ImageGenerationConfig) {
 export const CharacterSheetRecipe: React.FC<CharacterSheetRecipeProps> = ({
   config,
   updateConfig,
-  isGenerating,
+  onFileSelect,
 }) => {
-  const { t, language } = useT();
+  const { t } = useT();
+  const messagesReady = useModuleMessagesReady(MODULE_MESSAGES, registerDockMessages);
   const { layout, style, shot, focus } = readSheetParams(config);
   const hasReference = config.attachments.length > 0;
   const recipeParams = useMemo(
     () => ({ layout, style, shot, focus, hasReference }),
     [focus, layout, shot, style, hasReference],
   );
-
   useRecipeContextRegistration(updateConfig, 'character', recipeParams);
+  const setParams = useCallback(
+    (patch: Partial<Record<SheetParamKey, string>>) =>
+      updateConfig('recipeParams', withCompatibleShot({ ...recipeParams, ...patch })),
+    [recipeParams, updateConfig],
+  );
 
-  const BottomDock = useMemo(() => {
-    const select = (key: SheetParamKey) => (value: string) =>
-      updateConfig('recipeParams', withCompatibleShot({ ...recipeParams, [key]: value }));
-    const shotOptions = getShotOptions(recipeParams.layout);
-    return (
-      <>
-        <ControlDropdown
-          title={t('recipe.character.sheetType')}
-          icon={<Layout width={14} height={14} />}
-          label={recipeParams.layout}
-          options={CONTROL_OPTIONS.layout}
-          onSelect={select('layout')}
-        />
-        <div className="w-px h-8 bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] mx-1 hidden sm:block" />
-        {shotOptions.length === 1 ? (
-          <div className="grid min-w-0 gap-1 px-1 text-[length:var(--wbp-label)]">
-            <span className="text-[color:var(--wb-muted)]">{t('recipe.character.framing')}</span>
-            <span className="flex min-w-0 items-center gap-2 font-semibold text-[color:var(--wb-ink)]">
-              <Camera width={14} height={14} aria-hidden="true" className="shrink-0" />
-              <span className="truncate">{recipeOptionLabel(recipeParams.shot)}</span>
-            </span>
-          </div>
-        ) : (
-          <ControlDropdown
-            title={t('recipe.character.framing')}
-            icon={<Camera width={14} height={14} />}
-            label={recipeParams.shot}
-            options={shotOptions}
-            onSelect={select('shot')}
-          />
-        )}
-        <details className="recipe-advanced">
-          <summary>{t('recipe.character.advanced')}</summary>
-          <div className="recipe-advanced-grid">
-            <ControlDropdown
-              title={t('recipe.character.detailFocus')}
-              icon={<ScanFace width={14} height={14} />}
-              label={recipeParams.focus}
-              options={CONTROL_OPTIONS.focus}
-              onSelect={select('focus')}
-            />
-            <ControlDropdown
-              title={t('recipe.character.artStyle')}
-              icon={<Palette width={14} height={14} />}
-              label={recipeParams.style}
-              options={CONTROL_OPTIONS.style}
-              onSelect={select('style')}
-            />
-          </div>
-        </details>
-      </>
-    );
-  }, [recipeParams, updateConfig, t, language]);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedButton = useRef<HTMLButtonElement>(null);
+  if (!messagesReady) return null;
+
+  const source = config.attachments.find((item) => !item.id.startsWith('mask-')) ?? null;
+  const sourceSrc = source?.dataUrl || source?.sourceUrl || null;
+  const sheet = SHEET_TILES.find((tile) => tile.id === layout) ?? SHEET_TILES[0];
+  const shots = getShotOptions(layout);
+  const changed = ADVANCED_OPTIONS.some((key) => recipeParams[key] !== DEFAULT_PARAMS[key]);
+
+  const closeAdvanced = () => {
+    setAdvancedOpen(false);
+    advancedButton.current?.focus();
+  };
+  const row = (key: (typeof ADVANCED_OPTIONS)[number], label: string, hint: string) => (
+    <AdvancedRow
+      label={label}
+      hint={hint}
+      auto={{
+        active: recipeParams[key] === DEFAULT_PARAMS[key],
+        onAuto: () => setParams({ [key]: DEFAULT_PARAMS[key] }),
+      }}
+      stack
+    >
+      <OptionList
+        label={label}
+        value={recipeParams[key]}
+        options={CONTROL_OPTIONS[key].map((id) => ({
+          id,
+          label:
+            key === 'style' && id === DEFAULT_PARAMS.style
+              ? t(hasReference ? 'character.style.source' : 'character.style.prompt')
+              : recipeOptionLabel(id),
+        }))}
+        onChange={(value) => setParams({ [key]: value })}
+      />
+    </AdvancedRow>
+  );
+  const groupIcon = { width: 14, height: 14, 'aria-hidden': true } as const;
 
   return (
-    <RecipeLayout isGenerating={isGenerating} bottomDock={BottomDock}>
-      <RecipeResults />
-    </RecipeLayout>
+    <WorkflowDockLayout
+      title={t('create.workflow.title.character')}
+      icon={<CharacterIcon width={17} height={17} aria-hidden="true" />}
+      stage={
+        sourceSrc ? (
+          <StagePicture src={sourceSrc} label={t('character.picture')} />
+        ) : (
+          <StageEmpty workflow="character" title={t('character.empty')} onFiles={onFileSelect} />
+        )
+      }
+      dock={
+        <>
+          <DockRow>
+            <DockGroup name={t('recipe.character.sheetType')}>
+              <ChoiceTiles<string>
+                label={t('recipe.character.sheetType')}
+                value={layout}
+                choices={SHEET_TILES.map(({ id, look }) => ({
+                  id,
+                  label: t(`character.sheet.${look}`),
+                  hint: t(`character.sheet.${look}Hint`),
+                  image: SHEET_SAMPLES[look],
+                }))}
+                onChange={(next) => setParams({ layout: next })}
+              />
+            </DockGroup>
+          </DockRow>
+          <DockRow
+            end={
+              <AdvancedButton
+                ref={advancedButton}
+                open={advancedOpen}
+                changed={changed}
+                onToggle={() => (advancedOpen ? closeAdvanced() : setAdvancedOpen(true))}
+              />
+            }
+          >
+            <DockGroup>
+              <span className="dock-name" data-tooltip={t('character.framing.hint')}>
+                {t('recipe.character.framing')}
+              </span>
+              <IconChoice<string>
+                label={t('recipe.character.framing')}
+                value={shot}
+                choices={CONTROL_OPTIONS.shot.map((id) => ({
+                  id,
+                  label: recipeOptionLabel(id),
+                  icon: <CropGlyph shot={id} />,
+                  off: shots.includes(id)
+                    ? null
+                    : t('character.framing.off', { sheet: t(`character.sheet.${sheet.look}`) }),
+                }))}
+                onChange={(next) => setParams({ shot: next })}
+              />
+              <ChoiceWord
+                value={shot}
+                words={CONTROL_OPTIONS.shot.map((id) => ({ id, label: recipeOptionLabel(id) }))}
+              />
+            </DockGroup>
+          </DockRow>
+        </>
+      }
+      advanced={
+        <AdvancedPanel
+          open={advancedOpen}
+          changed={changed}
+          onClose={closeAdvanced}
+          onReset={() =>
+            setParams(Object.fromEntries(ADVANCED_OPTIONS.map((key) => [key, DEFAULT_PARAMS[key]])))
+          }
+        >
+          <AdvancedGroup
+            title={t('character.group.design')}
+            icon={<CharacterIcon {...groupIcon} />}
+          >
+            <AdvancedRow
+              label={t('character.identity')}
+              hint={t('character.identity.hint')}
+              value={t(hasReference ? 'character.identity.picture' : 'character.identity.new')}
+            />
+            {row('focus', t('recipe.character.detailFocus'), t('character.focus.hint'))}
+          </AdvancedGroup>
+          <AdvancedGroup title={t('character.group.sheet')} icon={<SheetIcon {...groupIcon} />}>
+            {row('style', t('recipe.character.artStyle'), t('character.style.hint'))}
+            <AdvancedRow
+              label={t('character.background')}
+              hint={t('character.background.hint')}
+              value={t(
+                config.outputBackground === 'transparent'
+                  ? 'character.background.transparent'
+                  : hasReference
+                    ? 'character.background.source'
+                    : 'character.background.studio',
+              )}
+            />
+          </AdvancedGroup>
+        </AdvancedPanel>
+      }
+      advancedOpen={advancedOpen}
+    />
   );
 };

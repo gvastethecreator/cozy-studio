@@ -47,6 +47,7 @@ const module = createRecipeModule({
   description: 'Generate character reference sheets with layout, shot, and style controls.',
   defaultTask: 'image_generate',
   variation: 'details',
+  composer: { dock: true },
   supportedTasks: ['image_generate', 'image_edit'],
   requires: { features: ['multi_reference'] },
   parameters: [

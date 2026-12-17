@@ -8,7 +8,7 @@ export const spritesheetPolicy: RecipePolicy = {
       ((params.view ?? 'Match Source') === 'Match Source' ||
         (params.style ?? 'Preserve Style') === 'Preserve Style')
     ) {
-      return { field: 'source', message: 'Add a source image, or choose From prompt.' };
+      return { field: 'source', message: 'Add a source image, or choose a view and a style.' };
     }
     return null;
   },

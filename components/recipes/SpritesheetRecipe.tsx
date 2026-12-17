@@ -1,29 +1,31 @@
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
-import { getRecipeStringParam } from '../../lib/recipeIdentity';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  IconLayoutGridFilled as Grid3X3,
-  IconPaletteFilled as Palette,
-  IconBucketDroplet as PaintBucket,
-  IconEyeFilled as Eye,
-  IconArrowsVertical as SeparatorHorizontal,
-  IconHash as Hash,
-  IconScan as ScanLine,
-  IconPencilFilled as Edit3,
-  IconX as X,
-  IconChevronLeft as ChevronLeft,
+  IconEyeFilled as GuidesIcon,
+  IconLayoutGridFilled as SheetIcon,
+  IconPhotoFilled as LookIcon,
+  IconTrashFilled as ClearIcon,
 } from '@tabler/icons-react';
-import type { ImageGenerationConfig, AspectRatio } from '../../types';
 import { RATIO_MAP } from '../../constants';
+import type { ImageGenerationConfig } from '../../types';
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
-import { RecipeLayout } from './RecipeLayout';
-import { ControlDropdown, MinimalColorPicker } from './RecipeUI';
 import { getRecipeParameterOptions } from '../../lib/recipeModules';
-import { useT } from '../../lib/i18n';
+import { parseSpritesheetGrid } from '../../lib/recipeModules/spritesheet';
+import { useModuleMessagesReady, useT } from '../../lib/i18n';
 import { recipeOptionLabel } from '../../lib/recipeOptionLabels';
+import { AdvancedButton, AdvancedGroup, AdvancedPanel, AdvancedRow } from './dock/AdvancedPanel';
+import {
+  ChoiceTiles,
+  ChoiceWord,
+  ColorSwatches,
+  IconChoice,
+  IconSwitch,
+} from './dock/dockControls';
+import { registerDockMessages } from './dock/i18n/register';
+import { DockGroup, DockRow, WorkflowDockLayout } from './dock/WorkflowDockLayout';
 import { getRecipeModuleUiModel, getRecipeStringDefault } from './recipeModuleUi';
+import { OwnPictureGlyph, DividerGlyph, GridGlyph, ViewGlyph } from './spritesheet/sheetGlyphs';
+import { STYLE_SAMPLES } from './spritesheet/sheetSamples';
+import { SheetStage } from './spritesheet/SheetStage';
 
 interface SpritesheetRecipeProps {
   config: ImageGenerationConfig;
@@ -31,8 +33,6 @@ interface SpritesheetRecipeProps {
     key: K,
     value: ImageGenerationConfig[K],
   ) => void;
-  onGenerate: (prompt?: string) => void;
-  isGenerating?: boolean;
 }
 
 const { module: SPRITESHEET_MODULE, defaults: SPRITESHEET_DEFAULTS } =
@@ -53,488 +53,334 @@ const DEFAULT_PARAMS = {
   background: getRecipeStringDefault(SPRITESHEET_DEFAULTS, 'background', 'Dark Grey'),
   dividers: getRecipeStringDefault(SPRITESHEET_DEFAULTS, 'dividers', 'No Dividers'),
 };
+const DEFAULT_CUSTOM_COLOR = '#3f3f46';
+/** The view of a sheet made from the prompt alone, until the person chooses another. */
+const PROMPT_VIEW = 'Front View';
 
-function parseGrid(grid: string): [number, number] {
-  if (grid.includes('Strip')) return [6, 1];
-  const [cols, rows] = grid.split('x').map(Number);
-  return [cols, rows];
-}
+const MODULE_MESSAGES = ['workflow-dock'];
 
-function shouldOpenSpritesheetSidebarByDefault() {
-  if (typeof window === 'undefined') return true;
-  return window.innerWidth >= 640;
-}
+type SheetOption = keyof typeof DEFAULT_PARAMS;
+type CellPrompts = Record<number, string>;
+type SheetParams = typeof DEFAULT_PARAMS & { customColor: string; cellPrompts: CellPrompts };
 
-function getDividerStyle(dividers: string): string {
-  switch (dividers) {
-    case 'Red Lines':
-      return 'bg-red-500';
-    case 'Blue Lines':
-      return 'bg-blue-500';
-    case 'Black Lines':
-      return 'bg-black';
-    case 'White Lines':
-      return 'bg-white';
-    default:
-      return 'bg-transparent';
-  }
-}
+const STYLE_TILES = [
+  { id: 'Pixel Art (16-bit)', look: 'pixel16' },
+  { id: 'Pixel Art (32-bit)', look: 'pixel32' },
+  { id: 'Vector Flat', look: 'vector' },
+  { id: 'Hand Drawn', look: 'drawn' },
+  { id: 'Voxel', look: 'voxel' },
+  { id: 'Low Poly 3D', look: 'lowPoly' },
+] as const;
 
-function getBackgroundClass(background: string): string {
-  if (background.includes('Green')) return 'bg-[#00FF00]';
-  if (background === 'White') return 'bg-white';
-  if (background === 'Black') return 'bg-black';
-  if (background === 'Dark Grey') return 'bg-zinc-800';
-  return '';
-}
+/** The named backgrounds, as the person sees them on the stage. */
+const BACKGROUND_COLORS: Record<string, string> = {
+  'Dark Grey': '#27272a',
+  Black: '#000000',
+  'Chroma Green': '#00ff00',
+  White: '#ffffff',
+};
+const DIVIDER_COLORS: Record<string, string> = {
+  'Red Lines': '#ef4444',
+  'Blue Lines': '#3b82f6',
+  'Black Lines': '#000000',
+  'White Lines': '#ffffff',
+};
 
-interface SpritesheetSidebarProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onOpen: () => void;
-  cellCount: number;
-  cellPrompts: Record<number, string>;
-  hoveredCell: number | null;
-  editingCell: number | null;
-  onSetEditingCell: (i: number | null) => void;
-  onSetHoveredCell: (i: number | null) => void;
-}
-
-function SpritesheetSidebar({
-  isOpen,
-  onClose,
-  onOpen,
-  cellCount,
-  cellPrompts,
-  hoveredCell,
-  editingCell,
-  onSetEditingCell,
-  onSetHoveredCell,
-}: SpritesheetSidebarProps) {
-  const { t } = useT();
-  return (
-    <>
-      <div
-        inert={!isOpen}
-        aria-label={t('recipe.spritesheet.cellEditor')}
-        className={`
-              fixed inset-x-3 z-50 flex max-h-[42vh] flex-col overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/95 shadow-2xl backdrop-blur-xl transition-[color,background-color,border-color,opacity,box-shadow,transform,filter] duration-500 ease-out-expo sm:relative sm:inset-auto sm:z-auto sm:max-h-none sm:flex-shrink-0 sm:bg-[color:var(--wb-well)] sm:rounded-[var(--wb-radius)]
-              ${isOpen ? 'translate-y-0 opacity-100 sm:w-72' : 'pointer-events-none translate-y-4 opacity-0 sm:w-0 sm:border-0'}
-           `}
-        style={{ bottom: 'calc(var(--studio-mobile-dock-height) + 0.75rem)' }}
-      >
-        <div className="h-14 border-b border-[color:var(--wb-line)] flex items-center px-5 gap-2 bg-[color:color-mix(in_srgb,var(--wb-ink)_2%,transparent)]">
-          <Hash width={14} height={14} className="text-[color:var(--wb-accent-ink)]" />
-          <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-            {t('recipe.spritesheet.editCells')}
-          </span>
-          <Button
-            variant="ghost"
-            type="button"
-            aria-label={t('recipe.spritesheet.closeCellEditor')}
-            data-icon-action=""
-            onClick={onClose}
-            className="ml-auto text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
-          >
-            <X width={14} height={14} />
-          </Button>
-        </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2 custom-scrollbar">
-          {Array.from({ length: cellCount }).map((_, i) => (
-            <Button
-              variant="ghost"
-              type="button"
-              key={i}
-              onClick={() => onSetEditingCell(i)}
-              onMouseEnter={() => onSetHoveredCell(i)}
-              onMouseLeave={() => onSetHoveredCell(null)}
-              className={`group w-full p-2.5 text-left rounded-[var(--wb-radius)] border transition-[color,background-color,border-color,opacity,box-shadow,transform] duration-200 cursor-pointer appearance-none
-                              ${hoveredCell === i || editingCell === i ? 'bg-accent-tint border-[color:var(--control-edge)]' : 'bg-[color:var(--wb-well)] border-[color:var(--wb-line)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]'}\n                          `}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span
-                  className={`text-[length:var(--wbp-label)] font-semibold tracking-normal ${hoveredCell === i || editingCell === i ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-dim)]'}`}
-                >
-                  {t('recipe.spritesheet.cell', { number: i + 1 })}
-                </span>
-              </div>
-              <div className="text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] truncate h-4">
-                {cellPrompts[i] || t('recipe.spritesheet.noPrompt')}
-              </div>
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {!isOpen && (
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={onOpen}
-          style={{ bottom: 'calc(var(--studio-mobile-dock-height) + 0.75rem)' }}
-          aria-label={t('recipe.spritesheet.openCellEditor')}
-          className="fixed right-3 z-50 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-3 text-[color:var(--wb-muted)] shadow-lg transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color:var(--wb-bar)] hover:text-[color:var(--wb-ink)] sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 sm:rounded-l-xl sm:p-2"
-        >
-          <ChevronLeft width={16} height={16} />
-        </Button>
-      )}
-    </>
-  );
-}
-
-function useSpritesheetRecipeController({
-  config,
-  updateConfig,
-  onGenerate,
-  isGenerating = false,
-}: SpritesheetRecipeProps) {
-  const { t, language } = useT();
-  const [params, setParams] = useState(
-    () =>
-      ({
-        ...DEFAULT_PARAMS,
-        ...(config.recipeId === 'spritesheet' ? config.recipeParams : {}),
-      }) as typeof DEFAULT_PARAMS,
-  );
-
-  const [customColor, setCustomColor] = useState(() =>
-    getRecipeStringParam(config, 'customColor', '#3f3f46'),
-  );
-  const [showGuides, setShowGuides] = useState(true);
-  const [cellPrompts, setCellPrompts] = useState<Record<number, string>>(
-    () => (config.recipeParams?.cellPrompts as Record<number, string>) ?? {},
-  );
-  const [gridInteraction, setGridInteraction] = useState({
-    hoveredCell: null as number | null,
-    editingCell: null as number | null,
-    isSidebarOpen: shouldOpenSpritesheetSidebarByDefault(),
-  });
-  const { hoveredCell, editingCell, isSidebarOpen } = gridInteraction;
-  const setEditingCell = (val: number | null) =>
-    setGridInteraction((prev) => ({ ...prev, editingCell: val }));
-  const setHoveredCell = (val: number | null) =>
-    setGridInteraction((prev) => ({ ...prev, hoveredCell: val }));
-  const setIsSidebarOpen = (val: boolean) =>
-    setGridInteraction((prev) => ({ ...prev, isSidebarOpen: val }));
-  const cellInputRef = useRef<HTMLTextAreaElement>(null);
-  const restoreCellFocus = useRef<number | null>(null);
-  const ratioValue = RATIO_MAP[config.aspectRatio] || 1;
-
-  useEffect(() => {
-    if (editingCell !== null && cellInputRef.current) cellInputRef.current.focus();
-  }, [editingCell]);
-
-  const [gridCols, gridRows] = useMemo(() => parseGrid(params.grid), [params.grid]);
-
-  const recipeParams = useMemo(
-    () => ({
-      view: params.view,
-      style: params.style,
-      grid: params.grid,
-      background: params.background,
-      dividers: params.dividers,
-      customColor,
-      cellPrompts,
-    }),
-    [
-      cellPrompts,
-      customColor,
-      params.background,
-      params.dividers,
-      params.grid,
-      params.style,
-      params.view,
-    ],
-  );
-
-  useRecipeContextRegistration(updateConfig, 'spritesheet', recipeParams);
-
-  const availHeightCSS = 'calc(100dvh - var(--studio-chrome-block))';
-
-  const BottomDock = useMemo(
-    () => (
-      <>
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="grid min-w-0 grid-cols-2 gap-2">
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() =>
-                setParams((p) => ({ ...p, view: 'Front View', style: 'Pixel Art (16-bit)' }))
-              }
-              className="min-w-0 px-2 py-2"
-            >
-              {t('recipe.spritesheet.fromPrompt')}
-            </Button>
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() =>
-                setParams((p) => ({ ...p, view: 'Match Source', style: 'Preserve Style' }))
-              }
-              className="min-w-0 px-2 py-2"
-            >
-              {t('recipe.spritesheet.useSource')}
-            </Button>
-          </div>
-          <label className="flex min-w-0 items-center gap-2 text-xs text-[color:var(--wb-muted)]">
-            <Checkbox
-              checked={showGuides}
-              onCheckedChange={(nextChecked) => setShowGuides(nextChecked)}
-            />
-            <span className="min-w-0 leading-snug">{t('recipe.spritesheet.showGuides')}</span>
-          </label>
-        </div>
-        <ControlDropdown
-          title={t('recipe.spritesheet.view')}
-          icon={<Eye width={14} height={14} />}
-          label={params.view}
-          options={CONTROL_OPTIONS.view}
-          onSelect={(v) => setParams((p) => ({ ...p, view: v }))}
-        />
-        <ControlDropdown
-          title={t('recipe.spritesheet.style')}
-          icon={<Palette width={14} height={14} />}
-          label={params.style}
-          options={CONTROL_OPTIONS.style}
-          onSelect={(v) => setParams((p) => ({ ...p, style: v }))}
-        />
-        <ControlDropdown
-          title={t('recipe.spritesheet.layout')}
-          icon={<Grid3X3 width={14} height={14} />}
-          label={params.grid}
-          options={CONTROL_OPTIONS.grid}
-          onSelect={(v) => {
-            const [cols, rows] = parseGrid(v);
-            setParams((p) => ({ ...p, grid: v }));
-            setCellPrompts((prev) =>
-              Object.fromEntries(
-                Object.entries(prev).filter(([index]) => Number(index) < cols * rows),
-              ),
-            );
-          }}
-        />
-        <details className="recipe-advanced">
-          <summary>{t('recipe.spritesheet.advanced')}</summary>
-          <div className="recipe-advanced-grid">
-            <fieldset
-              aria-label={t('recipe.spritesheet.background')}
-              disabled={config.outputBackground === 'transparent'}
-              className="contents disabled:opacity-50"
-            >
-              <ControlDropdown
-                title={t('recipe.spritesheet.background')}
-                icon={<PaintBucket width={14} height={14} />}
-                label={params.background}
-                options={CONTROL_OPTIONS.background}
-                onSelect={(v) => setParams((p) => ({ ...p, background: v }))}
-              />
-              {params.background.includes('Green') ? (
-                <p className="px-1 text-xs text-[color:var(--wb-muted)]">
-                  {t('recipe.spritesheet.chromaHint')}
-                </p>
-              ) : null}
-              {params.background === 'Custom' && (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-muted)] tracking-normal pl-1">
-                    {t('recipe.spritesheet.hex')}
-                  </span>
-                  <MinimalColorPicker color={customColor} onChange={setCustomColor} />
-                </div>
-              )}
-            </fieldset>
-            <ControlDropdown
-              title={t('recipe.spritesheet.dividers')}
-              icon={<SeparatorHorizontal width={14} height={14} />}
-              label={params.dividers}
-              options={CONTROL_OPTIONS.dividers}
-              onSelect={(v) => setParams((p) => ({ ...p, dividers: v }))}
-            />
-          </div>
-        </details>
-      </>
-    ),
-    [params, customColor, showGuides, config.outputBackground, t, language],
-  );
-
-  const hasDividers = params.dividers !== 'No Dividers';
-  const gridContainerStyle = useMemo<React.CSSProperties>(
-    () => ({
-      aspectRatio: ratioValue,
-      width: `min(100%, ${availHeightCSS}, calc(${availHeightCSS} * ${ratioValue}))`,
-      maxHeight: availHeightCSS,
-      display: 'grid',
-      gridTemplateColumns: `repeat(${gridCols}, 1fr)`,
-      gridTemplateRows: `repeat(${gridRows}, 1fr)`,
-      gap: hasDividers ? '1px' : '0px',
-      padding: hasDividers ? '1px' : '0px',
-    }),
-    [ratioValue, availHeightCSS, gridCols, gridRows, hasDividers],
-  );
-
+function readSheetParams(config: ImageGenerationConfig): SheetParams {
+  const stored = config.recipeId === 'spritesheet' ? (config.recipeParams ?? {}) : {};
+  // A value that is not in its list would stop the run, so it falls back to the default.
+  const option = (key: SheetOption) => {
+    const value = stored[key];
+    return typeof value === 'string' && CONTROL_OPTIONS[key].includes(value)
+      ? value
+      : DEFAULT_PARAMS[key];
+  };
+  const cells = stored.cellPrompts;
   return {
-    isGenerating,
-    BottomDock,
-    hasDividers,
-    params,
-    gridContainerStyle,
-    gridCols,
-    gridRows,
-    setHoveredCell,
-    customColor,
-    showGuides,
-    hoveredCell,
-    editingCell,
-    cellInputRef,
-    restoreCellFocus,
-    cellPrompts,
-    setCellPrompts,
-    setEditingCell,
-    config,
+    view: option('view'),
+    style: option('style'),
+    grid: option('grid'),
+    background: option('background'),
+    dividers: option('dividers'),
+    customColor:
+      typeof stored.customColor === 'string' && /^#[0-9a-f]{6}$/i.test(stored.customColor)
+        ? stored.customColor
+        : DEFAULT_CUSTOM_COLOR,
+    cellPrompts:
+      cells && typeof cells === 'object' && !Array.isArray(cells)
+        ? Object.fromEntries(
+            Object.entries(cells).filter(
+              (entry): entry is [string, string] => typeof entry[1] === 'string',
+            ),
+          )
+        : {},
   };
 }
 
-type SpritesheetRecipeViewModel = ReturnType<typeof useSpritesheetRecipeController>;
+const cellsIn = (prompts: CellPrompts, keep: (cell: number) => boolean): CellPrompts =>
+  Object.fromEntries(Object.entries(prompts).filter(([cell]) => keep(Number(cell))));
 
-function SpritesheetRecipeView({ model }: { model: SpritesheetRecipeViewModel }) {
-  const {
-    isGenerating,
-    BottomDock,
-    hasDividers,
-    params,
-    gridContainerStyle,
-    gridCols,
-    gridRows,
-    setHoveredCell,
-    customColor,
-    showGuides,
-    hoveredCell,
-    editingCell,
-    cellInputRef,
-    restoreCellFocus,
-    cellPrompts,
-    setCellPrompts,
-    setEditingCell,
-    config,
-  } = model;
+export const SpritesheetRecipe: React.FC<SpritesheetRecipeProps> = ({ config, updateConfig }) => {
   const { t } = useT();
+  const messagesReady = useModuleMessagesReady(MODULE_MESSAGES, registerDockMessages);
+
+  const stored = JSON.stringify(readSheetParams(config));
+  const params = useMemo(() => JSON.parse(stored) as SheetParams, [stored]);
+  useRecipeContextRegistration(updateConfig, 'spritesheet', params);
+  const setParams = useCallback(
+    (patch: Partial<SheetParams>) => updateConfig('recipeParams', { ...params, ...patch }),
+    [params, updateConfig],
+  );
+
+  // Prompts of cells that a smaller grid took away. They come back with the larger grid.
+  const parked = useRef<{ grid: string; prompts: CellPrompts }>({ grid: '', prompts: {} });
+  const [guides, setGuides] = useState(true);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedButton = useRef<HTMLButtonElement>(null);
+  if (!messagesReady) return null;
+
+  const source = config.attachments.find((item) => !item.id.startsWith('mask-')) ?? null;
+  const sourceSrc = source?.dataUrl || source?.sourceUrl || null;
+  const transparent = config.outputBackground === 'transparent';
+  const backgroundColor = BACKGROUND_COLORS[params.background] ?? params.customColor.toLowerCase();
+  const { gridCols, gridRows } = parseSpritesheetGrid(params.grid);
+  const hasCellPrompts = Object.values(params.cellPrompts).some((prompt) => prompt.trim());
+  const autoLook = params.view === DEFAULT_PARAMS.view && params.style === DEFAULT_PARAMS.style;
+  const changed = params.dividers !== DEFAULT_PARAMS.dividers;
+
+  const setGrid = (grid: string) => {
+    const size = parseSpritesheetGrid(grid);
+    const count = size.gridCols * size.gridRows;
+    const away = parked.current.grid === params.grid ? parked.current.prompts : {};
+    const all = { ...away, ...params.cellPrompts };
+    parked.current = { grid, prompts: cellsIn(all, (cell) => cell >= count) };
+    setParams({ grid, cellPrompts: cellsIn(all, (cell) => cell < count) });
+  };
+  const closeAdvanced = () => {
+    setAdvancedOpen(false);
+    advancedButton.current?.focus();
+  };
+  const viewLabel = (id: string) =>
+    id === DEFAULT_PARAMS.view ? t('sheet.view.source') : recipeOptionLabel(id);
+  // Without a picture there is nothing to match, so one choice also settles the other.
+  const setLook = (patch: { view: string } | { style: string }) => {
+    const next = { view: params.view, style: params.style, ...patch };
+    if (!source && 'style' in patch && next.view === DEFAULT_PARAMS.view) next.view = PROMPT_VIEW;
+    if (!source && 'view' in patch && next.style === DEFAULT_PARAMS.style)
+      next.style = STYLE_TILES[0].id;
+    setParams(next);
+  };
+  const groupIcon = { width: 14, height: 14, 'aria-hidden': true } as const;
 
   return (
-    <RecipeLayout
-      editorLabel={t('recipe.spritesheet.sheetDesign')}
-      isGenerating={!!isGenerating}
-      bottomDock={BottomDock}
-      className="flex min-h-0 flex-col"
-    >
-      <div className="flex size-full min-h-0 min-w-0 gap-3 sm:gap-6 items-center justify-center relative">
-        {/* CANVAS AREA */}
-        <div className="flex-1 flex flex-col items-center justify-center relative min-w-0 h-full">
-          {/* Auto-Scaling Container */}
-          <div
-            className={`relative border-2 border-dashed transition-[background-color,border-color,opacity,box-shadow,transform] duration-500 ease-out-expo overflow-hidden shadow-2xl bg-[color:var(--wb-panel)]/30
-                        ${hasDividers ? getDividerStyle(params.dividers) : 'border-[color:var(--wb-line)]'}
-                    `}
-            style={gridContainerStyle}
+    <WorkflowDockLayout
+      title={t('create.workflow.title.spritesheet')}
+      icon={<SheetIcon width={17} height={17} aria-hidden="true" />}
+      stageActions={
+        <>
+          <IconSwitch
+            label={t('sheet.guides')}
+            hint={`${t('sheet.guides')} · ${t('sheet.guides.hint')}`}
+            pressed={guides}
+            onChange={setGuides}
           >
-            {Array.from({ length: gridCols * gridRows }).map((_, i) => (
-              <div
-                key={i}
-                onMouseEnter={() => setHoveredCell(i)}
-                onMouseLeave={() => setHoveredCell(null)}
-                style={{
-                  backgroundColor: params.background === 'Custom' ? customColor : undefined,
-                  outline: showGuides ? '1px solid var(--wb-muted)' : undefined,
-                  outlineOffset: '-1px',
-                }}
-                className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden transition-[box-shadow] duration-200 group
-                                ${getBackgroundClass(params.background)}
-                                ${hoveredCell === i || editingCell === i ? 'ring-2 ring-[color:var(--control-edge)] bg-accent-tint z-10' : 'hover:ring-1 hover:ring-[color:var(--wb-accent)]'}
-                            `}
-              >
-                {editingCell === i ? (
-                  <div className="absolute inset-0 z-20 bg-[color:var(--wb-panel)]/95 flex flex-col p-1">
-                    <Textarea
-                      ref={cellInputRef}
-                      value={cellPrompts[i] || ''}
-                      onChange={(e) => setCellPrompts((prev) => ({ ...prev, [i]: e.target.value }))}
-                      onBlur={() => setEditingCell(null)}
-                      aria-label={t('recipe.spritesheet.cellPrompt', { number: i + 1 })}
-                      onKeyDown={(e) => {
-                        if (
-                          e.key === 'Escape' ||
-                          (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing)
-                        ) {
-                          e.preventDefault();
-                          restoreCellFocus.current = i;
-                          setEditingCell(null);
-                        }
-                      }}
-                      placeholder={t('recipe.spritesheet.cell', { number: i + 1 })}
-                      className="size-full bg-transparent text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-ink)] resize-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)] placeholder:text-[color:var(--wb-dim)] leading-tight"
-                    />
-                  </div>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    ref={(node) => {
-                      if (node && restoreCellFocus.current === i) {
-                        restoreCellFocus.current = null;
-                        node.focus({ preventScroll: true });
-                      }
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditingCell(i);
-                    }}
-                    aria-label={t('recipe.spritesheet.editCellPrompt', { number: i + 1 })}
-                    className="absolute inset-0 flex cursor-text appearance-none flex-col items-center justify-center border-none bg-transparent p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--wb-accent-ink)]"
-                  >
-                    <span
-                      className={`text-[length:var(--wbp-label)] font-semibold mb-0.5 rounded bg-[color:var(--wb-panel)] px-1 text-[color:var(--wb-ink)] ${showGuides ? '' : 'sr-only'}`}
-                    >
-                      {i + 1}
-                    </span>
-                    {cellPrompts[i] && (
-                      <span className="line-clamp-3 max-w-full rounded bg-[color:var(--wb-panel)] px-1 text-xs leading-relaxed text-[color:var(--wb-ink)]">
-                        {cellPrompts[i]}
-                      </span>
-                    )}
-                    {hoveredCell === i && !cellPrompts[i] && (
-                      <Edit3
-                        width={12}
-                        height={12}
-                        className="rounded bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]"
-                      />
-                    )}
-                  </Button>
-                )}
+            <GuidesIcon width={18} height={18} aria-hidden="true" />
+          </IconSwitch>
+          <button
+            type="button"
+            className="dock-icon-switch"
+            aria-label={t('sheet.cells.clear')}
+            aria-disabled={!hasCellPrompts || undefined}
+            data-tooltip={t(hasCellPrompts ? 'sheet.cells.clear' : 'sheet.cells.clearOff')}
+            onClick={() => {
+              if (!hasCellPrompts) return;
+              parked.current = { grid: '', prompts: {} };
+              setParams({ cellPrompts: {} });
+            }}
+          >
+            <ClearIcon width={18} height={18} aria-hidden="true" />
+          </button>
+        </>
+      }
+      stage={
+        <SheetStage
+          cols={gridCols}
+          rows={gridRows}
+          ratio={RATIO_MAP[config.aspectRatio] || 1}
+          fill={transparent ? null : backgroundColor}
+          divider={DIVIDER_COLORS[params.dividers] ?? null}
+          guides={guides}
+          prompts={params.cellPrompts}
+          onPrompt={(cell, prompt) =>
+            setParams({ cellPrompts: { ...params.cellPrompts, [cell]: prompt } })
+          }
+        />
+      }
+      dock={
+        <>
+          <DockRow>
+            <DockGroup name={t('sheet.grid')}>
+              <div className="sheet-grids">
+                <IconChoice<string>
+                  label={t('sheet.grid')}
+                  value={params.grid}
+                  choices={CONTROL_OPTIONS.grid.map((id) => {
+                    const size = parseSpritesheetGrid(id);
+                    return {
+                      id,
+                      label: t('sheet.grid.option', { cols: size.gridCols, rows: size.gridRows }),
+                      hint: t('sheet.grid.hint', { count: size.gridCols * size.gridRows }),
+                      icon: <GridGlyph cols={size.gridCols} rows={size.gridRows} />,
+                    };
+                  })}
+                  onChange={setGrid}
+                />
               </div>
-            ))}
-          </div>
-
-          <div className="absolute bottom-2 left-2 right-2 justify-center bg-[color:var(--wb-popover)] border border-[color:var(--wb-line)] px-3 py-2 rounded-[var(--wb-radius)] flex items-center gap-3 shadow-lg pointer-events-none sm:left-auto sm:right-auto sm:justify-start sm:px-4">
-            <ScanLine width={16} height={16} className="text-[color:var(--wb-success)]" />
-            <div className="flex flex-col">
-              <span className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] tracking-normal">
-                {t('recipe.spritesheet.canvas', { ratio: config.aspectRatio })}
+            </DockGroup>
+            <DockGroup name={t('recipe.spritesheet.style')}>
+              <ChoiceTiles<string>
+                label={t('recipe.spritesheet.style')}
+                value={params.style}
+                choices={[
+                  {
+                    id: DEFAULT_PARAMS.style,
+                    label: t('sheet.style.source'),
+                    hint: t(source ? 'sheet.style.sourceHint' : 'sheet.style.needsPicture'),
+                    image: sourceSrc,
+                    glyph: <OwnPictureGlyph />,
+                  },
+                  ...STYLE_TILES.map(({ id, look }) => ({
+                    id,
+                    label: t(`sheet.style.${look}`),
+                    hint: recipeOptionLabel(id),
+                    image: STYLE_SAMPLES[look],
+                  })),
+                ]}
+                onChange={(style) => setLook({ style })}
+              />
+            </DockGroup>
+          </DockRow>
+          <DockRow
+            end={
+              <AdvancedButton
+                ref={advancedButton}
+                open={advancedOpen}
+                changed={changed}
+                onToggle={() => (advancedOpen ? closeAdvanced() : setAdvancedOpen(true))}
+              />
+            }
+          >
+            <DockGroup>
+              <span className="dock-name" data-tooltip={t('sheet.view.hint')}>
+                {t('recipe.spritesheet.view')}
               </span>
-              <span className="text-[length:var(--wbp-label)] font-bold text-[color:var(--wb-muted)]">
-                {t('recipe.spritesheet.gridSummary', {
-                  cols: gridCols,
-                  rows: gridRows,
-                  dividers: recipeOptionLabel(params.dividers),
-                })}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </RecipeLayout>
+              <IconChoice<string>
+                label={t('recipe.spritesheet.view')}
+                value={params.view}
+                choices={CONTROL_OPTIONS.view.map((id) => ({
+                  id,
+                  label: viewLabel(id),
+                  icon: <ViewGlyph view={id} />,
+                }))}
+                onChange={(view) => setLook({ view })}
+              />
+              <ChoiceWord
+                value={params.view}
+                words={CONTROL_OPTIONS.view.map((id) => ({ id, label: viewLabel(id) }))}
+              />
+            </DockGroup>
+            <DockGroup>
+              <span className="dock-name">{t('recipe.spritesheet.background')}</span>
+              <fieldset
+                className="sheet-background"
+                disabled={transparent}
+                data-tooltip={transparent ? t('sheet.background.off') : undefined}
+              >
+                <ColorSwatches
+                  label={t('recipe.spritesheet.background')}
+                  anyLabel={t('sheet.background.any')}
+                  value={backgroundColor}
+                  colors={Object.entries(BACKGROUND_COLORS).map(([id, color]) => ({
+                    color,
+                    label:
+                      id === 'Chroma Green' ? t('sheet.background.green') : recipeOptionLabel(id),
+                  }))}
+                  onChange={(color) => {
+                    const named = Object.entries(BACKGROUND_COLORS).find(
+                      ([, value]) => value === color,
+                    );
+                    setParams(
+                      named
+                        ? { background: named[0] }
+                        : { background: 'Custom', customColor: color },
+                    );
+                  }}
+                />
+              </fieldset>
+            </DockGroup>
+          </DockRow>
+        </>
+      }
+      advanced={
+        <AdvancedPanel
+          open={advancedOpen}
+          changed={changed}
+          onClose={closeAdvanced}
+          onReset={() => setParams({ dividers: DEFAULT_PARAMS.dividers })}
+        >
+          <AdvancedGroup title={t('sheet.group.look')} icon={<LookIcon {...groupIcon} />}>
+            <AdvancedRow
+              label={t('sheet.look')}
+              hint={t('sheet.look.hint')}
+              value={t(
+                !autoLook
+                  ? 'sheet.look.chosen'
+                  : source
+                    ? 'sheet.look.source'
+                    : 'sheet.look.needsPicture',
+              )}
+              auto={{
+                active: autoLook,
+                onAuto: () => setParams({ view: DEFAULT_PARAMS.view, style: DEFAULT_PARAMS.style }),
+              }}
+            />
+          </AdvancedGroup>
+          <AdvancedGroup title={t('sheet.group.sheet')} icon={<SheetIcon {...groupIcon} />}>
+            <AdvancedRow
+              label={t('recipe.spritesheet.dividers')}
+              hint={t('sheet.dividers.hint')}
+              value={recipeOptionLabel(params.dividers)}
+              auto={{
+                active: !changed,
+                onAuto: () => setParams({ dividers: DEFAULT_PARAMS.dividers }),
+              }}
+              stack
+            >
+              <IconChoice<string>
+                label={t('recipe.spritesheet.dividers')}
+                value={params.dividers}
+                choices={CONTROL_OPTIONS.dividers.map((id) => ({
+                  id,
+                  label: recipeOptionLabel(id),
+                  icon: <DividerGlyph color={DIVIDER_COLORS[id] ?? null} />,
+                }))}
+                onChange={(dividers) => setParams({ dividers })}
+              />
+            </AdvancedRow>
+            <AdvancedRow
+              label={t('sheet.shape')}
+              hint={t('sheet.shape.hint')}
+              value={config.aspectRatio}
+            />
+            <AdvancedRow
+              label={t('sheet.transparent')}
+              hint={t('sheet.transparent.hint')}
+              value={t(transparent ? 'sheet.transparent.on' : 'sheet.transparent.off')}
+            />
+          </AdvancedGroup>
+        </AdvancedPanel>
+      }
+      advancedOpen={advancedOpen}
+    />
   );
-}
-
-export const SpritesheetRecipe: React.FC<SpritesheetRecipeProps> = (props) => {
-  const view = useSpritesheetRecipeController(props);
-  return <SpritesheetRecipeView model={view} />;
 };

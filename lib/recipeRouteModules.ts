@@ -80,9 +80,10 @@ const modules = {
   'visual-perception': createPreloadableRecipe<
     React.ComponentProps<typeof VisualPerceptionRecipeComponent>
   >(() =>
-    import('../components/recipes/VisualPerceptionRecipe').then((module) => ({
-      default: module.VisualPerceptionRecipe,
-    })),
+    Promise.all([
+      import('../components/recipes/VisualPerceptionRecipe'),
+      registerDockMessages(),
+    ]).then(([module]) => ({ default: module.VisualPerceptionRecipe })),
   ),
   parallax: createPreloadableRecipe<React.ComponentProps<typeof ParallaxRecipeComponent>>(() =>
     Promise.all([
@@ -118,9 +119,9 @@ const modules = {
   ),
   spritesheet: createPreloadableRecipe<React.ComponentProps<typeof SpritesheetRecipeComponent>>(
     () =>
-      import('../components/recipes/SpritesheetRecipe').then((module) => ({
-        default: module.SpritesheetRecipe,
-      })),
+      Promise.all([import('../components/recipes/SpritesheetRecipe'), registerDockMessages()]).then(
+        ([module]) => ({ default: module.SpritesheetRecipe }),
+      ),
   ),
   'sprite-atlas': createPreloadableRecipe<React.ComponentProps<typeof SpriteAtlasRecipeComponent>>(
     () =>
@@ -135,9 +136,10 @@ const modules = {
   ),
   character: createPreloadableRecipe<React.ComponentProps<typeof CharacterSheetRecipeComponent>>(
     () =>
-      import('../components/recipes/CharacterSheetRecipe').then((module) => ({
-        default: module.CharacterSheetRecipe,
-      })),
+      Promise.all([
+        import('../components/recipes/CharacterSheetRecipe'),
+        registerDockMessages(),
+      ]).then(([module]) => ({ default: module.CharacterSheetRecipe })),
   ),
   'character-lab': createPreloadableRecipe<
     React.ComponentProps<typeof CharacterLabRecipeComponent>
@@ -157,9 +159,9 @@ const modules = {
     ),
   ),
   timeline: createPreloadableRecipe<React.ComponentProps<typeof TimelineRecipeComponent>>(() =>
-    import('../components/recipes/TimelineRecipe').then((module) => ({
-      default: module.TimelineRecipe,
-    })),
+    Promise.all([import('../components/recipes/TimelineRecipe'), registerDockMessages()]).then(
+      ([module]) => ({ default: module.TimelineRecipe }),
+    ),
   ),
   'animation-sequence': createPreloadableRecipe<
     React.ComponentProps<typeof AnimationSequenceRecipeComponent>

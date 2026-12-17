@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { StudioMcpHealthStatus } from '../packages/shared/src/studioMcp';
+import { getBootstrapMcpStatus, setBootstrapMcpStatus } from '../lib/startupBootstrapCache';
 import { request } from '../services/studio-api/http';
 import { createStudioEventStream } from '../services/studioEventSource';
 
+export function preloadMcpStatus(signal?: AbortSignal) {
+  return request<StudioMcpHealthStatus>('/api/mcp/status', { signal })
+    .then((next) => {
+      setBootstrapMcpStatus(next);
+      return next;
+    })
+    .catch(() => null);
+}
+
 export function useMcpStatus(enabled = true) {
-  const [status, setStatus] = useState<StudioMcpHealthStatus | null>(null);
+  const [status, setStatus] = useState<StudioMcpHealthStatus | null>(getBootstrapMcpStatus);
 
   useEffect(() => {
     if (!enabled) return;

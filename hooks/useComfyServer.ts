@@ -17,6 +17,15 @@ let reading = false;
 let queued: boolean | null = null;
 let disconnect: (() => void) | null = null;
 
+export function preloadComfyServer() {
+  return getComfyServer(false)
+    .then((next) => {
+      state = next;
+      for (const listener of listeners) listener();
+    })
+    .catch(() => undefined);
+}
+
 export function refreshComfyServer(detect = false) {
   if (reading) {
     queued = detect || queued === true;

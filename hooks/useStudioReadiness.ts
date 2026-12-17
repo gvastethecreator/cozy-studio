@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StudioRuntimeSnapshotResponse } from '../packages/shared/src';
+import { getBootstrapRuntimeSnapshot } from '../lib/startupBootstrapCache';
 import { getStudioRuntimeSnapshot, refreshStudioReadiness } from '../services/studio-api/runtime';
 import { createStudioDiagnosticsRefreshPolicy } from './studioDiagnosticsRefreshPolicy';
 import { createStudioReadinessPublicationPolicy } from './studioReadinessPublicationPolicy';
 import { t } from '../lib/i18n';
 
 export function useStudioReadiness(refreshIntervalMs = 30_000) {
-  const [response, setResponse] = useState<StudioRuntimeSnapshotResponse | null>(null);
+  const [response, setResponse] = useState<StudioRuntimeSnapshotResponse | null>(
+    getBootstrapRuntimeSnapshot,
+  );
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const mountedRef = useRef(true);

@@ -2,18 +2,40 @@ import { StrictMode, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { LibraryLocationGate } from './LibraryLocationGate';
+import { preloadComfyServer } from '../../hooks/useComfyServer';
 import { useInstalledStylePacksSync } from '../../hooks/useInstalledStylePacksSync';
+import { preloadMcpStatus } from '../../hooks/useMcpStatus';
+import { refreshCodeExtensions } from '../../lib/codeExtensionState';
 import { setLanguage, useT } from '../../lib/i18n';
 import { loadInstalledStylePacks } from '../../lib/installedStylePacks';
+import {
+  setBootstrapCapabilities,
+  setBootstrapRuntimePreflight,
+  setBootstrapRuntimeSnapshot,
+  setBootstrapSettings,
+} from '../../lib/startupBootstrapCache';
 import { registerDisabledWorkflowModules } from '../../lib/workflowModuleState';
 import { getLibraryLocation } from '../../services/studio-api/libraryLocation';
 import { reloadWhenLibraryWaits } from '../../services/studio-api/http';
+import {
+  getGenerationProviderCapabilities,
+  getGenerationProviderRuntimePreflight,
+} from '../../services/studio-api/providers';
+import { getStudioRuntimeSnapshot } from '../../services/studio-api/runtime';
 import { getEditableStudioSettings } from '../../services/studio-api/settings';
 
 function StudioFrontend({ Surface }: { Surface: ComponentType }) {
   useT();
   useInstalledStylePacksSync();
   return <Surface />;
+}
+
+/** Caps non-blocking startup warmups so offline or slow endpoints never delay first paint. */
+function settleWithin<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+  return Promise.race([
+    promise.catch(() => undefined),
+    new Promise<undefined>((resolve) => window.setTimeout(() => resolve(undefined), ms)),
+  ]);
 }
 
 /** The server can be working on the data folder, or waiting for the user, before Studio runs. */
@@ -27,16 +49,27 @@ async function readWaitingLibraryLocation() {
 }
 
 export async function mountStudioFrontend(root: HTMLElement, Surface: ComponentType) {
-  // Asked together with the settings, so the first paint waits no longer for it.
+  // Asked together with the settings, so the first paint waits no longer for it and the rail and
+  // status bar mount with their settled extensions, provider state and pills on the first frame.
   const location = readWaitingLibraryLocation();
-  const settings = getEditableStudioSettings(AbortSignal.timeout(4_000)).then((settings) => {
-    registerDisabledWorkflowModules(settings.disabledWorkflowModules);
-    setLanguage(settings.language);
+  const settings = getEditableStudioSettings(AbortSignal.timeout(4_000)).then((next) => {
+    setBootstrapSettings(next);
+    registerDisabledWorkflowModules(next.disabledWorkflowModules);
+    setLanguage(next.language);
   });
+  const warmShell = [
+    settleWithin(refreshCodeExtensions(), 2_500),
+    settleWithin(preloadComfyServer(), 2_500),
+    settleWithin(preloadMcpStatus(), 2_500),
+    settleWithin(getStudioRuntimeSnapshot().then(setBootstrapRuntimeSnapshot), 2_500),
+    settleWithin(getGenerationProviderCapabilities().then(setBootstrapCapabilities), 2_500),
+    settleWithin(getGenerationProviderRuntimePreflight().then(setBootstrapRuntimePreflight), 2_500),
+  ];
   // Both entries can open while the backend is unavailable. The catalog keeps its own retry policy.
+  // Start the small JSON warmups before the large style-pack scan so they finish within its window.
   const [waiting] = await Promise.all([
     location,
-    Promise.allSettled([loadInstalledStylePacks(), settings]),
+    Promise.allSettled([...warmShell, settings, loadInstalledStylePacks()]),
   ]);
   if (waiting) {
     setLanguage(waiting.language);

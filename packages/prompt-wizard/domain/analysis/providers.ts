@@ -509,7 +509,12 @@ export const providerStatusLabel = (
     );
   const version = capability.version ? ` · ${capability.version}` : '';
   const auth = authLabel(capability.authentication, t);
-  if (capability.id === 'claude-code' && capability.automaticAnalysis)
+  // Detected only when the agent is there: an agent that is not found has nothing to sign in to.
+  if (
+    capability.id === 'claude-code' &&
+    capability.automaticAnalysis &&
+    capability.availability === 'detected'
+  )
     return t('promptWizard.settings.status.detectedAuth', { version, auth });
   if (providerReadyForAnalysis(capability.id, [capability]))
     return t('promptWizard.settings.status.detectedAutomatic', { version, auth });

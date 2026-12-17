@@ -42,6 +42,19 @@ import { LightHistogram } from './charts/LightHistogram';
 import { MeasuredBadge } from './charts/MeasuredBadge';
 import { PaletteChart } from './charts/PaletteChart';
 
+/** 640×480 reads 4:3; a size without a short ratio reads as width to one, such as 1.34:1. */
+function ratioFromSize(width?: number, height?: number): string {
+  if (!width || !height) return '—';
+  let a = Math.round(width);
+  let b = Math.round(height);
+  while (b) [a, b] = [b, a % b];
+  const w = Math.round(width) / a;
+  const h = Math.round(height) / a;
+  return w <= 32 && h <= 32
+    ? `${w}:${h}`
+    : `${formatNumber(width / height, { maximumFractionDigits: 2 })}:1`;
+}
+
 export type BreakdownCardId =
   | 'palette'
   | 'composition'
@@ -426,7 +439,7 @@ export function BreakdownBoard({
       {/* One row that scrolls sideways: 19 jumps used to wrap into up to five rows. */}
       <nav
         aria-label={t('promptWizard.report.sections')}
-        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+        className="wizard-scroll-fade -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
       >
         {JUMP_CHIPS.map((chip) => (
           <button
@@ -444,7 +457,9 @@ export function BreakdownBoard({
         ))}
       </nav>
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+      {/* Cards flow down as many columns as the board has room for, so a short card leaves no
+          hole beside a tall one. */}
+      <div className="columns-[22rem] gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid">
         {/* 1. Color palette + region highlight */}
         <article id="pw-card-palette" className={cardClass('palette')}>
           <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -697,7 +712,13 @@ export function BreakdownBoard({
                   key={preset.id}
                   className="flex flex-col justify-between gap-2 rounded-lg border border-app-line bg-app-inset p-2 text-xs"
                 >
-                  <div className="flex items-center gap-2">
+                  {/* A long name is cut on the card; the tooltip keeps all of it. */}
+                  <div
+                    className="flex items-center gap-2"
+                    data-tooltip={[preset.name, preset.packName, matchedTerms.join(', ')]
+                      .filter(Boolean)
+                      .join('\n')}
+                  >
                     {preset.defaultImage ? (
                       <img
                         src={preset.defaultImage}
@@ -1084,7 +1105,10 @@ export function BreakdownBoard({
             </div>
             <div className="rounded bg-app-inset p-2">
               <dt className="text-2xs text-app-muted">{t('promptWizard.report.ratio')}</dt>
-              <dd className="font-mono font-semibold text-app-text">{media?.aspectRatio ?? '—'}</dd>
+              <dd className="font-mono font-semibold text-app-text">
+                {media?.aspectRatio ??
+                  ratioFromSize(media?.width ?? measured?.w, media?.height ?? measured?.h)}
+              </dd>
             </div>
             <div className="rounded bg-app-inset p-2">
               <dt className="text-2xs text-app-muted">{t('promptWizard.report.saturation')}</dt>

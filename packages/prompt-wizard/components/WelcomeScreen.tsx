@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useStat
 import { CATALOG_IMAGE_DRAG_TYPE } from '../../../lib/catalogImageDrag';
 import { useT } from '../../../lib/i18n';
 import { EmptyState } from '../../../components/EmptyState';
+import { SettingsInfo } from '../../../components/settings/SettingsLayout';
 import type { CatalogImage, UserStylePreset } from '../../shared/src';
 import { toStudioAssetUrl } from '../../../services/studio-api/assetUrls';
 import { queryCatalog } from '../../../services/studio-api/catalog';
@@ -215,14 +216,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
           {/* TOP BAND: Drop zone + Library 20 strip + Agent status chip */}
           <section aria-labelledby="start-title" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 id="start-title" className="wizard-heading">
-                  {t('promptWizard.shell.welcome.title')}
-                </h1>
-                <p className="mt-0.5 text-sm text-app-muted">
-                  {t('promptWizard.shell.welcome.intro')}
-                </p>
-              </div>
+              {/* The explanation is the title's tooltip, not a second line. */}
+              <h1 id="start-title" className="wizard-heading flex items-center gap-1.5">
+                {t('promptWizard.shell.welcome.title')}
+                <SettingsInfo
+                  label={t('promptWizard.shell.welcome.title')}
+                  text={t('promptWizard.shell.welcome.intro')}
+                />
+              </h1>
               <div className="flex flex-wrap items-center gap-2">
                 <div
                   className="flex items-center gap-2 rounded-full border border-app-line bg-app-inset py-1 pr-3 pl-1 text-xs"
@@ -255,6 +256,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                 onDrop={handleDrop}
                 disabled={isBusy}
                 aria-label={t('promptWizard.shell.welcome.dropLabel')}
+                data-tooltip={t('promptWizard.shell.welcome.dropBody')}
                 className={`studio-list-row wizard-start-action ${isDragging ? 'ring-2 ring-[color:var(--wb-accent)]' : ''}`}
                 data-primary="true"
                 data-dragging={isDragging ? 'true' : undefined}
@@ -274,9 +276,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                         ? t('promptWizard.shell.welcome.dropActive')
                         : t('promptWizard.shell.welcome.dropTitle')}
                   </strong>
-                  <span className="mt-0.5 block text-xs text-app-muted">
-                    {t('promptWizard.shell.welcome.dropBody')}
-                  </span>
                 </span>
                 <IconChevronRight className="ml-auto size-4 shrink-0 text-app-accent" />
               </button>
@@ -452,6 +451,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                           type="button"
                           onClick={() => handleSessionClick(workspace.id, session.id)}
                           className="flex flex-1 flex-col text-left"
+                          // A long name is cut on the card; the tooltip keeps all of it.
+                          data-tooltip={`${session.name}\n${workspace.name}`}
                         >
                           <div className="relative aspect-[4/3] w-full overflow-hidden bg-app-inset">
                             {session.media?.previewUrl ? (
@@ -523,6 +524,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ active = true }) =
                         type="button"
                         onClick={() => handleWorkspaceClick(workspace.id)}
                         className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs"
+                        data-tooltip={workspace.name}
                       >
                         <span
                           className="size-2.5 shrink-0 rounded-full"

@@ -286,7 +286,7 @@ export const settingsEn = {
   'promptWizard.localModels.deleteConfirm.no': 'Keep it',
   'promptWizard.localModels.engine.heading': 'Engine',
   'promptWizard.localModels.engine.unavailable': 'Not available on this computer',
-  'promptWizard.localModels.engine.no_engine': 'The engine is not installed',
+  'promptWizard.localModels.engine.no_engine': 'Not downloaded',
   'promptWizard.localModels.engine.no_model': 'No model installed',
   'promptWizard.localModels.engine.stopped':
     'Stopped. It loads with the next local analysis and sleeps after {minutes} idle minutes.',

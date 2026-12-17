@@ -11,6 +11,8 @@ export const compareEs: ModuleDictionary<typeof compareEn> = {
   'promptWizard.compare.result': 'Resultado a comparar',
   'promptWizard.compare.resultOption': 'Resultado {index}',
   'promptWizard.compare.blocked.noResult': 'Genera una imagen primero.',
+  'promptWizard.compare.emptyTitle': 'Todavía no hay resultados para comparar',
+  'promptWizard.compare.emptyAction': 'Generar desde Prompts',
   'promptWizard.compare.blocked.noReference': 'Esta sesión no tiene una imagen para comparar.',
   'promptWizard.compare.blocked.noPrompt': 'El prompt está vacío.',
   'promptWizard.compare.blocked.video': 'Solo se pueden comparar imágenes.',

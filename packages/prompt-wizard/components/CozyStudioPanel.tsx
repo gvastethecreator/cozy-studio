@@ -55,6 +55,16 @@ export interface CozyStudioPanelProps {
 type PanelNotice = BatchFailure | { kind: 'invalidLink' | 'createUnavailable' | 'compareFailed' };
 
 /** Catalog images read by id, kept for the page's life: a result never changes its file. */
+/** Causes that block every card the same way; busy has its own spinner. */
+const SESSION_BLOCKERS = new Set<BatchBlocker['code']>([
+  'busy',
+  'studio_checking',
+  'studio_unavailable',
+  'provider_missing',
+  'provider_sign_in',
+  'provider_setup',
+]);
+
 const resultImages = new Map<string, Promise<CozyResultImage>>();
 function readResultImage(id: string) {
   let read = resultImages.get(id);
@@ -352,7 +362,9 @@ export function CozyStudioPanel({
       {activeLink?.status === 'needs_review' && (
         <p className="text-xs text-app-warning/80">{t('promptWizard.generate.needsReview')}</p>
       )}
-      {generateCause && generateCause.code !== 'busy' && (
+      {/* A cause that holds the whole session is said once, in the batch bar; the button keeps it
+          as its tooltip. */}
+      {generateCause && !SESSION_BLOCKERS.has(generateCause.code) && (
         <BatchBlockerText blocker={generateCause} />
       )}
       {shownNotice && <PanelNoticeText notice={shownNotice} />}

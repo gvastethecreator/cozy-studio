@@ -339,7 +339,8 @@ export function BatchGenerateBar() {
               value={providerId ?? ''}
               onValueChange={setProvider}
               disabled={Boolean(busy)}
-              className="max-w-48"
+              // As wide as the provider name and its state, so "sign in" is never cut.
+              className="w-auto min-w-60 max-w-full"
               containerClassName="min-w-0"
               options={providers.map((option) => ({
                 value: option.providerId,

@@ -31,6 +31,7 @@ import { buildMeasuredImageMaps, type PixelMapsResult } from '../lib/measure/map
 import { ElapsedClock } from './ElapsedClock';
 import { Button } from './ui/Button';
 import { formatPercent, useT } from '../../../lib/i18n';
+import { EmptyState } from '../../../components/EmptyState';
 import { AnalysisErrorBanner, NewSessionConfirm } from './AnalysisFlowNotices';
 import { PromptFormat } from '../types';
 
@@ -431,15 +432,18 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
               : Boolean(item.contentVideo),
         );
 
+  const comparable = results.filter((item) => item.cozyGenerations?.at(-1)?.catalogImageIds.length);
+
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-app-surface lg:flex-row">
-      {/* LEFT STICKY HERO (~40%) */}
-      <aside className="flex w-full shrink-0 flex-col gap-3 border-b border-app-line bg-app-surface p-4 lg:w-[40%] lg:min-w-[340px] lg:max-w-[660px] lg:border-b-0 lg:border-r lg:overflow-y-auto custom-scrollbar">
+      {/* LEFT STICKY HERO: narrower on a tablet so the board keeps room, wider on a large screen
+          so the picture uses the height it has. */}
+      <aside className="flex w-full shrink-0 flex-col gap-3 border-b border-app-line bg-app-surface p-4 lg:w-[30%] lg:min-w-[260px] lg:max-w-[660px] lg:border-b-0 lg:border-r lg:overflow-y-auto xl:w-[40%] xl:min-w-[340px] min-[2400px]:max-w-[960px] custom-scrollbar">
         <div className="relative flex items-center justify-center overflow-hidden rounded-xl border border-app-line bg-app-inset">
           <div className="relative inline-block max-w-full">
             <SessionImage
               src={uploadedMedia.previewUrl}
-              className="block max-h-[52vh] w-auto max-w-full"
+              className="block max-h-[52vh] w-auto max-w-full lg:max-h-[calc(100vh-18rem)]"
               alt={t('promptWizard.analysis.view.analyzedAlt')}
             />
             <ReferenceOverlay
@@ -625,7 +629,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
           <div
             role="tablist"
             aria-label={t('promptWizard.report.navigation')}
-            className="flex max-w-full items-center gap-1 overflow-x-auto"
+            className="wizard-scroll-fade flex max-w-full items-center gap-1 overflow-x-auto"
           >
             {(
               [
@@ -667,11 +671,16 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
                     type="button"
                     aria-pressed={promptFilter === filter}
                     onClick={() => setPromptFilter(filter)}
+                    data-tooltip={
+                      filter === 't2i' || filter === 'i2i'
+                        ? t(`promptWizard.report.filter.${filter}Hint`)
+                        : undefined
+                    }
                     className={`rounded px-2 py-1 text-[11px] uppercase ${
                       promptFilter === filter ? 'bg-app-surface text-app-text' : 'text-app-muted'
                     }`}
                   >
-                    {filter}
+                    {t(`promptWizard.report.filter.${filter}`)}
                   </button>
                 ))}
               </div>
@@ -727,11 +736,12 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
 
           {activeTab === 'prompts' && (
             <div className="space-y-4">
+              {/* Cards fill the board in columns of a readable width; a list keeps one. */}
               <div
                 className={`grid gap-6 ${
                   resultsLayout === 'grid'
-                    ? 'grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3'
-                    : 'grid-cols-1'
+                    ? 'grid-cols-[repeat(auto-fill,minmax(min(520px,100%),1fr))]'
+                    : 'max-w-[1100px] grid-cols-1'
                 }`}
               >
                 {filteredResults.map((p) => (
@@ -760,15 +770,33 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
             <Suspense
               fallback={<ReportFallback label={t('promptWizard.report.loadingComparison')} />}
             >
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {results.map((prompt) => (
-                  <CompareWithReference
-                    key={prompt.id}
-                    prompt={prompt}
-                    promptText={prompt.contentT2I || prompt.content || prompt.contentI2I || ''}
-                  />
-                ))}
-              </div>
+              {/* Only prompts with a generated result can be compared; without any, one empty state
+                  says so instead of a disabled card per prompt. */}
+              {comparable.length ? (
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  {comparable.map((prompt) => (
+                    <CompareWithReference
+                      key={prompt.id}
+                      prompt={prompt}
+                      promptText={prompt.contentT2I || prompt.content || prompt.contentI2I || ''}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  size="compact"
+                  icon={<IconSparkles />}
+                  title={t('promptWizard.compare.emptyTitle')}
+                  info={t('promptWizard.compare.intro')}
+                  actions={[
+                    {
+                      label: t('promptWizard.compare.emptyAction'),
+                      variant: 'secondary',
+                      onClick: () => setActiveTab('prompts'),
+                    },
+                  ]}
+                />
+              )}
             </Suspense>
           )}
 

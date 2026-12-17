@@ -599,13 +599,16 @@ export default function LocalModelsSettings() {
     );
   };
 
-  // The one button of the row: the next missing download, else freeing the GPU.
+  // The one button of the row: the next missing download, else freeing the GPU. A computer that
+  // cannot run the engine is offered no download.
   const next =
-    engineEntry && !engineEntry.installed
-      ? engineEntry
-      : installedModels.length
-        ? undefined
-        : shown[0];
+    engine.state === 'unavailable'
+      ? undefined
+      : engineEntry && !engineEntry.installed
+        ? engineEntry
+        : installedModels.length
+          ? undefined
+          : shown[0];
   const nextFit = recommendation.fits.find((item) => item.modelId === next?.id);
   const nextBlocked =
     next?.kind === 'model' && (!nextFit?.available || !nextFit.diskFits) ? nextFit : undefined;

@@ -291,6 +291,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
             onSwitchMode={(view) => void openTool(view)}
             onToggleShortcuts={() => setShowShortcuts(true)}
             appearanceAction={appearanceAction}
+            standalone={standalone}
           />
 
           <div className="relative flex min-h-0 flex-1 overflow-hidden">

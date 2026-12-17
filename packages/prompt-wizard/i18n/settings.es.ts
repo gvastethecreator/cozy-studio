@@ -293,7 +293,7 @@ export const settingsEs: ModuleDictionary<typeof settingsEn> = {
   'promptWizard.localModels.deleteConfirm.no': 'Conservar',
   'promptWizard.localModels.engine.heading': 'Motor',
   'promptWizard.localModels.engine.unavailable': 'No está disponible en este equipo',
-  'promptWizard.localModels.engine.no_engine': 'El motor no está instalado',
+  'promptWizard.localModels.engine.no_engine': 'Sin descargar',
   'promptWizard.localModels.engine.no_model': 'No hay ningún modelo instalado',
   'promptWizard.localModels.engine.stopped':
     'Parado. Se carga con el próximo análisis local y queda en reposo tras {minutes} min sin uso.',

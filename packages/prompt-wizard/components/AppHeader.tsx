@@ -20,6 +20,8 @@ interface AppHeaderProps {
   onToggleShortcuts: () => void;
   /** Only the standalone page has no Cozy bar above it, so only it offers a theme toggle. */
   appearanceAction?: React.ReactNode;
+  /** Inside Studio the bar above already names the view, so the brand keeps only its mark. */
+  standalone?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onSwitchMode,
   onToggleShortcuts,
   appearanceAction,
+  standalone = false,
 }) => {
   const { t } = useT();
   const {
@@ -77,7 +80,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="flex shrink-0 items-center gap-2 px-1 font-semibold">
             <IconSparkles className="size-4 text-app-accent" aria-hidden="true" />
-            <span className="hidden md:block">{t('promptWizard.shell.bar.label')}</span>
+            <span className={standalone ? 'hidden md:block' : 'sr-only'}>
+              {t('promptWizard.shell.bar.label')}
+            </span>
           </span>
           <nav aria-label={t('promptWizard.shell.bar.route')} className="min-w-0">
             <ol className="flex min-w-0 items-center gap-1 text-sm">

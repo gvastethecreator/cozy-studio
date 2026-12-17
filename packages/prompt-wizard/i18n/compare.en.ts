@@ -9,6 +9,8 @@ export const compareEn = {
   'promptWizard.compare.result': 'Result to compare',
   'promptWizard.compare.resultOption': 'Result {index}',
   'promptWizard.compare.blocked.noResult': 'Generate an image first.',
+  'promptWizard.compare.emptyTitle': 'No result to compare yet',
+  'promptWizard.compare.emptyAction': 'Generate from Prompts',
   'promptWizard.compare.blocked.noReference': 'This session has no image to compare with.',
   'promptWizard.compare.blocked.noPrompt': 'The prompt is empty.',
   'promptWizard.compare.blocked.video': 'Only images can be compared.',

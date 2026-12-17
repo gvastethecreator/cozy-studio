@@ -34,6 +34,28 @@
     opacity: 1;
   }
 
+  /* A blocked secondary action keeps readable text in both themes; the tooltip says why. */
+  .studio-ghost-control:is(:disabled, [aria-disabled='true']) {
+    color: var(--wb-muted);
+    opacity: 1;
+  }
+
+  /* A row that scrolls sideways fades at the edge that still has more, so a cut tab reads as
+     more to scroll, not as a broken label. A row that fits shows no fade. */
+  @supports (animation-timeline: scroll()) {
+    .wizard-scroll-fade {
+      mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        #000 var(--edge-fade-start),
+        #000 calc(100% - var(--edge-fade-end)),
+        transparent 100%
+      );
+      animation: scroll-edge-fade linear both !important;
+      animation-timeline: scroll(self inline) !important;
+    }
+  }
+
   /* The bar holds one quiet button style: no borders or fills until hover or the current view. */
   .wizard-toolbar :where(.studio-ghost-control) {
     border-color: transparent;

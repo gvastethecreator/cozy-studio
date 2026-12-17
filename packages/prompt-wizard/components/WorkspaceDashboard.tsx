@@ -234,7 +234,12 @@ export const WorkspaceDashboard: React.FC = () => {
                       </div>
 
                       <div className="p-4">
-                        <h3 className="truncate font-semibold text-app-text">{session.name}</h3>
+                        <h3
+                          className="truncate font-semibold text-app-text"
+                          data-tooltip={session.name}
+                        >
+                          {session.name}
+                        </h3>
                         <div className="mt-2 flex flex-wrap items-center gap-2 pr-8 text-xs text-app-muted">
                           <span className="inline-flex items-center gap-1.5">
                             <IconClock className="h-3.5 w-3.5" />{' '}

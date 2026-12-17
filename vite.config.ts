@@ -3,6 +3,32 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite-plus';
 
+function preloadPrimaryFonts() {
+  return {
+    name: 'preload-primary-fonts',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string, ctx: { bundle?: Record<string, unknown> }) {
+        if (!ctx.bundle) return html;
+        const targets = Object.keys(ctx.bundle).filter((file) =>
+          /(?:^|\/)(?:inter-tight-latin-wght-normal|jetbrains-mono-latin-wght-normal)-[^/]+\.woff2$/.test(
+            file,
+          ),
+        );
+        if (targets.length === 0) return html;
+        const tags = targets
+          .sort()
+          .map(
+            (file) =>
+              `    <link rel="preload" as="font" type="font/woff2" crossorigin href="./${file}" />`,
+          )
+          .join('\n');
+        return html.replace('</head>', `${tags}\n  </head>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./', import.meta.url)) } },
   base: './',
@@ -63,7 +89,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [...react(), ...tailwindcss()] as never,
+  plugins: [...react(), ...tailwindcss(), preloadPrimaryFonts()] as never,
   fmt: {
     semi: true,
     singleQuote: true,

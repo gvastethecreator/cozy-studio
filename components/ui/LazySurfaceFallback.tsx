@@ -23,16 +23,16 @@ export const LazySurfaceFallback: React.FC<LazySurfaceFallbackProps> = ({
     return () => window.clearTimeout(timer);
   }, [delayMs]);
 
-  if (!visible) {
-    return <output aria-live="polite" aria-label={label} className="sr-only" />;
-  }
-
   return (
     <output aria-live="polite" className={cn('studio-muted', className)}>
-      <div className="flex flex-col items-center gap-2 text-[10px] font-medium tracking-wide">
-        <CozyMascot size={112} state="working" />
-        <span>{label}</span>
-      </div>
+      {visible ? (
+        <div className="flex flex-col items-center gap-2 text-[10px] font-medium tracking-wide">
+          <CozyMascot size={112} state="working" />
+          <span>{label}</span>
+        </div>
+      ) : (
+        <span className="sr-only">{label}</span>
+      )}
     </output>
   );
 };

@@ -73,8 +73,7 @@ function toInputTensor(rgba: Uint8ClampedArray, size: number) {
   return new ort.Tensor('float32', data, [1, 3, size, size]);
 }
 
-self.onmessage = async (event: MessageEvent<DepthWorkerRequest>) => {
-  const { id, modelUrl, rgba, width, height } = event.data;
+async function estimate({ id, modelUrl, rgba, width, height }: DepthWorkerRequest) {
   try {
     const size = DEPTH_MODEL.inputSize;
     if (width !== size || height !== size) throw new Error('Depth input has the wrong size.');
@@ -110,4 +109,10 @@ self.onmessage = async (event: MessageEvent<DepthWorkerRequest>) => {
     };
     (self as unknown as Worker).postMessage(response);
   }
+}
+
+// One session runs one picture at a time: a second run that overlaps the first never ends.
+let queue = Promise.resolve();
+self.onmessage = (event: MessageEvent<DepthWorkerRequest>) => {
+  queue = queue.then(() => estimate(event.data));
 };

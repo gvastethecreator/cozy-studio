@@ -22,6 +22,17 @@ export interface ProviderPausedEventPayload extends ProviderPause {
   providerId: string;
 }
 
+/** Payload of the `worker.provider_resumed` Studio event. */
+export interface ProviderResumedEventPayload {
+  providerId: string;
+}
+
+/** Payload of the `provider.credentials_updated` Studio event. */
+export interface ProviderCredentialsUpdatedEventPayload {
+  providerId: string;
+  ready: boolean;
+}
+
 export interface WorkerStatus {
   maxConcurrentJobs: number;
   activeWorkerCount: number;

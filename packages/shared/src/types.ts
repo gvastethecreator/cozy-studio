@@ -5,6 +5,11 @@ import type {
 } from './generationContracts';
 import type { OnboardingProbe, OnboardingStagePayload } from './onboardingContracts';
 import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
+import type {
+  ProviderCredentialsUpdatedEventPayload,
+  ProviderPausedEventPayload,
+  ProviderResumedEventPayload,
+} from './workerContracts';
 
 /** A workspace's accent, icon and tag colors changed; open windows patch them without reloading. */
 export interface WorkspaceAppearanceChangedEventPayload {
@@ -111,16 +116,38 @@ export type JobFinalizationState =
   | 'catalog_recorded'
   | 'completed';
 
-export interface JobFinalization {
-  state: JobFinalizationState;
+interface JobFinalizationBase {
   sourcePath: string | null;
-  filePath: string | null;
-  assetId: string | null;
-  catalogId: string | null;
   /** Present only for provider results with more than one output, in provider order. */
   outputIndex?: number;
   pendingSourcePaths?: string[];
 }
+
+export type JobFinalization =
+  | (JobFinalizationBase & {
+      state: 'moving_asset';
+      filePath: string | null;
+      assetId: string | null;
+      catalogId: string | null;
+    })
+  | (JobFinalizationBase & {
+      state: 'asset_moved';
+      filePath: string;
+      assetId: string | null;
+      catalogId: string | null;
+    })
+  | (JobFinalizationBase & {
+      state: 'asset_recorded';
+      filePath: string;
+      assetId: string;
+      catalogId: string | null;
+    })
+  | (JobFinalizationBase & {
+      state: 'catalog_recorded' | 'completed';
+      filePath: string | null;
+      assetId: string | null;
+      catalogId: string;
+    });
 
 export interface CodexModelReasoningOption {
   reasoningEffort: CodexReasoningEffort;
@@ -418,13 +445,21 @@ export interface JobEventRecord {
   createdAt: string;
 }
 
+export type CodexTurnStatus =
+  | 'running'
+  | 'completed'
+  | 'needs_review'
+  | 'failed'
+  | 'cancelled'
+  | 'interrupted';
+
 export interface CodexTurnRecord {
   id: string;
   jobId: string;
   codexThreadId: string | null;
   codexTurnId: string | null;
   transcriptPath: string | null;
-  status: string;
+  status: CodexTurnStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -736,6 +771,7 @@ export type StudioEvent =
   | {
       type:
         | 'job.created'
+        | 'job.queued'
         | 'job.running'
         | 'job.progress'
         | 'job.completed'
@@ -796,6 +832,24 @@ export type StudioEvent =
   | {
       type: 'auth.updated';
       payload: SubscriptionAuthUpdatedEventPayload;
+      createdAt: string;
+      revision?: number;
+    }
+  | {
+      type: 'provider.credentials_updated';
+      payload: ProviderCredentialsUpdatedEventPayload;
+      createdAt: string;
+      revision?: number;
+    }
+  | {
+      type: 'worker.provider_paused';
+      payload: ProviderPausedEventPayload;
+      createdAt: string;
+      revision?: number;
+    }
+  | {
+      type: 'worker.provider_resumed';
+      payload: ProviderResumedEventPayload;
       createdAt: string;
       revision?: number;
     }

@@ -62,16 +62,31 @@ function createPromptPreview(value: string | null | undefined, limit = 160) {
 
 function mapJobFinalization(row: Record<string, unknown>): JobFinalization | null {
   if (!row.finalization_state) return null;
+  const state = row.finalization_state as JobFinalizationState;
+  const sourcePath = nullableString(row.finalization_source_path);
+  const filePath = nullableString(row.finalization_file_path);
+  const assetId = nullableString(row.finalization_asset_id);
+  const catalogId = nullableString(row.finalization_catalog_id);
+  const outputs = parseJson<Pick<JobFinalization, 'outputIndex' | 'pendingSourcePaths'>>(
+    row.finalization_outputs_json,
+    {},
+  );
+  if (state === 'asset_moved' && filePath) {
+    return { state, sourcePath, filePath, assetId, catalogId, ...outputs };
+  }
+  if (state === 'asset_recorded' && filePath && assetId) {
+    return { state, sourcePath, filePath, assetId, catalogId, ...outputs };
+  }
+  if ((state === 'catalog_recorded' || state === 'completed') && catalogId) {
+    return { state, sourcePath, filePath, assetId, catalogId, ...outputs };
+  }
   return {
-    state: row.finalization_state as JobFinalizationState,
-    sourcePath: nullableString(row.finalization_source_path),
-    filePath: nullableString(row.finalization_file_path),
-    assetId: nullableString(row.finalization_asset_id),
-    catalogId: nullableString(row.finalization_catalog_id),
-    ...parseJson<Pick<JobFinalization, 'outputIndex' | 'pendingSourcePaths'>>(
-      row.finalization_outputs_json,
-      {},
-    ),
+    state: 'moving_asset',
+    sourcePath,
+    filePath,
+    assetId,
+    catalogId,
+    ...outputs,
   };
 }
 
@@ -277,13 +292,21 @@ export function updateJobStatus(
   error: string | null = null,
   db?: Database,
 ) {
-  const completedAt =
-    status === 'completed' || status === 'failed' || status === 'cancelled' ? now() : null;
-  getDb(db)
-    .query(
-      'UPDATE jobs SET status = ?, error = ?, updated_at = ?, completed_at = COALESCE(?, completed_at) WHERE id = ?',
-    )
-    .run(status, error, now(), completedAt, id);
+  const isTerminal = status === 'completed' || status === 'failed' || status === 'cancelled';
+  const timestamp = now();
+  if (isTerminal) {
+    getDb(db)
+      .query(
+        'UPDATE jobs SET status = ?, error = ?, updated_at = ?, completed_at = COALESCE(completed_at, ?) WHERE id = ?',
+      )
+      .run(status, error, timestamp, timestamp, id);
+  } else {
+    getDb(db)
+      .query(
+        'UPDATE jobs SET status = ?, error = ?, updated_at = ?, completed_at = NULL WHERE id = ?',
+      )
+      .run(status, error, timestamp, id);
+  }
   return getJob(id, db);
 }
 
@@ -386,7 +409,7 @@ export function markReviewJobFailed(id: string, db?: Database) {
     const result = database
       .query(
         `UPDATE jobs SET status = 'failed', error = ?, updated_at = ?, completed_at = COALESCE(completed_at, ?),
-       remote_execution_json = CASE WHEN json_extract(remote_execution_json, '$.providerId') IN ('chatgpt', 'codex', 'google')
+       remote_execution_json = CASE WHEN json_extract(remote_execution_json, '$.phase') IN ('submitting', 'accepted', 'completed')
          THEN json_set(remote_execution_json, '$.phase', 'failed') ELSE remote_execution_json END
        WHERE id = ? AND status = 'needs_review'`,
       )
@@ -770,14 +793,23 @@ export function listRecoverableJobs(db?: Database) {
       const job = mapJobRow(row);
       const recoveryAssetId = nullableString(row.recovery_asset_id);
       const recoveryAssetPath = nullableString(row.recovery_asset_path);
+      const recoveryCatalogId = nullableString(row.recovery_catalog_id);
       if (!job.finalization && recoveryAssetId && recoveryAssetPath) {
-        job.finalization = {
-          state: row.recovery_catalog_id ? 'catalog_recorded' : 'asset_recorded',
-          sourcePath: recoveryAssetPath,
-          filePath: recoveryAssetPath,
-          assetId: recoveryAssetId,
-          catalogId: nullableString(row.recovery_catalog_id),
-        };
+        job.finalization = recoveryCatalogId
+          ? {
+              state: 'catalog_recorded',
+              sourcePath: recoveryAssetPath,
+              filePath: recoveryAssetPath,
+              assetId: recoveryAssetId,
+              catalogId: recoveryCatalogId,
+            }
+          : {
+              state: 'asset_recorded',
+              sourcePath: recoveryAssetPath,
+              filePath: recoveryAssetPath,
+              assetId: recoveryAssetId,
+              catalogId: null,
+            };
       }
       return job;
     });

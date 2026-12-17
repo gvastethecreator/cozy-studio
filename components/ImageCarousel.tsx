@@ -963,11 +963,11 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
                   className="viewer-view-tools"
                   role="toolbar"
                   aria-label={t('viewer.toolbar')}
-                  ref={setControlsTarget}
+                  data-relighting={isRelighting || undefined}
                 >
                   <ViewModeButtons
                     actions={actions}
-                    hasReference={Boolean(referenceSrc)}
+                    hasReference={Boolean(referenceSrc) && !isRelighting}
                     isComparing={model.isComparing}
                     canRelightNormals={canRelightNormals}
                     isRelighting={isRelighting}
@@ -977,6 +977,8 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
                       )
                     }
                   />
+                  {/* The picture puts its zoom controls here, always after the buttons above. */}
+                  <div ref={setControlsTarget} className="contents" />
                 </div>
               </section>
 

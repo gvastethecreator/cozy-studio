@@ -337,7 +337,7 @@
   color: #eee;
   background: #161618e6;
 }
-.viewer-view-tools:empty {
+.viewer-view-tools:not(:has(button)) {
   display: none;
 }
 .viewer-mode-controls,
@@ -351,6 +351,16 @@
 .viewer-background-controls {
   padding-right: 8px;
   border-right: 1px solid #ffffff1f;
+}
+/* The light panel fills the bottom centre, so its button waits in the corner. */
+.viewer-view-tools[data-relighting] {
+  right: 14px;
+  left: auto;
+  translate: none;
+}
+.viewer-view-tools:not(:has(.viewer-zoom-controls)) .viewer-mode-controls {
+  padding-right: 0;
+  border-right: 0;
 }
 .viewer-background-controls {
   gap: 9px;

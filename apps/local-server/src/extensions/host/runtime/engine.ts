@@ -34,9 +34,41 @@ export interface EngineOptions {
   idleSeconds?: number;
   gpuWaitMs?: number;
   loadTimeoutMs?: number;
+  pollMs?: number;
+  /** Test seam: starts the engine process. */
+  spawnProcess?: (executable: string, args: string[], env: Record<string, string>) => ChildProcess;
 }
 
 const POLL_MS = 2_000;
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new RuntimeError('cancelled'));
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new RuntimeError('cancelled'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function waitForChildExit(child: ChildProcess, timeoutMs = 5_000): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+  const ac = new AbortController();
+  const exited = new Promise<void>((resolve) => {
+    const done = () => {
+      ac.abort();
+      resolve();
+    };
+    child.once('exit', done);
+    child.once('error', done);
+  });
+  return Promise.race([exited, sleep(timeoutMs, ac.signal).catch(() => undefined)]);
+}
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -87,63 +119,130 @@ export function stopStaleEngine(pidFile: string) {
   }
 }
 
+type EnginePhase =
+  | { state: 'stopped' }
+  | {
+      state: 'waiting_gpu';
+      modelId: string;
+      launchKey: string;
+      abort: AbortController;
+      promise: Promise<ExtensionRuntimeConnection>;
+    }
+  | {
+      state: 'loading';
+      modelId: string;
+      launchKey: string;
+      child: ChildProcess | null;
+      abort: AbortController;
+      promise: Promise<ExtensionRuntimeConnection>;
+    }
+  | {
+      state: 'ready';
+      modelId: string;
+      launchKey: string;
+      child: ChildProcess;
+      connection: ExtensionRuntimeConnection;
+    }
+  | { state: 'stopping'; modelId: string | null; promise: Promise<void> }
+  | { state: 'failed'; modelId: string | null; error: ExtensionRuntimeErrorCode };
+
 export class EngineProcess {
-  private child: ChildProcess | null = null;
-  private launchKey = '';
-  private connection: ExtensionRuntimeConnection | null = null;
-  private starting: Promise<ExtensionRuntimeConnection> | null = null;
-  private stopping = false;
-  state: ExtensionRuntimeProcessState = 'stopped';
-  modelId: string | null = null;
-  error: ExtensionRuntimeErrorCode | null = null;
+  private phase: EnginePhase = { state: 'stopped' };
 
   constructor(private readonly options: EngineOptions) {}
 
-  private set(state: ExtensionRuntimeProcessState, error: ExtensionRuntimeErrorCode | null = null) {
-    this.state = state;
-    this.error = error;
+  get state(): ExtensionRuntimeProcessState {
+    return this.phase.state === 'stopping' ? 'stopped' : this.phase.state;
+  }
+
+  get modelId(): string | null {
+    return 'modelId' in this.phase ? this.phase.modelId : null;
+  }
+
+  get error(): ExtensionRuntimeErrorCode | null {
+    return this.phase.state === 'failed' ? this.phase.error : null;
+  }
+
+  private setPhase(phase: EnginePhase) {
+    this.phase = phase;
     this.options.onChange();
   }
 
   async start(launch: EngineLaunch): Promise<ExtensionRuntimeConnection> {
     const key = `${launch.executable}\n${launch.modelPath}\n${launch.mmprojPath}`;
-    if (this.starting && this.launchKey === key) return this.starting;
-    if (this.connection && this.child && this.launchKey === key && this.state === 'ready')
-      return this.connection;
-    await this.stop();
-    this.launchKey = key;
-    this.starting = this.launch(launch).finally(() => {
-      this.starting = null;
-    });
-    return this.starting;
+    while (this.phase.state !== 'stopped' && this.phase.state !== 'failed') {
+      if (
+        (this.phase.state === 'waiting_gpu' || this.phase.state === 'loading') &&
+        this.phase.launchKey === key
+      ) {
+        return this.phase.promise;
+      }
+      if (this.phase.state === 'ready' && this.phase.launchKey === key) {
+        return this.phase.connection;
+      }
+      await this.stop();
+    }
+    const abort = new AbortController();
+    const waitForGpu = this.options.gpuJobs() > 0;
+    const promise = this.launch(launch, key, abort, waitForGpu);
+    this.setPhase(
+      waitForGpu
+        ? { state: 'waiting_gpu', modelId: launch.modelId, launchKey: key, abort, promise }
+        : {
+            state: 'loading',
+            modelId: launch.modelId,
+            launchKey: key,
+            child: null,
+            abort,
+            promise,
+          },
+    );
+    return promise;
   }
 
-  private async launch(launch: EngineLaunch): Promise<ExtensionRuntimeConnection> {
-    this.modelId = launch.modelId;
-    const waitUntil = Date.now() + (this.options.gpuWaitMs ?? 15 * 60_000);
-    while (this.options.gpuJobs() > 0) {
-      if (this.state !== 'waiting_gpu') this.set('waiting_gpu');
-      if (Date.now() > waitUntil) {
-        this.set('failed', 'gpu_busy');
-        throw new RuntimeError('gpu_busy');
+  private async launch(
+    launch: EngineLaunch,
+    launchKey: string,
+    abort: AbortController,
+    waitForGpu: boolean,
+  ): Promise<ExtensionRuntimeConnection> {
+    try {
+      if (waitForGpu) {
+        const waitUntil = Date.now() + (this.options.gpuWaitMs ?? 15 * 60_000);
+        const pollMs = this.options.pollMs ?? POLL_MS;
+        while (this.options.gpuJobs() > 0) {
+          if (abort.signal.aborted) throw new RuntimeError('cancelled');
+          if (Date.now() > waitUntil) {
+            this.setPhase({ state: 'failed', modelId: launch.modelId, error: 'gpu_busy' });
+            throw new RuntimeError('gpu_busy');
+          }
+          await sleep(pollMs, abort.signal);
+        }
+        if (abort.signal.aborted) throw new RuntimeError('cancelled');
+        if (this.phase.state === 'waiting_gpu' && this.phase.abort === abort) {
+          this.setPhase({
+            state: 'loading',
+            modelId: launch.modelId,
+            launchKey,
+            child: null,
+            abort,
+            promise: this.phase.promise,
+          });
+        }
       }
-      await Bun.sleep(POLL_MS);
-    }
-    this.set('loading');
-    const port = await freePort();
-    const apiKey = randomBytes(24).toString('base64url');
-    const engineDir = path.dirname(launch.executable);
-    const env: Record<string, string> = {
-      PATH: engineDir,
-      TEMP: os.tmpdir(),
-      TMP: os.tmpdir(),
-      TMPDIR: os.tmpdir(),
-    };
-    if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
-    if (process.platform === 'linux') env.LD_LIBRARY_PATH = engineDir;
-    const child = spawn(
-      launch.executable,
-      [
+      const port = await freePort();
+      if (abort.signal.aborted) throw new RuntimeError('cancelled');
+      const apiKey = randomBytes(24).toString('base64url');
+      const engineDir = path.dirname(launch.executable);
+      const env: Record<string, string> = {
+        PATH: engineDir,
+        TEMP: os.tmpdir(),
+        TMP: os.tmpdir(),
+        TMPDIR: os.tmpdir(),
+      };
+      if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+      if (process.platform === 'linux') env.LD_LIBRARY_PATH = engineDir;
+      const args = [
         '-m',
         launch.modelPath,
         '--mmproj',
@@ -163,78 +262,141 @@ export class EngineProcess {
         '--no-webui',
         '--sleep-idle-seconds',
         String(this.options.idleSeconds ?? 300),
-      ],
-      {
-        cwd: os.tmpdir(),
-        env,
-        windowsHide: true,
-        detached: process.platform !== 'win32',
-        stdio: ['ignore', 'ignore', 'pipe'],
-      },
-    );
-    this.child = child;
-    let tail = '';
-    child.stderr?.on('data', (chunk: Buffer) => (tail = (tail + chunk.toString()).slice(-1500)));
-    const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
-    void exited.then((code) => {
-      if (this.child !== child) return;
-      this.child = null;
-      this.connection = null;
-      // stop() removes the file itself; a second rm of the same path at once can fail on Windows.
-      if (this.stopping) return;
-      void rm(this.options.pidFile, { force: true }).catch(() => undefined);
-      this.options.log(
-        'warn',
-        `model engine exited with code ${code}: ${tail.split('\n').slice(-3).join(' ')}`,
-      );
-      this.set('failed', this.state === 'loading' ? 'start_failed' : 'crashed');
-    });
-    // Without a start time the record could not tell this engine from a reused pid; keep none.
-    const mark = child.pid ? processMark(child.pid) : null;
-    if (child.pid && mark)
-      await writeFile(
-        this.options.pidFile,
-        JSON.stringify({ pid: child.pid, mark, executable: launch.executable, port }),
-      ).catch(() => undefined);
-    const baseUrl = `http://127.0.0.1:${port}`;
-    const deadline = Date.now() + (this.options.loadTimeoutMs ?? 180_000);
-    for (;;) {
-      if (this.child !== child) throw new RuntimeError('start_failed');
-      const healthy = await fetch(`${baseUrl}/health`, { signal: AbortSignal.timeout(2_000) }).then(
-        (response) => response.ok,
-        () => false,
-      );
-      if (healthy) break;
-      if (Date.now() > deadline) {
-        await this.stop();
-        this.set('failed', 'start_failed');
-        throw new RuntimeError('start_failed', 'load timeout');
+      ];
+      const child = this.options.spawnProcess
+        ? this.options.spawnProcess(launch.executable, args, env)
+        : spawn(launch.executable, args, {
+            cwd: os.tmpdir(),
+            env,
+            windowsHide: true,
+            detached: process.platform !== 'win32',
+            stdio: ['ignore', 'ignore', 'pipe'],
+          });
+      if (abort.signal.aborted) {
+        if (child.pid) killTree(child.pid);
+        throw new RuntimeError('cancelled');
       }
-      await Bun.sleep(500);
+      if (this.phase.state === 'loading' && this.phase.abort === abort) {
+        this.setPhase({
+          state: 'loading',
+          modelId: launch.modelId,
+          launchKey,
+          child,
+          abort,
+          promise: this.phase.promise,
+        });
+      }
+      let tail = '';
+      child.stderr?.on('data', (chunk: Buffer) => (tail = (tail + chunk.toString()).slice(-1500)));
+      const exited = new Promise<number | null>((resolve) => {
+        child.once('exit', resolve);
+        child.once('error', () => resolve(null));
+      });
+      void exited.then((code) => {
+        const current = this.phase;
+        if (current.state === 'stopping' || abort.signal.aborted) return;
+        if ((current.state !== 'loading' && current.state !== 'ready') || current.child !== child) {
+          return;
+        }
+        void rm(this.options.pidFile, { force: true }).catch(() => undefined);
+        this.options.log(
+          'warn',
+          `model engine exited with code ${code}: ${tail.split('\n').slice(-3).join(' ')}`,
+        );
+        this.setPhase({
+          state: 'failed',
+          modelId: launch.modelId,
+          error: current.state === 'loading' ? 'start_failed' : 'crashed',
+        });
+      });
+      // Without a start time the record could not tell this engine from a reused pid; keep none.
+      const mark = child.pid ? processMark(child.pid) : null;
+      if (child.pid && mark)
+        await writeFile(
+          this.options.pidFile,
+          JSON.stringify({ pid: child.pid, mark, executable: launch.executable, port }),
+        ).catch(() => undefined);
+      const baseUrl = `http://127.0.0.1:${port}`;
+      const deadline = Date.now() + (this.options.loadTimeoutMs ?? 180_000);
+      for (;;) {
+        if (abort.signal.aborted) throw new RuntimeError('cancelled');
+        if (this.phase.state !== 'loading' || this.phase.child !== child) {
+          throw new RuntimeError('start_failed');
+        }
+        const healthy = await fetch(`${baseUrl}/health`, {
+          signal: AbortSignal.any([AbortSignal.timeout(2_000), abort.signal]),
+        }).then(
+          (response) => response.ok,
+          () => false,
+        );
+        if (abort.signal.aborted) throw new RuntimeError('cancelled');
+        if (healthy) break;
+        if (Date.now() > deadline) {
+          if (child.pid) {
+            killTree(child.pid);
+            await waitForChildExit(child);
+          }
+          await rm(this.options.pidFile, { force: true }).catch(() => undefined);
+          this.setPhase({ state: 'failed', modelId: launch.modelId, error: 'start_failed' });
+          throw new RuntimeError('start_failed', 'load timeout');
+        }
+        await sleep(500, abort.signal);
+      }
+      if (abort.signal.aborted || this.phase.state !== 'loading' || this.phase.child !== child) {
+        throw new RuntimeError('cancelled');
+      }
+      const connection: ExtensionRuntimeConnection = { baseUrl, apiKey, modelId: launch.modelId };
+      this.setPhase({
+        state: 'ready',
+        modelId: launch.modelId,
+        launchKey,
+        child,
+        connection,
+      });
+      this.options.log('info', `model engine ready with ${launch.modelId}`);
+      return connection;
+    } catch (error) {
+      if (abort.signal.aborted) throw error;
+      if (
+        (this.phase.state === 'waiting_gpu' || this.phase.state === 'loading') &&
+        this.phase.abort === abort
+      ) {
+        this.setPhase({
+          state: 'failed',
+          modelId: launch.modelId,
+          error: error instanceof RuntimeError ? error.code : 'start_failed',
+        });
+      }
+      throw error;
     }
-    this.connection = { baseUrl, apiKey, modelId: launch.modelId };
-    this.set('ready');
-    this.options.log('info', `model engine ready with ${launch.modelId}`);
-    return this.connection;
   }
 
-  async stop() {
-    const child = this.child;
-    this.connection = null;
-    if (!child?.pid) {
-      if (this.state !== 'failed') this.state = 'stopped';
+  async stop(): Promise<void> {
+    if (this.phase.state === 'stopped') return;
+    if (this.phase.state === 'failed') {
+      this.setPhase({ state: 'stopped' });
       return;
     }
-    this.stopping = true;
-    try {
-      const exited = new Promise((resolve) => child.once('exit', resolve));
-      killTree(child.pid);
-      await Promise.race([exited, Bun.sleep(5_000)]);
-    } finally {
-      this.child = null;
-      this.stopping = false;
-      await rm(this.options.pidFile, { force: true }).catch(() => undefined);
-      this.set('stopped');
-    }
+    if (this.phase.state === 'stopping') return this.phase.promise;
+
+    const current = this.phase;
+    const child = 'child' in current ? current.child : null;
+    if ('abort' in current) current.abort.abort();
+
+    const stopWork = (async () => {
+      try {
+        if (child?.pid) {
+          killTree(child.pid);
+          await waitForChildExit(child);
+        }
+        if ('promise' in current) await current.promise.catch(() => undefined);
+      } finally {
+        await rm(this.options.pidFile, { force: true }).catch(() => undefined);
+        this.setPhase({ state: 'stopped' });
+      }
+    })();
+
+    this.setPhase({ state: 'stopping', modelId: current.modelId, promise: stopWork });
+    return stopWork;
   }
 }

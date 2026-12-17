@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createExtensionProxyRoutes } from '../proxyRoutes';
 import type { ExtensionHost } from '../extensionHost';
-import { stopStaleEngine } from './engine';
+import { EngineProcess, stopStaleEngine } from './engine';
 import { createExtensionRuntimeManager, recommendedModelId } from './manager';
 import { processMark } from '../processMark';
 
@@ -222,5 +222,79 @@ describe('extension runtime manager', () => {
     // 3900 MiB plus 2 GB fits a 6 GB card.
     expect(recommendedModelId(models, 6144)).toBe('large');
     expect(recommendedModelId(models, 4096)).toBe('small');
+  });
+
+  it('never spawns or marks ready after stop() during waiting_gpu or loading', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'engine-process-'));
+    const script = path.join(dir, 'fake-engine.cjs');
+    await writeFile(
+      script,
+      `
+      const http = require('node:http');
+      const args = process.argv.slice(2);
+      const port = Number(args[args.indexOf('--port') + 1]);
+      const delay = Number(process.env.FAKE_READY_DELAY_MS || 0);
+      const readyAt = Date.now() + delay;
+      http.createServer((req, res) => {
+        if (req.url === '/health') {
+          res.writeHead(Date.now() >= readyAt ? 200 : 503);
+          return res.end();
+        }
+        res.writeHead(200);
+        res.end('{}');
+      }).listen(port, '127.0.0.1');
+      `,
+    );
+    let gpuJobs = 1;
+    let spawns = 0;
+    const children: ReturnType<typeof spawn>[] = [];
+    const engine = new EngineProcess({
+      pidFile: path.join(dir, 'ext.engine.pid'),
+      gpuJobs: () => gpuJobs,
+      log: () => undefined,
+      onChange: () => undefined,
+      pollMs: 20,
+      spawnProcess: (_exe, args, env) => {
+        spawns += 1;
+        const child = spawn(process.execPath, [script, ...args], { env, stdio: 'ignore' });
+        children.push(child);
+        return child;
+      },
+    });
+    const launch = {
+      executable: path.join(dir, 'llama-server.exe'),
+      modelPath: path.join(dir, 'model.gguf'),
+      mmprojPath: path.join(dir, 'mmproj.gguf'),
+      modelId: 'model-a',
+    };
+    try {
+      const pending = expect(engine.start(launch)).rejects.toMatchObject({ code: 'cancelled' });
+      expect(engine.state).toBe('waiting_gpu');
+      expect(engine.modelId).toBe('model-a');
+
+      await engine.stop();
+      await pending;
+      expect(engine.state).toBe('stopped');
+      expect(engine.modelId).toBeNull();
+
+      // Even after the GPU frees up, the stopped model must never spawn.
+      gpuJobs = 0;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(spawns).toBe(0);
+
+      // Stopping during loading kills the process and never transitions to ready.
+      process.env.FAKE_READY_DELAY_MS = '5000';
+      const loading = expect(engine.start(launch)).rejects.toMatchObject({ code: 'cancelled' });
+      await vi.waitFor(() => expect(spawns).toBe(1));
+      expect(engine.state).toBe('loading');
+      await engine.stop();
+      await loading;
+      expect(engine.state).toBe('stopped');
+      expect(engine.modelId).toBeNull();
+    } finally {
+      delete process.env.FAKE_READY_DELAY_MS;
+      for (const child of children) if (child.exitCode === null) child.kill();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -27,6 +27,13 @@ export const dockEn = {
     one: '{count} image failed',
     other: '{count} images failed',
   },
+  'dock.run.toReview': {
+    one: '{count} image to check',
+    other: '{count} images to check',
+  },
+  'dock.run.toReviewHint':
+    'The provider may have made and charged it. Check it before you ask for it again.',
+  'dock.run.openReview': 'Check',
   'dock.run.progress': '{done} of {total}',
   'dock.run.busy': 'Another image is being made',
   'dock.run.cost': {

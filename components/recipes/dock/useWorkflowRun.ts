@@ -13,10 +13,12 @@ import {
 const POLL_MS = 700;
 
 export interface WorkflowRun {
-  phase: 'running' | 'stopping' | 'done' | 'failed' | 'stopped';
+  phase: 'running' | 'stopping' | 'done' | 'failed' | 'review' | 'stopped';
   total: number;
   done: number;
   failed: number;
+  /** The provider may have made and charged these, so they are never asked for again on their own. */
+  review: number;
   /** Why it failed, in the provider's words. */
   message: string | null;
 }
@@ -35,7 +37,16 @@ export function useWorkflowRun(title: string) {
   const active = isActive(run);
 
   const begin = useCallback((total: number) => {
-    setRun({ phase: 'running', total, done: 0, failed: 0, message: null, batchId: null, jobs: [] });
+    setRun({
+      phase: 'running',
+      total,
+      done: 0,
+      failed: 0,
+      review: 0,
+      message: null,
+      batchId: null,
+      jobs: [],
+    });
   }, []);
   const onJobCreated = useCallback((job: Job) => {
     setRun((current) =>
@@ -53,11 +64,13 @@ export function useWorkflowRun(title: string) {
       try {
         const { counts, status } = await getStudioJobBatchSummary(batchId);
         if (closed) return;
-        const failed = counts.failed + counts.needs_review;
+        const { failed, needs_review: review } = counts;
         const finished = status !== 'queued' && status !== 'running';
         const message =
           finished && failed
-            ? ((await getStudioJobBatch(batchId)).jobs.find((job) => job.error)?.error ?? null)
+            ? ((await getStudioJobBatch(batchId)).jobs.find(
+                (job) => job.status === 'failed' && job.error,
+              )?.error ?? null)
             : null;
         if (closed) return;
         setRun((current) =>
@@ -66,14 +79,17 @@ export function useWorkflowRun(title: string) {
                 ...current,
                 done: counts.completed,
                 failed,
+                review,
                 message,
                 phase: !finished
                   ? current.phase
                   : failed
                     ? 'failed'
-                    : counts.cancelled
-                      ? 'stopped'
-                      : 'done',
+                    : review
+                      ? 'review'
+                      : counts.cancelled
+                        ? 'stopped'
+                        : 'done',
               }
             : current,
         );

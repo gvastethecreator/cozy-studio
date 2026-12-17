@@ -293,10 +293,22 @@ export const JobsView: React.FC<JobsViewProps> = ({
     setSelectedReviewIds(next);
   };
 
-  const failedTotal = jobHistory.page?.counts.failed ?? failedJobs.length;
+  const [cachedCounts, setCachedCounts] = useState<{
+    workspace: string;
+    counts: NonNullable<typeof jobHistory.page>['counts'];
+  } | null>(null);
+  if (
+    jobHistory.page?.counts &&
+    (cachedCounts?.workspace !== workspaceFilter || cachedCounts.counts !== jobHistory.page.counts)
+  ) {
+    setCachedCounts({ workspace: workspaceFilter, counts: jobHistory.page.counts });
+  }
+  const effectiveCounts =
+    jobHistory.page?.counts ??
+    (cachedCounts?.workspace === workspaceFilter ? cachedCounts.counts : null);
+  const failedTotal = effectiveCounts?.failed ?? failedJobs.length;
   const doneTotal =
-    (jobHistory.page?.counts.completed ?? 0) + (jobHistory.page?.counts.cancelled ?? 0) ||
-    doneJobs.length;
+    (effectiveCounts?.completed ?? 0) + (effectiveCounts?.cancelled ?? 0) || doneJobs.length;
   const segmentTabs: Array<{ id: JobsSegment; label: string; count: number }> = [
     { id: 'active', label: t('jobs.segment.active'), count: activeJobs.length },
     { id: 'review', label: t('jobs.segment.review'), count: reviewJobs.length },
@@ -519,7 +531,7 @@ function JobsFilterHeader({
         aria-label={t('jobs.segmentsLabel')}
         // The tabs show their names; the global tooltip would repeat the label and its count.
         data-tooltip-off=""
-        className="flex flex-wrap gap-0.5 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+        className="grid grid-cols-2 gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
       >
         {segmentTabs.map((tab) => (
           <button
@@ -529,14 +541,14 @@ function JobsFilterHeader({
             aria-selected={segment === tab.id}
             onClick={() => onSelectSegment(tab.id)}
             className={cn(
-              'min-h-(--control-height-sm) flex-[1_0_auto] whitespace-nowrap rounded-[var(--wb-radius)] px-1.5 text-xs font-medium transition-colors',
+              'flex min-h-(--control-height-sm) min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--wb-radius)] px-1.5 text-xs font-medium transition-colors',
               segment === tab.id
                 ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
                 : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
             )}
           >
-            <span>{tab.label}</span>
-            <span className="ml-1 tabular-nums">{tab.count}</span>
+            <span className="truncate">{tab.label}</span>
+            <span className="shrink-0 tabular-nums">{tab.count}</span>
           </button>
         ))}
       </div>
@@ -631,9 +643,9 @@ function JobsFilterHeader({
         </div>
       </div>
 
-      {loadedSummaryText ? (
-        <p className="m-0 text-xs tabular-nums text-[color:var(--wb-muted)]">{loadedSummaryText}</p>
-      ) : null}
+      <p className="m-0 min-h-4 text-xs tabular-nums text-[color:var(--wb-muted)]">
+        {loadedSummaryText ?? '\u00A0'}
+      </p>
     </div>
   );
 }

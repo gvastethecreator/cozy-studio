@@ -110,6 +110,7 @@ import {
   resolvePublicLibraryAssetRequest,
 } from './libraries';
 import { log } from './logger';
+import { isWorkflowModuleInUse } from './workflowModuleUsage';
 import {
   applyWorkflowModuleDefaults,
   readEditableStudioSettings,
@@ -522,6 +523,7 @@ export async function createStudioApp(
     getSetting: getSettingValue,
     setSetting: setSettingValue,
   };
+  // library, or jobs, images and runs of the four workflows that 0.3.0 had on.
   const workerController =
     options.dependencies?.worker ??
     createWorkerController({

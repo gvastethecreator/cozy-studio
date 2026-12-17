@@ -619,7 +619,9 @@ function QueueJobList({
                   showWorkflow={group.length === 1}
                   showDetailsAction
                   promptText={
-                    opening ? t('jobs.row.variation', { text: tails[index]! }) : tails[index]!
+                    opening && tails[index]
+                      ? t('jobs.row.variation', { text: tails[index] })
+                      : tails[index]!
                   }
                   waitReason={
                     job.status === 'queued' && waitReasons.has(job.id)

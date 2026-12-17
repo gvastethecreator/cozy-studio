@@ -15,38 +15,43 @@ interface UseStudioJobInspectorProps {
  * debug surfaces can inspect one persistent job without embedding fetch logic
  * inside AppContent.
  */
-interface JobDetailState {
-  detail: JobDetailResponse | null;
-  isLoading: boolean;
-}
+type Selection = { id: string };
+type JobDetailState =
+  | { phase: 'none'; selection: null; detail: null }
+  | { phase: 'loading' | 'error'; selection: Selection; detail: null }
+  | { phase: 'ready' | 'refreshing'; selection: Selection; detail: JobDetailResponse };
 
 type JobDetailAction =
   | { type: 'reset' }
+  | { type: 'select'; id: string }
   | { type: 'loading' }
   | { type: 'loaded'; detail: JobDetailResponse }
   | { type: 'error' };
 
-const INITIAL_JOB_DETAIL: JobDetailState = { detail: null, isLoading: false };
+const INITIAL_JOB_DETAIL: JobDetailState = { phase: 'none', selection: null, detail: null };
 
 function jobDetailReducer(state: JobDetailState, action: JobDetailAction): JobDetailState {
+  if (action.type === 'select') {
+    if (action.id === state.selection?.id && state.phase !== 'error') return state;
+    return { phase: 'loading', selection: { id: action.id }, detail: null };
+  }
+  if (!state.selection) return state;
   switch (action.type) {
     case 'reset':
       return INITIAL_JOB_DETAIL;
     case 'loading':
-      return { detail: null, isLoading: true };
+      return state.detail ? { ...state, phase: 'refreshing' } : { ...state, phase: 'loading' };
     case 'loaded':
-      return { detail: action.detail, isLoading: false };
+      return { selection: state.selection, phase: 'ready', detail: action.detail };
     case 'error':
-      return { detail: null, isLoading: false };
+      return { selection: state.selection, phase: 'error', detail: null };
   }
 }
 
 export function useStudioJobInspector({ studioJobs, addToast }: UseStudioJobInspectorProps) {
-  const [selectedStudioJobId, setSelectedStudioJobId] = useReducer(
-    (_prev: string | null, next: string | null) => next,
-    null,
-  );
   const [jobDetailState, dispatchJobDetail] = useReducer(jobDetailReducer, INITIAL_JOB_DETAIL);
+  const { selection } = jobDetailState;
+  const selectedStudioJobId = selection?.id ?? null;
   const addToastRef = useLatestRef(addToast);
 
   const selectedStudioJobUpdatedAt = useMemo(
@@ -55,18 +60,12 @@ export function useStudioJobInspector({ studioJobs, addToast }: UseStudioJobInsp
   );
 
   useEffect(() => {
+    if (!selection) return;
     let cancelled = false;
-
-    if (!selectedStudioJobId) {
-      dispatchJobDetail({ type: 'reset' });
-      return () => {
-        cancelled = true;
-      };
-    }
 
     dispatchJobDetail({ type: 'loading' });
 
-    void getStudioJobDetail(selectedStudioJobId)
+    void getStudioJobDetail(selection.id)
       .then((detail) => {
         if (!cancelled) {
           dispatchJobDetail({ type: 'loaded', detail });
@@ -85,21 +84,20 @@ export function useStudioJobInspector({ studioJobs, addToast }: UseStudioJobInsp
     return () => {
       cancelled = true;
     };
-  }, [addToastRef, selectedStudioJobId, selectedStudioJobUpdatedAt]);
+  }, [addToastRef, selection, selectedStudioJobUpdatedAt]);
 
   const inspectStudioJob = useCallback((jobId: string) => {
-    setSelectedStudioJobId(jobId);
+    dispatchJobDetail({ type: 'select', id: jobId });
   }, []);
 
   const clearSelectedJob = useCallback(() => {
-    setSelectedStudioJobId(null);
     dispatchJobDetail({ type: 'reset' });
   }, []);
 
   return {
     selectedStudioJobId,
     selectedJobDetail: jobDetailState.detail,
-    isLoadingSelectedJob: jobDetailState.isLoading,
+    isLoadingSelectedJob: jobDetailState.phase === 'loading',
     inspectStudioJob,
     clearSelectedJob,
   };

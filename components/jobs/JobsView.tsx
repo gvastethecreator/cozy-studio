@@ -485,6 +485,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
         selectedJobId={selectedJobId}
         isLoadingSelectedJob={isLoadingSelectedJob}
         selectedJobDetail={selectedJobDetail}
+        onInspectJob={onInspectJob}
         mergedLogs={mergedLogs}
         onClearSelectedJob={onClearSelectedJob}
         onRetryJob={onRetryJob}
@@ -821,6 +822,7 @@ function JobsInspectorPane({
   selectedJobId,
   isLoadingSelectedJob,
   selectedJobDetail,
+  onInspectJob,
   mergedLogs,
   onClearSelectedJob,
   onRetryJob,
@@ -834,6 +836,7 @@ function JobsInspectorPane({
   selectedJobId: string | null;
   isLoadingSelectedJob: boolean;
   selectedJobDetail: JobDetailResponse | null;
+  onInspectJob: (jobId: string) => void;
   mergedLogs: LogEntry[];
   onClearSelectedJob: () => void;
   onRetryJob: (jobId: string, attempt?: number) => void;
@@ -978,6 +981,16 @@ function JobsInspectorPane({
             onRetryFailedBatch={onRetryFailedBatch}
             onOpenInLibrary={onOpenInLibrary}
           />
+        ) : selectedJobId ? (
+          <div
+            role="alert"
+            className="flex min-h-64 flex-col items-center justify-center gap-3 text-center text-sm"
+          >
+            <p className="text-[color:var(--wb-danger)]">{t('jobs.detailLoadFailed')}</p>
+            <Button type="button" variant="secondary" onClick={() => onInspectJob(selectedJobId)}>
+              {t('queue.retry')}
+            </Button>
+          </div>
         ) : (
           <EmptyState
             className="min-h-[max(16rem,100%)] rounded-[var(--wb-radius)]"

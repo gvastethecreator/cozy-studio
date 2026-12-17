@@ -329,6 +329,12 @@
   font-size: var(--type-xs);
 }
 
+/* A panel that closes gives its room back at once. While it faded it still took a place in the page,
+   so the stage or the composer moved twice. */
+.create-workspace[data-animation-engine][data-layout] .create-side-panel[hidden] {
+  transition: none;
+}
+
 /* A workflow with a dock: the composer is short, and its count sits next to the provider. */
 .create-workspace[data-workflow-dock] .create-tool-scroll {
   display: flex;

@@ -348,7 +348,9 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
             onSidePanelTarget={onSidePanelTarget}
           />
         </div>
+        {/* Each kind of page has its own stage width: it is another stage, not this one moved. */}
         <section
+          key={workflowDock ? 'dock' : workflowName ? 'column' : 'free'}
           className="create-stage studio-well"
           aria-label={t('create.workspace.canvasLabel')}
           inert={panelExpanded || singlePane === 'configure'}

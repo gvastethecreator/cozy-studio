@@ -1005,10 +1005,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           <span className="library-card-origin-badge">{labels.badgeInput}</span>
         ) : null}
         {model.isAnalyzed && !model.isTrash ? (
-          <span
-            className="library-card-origin-badge right-2 left-auto bg-accent-tint text-[color:var(--wb-ink)]"
-            title={labels.badgeAnalyzedTip}
-          >
+          <span className="library-card-origin-badge is-analyzed" title={labels.badgeAnalyzedTip}>
             {labels.badgeAnalyzed}
           </span>
         ) : null}

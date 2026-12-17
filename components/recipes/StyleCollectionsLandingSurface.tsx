@@ -69,7 +69,7 @@ function ProjectStylesEmptyCard({ projectStyles }: { projectStyles: WorkspacePro
     <div data-project-styles-empty className="col-span-full min-w-0">
       <EmptyState
         size="compact"
-        className="rounded-[var(--wb-radius)]"
+        className="project-styles-empty rounded-[var(--wb-radius)]"
         title={t('projectStyles.emptyTitle', { workspace: projectStyles.workspaceName })}
         info={
           suggestion ? t('projectStyles.suggestionHint', { pack: suggestion.packName }) : undefined

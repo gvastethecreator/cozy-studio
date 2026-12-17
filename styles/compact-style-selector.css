@@ -600,11 +600,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.styles-catalog-title {
-  margin: 0;
-  font-size: var(--type-xs);
-  font-weight: var(--font-weight-semibold);
-}
 .style-preset-tile {
   outline: var(--wb-border-width) solid var(--wb-line);
   outline-offset: calc(-1 * var(--wb-border-width));

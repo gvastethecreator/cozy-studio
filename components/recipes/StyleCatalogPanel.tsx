@@ -820,7 +820,6 @@ function StyleCatalogHeader({
   return (
     <div className="styles-catalog-chrome">
       <div className="styles-catalog-header" data-search-inline={standaloneCatalog || undefined}>
-        {standaloneCatalog && <h2 className="styles-catalog-title">{t('styleBrowser.title')}</h2>}
         <StyleCatalogTabs model={model} />
         {/* The full Styles view keeps search in the title row; the docked panel gives it its own row. */}
         {standaloneCatalog && search}

@@ -8,7 +8,7 @@ import {
   stopComfyLauncherStart,
 } from '../services/studio-api/comfyLauncher';
 import { StudioApiError } from '../services/studio-api/http';
-import { refreshComfyServer } from './useComfyServer';
+import { refreshComfyServer, useComfyServer } from './useComfyServer';
 
 /**
  * The user's Start ComfyUI and Stop start, with the permission card of an install's first start
@@ -21,6 +21,8 @@ export function useComfyStart({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [request, setRequest] = useState<ComfyLaunchGrantRequest | null>(null);
+  // A server that answers ends an old note, so it does not come back when ComfyUI stops.
+  if (useComfyServer()?.server && note) setNote(null);
 
   const start = async () => {
     setBusy(true);

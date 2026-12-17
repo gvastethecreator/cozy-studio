@@ -9,6 +9,8 @@ Cozy Studio adopts customUI as its design system. See [ADR 0013](../adr/0013-cus
 
 Use the public [registry](https://ui.gvaste.dev/r) for future component installs. Review the item documentation, API, maturity and dependencies before each install. Inspect the proposed diff, including the transitive `custom-ui-theme` item, to avoid duplicate theme declarations or resets. Keep UI SDK as the only new primitive provider. Install its reviewed dependencies and its CSS layer before Tailwind when the first component needs them. Do not add an animation engine that the Studio does not use.
 
+Studio's copies of the animation runtime (`lib/animation/`) and the control-value helpers (`lib/control-value.ts`) drop the registry exports Studio never used: `MotionScope`, `useFinePointerCapability`, `usePointerTracking`, `runTimeline`, `isAnimationEngine`, `ANIMATION_ENGINE_LABELS`, `isAnimationEngineRegistered` and `useValueControl`. Do not restore them when taking later changes by hand.
+
 ## Status
 
 - **Phase 1 — Approved.** The tokens, appearance, type scale and spacing are the baseline for this phase.

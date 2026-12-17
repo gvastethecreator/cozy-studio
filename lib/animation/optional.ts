@@ -59,11 +59,6 @@ export function registerAnimationEngines(modules: readonly AnimationEngineModule
   }
 }
 
-/** Whether the app registered the engine's module. */
-export function isAnimationEngineRegistered(engine: OptionalAnimationEngine) {
-  return engineLoaders.has(engine);
-}
-
 export async function loadAnimationEnginePackage(
   engine: OptionalAnimationEngine,
 ): Promise<unknown> {

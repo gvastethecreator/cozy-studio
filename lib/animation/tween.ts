@@ -116,28 +116,6 @@ export function readFrame(element: Element) {
 }
 
 /**
- * Runs callbacks at their offsets (ms) on animation frames, then `onDone`. Returns a cancel
- * function. Effects use it to start one tween per character or child at its own time. A tween a
- * step starts takes the step's frame as its start on every engine (`duringFrame`).
- */
-export function runTimeline(steps: Array<[number, () => void]>, onDone?: () => void): () => void {
-  const ordered = [...steps].sort((a, b) => a[0] - b[0]);
-  let index = 0;
-  let frame = 0;
-  let start: number | null = null;
-  const tick = (now: number) => {
-    const origin = (start ??= now);
-    duringFrame(now, () => {
-      while (index < ordered.length && ordered[index]![0] <= now - origin) ordered[index++]![1]();
-    });
-    if (index < ordered.length) frame = requestAnimationFrame(tick);
-    else onDone?.();
-  };
-  frame = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(frame);
-}
-
-/**
  * The tween functions above, bound to the selected engine, its runtimes and the motion config: `play` is
  * `animateFromTo` (snappy ease by default), `set` is `setFrame`, and `stop` ends running tweens
  * where they stand.

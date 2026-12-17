@@ -305,65 +305,6 @@ export function resolveAnimateFunction(
   return null;
 }
 
-export interface PointerTrackingOptions {
-  enabled?: boolean;
-  coordinateMode?: 'percent' | 'pixel';
-  mapPosition: (el: HTMLElement, x: number, y: number, rect: DOMRect) => void;
-}
-
-export function usePointerTracking(
-  ref: React.RefObject<HTMLElement | null>,
-  options: PointerTrackingOptions,
-) {
-  const { enabled = true, coordinateMode = 'percent', mapPosition } = options;
-  const frameRef = React.useRef<number | null>(null);
-  const pendingRef = React.useRef<{ clientX: number; clientY: number } | null>(null);
-  const enabledRef = React.useRef(enabled);
-  const mapRef = React.useRef(mapPosition);
-
-  React.useEffect(() => {
-    enabledRef.current = enabled;
-    mapRef.current = mapPosition;
-  }, [enabled, mapPosition]);
-
-  const flush = React.useCallback(() => {
-    frameRef.current = null;
-    const el = ref.current;
-    const pos = pendingRef.current;
-    if (!enabledRef.current || !el || !pos) return;
-    const rect = el.getBoundingClientRect();
-    const raw = { x: pos.clientX - rect.left, y: pos.clientY - rect.top };
-    const mapped =
-      coordinateMode === 'percent'
-        ? {
-            x: rect.width > 0 ? (raw.x / rect.width) * 100 : 0,
-            y: rect.height > 0 ? (raw.y / rect.height) * 100 : 0,
-          }
-        : raw;
-    mapRef.current(el, mapped.x, mapped.y, rect);
-  }, [coordinateMode, ref]);
-
-  const handleMouseMove = React.useCallback(
-    (e: React.MouseEvent) => {
-      if (!enabledRef.current || !ref.current) return;
-      pendingRef.current = { clientX: e.clientX, clientY: e.clientY };
-      if (frameRef.current === null) {
-        frameRef.current = requestAnimationFrame(flush);
-      }
-    },
-    [ref, flush],
-  );
-
-  React.useEffect(
-    () => () => {
-      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
-    },
-    [],
-  );
-
-  return { handleMouseMove, frameRef };
-}
-
 export interface AnimationTarget {
   element: Element;
   props: Record<string, unknown>;

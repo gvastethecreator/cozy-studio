@@ -87,28 +87,6 @@ export function AnimationProvider({
   return <AnimationContext.Provider value={value}>{children}</AnimationContext.Provider>;
 }
 
-/**
- * Gives a subtree its own motion and keeps the parent's engine settings, such as a stage that
- * previews a theme before the site applies it.
- */
-export function MotionScope({
-  motion,
-  children,
-}: {
-  motion: MotionPresetName | MotionOverride;
-  children: React.ReactNode;
-}) {
-  const parent = React.useContext(AnimationContext);
-  const motionKey = preferenceKey(motion);
-  const motionConfig = React.useMemo(
-    () => resolveMotionConfig(DEFAULT_MOTION_CONFIG, motion),
-    // oxlint-disable-next-line react/exhaustive-deps -- `motionKey` compares `motion` by value
-    [motionKey],
-  );
-  const value = React.useMemo(() => ({ ...parent, motion: motionConfig }), [parent, motionConfig]);
-  return <AnimationContext.Provider value={value}>{children}</AnimationContext.Provider>;
-}
-
 export const useIsomorphicLayoutEffect =
   typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
 
@@ -151,10 +129,6 @@ function useMediaQuery(query: string) {
 
 export function useReducedMotionPreference() {
   return useMediaQuery('(prefers-reduced-motion: reduce)');
-}
-
-export function useFinePointerCapability() {
-  return useMediaQuery('(pointer: fine)');
 }
 
 export interface MotionResult {

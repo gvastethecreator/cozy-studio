@@ -43,14 +43,14 @@ export function QueueReviewBulkBar({
         await markStudioJobFailed(job.id);
         remaining.delete(job.id);
       } catch (caught) {
-        failures.push(caught instanceof Error ? caught.message : 'Studio could not mark this job.');
+        failures.push(caught instanceof Error ? caught.message : t('queue.bulk.markFailedOne'));
       }
     }
     setIsWorking(false);
     onSelectionChange(remaining);
     if (failures.length > 0)
       setError(
-        `Studio could not mark ${failures.length} of ${failable.length} jobs. ${failures[0]}`,
+        `${t('queue.bulk.markFailedSome', { failed: failures.length, total: failable.length })} ${failures[0]}`,
       );
   };
 

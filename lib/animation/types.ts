@@ -2,15 +2,6 @@ export const animationEngines = ['css', 'waapi', 'motion', 'gsap', 'animejs'] as
 
 export type AnimationEngine = (typeof animationEngines)[number];
 
-/** Each engine's name as the catalog prints it. */
-export const ANIMATION_ENGINE_LABELS: Record<AnimationEngine, string> = {
-  css: 'CSS',
-  waapi: 'WAAPI',
-  motion: 'Motion',
-  gsap: 'GSAP',
-  animejs: 'Anime.js',
-};
-
 /** Engines that need their package installed and registered (see `AnimationEngineModule`). */
 export type OptionalAnimationEngine = Extract<AnimationEngine, 'motion' | 'gsap' | 'animejs'>;
 
@@ -76,13 +67,6 @@ export function getAnimationEngineCapabilities(
   engine: AnimationEngine,
 ): AnimationEngineCapabilities {
   return capabilityMap[engine];
-}
-
-/**
- * Narrows unknown values read from persisted or DOM input to a known engine.
- */
-export function isAnimationEngine(value: unknown): value is AnimationEngine {
-  return typeof value === 'string' && (animationEngines as readonly string[]).includes(value);
 }
 
 /**

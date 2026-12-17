@@ -24,7 +24,7 @@ export interface StudioActivitySessionController {
     isLoadingSelectedJob: boolean;
     clearSelectedJob: () => void;
     inspectJob: (jobId: string) => void;
-    retryJob: (jobId: string) => void;
+    retryJob: (jobId: string, attempt?: number) => void;
     cancelJob: (jobId: string) => void;
   };
   debugPanel: {
@@ -68,17 +68,24 @@ export function useStudioActivitySession({
     openJobsRoute();
   }, [closeJobsRoute, isJobsRoute, openJobsRoute]);
 
+  const studioJobsRef = useLatestRef(studioJobs);
   const handleRetryStudioJob = useCallback(
-    (jobId: string) => {
+    (jobId: string, attempt?: number) => {
       if (retryingJobIdsRef.current.has(jobId)) {
         return;
       }
+
+      const knownAttempt =
+        attempt ??
+        (selectedJobDetail?.job.id === jobId
+          ? selectedJobDetail.job.attempt
+          : studioJobsRef.current.find((job) => job.id === jobId)?.attempt);
 
       retryingJobIdsRef.current.add(jobId);
       addToast(t('jobs.toast.retrying'), 'info');
 
       void withCreditSpendConfirmation((confirmCreditSpend) =>
-        retryStudioJobById(jobId, confirmCreditSpend),
+        retryStudioJobById(jobId, confirmCreditSpend, knownAttempt),
       )
         .then((createdJob) => {
           addToast(
@@ -97,10 +104,8 @@ export function useStudioActivitySession({
           retryingJobIdsRef.current.delete(jobId);
         });
     },
-    [addToast, inspectStudioJob, isJobsRoute, retryingJobIdsRef],
+    [addToast, inspectStudioJob, isJobsRoute, retryingJobIdsRef, selectedJobDetail, studioJobsRef],
   );
-
-  const studioJobsRef = useLatestRef(studioJobs);
   const handleCancelStudioJob = useCallback(
     (jobId: string) => {
       const known = studioJobsRef.current.find((job) => job.id === jobId);

@@ -1,4 +1,4 @@
-import type { Job } from '../packages/shared/src';
+import type { Job, JobSummary } from '../packages/shared/src';
 import { canResumeStudioJob } from '../packages/shared/src/jobRecovery';
 import { t } from './i18n';
 
@@ -19,7 +19,7 @@ export function canRetryStudioJob(
 
 /** Review jobs Studio cannot resume; the user may mark them failed to get the normal Retry. */
 export function canMarkStudioJobFailed(
-  job: Pick<Job, 'status' | 'remoteExecution' | 'finalization'>,
+  job: Pick<Job | JobSummary, 'status' | 'remoteExecution' | 'finalization'>,
 ) {
   return job.status === 'needs_review' && !canResumeStudioJob(job);
 }

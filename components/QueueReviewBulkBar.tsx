@@ -2,7 +2,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import { ConfirmationModal } from './ConfirmationModal';
-import { canResumeStudioJob } from '../lib/studioJobRetry';
+import { canMarkStudioJobFailed, canResumeStudioJob } from '../lib/studioJobRetry';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
 import { markStudioJobFailed } from '../services/studio-api/jobs';
 import { t } from '../lib/i18n';
@@ -16,18 +16,18 @@ export function QueueReviewBulkBar({
   jobs: readonly StudioJob[];
   selectedIds: ReadonlySet<string>;
   onSelectionChange: (ids: Set<string>) => void;
-  onResume?: (jobId: string) => void;
+  onResume?: (jobId: string, attempt?: number) => void;
 }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selected = jobs.filter((job) => selectedIds.has(job.id));
   const resumable = selected.filter((job) => canResumeStudioJob(job));
-  const failable = selected.filter((job) => !canResumeStudioJob(job));
+  const failable = selected.filter((job) => canMarkStudioJobFailed(job));
   const allSelected = jobs.length > 0 && selected.length === jobs.length;
 
   const resume = () => {
-    for (const job of resumable) onResume?.(job.id);
+    for (const job of resumable) onResume?.(job.id, job.attempt);
     onSelectionChange(new Set(failable.map((job) => job.id)));
   };
 

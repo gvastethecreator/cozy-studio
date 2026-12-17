@@ -13,6 +13,7 @@ export interface ShellActivityJob {
   status: Job['status'];
   execution: Job['execution'];
   remoteExecution?: Job['remoteExecution'];
+  finalization?: JobSummary['finalization'];
   originalPrompt: string;
   error: string | null;
   promptPreview: string;
@@ -56,6 +57,10 @@ export function toShellActivityJob(
     status: job.status,
     execution: job.execution,
     remoteExecution: job.remoteExecution,
+    finalization:
+      job.finalization?.outputIndex !== undefined
+        ? { outputIndex: job.finalization.outputIndex }
+        : null,
     originalPrompt: fullJob?.originalPrompt ?? promptPreview,
     error: job.error,
     promptPreview,

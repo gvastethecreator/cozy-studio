@@ -2948,11 +2948,6 @@ html[data-theme='paper'] .cozy-mark {
     display: none;
   }
 }
-@container style-catalog (max-width: 450px) {
-  .styles-catalog-header .cs-browse span {
-    display: none;
-  }
-}
 .result-context-controls,
 .result-image-controls,
 .result-view-controls {
@@ -3256,107 +3251,6 @@ html[data-theme='paper'] .cozy-mark {
   color: var(--wb-ink);
   background: var(--accent-tint);
   font-weight: 600;
-}
-
-/* A translated panel reveals actions without resizing the image or grid. */
-.catalog-backdrop {
-  --catalog-caption-height: 36px;
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 30;
-  border-top: var(--wb-border-width) solid var(--wb-border);
-  background: color-mix(in srgb, var(--wb-panel) 74%, transparent);
-  color: var(--wb-ink);
-  backdrop-filter: blur(10px);
-  transform: translateY(calc(100% - var(--catalog-caption-height)));
-  transition: transform var(--dur-base) var(--ease-ui);
-}
-.catalog-backdrop-caption {
-  height: var(--catalog-caption-height);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 var(--space-2);
-}
-.catalog-backdrop-title {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
-}
-.catalog-backdrop-content {
-  padding: 0 6px 6px;
-  visibility: hidden;
-  pointer-events: none;
-  font-size: 11px;
-}
-.catalog-backdrop-content p {
-  margin: 0;
-}
-.catalog-backdrop .catalog-hover-actions {
-  opacity: 1;
-  clip-path: none;
-  visibility: inherit;
-  translate: none;
-  pointer-events: inherit;
-  background: transparent;
-  transition: none;
-}
-.catalog-backdrop .library-card-actions {
-  padding: 2px 0;
-  gap: 2px;
-}
-.catalog-backdrop-toggle {
-  display: none;
-}
-.catalog-art-card:has(:focus-visible) .catalog-backdrop,
-.catalog-art-card:has(.catalog-backdrop-content:focus-within) .catalog-backdrop,
-.catalog-art-card:focus-visible .catalog-backdrop,
-.catalog-backdrop[data-expanded='true'],
-.catalog-backdrop:has(details[open]) {
-  transform: translateY(0);
-}
-.catalog-art-card:has(:focus-visible) .catalog-backdrop-content,
-.catalog-art-card:has(.catalog-backdrop-content:focus-within) .catalog-backdrop-content,
-.catalog-art-card:focus-visible .catalog-backdrop-content,
-.catalog-backdrop[data-expanded='true'] .catalog-backdrop-content,
-.catalog-backdrop:has(details[open]) .catalog-backdrop-content {
-  visibility: visible;
-  pointer-events: auto;
-}
-@media (hover: hover) and (pointer: fine) {
-  .catalog-art-card:hover .catalog-backdrop {
-    transform: translateY(0);
-  }
-  .catalog-art-card:hover .catalog-backdrop-content {
-    visibility: visible;
-    pointer-events: auto;
-  }
-}
-@media (hover: none), (pointer: coarse) {
-  .catalog-backdrop-toggle {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .catalog-backdrop,
-  .catalog-backdrop-content {
-    transition: none;
-  }
-}
-@media (forced-colors: active) {
-  .catalog-backdrop {
-    background: Canvas;
-    color: CanvasText;
-    border-color: CanvasText;
-  }
 }
 
 /* Style folders are compact tiles that fill the width. Each shows its whole picture and name;

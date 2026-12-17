@@ -289,11 +289,6 @@
 .create-workspace .cs-heading .cs-count {
   white-space: nowrap;
 }
-.create-workspace .cs-heading .cs-browse button {
-  padding-inline: var(--space-3);
-  gap: 6px;
-  font-weight: 400;
-}
 .animation-draft-preview [data-animation-preview] > div:first-child {
   height: 76px;
 }

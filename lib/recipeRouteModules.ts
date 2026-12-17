@@ -42,10 +42,10 @@ function preloadDepthWorkflowAssets(registerWorkflowMessages: () => Promise<unkn
 }
 
 function createPreloadableRecipe<TProps>(
-  loader: () => Promise<{ default: React.ComponentType<TProps> }>,
+  loader: () => Promise<{ default: React.FunctionComponent<TProps> }>,
 ) {
-  let loadedComponent: React.ComponentType<TProps> | null = null;
-  let loadingPromise: Promise<{ default: React.ComponentType<TProps> }> | null = null;
+  let loadedComponent: React.FunctionComponent<TProps> | null = null;
+  let loadingPromise: Promise<{ default: React.FunctionComponent<TProps> }> | null = null;
   const load = () => {
     if (loadedComponent) return Promise.resolve({ default: loadedComponent });
     loadingPromise ??= loader().then((module) => {
@@ -54,7 +54,19 @@ function createPreloadableRecipe<TProps>(
     });
     return loadingPromise;
   };
-  return { Component: React.lazy(load), load };
+  let view: React.FunctionComponent<TProps> | null = null;
+  return {
+    load,
+    isLoaded: () => loadedComponent !== null,
+    /**
+     * Code that is already here renders at once, without a loading frame. The first answer stays:
+     * another component type would mount the open workflow again.
+     */
+    get Component(): React.FunctionComponent<TProps> {
+      view ??= loadedComponent ?? React.lazy(load);
+      return view;
+    },
+  };
 }
 
 const modules = {
@@ -172,6 +184,14 @@ export function getWorkflowView(
   const replacement = getWorkflowReplacement(recipeId);
   if (replacement) return replacement.view ?? null;
   return Object.hasOwn(WORKFLOW_VIEWS, recipeId) ? WORKFLOW_VIEWS[recipeId].Component : null;
+}
+
+/** False only while a built-in workflow still has to load its code. */
+export function isRecipeComponentLoaded(recipeId: RecipeId | null) {
+  if (!recipeId || !isRecipeEnabled(recipeId) || getWorkflowReplacement(recipeId)) return true;
+  return Object.hasOwn(modules, recipeId)
+    ? modules[recipeId as keyof typeof modules].isLoaded()
+    : true;
 }
 
 /** Loads a recipe's code ahead of time; a turned-off, replaced or unknown workflow loads nothing. */

@@ -1,7 +1,7 @@
 // UI language. en.ts is the source dictionary; es.ts must have every key (typecheck fails if not).
 // main.tsx sets the saved language before mount, and Settings sets it again after a save.
 // Never route model prompts, style pack content, preset names or user data through t().
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { StudioLanguage } from '../../packages/shared/src/studioSettings';
 import { en, type Dictionary, type MessageKey, type PluralForms } from './en';
 import { es } from './es';
@@ -25,6 +25,7 @@ const moduleMessages: Record<StudioLanguage, Record<string, string | PluralForms
 };
 const moduleLoaders = new Map<string, ModuleMessageLoader>();
 const moduleLoads = new Map<string, Promise<void>>();
+const loadedModules = new Set<string>();
 
 let activeLanguage: StudioLanguage = 'en';
 const listeners = new Set<() => void>();
@@ -66,6 +67,7 @@ function loadModuleMessages(id: string, language: StudioLanguage): Promise<void>
   const load = loader(language).then(
     (messages) => {
       Object.assign(moduleMessages[language], messages);
+      loadedModules.add(loadKey);
       if (language === activeLanguage) notify();
     },
     (error: unknown) => {
@@ -75,6 +77,29 @@ function loadModuleMessages(id: string, language: StudioLanguage): Promise<void>
   );
   moduleLoads.set(loadKey, load);
   return load;
+}
+
+/**
+ * True when a view can show its module texts. Texts that came with the view's code are ready in its
+ * first frame, so it never opens empty; otherwise this loads them. `ids` and `register` must not
+ * change between renders.
+ */
+export function useModuleMessagesReady(ids: readonly string[], register: () => Promise<unknown>) {
+  const [ready, setReady] = useState(() =>
+    ids.every((id) => loadedModules.has(`${id}:${activeLanguage}`)),
+  );
+  useEffect(() => {
+    if (ready) return;
+    let cancelled = false;
+    // Without its texts the view still opens, with the ones it has.
+    void register().finally(() => {
+      if (!cancelled) setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, register]);
+  return ready;
 }
 
 function lookup(key: TranslationKey): string | PluralForms | undefined {

@@ -16,6 +16,7 @@ import {
 } from '../lib/codeExtensionState';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import type { RecipeId } from '../types';
+import { isRecipeComponentLoaded, preloadRecipeComponent } from '../lib/recipeRouteModules';
 import { isGlobalTransitioning, startViewTransition } from '../utils/transitionUtils';
 import {
   resolveRecipeAlias,
@@ -203,10 +204,9 @@ export function useHashRouter() {
     }
     window.dispatchEvent(new Event('studio-navigation'));
     const applyRoute = () => {
-      beforeCommit?.();
-
       const previousRoute = routeRef.current;
       if (areHashRouterStatesEqual(previousRoute, nextRoute)) {
+        beforeCommit?.();
         return;
       }
 
@@ -215,10 +215,13 @@ export function useHashRouter() {
       // deferred route would let the navigation sync see an open viewer on a route without it
       // and close the viewer.
       if (getPageKey(previousRoute) === getPageKey(nextRoute)) {
+        beforeCommit?.();
         setRoute(nextRoute);
         return;
       }
+      // The page and its workflow change in one frame: the layout never waits for the content.
       startTransition(() => {
+        beforeCommit?.();
         setRoute(nextRoute);
       });
     };
@@ -253,21 +256,34 @@ export function useHashRouter() {
     routeRef.current = route;
   }, [route]);
 
-  useEffect(() => {
-    const syncRoute = () => {
-      commitRoute(resolveHashRouterState(routeRef.current, window.location.hash));
-    };
+  const syncRoute = useCallback(() => {
+    const hash = window.location.hash;
+    const nextRoute = resolveHashRouterState(routeRef.current, hash);
+    // From one workflow to another, the open one stays until the next one can draw.
+    if (
+      nextRoute.view === 'recipe' &&
+      (routeRef.current.view === 'recipe' || routeRef.current.view === 'recipes') &&
+      !isRecipeComponentLoaded(nextRoute.activeRecipeId)
+    ) {
+      const commit = () => {
+        if (window.location.hash === hash) commitRoute(nextRoute);
+      };
+      void preloadRecipeComponent(nextRoute.activeRecipeId).then(commit, commit);
+      return;
+    }
+    commitRoute(nextRoute);
+  }, [commitRoute]);
 
+  useEffect(() => {
     window.addEventListener('hashchange', syncRoute);
     return () => window.removeEventListener('hashchange', syncRoute);
-  }, [commitRoute]);
+  }, [syncRoute]);
 
   // A link to an extension's workflow resolves once the extension list has loaded.
   const codeExtensions = useCodeExtensions();
   useEffect(() => {
-    if (window.location.hash.startsWith('#recipe-'))
-      commitRoute(resolveHashRouterState(routeRef.current, window.location.hash));
-  }, [codeExtensions, commitRoute]);
+    if (window.location.hash.startsWith('#recipe-')) syncRoute();
+  }, [codeExtensions, syncRoute]);
 
   const navigateToStudio = useCallback(
     (beforeCommit?: () => void) => {

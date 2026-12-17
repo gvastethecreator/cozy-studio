@@ -1145,14 +1145,14 @@ function ToolbarRail({ model }: { model: ToolbarModel }) {
   const { toolScrollRef, isContextOnly, railTools } = model;
   if (isContextOnly) {
     return (
-      <div ref={toolScrollRef} className="create-tool-scroll min-h-0 min-w-0 flex-1">
+      <div key="context" ref={toolScrollRef} className="create-tool-scroll min-h-0 min-w-0 flex-1">
         {railTools}
         <ToolbarRailContext model={model} />
       </div>
     );
   }
   return (
-    <div className="create-tool-body min-h-0 min-w-0 flex-1">
+    <div key="full" className="create-tool-body min-h-0 min-w-0 flex-1">
       <div className="create-tool-primary min-w-0">
         <ToolbarRailPrompt model={model} />
       </div>

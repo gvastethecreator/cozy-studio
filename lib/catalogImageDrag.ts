@@ -45,11 +45,6 @@ export function requestWizardAnalysisFromSource(name: string, dataUrl: string) {
   window.dispatchEvent(new Event(WIZARD_ANALYZE_EVENT));
 }
 
-/** The Wizard takes the queued request(s) once ready. A second call returns empty. */
-export function takePendingWizardImage(): string | null {
-  return pendingWizardImageIds.shift() ?? null;
-}
-
 /** `analyze`: a Library selection to analyze; otherwise the image only opens a session. */
 export function takePendingWizardBatch(): { imageIds: string[]; analyze: boolean } {
   const next = { imageIds: [...pendingWizardImageIds], analyze: pendingWizardAnalyzeBatch };

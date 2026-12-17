@@ -86,8 +86,3 @@ export function matchExtensionRecipeId(segment: string): string | null {
 export function isStoredRecipeId(value: unknown): value is string {
   return isRegisteredRecipeId(value) || (typeof value === 'string' && isWorkflowRecipeId(value));
 }
-
-/** A built-in workflow id, or one an installed workflow extension declares. */
-export function isKnownRecipeId(value: unknown): value is string {
-  return isRegisteredRecipeId(value) || getExtensionRecipe(value) !== undefined;
-}

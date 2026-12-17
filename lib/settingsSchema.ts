@@ -828,10 +828,6 @@ export function settingsSection(id: SettingsSectionId) {
   return SETTINGS_SECTIONS.find((section) => section.id === id)!;
 }
 
-export function sectionOfRow(id: SettingsRowId): SettingsSectionId {
-  return settingsGroup(settingsRow(id).group).section;
-}
-
 export type SettingsSearchResult = {
   row: SettingsRowDefinition;
   section: SettingsSectionId;

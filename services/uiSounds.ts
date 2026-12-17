@@ -219,14 +219,6 @@ function getSoundTones(sound: UiSoundId, options: UiSoundOptions): ToneSpec[] {
   }
 }
 
-export function getUiSoundsEnabled(): boolean {
-  return readEnabledPreference();
-}
-
-export function getUiSoundsVolume(): number {
-  return readVolumePreference();
-}
-
 export function syncUiSoundsPreference(enabled: boolean, volume: number): void {
   const nextVolume = Math.min(
     1,

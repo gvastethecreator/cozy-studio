@@ -1,0 +1,23 @@
+/* Metric-matched local fallbacks for the default faces so first paint keeps the same width and
+   line box while the bundled variable fonts download. */
+@font-face {
+  font-family: 'Inter Tight Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Segoe UI');
+  font-style: normal;
+  font-weight: 100 900;
+  size-adjust: 92.64%;
+  ascent-override: 96.1%;
+  descent-override: 23.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
+  src: local('Consolas'), local('Courier New');
+  font-style: normal;
+  font-weight: 100 800;
+  size-adjust: 82.73%;
+  ascent-override: 107.6%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+}

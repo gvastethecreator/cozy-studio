@@ -118,14 +118,17 @@ export interface StudioEventStream {
   close(): void;
 }
 
+type Connection =
+  | { phase: 'connecting' | 'retrying' | 'open'; source: EventSource }
+  | { phase: 'backoff'; timer: ReturnType<typeof setTimeout> }
+  | { phase: 'closed' };
+
 /**
  * Browser-backed SSE adapter shared by the UI so backend job, asset, and log
  * events reuse a single connection with reconnect semantics.
  */
 class BrowserStudioEventStream implements StudioEventStream {
-  private source: EventSource | null = null;
-  private closed = false;
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private connection: Connection = { phase: 'closed' };
   private reconnectDelay = RECONNECT_INITIAL_DELAY_MS;
   private jobListeners = new Map<string, Set<Listener<Job>>>();
   private assetListeners = new Set<Listener<Asset>>();
@@ -142,7 +145,8 @@ class BrowserStudioEventStream implements StudioEventStream {
   private wizardLibraryListeners = new Set<Listener<PromptWizardLibraryChangedEventPayload>>();
   private wizardProgressListeners = new Set<Listener<PromptWizardAnalysisProgressEventPayload>>();
   private eventListeners = new Set<Listener<StudioEvent | UnknownStudioEvent>>();
-  private lastRevision = 0;
+  private lastRevision: number | null = null;
+  private bootId?: string;
 
   constructor(private readonly apiBase = getStudioApiBase()) {
     this.connect();
@@ -195,6 +199,8 @@ class BrowserStudioEventStream implements StudioEventStream {
 
   onConnectionChange(callback: Listener<boolean>) {
     this.connectionListeners.add(callback);
+    const { phase } = this.connection;
+    if (phase !== 'connecting' && phase !== 'closed') notifyListener(callback, phase === 'open');
     return () => this.connectionListeners.delete(callback);
   }
 
@@ -229,42 +235,46 @@ class BrowserStudioEventStream implements StudioEventStream {
   }
 
   close() {
-    this.closed = true;
-    this.source?.close();
-    if (this.reconnectTimer) globalThis.clearTimeout(this.reconnectTimer);
+    const connection = this.connection;
+    this.connection = { phase: 'closed' };
+    if ('source' in connection) connection.source.close();
+    if (connection.phase === 'backoff') globalThis.clearTimeout(connection.timer);
   }
 
   private connect() {
-    if (this.closed || typeof EventSource === 'undefined') return;
-    this.source?.close();
-    const suffix = this.lastRevision > 0 ? `?since=${this.lastRevision}` : '';
+    if (typeof EventSource === 'undefined') return;
+    const suffix = this.lastRevision !== null ? `?since=${this.lastRevision}` : '';
     const source = new EventSource(`${this.apiBase}/api/events${suffix}`);
-    this.source = source;
+    this.connection = {
+      phase: this.connection.phase === 'backoff' ? 'retrying' : 'connecting',
+      source,
+    };
+    const current = () => 'source' in this.connection && this.connection.source === source;
     source.onopen = () => {
+      if (!current()) return;
+      this.connection = { phase: 'open', source };
       this.reconnectDelay = RECONNECT_INITIAL_DELAY_MS;
       this.emitConnection(true);
     };
     source.onerror = () => {
-      this.emitConnection(false);
+      if (!current()) return;
       source.close();
-      this.scheduleReconnect();
+      const timer = globalThis.setTimeout(() => {
+        // close() clears the timer; this guard covers the callback already queued.
+        if (this.connection.phase === 'backoff' && this.connection.timer === timer) this.connect();
+      }, this.reconnectDelay);
+      this.connection = { phase: 'backoff', timer };
+      this.reconnectDelay = Math.min(this.reconnectDelay * 2, RECONNECT_MAX_DELAY_MS);
+      this.emitConnection(false);
     };
     source.onmessage = (event) => {
+      if (!current()) return;
       try {
         this.dispatch(JSON.parse(event.data) as StudioEvent | UnknownStudioEvent);
       } catch {
         // Ignore malformed SSE frames; the reconnect path handles broken streams.
       }
     };
-  }
-
-  private scheduleReconnect() {
-    if (this.closed || this.reconnectTimer) return;
-    this.reconnectTimer = globalThis.setTimeout(() => {
-      this.reconnectTimer = null;
-      this.connect();
-    }, this.reconnectDelay);
-    this.reconnectDelay = Math.min(this.reconnectDelay * 2, RECONNECT_MAX_DELAY_MS);
   }
 
   private emitConnection(connected: boolean) {
@@ -275,7 +285,10 @@ class BrowserStudioEventStream implements StudioEventStream {
     if (event.type === 'server.connected') {
       const connected = event as Extract<StudioEvent, { type: 'server.connected' }>;
       const serverRevision = connected.payload.revision ?? event.revision ?? 0;
-      if (connected.payload.reconciled === false) {
+      const { bootId, reconciled } = connected.payload;
+      const restarted = bootId && this.bootId && bootId !== this.bootId;
+      if (bootId) this.bootId = bootId;
+      if (restarted || reconciled === false) {
         this.revisionGapListeners.forEach((listener) => notifyListener(listener, undefined));
       }
       // A backend restart begins a new in-memory revision epoch. The connected
@@ -285,8 +298,8 @@ class BrowserStudioEventStream implements StudioEventStream {
     }
 
     if (typeof event.revision === 'number') {
-      if (event.revision <= this.lastRevision) return;
-      if (this.lastRevision > 0 && event.revision > this.lastRevision + 1) {
+      if (this.lastRevision !== null && event.revision <= this.lastRevision) return;
+      if (this.lastRevision !== null && event.revision > this.lastRevision + 1) {
         this.revisionGapListeners.forEach((listener) => notifyListener(listener, undefined));
       }
       this.lastRevision = event.revision;
@@ -573,11 +586,13 @@ function acquireJobObservation(stream: StudioEventStream, jobId: string) {
       handleJob(job);
     }),
   );
+  let subscribing = true;
   subscribe(
     owner.onConnectionChange((connected) => {
-      if (connected) void reconcile();
+      if (connected && !subscribing) void reconcile();
     }),
   );
+  subscribing = false;
   if (owner.onRevisionGap) subscribe(owner.onRevisionGap(() => void reconcile()));
   void reconcile();
   return observation;

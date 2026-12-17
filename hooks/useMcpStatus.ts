@@ -19,19 +19,23 @@ export function useMcpStatus(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let disposed = false;
+    let revision = 0;
     const load = async () => {
+      const requestRevision = ++revision;
       try {
         const next = await request<StudioMcpHealthStatus>('/api/mcp/status');
-        if (!disposed) setStatus(next);
+        if (!disposed && requestRevision === revision) setStatus(next);
       } catch {
         /* Keep previous snapshot when Studio is restarting or offline. */
       }
     };
     void load();
     const stream = createStudioEventStream();
+    const unsubscribeGap = stream.onRevisionGap?.(load);
     const unsubscribe =
       stream.onEvent?.((event) => {
         if (event.type === 'mcp.activity' && event.payload && typeof event.payload === 'object') {
+          revision++;
           if (!disposed) setStatus(event.payload as StudioMcpHealthStatus);
         } else if (event.type === 'settings.updated') {
           void load();
@@ -39,6 +43,7 @@ export function useMcpStatus(enabled = true) {
       }) ?? (() => {});
     return () => {
       disposed = true;
+      unsubscribeGap?.();
       unsubscribe();
       stream.close();
     };

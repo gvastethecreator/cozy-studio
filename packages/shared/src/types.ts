@@ -764,7 +764,7 @@ export type StudioEvent =
   | (PromptWizardEvent & { createdAt: string; revision?: number })
   | {
       type: 'server.connected';
-      payload: { ok: true; revision?: number; reconciled?: boolean };
+      payload: { ok: true; revision?: number; reconciled?: boolean; bootId?: string };
       createdAt: string;
       revision?: number;
     }

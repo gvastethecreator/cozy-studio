@@ -645,24 +645,31 @@ export function useStudioSettings({
 
   useEffect(() => {
     const stream = createStudioEventStream();
-    const unsubscribe = stream.onAuthUpdated(() => {
+    const reloadProviders = () => {
       invalidateGenerationProviderReads();
       void refreshProviders();
+    };
+    const reloadSettings = () =>
+      void readResource('settings', getEditableStudioSettings, (next) => {
+        setSettings(next);
+        setLanguage(next.language);
+        if (next.wildcards) publishWildcardSettings(next.wildcards);
+        if (next.helpers) publishHelperSettings(next.helpers);
+      });
+    const unsubscribe = stream.onAuthUpdated(reloadProviders);
+    const unsubscribeGap = stream.onRevisionGap?.(() => {
+      reloadSettings();
+      reloadProviders();
     });
     // A change from another window or an agent (studio_update_settings) reaches this page too.
     const unsubscribeSettings =
       stream.onEvent?.((event) => {
-        if (event.type === 'settings.updated')
-          void readResource('settings', getEditableStudioSettings, (next) => {
-            setSettings(next);
-            setLanguage(next.language);
-            if (next.wildcards) publishWildcardSettings(next.wildcards);
-            if (next.helpers) publishHelperSettings(next.helpers);
-          });
+        if (event.type === 'settings.updated') reloadSettings();
       }) ?? (() => {});
     return () => {
       unsubscribe();
       unsubscribeSettings();
+      unsubscribeGap?.();
       stream.close();
     };
   }, [readResource, refreshProviders]);

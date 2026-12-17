@@ -44,7 +44,7 @@ describe('localStudioSyncRefreshPolicy', () => {
     expect(refreshBackendState).toHaveBeenCalledTimes(2);
   });
 
-  it('does not refresh jobs and logs for disconnect or initial connection signals', () => {
+  it('waits through failed starts and catches up once on the first successful connection', () => {
     const refreshBackendState = vi.fn(async () => {});
 
     const policy = createLocalStudioSyncRefreshPolicy({
@@ -53,9 +53,10 @@ describe('localStudioSyncRefreshPolicy', () => {
 
     policy.onConnectionChange(false);
     policy.onConnectionChange(false);
-    policy.onConnectionChange(true);
-
     expect(refreshBackendState).toHaveBeenCalledTimes(0);
+    policy.onConnectionChange(true);
+    policy.onConnectionChange(true);
+    expect(refreshBackendState).toHaveBeenCalledTimes(1);
   });
 
   it('triggers backend refresh when connection is restored after a disconnect', async () => {
@@ -223,17 +224,24 @@ describe('localStudioSyncRefreshPolicy', () => {
     expect(scheduled).toHaveLength(0);
   });
 
-  it('cancels a pending retry when the policy is disposed', async () => {
+  it('cancels a pending retry after a successful asset refresh or disposal', async () => {
     const cancelRetry = vi.fn();
-    const refreshBackendState = vi.fn(async () => {
-      throw new Error('temporary failure');
-    });
+    const refreshBackendState = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValue(new Error('temporary failure'));
     const policy = createLocalStudioSyncRefreshPolicy({
       refreshBackendState,
       scheduleRetry: () => 42,
       cancelRetry,
     });
 
+    policy.onRevisionGap();
+    for (let index = 0; index < 4; index += 1) await Promise.resolve();
+    refreshBackendState.mockResolvedValueOnce(undefined);
+    policy.onAssetAdded();
+    for (let index = 0; index < 4; index += 1) await Promise.resolve();
+    expect(cancelRetry).toHaveBeenCalledWith(42);
+    cancelRetry.mockClear();
     policy.onRevisionGap();
     for (let index = 0; index < 4; index += 1) await Promise.resolve();
     policy.dispose();

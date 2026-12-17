@@ -7,6 +7,11 @@ export interface LocalStudioSyncRefreshPolicy {
 
 export type LocalStudioSyncRefreshTrigger = 'asset_added' | 'connection_restored' | 'revision_gap';
 
+type RefreshState =
+  | { phase: 'idle' | 'disposed' }
+  | { phase: 'running'; queued: LocalStudioSyncRefreshTrigger | null }
+  | { phase: 'retry'; trigger: LocalStudioSyncRefreshTrigger; handle: unknown };
+
 interface CreateLocalStudioSyncRefreshPolicyOptions {
   refreshBackendState: () => Promise<void>;
   onConnectionRestored?: () => void;
@@ -24,14 +29,9 @@ export function createLocalStudioSyncRefreshPolicy({
   cancelRetry = (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
   maxRetryAttempts = 2,
 }: CreateLocalStudioSyncRefreshPolicyOptions): LocalStudioSyncRefreshPolicy {
-  let disposed = false;
-  let refreshInFlight = false;
-  let queuedTrigger: LocalStudioSyncRefreshTrigger | null = null;
-  let retryScheduled = false;
-  let retryHandle: unknown = null;
+  let state: RefreshState = { phase: 'idle' };
   let retryAttempts = 0;
   let lastConnectionState: boolean | null = null;
-  let hasConnected = false;
 
   const triggerPriority: Record<LocalStudioSyncRefreshTrigger, number> = {
     asset_added: 0,
@@ -39,58 +39,45 @@ export function createLocalStudioSyncRefreshPolicy({
     revision_gap: 2,
   };
 
-  const queueTrigger = (trigger: LocalStudioSyncRefreshTrigger) => {
-    if (!queuedTrigger || triggerPriority[trigger] > triggerPriority[queuedTrigger]) {
-      queuedTrigger = trigger;
-    }
-  };
-
-  const scheduleRefreshRetry = (
-    trigger: Extract<LocalStudioSyncRefreshTrigger, 'connection_restored' | 'revision_gap'>,
-  ) => {
-    if (disposed || retryScheduled || retryAttempts >= maxRetryAttempts) {
+  const requestRefresh = (trigger: LocalStudioSyncRefreshTrigger) => {
+    if (state.phase === 'disposed') return;
+    if (state.phase === 'running') {
+      if (!state.queued || triggerPriority[trigger] > triggerPriority[state.queued])
+        state.queued = trigger;
       return;
     }
-
-    retryAttempts += 1;
-    retryScheduled = true;
-    retryHandle = scheduleRetry(
-      () => {
-        retryScheduled = false;
-        retryHandle = null;
-        requestRefresh(trigger);
-      },
-      300 * 2 ** (retryAttempts - 1),
+    // A fresh read takes over the pending retry, including its retry budget on failure.
+    if (state.phase === 'retry') {
+      cancelRetry(state.handle);
+      if (triggerPriority[state.trigger] > triggerPriority[trigger]) trigger = state.trigger;
+    }
+    state = { phase: 'running', queued: null };
+    const finish = (success: boolean) => {
+      if (state.phase !== 'running') return;
+      const { queued } = state;
+      state = { phase: 'idle' };
+      if (success) retryAttempts = 0;
+      if (queued) {
+        requestRefresh(
+          !success && triggerPriority[trigger] > triggerPriority[queued] ? trigger : queued,
+        );
+      } else if (!success && trigger !== 'asset_added' && retryAttempts < maxRetryAttempts) {
+        const retry: RefreshState = { phase: 'retry', trigger, handle: null };
+        state = retry;
+        retry.handle = scheduleRetry(
+          () => {
+            if (state !== retry) return;
+            state = { phase: 'idle' };
+            requestRefresh(trigger);
+          },
+          300 * 2 ** retryAttempts++,
+        );
+      }
+    };
+    void refreshBackendState().then(
+      () => finish(true),
+      () => finish(false),
     );
-  };
-
-  const requestRefresh = (_trigger: LocalStudioSyncRefreshTrigger) => {
-    if (disposed) return;
-    if (refreshInFlight) {
-      queueTrigger(_trigger);
-      return;
-    }
-
-    refreshInFlight = true;
-    void refreshBackendState()
-      .then(
-        () => {
-          retryAttempts = 0;
-        },
-        () => {
-          if (_trigger === 'connection_restored' || _trigger === 'revision_gap') {
-            scheduleRefreshRetry(_trigger);
-          }
-        },
-      )
-      .finally(() => {
-        refreshInFlight = false;
-
-        if (!queuedTrigger) return;
-        const nextTrigger = queuedTrigger;
-        queuedTrigger = null;
-        requestRefresh(nextTrigger);
-      });
   };
 
   return {
@@ -101,21 +88,17 @@ export function createLocalStudioSyncRefreshPolicy({
       const previousConnectionState = lastConnectionState;
       lastConnectionState = connected;
 
-      if (connected && hasConnected && previousConnectionState === false) {
+      if (state.phase !== 'disposed' && connected && previousConnectionState === false) {
         onConnectionRestored?.();
         requestRefresh('connection_restored');
       }
-      if (connected) hasConnected = true;
     },
     onRevisionGap: () => {
       requestRefresh('revision_gap');
     },
     dispose: () => {
-      disposed = true;
-      queuedTrigger = null;
-      if (retryScheduled && retryHandle !== null) cancelRetry(retryHandle);
-      retryScheduled = false;
-      retryHandle = null;
+      if (state.phase === 'retry') cancelRetry(state.handle);
+      state = { phase: 'disposed' };
     },
   };
 }

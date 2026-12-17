@@ -7,6 +7,7 @@ import type { subscribeEvents } from './events';
 
 export const EVENT_STREAM_KEEPALIVE_MS = 10_000;
 export const EVENT_STREAM_MAX_PENDING_WRITES = 100;
+const bootId = crypto.randomUUID();
 
 export function createServerConnectedEvent(
   revision = 0,
@@ -16,6 +17,7 @@ export function createServerConnectedEvent(
     type: 'server.connected',
     payload: {
       ok: true,
+      bootId,
       revision,
       reconciled: clientRevision === null || clientRevision === revision,
     },
@@ -73,7 +75,7 @@ export function createEventStreamRoutes({
         if (!stream.aborted) stream.abort();
       };
 
-      const send = (event: StudioEvent | UnknownStudioEvent) => {
+      const send = (event: StudioEvent | UnknownStudioEvent | string) => {
         if (stream.aborted) return;
         if (!allowed()) {
           abort();
@@ -85,12 +87,17 @@ export function createEventStreamRoutes({
         }
         pendingWrites += 1;
         writeChain = writeChain
-          .then(() =>
-            stream.writeSSE({
+          .then(async () => {
+            if (stream.aborted) return;
+            if (typeof event === 'string') {
+              await stream.write(event);
+              return;
+            }
+            await stream.writeSSE({
               data: JSON.stringify(event),
               id: event.revision === undefined ? undefined : String(event.revision),
-            }),
-          )
+            });
+          })
           .catch(() => abort())
           .finally(() => {
             pendingWrites -= 1;
@@ -104,16 +111,12 @@ export function createEventStreamRoutes({
       try {
         const sinceValue = new URL(c.req.url).searchParams.get('since');
         const since = sinceValue && /^\d+$/.test(sinceValue) ? Number(sinceValue) : null;
-        const connectedEvent = createServerConnectedEvent(readEventRevision(), since);
-        await stream.writeSSE({
-          data: JSON.stringify(connectedEvent),
-          id: String(connectedEvent.revision ?? 0),
-        });
+        send(createServerConnectedEvent(readEventRevision(), since));
 
         while (!stream.aborted) {
           await stream.sleep(EVENT_STREAM_KEEPALIVE_MS);
           if (!allowed()) break;
-          await stream.write(`: keep-alive ${Date.now()}\n\n`);
+          send(`: keep-alive ${Date.now()}\n\n`);
         }
       } finally {
         cleanup();

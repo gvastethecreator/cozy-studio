@@ -324,7 +324,7 @@ describe('studioEventSource', () => {
 
       send({
         type: 'server.connected',
-        payload: { ok: true, revision: 50, reconciled: true },
+        payload: { ok: true, revision: 50, reconciled: true, bootId: 'one' },
         revision: 50,
         createdAt: '2026-07-10T00:00:00.000Z',
       });
@@ -349,6 +349,10 @@ describe('studioEventSource', () => {
 
       expect(seen).toEqual(['before-restart', 'after-restart']);
       expect(reconciliationCount).toBe(1);
+      for (const bootId of ['two', 'two']) {
+        send({ type: 'server.connected', payload: { revision: 1, reconciled: true, bootId } });
+      }
+      expect(reconciliationCount).toBe(2);
       expect(consoleError).toHaveBeenCalledTimes(2);
       consoleError.mockRestore();
       stream.close();
@@ -398,6 +402,9 @@ describe('studioEventSource', () => {
       expect(connections).toEqual([]);
       sources[0]?.onopen?.();
       expect(connections).toEqual([true]);
+      const late = vi.fn();
+      stream.onConnectionChange(late);
+      expect(late).toHaveBeenCalledWith(true);
       stream.onCatalogChanged((event) =>
         seen.push(
           event.type === 'catalog.batch_changed'
@@ -427,6 +434,10 @@ describe('studioEventSource', () => {
         'catalog.updated:catalog.updated',
         'catalog.batch_changed:200',
       ]);
+      (sources[0] as FakeEventSource).onerror?.();
+      const offline = vi.fn();
+      stream.onConnectionChange(offline);
+      expect(offline).toHaveBeenCalledWith(false);
       stream.close();
     } finally {
       if (previousEventSource) {

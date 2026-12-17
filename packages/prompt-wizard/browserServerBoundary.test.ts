@@ -33,7 +33,9 @@ const collectModuleSpecifiers = (sourcePath: string, source: string) => {
   const ast = parse(source, {
     sourceType: 'module',
     sourceFilename: sourcePath,
-    plugins: ['jsx', 'typescript', 'decorators-legacy'],
+    plugins: sourcePath.endsWith('x')
+      ? ['jsx', 'typescript', 'decorators-legacy']
+      : ['typescript', 'decorators-legacy'],
   });
   const specifiers: string[] = [];
   const unsupported: string[] = [];

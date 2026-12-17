@@ -544,6 +544,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       since: new Date().toISOString(),
     };
     starting = attempt;
+    changed(ext.id);
     failures.delete(ext.id);
     try {
       const entry = await find(installId);
@@ -789,8 +790,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     ]);
   }
 
-  const isStarting = (extensionId: string) =>
-    starting?.extensionId === extensionId && Boolean(starting.server);
+  const isStarting = (extensionId: string) => starting?.extensionId === extensionId;
 
   return {
     isStarting,

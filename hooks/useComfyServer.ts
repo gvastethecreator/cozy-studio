@@ -13,8 +13,8 @@ const CHECK_MS = 20_000;
 let state: ComfyServerState | null = null;
 const listeners = new Set<() => void>();
 let reading = false;
-/** A read asked for while one runs; `true` when it must detect installs again. */
-let queued: boolean | null = null;
+/** Reads asked for while one runs; `detect` when they must detect installs again. */
+let queued: { detect: boolean; reads: number } | null = null;
 let disconnect: (() => void) | null = null;
 
 export function preloadComfyServer() {
@@ -26,12 +26,17 @@ export function preloadComfyServer() {
     .catch(() => undefined);
 }
 
-export function refreshComfyServer(detect = false) {
+export function refreshComfyServer(detect = false, reads = 1) {
   if (reading) {
-    queued = detect || queued === true;
+    queued = {
+      detect: detect || queued?.detect === true,
+      reads: Math.max(reads, queued?.reads ?? 0),
+    };
     return;
   }
   reading = true;
+  // Reads after this one run one after the other: they are not merged into one.
+  if (reads > 1) queued = { detect: false, reads: reads - 1 };
   getComfyServer(detect)
     .then(
       (next) => {
@@ -45,7 +50,7 @@ export function refreshComfyServer(detect = false) {
       reading = false;
       const next = queued;
       queued = null;
-      if (next !== null) refreshComfyServer(next);
+      if (next) refreshComfyServer(next.detect, next.reads);
     });
 }
 
@@ -54,8 +59,7 @@ export function refreshComfyServer(detect = false) {
  * read, so it asks twice and every surface agrees.
  */
 export function recheckComfyServer() {
-  refreshComfyServer();
-  refreshComfyServer();
+  refreshComfyServer(false, 2);
 }
 
 function connect() {

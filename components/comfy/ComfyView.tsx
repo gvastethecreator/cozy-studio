@@ -129,7 +129,7 @@ export function ComfyView({ active }: { active: boolean }) {
             className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-[color:var(--wb-panel)] p-6 text-center text-sm text-[color:var(--wb-muted)]"
           >
             <p className="m-0 max-w-prose">{message}</p>
-            {openTab && load !== 'loading' ? (
+            {openTab && (!mounted || load !== 'loading') ? (
               <Button type="button" size="sm" variant="secondary" onClick={openTab}>
                 <IconExternalLink aria-hidden="true" />
                 {t('comfyWidget.openTab')}

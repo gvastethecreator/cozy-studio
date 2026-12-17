@@ -1,50 +1,22 @@
-import { AnimatePresence } from '../lib/gsapMotion';
-import React, { useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
-import { useToastList, useToastUi } from '../contexts/ToastUiContext';
-import { useDialogPortalHost } from '../hooks/useDialogFocus';
-import Toast from './Toast';
-import { t } from '../lib/i18n';
+import React, { Suspense, lazy, useState } from 'react';
+import { useToastList } from '../contexts/ToastUiContext';
 
-function subscribeFullscreen(listener: () => void) {
-  document.addEventListener('fullscreenchange', listener);
-  return () => document.removeEventListener('fullscreenchange', listener);
-}
+const StudioToaster = lazy(() => import('./StudioToaster'));
 
 /**
- * Leaf toast list consumer. Subscribes to the toast store so toast appends do
- * not re-render WorkspaceProvider / useStudioShell.
+ * Leaf toast list consumer. It subscribes to the toast store, so toast appends do not re-render
+ * WorkspaceProvider / useStudioShell, and it loads the message stack with the first message, so the
+ * stack's code stays out of the page's start.
  */
 const ToastContainer: React.FC = () => {
   const { toasts } = useToastList();
-  const { removeToast } = useToastUi();
-  const dialog = useDialogPortalHost();
-  const fullscreen = useSyncExternalStore(
-    subscribeFullscreen,
-    () => document.fullscreenElement,
-    () => null,
-  );
-  // The viewer enters fullscreen inside its dialog; another modal may open above it.
-  const overlay = dialog && !dialog.contains(fullscreen) ? dialog : (fullscreen ?? dialog);
-
-  return createPortal(
-    <div
-      role="region"
-      aria-label={t('toast.region')}
-      className={`studio-toast-region pointer-events-none fixed right-4 z-[200] flex w-[calc(100%-2rem)] max-w-md flex-col gap-2 ${
-        overlay ? 'bottom-4' : 'bottom-16'
-      }`}
-    >
-      <AnimatePresence>
-        {toasts
-          .filter((toast) => toast.placement !== 'status')
-          .map((toast) => (
-            <Toast key={toast.id} toast={toast} onDismiss={removeToast} />
-          ))}
-      </AnimatePresence>
-    </div>,
-    overlay ?? document.body,
-  );
+  const [ready, setReady] = useState(false);
+  if (!ready && toasts.some((toast) => toast.placement !== 'status')) setReady(true);
+  return ready ? (
+    <Suspense fallback={null}>
+      <StudioToaster />
+    </Suspense>
+  ) : null;
 };
 
 export default ToastContainer;

@@ -76,6 +76,12 @@ export default defineConfig({
               test: /[\\/](?:node_modules[\\/](?:tailwind-merge|clsx)[\\/]|lib[\\/](?:utils|gsapMotion|imagePanZoom)\.tsx?|contexts[\\/](?:GlobalContext|ToastUiContext|toastStore|RuntimeLogContext|runtimeLogStore)\.tsx?|hooks[\\/](?:useTheme|useImagePresentation)\.ts|components[\\/]CozyMascot\.tsx|components[\\/]recipes[\\/][^\\/]+[\\/]i18n[\\/]register\.ts|services[\\/]studio-api[\\/]depthModel\.ts|packages[\\/]shared[\\/]src[\\/]antigravityUsage\.ts)(?:\?.*)?$/,
             },
             {
+              // UI SDK's swipe math, shared by the sheet and the message stack. Apart, the
+              // projection part would be one more tiny chunk.
+              name: 'gesture-motion',
+              test: /[\\/]@ui-sdk[\\/]core[\\/]dist[\\/]foundation[\\/]motion[\\/](?:velocity|projection)\.js$/,
+            },
+            {
               name: 'styles-browser-support',
               test: (id: string) =>
                 /[\\/]components[\\/]recipes[\\/](?:stylePresetManifests|styleLayerComposer|styleBrowserRenderPlan|useStyleComposition|styleCategoryIdentity|styleGridVirtualization|useStyleBrowserNavigation|useUserStyleLibrary)\.tsx?(?:\?.*)?$/.test(

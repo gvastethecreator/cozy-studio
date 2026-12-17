@@ -783,14 +783,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.studio-toast, .studio-image-editor, .studio-style-editor, [data-motion-panel]):not(
-    [data-motion-surface]
-  ) {
+  :is(.studio-image-editor, .studio-style-editor, [data-motion-panel]):not([data-motion-surface]) {
     opacity: 1;
     transition: opacity var(--dropdown-open-dur) var(--dropdown-ease);
   }
   @starting-style {
-    :is(.studio-toast, .studio-image-editor, .studio-style-editor, [data-motion-panel]):not(
+    :is(.studio-image-editor, .studio-style-editor, [data-motion-panel]):not(
       [data-motion-surface]
     ) {
       opacity: 0;

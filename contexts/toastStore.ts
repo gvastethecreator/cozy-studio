@@ -12,7 +12,6 @@ const TOAST_SOUNDS: Record<ToastType, UiSoundId> = {
 
 let toasts: ToastMessage[] = [];
 const listeners = new Set<() => void>();
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function emit() {
   for (const listener of listeners) listener();
@@ -41,22 +40,13 @@ export function addToastToStore(
   if (placement !== 'status') {
     playUiSound(TOAST_SOUNDS[type], { dropIfLocked: true });
   }
+  // The message stack owns the one timer: it pauses while the pointer or focus is on a message,
+  // and closing a message there removes it here.
   emit();
-  if (duration > 0 && typeof window !== 'undefined') {
-    const timer = setTimeout(() => {
-      removeToastFromStore(id);
-    }, duration);
-    timers.set(id, timer);
-  }
   return id;
 }
 
 export function removeToastFromStore(id: string) {
-  const timer = timers.get(id);
-  if (timer) {
-    clearTimeout(timer);
-    timers.delete(id);
-  }
   const next = toasts.filter((toast) => toast.id !== id);
   if (next.length === toasts.length) return;
   toasts = next;

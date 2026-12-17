@@ -4342,10 +4342,10 @@ export const es: Dictionary = {
   'inspector.attempts.line': 'Intento {attempt}: {status}',
   'inspector.attempts.elapsed': 'duración {duration}',
   'inspector.tabsLabel': 'Detalles del trabajo',
-  'inspector.tab.outputs': 'Resultados ({count})',
-  'inspector.tab.prompt': 'Prompt y referencias ({count})',
+  'inspector.tab.outputs': 'Resultados',
+  'inspector.tab.prompt': 'Prompt y referencias',
   'inspector.tab.execution': 'Ejecución',
-  'inspector.tab.timeline': 'Línea de tiempo ({count})',
+  'inspector.tab.timeline': 'Línea de tiempo',
   'inspector.failure.title': 'El trabajo falló',
   'inspector.failure.cancelledTitle': 'Se canceló el trabajo',
   'inspector.failure.noDetails':

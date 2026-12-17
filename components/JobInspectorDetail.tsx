@@ -5,6 +5,7 @@ import { ProviderGlyph } from './ProviderBrandMark';
 import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import React, { useMemo, useState } from 'react';
 import {
   canMarkStudioJobFailed,
@@ -1098,11 +1099,11 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
   const executionItems = executionFacts(detail, t);
 
-  const tabs: Array<{ id: typeof activeTab; label: string }> = [
-    { id: 'outputs', label: t('inspector.tab.outputs', { count: model.outputs.length }) },
-    { id: 'prompt', label: t('inspector.tab.prompt', { count: referenceArtifacts.length }) },
+  const tabs: Array<{ id: typeof activeTab; label: string; count?: number }> = [
+    { id: 'outputs', label: t('inspector.tab.outputs'), count: model.outputs.length },
+    { id: 'prompt', label: t('inspector.tab.prompt'), count: referenceArtifacts.length },
     { id: 'execution', label: t('inspector.tab.execution') },
-    { id: 'timeline', label: t('inspector.tab.timeline', { count: model.timeline.length }) },
+    { id: 'timeline', label: t('inspector.tab.timeline'), count: model.timeline.length },
   ];
 
   return (
@@ -1116,109 +1117,110 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
         onOpenInLibrary={onOpenInLibrary}
       />
 
-      <div
-        role="tablist"
-        aria-label={t('inspector.tabsLabel')}
-        className="flex flex-wrap gap-1 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-5 py-2 sm:px-6"
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          const next = tabs.find((tab) => tab.id === value);
+          if (next) setActiveTab(next.id);
+        }}
       >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              'studio-tab min-h-8 px-3 text-xs font-medium',
-              activeTab === tab.id && 'is-active',
-            )}
+        <div className="border-b border-[color:var(--wb-line)] px-5 py-2 sm:px-6">
+          <TabsList
+            aria-label={t('inspector.tabsLabel')}
+            data-tooltip-off=""
+            size="sm"
+            className="flex-wrap"
           >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+            {tabs.map((tab) => (
+              <TabsTrigger key={tab.id} value={tab.id} trailing={tab.count}>
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
-      <div
-        key={activeTab}
-        role="tabpanel"
-        data-inspector-tab={activeTab}
-        className="space-y-5 p-5 sm:p-6"
-      >
-        {activeTab === 'outputs' ? (
-          <>
-            <JobStatusBanner
-              detail={detail}
-              hasReadableAssistantReply={hasReadableAssistantReply}
-            />
-            <JobOutputPreview detail={detail} primaryOutput={primaryOutput} />
-            {model.outputs.length > 1 ? (
-              <OutputPreviewStrip
-                title={t('inspector.output.all', { count: model.outputs.length })}
-                emptyMessage={t('inspector.output.noMore')}
-                artifacts={model.outputs}
+        <TabsContent
+          key={activeTab}
+          value={activeTab}
+          data-inspector-tab={activeTab}
+          className="space-y-5 rounded-none p-5 focus-visible:-outline-offset-(--focus-ring-width) sm:p-6"
+        >
+          {activeTab === 'outputs' ? (
+            <>
+              <JobStatusBanner
+                detail={detail}
+                hasReadableAssistantReply={hasReadableAssistantReply}
               />
-            ) : null}
-          </>
-        ) : null}
+              <JobOutputPreview detail={detail} primaryOutput={primaryOutput} />
+              {model.outputs.length > 1 ? (
+                <OutputPreviewStrip
+                  title={t('inspector.output.all', { count: model.outputs.length })}
+                  emptyMessage={t('inspector.output.noMore')}
+                  artifacts={model.outputs}
+                />
+              ) : null}
+            </>
+          ) : null}
 
-        {activeTab === 'prompt' ? (
-          <div className="space-y-4">
-            <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
-              <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                <FileText width={14} height={14} className="text-accent-ink" />
-                <span>{t('inspector.prompt.used')}</span>
-              </div>
-              <div className="p-4">
-                {model.prompt.blocks.length > 0 ? (
-                  <p className="whitespace-pre-wrap text-sm leading-7 text-[color:var(--wb-ink)]">
-                    “{model.prompt.blocks.map((block) => block.text).join('\n\n')}”
-                  </p>
-                ) : (
-                  <p className="text-sm text-[color:var(--wb-muted)]">
-                    {t('inspector.prompt.none')}
-                  </p>
-                )}
-              </div>
-            </section>
-            <JobReferencePreview detail={detail} referenceArtifacts={referenceArtifacts} />
-          </div>
-        ) : null}
+          {activeTab === 'prompt' ? (
+            <div className="space-y-4">
+              <section className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] overflow-hidden">
+                <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
+                  <FileText width={14} height={14} className="text-accent-ink" />
+                  <span>{t('inspector.prompt.used')}</span>
+                </div>
+                <div className="p-4">
+                  {model.prompt.blocks.length > 0 ? (
+                    <p className="whitespace-pre-wrap text-sm leading-7 text-[color:var(--wb-ink)]">
+                      “{model.prompt.blocks.map((block) => block.text).join('\n\n')}”
+                    </p>
+                  ) : (
+                    <p className="text-sm text-[color:var(--wb-muted)]">
+                      {t('inspector.prompt.none')}
+                    </p>
+                  )}
+                </div>
+              </section>
+              <JobReferencePreview detail={detail} referenceArtifacts={referenceArtifacts} />
+            </div>
+          ) : null}
 
-        {activeTab === 'execution' ? (
-          <div className="grid gap-4 xl:grid-cols-3">
-            <FactCard
-              title={t('inspector.runtime.title')}
-              hint={t('inspector.runtime.hint')}
-              icon={<Clock3 aria-hidden="true" />}
-              rows={runtimeFacts(detail.metrics, t)}
-            />
-            <FactCard
-              title={t('inspector.exec.title')}
-              icon={<BrainCircuit aria-hidden="true" />}
-              rows={executionItems}
-            />
-            <FactCard
-              title={t('inspector.snapshot.title')}
-              icon={<Layers3 aria-hidden="true" />}
-              rows={snapshotItems}
-            />
-          </div>
-        ) : null}
-
-        {activeTab === 'timeline' ? (
-          <div className="space-y-3">
-            {model.timeline.length > 0 ? (
-              model.timeline.map((item) => <TimelineItemCard key={item.id} item={item} />)
-            ) : (
-              <EmptyState
-                size="compact"
-                className="rounded-[var(--wb-radius)]"
-                title={t('inspector.timeline.empty')}
+          {activeTab === 'execution' ? (
+            <div className="grid gap-4 xl:grid-cols-3">
+              <FactCard
+                title={t('inspector.runtime.title')}
+                hint={t('inspector.runtime.hint')}
+                icon={<Clock3 aria-hidden="true" />}
+                rows={runtimeFacts(detail.metrics, t)}
               />
-            )}
-          </div>
-        ) : null}
-      </div>
+              <FactCard
+                title={t('inspector.exec.title')}
+                icon={<BrainCircuit aria-hidden="true" />}
+                rows={executionItems}
+              />
+              <FactCard
+                title={t('inspector.snapshot.title')}
+                icon={<Layers3 aria-hidden="true" />}
+                rows={snapshotItems}
+              />
+            </div>
+          ) : null}
+
+          {activeTab === 'timeline' ? (
+            <div className="space-y-3">
+              {model.timeline.length > 0 ? (
+                model.timeline.map((item) => <TimelineItemCard key={item.id} item={item} />)
+              ) : (
+                <EmptyState
+                  size="compact"
+                  className="rounded-[var(--wb-radius)]"
+                  title={t('inspector.timeline.empty')}
+                />
+              )}
+            </div>
+          ) : null}
+        </TabsContent>
+      </Tabs>
     </section>
   );
 };

@@ -36,6 +36,7 @@ Studio takes later customUI changes by hand, one fix or part at a time, and neve
 | 2026-12-17 | `components/ui/input.tsx`                                          | `9108b7c`            | The clear button's focus ring draws inside the field                                                                                                                                                                                                   |
 | 2026-12-17 | `styles/customui-theme.css`                                        | `3a752be`            | Autofill keeps the theme's field; forced colours fill selected parts with Highlight                                                                                                                                                                    |
 | 2026-12-17 | `components/ui/toast.tsx`                                          | `3a752be`            | The message stack: UI SDK toast region in the top layer, pause on pointer and focus, F6, Escape on a message. Studio's surface and Tabler icons, translated labels; without the progress bar and the update travel, which Studio's messages do not use |
+| 2026-12-17 | `components/ui/tabs.tsx`, `styles/customui-theme.css`              | `3dacdcd`, `591e278` | Tabs with an accent-tint plate that travels to the active tab, arrow keys, Home and End, one Tab stop, a mono count after the label; only the default look. Used in Jobs                                                                               |
 
 ## Component map
 

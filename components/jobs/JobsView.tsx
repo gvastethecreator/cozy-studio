@@ -1,6 +1,7 @@
 import { JobCard, JobGroupHeader } from './JobCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -56,6 +57,9 @@ export interface JobsViewProps {
 }
 
 const EMPTY_LOGS: LogEntry[] = [];
+/** Each inspector panel scrolls on its own; the focus ring sits inside the clipped pane. */
+const INSPECTOR_PANEL_CLASS =
+  'custom-scrollbar min-h-0 flex-1 overflow-y-auto rounded-none p-4 focus-visible:-outline-offset-(--focus-ring-width) sm:p-6';
 
 type DateWindow = 'all' | '24h' | '7d';
 
@@ -526,32 +530,27 @@ function JobsFilterHeader({
   const { t } = useT();
   return (
     <div className="space-y-3 border-b border-[color:var(--wb-line)] p-4">
-      <div
-        role="tablist"
-        aria-label={t('jobs.segmentsLabel')}
-        // The tabs show their names; the global tooltip would repeat the label and its count.
-        data-tooltip-off=""
-        className="grid grid-cols-2 gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+      <Tabs
+        value={segment}
+        onValueChange={(value) => {
+          if (value) onSelectSegment(value as JobsSegment);
+        }}
       >
-        {segmentTabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={segment === tab.id}
-            onClick={() => onSelectSegment(tab.id)}
-            className={cn(
-              'flex min-h-(--control-height-sm) min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--wb-radius)] px-1.5 text-xs font-medium transition-colors',
-              segment === tab.id
-                ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
-                : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
-            )}
-          >
-            <span className="truncate">{tab.label}</span>
-            <span className="shrink-0 tabular-nums">{tab.count}</span>
-          </button>
-        ))}
-      </div>
+        <TabsList
+          aria-label={t('jobs.segmentsLabel')}
+          // The tabs show their names; the global tooltip would repeat the label and its count.
+          data-tooltip-off=""
+          fit="fill"
+          size="sm"
+          className="grid grid-cols-2"
+        >
+          {segmentTabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id} trailing={tab.count}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <Input
         type="search"
@@ -860,7 +859,11 @@ function JobsInspectorPane({
   }, [isFilteredToSelectedJob, mergedLogs, selectedJobId]);
 
   return (
-    <div
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => {
+        if (value === 'details' || value === 'log') setActiveTab(value);
+      }}
       className={cn(
         'jobs-inspector flex min-h-0 flex-1 flex-col overflow-hidden',
         mobileHidden && 'max-lg:hidden',
@@ -876,43 +879,12 @@ function JobsInspectorPane({
           <ArrowLeft width={15} height={15} aria-hidden="true" />
           {t('jobs.backToList')}
         </Button>
-        <div
-          role="tablist"
-          aria-label={t('jobs.paneTabsLabel')}
-          data-tooltip-off=""
-          className="inline-flex items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'details'}
-            onClick={() => setActiveTab('details')}
-            className={cn(
-              'min-h-8 rounded-[var(--wb-radius)] px-3 text-xs font-medium transition-colors',
-              activeTab === 'details'
-                ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
-                : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
-            )}
-          >
-            {t('jobs.tab.details')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'log'}
-            aria-label={`${t('jobs.tab.log')} ${visibleLogs.length}`}
-            onClick={() => setActiveTab('log')}
-            className={cn(
-              'min-h-8 rounded-[var(--wb-radius)] px-3 text-xs font-medium transition-colors',
-              activeTab === 'log'
-                ? 'bg-accent-tint font-semibold text-[color:var(--wb-ink)]'
-                : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]',
-            )}
-          >
-            <span>{t('jobs.tab.log')}</span>
-            <span className="ml-1.5 tabular-nums">{visibleLogs.length}</span>
-          </button>
-        </div>
+        <TabsList aria-label={t('jobs.paneTabsLabel')} data-tooltip-off="" size="sm">
+          <TabsTrigger value="details">{t('jobs.tab.details')}</TabsTrigger>
+          <TabsTrigger value="log" trailing={visibleLogs.length}>
+            {t('jobs.tab.log')}
+          </TabsTrigger>
+        </TabsList>
 
         {activeTab === 'log' && selectedJobId ? (
           <div className="flex items-center gap-2 text-xs text-[color:var(--wb-muted)]">
@@ -946,46 +918,48 @@ function JobsInspectorPane({
         ) : null}
       </div>
 
-      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-        {activeTab === 'log' ? (
-          <section aria-label={t('jobs.log.title')} className="jobs-log space-y-2">
-            {visibleLogs.length === 0 ? (
-              <EmptyState
-                size="compact"
-                className="min-h-48 rounded-[var(--wb-radius)]"
-                title={isFilteredToSelectedJob ? t('jobs.log.emptyForJob') : t('jobs.log.empty')}
-                actions={
-                  isFilteredToSelectedJob && mergedLogs.length > 0
-                    ? [
-                        {
-                          label: t('jobs.log.showAll', { count: mergedLogs.length }),
-                          variant: 'ghost',
-                          onClick: () => setShowAllLogs(true),
-                        },
-                      ]
-                    : undefined
-                }
-              />
-            ) : (
-              <ul className="m-0 list-none divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-0">
-                {visibleLogs.map((entry) => (
-                  <li key={entry.id} className="flex items-start gap-3 px-3 py-2 text-xs">
-                    <time
-                      dateTime={new Date(entry.timestamp).toISOString()}
-                      title={formatDateTime(entry.timestamp)}
-                      className="shrink-0 font-mono tabular-nums text-[color:var(--wb-muted)]"
-                    >
-                      {formatTime(entry.timestamp)}
-                    </time>
-                    <span className="min-w-0 flex-1 break-words font-mono text-[color:var(--wb-ink)]">
-                      {entry.message}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ) : isLoadingSelectedJob && !selectedJobDetail ? (
+      <TabsContent value="log" className={INSPECTOR_PANEL_CLASS}>
+        <section aria-label={t('jobs.log.title')} className="jobs-log space-y-2">
+          {visibleLogs.length === 0 ? (
+            <EmptyState
+              size="compact"
+              className="min-h-48 rounded-[var(--wb-radius)]"
+              title={isFilteredToSelectedJob ? t('jobs.log.emptyForJob') : t('jobs.log.empty')}
+              actions={
+                isFilteredToSelectedJob && mergedLogs.length > 0
+                  ? [
+                      {
+                        label: t('jobs.log.showAll', { count: mergedLogs.length }),
+                        variant: 'ghost',
+                        onClick: () => setShowAllLogs(true),
+                      },
+                    ]
+                  : undefined
+              }
+            />
+          ) : (
+            <ul className="m-0 list-none divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-0">
+              {visibleLogs.map((entry) => (
+                <li key={entry.id} className="flex items-start gap-3 px-3 py-2 text-xs">
+                  <time
+                    dateTime={new Date(entry.timestamp).toISOString()}
+                    title={formatDateTime(entry.timestamp)}
+                    className="shrink-0 font-mono tabular-nums text-[color:var(--wb-muted)]"
+                  >
+                    {formatTime(entry.timestamp)}
+                  </time>
+                  <span className="min-w-0 flex-1 break-words font-mono text-[color:var(--wb-ink)]">
+                    {entry.message}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </TabsContent>
+
+      <TabsContent value="details" className={INSPECTOR_PANEL_CLASS}>
+        {isLoadingSelectedJob && !selectedJobDetail ? (
           <div
             role="status"
             className="flex min-h-64 items-center justify-center gap-3 text-sm text-[color:var(--wb-muted)]"
@@ -1022,7 +996,7 @@ function JobsInspectorPane({
             }
           />
         )}
-      </div>
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }

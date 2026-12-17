@@ -4244,10 +4244,10 @@ export const en = {
   'inspector.attempts.line': 'Attempt {attempt}: {status}',
   'inspector.attempts.elapsed': 'elapsed {duration}',
   'inspector.tabsLabel': 'Job details',
-  'inspector.tab.outputs': 'Outputs ({count})',
-  'inspector.tab.prompt': 'Prompt & Refs ({count})',
+  'inspector.tab.outputs': 'Outputs',
+  'inspector.tab.prompt': 'Prompt & Refs',
   'inspector.tab.execution': 'Execution',
-  'inspector.tab.timeline': 'Timeline ({count})',
+  'inspector.tab.timeline': 'Timeline',
   'inspector.failure.title': 'Job failed',
   'inspector.failure.cancelledTitle': 'Job was cancelled',
   'inspector.failure.noDetails':

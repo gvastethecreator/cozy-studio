@@ -475,4 +475,8 @@
     forced-color-adjust: none;
     background-color: Highlight;
   }
+  /* The selected tab fills with Highlight, so its count takes the same text colour. */
+  [data-slot='tabs-tab'][data-selected] [data-slot^='tabs-trigger-'] {
+    color: HighlightText;
+  }
 }

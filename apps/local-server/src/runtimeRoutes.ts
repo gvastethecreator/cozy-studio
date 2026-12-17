@@ -33,7 +33,6 @@ import { readEventLoopStatus } from './eventLoopMonitor';
 import {
   publishOnboardingActionFinished,
   publishOnboardingLog,
-  publishOnboardingProbe,
   publishOnboardingStage,
   reportOnboardingProgress,
 } from './onboardingEvents';

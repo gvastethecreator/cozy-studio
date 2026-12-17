@@ -125,6 +125,14 @@ it('keeps loaded pages and their tail when a refresh prepends a new image', asyn
   expect(
     api.query.mock.calls.every(([params]) => params.workspaceId === 'a' && params.q === undefined),
   ).toBe(true);
+  // A refreshed summary keeps the loaded detail, and a title that was removed goes away.
+  const prompt = 'long '.repeat(60);
+  Object.assign(images[1], { prompt: `${prompt.slice(0, 240)}…`, detailLevel: 'summary' });
+  api.detail.mockResolvedValue({ ...images[1], prompt, title: 'Old', detailLevel: 'detail' });
+  await act(() => result.current.hydrateDetail('image-0'));
+  await act(() => result.current.refresh());
+  expect(result.current.entries[1]).toMatchObject({ prompt, detailLevel: 'detail' });
+  expect(result.current.entries[1]?.title).toBeUndefined();
   const unavailable = new Error('Catalog unavailable');
   api.query.mockRejectedValueOnce(unavailable);
   await act(async () => {

@@ -211,13 +211,33 @@ export function useStudioCatalogController({
 
   const catalogVisualGroupCount = activeCatalog.view.byBatchId.size;
   const queueEntries = hasLibraryFilters ? historyCatalog.entries : activeCatalog.entries;
+  const stableQueueHeadRef = useRef<CatalogImage[]>([]);
+  const queueHead = useMemo(() => {
+    const limit = CATALOG_RENDER_BUDGET.queuePreviewLimit;
+    const prev = stableQueueHeadRef.current;
+    const nextLen = Math.min(limit, queueEntries.length);
+    let same = prev.length === nextLen;
+    if (same) {
+      for (let i = 0; i < nextLen; i += 1) {
+        if (prev[i] !== queueEntries[i]) {
+          same = false;
+          break;
+        }
+      }
+    }
+    if (same) return prev;
+    const next = queueEntries.slice(0, nextLen);
+    stableQueueHeadRef.current = next;
+    return next;
+  }, [queueEntries]);
   const queueResults = useMemo(
     () =>
-      buildStudioQueueResultPreviews(queueEntries, {
+      buildStudioQueueResultPreviews(queueHead, {
         limit: CATALOG_RENDER_BUDGET.queuePreviewLimit,
+        alreadySorted: true,
         toAssetUrl: toStudioAssetUrl,
       }),
-    [queueEntries],
+    [queueHead],
   );
   const queueResultPreviews = useMemo(
     () => queueResults.slice(0, 3).map(({ id, src }) => ({ id, src })),
@@ -278,9 +298,12 @@ export function useStudioCatalogController({
     ],
   );
 
+  const refreshCatalogsRef = useRef(refreshCatalogs);
+  refreshCatalogsRef.current = refreshCatalogs;
+
   useEffect(() => {
     const policy = createCatalogMutationReconciliationPolicy({
-      reconcile: refreshCatalogs,
+      reconcile: (scope) => refreshCatalogsRef.current(scope),
     });
     mutationReconciliationRef.current = policy;
     return () => {
@@ -289,7 +312,7 @@ export function useStudioCatalogController({
         mutationReconciliationRef.current = null;
       }
     };
-  }, [refreshCatalogs]);
+  }, []);
 
   const runCatalogMutation = useCallback(
     async (
@@ -385,16 +408,20 @@ export function useStudioCatalogController({
     [runCatalogMutation],
   );
 
+  const pendingFavoritesRef = useRef(new Set<string>());
   const toggleCatalogFavorite = useCallback(
     (imageId: string) => {
+      if (pendingFavoritesRef.current.has(imageId)) return;
       const current = historyCatalog.view.byId.get(imageId) ?? activeCatalog.view.byId.get(imageId);
-
+      pendingFavoritesRef.current.add(imageId);
       void runCatalogMutation(
         updateCatalogImageRequest(imageId, {
           isFavorite: !(current?.isFavorite ?? false),
         }),
         'Unable to update favorite',
-      );
+      ).finally(() => {
+        pendingFavoritesRef.current.delete(imageId);
+      });
     },
     [activeCatalog.view.byId, historyCatalog.view.byId, runCatalogMutation],
   );

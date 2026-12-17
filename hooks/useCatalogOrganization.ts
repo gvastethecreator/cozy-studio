@@ -82,13 +82,18 @@ export function summarizeOrganizeCounts(counts: CatalogOrganizeHistoryEntry['cou
   return parts.join('; ');
 }
 
+const undoInFlight = new Set<string>();
+
 /** Reverses one organize change, or several (newest first) that one action made together. */
 export async function undoOrganization(operationIds: string | string[], summary: string) {
   const ids = typeof operationIds === 'string' ? [operationIds] : [...operationIds].reverse();
+  const pending = ids.filter((id) => !undoInFlight.has(id));
+  if (pending.length === 0) return;
+  for (const id of pending) undoInFlight.add(id);
   try {
     let skipped = 0;
     let alreadyUndone = true;
-    for (const operationId of ids) {
+    for (const operationId of pending) {
       const result = await undoCatalogOrganize(operationId);
       notifyCatalogOrganizationChanged(result);
       skipped += result.skippedImageIds.length;
@@ -107,6 +112,8 @@ export async function undoOrganization(operationIds: string | string[], summary:
     );
   } catch (cause) {
     addToastToStore(cause instanceof Error ? cause.message : t('catalog.undoFailed'), 'error');
+  } finally {
+    for (const id of pending) undoInFlight.delete(id);
   }
 }
 
@@ -254,7 +261,7 @@ export function useCatalogOrganization(workspaceId: string, enabled = true) {
     tags: loadedWorkspaceId === workspaceId ? tags : EMPTY_TAGS,
     collections: loadedWorkspaceId === workspaceId ? collections : EMPTY_COLLECTIONS,
     errors,
-    loading: loadedWorkspaceId !== workspaceId,
+    loading: enabled && loadedWorkspaceId !== workspaceId,
     refresh,
   };
 }

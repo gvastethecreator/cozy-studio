@@ -654,9 +654,12 @@ function QueueJobList({
         <QueueEmptyState view={view} />
       ) : null}
       {jobHistory.loading ? (
-        <p role="status" className="text-xs text-[color:var(--wb-muted)]">
+        <div
+          role="status"
+          className="flex min-h-[124px] items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-4 py-6 text-center text-xs text-[color:var(--wb-muted)]"
+        >
           {t('queue.loading')}
-        </p>
+        </div>
       ) : null}
       {!pagedView && jobs.length > visibleCount ? (
         <Button
@@ -797,7 +800,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
         <div
           key={`${view}:${workspaceFilter}`}
           data-motion-panel
-          className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-3"
+          className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3"
         >
           {jobHistory.error ? (
             <div
@@ -846,7 +849,11 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
             onRetryServerJob={onRetryServerJob}
             onCancelServerJob={onCancelServerJob}
           />
-          {view === 'active' && <QueueWorkerDetails worker={worker} />}
+          {view === 'active' && (
+            <div className="mt-auto">
+              <QueueWorkerDetails worker={worker} />
+            </div>
+          )}
         </div>
 
         {activeResult ? (

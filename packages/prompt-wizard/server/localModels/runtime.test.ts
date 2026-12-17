@@ -165,4 +165,89 @@ describe('EngineRuntime', () => {
     await exited(leftover);
     await expect.poll(() => existsSync(path.join(dir, ENGINE_PID_FILE))).toBe(false);
   });
+
+  it('aborts waiting_gpu on stop() and restores sleeping on cancelled wake', async () => {
+    const state = { comfyJobs: 1 };
+    const runtime = createRuntime(state);
+    const waiting = expect(runtime.ensure(launch)).rejects.toMatchObject({ code: 'cancelled' });
+    await expect.poll(() => runtime.status().state).toBe('waiting_gpu');
+    await runtime.stop();
+    await waiting;
+    expect(runtime.status().state).toBe('stopped');
+    state.comfyJobs = 0;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(spawnedArgs).toHaveLength(0);
+
+    // Start, let it go idle/sleeping, then cancel a waking GPU wait.
+    let idle = 600;
+    const sleepRuntime = new EngineRuntime({
+      stateDir: dir,
+      readGpu: async () => FULL_GPU,
+      freeRamBytes: () => 64 * 1024 ** 3,
+      cozyGpuJobs: () => state.comfyJobs,
+      idleSeconds: () => idle,
+      pollMs: 20,
+      spawnProcess: (_executable, args, env) => {
+        spawnedArgs.push(args);
+        const child = spawn(process.execPath, [script, ...args], { env, stdio: 'ignore' });
+        children.push(child);
+        return child;
+      },
+      readCommandLine: async () => null,
+    });
+    await sleepRuntime.ensure(launch);
+    sleepRuntime.done();
+    idle = 0;
+    expect(sleepRuntime.status().state).toBe('sleeping');
+
+    state.comfyJobs = 1;
+    const wakeControl = new AbortController();
+    const waking = expect(
+      sleepRuntime.ensure(launch, { signal: wakeControl.signal }),
+    ).rejects.toMatchObject({ code: 'cancelled' });
+    await expect.poll(() => sleepRuntime.status().state).toBe('waiting_gpu');
+    wakeControl.abort();
+    await waking;
+    expect(sleepRuntime.status().state).toBe('sleeping');
+
+    await sleepRuntime.close();
+    await exited(children[0]!);
+  });
+
+  it('resolves stop() and rejects ensure() with cancelled when stopped during loading', async () => {
+    const slowScript = path.join(dir, 'slow-llama-server.cjs');
+    writeFileSync(
+      slowScript,
+      `
+      const http = require('node:http');
+      const args = process.argv.slice(2);
+      const port = Number(args[args.indexOf('--port') + 1]);
+      http.createServer((req, res) => {
+        res.writeHead(req.url === '/health' ? 503 : 200);
+        res.end();
+      }).listen(port, '127.0.0.1');
+      `,
+    );
+    const runtime = new EngineRuntime({
+      stateDir: dir,
+      readGpu: async () => FULL_GPU,
+      freeRamBytes: () => 64 * 1024 ** 3,
+      cozyGpuJobs: () => 0,
+      idleSeconds: () => 600,
+      pollMs: 20,
+      spawnProcess: (_executable, args, env) => {
+        spawnedArgs.push(args);
+        const child = spawn(process.execPath, [slowScript, ...args], { env, stdio: 'ignore' });
+        children.push(child);
+        return child;
+      },
+      readCommandLine: async () => null,
+    });
+    const ensuring = expect(runtime.ensure(launch)).rejects.toMatchObject({ code: 'cancelled' });
+    await expect.poll(() => runtime.status().state).toBe('loading');
+    await runtime.stop();
+    await ensuring;
+    expect(runtime.status().state).toBe('stopped');
+    await exited(children[0]!);
+  });
 });

@@ -370,6 +370,7 @@ export function createLocalModelManager(options: LocalModelManagerOptions = {}):
   let job: LocalModelsJob | null = null;
   let jobControl: AbortController | null = null;
   let jobRunning: Promise<void> | null = null;
+  let updatingSettings = false;
   let gpuKnown: boolean | null = null;
   let closed = false;
 
@@ -689,11 +690,17 @@ export function createLocalModelManager(options: LocalModelManagerOptions = {}):
       throw new LocalModelsError('invalid_request');
     const next: StoredSettings = { ...stored };
     if ('folder' in input) {
-      if (jobRunning) throw new LocalModelsError('job_running', 409);
+      if (jobRunning || updatingSettings) throw new LocalModelsError('job_running', 409);
       if (input.folder === null) delete next.folder;
       else {
         const candidate = localAbsolutePath(input.folder);
-        await checkFolder(candidate);
+        updatingSettings = true;
+        try {
+          await checkFolder(candidate);
+        } finally {
+          updatingSettings = false;
+        }
+        if (jobRunning) throw new LocalModelsError('job_running', 409);
         if (samePath(candidate, defaultFolder)) delete next.folder;
         else next.folder = candidate;
       }
@@ -729,7 +736,7 @@ export function createLocalModelManager(options: LocalModelManagerOptions = {}):
 
   function beginJob(initial: LocalModelsJob, work: (signal: AbortSignal) => Promise<void>) {
     if (closed) throw new LocalModelsError('invalid_request');
-    if (jobRunning) throw new LocalModelsError('job_running', 409);
+    if (jobRunning || updatingSettings) throw new LocalModelsError('job_running', 409);
     const control = new AbortController();
     jobControl = control;
     job = initial;

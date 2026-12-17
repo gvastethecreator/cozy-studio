@@ -225,6 +225,8 @@ export class EngineRuntime {
   private inFlight = 0;
   private lastActivity = 0;
   private stopping = false;
+  private activeAbort: AbortController | null = null;
+  private stopPromise: Promise<void> | null = null;
   private current: EngineRuntimeStatus = { state: 'stopped' };
   private readonly cleanup: Promise<void>;
   private readonly closed = new AbortController();
@@ -260,8 +262,29 @@ export class EngineRuntime {
       if (status.state === 'ready') return this.hold(this.connection);
       if (status.state === 'sleeping' && this.connection.mode === 'gpu') {
         // Waking takes the VRAM back: check for room the same way a start does.
-        const room = await this.waitForRoom(launch.model, options, true);
-        if (room.mode === 'gpu') return this.hold(this.connection);
+        const wakeAbort = new AbortController();
+        this.activeAbort = wakeAbort;
+        const wakeSignal = AbortSignal.any([options.signal!, wakeAbort.signal]);
+        try {
+          const room = await this.waitForRoom(
+            launch.model,
+            { ...options, signal: wakeSignal },
+            true,
+          );
+          if (room.mode === 'gpu') return this.hold(this.connection);
+        } catch (error) {
+          if (this.child && !this.stopping && this.current.state === 'waiting_gpu') {
+            this.setStatus({
+              state: 'ready',
+              modelId: launch.model.id,
+              mode: this.connection.mode,
+              pid: this.child.pid,
+            });
+          }
+          throw error;
+        } finally {
+          if (this.activeAbort === wakeAbort) this.activeAbort = null;
+        }
       } else if (status.state === 'sleeping') {
         return this.hold(this.connection);
       }
@@ -290,24 +313,46 @@ export class EngineRuntime {
     await this.stop();
   }
 
-  /** Stops the process ("Release GPU", module off, shutdown). Files stay where they are. */
-  async stop(): Promise<void> {
-    const child = this.child;
-    if (!child) return;
-    this.stopping = true;
-    try {
-      if (child.pid) await killTree(child.pid);
-      await Promise.race([this.exited, wait(STOP_GRACE_MS)]);
-    } finally {
+  private async killChild(child: ChildProcess | null): Promise<void> {
+    if (child?.pid) await killTree(child.pid);
+    if (child) await Promise.race([this.exited, wait(STOP_GRACE_MS)]);
+    if (this.child === child) {
       this.child = null;
       this.connection = null;
-      this.stopping = false;
-      this.inFlight = 0;
-      await rm(path.join(this.deps.stateDir, ENGINE_PID_FILE), { force: true }).catch(
-        () => undefined,
-      );
-      this.setStatus({ state: 'stopped' });
     }
+    await rm(path.join(this.deps.stateDir, ENGINE_PID_FILE), { force: true }).catch(
+      () => undefined,
+    );
+  }
+
+  /** Stops the process ("Release GPU", module off, shutdown). Files stay where they are. */
+  async stop(): Promise<void> {
+    if (this.stopPromise) return this.stopPromise;
+    this.activeAbort?.abort();
+    const child = this.child;
+    const pendingStart = this.starting;
+    if (!child && !pendingStart) {
+      if (this.current.state !== 'stopped') this.setStatus({ state: 'stopped' });
+      return;
+    }
+    this.stopping = true;
+    this.stopPromise = (async () => {
+      try {
+        await this.killChild(child);
+        await pendingStart?.catch(() => undefined);
+      } finally {
+        this.child = null;
+        this.connection = null;
+        this.stopping = false;
+        this.inFlight = 0;
+        await rm(path.join(this.deps.stateDir, ENGINE_PID_FILE), { force: true }).catch(
+          () => undefined,
+        );
+        this.setStatus({ state: 'stopped' });
+        this.stopPromise = null;
+      }
+    })();
+    return this.stopPromise;
   }
 
   private hold(connection: EngineConnection): EngineConnection {
@@ -366,105 +411,132 @@ export class EngineRuntime {
     }
   }
 
-  private async start(launch: EngineLaunch, options: EnsureOptions): Promise<EngineConnection> {
+  private async start(
+    launch: EngineLaunch,
+    givenOptions: EnsureOptions,
+  ): Promise<EngineConnection> {
     if (!existsSync(launch.executable)) throw new LocalEngineError('engine_missing');
     if (!existsSync(launch.modelPath) || !existsSync(launch.mmprojPath))
       throw new LocalEngineError('model_missing');
     if (this.deps.freeRamBytes() < ramNeededBytes(launch.model))
       throw new LocalEngineError('no_memory');
-    let room: { mode: EngineMode; args: string[] };
+    const startAbort = new AbortController();
+    this.activeAbort = startAbort;
+    const signal = AbortSignal.any([
+      ...(givenOptions.signal ? [givenOptions.signal] : []),
+      startAbort.signal,
+    ]);
+    const options: EnsureOptions = { ...givenOptions, signal };
     try {
-      room = await this.waitForRoom(launch.model, options);
-    } catch (error) {
-      this.setStatus({ state: 'stopped' });
-      throw error;
-    }
+      let room: { mode: EngineMode; args: string[] };
+      try {
+        room = await this.waitForRoom(launch.model, options);
+      } catch (error) {
+        this.setStatus({ state: 'stopped' });
+        throw error;
+      }
+      if (signal.aborted) {
+        this.setStatus({ state: 'stopped' });
+        throw new LocalEngineError('cancelled');
+      }
 
-    const port = await freePort();
-    const apiKey = randomBytes(24).toString('base64url');
-    const args = engineArgs(launch, port, this.deps.idleSeconds(), room.args);
-    // The key goes by environment, not argv, so other processes' command-line views do not show
-    // it. Inherited LLAMA_* settings could change the flags above; they are dropped.
-    const env: NodeJS.ProcessEnv = Object.fromEntries(
-      Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('LLAMA_')),
-    );
-    env.LLAMA_API_KEY = apiKey;
-    const child = this.deps.spawnProcess
-      ? this.deps.spawnProcess(launch.executable, args, env)
-      : spawn(launch.executable, args, {
-          cwd: path.dirname(launch.executable),
-          env,
-          shell: false,
-          windowsHide: true,
-          stdio: ['ignore', 'ignore', 'pipe'],
-        });
-    this.child = child;
-    // llama-server logs a lot on stderr; drain it so the pipe never fills. Nothing is kept: the
-    // log may name the request.
-    child.stderr?.resume();
-    let exitCode: number | null = null;
-    this.exited = new Promise((resolve) => {
-      child.once('exit', (code) => {
-        exitCode = code;
-        resolve();
-      });
-      child.once('error', () => resolve());
-    });
-    void this.exited.then(() => {
-      if (this.child !== child) return;
-      this.child = null;
-      this.connection = null;
-      void rm(path.join(this.deps.stateDir, ENGINE_PID_FILE), { force: true }).catch(
-        () => undefined,
+      const port = await freePort();
+      const apiKey = randomBytes(24).toString('base64url');
+      const args = engineArgs(launch, port, this.deps.idleSeconds(), room.args);
+      // The key goes by environment, not argv, so other processes' command-line views do not show
+      // it. Inherited LLAMA_* settings could change the flags above; they are dropped.
+      const env: NodeJS.ProcessEnv = Object.fromEntries(
+        Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('LLAMA_')),
       );
-      if (!this.stopping && this.current.state !== 'loading') {
-        this.log('warn', `stopped unexpectedly (exit ${exitCode ?? 'unknown'})`);
-        this.setStatus({ state: 'failed', modelId: launch.model.id, error: 'crashed' });
-      }
-    });
-    if (child.pid) {
-      const record: PidRecord = {
-        pid: child.pid,
-        executable: launch.executable,
-        port,
-        startedAt: new Date().toISOString(),
-      };
-      await mkdir(this.deps.stateDir, { recursive: true });
-      await writeFile(path.join(this.deps.stateDir, ENGINE_PID_FILE), JSON.stringify(record));
-    }
-    this.setStatus({ state: 'loading', modelId: launch.model.id, mode: room.mode, pid: child.pid });
-    options.onState?.(this.status());
-    this.log('info', `loading ${launch.model.id} (${room.mode}) on port ${port}`);
-
-    const baseUrl = `http://127.0.0.1:${port}`;
-    const startedAt = Date.now();
-    try {
-      for (;;) {
-        if (this.child !== child) throw new LocalEngineError('start_failed');
-        try {
-          const response = await fetch(`${baseUrl}/health`, {
-            signal: AbortSignal.any([
-              AbortSignal.timeout(2_000),
-              ...(options.signal ? [options.signal] : []),
-            ]),
+      env.LLAMA_API_KEY = apiKey;
+      const child = this.deps.spawnProcess
+        ? this.deps.spawnProcess(launch.executable, args, env)
+        : spawn(launch.executable, args, {
+            cwd: path.dirname(launch.executable),
+            env,
+            shell: false,
+            windowsHide: true,
+            stdio: ['ignore', 'ignore', 'pipe'],
           });
-          await response.body?.cancel().catch(() => undefined);
-          if (response.ok) break;
-        } catch {
-          /* Not listening yet. */
+      this.child = child;
+      // llama-server logs a lot on stderr; drain it so the pipe never fills. Nothing is kept: the
+      // log may name the request.
+      child.stderr?.resume();
+      let exitCode: number | null = null;
+      this.exited = new Promise((resolve) => {
+        child.once('exit', (code) => {
+          exitCode = code;
+          resolve();
+        });
+        child.once('error', () => resolve());
+      });
+      void this.exited.then(() => {
+        if (this.child !== child) return;
+        this.child = null;
+        this.connection = null;
+        void rm(path.join(this.deps.stateDir, ENGINE_PID_FILE), { force: true }).catch(
+          () => undefined,
+        );
+        if (!this.stopping && this.current.state !== 'loading') {
+          this.log('warn', `stopped unexpectedly (exit ${exitCode ?? 'unknown'})`);
+          this.setStatus({ state: 'failed', modelId: launch.model.id, error: 'crashed' });
         }
-        await wait(this.deps.pollMs ?? 500, options.signal);
+      });
+      if (child.pid) {
+        const record: PidRecord = {
+          pid: child.pid,
+          executable: launch.executable,
+          port,
+          startedAt: new Date().toISOString(),
+        };
+        await mkdir(this.deps.stateDir, { recursive: true });
+        await writeFile(path.join(this.deps.stateDir, ENGINE_PID_FILE), JSON.stringify(record));
       }
-    } catch (error) {
-      await this.stop();
-      if (error instanceof LocalEngineError && error.code === 'cancelled') throw error;
-      this.setStatus({ state: 'failed', modelId: launch.model.id, error: 'start_failed' });
-      throw new LocalEngineError('start_failed');
+      this.setStatus({
+        state: 'loading',
+        modelId: launch.model.id,
+        mode: room.mode,
+        pid: child.pid,
+      });
+      options.onState?.(this.status());
+      this.log('info', `loading ${launch.model.id} (${room.mode}) on port ${port}`);
+
+      const baseUrl = `http://127.0.0.1:${port}`;
+      const startedAt = Date.now();
+      try {
+        for (;;) {
+          if (signal.aborted) throw new LocalEngineError('cancelled');
+          if (this.child !== child) throw new LocalEngineError('start_failed');
+          try {
+            const response = await fetch(`${baseUrl}/health`, {
+              signal: AbortSignal.any([AbortSignal.timeout(2_000), signal]),
+            });
+            await response.body?.cancel().catch(() => undefined);
+            if (signal.aborted) throw new LocalEngineError('cancelled');
+            if (response.ok) break;
+          } catch (error) {
+            if (error instanceof LocalEngineError && error.code === 'cancelled') throw error;
+            /* Not listening yet. */
+          }
+          await wait(this.deps.pollMs ?? 500, signal);
+        }
+      } catch (error) {
+        await this.killChild(child);
+        if (error instanceof LocalEngineError && error.code === 'cancelled') {
+          if (!this.stopping) this.setStatus({ state: 'stopped' });
+          throw error;
+        }
+        this.setStatus({ state: 'failed', modelId: launch.model.id, error: 'start_failed' });
+        throw new LocalEngineError('start_failed');
+      }
+      if (signal.aborted || this.child !== child) throw new LocalEngineError('cancelled');
+      this.connection = { baseUrl, apiKey, mode: room.mode };
+      this.setStatus({ state: 'ready', modelId: launch.model.id, mode: room.mode, pid: child.pid });
+      this.log('info', `ready in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
+      return this.connection;
+    } finally {
+      if (this.activeAbort === startAbort) this.activeAbort = null;
     }
-    this.connection = { baseUrl, apiKey, mode: room.mode };
-    this.setStatus({ state: 'ready', modelId: launch.model.id, mode: room.mode, pid: child.pid });
-    this.log('info', `ready in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
-    return this.connection;
   }
 
   /** Stops a `llama-server` left by an earlier run when it still matches its `engine.pid`. */

@@ -156,10 +156,8 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
               {...(id === 'prompt-wizard' ? wizardTabDropProps() : {})}
             >
               <Icon width={21} height={21} aria-hidden="true" />
-              <span className="studio-rail-label">
-                {label}
-                {id === 'prompt-wizard' || betaViewIds.has(id) ? <BetaBadge /> : null}
-              </span>
+              <span className="studio-rail-label">{label}</span>
+              {id === 'prompt-wizard' || betaViewIds.has(id) ? <BetaBadge /> : null}
             </Button>
           ))}
         </div>

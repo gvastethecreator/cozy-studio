@@ -4586,8 +4586,44 @@ html[data-theme='paper'] .cozy-mark {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.studio-navigation-rail .studio-rail-label [data-slot='badge'] {
-  margin-inline-start: var(--space-1);
+/* The beta marker: small and quiet everywhere, a corner tag on rail entries. Color-only
+   transitions stay inside the reduced-motion guard in studio-foundation.css. */
+[data-slot='badge'].beta-badge {
+  min-height: 14px;
+  padding-inline: 5px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: color-mix(in oklab, var(--signal) 8%, transparent);
+  color: color-mix(in oklab, var(--foreground) 66%, transparent);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.studio-navigation-rail .studio-rail-item .beta-badge {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  z-index: 1;
+}
+/* The corner tag floats over the button's end: keep the label text clear of it, and keep the
+   collapsed rail icon-only — the corner is the job count's language there. */
+.studio-navigation-rail[data-expanded='true']
+  .studio-rail-item:has(.beta-badge)
+  .studio-rail-label {
+  padding-inline-end: 34px;
+}
+.studio-navigation-rail[data-expanded='false'] .beta-badge {
+  display: none;
+}
+.studio-navigation-rail .studio-rail-item:hover .beta-badge {
+  background: color-mix(in oklab, var(--signal) 15%, transparent);
+  color: var(--foreground);
+}
+.studio-navigation-rail .studio-rail-item[aria-current='page'] .beta-badge {
+  background: var(--signal);
+  color: var(--signal-foreground);
 }
 
 .studio-navigation-rail .studio-rail-label {
@@ -5190,4 +5226,7 @@ html[data-theme='paper'] .cozy-mark {
   width: 100%;
   animation: none;
   opacity: 0.6;
+}
+.beta-badge .sr-only {
+  text-transform: none;
 }

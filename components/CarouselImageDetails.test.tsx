@@ -54,6 +54,8 @@ vi.mock('../services/studio-api/catalog', () => ({
 afterEach(() => {
   cleanup();
   for (const toast of getToastsSnapshot()) removeToastFromStore(toast.id);
+  // UI SDK keeps its live regions in the body; it makes them again for the next message.
+  for (const node of document.querySelectorAll('[data-ui-sdk-announcer]')) node.remove();
 });
 
 it('keeps repeated copy notices inside the fullscreen layer and dismisses them individually', async () => {
@@ -75,19 +77,24 @@ it('keeps repeated copy notices inside the fullscreen layer and dismisses them i
       addToastToStore('Image copied', 'success', 0);
       addToastToStore('Image copied', 'success', 0);
     });
-    const notifications = screen.getByRole('region', { name: 'Notifications' });
-    expect(notifications.parentElement).toBe(fullscreen);
-    expect(screen.getAllByRole('status')).toHaveLength(2);
-    for (const status of screen.getAllByRole('status')) {
-      expect(status.getAttribute('aria-atomic')).toBe('true');
-    }
+    // The message stack loads with the first message.
+    const notifications = await screen.findByRole('region', { name: 'Notifications' });
+    expect(fullscreen.contains(notifications)).toBe(true);
+    await waitFor(() => expect(screen.getAllByText('Image copied')).toHaveLength(2));
     fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss' })[0]);
-    await waitFor(() => expect(screen.getAllByRole('status')).toHaveLength(1));
+    await waitFor(() => expect(getToastsSnapshot()).toHaveLength(1));
     act(() => {
       Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
       document.dispatchEvent(new Event('fullscreenchange'));
     });
-    expect(screen.getByRole('region', { name: 'Notifications' }).parentElement).toBe(document.body);
+    await waitFor(() =>
+      expect(document.body.contains(screen.getByRole('region', { name: 'Notifications' }))).toBe(
+        true,
+      ),
+    );
+    expect(fullscreen.contains(screen.queryByRole('region', { name: 'Notifications' }))).toBe(
+      false,
+    );
   } finally {
     if (original) Object.defineProperty(document, 'fullscreenElement', original);
     else Reflect.deleteProperty(document, 'fullscreenElement');

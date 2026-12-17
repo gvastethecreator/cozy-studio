@@ -305,6 +305,16 @@
 .carousel-viewer .viewer-nav:hover {
   background: #000c;
 }
+/* The controls over the picture fade while the pointer rests, and come back with it. */
+.carousel-viewer :is(.viewer-view-tools, .viewer-nav) {
+  transition:
+    opacity 200ms var(--wb-ease),
+    background-color 150ms var(--wb-ease);
+}
+.carousel-viewer[data-idle] :is(.viewer-view-tools, .viewer-nav) {
+  opacity: 0;
+  transition-duration: 600ms;
+}
 .viewer-nav.is-prev {
   left: 14px;
 }

@@ -56,6 +56,7 @@ import { useLatestRef } from '../hooks/useLatestRef';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useHorizontalDragScroll } from '../hooks/useHorizontalDragScroll';
 import { writeCatalogImageDrag } from '../lib/catalogImageDrag';
+import { useIdleControls } from '../hooks/useIdleControls';
 import { useViewerPresentation } from '../hooks/useViewerPresentation';
 import { prefersReducedMotion } from '../lib/motionPreference';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
@@ -829,6 +830,7 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
   } = model;
   const [controlsTarget, setControlsTarget] = useState<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  useIdleControls(fullscreenRef, dialogOpen);
   const [relightingImageId, setRelightingImageId] = useState<string | null>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const contextTriggerRef = useRef<HTMLElement>(null);

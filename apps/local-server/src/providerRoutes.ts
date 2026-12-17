@@ -30,6 +30,7 @@ import type { ExtensionProviderSecrets } from './extensions/host/providerSecrets
 import { findProviderApiKeySlot, listProviderSecretStatus } from './providers/providerSecretStatus';
 import { createCustomProviderRoutes, type ProviderPresetSource } from './customProviderRoutes';
 import { serverText } from '../../../packages/shared/src/serverMessages';
+import { publishEvent } from './events';
 
 /** Provider status waits for each CLI's first probe, so it never reports a checking state. */
 const SETTLED_PROVIDERS = ['grok', 'antigravity'] as const;
@@ -48,6 +49,7 @@ export function createProviderRoutes({
   env = process.env,
   providerPresets,
   readComfyServerUrl,
+  publish = publishEvent,
 }: {
   readProviderRuntimeSnapshot: ReadProviderRuntimeSnapshot;
   readChatgptUsageStatus: () => Promise<ChatgptUsageStatus>;
@@ -61,6 +63,7 @@ export function createProviderRoutes({
   env?: Record<string, string | undefined>;
   providerPresets?: ProviderPresetSource;
   readComfyServerUrl?: () => Promise<string | null>;
+  publish?: (type: string, payload: unknown) => unknown;
 }) {
   const routes = new Hono();
 
@@ -200,7 +203,12 @@ export function createProviderRoutes({
         503,
       );
     }
-    return c.json({ secrets: await listSecrets() });
+    const secrets = await listSecrets();
+    const providerSecrets = secrets.filter((secret) => secret.providerId === providerId);
+    const ready =
+      providerSecrets.length > 0 && providerSecrets.every((secret) => secret.configured);
+    publish('provider.credentials_updated', { providerId, ready });
+    return c.json({ secrets });
   });
 
   routes.delete('/:id/secrets/:slot', async (c) => {
@@ -240,7 +248,9 @@ export function createProviderRoutes({
         503,
       );
     }
-    return c.json({ secrets: await listSecrets() });
+    const secrets = await listSecrets();
+    publish('provider.credentials_updated', { providerId, ready: false });
+    return c.json({ secrets });
   });
 
   routes.post('/antigravity/refresh', async (c) => {

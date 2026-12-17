@@ -399,4 +399,47 @@ describe('providerRoutes', () => {
       true,
     );
   });
+
+  it('publishes provider.credentials_updated only as ready when saving a usable key', async () => {
+    const published: Array<{ type: string; payload: unknown }> = [];
+    const entries = new Map<string, string>();
+    const secretStore = createProviderSecretStore({
+      os: null,
+      file: {
+        source: 'file',
+        get: async (name) => entries.get(name) ?? null,
+        set: async (name, value) => void entries.set(name, value),
+        delete: async (name) => void entries.delete(name),
+      },
+    });
+    const routes = createProviderRoutes({
+      readProviderRuntimeSnapshot: async () => {
+        throw new Error('not used');
+      },
+      readChatgptUsageStatus: async () => UNKNOWN_CHATGPT_USAGE,
+      readChatgptCreditSpend: () => 'ask',
+      secretStore,
+      env: {},
+      publish: (type, payload) => published.push({ type, payload }),
+    });
+
+    const saved = await routes.request('/grok/secrets/api_key', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ value: 'xai-secret-1234567890' }),
+    });
+    expect(saved.status).toBe(200);
+    expect(published).toContainEqual({
+      type: 'provider.credentials_updated',
+      payload: { providerId: 'grok', ready: true },
+    });
+
+    published.length = 0;
+    const removed = await routes.request('/grok/secrets/api_key', { method: 'DELETE' });
+    expect(removed.status).toBe(200);
+    expect(published).toContainEqual({
+      type: 'provider.credentials_updated',
+      payload: { providerId: 'grok', ready: false },
+    });
+  });
 });

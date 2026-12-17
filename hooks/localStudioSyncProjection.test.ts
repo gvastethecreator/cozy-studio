@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createGenerationTaskSpec, type Job, type JobSummary } from '../packages/shared/src';
+import { canMarkStudioJobFailed, canResumeStudioJob } from '../lib/studioJobRetry';
 import {
   INITIAL_LOCAL_STUDIO_SYNC_BACKEND_STATE,
   countActiveServerJobs,
@@ -119,5 +120,23 @@ describe('localStudioSyncProjection', () => {
     expect(reconciled.jobs).toHaveLength(105);
     expect(countActiveServerJobs(reconciled.jobs)).toBe(104);
     expect(reconciled.jobs.find((job) => job.id === 'job-0')?.status).toBe('completed');
+  });
+
+  it('preserves finalization.outputIndex on shell jobs so multi-output Review jobs stay resumable', () => {
+    const summary: JobSummary = {
+      ...createJobSummary(createJob({ id: 'job-multi', status: 'needs_review' })),
+      finalization: { outputIndex: 1 },
+    };
+    const state = localStudioSyncBackendReducer(INITIAL_LOCAL_STUDIO_SYNC_BACKEND_STATE, {
+      type: 'refresh',
+      requestedAtVersion: 0,
+      jobs: [summary],
+      logs: [],
+    });
+
+    const shellJob = state.jobs[0]!;
+    expect(shellJob.finalization).toEqual({ outputIndex: 1 });
+    expect(canResumeStudioJob(shellJob)).toBe(true);
+    expect(canMarkStudioJobFailed(shellJob)).toBe(false);
   });
 });

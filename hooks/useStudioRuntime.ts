@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import type { LogEntry, Toast } from '../types';
 import type {
@@ -6,6 +6,9 @@ import type {
   EditableStudioSettingsPatch,
   GenerationProviderCapability,
 } from '../packages/shared/src';
+import type { ProviderPausedEventPayload } from '../packages/shared/src/workerContracts';
+import { getToastsSnapshot, removeToastFromStore } from '../contexts/toastStore';
+import { createStudioEventStream } from '../services/studioEventSource';
 import { buildCozyStudioSetupPrompt } from '../lib/onboardingSetupPrompt';
 import { buildStudioReadinessSnapshot } from '../lib/studioReadiness';
 import { buildStudioDiagnosticsSnapshot } from '../lib/studioDiagnostics';
@@ -49,14 +52,64 @@ export function useStudioRuntime({
   setup,
   onCatalogChanged,
 }: UseStudioRuntimeProps) {
+  const pausedToastsRef = useRef(new Map<string, { id: string; sinceMs: number }>());
+  const dismissProviderPauseToast = useCallback((providerId: string) => {
+    const entry = pausedToastsRef.current.get(providerId);
+    if (!entry) return;
+    pausedToastsRef.current.delete(providerId);
+    removeToastFromStore(entry.id);
+  }, []);
+  const handleProviderPaused = useCallback(
+    (pause: ProviderPausedEventPayload) => {
+      dismissProviderPauseToast(pause.providerId);
+      addToast(pause.message, 'warning', 0);
+      const created = [...getToastsSnapshot()]
+        .reverse()
+        .find((item) => item.message === pause.message && item.type === 'warning');
+      if (created) {
+        pausedToastsRef.current.set(pause.providerId, {
+          id: created.id,
+          sinceMs: Date.parse(pause.since),
+        });
+      }
+    },
+    [addToast, dismissProviderPauseToast],
+  );
   const sync = useLocalStudioSync({
     logs,
     log,
     onCatalogChanged,
-    // Stays until dismissed: the queue waits for the user to sign in again.
-    onProviderPaused: (pause) => addToast(pause.message, 'warning', 0),
+    // Stays until dismissed or until the worker resumes the paused provider.
+    onProviderPaused: handleProviderPaused,
   });
   const readinessState = useStudioReadiness();
+  useEffect(() => {
+    const stream = createStudioEventStream();
+    const unsubscribe =
+      stream.onProviderResumed?.((payload) => {
+        dismissProviderPauseToast(payload.providerId);
+      }) ?? (() => {});
+    return () => {
+      unsubscribe();
+      stream.close();
+    };
+  }, [dismissProviderPauseToast]);
+  useEffect(() => {
+    const paused = readinessState.health?.worker?.pausedProviders;
+    const checkedAtMs = readinessState.health?.checkedAt
+      ? Date.parse(readinessState.health.checkedAt)
+      : Number.NaN;
+    if (!paused || !Number.isFinite(checkedAtMs)) return;
+    for (const [providerId, entry] of [...pausedToastsRef.current.entries()]) {
+      if (
+        !(providerId in paused) &&
+        Number.isFinite(entry.sinceMs) &&
+        checkedAtMs >= entry.sinceMs
+      ) {
+        dismissProviderPauseToast(providerId);
+      }
+    }
+  }, [dismissProviderPauseToast, readinessState.health]);
   const refreshHealth = useCallback(async () => {
     await readinessState.refresh();
   }, [readinessState.refresh]);

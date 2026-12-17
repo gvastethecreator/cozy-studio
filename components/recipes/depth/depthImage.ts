@@ -114,12 +114,23 @@ export async function estimateLocalDepth(image: RgbaImage) {
   const id = nextRequestId++;
   const target = depthWorker();
   const response = await new Promise<DepthWorkerResponse>((resolve) => {
-    const onMessage = (event: MessageEvent<DepthWorkerResponse>) => {
-      if (event.data.id !== id) return;
+    const finish = (value: DepthWorkerResponse) => {
       target.removeEventListener('message', onMessage);
-      resolve(event.data);
+      target.removeEventListener('error', onError);
+      resolve(value);
+    };
+    const onMessage = (event: MessageEvent<DepthWorkerResponse>) => {
+      if (event.data.id === id) finish(event.data);
+    };
+    // A crash of the worker (the WASM runtime ran out of memory) would never answer: end it
+    // and let the next picture start a new one.
+    const onError = (event: ErrorEvent) => {
+      target.terminate();
+      if (worker === target) worker = null;
+      finish({ id, ok: false, error: event.message || 'The depth worker stopped.' });
     };
     target.addEventListener('message', onMessage);
+    target.addEventListener('error', onError);
     const message: DepthWorkerRequest = {
       id,
       modelUrl: depthModelFileUrl(),

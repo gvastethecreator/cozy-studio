@@ -78,13 +78,7 @@ async function estimate({ id, modelUrl, rgba, width, height }: DepthWorkerReques
     const size = DEPTH_MODEL.inputSize;
     if (width !== size || height !== size) throw new Error('Depth input has the wrong size.');
     session ??= createSession(modelUrl);
-    let ready: Awaited<typeof session>;
-    try {
-      ready = await session;
-    } catch (error) {
-      session = null; // a later run may succeed after the user downloads the model again
-      throw error;
-    }
+    const ready = await session;
     const started = performance.now();
     const outputs = await ready.session.run({
       [DEPTH_MODEL.inputName]: toInputTensor(rgba, size),
@@ -101,6 +95,10 @@ async function estimate({ id, modelUrl, rgba, width, height }: DepthWorkerReques
     };
     (self as unknown as Worker).postMessage(response, [values.buffer]);
   } catch (error) {
+    // A failed load or run can leave the session unusable: release it, the next picture builds a new one.
+    const failed = session;
+    session = null;
+    void failed?.then((value) => value.session.release()).catch(() => undefined);
     const response: DepthWorkerResponse = {
       id,
       ok: false,

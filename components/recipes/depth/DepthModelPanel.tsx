@@ -1,6 +1,6 @@
 // The shared depth model row: state, opt-in download, folder and removal. Texts come from
 // `registerDepthMessages`, which each depth workflow loads with its own texts.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconDownload as DownloadIcon,
   IconFolderFilled as FolderIcon,
@@ -25,7 +25,10 @@ import { Hint, Note, errorText } from '../workflowControls';
 export function useDepthModelStatus() {
   const [status, setStatus] = useState<DepthModelStatus | null>(getCachedDepthModelStatus);
   const [statusError, setStatusError] = useState<string | null>(null);
+  /** Each read takes a number; a late answer from an older read cannot undo a newer status. */
+  const latest = useRef(0);
   const refresh = useCallback((next?: DepthModelStatus) => {
+    const seq = ++latest.current;
     if (next) {
       setCachedDepthModelStatus(next);
       setStatus(next);
@@ -33,11 +36,14 @@ export function useDepthModelStatus() {
     }
     getDepthModel()
       .then((value) => {
+        if (seq !== latest.current) return;
         setCachedDepthModelStatus(value);
         setStatus(value);
         setStatusError(null);
       })
-      .catch((reason: unknown) => setStatusError(errorText(reason)));
+      .catch((reason: unknown) => {
+        if (seq === latest.current) setStatusError(errorText(reason));
+      });
   }, []);
   useEffect(() => refresh(), [refresh]);
   useEffect(() => {
@@ -61,11 +67,18 @@ export function DepthModelPanel({
 }) {
   const { t, formatBytes } = useT();
   const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
   const run = (action: () => Promise<DepthModelStatus | void>) => {
+    // A double click sends one request.
+    if (inFlight.current) return;
+    inFlight.current = true;
     setError(null);
     void action()
       .then((next) => onRefresh(next ?? undefined))
-      .catch((reason: unknown) => setError(errorText(reason)));
+      .catch((reason: unknown) => setError(errorText(reason)))
+      .finally(() => {
+        inFlight.current = false;
+      });
   };
   if (!status) {
     return statusError ? (

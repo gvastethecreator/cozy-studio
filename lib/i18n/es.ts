@@ -551,6 +551,8 @@ export const es: Dictionary = {
   'library.rename.separator.space': 'Espacio',
   'library.rename.counterStart': 'El contador empieza en',
   'library.rename.counterPad': 'Dígitos del contador',
+  'library.rename.counterStartShort': 'Inicio',
+  'library.rename.counterPadShort': 'Dígitos',
   'library.rename.suggest': 'Sugerir nombres',
   'library.rename.suggestTooltip':
     '{name} mira cada imagen y propone un nombre. Funciona en este equipo. Revisa los nombres antes de renombrar.',

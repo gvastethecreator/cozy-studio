@@ -542,6 +542,8 @@ export const en = {
   'library.rename.separator.space': 'Space',
   'library.rename.counterStart': 'Counter starts at',
   'library.rename.counterPad': 'Counter digits',
+  'library.rename.counterStartShort': 'Start',
+  'library.rename.counterPadShort': 'Digits',
   'library.rename.suggest': 'Suggest names',
   'library.rename.suggestTooltip':
     '{name} looks at each image and proposes a name. It runs on this computer. Review the names before you rename.',

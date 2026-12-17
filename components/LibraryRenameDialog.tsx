@@ -13,7 +13,9 @@ import {
 } from '../packages/shared/src';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NumberField } from '@/components/ui/number-field';
 import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { useToastUi } from '../contexts/GlobalContext';
 import { formatNumber, useT, type TranslationKey } from '../lib/i18n';
@@ -334,43 +336,54 @@ export default function LibraryRenameDialog({
                   { value: ' ', label: t('library.rename.separator.space') },
                 ]}
               />
-              {tokenUsed('counter') ? (
-                <span className="flex items-center gap-1 text-xs">
-                  <Input
-                    type="number"
-                    aria-label={t('library.rename.counterStart')}
-                    data-tooltip={t('library.rename.counterStart')}
+            </div>
+            {tokenUsed('counter') ? (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <Field
+                  orientation="horizontal"
+                  className="w-auto gap-2"
+                  data-tooltip={t('library.rename.counterStart')}
+                >
+                  <FieldLabel className="text-xs text-muted-foreground">
+                    {t('library.rename.counterStartShort')}
+                  </FieldLabel>
+                  <NumberField
+                    size="sm"
                     min={0}
                     value={template.counterStart}
-                    onChange={(event) =>
+                    onValueChange={(value: number) =>
                       setTemplate({
                         ...template,
-                        counterStart: Math.max(0, Math.floor(Number(event.target.value) || 0)),
+                        counterStart: Math.max(0, Math.floor(value) || 0),
                       })
                     }
-                    className="w-20 text-xs"
+                    className="w-32"
                   />
-                  <Input
-                    type="number"
-                    aria-label={t('library.rename.counterPad')}
-                    data-tooltip={t('library.rename.counterPad')}
+                </Field>
+                <Field
+                  orientation="horizontal"
+                  className="w-auto gap-2"
+                  data-tooltip={t('library.rename.counterPad')}
+                >
+                  <FieldLabel className="text-xs text-muted-foreground">
+                    {t('library.rename.counterPadShort')}
+                  </FieldLabel>
+                  <NumberField
+                    size="sm"
                     min={1}
                     max={6}
                     value={template.counterPad}
-                    onChange={(event) =>
+                    onValueChange={(value: number) =>
                       setTemplate({
                         ...template,
-                        counterPad: Math.min(
-                          6,
-                          Math.max(1, Math.floor(Number(event.target.value) || 1)),
-                        ),
+                        counterPad: Math.min(6, Math.max(1, Math.floor(value) || 1)),
                       })
                     }
-                    className="w-16 text-xs"
+                    className="w-28"
                   />
-                </span>
-              ) : null}
-            </div>
+                </Field>
+              </div>
+            ) : null}
           </div>
         ) : namer ? (
           <div className="mt-4 flex justify-end">

@@ -13,6 +13,7 @@ import {
   floatingLabelClass,
   floatingMenuItemClass,
   floatingPanelClass,
+  floatingScrollClass,
   floatingSelectableItemClass,
   floatingSeparatorClass,
   floatingShortcutClass,
@@ -1134,7 +1135,8 @@ function MenuSubContent({
         nativePopoverResetClass,
         floatingPanelClass,
         floatingAnimatedPanelClass,
-        'max-w-(--available-width) min-w-40',
+        floatingScrollClass,
+        'min-w-40',
         className,
       )}
       {...props}

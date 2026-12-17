@@ -621,14 +621,18 @@ export function StudioStatusBar({
                   data-jobs-running=""
                   className="size-3 motion-safe:animate-spin"
                 />
-                {queueCount}
+                <span className="inline-block min-w-[2ch] text-right tabular-nums">
+                  {queueCount}
+                </span>
                 <span data-fit="captions">{activeCaption}</span>
               </span>
             ) : null}
             {reviewCount > 0 ? (
               <span className="flex items-center gap-1 border-l border-[color:var(--wb-line)] pl-1.5 text-[color:var(--wb-warning)] tabular-nums">
                 <ReviewIcon width={12} height={12} aria-hidden="true" />
-                {reviewCount}
+                <span className="inline-block min-w-[2ch] text-right tabular-nums">
+                  {reviewCount}
+                </span>
                 <span data-fit="captions">{translate('statusBar.activity.reviewCaption')}</span>
               </span>
             ) : null}
@@ -636,7 +640,9 @@ export function StudioStatusBar({
               // Icon and count only: the bar is already full; the tooltip and the label name it.
               <span className="flex items-center gap-1 border-l border-[color:var(--wb-line)] pl-1.5 tabular-nums text-[color:var(--wb-danger)]">
                 <AlertTriangle width={11} height={11} aria-hidden="true" />
-                {failedCount}
+                <span className="inline-block min-w-[2ch] text-right tabular-nums">
+                  {failedCount}
+                </span>
               </span>
             ) : null}
           </Button>
@@ -661,11 +667,21 @@ function StatusBarProviderPill({
   );
   const pillClassName = cn('studio-status-provider', isSelected && 'is-active');
   // The default provider's problem outlives the usage of the others: Create depends on it.
+  // While the initial probe is still checking, keep only the amber dot so the bar does not widen
+  // for a transient "Checking" word and snap back once ready.
   const problem =
-    isSelected && (!provider.canExecute || provider.status === 'incomplete')
+    isSelected &&
+    provider.status !== 'unknown' &&
+    (!provider.canExecute || provider.status === 'incomplete')
       ? provider.statusDetail
       : null;
   const detailText = problem ?? usageText;
+  // Reserve the meter and percent slot while live usage is still loading so the right-aligned
+  // provider group stays put when a slow usage probe (such as Antigravity) settles.
+  const loadingUsage = provider.canExecute && !problem && !detailText && Boolean(usage?.isLoading);
+  const showMeter = provider.canExecute && (meterPercent !== null || loadingUsage);
+  const reservePercentWidth =
+    !problem && (loadingUsage || provider.id === 'antigravity' || provider.id === 'codex');
   const content = (
     <>
       <ProviderBrandMark providerId={provider.id} size="xs" />
@@ -673,16 +689,25 @@ function StatusBarProviderPill({
         {provider.shortLabel}
       </span>
       <span aria-hidden="true" className={cn('studio-status-provider-dot', usageDot)} />
-      {meterPercent !== null && provider.canExecute ? (
+      {showMeter ? (
         <span aria-hidden="true" className="studio-status-meter" data-fit="meters">
           <span
-            style={{ inlineSize: `${Math.max(0, Math.min(100, Math.round(meterPercent)))}%` }}
+            style={{
+              inlineSize: `${meterPercent === null ? 0 : Math.max(0, Math.min(100, Math.round(meterPercent)))}%`,
+            }}
           />
         </span>
       ) : null}
-      {detailText ? (
-        <span className="studio-status-provider-usage" data-fit={problem ? 'names' : 'usage'}>
-          {detailText}
+      {detailText || loadingUsage ? (
+        <span
+          className={cn(
+            'studio-status-provider-usage',
+            reservePercentWidth && 'studio-status-provider-usage-pct',
+          )}
+          data-fit={problem ? 'names' : 'usage'}
+          aria-hidden={loadingUsage || undefined}
+        >
+          {detailText ?? '\u00A0'}
         </span>
       ) : null}
     </>

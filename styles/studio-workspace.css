@@ -227,6 +227,13 @@
 .studio-status-provider-label {
   font-weight: 600;
 }
+.studio-status-provider .studio-status-provider-usage-pct {
+  display: inline-block;
+  min-width: 9.5ch;
+  min-inline-size: 9.5ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
 .studio-status-spacer {
   flex: 1;
   min-width: 8px;
@@ -4551,6 +4558,7 @@ html[data-theme='paper'] .cozy-mark {
 .studio-rail-brand {
   display: flex;
   justify-content: center;
+  height: 44px;
   min-height: 44px;
   align-items: center;
   overflow: visible;
@@ -4564,7 +4572,9 @@ html[data-theme='paper'] .cozy-mark {
 }
 .studio-navigation-rail[data-expanded='true'] .studio-logo {
   width: 100%;
+  height: 44px;
   justify-content: flex-start;
+  padding-block: 0;
   padding-inline: var(--space-2);
 }
 .studio-rail-group {
@@ -4601,6 +4611,7 @@ html[data-theme='paper'] .cozy-mark {
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .studio-rail-count {
   color: var(--foreground);

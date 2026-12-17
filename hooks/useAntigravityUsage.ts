@@ -6,7 +6,7 @@ import { ANTIGRAVITY_REFRESHED_EVENT } from '../components/settings/AntigravityP
 
 export function useAntigravityUsage(enabled: boolean) {
   const [usage, setUsage] = useState<AntigravityUsageStatus | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(() => enabled);
 
   const load = useCallback(
     async (signal?: AbortSignal, force = false) => {

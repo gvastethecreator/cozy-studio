@@ -47,6 +47,11 @@ import {
   describeImportDuplicates,
 } from '../lib/importOperation';
 import { setLanguage, t } from '../lib/i18n';
+import {
+  getBootstrapCapabilities,
+  getBootstrapRuntimePreflight,
+  getBootstrapSettings,
+} from '../lib/startupBootstrapCache';
 import { publishWildcardSettings } from './useWildcardLists';
 import { publishHelperSettings } from './useHelpers';
 import { useComfyServer } from './useComfyServer';
@@ -118,12 +123,12 @@ export interface StudioSettingsController {
 export function useStudioSettings({
   addToast,
 }: UseStudioSettingsOptions = {}): StudioSettingsController {
-  const [settings, setSettings] = useState<EditableStudioSettings | null>(null);
+  const [settings, setSettings] = useState<EditableStudioSettings | null>(getBootstrapSettings);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [outputSources, setOutputSources] = useState<ExternalOutputSourcesResponse | null>(null);
   const [reportedCapabilities, setProviderCapabilities] =
-    useState<GenerationProviderCapabilitiesResponse | null>(null);
+    useState<GenerationProviderCapabilitiesResponse | null>(getBootstrapCapabilities);
   // The one readiness every surface reads: a ComfyUI provider can be `off` or `incomplete`.
   const comfyServer = useComfyServer();
   const comfyOffKey = comfyServer?.offProviders?.join(' ') ?? '';
@@ -137,7 +142,7 @@ export function useStudioSettings({
     [reportedCapabilities, comfyOffKey, comfyIncompleteKey],
   );
   const [providerRuntimePreflight, setProviderRuntimePreflight] =
-    useState<GenerationProviderRuntimePreflightResponse | null>(null);
+    useState<GenerationProviderRuntimePreflightResponse | null>(getBootstrapRuntimePreflight);
   const [outputSourceFiles, setOutputSourceFiles] = useState<
     Record<string, ExternalOutputSourceFile[]>
   >({});

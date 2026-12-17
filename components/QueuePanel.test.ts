@@ -1,10 +1,16 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueuePanel } from './QueuePanel';
+import { QueueBatchCard } from './QueueBatchCard';
 import { useJobHistory } from '../hooks/useJobHistory';
-import { getStudioJobBatchSummary, markStudioJobFailed } from '../services/studio-api/jobs';
+import {
+  getStudioJobBatchSummary,
+  markStudioJobFailed,
+  retryStudioJobBatch,
+} from '../services/studio-api/jobs';
+import { StudioApiError } from '../services/studio-api/http';
 
 vi.mock('../hooks/useJobHistory', () => ({ useJobHistory: vi.fn() }));
 vi.mock('../hooks/useWorkerDiagnostics', () => ({
@@ -373,5 +379,190 @@ describe('QueuePanel views', () => {
     jobsPanel.focus();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(closePanel).toHaveBeenCalledOnce();
+  });
+});
+
+function historyState(overrides: Partial<ReturnType<typeof useJobHistory>> = {}) {
+  return {
+    key: '',
+    page: null,
+    open: [],
+    history: [],
+    nextCursor: null,
+    seenHistoryIds: [],
+    knownAtRequest: [],
+    workspaces: [],
+    loading: false,
+    error: null,
+    loadMore: vi.fn(),
+    retry: vi.fn(),
+    ...overrides,
+  } as ReturnType<typeof useJobHistory>;
+}
+
+function batch(id: string, retryable: Array<{ jobId: string; attempt: number }>) {
+  return {
+    id,
+    workspaceId: 'default',
+    requestedCount: retryable.length + 1,
+    createdAt: '2026-07-18T00:00:00.000Z',
+    status: 'partial' as const,
+    counts: {
+      completed: 1,
+      failed: retryable.length,
+      queued: 0,
+      running: 0,
+      cancelled: 0,
+      needs_review: 0,
+    },
+    retryable,
+  };
+}
+
+describe('QueuePanel batch and rail state', () => {
+  it("never sends one batch's retry items to another batch, and drops the card on a 404", async () => {
+    vi.mocked(useJobHistory).mockReturnValue(historyState());
+    const one = batch('batch-one', [{ jobId: 'job-a', attempt: 1 }]);
+    const two = batch('batch-two', [
+      { jobId: 'job-b1', attempt: 1 },
+      { jobId: 'job-b2', attempt: 1 },
+    ]);
+    vi.mocked(getStudioJobBatchSummary).mockImplementation((id: string) =>
+      Promise.resolve(id === 'batch-one' ? one : two),
+    );
+    vi.mocked(retryStudioJobBatch).mockRejectedValueOnce(new Error('Network lost'));
+    const props = {
+      onInspectJob: vi.fn(),
+      onCancelServerJob: vi.fn(),
+      serverJobs: [],
+    };
+    const { rerender } = render(
+      React.createElement(QueuePanel, { ...props, link: { kind: 'batch', batchId: 'batch-one' } }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry failed (1)' }));
+    expect(await screen.findByText('Network lost')).toBeTruthy();
+    rerender(
+      React.createElement(QueuePanel, { ...props, link: { kind: 'batch', batchId: 'batch-two' } }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry failed (2)' }));
+    await waitFor(() => expect(retryStudioJobBatch).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(retryStudioJobBatch).mock.calls[1][0]).toBe('batch-two');
+    expect(vi.mocked(retryStudioJobBatch).mock.calls[1][1].items).toEqual(two.retryable);
+
+    vi.mocked(getStudioJobBatchSummary).mockImplementation((id: string) =>
+      id === 'batch-two'
+        ? Promise.reject(new StudioApiError('Not found', { status: 404 }))
+        : Promise.resolve(one),
+    );
+    rerender(
+      React.createElement(QueuePanel, {
+        ...props,
+        serverJobs: [{ ...job('member', 'failed'), batchId: 'batch-two' }],
+        link: { kind: 'batch', batchId: 'batch-two' },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText('Network lost')).toBeNull());
+    expect(screen.queryByRole('button', { name: /Retry failed/ })).toBeNull();
+
+    // The bare card isolates batches too, without any key at the usage site.
+    cleanup();
+    vi.mocked(getStudioJobBatchSummary).mockImplementation((id: string) =>
+      Promise.resolve(id === 'batch-one' ? one : two),
+    );
+    vi.mocked(retryStudioJobBatch).mockClear();
+    const bare = render(
+      React.createElement(QueueBatchCard, { batchId: 'batch-one', revision: '1' }),
+    );
+    fireEvent.click(
+      await within(bare.container).findByRole('button', { name: 'Retry failed (1)' }),
+    );
+    await waitFor(() => expect(retryStudioJobBatch).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(retryStudioJobBatch).mock.calls[0][0]).toBe('batch-one');
+    bare.rerender(React.createElement(QueueBatchCard, { batchId: 'batch-two', revision: '1' }));
+    fireEvent.click(
+      await within(bare.container).findByRole('button', { name: 'Retry failed (2)' }),
+    );
+    await waitFor(() => expect(retryStudioJobBatch).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(retryStudioJobBatch).mock.calls[1][0]).toBe('batch-two');
+    expect(vi.mocked(retryStudioJobBatch).mock.calls[1][1].items).toEqual(two.retryable);
+
+    // A failed re-read keeps the error and the disabled retry while the refresh is pending.
+    // Settle the post-retry re-read first so no late dispatch consumes the mock chain.
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const three = batch('batch-three', [{ jobId: 'job-c1', attempt: 1 }]);
+    vi.mocked(getStudioJobBatchSummary).mockReset();
+    vi.mocked(getStudioJobBatchSummary)
+      .mockImplementationOnce(() => Promise.resolve(three))
+      .mockRejectedValueOnce(new Error('Counts unavailable'))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    bare.rerender(React.createElement(QueueBatchCard, { batchId: 'batch-three', revision: '1' }));
+    await within(bare.container).findByRole('button', { name: 'Retry failed (1)' });
+    bare.rerender(React.createElement(QueueBatchCard, { batchId: 'batch-three', revision: '2' }));
+    fireEvent.click(await within(bare.container).findByRole('button', { name: 'Refresh batch' }));
+    expect(within(bare.container).getByText(/Counts unavailable/)).toBeTruthy();
+    expect(
+      within(bare.container)
+        .getByRole('button', { name: 'Retry failed (1)' })
+        .hasAttribute('disabled'),
+    ).toBe(true);
+  });
+
+  it('reads a saved History view as Active in the rail', async () => {
+    window.sessionStorage.setItem('cozy-studio-jobs-view', 'history');
+    vi.mocked(useJobHistory).mockReturnValue(
+      historyState({ open: [{ ...job('active', 'running'), originalPrompt: 'Rail image' }] }),
+    );
+    render(
+      React.createElement(QueuePanel, {
+        mode: 'rail',
+        onInspectJob: vi.fn(),
+        onCancelServerJob: vi.fn(),
+      }),
+    );
+    expect(screen.getByRole('button', { name: /Active/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(await screen.findByText('Rail image')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'History' })).toBeNull();
+  });
+
+  it('counts failed jobs from the history counts, not the recent job cap', () => {
+    const completed = Array.from({ length: 20 }, (_, index) => job(`done-${index}`, 'completed'));
+    vi.mocked(useJobHistory).mockReturnValue(
+      historyState({
+        page: {
+          open: [],
+          history: [],
+          nextCursor: null,
+          globalOpenCount: 0,
+          workspaces: [],
+          counts: {
+            queued: 0,
+            running: 0,
+            needs_review: 0,
+            completed: 20,
+            failed: 25,
+            cancelled: 0,
+            open: 0,
+            history: 45,
+            total: 45,
+          },
+        },
+      }),
+    );
+    render(
+      React.createElement(QueuePanel, {
+        serverJobs: completed,
+        onInspectJob: vi.fn(),
+        onCancelServerJob: vi.fn(),
+      }),
+    );
+    const tab = screen.getByRole('button', { name: /Failed\s*25/ });
+    expect(tab.getAttribute('aria-pressed')).toBe('true');
   });
 });

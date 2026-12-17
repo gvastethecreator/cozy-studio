@@ -306,6 +306,7 @@ function useQueuePanelData(
   serverJobs: StudioJob[],
   onClose: QueuePanelProps['onClose'],
   link: QueuePanelProps['link'],
+  railOnly: boolean,
 ) {
   const [activeResultId, setActiveResultId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -318,7 +319,9 @@ function useQueuePanelData(
     const saved = sessionStorage.getItem('cozy-studio-jobs-view');
     return QUEUE_VIEWS.find((item) => item === saved) ?? null;
   });
-  const [view, setView] = useState<QueueView>(savedView ?? 'active');
+  const [chosenView, setView] = useState<QueueView>(savedView ?? 'active');
+  // The rail has no paged History list, so a saved `history` reads as Active everywhere.
+  const view: QueueView = railOnly && chosenView === 'history' ? 'active' : chosenView;
   const jobHistory = useJobHistory(
     serverJobs,
     workspaceFilter,
@@ -355,13 +358,35 @@ function useQueuePanelData(
       isStudioJobVisibleAfterListClear(job.updatedAt, clearedAt) &&
       isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
   );
-  // Failed jobs count until Clear, like Review, from the jobs the shell already knows.
-  const failedCount = serverJobs.filter(
+  // Failed counts come from the history counts; the last 20 jobs undercount older failures.
+  const [confirmedCounts, setConfirmedCounts] = useState<{
+    workspace: string;
+    counts: NonNullable<typeof jobHistory.page>['counts'];
+  } | null>(null);
+  if (
+    jobHistory.page?.counts &&
+    (confirmedCounts?.workspace !== workspaceFilter ||
+      confirmedCounts.counts !== jobHistory.page.counts)
+  ) {
+    setConfirmedCounts({ workspace: workspaceFilter, counts: jobHistory.page.counts });
+  }
+  const effectiveCounts =
+    jobHistory.page?.counts ??
+    (confirmedCounts?.workspace === workspaceFilter ? confirmedCounts.counts : null);
+  // After a deliberate Clear only newer failures count, read from the recent jobs: exact
+  // failures-since-a-time would need a server parameter this batch does not add, so more than
+  // a page of post-clear failures can still undercount until the next Clear. Without a Clear,
+  // the history counts see failures older than the recent-job cap.
+  const visibleRecentFailed = serverJobs.filter(
     (job) =>
       job.status === 'failed' &&
       (!workspaceFilter || job.workspaceId === workspaceFilter) &&
       isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
   ).length;
+  const failedCount =
+    attentionClearedAt > 0
+      ? visibleRecentFailed
+      : Math.max(effectiveCounts?.failed ?? 0, visibleRecentFailed);
   const pagedView = view === 'history' || view === 'failed';
   const jobs = pagedView ? visibleHistory : view === 'review' ? reviewJobs : activeJobs;
   const visibleJobs = pagedView ? jobs : jobs.slice(0, visibleCount);
@@ -702,9 +727,8 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
   }) => {
     // Memoized: subscribe so job dates and labels follow the language.
     const { t } = useT();
-    const data = useQueuePanelData(results, serverJobs, onClose, link);
     const railOnly = mode === 'rail';
-    const effectiveView = railOnly && data.view === 'history' ? 'active' : data.view;
+    const data = useQueuePanelData(results, serverJobs, onClose, link, railOnly);
     const {
       setActiveResultId,
       panelRef,
@@ -792,7 +816,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
           setWorkspaceFilter={setWorkspaceFilter}
           setVisibleCount={setVisibleCount}
           jobHistory={jobHistory}
-          view={effectiveView}
+          view={view}
           setView={setView}
           activeJobs={activeJobs}
           reviewJobs={reviewJobs}

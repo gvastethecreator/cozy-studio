@@ -152,6 +152,32 @@ describe('Studio Readiness lifecycle', () => {
     expect(readLocalCodexSession).toHaveBeenCalledTimes(2);
   });
 
+  it('starts a fresh probe for a forced refresh and drops the answer of an older one', async () => {
+    const pending: Array<(report: CodexRuntimeDoctorReport) => void> = [];
+    const probeCodexRuntime = vi.fn(
+      () => new Promise<CodexRuntimeDoctorReport>((resolve) => pending.push(resolve)),
+    );
+    const lifecycle = createStudioReadinessLifecycle({
+      isAppServerRunning: () => false,
+      probeCodexRuntime,
+      readLocalCodexSession: vi.fn(),
+      readChatgptSession: async () => null,
+    });
+
+    const before = lifecycle.refresh({ reason: 'startup' });
+    const after = lifecycle.refresh({ reason: 'manual', force: true });
+    expect(probeCodexRuntime).toHaveBeenCalledTimes(2);
+    expect(probeCodexRuntime).toHaveBeenLastCalledWith({ fresh: true });
+
+    // The probe that began before the action ends last and must not overwrite the new answer.
+    pending[1]?.(readyReport);
+    pending[0]?.({ ...readyReport, status: 'blocked', canRunJobs: false });
+    const [a, b] = await Promise.all([before, after]);
+    expect(a.codexRuntime?.canRunJobs).toBe(true);
+    expect(b.codexRuntime?.canRunJobs).toBe(true);
+    expect(lifecycle.readSnapshot()).toMatchObject({ revision: 1, refreshState: 'idle' });
+  });
+
   it('keeps local session truth in the readiness snapshot', async () => {
     const lifecycle = createStudioReadinessLifecycle({
       isAppServerRunning: () => true,

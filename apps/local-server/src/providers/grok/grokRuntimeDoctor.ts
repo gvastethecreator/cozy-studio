@@ -384,7 +384,7 @@ export function createGrokRuntimeDoctor(dependencies?: GrokRuntimeDoctorDependen
     async loadSelection(this: void) {
       let selection = await doctorCache.load();
       if (executableChanged(selection)) {
-        selection = await doctorCache.refresh();
+        selection = await doctorCache.refresh({ fresh: true });
         if (executableChanged(selection)) {
           throw new Error('Grok Build executable changed while checking readiness. Retry the job.');
         }

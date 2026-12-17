@@ -229,7 +229,9 @@ describe('runtimeRoutes', () => {
 
   it('starts app-server and returns diagnostics', async () => {
     const ensureAppServer = vi.fn();
+    const readiness = createReadiness(true);
     const routes = createRuntimeRoutes({
+      readiness,
       readSubscriptionFacts: () => ({ codexSignedIn: false, grokSignedIn: false }),
       readSettings: () => ({
         libraryDir: 'D:/library',
@@ -285,6 +287,11 @@ describe('runtimeRoutes', () => {
       }),
     );
     expect(ensureAppServer).toHaveBeenCalledWith('user');
+    // Readiness is read again after the start, so health and readiness do not stay stale.
+    expect(readiness.refresh).toHaveBeenCalledTimes(2);
+    expect(readiness.refresh.mock.invocationCallOrder[1]).toBeGreaterThan(
+      ensureAppServer.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 
   it('does not start app-server when Runtime Doctor blocks Codex execution', async () => {

@@ -342,6 +342,8 @@ export function createRuntimeRoutes({
     }
 
     ensureAppServer('user');
+    // The first answer was read before the start; read again so health and readiness catch up.
+    void readiness?.refresh({ reason: 'app_server_change', force: true }).catch(() => undefined);
     const diagnostics = readAppServerDiagnostics();
     return c.json({
       running: isAppServerRunning(),

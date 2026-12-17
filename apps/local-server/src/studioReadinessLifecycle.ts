@@ -10,7 +10,8 @@ import { refreshCodexRuntimeDoctor } from './providers/codex/codexRuntimeDoctor'
 interface StudioReadinessLifecycleDependencies {
   now?: () => Date;
   maxAgeMs?: number;
-  probeCodexRuntime?: () => Promise<CodexRuntimeDoctorReport>;
+  /** `fresh` asks for a probe that starts now, not one already running. */
+  probeCodexRuntime?: (options?: { fresh?: boolean }) => Promise<CodexRuntimeDoctorReport>;
   readLocalCodexSession: () => Promise<LocalCodexSessionResponse>;
   /** Reads the Studio ChatGPT sign-in over HTTP; null when there is none. Never starts app-server. */
   readChatgptSession?: () => Promise<LocalCodexSessionResponse | null>;
@@ -40,6 +41,8 @@ export function createStudioReadinessLifecycle({
   let disposed = false;
   let expiresAt = 0;
   let inFlight: Promise<StudioReadinessEnvelope> | null = null;
+  // Each probe gets a number. Only the newest one may write the snapshot.
+  let generation = 0;
   let snapshot: StudioReadinessEnvelope = {
     revision: 0,
     observedAt: null,
@@ -65,19 +68,23 @@ export function createStudioReadinessLifecycle({
     if (!force && readSnapshot().freshness === 'fresh') {
       return Promise.resolve(snapshot);
     }
-    if (inFlight) return inFlight;
+    // A forced refresh follows an action (sign-in, start): a probe that began before it cannot
+    // answer for the new state, so it starts anew and the older answer is dropped.
+    if (inFlight && !force) return inFlight;
 
+    const run = ++generation;
     const attemptedAt = now().toISOString();
     snapshot = { ...readSnapshot(), refreshState: 'refreshing', lastAttemptAt: attemptedAt };
-    inFlight = (async () => {
+    const probing: Promise<StudioReadinessEnvelope> = (async () => {
       try {
-        const codexRuntime = await probeCodexRuntime();
+        const codexRuntime = await probeCodexRuntime({ fresh: force });
         const [codexSession, chatgptSession] = await Promise.all([
           codexRuntime.canRunJobs && isAppServerRunning() ? readLocalCodexSession() : null,
           readChatgptSession(),
         ]);
         const localCodexSession = codexSession ?? chatgptSession;
         if (disposed) throw new Error('Studio Readiness lifecycle is disposed');
+        if (run !== generation) return (await inFlight) ?? snapshot;
         const observedAt = now().toISOString();
         expiresAt = now().getTime() + maxAgeMs;
         snapshot = {
@@ -93,6 +100,7 @@ export function createStudioReadinessLifecycle({
         };
         return snapshot;
       } catch (error) {
+        if (run !== generation && inFlight) return inFlight;
         if (!disposed) {
           snapshot = {
             ...readSnapshot(),
@@ -102,10 +110,11 @@ export function createStudioReadinessLifecycle({
         }
         throw error;
       } finally {
-        inFlight = null;
+        if (run === generation) inFlight = null;
       }
     })();
-    return inFlight;
+    inFlight = probing;
+    return probing;
   };
 
   return {

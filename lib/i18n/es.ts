@@ -1450,6 +1450,8 @@ export const es: Dictionary = {
   'create.live.readyToGenerate': 'Listo para generar',
   'create.live.queueMore': 'Puedes poner más en cola',
   'create.live.lastFailed': 'La última generación falló',
+  'create.live.failedDetails': 'Detalles',
+  'create.live.failedDetailsHint': 'Abrir esta generación en Actividad',
   'recipe.result.useAsSource': 'Usar como origen',
   'create.preview.emptyTitle': 'Tu próximo resultado aparece aquí',
   'create.preview.resultPreview': 'Vista previa del resultado',

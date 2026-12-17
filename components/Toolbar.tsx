@@ -145,7 +145,7 @@ export interface ToolbarProps {
   isGenerating: boolean;
   generationStartTime: number | null;
   /** Why the last run failed, until the draft changes. */
-  generationFailure?: string | null;
+  generationFailure?: GenerationFailure | null;
   onFileSelect: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onFilesDrop: (files: File[], replaceId?: string) => void;
   onRemoveAttachment: (id: string) => void;
@@ -183,6 +183,8 @@ const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
+import type { GenerationFailure } from '../hooks/useGenerationPipeline';
+import { requestStudioOpen } from '../hooks/useStudioOpenRequest';
 import { useStudioServerLost } from '../hooks/useStudioServerLost';
 import { ComfySetupDialogSlot } from './ComfySetUpButton';
 
@@ -1391,7 +1393,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
           ? {
               tone: 'is-failed',
               text: translate('create.live.lastFailed'),
-              detail: generationFailure,
+              detail: generationFailure.message,
             }
           : usageNotice
             ? {
@@ -1400,7 +1402,8 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
                 detail: usageNotice,
               }
             : { tone: 'is-ready', text: translate('create.live.readyToGenerate') };
-  const hidesShortcut = isGenerating || Boolean(generateBlock);
+  const failedBatchId = status?.tone === 'is-failed' ? generationFailure?.batchId : null;
+  const hidesShortcut = isGenerating || Boolean(generateBlock || failedBatchId);
   return (
     <div className="create-footer-meta">
       {status ? (
@@ -1413,6 +1416,17 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
         </span>
       ) : null}
       <ToolbarBlockAction model={model} />
+      {failedBatchId ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          data-tooltip={translate('create.live.failedDetailsHint')}
+          onClick={() => void requestStudioOpen({ kind: 'batch', batchId: failedBatchId })}
+        >
+          {translate('create.live.failedDetails')}
+        </Button>
+      ) : null}
       <kbd
         className="create-shortcut-hint"
         hidden={hidesShortcut}

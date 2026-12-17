@@ -1420,6 +1420,8 @@ export const en = {
   'create.live.readyToGenerate': 'Ready to generate',
   'create.live.queueMore': 'You can queue more',
   'create.live.lastFailed': 'The last run failed',
+  'create.live.failedDetails': 'Details',
+  'create.live.failedDetailsHint': 'Open this run in Activity',
   'recipe.result.useAsSource': 'Use as source',
   'create.preview.emptyTitle': 'Your next result starts here',
   'create.preview.resultPreview': 'Result preview',

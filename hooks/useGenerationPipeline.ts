@@ -163,6 +163,12 @@ interface UseGenerationPipelineProps {
   setIsInteractingWithToolbar: (val: boolean) => void;
 }
 
+/** Why a run failed, with its batch when Studio had already made the jobs. */
+export interface GenerationFailure {
+  message: string;
+  batchId: string | null;
+}
+
 export interface ActiveGenerationRun {
   id: number;
   config: ImageGenerationConfig;
@@ -189,10 +195,9 @@ export const useGenerationPipeline = ({
 }: UseGenerationPipelineProps) => {
   const [activeRuns, setActiveRuns] = useState<ActiveGenerationRun[]>([]);
   // Create shows why the last run failed until the draft changes or another run starts.
-  const [failure, setFailure] = useState<{
-    message: string;
-    config: ImageGenerationConfig;
-  } | null>(null);
+  const [failure, setFailure] = useState<
+    (GenerationFailure & { config: ImageGenerationConfig }) | null
+  >(null);
   const nextRunIdRef = useRef(0);
   const generationConfigRef = useLatestRef(generationConfig);
   const activeWorkspaceIdRef = useLatestRef(activeWorkspaceId);
@@ -232,6 +237,7 @@ export const useGenerationPipeline = ({
         activeRecipeRef.current,
       );
       const runId = beginRun(configToUse);
+      let runBatchId: string | null = null;
       const workspaceId = resolveGenerationWorkspaceId(
         activeWorkspaceIdRef.current,
         options.workspaceId,
@@ -251,7 +257,10 @@ export const useGenerationPipeline = ({
           providerId: options.providerId,
           expectedProviderApprovalId: options.expectedProviderApprovalId,
           signal: options.signal,
-          onJobCreated: options.onJobCreated,
+          onJobCreated: (job) => {
+            runBatchId = job.batchId ?? runBatchId;
+            options.onJobCreated?.(job);
+          },
           onProgress: logRef.current,
         });
 
@@ -270,7 +279,11 @@ export const useGenerationPipeline = ({
           }
 
           if (outcome.status === 'failed') {
-            setFailure({ message: outcome.message, config: generationConfigRef.current });
+            setFailure({
+              message: outcome.message,
+              batchId: runBatchId,
+              config: generationConfigRef.current,
+            });
             return { status: 'failed', message: outcome.message };
           }
         }
@@ -319,6 +332,7 @@ export const useGenerationPipeline = ({
         });
         setFailure({
           message: error instanceof Error ? error.message : String(error),
+          batchId: runBatchId,
           config: generationConfigRef.current,
         });
         return buildFailedGenerationExecutionOutcome(error);
@@ -420,7 +434,7 @@ export const useGenerationPipeline = ({
 
   return {
     isGenerating,
-    generationFailure: failure?.config === generationConfig ? failure.message : null,
+    generationFailure: failure?.config === generationConfig ? failure : null,
     activeGenerationConfig,
     generationStartTime,
     executeGeneration,

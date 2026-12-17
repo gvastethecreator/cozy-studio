@@ -380,7 +380,7 @@ export function createComfyStatusRoutes({
       return answer(c, error);
     }
   });
-  routes.post('/downloads/cancel', (c) => c.json({ download: downloads.cancel() }));
+  routes.post('/downloads/cancel', async (c) => c.json({ download: await downloads.cancel() }));
   routes.get('/setup-requests', async (c) => {
     c.header('Cache-Control', 'no-store');
     return c.json({ request: await downloads.readRequest() });

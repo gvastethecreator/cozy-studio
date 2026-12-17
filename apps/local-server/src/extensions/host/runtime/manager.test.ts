@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -190,6 +191,64 @@ describe('extension runtime manager', () => {
     expect(await manager.verifiedFile(ext, 'weights.bin')).toBeNull();
     expect(existsSync(path.join(base, 'ExtensionRuntime', ext.id))).toBe(false);
     await manager.shutdown();
+  });
+
+  it('starts one download for a double click and answers Cancel after its cleanup', async () => {
+    const bytes = Buffer.from('0123456789abcdef'.repeat(64));
+    const files = {
+      schemaVersion: 1,
+      models: [
+        {
+          id: 'model-a',
+          label: 'Model A',
+          license: 'MIT',
+          files: [
+            {
+              url: 'https://github.com/example/models/releases/download/model-1/weights.bin',
+              fileName: 'weights.bin',
+              size: bytes.length,
+              sha256: createHash('sha256').update(bytes).digest('hex'),
+            },
+          ],
+        },
+      ],
+    };
+    const { manager, ext, fetchImpl, root: base } = await setup({ files });
+    // A local fake server sends the file slowly and never finishes it.
+    const server = createServer((request, response) => {
+      response.writeHead(200, { 'content-length': '999999999' });
+      const timer = setInterval(() => response.write(bytes.subarray(0, 32)), 25);
+      request.on('close', () => clearInterval(timer));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as { port: number }).port;
+    fetchImpl.mockImplementation(async (_url, init) => fetch(`http://127.0.0.1:${port}/`, init));
+    try {
+      const results = await Promise.allSettled([
+        manager.download(ext, 'model-a'),
+        manager.download(ext, 'model-a'),
+      ]);
+      expect(results.map((entry) => entry.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((entry) => entry.status === 'rejected')).toMatchObject({
+        reason: { code: 'busy' },
+      });
+      await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(1));
+      const part = path.join(base, 'ExtensionRuntime', ext.id, 'models', 'weights.bin.part');
+      await vi.waitFor(() => expect(existsSync(part)).toBe(true));
+      const cancelled = await manager.cancel(ext);
+      expect(cancelled.job?.state).toBe('cancelled');
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+      // A Cancel while the download is still being prepared stops it too.
+      const starting = manager.download(ext, 'model-a');
+      const stopped = await manager.cancel(ext);
+      await starting;
+      expect(stopped.job?.state).toBe('cancelled');
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+      await manager.shutdown();
+    }
   });
 
   it('keeps an agent request waiting until the user confirms it', async () => {

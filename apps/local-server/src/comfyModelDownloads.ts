@@ -140,7 +140,14 @@ export interface ComfyModelDownloadsOptions {
 }
 
 export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
-  let job: { status: ComfyModelDownloadStatus; abort: AbortController } | null = null;
+  let job: {
+    status: ComfyModelDownloadStatus;
+    abort: AbortController;
+    done: Promise<void>;
+  } | null = null;
+  /** Taken before the first `await` of `start`, so a double click or a second tab starts one download. */
+  // Held before the first await, so a Cancel during the preparation still stops the download.
+  let preparing: { abort: AbortController; done: Promise<unknown> } | null = null;
   /** `state` is the download's, so a page reads the plan again only when a download stops. */
   const publish = () =>
     options.publishEvent(COMFY_MODELS_EVENT, {
@@ -332,7 +339,19 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
 
   /** Starts the download the user confirmed in the setup dialog; progress comes as events. */
   async function start(providerId: string, installId: string) {
-    if (job?.status.state === 'running') throw new ComfyModelDownloadError('busy');
+    if (preparing || job?.status.state === 'running') throw new ComfyModelDownloadError('busy');
+    const abort = new AbortController();
+    const run = prepareAndStart(providerId, installId, abort);
+    const slot = { abort, done: run.catch(() => undefined) };
+    preparing = slot;
+    try {
+      return await run;
+    } finally {
+      if (preparing === slot) preparing = null;
+    }
+  }
+
+  async function prepareAndStart(providerId: string, installId: string, abort: AbortController) {
     const current = await plan(providerId, installId);
     const folder = current.folders.find((entry) => entry.installId === installId);
     if (!folder) throw new ComfyModelDownloadError('folder_unknown');
@@ -367,13 +386,12 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
       startedAt: new Date().toISOString(),
       finishedAt: null,
     };
-    const abort = new AbortController();
-    job = { status, abort };
+    job = { status, abort, done: Promise.resolve() };
     options.log(
       'info',
       `the user started a ComfyUI model download: ${files.length} files into ${folder.path}`,
     );
-    void runDownload(status, queue, abort);
+    job.done = runDownload(status, queue, abort);
     publish();
     return status;
   }
@@ -449,9 +467,15 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
   return {
     plan,
     start,
-    cancel() {
+    async cancel() {
+      const waiting = preparing;
+      waiting?.abort.abort();
       job?.abort.abort();
-      return job?.status ?? null;
+      // The answer comes after the partial file is removed and the state has settled.
+      await waiting?.done;
+      const current = job;
+      await current?.done;
+      return current?.status ?? null;
     },
     status: () => job?.status ?? null,
     request,

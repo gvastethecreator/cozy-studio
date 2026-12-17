@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -85,6 +86,7 @@ describe('ComfyUI model downloads', () => {
       status: 'detected',
     } as ComfyInstallCandidate;
     const events: unknown[] = [];
+    let slowPort = 0;
     const downloads = createComfyModelDownloads({
       readLibraryDir: () => path.join(root, 'Library'),
       readInstalls: async () => [install],
@@ -98,8 +100,10 @@ describe('ComfyUI model downloads', () => {
             : [],
         ),
       isAllowedUrl: (url) => url.hostname === 'huggingface.co',
-      fetchImpl: (async (input: URL) =>
-        new Response(input.pathname.endsWith('example-good.safetensors') ? good : bad)) as never,
+      fetchImpl: (async (input: URL, init?: RequestInit) => {
+        if (slowPort) return fetch(`http://127.0.0.1:${slowPort}${input.pathname}`, init);
+        return new Response(input.pathname.endsWith('example-good.safetensors') ? good : bad);
+      }) as never,
     });
 
     const plan = await downloads.plan('custom.fixture-comfy');
@@ -131,5 +135,44 @@ describe('ComfyUI model downloads', () => {
       false,
     );
     expect(events.at(-1)).toMatchObject({ state: 'failed' });
+
+    // A double click or a second tab starts one download, and Cancel answers only after it
+    // removed its own partial file. A local fake server serves a slow file.
+    let requests = 0;
+    const server = createServer((request, response) => {
+      requests += 1;
+      response.writeHead(200, { 'content-length': '999999999' });
+      const timer = setInterval(() => response.write(bad.subarray(0, 64)), 25);
+      request.on('close', () => clearInterval(timer));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    slowPort = (server.address() as { port: number }).port;
+    try {
+      const results = await Promise.allSettled([
+        downloads.start('custom.fixture-comfy', 'portable:fixture'),
+        downloads.start('custom.fixture-comfy', 'portable:fixture'),
+      ]);
+      expect(results.map((entry) => entry.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((entry) => entry.status === 'rejected')).toMatchObject({
+        reason: { code: 'busy' },
+      });
+      await expect.poll(() => requests).toBe(1);
+      const partFile = path.join(models, 'text_encoders', 'example-bad.safetensors.cozy-part');
+      await expect.poll(() => existsSync(partFile)).toBe(true);
+      const cancelled = await downloads.cancel();
+      expect(cancelled?.state).toBe('cancelled');
+      expect(existsSync(partFile)).toBe(false);
+      expect(requests).toBe(1);
+
+      // A Cancel while the download is still being prepared stops it too.
+      const starting = downloads.start('custom.fixture-comfy', 'portable:fixture');
+      const stopped = await downloads.cancel();
+      await starting;
+      expect(stopped?.state).toBe('cancelled');
+      expect(downloads.status()?.state).toBe('cancelled');
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });

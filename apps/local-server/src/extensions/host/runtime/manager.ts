@@ -162,7 +162,14 @@ export function createExtensionRuntimeManager(
   const platform = options.platform ?? currentPlatform();
   const catalogs = new Map<string, ManagedCatalog>();
   const engines = new Map<string, EngineProcess>();
-  const jobs = new Map<string, { job: ExtensionRuntimeJob; abort: AbortController }>();
+  const jobs = new Map<
+    string,
+    { job: ExtensionRuntimeJob; abort: AbortController; done: Promise<void> }
+  >();
+  /** Extensions whose download is being prepared: taken before the first `await`, so a double click starts one. */
+  // Held before the first await, so a Cancel during the preparation still stops the download.
+  const preparing = new Map<string, { abort: AbortController; done: Promise<unknown> }>();
+  const busy = (id: string) => preparing.has(id) || jobs.get(id)?.job.state === 'running';
   const stateLocks = new Map<string, Promise<unknown>>();
 
   const stateFile = (id: string) => path.join(options.stateDir, `${id}.runtime.json`);
@@ -362,7 +369,7 @@ export function createExtensionRuntimeManager(
   }
 
   async function setFolder(ext: RuntimeExtension, folder: string | null) {
-    if (jobs.get(ext.id)?.job.state === 'running') throw new RuntimeError('busy');
+    if (busy(ext.id)) throw new RuntimeError('busy');
     await updateState(ext.id, async (state) => {
       const next = folder === null ? null : path.resolve(folder);
       if ((next ?? null) === (state.folder ?? null)) return;
@@ -415,10 +422,13 @@ export function createExtensionRuntimeManager(
     state.engine = { id: engine.id, executable };
   }
 
-  async function runDownload(ext: RuntimeExtension, model: ManagedModel, abort: AbortController) {
-    const entry = jobs.get(ext.id)!;
-    const { job } = entry;
-    const catalog = await catalogOf(ext);
+  async function runDownload(
+    ext: RuntimeExtension,
+    catalog: ManagedCatalog,
+    model: ManagedModel,
+    job: ExtensionRuntimeJob,
+    abort: AbortController,
+  ) {
     try {
       // The folder cannot change while the job runs (`busy`), so this snapshot names it. Each
       // verified file is recorded right away; the state file is never held during a transfer.
@@ -503,10 +513,27 @@ export function createExtensionRuntimeManager(
   }
 
   async function download(ext: RuntimeExtension, modelId: string) {
+    if (busy(ext.id)) throw new RuntimeError('busy');
+    return reserve(ext.id, (abort) => startDownload(ext, modelId, abort));
+  }
+
+  /** Takes the extension's slot before the first await; a second action meanwhile is `busy`. */
+  async function reserve<T>(id: string, run: (abort: AbortController) => Promise<T>) {
+    const abort = new AbortController();
+    const running = run(abort);
+    const slot = { abort, done: running.catch(() => undefined) };
+    preparing.set(id, slot);
+    try {
+      return await running;
+    } finally {
+      if (preparing.get(id) === slot) preparing.delete(id);
+    }
+  }
+
+  async function startDownload(ext: RuntimeExtension, modelId: string, abort: AbortController) {
     const catalog = await catalogOf(ext);
     const model = findModel(catalog, modelId);
     if (!engineFor(catalog) && ext.kind !== 'files') throw new RuntimeError('runtime_unavailable');
-    if (jobs.get(ext.id)?.job.state === 'running') throw new RuntimeError('busy');
     const state = await readState(ext.id);
     const needed = await missingBytes(ext, state, catalog, model);
     const dir = filesDirOf(ext.id, state);
@@ -514,31 +541,33 @@ export function createExtensionRuntimeManager(
     await ensureWritable(dir);
     const space = diskSpace(dir);
     if (space && space.freeBytes < needed + DISK_MARGIN_BYTES) throw new RuntimeError('disk_full');
-    const abort = new AbortController();
-    jobs.set(ext.id, {
-      abort,
-      job: {
-        action: 'download',
-        modelId,
-        state: 'running',
-        phase: 'downloading',
-        fileName: null,
-        bytesDone: 0,
-        totalBytes: needed,
-        bytesPerSecond: 0,
-        error: null,
-        startedAt: new Date().toISOString(),
-        finishedAt: null,
-      },
-    });
-    void runDownload(ext, model, abort);
+    const job: ExtensionRuntimeJob = {
+      action: 'download',
+      modelId,
+      state: 'running',
+      phase: 'downloading',
+      fileName: null,
+      bytesDone: 0,
+      totalBytes: needed,
+      bytesPerSecond: 0,
+      error: null,
+      startedAt: new Date().toISOString(),
+      finishedAt: null,
+    };
+    const entry = { abort, job, done: Promise.resolve() };
+    jobs.set(ext.id, entry);
+    entry.done = runDownload(ext, catalog, model, job, abort);
     return status(ext);
   }
 
   async function remove(ext: RuntimeExtension, modelId: string) {
+    if (busy(ext.id)) throw new RuntimeError('busy');
+    return reserve(ext.id, () => removeModel(ext, modelId));
+  }
+
+  async function removeModel(ext: RuntimeExtension, modelId: string) {
     const catalog = await catalogOf(ext);
     const model = findModel(catalog, modelId);
-    if (jobs.get(ext.id)?.job.state === 'running') throw new RuntimeError('busy');
     if (engines.get(ext.id)?.modelId === modelId) await engines.get(ext.id)!.stop();
     await updateState(ext.id, async (state) => {
       const dir = filesDirOf(ext.id, state);
@@ -621,7 +650,14 @@ export function createExtensionRuntimeManager(
       return { path: modelPath(ext.id, state, file), size: file.size };
     },
     async cancel(ext) {
-      jobs.get(ext.id)?.abort.abort();
+      const waiting = preparing.get(ext.id);
+      const entry = jobs.get(ext.id);
+      waiting?.abort.abort();
+      entry?.abort.abort();
+      // The answer comes after the download stopped and settled its state. Its `.part` file stays
+      // so a later Download resumes; unpacking takes no signal, so Cancel can wait for it to end.
+      await waiting?.done;
+      await jobs.get(ext.id)?.done;
       return status(ext);
     },
     remove,

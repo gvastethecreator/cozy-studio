@@ -6,6 +6,8 @@ export const STUDIO_OPEN_REQUEST = 'studio:open-request';
 
 export type StudioOpenRequest =
   | { kind: 'batch'; batchId: string }
+  /** The images that may already be made and charged, in Activity's Review list. */
+  | { kind: 'review' }
   /** `imageIds` are the images the viewer browses; the default is only `imageId`. */
   | { kind: 'image'; imageId: string; imageIds?: string[] }
   /** Opens Cozy's Styles browser, optionally prefilled with a search query. */

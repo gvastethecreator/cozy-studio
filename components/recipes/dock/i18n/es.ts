@@ -32,6 +32,13 @@ export const dockEs: {
     one: 'Falló {count} imagen',
     other: 'Fallaron {count} imágenes',
   },
+  'dock.run.toReview': {
+    one: '{count} imagen por revisar',
+    other: '{count} imágenes por revisar',
+  },
+  'dock.run.toReviewHint':
+    'El proveedor pudo crearla y cobrarla. Revísala antes de pedirla otra vez.',
+  'dock.run.openReview': 'Revisar',
   'dock.run.progress': '{done} de {total}',
   'dock.run.busy': 'Se está creando otra imagen',
   'dock.run.cost': {

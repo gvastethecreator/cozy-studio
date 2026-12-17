@@ -6,6 +6,7 @@ import {
   IconPlayerStopFilled as StopIcon,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { requestStudioOpen } from '../../../hooks/useStudioOpenRequest';
 import { useT } from '../../../lib/i18n';
 import { openStudioSettings } from '../../../lib/studioSettingsDomains';
 import { CozyLoader as Loader } from '../../CozyMascot';
@@ -57,7 +58,18 @@ export function WorkflowRunAction({
   const { t } = useT();
   const { generateBlock, generateBlockFix } = useContext(RecipeWorkbenchContext);
   const { run, running, busyElsewhere, canStop, stop } = state;
-  const missing = run?.phase === 'failed' ? Math.min(cost, run.failed || cost) : cost;
+  // Only what failed for certain: an image that needs review may already be paid.
+  const missing = run?.phase === 'failed' ? Math.min(cost, run.failed) : cost;
+  const review = run?.review
+    ? {
+        text: t('dock.run.toReview', { count: run.review }),
+        fix: {
+          label: t('dock.run.openReview'),
+          onClick: () => void requestStudioOpen({ kind: 'review' }),
+        },
+      }
+    : null;
+  const failedBatchId = run?.batchId;
   const action = generateBlockFix?.action;
   // The provider comes first: without it nothing else can be tried.
   const blocked: RunNeed | null = generateBlock
@@ -95,14 +107,32 @@ export function WorkflowRunAction({
         : run?.phase === 'failed'
           ? {
               tone: 'is-failed',
-              text: run.message ?? t('dock.run.failed', { count: run.failed }),
+              text: review
+                ? `${t('dock.run.failed', { count: run.failed })} · ${review.text}`
+                : (run.message ?? t('dock.run.failed', { count: run.failed })),
               detail: run.message
                 ? `${t('dock.run.failed', { count: run.failed })}. ${run.message}`
                 : t('dock.run.review'),
+              fix:
+                review?.fix ??
+                (failedBatchId
+                  ? {
+                      label: t('create.live.failedDetails'),
+                      onClick: () =>
+                        void requestStudioOpen({ kind: 'batch', batchId: failedBatchId }),
+                    }
+                  : undefined),
             }
-          : run?.phase === 'stopped'
-            ? { tone: 'is-off', text: t('dock.run.stopped') }
-            : { tone: 'is-ready', text: t(run ? 'dock.run.done' : 'dock.run.ready') };
+          : run?.phase === 'review' && review
+            ? {
+                tone: 'is-warning',
+                text: review.text,
+                detail: t('dock.run.toReviewHint'),
+                fix: review.fix,
+              }
+            : run?.phase === 'stopped'
+              ? { tone: 'is-off', text: t('dock.run.stopped') }
+              : { tone: 'is-ready', text: t(run ? 'dock.run.done' : 'dock.run.ready') };
   const total = run?.total ?? cost;
   const progress = running ? Math.max(0.06, ((run?.done ?? 0) + (run?.failed ?? 0)) / total) : 0;
 

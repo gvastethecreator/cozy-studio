@@ -85,6 +85,11 @@ export function useJobsDeepLink({
     actions.current.openQueue();
   });
 
+  useStudioOpenRequest('review', () => {
+    setQueueLink({ kind: 'review' });
+    actions.current.openQueue();
+  });
+
   if (!isQueueOpen && queueLink !== null) {
     setQueueLink(null);
   }

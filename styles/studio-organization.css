@@ -400,6 +400,18 @@
 .library-card[data-selected='true'] .library-card-origin-badge {
   left: 34px;
 }
+/* Analyzed sits in the bottom corner, clear of Input, the workspace and the selection mark. */
+.library-card .library-card-origin-badge.is-analyzed {
+  top: auto;
+  right: 8px;
+  bottom: 8px;
+  left: auto;
+  background: var(--accent-tint);
+}
+.library-card[data-selected='true'] .library-card-origin-badge.is-analyzed {
+  right: 12px;
+  bottom: 12px;
+}
 /* Three groups with one look: find, filter, view. What acts on the whole view closes the row. */
 .library-toolbar {
   --library-tools-surface: color-mix(in srgb, var(--wb-ink) 6%, transparent);

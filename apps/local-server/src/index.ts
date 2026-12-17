@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { getSettings, resolveStudioDataRoot } from './config';
 import { listRecoverableJobs } from './db/jobs';
@@ -20,7 +20,7 @@ import {
 } from './providers/providerSecretStatus';
 import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatchHold';
 import { log } from './logger';
-import { startEventLoopMonitor, trackRequest } from './eventLoopMonitor';
+import { startEventLoopMonitor } from './eventLoopMonitor';
 import { serveWithPortFallback } from './portUtils';
 import { COMFY_START_TIMEOUT_SECONDS } from '../../../packages/shared/src/extensionApi/comfyLauncher';
 import { getPromptWizardRequestIdleTimeout } from '../../../packages/prompt-wizard/domain/analysis/limits';
@@ -194,12 +194,9 @@ if (import.meta.main) {
         if (timeout !== undefined) server.timeout(req, timeout);
       }
 
-      const finished = trackRequest(`${req.method} ${pathname.slice(0, 120)}`);
-      return Promise.resolve(
-        studio.app.fetch(req, {
-          waitForComfyStart: () => server.timeout(req, COMFY_START_TIMEOUT_SECONDS),
-        }),
-      ).finally(finished);
+      return studio.app.fetch(req, {
+        waitForComfyStart: () => server.timeout(req, COMFY_START_TIMEOUT_SECONDS),
+      });
     },
   });
 
@@ -211,19 +208,37 @@ if (import.meta.main) {
 
   console.log(`Cozy Studio local-server listening on http://${hostname}:${boundPort}`);
   console.log('Cozy Studio local-server ready');
-  startEventLoopMonitor((lagMs, requests) =>
-    log(
-      'warn',
-      'server',
-      `The event loop was blocked for ${lagMs} ms; requests waited that long. ${
-        requests.length > 0
-          ? `Requests during it: ${requests.join('; ')}.`
-          : 'No request overlapped it, so background work (worker or timers) held it.'
-      }`,
-    ),
+  const dataRoot = resolveStudioDataRoot();
+  const marker = path.join(dataRoot, `stall-${boundPort}.txt`);
+  try {
+    const labels = readFileSync(marker, 'utf8').split('\n');
+    unlinkSync(marker);
+    // Never relay arbitrary file contents to the log.
+    const known = new Set(studio.app.routes.map(({ method, path }) => `${method} ${path}`));
+    const requests = labels.filter((label) => known.has(label));
+    if (requests.length)
+      log(
+        'warn',
+        'server',
+        `Requests open during a previous event loop stall: ${requests.join('; ')}`,
+      );
+  } catch {
+    // Normally there is no marker.
+  }
+  const monitor = startEventLoopMonitor(
+    (lagMs, requests) =>
+      log(
+        'warn',
+        'server',
+        `The event loop was blocked for ${lagMs} ms; requests waited that long. ${
+          requests.length > 0
+            ? `Requests during it: ${requests.join('; ')}.`
+            : 'No request overlapped it, so background work (worker or timers) held it.'
+        }`,
+      ),
+    marker,
   );
 
-  const dataRoot = resolveStudioDataRoot();
   if (isStudioServerDiscoveryEnabled(process.env)) {
     try {
       const owner = writeStudioServerDiscovery(dataRoot, {
@@ -250,6 +265,7 @@ if (import.meta.main) {
       try {
         removeStudioServerDiscovery(dataRoot);
       } catch {}
+      monitor.stop();
       shutdownPromise = shutdownStudioServer({
         stopHttpServer: () => server.stop(true),
         stopStudio: () => studio.shutdown(),

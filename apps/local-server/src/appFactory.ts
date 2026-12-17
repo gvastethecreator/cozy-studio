@@ -8,6 +8,8 @@ import { existsSync } from 'node:fs';
 import { delimiter, relative, resolve } from 'node:path';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { routePath } from 'hono/route';
+import { trackRequest } from './eventLoopMonitor';
 import { createLibraryArchiveRoutes } from './libraryArchiveRoutes';
 import { LOCAL_EXTENSION_BODY_LIMIT } from './localExtensionInstall';
 import {
@@ -353,6 +355,10 @@ export async function createStudioApp(
 ): Promise<StudioAppInstance> {
   const initResult = options.runInit === false ? null : initStudio();
   const app = new Hono();
+  app.use('*', async (c, next) => {
+    const finish = trackRequest(`${c.req.method} ${routePath(c, -1)}`);
+    return next().finally(finish);
+  });
   const readLocalCodexSession = options.dependencies?.readLocalCodexSession ?? getAccountSession;
   const readCodexModelCatalog = options.dependencies?.readCodexModelCatalog ?? getCodexModelCatalog;
   const readChatgptUsageStatus =

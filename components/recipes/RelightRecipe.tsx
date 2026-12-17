@@ -1,55 +1,64 @@
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { IconBulbFilled as LightIcon, IconRulerMeasure as DepthIcon } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
-import { Toggle, ToggleGroup } from '@/components/ui/toggle';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  IconBrightnessUpFilled as BacklightIcon,
+  IconBulbFilled as LightIcon,
+  IconEyeFilled as EyeIcon,
+} from '@tabler/icons-react';
 import type { GenerationProviderId } from '../../packages/shared/src';
-import { GOOGLE_NANO_BANANA_3_MODEL } from '../../packages/shared/src/googleImageContract';
+import {
+  GOOGLE_NANO_BANANA_3_MODEL,
+  getGoogleImageModelOption,
+} from '../../packages/shared/src/googleImageContract';
 import {
   RELIGHT_INTENSITY,
   RELIGHT_MAX_VARIANTS,
   RELIGHT_MIN_VARIANTS,
+  RELIGHT_PRESETS,
   RELIGHT_PRESET_IDS,
   RELIGHT_SOFTNESS,
   buildRelightPrompt,
   countRelightCalls,
+  relightLightZone,
+  relightNoteFromPrompt,
   relightParamsFromPreset,
-  type RelightParams,
+  withRelightNote,
   type RelightPresetId,
 } from '../../packages/shared/src/relight';
-import type { ImageGenerationConfig } from '../../types';
-import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
+import type { Job } from '../../packages/shared/src/types';
+import type { ImageGenerationConfig, ImageSize } from '../../types';
 import { useT } from '../../lib/i18n';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
-import { CozyLoader as Loader } from '../CozyMascot';
-import { RecipeLayout } from './RecipeLayout';
-import { RecipePrimaryAction } from './RecipeWorkbenchContext';
-import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
-import { DepthModelPanel, useDepthModelStatus } from './depth/DepthModelPanel';
-import { closestAspectRatio, type DepthField } from './depth/depthField';
-import {
-  depthToRgba,
-  estimateLocalDepth,
-  loadRgba,
-  rgbaToPngDataUrl,
-  type RgbaImage,
-} from './depth/depthImage';
+import { useDepthModelStatus } from './depth/DepthModelPanel';
+import { closestAspectRatio } from './depth/depthField';
+import { depthToRgba, rgbaToPngDataUrl, type RgbaImage } from './depth/depthImage';
 import { registerDepthMessages } from './depth/i18n/register';
-import { registerRelightMessages } from './relight/i18n/register';
-import { LightPad, type LightPosition } from './relight/LightPad';
-import { RelightStage, type RelightView } from './relight/RelightStage';
-import { blurField, normalsFromDepth, shadeRelight } from './relight/relightShading';
+import { AdvancedButton, AdvancedPanel } from './dock/AdvancedPanel';
 import {
-  ExperimentalBadge,
-  Hint,
-  Note,
-  Segments,
-  StepHeading,
-  errorText,
-} from './workflowControls';
+  ChoiceTiles,
+  ColorSwatches,
+  IconChoice,
+  IconSwitch,
+  LevelBars,
+  Stepper,
+} from './dock/dockControls';
+import { useWorkflowRun } from './dock/useWorkflowRun';
+import { DockGroup, DockRow, StageEmpty, WorkflowDockLayout } from './dock/WorkflowDockLayout';
+import { WorkflowRunAction, type RunNeed } from './dock/WorkflowRunAction';
+import { RecipeControls } from './RecipeWorkbenchContext';
+import { registerRelightMessages } from './relight/i18n/register';
+import type { LightPosition } from './relight/LightPad';
+import { AUTO_RELIEF, RELIEF_LEVELS, RelightAdvanced } from './relight/RelightAdvanced';
+import { shadeTiles } from './relight/relightPictures';
+import { blurField, normalsFromDepth, shadeRelight } from './relight/relightShading';
+import { RelightStage } from './relight/RelightStage';
+import { ReliefChip } from './relight/ReliefChip';
+import { useRelightLight, useRelightSource } from './relight/useRelight';
 
-type GenerateOptions = { preventModal?: boolean; useCurrentAttachments?: boolean };
+type GenerateOptions = {
+  preventModal?: boolean;
+  useCurrentAttachments?: boolean;
+  onJobCreated?: (job: Job) => void;
+};
 
 interface RelightRecipeProps {
   config: ImageGenerationConfig;
@@ -62,37 +71,42 @@ interface RelightRecipeProps {
     configOverrides?: Partial<ImageGenerationConfig>,
     options?: GenerateOptions,
   ) => void;
-  isGenerating: boolean;
+  onFileSelect: (files: File[]) => void;
   activeProviderId?: GenerationProviderId;
 }
 
-/** The preview and light guide run at this size; the provider still gets the full source. */
-const PREVIEW_MAX_SIDE = 1024;
 const RELIGHT_PROVIDERS: readonly GenerationProviderId[] = ['google', 'chatgpt', 'dry_run'];
-const VIEWS: readonly RelightView[] = ['preview', 'original', 'depth'];
+const AUTO_SIZE: ImageSize = '1K';
+const GUIDE_SUFFIX = '-light-guide.png';
+/** A saved guide can come back in another file type. */
+const SAVED_GUIDE = /-light-guide\.[a-z0-9]+$/i;
+const LIGHT_COLORS = [
+  { color: RELIGHT_PRESETS['golden-hour'].color, id: 'amber' },
+  { color: RELIGHT_PRESETS['studio-soft'].color, id: 'white' },
+  { color: RELIGHT_PRESETS.moonlight.color, id: 'blue' },
+  { color: RELIGHT_PRESETS.neon.color, id: 'magenta' },
+] as const;
+
+/** The light of a tile while there is no picture to show it on. */
+function presetGlyph(id: RelightPresetId) {
+  const { color, lightX, lightY, behind } = RELIGHT_PRESETS[id];
+  const style = {
+    '--light': color,
+    '--light-x': `${50 + lightX * 45}%`,
+    '--light-y': `${50 - lightY * 45}%`,
+  } as React.CSSProperties;
+  return <span className="relight-tile-glyph" data-behind={behind || undefined} style={style} />;
+}
 
 export const RelightRecipe: React.FC<RelightRecipeProps> = ({
   config,
   updateConfig,
   onGenerate,
-  isGenerating,
+  onFileSelect,
   activeProviderId = 'google',
 }) => {
   const { t } = useT();
-  const providerBlock = useContext(RecipeWorkbenchContext).generateBlock ?? null;
-  const [, setMessagesReady] = useState(false);
-  const [source, setSource] = useState<RgbaImage | null>(null);
-  const [depth, setDepth] = useState<{ field: DepthField; note: string } | null>(null);
-  const [light, setLight] = useState<RelightParams>(() => relightParamsFromPreset('golden-hour'));
-  const [variants, setVariants] = useState(1);
-  const [view, setView] = useState<RelightView>('preview');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const depthModel = useDepthModelStatus();
-
-  useRecipeContextRegistration(updateConfig, 'relight', light);
-
+  const [messagesReady, setMessagesReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void Promise.all([registerRelightMessages(), registerDepthMessages()]).finally(() => {
@@ -103,40 +117,38 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
     };
   }, []);
 
-  const attachment = config.attachments.find((item) => !item.id.startsWith('mask-')) ?? null;
+  const { light, key: lightKey, preset, patch, write } = useRelightLight(config, updateConfig);
+  /** Null follows Auto. */
+  const [manualRelief, setManualRelief] = useState<number | null>(null);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [showRelief, setShowRelief] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedButton = useRef<HTMLButtonElement>(null);
+  const depthModel = useDepthModelStatus();
+
+  const attachments = config.attachments.filter((item) => !item.id.startsWith('mask-'));
+  const attachment = attachments[0] ?? null;
   const sourceSrc = attachment?.dataUrl || attachment?.sourceUrl || null;
   const sourceName = attachment?.name ?? 'image.png';
 
-  // A new source image clears the depth made from the old one.
+  const reliefLevel = depthModel.ready ? (manualRelief ?? AUTO_RELIEF) : 0;
+  const source = useRelightSource(
+    attachment?.id ?? null,
+    sourceSrc,
+    reliefLevel > 0,
+    depthModel.ready,
+  );
+  const { image, tile, field, reading, loadError, depthError, retryDepth } = source;
+
+  // A loaded recipe brings the whole prompt of its run. Only the person's note goes back in the
+  // prompt field, because the instruction is built again from the light.
+  const savedNote = relightNoteFromPrompt(config.prompt);
   useEffect(() => {
-    let cancelled = false;
-    setSource(null);
-    setDepth(null);
-    setError(null);
-    setMessage(null);
-    if (!sourceSrc) return;
-    loadRgba(sourceSrc)
-      .then((full) => {
-        const scale = Math.min(1, PREVIEW_MAX_SIDE / Math.max(full.width, full.height));
-        return scale < 1
-          ? loadRgba(sourceSrc, {
-              width: Math.max(1, Math.round(full.width * scale)),
-              height: Math.max(1, Math.round(full.height * scale)),
-            })
-          : full;
-      })
-      .then((image) => {
-        if (!cancelled) setSource(image);
-      })
-      .catch((reason: unknown) => {
-        if (!cancelled) setError(errorText(reason));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [sourceSrc]);
+    if (savedNote !== null) updateConfig('prompt', savedNote);
+  }, [savedNote, updateConfig]);
 
   // Nano Banana 3 keeps identity and framing best; set it once, like Parallax does.
+  const isGoogle = activeProviderId === 'google';
   const isNb3 = config.googleImageModel === GOOGLE_NANO_BANANA_3_MODEL;
   const applyNb3 = useCallback(() => {
     updateConfig('googleImageModel', GOOGLE_NANO_BANANA_3_MODEL);
@@ -144,352 +156,326 @@ export const RelightRecipe: React.FC<RelightRecipeProps> = ({
   }, [config.googleImageOptions, updateConfig]);
   const nb3Applied = useRef(false);
   useEffect(() => {
-    if (activeProviderId !== 'google' || nb3Applied.current) return;
+    if (!isGoogle || nb3Applied.current) return;
     nb3Applied.current = true;
     if (!isNb3) applyNb3();
-  }, [activeProviderId, applyNb3, isNb3]);
+  }, [applyNb3, isGoogle, isNb3]);
 
+  const relief = field ? (RELIEF_LEVELS[reliefLevel] ?? 0) : 0;
   const normals = useMemo(() => {
-    if (!source) return null;
-    const { width, height } = source;
-    const values = depth
-      ? blurField(
-          depth.field.values,
-          width,
-          height,
-          Math.max(1, Math.round(Math.max(width, height) * 0.006)),
-        )
-      : null;
-    return normalsFromDepth(values, width, height);
-  }, [depth, source]);
-
+    if (!image) return null;
+    const { width, height } = image;
+    const radius = Math.max(1, Math.round(Math.max(width, height) * 0.006));
+    return normalsFromDepth(
+      field && relief ? blurField(field.values, width, height, radius) : null,
+      width,
+      height,
+      relief,
+    );
+  }, [field, image, relief]);
   const shaded = useMemo<RgbaImage | null>(() => {
-    if (!source || !normals) return null;
+    if (!image || !normals) return null;
+    const { width, height } = image;
     return {
-      width: source.width,
-      height: source.height,
-      data: shadeRelight({
-        rgba: source.data,
-        width: source.width,
-        height: source.height,
-        normals,
-        light,
-      }),
+      width,
+      height,
+      data: shadeRelight({ rgba: image.data, width, height, normals, light }),
     };
-  }, [light, normals, source]);
-
-  const depthImage = useMemo(() => (depth ? depthToRgba(depth.field) : null), [depth]);
-  const stageImage =
-    view === 'original' ? source : view === 'depth' ? (depthImage ?? source) : shaded;
-
-  const setPosition = useCallback(
-    (next: LightPosition) =>
-      setLight((current) => ({ ...current, preset: 'custom', lightX: next.x, lightY: next.y })),
-    [],
+  }, [image, light, normals]);
+  const tiles = useMemo(
+    () => (tile ? shadeTiles(tile, relief ? field : null, relief) : null),
+    [field, relief, tile],
   );
-  const patchLight = (patch: Partial<RelightParams>) =>
-    setLight((current) => ({ ...current, ...patch, preset: 'custom' }));
+  const reliefImage = useMemo(
+    () => (showRelief && field ? depthToRgba(field) : null),
+    [field, showRelief],
+  );
+  const stageImage = showOriginal ? image : (reliefImage ?? shaded);
 
-  const estimateDepth = useCallback(async () => {
-    if (!source) return;
-    setBusy(true);
-    setError(null);
-    setMessage(t('depth.running'));
-    try {
-      const result = await estimateLocalDepth(source);
-      setDepth({
-        field: result.field,
-        note: t('depth.done', {
-          backend: result.backend === 'webgpu' ? 'WebGPU' : 'WASM',
-          ms: result.ms,
-        }),
-      });
-      setMessage(null);
-    } catch (reason) {
-      setMessage(null);
-      setError(errorText(reason));
-    } finally {
-      setBusy(false);
-    }
-  }, [source, t]);
+  // The guide of a loaded recipe is already a picture. While its light is unchanged it travels
+  // again, so the request is the same as the saved one.
+  const savedGuide = SAVED_GUIDE.test(attachments[1]?.name ?? '') ? attachments[1] : null;
+  const savedGuideId = savedGuide && attachment ? `${attachment.id}:${savedGuide.id}` : null;
+  const [loadedGuide, setLoadedGuide] = useState<{ id: string; key: string } | null>(null);
+  if (savedGuideId && loadedGuide?.id !== savedGuideId)
+    setLoadedGuide({ id: savedGuideId, key: lightKey });
+  const reusesGuide =
+    savedGuideId !== null &&
+    loadedGuide?.id === savedGuideId &&
+    loadedGuide.key === lightKey &&
+    manualRelief === null;
 
-  const supported = RELIGHT_PROVIDERS.includes(activeProviderId);
-  const calls = countRelightCalls(variants);
-  const providerLabel = providerBrandChipLabel(activeProviderId);
-  const disabled =
-    isGenerating || busy || !attachment || !source || !supported || Boolean(providerBlock);
+  const state = useWorkflowRun(t('relight.title'));
+  const { begin, clear, onJobCreated } = state;
+  const versions = countRelightCalls(config.batchCount || 1);
+  // A retry is for the same light, picture and count.
+  useEffect(() => clear(), [clear, lightKey, attachment?.id, versions]);
 
-  const relight = useCallback(() => {
-    if (!attachment || !source) return;
-    const guide =
-      light.guide && shaded
-        ? {
+  const relight = (count: number) => {
+    if (!attachment || !image || !shaded) return;
+    const guide = !light.guide
+      ? null
+      : reusesGuide && savedGuide
+        ? savedGuide
+        : {
             id: `relight-guide-${Date.now()}`,
-            name: `${sourceName.replace(/\.[a-z0-9]+$/i, '')}-light-guide.png`,
+            name: `${sourceName.replace(/\.[a-z0-9]+$/i, '')}${GUIDE_SUFFIX}`,
             dataUrl: rgbaToPngDataUrl(shaded),
             strength: 1,
-          }
-        : null;
-    // A note typed in the composer travels with the light, never in place of it.
-    const note = config.prompt?.trim();
+          };
+    begin(count);
     onGenerate(
-      note ? `${buildRelightPrompt(light)} Extra direction: ${note}` : buildRelightPrompt(light),
+      // A note typed in the composer travels with the light, never in place of it.
+      withRelightNote(buildRelightPrompt(light), config.prompt),
       {
         recipeId: 'relight',
         recipeParams: { ...light },
-        batchCount: calls,
-        aspectRatio: closestAspectRatio(source.width, source.height),
+        batchCount: count,
+        aspectRatio: closestAspectRatio(image.width, image.height),
         outputMimeType: 'image/png',
         attachments: guide ? [attachment, guide] : [attachment],
       },
-      { preventModal: true },
+      { preventModal: true, onJobCreated },
     );
-    setError(null);
-    setMessage(t('relight.queued'));
-  }, [attachment, calls, config.prompt, light, onGenerate, shaded, source, sourceName, t]);
+  };
 
-  const providerNote =
-    activeProviderId === 'google' ? (
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[color:var(--wb-ink)]">
-        <span>{t('relight.provider.google')}</span>
-        <Hint text={t('relight.provider.googleHint')} />
-        {isNb3 ? null : (
-          <button
-            type="button"
-            onClick={applyNb3}
-            className="font-medium text-[color:var(--wb-accent-ink)] underline-offset-2 hover:underline"
-          >
-            {t('relight.provider.googleSet')}
-          </button>
-        )}
-      </div>
-    ) : activeProviderId === 'chatgpt' ? (
-      <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--wb-ink)]">
-        <span>{t('relight.provider.chatgpt')}</span>
-        <ExperimentalBadge
-          label={t('relight.provider.experimental')}
-          hint={t('relight.provider.chatgptHint')}
-        />
-      </div>
-    ) : activeProviderId === 'dry_run' ? (
-      <Note>{t('relight.provider.dryRun')}</Note>
-    ) : (
-      <Note tone="warn">{t('relight.provider.unsupported')}</Note>
-    );
+  const setPosition = useCallback(
+    (next: LightPosition) => {
+      setShowRelief(false);
+      patch({ lightX: next.x, lightY: next.y });
+    },
+    [patch],
+  );
 
-  const presetLabel = (id: RelightPresetId | 'custom') => t(`relight.preset.${id}`);
+  if (!messagesReady) return null;
 
-  const BottomDock = (
-    <div className="create-tool-block min-w-0">
-      <section className="create-option-group" aria-label={t('relight.step.light')}>
-        <StepHeading index={1}>{t('relight.step.light')}</StepHeading>
-        {source ? null : <Note>{t('relight.source.none')}</Note>}
-        <ToggleGroup
-          aria-label={t('relight.preset.label')}
-          size="sm"
-          value={[light.preset]}
-          onValueChange={(next: string[]) => {
-            const id = next[0];
-            if (id && (RELIGHT_PRESET_IDS as readonly string[]).includes(id))
-              setLight(relightParamsFromPreset(id as RelightPresetId, light.guide));
-          }}
-          className="flex flex-wrap gap-1"
-        >
-          {RELIGHT_PRESET_IDS.map((id) => (
-            <Toggle key={id} value={id} className="h-7 px-2 text-xs">
-              {presetLabel(id)}
-            </Toggle>
-          ))}
-        </ToggleGroup>
-        <div className="flex min-w-0 items-start gap-3">
-          <LightPad
-            value={{ x: light.lightX, y: light.lightY }}
-            behind={light.behind}
-            color={light.color}
-            label={t('relight.pad.label')}
-            hint={t('relight.pad.hint')}
-            valueText={t('relight.pad.value', { x: light.lightX, y: light.lightY })}
-            onChange={setPosition}
-          />
-          <div className="grid min-w-0 flex-1 gap-1.5">
-            <label className="create-option-row create-option-row-inline">
-              <span className="create-option-label">{t('relight.color')}</span>
-              <Input
-                type="color"
-                aria-label={t('relight.color')}
-                value={light.color}
-                onChange={(event) => patchLight({ color: event.target.value.toLowerCase() })}
-                className="h-7 w-12 justify-self-end rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-0.5"
-              />
-            </label>
-            <div className="create-option-row create-option-row-inline">
-              <span
-                className="create-option-label cursor-help"
-                data-tooltip={t('relight.behind.hint')}
-              >
-                {t('relight.behind')}
-              </span>
-              <Switch
-                size="sm"
-                aria-label={t('relight.behind')}
-                checked={light.behind}
-                className="justify-self-end"
-                onCheckedChange={(checked: boolean) => patchLight({ behind: checked })}
-              />
-            </div>
-          </div>
-        </div>
-        <Segments
-          label={t('relight.softness.label')}
-          value={light.softness}
-          options={RELIGHT_SOFTNESS.map((value) => ({
-            value,
-            label: t(`relight.softness.${value}`),
-          }))}
-          onChange={(softness) => patchLight({ softness })}
-        />
-        <Segments
-          label={t('relight.intensity.label')}
-          value={light.intensity}
-          options={RELIGHT_INTENSITY.map((value) => ({
-            value,
-            label: t(`relight.intensity.${value}`),
-          }))}
-          onChange={(intensity) => patchLight({ intensity })}
-        />
-      </section>
+  const providerName = providerBrandChipLabel(activeProviderId);
+  const googleModel = getGoogleImageModelOption(config.googleImageModel);
+  const isChatgpt = activeProviderId === 'chatgpt';
+  const size = config.imageSize ?? AUTO_SIZE;
+  const operation = isGoogle && isNb3 ? config.googleImageOptions?.operation : undefined;
 
-      <section className="create-option-group" aria-label={t('relight.step.shape')}>
-        <StepHeading index={2} hint={t('relight.step.shapeHint')}>
-          {t('relight.step.shape')}
-        </StepHeading>
-        <DepthModelPanel
-          status={depthModel.status}
-          statusError={depthModel.statusError}
-          busy={busy || isGenerating}
-          onRefresh={depthModel.refresh}
-        />
-        {depthModel.ready ? (
-          <Button
-            type="button"
-            size="sm"
-            variant={depth ? 'secondary' : 'default'}
-            disabled={busy || !source}
-            onClick={() => void estimateDepth()}
-            data-tooltip={t('depth.run.localHint')}
-            className="w-full"
-          >
-            <DepthIcon width={13} height={13} aria-hidden="true" />
-            {t('depth.run.local')}
-          </Button>
-        ) : null}
-        {depth ? <Note>{depth.note}</Note> : null}
-      </section>
-
-      <section className="create-option-group" aria-label={t('relight.step.output')}>
-        <StepHeading index={3}>{t('relight.step.output')}</StepHeading>
-        {providerNote}
-        <Segments
-          label={t('relight.variants')}
-          value={String(variants)}
-          options={Array.from(
-            { length: RELIGHT_MAX_VARIANTS - RELIGHT_MIN_VARIANTS + 1 },
-            (_, index) => {
-              const count = String(RELIGHT_MIN_VARIANTS + index);
-              return { value: count, label: count, hint: t('relight.variants.hint') };
-            },
-          )}
-          onChange={(next) => setVariants(Number(next))}
-        />
-        <div className="create-option-row create-option-row-inline">
-          <span className="create-option-label cursor-help" data-tooltip={t('relight.guide.hint')}>
-            {t('relight.guide')}
-          </span>
-          <Switch
-            size="sm"
-            aria-label={t('relight.guide')}
-            checked={light.guide}
-            className="justify-self-end"
-            onCheckedChange={(checked: boolean) =>
-              setLight((current) => ({ ...current, guide: checked }))
+  const need: RunNeed | null = !attachment
+    ? { text: t('relight.need.image') }
+    : loadError
+      ? { text: t('relight.error'), detail: loadError }
+      : !RELIGHT_PROVIDERS.includes(activeProviderId)
+        ? { text: t('relight.need.provider') }
+        : operation
+          ? {
+              text: t('relight.need.operation'),
+              detail: t('relight.need.operationHint'),
+              fix: { label: t('relight.need.operationFix'), onClick: applyNb3 },
             }
-          />
-        </div>
-      </section>
+          : !shaded || !source.current
+            ? { text: t('relight.need.loading'), busy: true }
+            : reading && light.guide
+              ? { text: t('relight.need.relief'), busy: true }
+              : null;
 
-      <RecipePrimaryAction execute={relight} disabled={disabled}>
-        {providerBlock ? (
-          <p role="status" className="mb-2 break-words text-xs text-[color:var(--wb-warning)]">
-            {providerBlock}
-          </p>
-        ) : null}
-        {message ? <Note>{message}</Note> : null}
-        {error ? <Note tone="warn">{t('relight.error', { message: error })}</Note> : null}
-        <Button
-          type="button"
-          variant="default"
-          onClick={relight}
-          disabled={disabled}
-          data-tooltip={t('relight.action.hint', { count: calls, provider: providerLabel })}
-          className="w-full min-w-0"
-        >
-          {isGenerating ? (
-            <Loader size={13} className="animate-spin" />
-          ) : (
-            <LightIcon width={13} height={13} aria-hidden="true" />
-          )}
-          {t('relight.action', { count: calls })}
-        </Button>
-      </RecipePrimaryAction>
-    </div>
+  const base = RELIGHT_PRESETS[preset];
+  const zone = relightLightZone(light);
+  const positionText = `${t(`relight.side.${zone.side}`)}, ${t(`relight.height.${zone.height}`)}`;
+  const autoPosition = { lightX: base.lightX, lightY: base.lightY };
+  const positionAuto = light.lightX === base.lightX && light.lightY === base.lightY;
+  const changed =
+    !positionAuto ||
+    manualRelief !== null ||
+    !light.guide ||
+    (isGoogle && size !== AUTO_SIZE) ||
+    (isGoogle && !isNb3);
+  const reset = () => {
+    patch({ ...autoPosition, guide: true });
+    setManualRelief(null);
+    updateConfig('imageSize', AUTO_SIZE);
+    if (isGoogle && !isNb3) applyNb3();
+  };
+  const closeAdvanced = () => {
+    setAdvancedOpen(false);
+    setShowRelief(false);
+    advancedButton.current?.focus();
+  };
+
+  const advanced = (
+    <AdvancedPanel open={advancedOpen} changed={changed} onClose={closeAdvanced} onReset={reset}>
+      <RelightAdvanced
+        light={light}
+        position={{
+          text: positionText,
+          auto: { active: positionAuto, onAuto: () => patch(autoPosition) },
+          onChange: setPosition,
+        }}
+        relief={{
+          level: reliefLevel,
+          auto: { active: manualRelief === null, onAuto: () => setManualRelief(null) },
+          onChange: (level) => {
+            setShowOriginal(false);
+            setManualRelief(level);
+          },
+          shown: Boolean(reliefImage),
+          onShow: (shown) => {
+            setShowOriginal(false);
+            setShowRelief(shown);
+          },
+          busy: reading || state.running,
+        }}
+        model={depthModel}
+        onGuideChange={(guide) => patch({ guide })}
+        provider={{ name: providerName, isChatgpt }}
+        size={{
+          value: size,
+          used: isGoogle,
+          choices: googleModel.sizes,
+          auto: {
+            active: size === AUTO_SIZE,
+            onAuto: () => updateConfig('imageSize', AUTO_SIZE),
+          },
+          onChange: (next) => updateConfig('imageSize', next),
+        }}
+        googleModel={
+          isGoogle
+            ? { name: googleModel.displayName, auto: { active: isNb3, onAuto: applyNb3 } }
+            : null
+        }
+        shape={image ? `${closestAspectRatio(image.width, image.height)} · PNG` : null}
+      />
+    </AdvancedPanel>
+  );
+
+  const dock = (
+    <>
+      <DockRow>
+        <ChoiceTiles
+          label={t('relight.preset.label')}
+          value={preset}
+          changed={light.preset === 'custom'}
+          choices={RELIGHT_PRESET_IDS.map((id) => ({
+            id,
+            label: t(`relight.preset.${id}`),
+            image: tiles?.[id] ?? null,
+            glyph: presetGlyph(id),
+          }))}
+          onChange={(id) => {
+            setShowOriginal(false);
+            write(relightParamsFromPreset(id, light.guide));
+          }}
+        />
+      </DockRow>
+      <DockRow>
+        <DockGroup>
+          <ColorSwatches
+            label={t('relight.color')}
+            anyLabel={t('relight.color.any')}
+            value={light.color}
+            colors={LIGHT_COLORS.map(({ color, id }) => ({
+              color,
+              label: t(`relight.color.${id}`),
+            }))}
+            onChange={(color) => patch({ color })}
+          />
+        </DockGroup>
+        <DockGroup>
+          <IconChoice
+            label={t('relight.softness.label')}
+            value={light.softness}
+            choices={RELIGHT_SOFTNESS.map((id) => ({
+              id,
+              label: t(`relight.softness.${id}`),
+              icon: <span className="relight-shadow-glyph" data-edge={id} aria-hidden="true" />,
+            }))}
+            onChange={(softness) => patch({ softness })}
+          />
+          <LevelBars
+            label={t('relight.intensity.label')}
+            levels={RELIGHT_INTENSITY.map((id) => t(`relight.intensity.${id}`))}
+            value={RELIGHT_INTENSITY.indexOf(light.intensity)}
+            onChange={(level) => patch({ intensity: RELIGHT_INTENSITY[level] })}
+          />
+          <IconSwitch
+            label={t('relight.behind')}
+            hint={t('relight.behind.hint')}
+            pressed={light.behind}
+            onChange={(behind) => patch({ behind })}
+          >
+            <BacklightIcon width={18} height={18} aria-hidden="true" />
+          </IconSwitch>
+        </DockGroup>
+        <DockGroup>
+          <ReliefChip
+            status={depthModel.status}
+            failed={depthError}
+            onRefresh={depthModel.refresh}
+            onRetry={retryDepth}
+          />
+        </DockGroup>
+        <DockGroup>
+          <AdvancedButton
+            ref={advancedButton}
+            open={advancedOpen}
+            changed={changed}
+            onToggle={() => (advancedOpen ? closeAdvanced() : setAdvancedOpen(true))}
+          />
+        </DockGroup>
+      </DockRow>
+    </>
   );
 
   return (
-    <RecipeLayout
-      isGenerating={isGenerating}
-      bottomDock={BottomDock}
-      editorLabel={t('relight.editor')}
-    >
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="flex items-center gap-2 border-b border-[color:var(--wb-line)] px-3 py-2">
-          <ToggleGroup
-            aria-label={t('relight.editor')}
-            size="sm"
-            required
-            value={[view]}
-            onValueChange={(next: string[]) => {
-              if (next[0]) setView(next[0] as RelightView);
-            }}
-          >
-            {VIEWS.map((value) => (
-              <Toggle
-                key={value}
-                value={value}
-                disabled={value === 'depth' && !depth}
-                className="h-7 px-2.5 text-xs"
-              >
-                {t(`relight.view.${value}`)}
-              </Toggle>
-            ))}
-          </ToggleGroup>
-          {busy ? <Loader size={14} className="animate-spin" /> : null}
-          <span className="ml-auto truncate text-[11px] text-[color:var(--wb-muted)]">
-            {source ? `${sourceName} · ${source.width} × ${source.height}` : null}
-          </span>
-        </div>
-        <div className="min-h-0 flex-1">
-          <RelightStage
-            image={stageImage}
-            light={{ x: light.lightX, y: light.lightY }}
-            color={light.color}
-            behind={light.behind}
-            showMarker={view === 'preview'}
-            emptyLabel={t('relight.view.empty')}
-            label={t('relight.view.preview')}
-            onLightChange={setPosition}
-          />
-        </div>
-      </div>
-    </RecipeLayout>
+    <>
+      <WorkflowDockLayout
+        title={t('relight.title')}
+        icon={<LightIcon width={17} height={17} aria-hidden="true" />}
+        stageActions={
+          image ? (
+            <IconSwitch
+              label={t('relight.view.original')}
+              pressed={showOriginal}
+              onChange={setShowOriginal}
+            >
+              <EyeIcon width={18} height={18} aria-hidden="true" />
+            </IconSwitch>
+          ) : null
+        }
+        stage={
+          stageImage ? (
+            <RelightStage
+              image={stageImage}
+              light={{ x: light.lightX, y: light.lightY }}
+              color={light.color}
+              behind={light.behind}
+              showMarker={!showOriginal && !reliefImage}
+              label={t('relight.stage.label')}
+              markerLabel={t('relight.pad.label')}
+              markerValue={positionText}
+              onLightChange={setPosition}
+            />
+          ) : attachment && !loadError ? null : (
+            <StageEmpty workflow="relight" title={t('relight.empty')} onFiles={onFileSelect} />
+          )
+        }
+        dock={dock}
+        advanced={advanced}
+        advancedOpen={advancedOpen}
+      />
+      <RecipeControls compact>
+        <Stepper
+          label={t('relight.versions')}
+          hint={t('relight.versions.hint')}
+          value={versions}
+          min={RELIGHT_MIN_VARIANTS}
+          max={RELIGHT_MAX_VARIANTS}
+          onChange={(count) => updateConfig('batchCount', count)}
+        />
+      </RecipeControls>
+      <WorkflowRunAction
+        label={t('relight.title')}
+        icon={<LightIcon width={15} height={15} aria-hidden="true" />}
+        cost={versions}
+        costHint={t('dock.run.cost', { count: versions, provider: providerName })}
+        need={need}
+        state={state}
+        onRun={relight}
+      />
+    </>
   );
 };

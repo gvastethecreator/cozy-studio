@@ -163,30 +163,61 @@ export function countRelightCalls(variants: number) {
   );
 }
 
+export type RelightSide = 'left' | 'front-left' | 'front' | 'front-right' | 'right';
+export type RelightHeight = 'high' | 'above' | 'level' | 'below' | 'low';
+
+/** The prompt names one of five sides and five heights; a smaller move changes only the guide. */
+export function relightLightZone(params: Pick<RelightParams, 'lightX' | 'lightY'>): {
+  side: RelightSide;
+  height: RelightHeight;
+} {
+  const { lightX, lightY } = params;
+  return {
+    side:
+      lightX <= -0.6
+        ? 'left'
+        : lightX <= -0.2
+          ? 'front-left'
+          : lightX < 0.2
+            ? 'front'
+            : lightX < 0.6
+              ? 'front-right'
+              : 'right',
+    height:
+      lightY >= 0.6
+        ? 'high'
+        : lightY >= 0.2
+          ? 'above'
+          : lightY > -0.2
+            ? 'level'
+            : lightY > -0.6
+              ? 'below'
+              : 'low',
+  };
+}
+
+const SIDE_WORDS: Record<RelightSide, string> = {
+  left: 'the left',
+  'front-left': 'the front left',
+  front: 'straight ahead',
+  'front-right': 'the front right',
+  right: 'the right',
+};
+
+const HEIGHT_WORDS: Record<RelightHeight, string> = {
+  high: 'high above',
+  above: 'slightly above',
+  level: 'at eye level',
+  below: 'slightly below',
+  low: 'low from below',
+};
+
 /** The light position in words, as a photographer would say it. */
 export function describeLightDirection(
   params: Pick<RelightParams, 'lightX' | 'lightY' | 'behind'>,
 ) {
-  const side =
-    params.lightX <= -0.6
-      ? 'the left'
-      : params.lightX <= -0.2
-        ? 'the front left'
-        : params.lightX < 0.2
-          ? 'straight ahead'
-          : params.lightX < 0.6
-            ? 'the front right'
-            : 'the right';
-  const height =
-    params.lightY >= 0.6
-      ? 'high above'
-      : params.lightY >= 0.2
-        ? 'slightly above'
-        : params.lightY > -0.2
-          ? 'at eye level'
-          : params.lightY > -0.6
-            ? 'slightly below'
-            : 'low from below';
+  const zone = relightLightZone(params);
+  const height = HEIGHT_WORDS[zone.height];
   if (params.behind) {
     const backSide =
       params.lightX <= -0.2
@@ -196,7 +227,9 @@ export function describeLightDirection(
           : 'directly behind';
     return `${backSide} of the subject, ${height}, facing the camera`;
   }
-  return side === 'straight ahead' ? `straight in front, ${height}` : `${side}, ${height}`;
+  return zone.side === 'front'
+    ? `straight in front, ${height}`
+    : `${SIDE_WORDS[zone.side]}, ${height}`;
 }
 
 const NAMED_COLORS: readonly [string, [number, number, number]][] = [
@@ -238,6 +271,22 @@ const INTENSITY_WORDS: Record<RelightIntensity, string> = {
   high: 'A dramatic change: strong contrast, deep shadows and bright highlights.',
 };
 
+const RELIGHT_PROMPT_START = 'Relight this exact image. Change only the lighting.';
+const RELIGHT_NOTE_MARK = ' Extra direction: ';
+
+/** The whole prompt of a run: the instruction, then the person's note. */
+export function withRelightNote(prompt: string, note: string | null | undefined) {
+  const text = note?.trim();
+  return text ? `${prompt}${RELIGHT_NOTE_MARK}${text}` : prompt;
+}
+
+/** The person's note inside a saved run's prompt, or null when the text is not a saved prompt. */
+export function relightNoteFromPrompt(prompt: string | null | undefined) {
+  if (!prompt?.startsWith(RELIGHT_PROMPT_START)) return null;
+  const at = prompt.indexOf(RELIGHT_NOTE_MARK);
+  return at < 0 ? '' : prompt.slice(at + RELIGHT_NOTE_MARK.length).trim();
+}
+
 /**
  * The relight instruction for one image edit. The source is the first image; with `guide`, the
  * second image is the local light guide. Agents reuse it with studio_generate.
@@ -247,7 +296,7 @@ export function buildRelightPrompt(input: Record<string, unknown> | RelightParam
   const mood = params.preset === 'custom' ? null : RELIGHT_PRESETS[params.preset].mood;
   const color = describeLightColor(params.color);
   return [
-    'Relight this exact image. Change only the lighting.',
+    RELIGHT_PROMPT_START,
     'Keep the subject, identity, face, pose, expression, framing, composition, materials, textures and every object exactly as they are.',
     `New key light: ${params.softness} ${color} light (${params.color}) from ${describeLightDirection(params)}.`,
     mood ? `Mood: ${mood}.` : null,

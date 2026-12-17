@@ -1,5 +1,5 @@
-// Light position controls for the Relight workflow: a small disc in the dock and a drag surface
-// on the preview. Both report x and y in [-1, 1] with y up.
+// Light position controls for the Relight workflow: a small disc in the advanced panel and a drag
+// surface on the picture. Both report x and y in [-1, 1] with y up.
 import React, { useCallback, useRef } from 'react';
 
 export interface LightPosition {
@@ -49,6 +49,25 @@ export function useLightDrag(onChange: (next: LightPosition) => void, disc: bool
   };
 }
 
+const KEY_MOVES: Record<string, [number, number]> = {
+  ArrowLeft: [-0.1, 0],
+  ArrowRight: [0.1, 0],
+  ArrowUp: [0, 0.1],
+  ArrowDown: [0, -0.1],
+};
+
+/** Arrow keys move the light the same way on the disc and on the picture. */
+export function moveLightWithKeys(
+  event: React.KeyboardEvent,
+  value: LightPosition,
+  onChange: (next: LightPosition) => void,
+) {
+  const move = KEY_MOVES[event.key];
+  if (!move) return;
+  event.preventDefault();
+  onChange(clampToDisc(value.x + move[0], value.y + move[1]));
+}
+
 export function LightPad({
   value,
   behind,
@@ -67,27 +86,18 @@ export function LightPad({
   onChange: (next: LightPosition) => void;
 }) {
   const drag = useLightDrag(onChange, true);
-  const step = (dx: number, dy: number) => onChange(clampToDisc(value.x + dx, value.y + dy));
   return (
     <div
       role="slider"
       tabIndex={0}
       aria-label={label}
+      aria-valuemin={-1}
+      aria-valuemax={1}
+      aria-valuenow={value.x}
       aria-valuetext={valueText}
       data-tooltip={hint}
       {...drag}
-      onKeyDown={(event) => {
-        const moves: Record<string, [number, number]> = {
-          ArrowLeft: [-0.1, 0],
-          ArrowRight: [0.1, 0],
-          ArrowUp: [0, 0.1],
-          ArrowDown: [0, -0.1],
-        };
-        const move = moves[event.key];
-        if (!move) return;
-        event.preventDefault();
-        step(move[0], move[1]);
-      }}
+      onKeyDown={(event) => moveLightWithKeys(event, value, onChange)}
       className="relative size-24 shrink-0 cursor-crosshair touch-none rounded-full border border-[color:var(--wb-line)] bg-[radial-gradient(circle_at_50%_50%,var(--wb-well),transparent_75%)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--wb-accent-ink)]"
     >
       <span

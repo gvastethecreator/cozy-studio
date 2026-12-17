@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildRelightPrompt, normalizeRelightParams } from '../../../packages/shared/src/relight';
+import {
+  buildRelightPrompt,
+  normalizeRelightParams,
+  relightNoteFromPrompt,
+  withRelightNote,
+} from '../../../packages/shared/src/relight';
 import { normalsFromDepth, shadeRelight } from './relightShading';
 
 describe('relight shading', () => {
@@ -32,6 +37,11 @@ describe('relight shading', () => {
     }
 
     // The prompt says the direction and color in words, never the preview's numbers alone.
-    expect(buildRelightPrompt(light)).toContain('blue light (#4080ff) from the left, at eye level');
+    const prompt = buildRelightPrompt(light);
+    expect(prompt).toContain('blue light (#4080ff) from the left, at eye level');
+    // A reloaded run gives back only the note, so the instruction is not sent twice.
+    expect(relightNoteFromPrompt(withRelightNote(prompt, ' keep the lamp '))).toBe('keep the lamp');
+    expect(relightNoteFromPrompt(prompt)).toBe('');
+    expect(relightNoteFromPrompt('keep the lamp')).toBeNull();
   });
 });

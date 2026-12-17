@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
 
-import type { CodexTurnRecord } from '../../../../packages/shared/src';
+import type { CodexTurnRecord, CodexTurnStatus } from '../../../../packages/shared/src';
 import { getDb } from './connection';
 
 function mapCodexTurn(row: Record<string, unknown>): CodexTurnRecord {
@@ -11,7 +11,7 @@ function mapCodexTurn(row: Record<string, unknown>): CodexTurnRecord {
     codexThreadId: typeof row.codex_thread_id === 'string' ? row.codex_thread_id : null,
     codexTurnId: typeof row.codex_turn_id === 'string' ? row.codex_turn_id : null,
     transcriptPath: typeof row.transcript_path === 'string' ? row.transcript_path : null,
-    status: String(row.status),
+    status: String(row.status) as CodexTurnStatus,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
@@ -31,7 +31,7 @@ export function upsertCodexTurn(
     codexThreadId?: string | null;
     codexTurnId?: string | null;
     transcriptPath?: string | null;
-    status: string;
+    status: CodexTurnStatus;
   },
   db?: Database,
 ) {

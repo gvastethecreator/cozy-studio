@@ -2,7 +2,14 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Database } from 'bun:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getJobStatus, listJobSummariesFromDb, mapJobRow } from './jobs';
+import {
+  getJobStatus,
+  listJobSummariesFromDb,
+  mapJobRow,
+  markReviewJobFailed,
+  requeueJob,
+  updateJobStatus,
+} from './jobs';
 
 describe('getJobStatus', () => {
   it('returns result notices so a completed size mismatch is visible without review', () => {
@@ -106,5 +113,154 @@ describe('mapJobRow', () => {
       output: { libraryId: 'pictures', rootPath: 'C:/Users/a/Pictures/Cozy Studio' },
       outputOrganization: { subfolderTokens: [], fileNameTemplate: '{date}_{style}_{prompt}' },
     });
+  });
+
+  it('preserves catalog_recorded and completed finalization states even when filePath is null', () => {
+    const recorded = mapJobRow({
+      id: 'job-cat',
+      kind: 'image_generate',
+      status: 'completed',
+      original_prompt: 'owl',
+      final_prompt_used: 'owl',
+      created_at: '2026-09-28T00:00:00.000Z',
+      updated_at: '2026-09-28T00:00:00.000Z',
+      finalization_state: 'catalog_recorded',
+      finalization_catalog_id: 'cat-1',
+    });
+    const completed = mapJobRow({
+      id: 'job-done',
+      kind: 'image_generate',
+      status: 'completed',
+      original_prompt: 'owl',
+      final_prompt_used: 'owl',
+      created_at: '2026-09-28T00:00:00.000Z',
+      updated_at: '2026-09-28T00:00:00.000Z',
+      finalization_state: 'completed',
+      finalization_catalog_id: 'cat-2',
+    });
+
+    expect(recorded.finalization).toMatchObject({ state: 'catalog_recorded', catalogId: 'cat-1' });
+    expect(completed.finalization).toMatchObject({ state: 'completed', catalogId: 'cat-2' });
+  });
+});
+
+describe('markReviewJobFailed and updateJobStatus', () => {
+  function createJobDb() {
+    const sqlite = new DatabaseSync(':memory:');
+    sqlite.exec(`
+      CREATE TABLE jobs (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL DEFAULT 'default',
+        recipe_id TEXT,
+        batch_id TEXT,
+        aspect_ratio TEXT,
+        kind TEXT NOT NULL,
+        provider_id TEXT,
+        source_spec_json TEXT,
+        status TEXT NOT NULL,
+        execution_json TEXT,
+        library_id TEXT,
+        library_root TEXT,
+        library_context_json TEXT,
+        finalization_state TEXT,
+        finalization_source_path TEXT,
+        finalization_file_path TEXT,
+        finalization_asset_id TEXT,
+        finalization_catalog_id TEXT,
+        finalization_outputs_json TEXT,
+        remote_execution_json TEXT,
+        original_prompt TEXT NOT NULL,
+        expanded_prompt TEXT,
+        final_prompt_used TEXT NOT NULL DEFAULT '',
+        error TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        completed_at TEXT,
+        attempt INTEGER NOT NULL DEFAULT 1,
+        attempt_queued_at TEXT
+      );
+      CREATE TABLE job_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_id TEXT NOT NULL,
+        type TEXT NOT NULL,
+        message TEXT NOT NULL,
+        metadata TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE job_attempts (
+        job_id TEXT NOT NULL,
+        attempt INTEGER NOT NULL,
+        queued_at TEXT,
+        archived_at TEXT NOT NULL,
+        event_end_id INTEGER NOT NULL,
+        job_json TEXT NOT NULL
+      );
+    `);
+    return {
+      query: (sql: string) => sqlite.prepare(sql),
+      transaction: <T>(fn: () => T) => {
+        const run = () => {
+          sqlite.exec('BEGIN');
+          try {
+            const result = fn();
+            sqlite.exec('COMMIT');
+            return result;
+          } catch (error) {
+            sqlite.exec('ROLLBACK');
+            throw error;
+          }
+        };
+        run.immediate = run;
+        return run;
+      },
+    } as unknown as Database;
+  }
+
+  it('closes extension remote_execution phase on markReviewJobFailed so retry can run, and keeps custom comfy resumable', () => {
+    const db = createJobDb();
+    db.query(
+      `INSERT INTO jobs (id, kind, provider_id, status, remote_execution_json, original_prompt, created_at, updated_at)
+       VALUES (?, 'image_generate', ?, 'needs_review', ?, 'prompt', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z')`,
+    ).run(
+      'ext-review',
+      'example.vendor/image',
+      JSON.stringify({ providerId: 'example.vendor/image', phase: 'submitting', startedAt: 1 }),
+    );
+    db.query(
+      `INSERT INTO jobs (id, kind, provider_id, status, remote_execution_json, original_prompt, created_at, updated_at)
+       VALUES (?, 'image_generate', ?, 'needs_review', ?, 'prompt', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z')`,
+    ).run(
+      'custom-comfy-review',
+      'custom.comfy-1',
+      JSON.stringify({
+        providerId: 'custom.comfy-1',
+        runtimeIdentity: 'local',
+        promptId: 'prompt-1',
+        phase: 'accepted',
+        startedAt: 1,
+      }),
+    );
+
+    const marked = markReviewJobFailed('ext-review', db);
+    expect(marked?.status).toBe('failed');
+    expect(marked?.remoteExecution?.phase).toBe('failed');
+
+    const retried = requeueJob('ext-review', db);
+    expect(retried?.status).toBe('queued');
+    expect(retried?.remoteExecution).toBeNull();
+
+    expect(markReviewJobFailed('custom-comfy-review', db)).toBeNull();
+  });
+
+  it('clears completedAt when moving a job back to a non-terminal status', () => {
+    const db = createJobDb();
+    db.query(
+      `INSERT INTO jobs (id, kind, provider_id, status, original_prompt, created_at, updated_at, completed_at)
+       VALUES ('job-1', 'image_generate', 'dry_run', 'failed', 'prompt', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z', '2026-10-01T00:01:00.000Z')`,
+    ).run();
+
+    const requeued = updateJobStatus('job-1', 'queued', null, db);
+    expect(requeued?.status).toBe('queued');
+    expect(requeued?.completedAt).toBeNull();
   });
 });

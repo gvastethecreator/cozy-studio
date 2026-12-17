@@ -10,6 +10,7 @@ import {
 import { useGenerationConfig } from '../hooks/useGenerationConfig';
 import {
   useGenerationPipeline,
+  type GenerationFailure,
   type GenerationOptions,
   type GenerationProviderSelection,
 } from '../hooks/useGenerationPipeline';
@@ -56,7 +57,7 @@ interface GenerationContextType {
     isGenerating: boolean;
     generationStartTime: number | null;
     /** Why the last run failed, until the draft changes. */
-    generationFailure: string | null;
+    generationFailure: GenerationFailure | null;
     executeGeneration: (
       configOverrides: Partial<ImageGenerationConfig>,
       options: GenerationOptions,

@@ -96,7 +96,12 @@ export function useWorkflowRun(title: string) {
     if (wasGenerating.current && !isGenerating && active && !batchId) {
       setRun((current) =>
         current && generationFailure
-          ? { ...current, phase: 'failed', failed: current.total, message: generationFailure }
+          ? {
+              ...current,
+              phase: 'failed',
+              failed: current.total,
+              message: generationFailure.message,
+            }
           : null,
       );
     }

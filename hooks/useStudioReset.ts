@@ -54,22 +54,32 @@ export async function performStudioReset({
 }: PerformStudioResetOptions) {
   try {
     await requestStudioReset();
-    await clearIndexedDb();
-
-    clearGenerationState();
-
-    startTransition(() => {
-      resetStudioState();
-      clearUiState();
-    });
-
-    await refreshRuntime();
-    addToast(t('studio.reset.done'), 'success');
-    return true;
   } catch (error) {
     addToast(error instanceof Error ? error.message : t('studio.reset.failed'), 'error');
     return false;
   }
+
+  // The server wiped the Library. The screen must follow even if the browser cache cannot clear.
+  try {
+    await clearIndexedDb();
+  } catch {
+    // Cached browser data only; the Library on disk is already new.
+  }
+  clearGenerationState();
+
+  startTransition(() => {
+    resetStudioState();
+    clearUiState();
+  });
+
+  try {
+    await refreshRuntime();
+  } catch (error) {
+    addToast(error instanceof Error ? error.message : t('studio.reset.failed'), 'error');
+    return false;
+  }
+  addToast(t('studio.reset.done'), 'success');
+  return true;
 }
 
 /**
@@ -84,6 +94,7 @@ export function useStudioReset({
   ui,
 }: UseStudioResetProps) {
   const [isResettingStudio, setIsResettingStudio] = useState(false);
+  const resettingRef = useRef(false);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -127,7 +138,8 @@ export function useStudioReset({
   );
 
   const resetStudio = useCallback(async () => {
-    if (isResettingStudio) return;
+    if (resettingRef.current) return;
+    resettingRef.current = true;
 
     setIsResettingStudio(true);
 
@@ -140,18 +152,12 @@ export function useStudioReset({
         clearUiState,
       });
     } finally {
+      resettingRef.current = false;
       if (isMountedRef.current) {
         setIsResettingStudio(false);
       }
     }
-  }, [
-    addToast,
-    clearGenerationState,
-    clearUiState,
-    isResettingStudio,
-    refreshRuntime,
-    resetStudioState,
-  ]);
+  }, [addToast, clearGenerationState, clearUiState, refreshRuntime, resetStudioState]);
 
   return {
     isResettingStudio,

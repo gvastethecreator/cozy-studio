@@ -33,8 +33,44 @@ import type { VacuumCheckpoint } from './storageVacuum';
 export { readReferenceDedupeStats } from './storageAudit';
 export { computeImageDHash } from './catalogDHash';
 
-/** Another compaction with VACUUM is already running; the route answers 409. */
-export class StorageMaintenanceBusyError extends Error {}
+/** The one server lock for work that rewrites the Library: only one task runs at a time. */
+export type MaintenanceTask =
+  | 'vacuuming'
+  | 'compacting'
+  | 'backfilling'
+  | 'scanning'
+  | 'moving_inputs'
+  | 'resetting';
+
+/** Another maintenance task, a VACUUM or a reset already runs; the route answers 409. */
+export class StorageMaintenanceBusyError extends Error {
+  constructor(
+    message: string,
+    readonly task: MaintenanceTask | null = null,
+  ) {
+    super(message);
+  }
+}
+
+let maintenanceTask: MaintenanceTask | null = null;
+
+export function runningMaintenanceTask() {
+  return maintenanceTask;
+}
+
+/** Takes the lock before any await. Call the returned function when the task ends. */
+export function claimMaintenance(task: MaintenanceTask) {
+  if (maintenanceTask) {
+    throw new StorageMaintenanceBusyError(
+      `Studio is busy: ${maintenanceTask.replace('_', ' ')} is running.`,
+      maintenanceTask,
+    );
+  }
+  maintenanceTask = task;
+  return () => {
+    if (maintenanceTask === task) maintenanceTask = null;
+  };
+}
 
 type JsonObject = Record<string, unknown>;
 

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { STUDIO_RESET_CONFIRMATION } from '../../../packages/shared/src';
 import type { resetStudioData } from './reset';
+import { StorageMaintenanceBusyError } from './storageMaintenance';
 
 interface StudioControlRoutesDependencies {
   resetStudioData: (
@@ -26,7 +27,14 @@ export function createStudioControlRoutes({
         400,
       );
     }
-    return c.json(await resetStudioData(worker));
+    try {
+      return c.json(await resetStudioData(worker));
+    } catch (error) {
+      if (error instanceof StorageMaintenanceBusyError) {
+        return c.json({ error: error.message, code: 'maintenance_busy', task: error.task }, 409);
+      }
+      throw error;
+    }
   });
 
   return routes;

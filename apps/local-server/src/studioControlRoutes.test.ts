@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STUDIO_RESET_CONFIRMATION } from '../../../packages/shared/src';
 import { createStudioControlRoutes } from './studioControlRoutes';
+import { StorageMaintenanceBusyError } from './storageMaintenance';
 
 describe('studioControlRoutes', () => {
   it('resets only with the confirm token and passes the worker seam', async () => {
@@ -32,5 +33,21 @@ describe('studioControlRoutes', () => {
       expect.objectContaining({ ok: true, defaultWorkspaceId: 'default' }),
     );
     expect(resetStudioData).toHaveBeenCalledWith(worker);
+  });
+
+  it('answers 409 with the running task when a reset cannot start', async () => {
+    const busy = vi.fn(async () => {
+      throw new StorageMaintenanceBusyError('Studio is busy: vacuuming is running.', 'vacuuming');
+    });
+    const routes = createStudioControlRoutes({
+      resetStudioData: busy,
+      worker: { resetWorkerState: vi.fn(async () => {}) },
+    });
+    const response = await routes.request('/reset', {
+      method: 'POST',
+      body: JSON.stringify({ confirm: STUDIO_RESET_CONFIRMATION }),
+    });
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ task: 'vacuuming' });
   });
 });

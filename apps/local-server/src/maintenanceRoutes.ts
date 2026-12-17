@@ -1,10 +1,12 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { InputStoreMoveResult } from '../../../packages/shared/src';
 
 import {
   findCatalogDuplicates,
-  isStorageVacuumRunning,
   backfillStorageThumbnails,
+  claimMaintenance,
+  runningMaintenanceTask,
+  type MaintenanceTask,
   compactStorageInlinePayloadFields,
   readStorageMaintenanceAuditInWorker,
   StorageMaintenanceBusyError,
@@ -18,10 +20,34 @@ import { ensureDefaultLibrary } from './libraries';
 import { readLibraryGrowth } from './libraryGrowth';
 import { pruneToolingLogs } from './toolingLogMaintenance';
 
-let movingInputs = false;
-
 export function isMovingInputs() {
-  return movingInputs;
+  return runningMaintenanceTask() === 'moving_inputs';
+}
+
+/** Runs one task under the server lock; a second task gets 409 with the name of the first. */
+async function runLocked<T>(
+  c: Context,
+  task: MaintenanceTask | null,
+  run: () => Promise<T>,
+): Promise<Response> {
+  let release: (() => void) | undefined;
+  try {
+    release = task ? claimMaintenance(task) : undefined;
+  } catch (error) {
+    if (error instanceof StorageMaintenanceBusyError) {
+      return c.json({ error: error.message, code: 'maintenance_busy', task: error.task }, 409);
+    }
+    throw error;
+  }
+  try {
+    return c.json(await run());
+  } catch (error) {
+    if (error instanceof StorageMaintenanceBusyError)
+      return c.json({ error: error.message, task: error.task }, 409);
+    throw error;
+  } finally {
+    release?.();
+  }
 }
 
 // File copies, verification and database work all run off the HTTP thread.
@@ -96,9 +122,10 @@ export function createMaintenanceRoutes({
     if (body.mode !== undefined && !['exact', 'similar', 'both'].includes(body.mode)) {
       return c.json({ error: 'mode must be exact, similar or both' }, 400);
     }
-    return c.json(
-      await findDuplicates({
-        workspaceId: body.workspaceId.trim(),
+    const workspaceId = body.workspaceId.trim();
+    return runLocked(c, 'scanning', () =>
+      findDuplicates({
+        workspaceId,
         hashLimit: body.hashLimit,
         ...(body.retrySkipped !== undefined ? { retrySkipped: body.retrySkipped } : {}),
         ...(body.mode !== undefined ? { mode: body.mode } : {}),
@@ -115,27 +142,21 @@ export function createMaintenanceRoutes({
     const vacuum = body.write === true && body.vacuum === true;
     // VACUUM holds the write lock for its whole run. A job's write would wait on the main thread
     // for up to the 5 s busy timeout and then fail, so VACUUM starts only when no job is active.
-    const busyReason = vacuum ? (movingInputs ? 'moving inputs' : readBusyReason()) : null;
+    const busyReason = vacuum ? readBusyReason() : null;
     if (busyReason) return c.json({ error: `Compaction with VACUUM is busy: ${busyReason}` }, 409);
-    try {
-      return c.json(
-        await compactStorage({
-          write: body.write === true,
-          vacuum: body.vacuum === true,
-          confirm: body.confirm ?? null,
-        }),
-      );
-    } catch (error) {
-      if (error instanceof StorageMaintenanceBusyError)
-        return c.json({ error: error.message }, 409);
-      throw error;
-    }
+    return runLocked(c, vacuum ? 'vacuuming' : body.write === true ? 'compacting' : null, () =>
+      compactStorage({
+        write: body.write === true,
+        vacuum: body.vacuum === true,
+        confirm: body.confirm ?? null,
+      }),
+    );
   });
 
   routes.post('/storage/thumbnails/backfill', async (c) => {
     const body = await readJsonBody<ThumbnailBackfillStorageMaintenanceOptions>(c.req.raw);
-    return c.json(
-      await backfillThumbnails({
+    return runLocked(c, body.write === true ? 'backfilling' : null, () =>
+      backfillThumbnails({
         write: body.write === true,
         confirm: body.confirm ?? null,
         limit: typeof body.limit === 'number' ? body.limit : undefined,
@@ -148,15 +169,9 @@ export function createMaintenanceRoutes({
   // The user's Move inputs into the Input Store (ADR 0022). Jobs read these files, so it waits
   // until no job is running or queued.
   routes.post('/inputs/move', async (c) => {
-    const busyReason =
-      movingInputs || isStorageVacuumRunning() ? 'maintenance in progress' : readBusyReason();
+    const busyReason = readBusyReason();
     if (busyReason) return c.json({ error: `Moving inputs is busy: ${busyReason}` }, 409);
-    movingInputs = true;
-    try {
-      return c.json(await moveInputs());
-    } finally {
-      movingInputs = false;
-    }
+    return runLocked(c, 'moving_inputs', moveInputs);
   });
 
   routes.post('/tooling/logs/prune', async (c) => {

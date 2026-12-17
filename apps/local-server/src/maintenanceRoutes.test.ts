@@ -204,6 +204,7 @@ describe('maintenanceRoutes', () => {
     expect((await move(busy)).status).toBe(409);
     const pending = Promise.withResolvers<void>();
     const moving = createMaintenanceRoutes({
+      backfillThumbnails: vi.fn(async () => ({}) as never),
       moveInputs: async () => {
         await pending.promise;
         const empty = { files: 0, bytes: 0 };
@@ -218,8 +219,53 @@ describe('maintenanceRoutes', () => {
     const first = move(moving);
     expect((await move(moving)).status).toBe(409);
     expect((await request(moving, true)).status).toBe(409);
+    const backfill = await moving.request('/storage/thumbnails/backfill', {
+      method: 'POST',
+      body: JSON.stringify({ write: true, confirm: 'x' }),
+    });
+    expect(backfill.status).toBe(409);
+    await expect(backfill.json()).resolves.toMatchObject({ task: 'moving_inputs' });
+    // A dry run only reads, so it does not take the lock.
+    const dryRun = await moving.request('/storage/thumbnails/backfill', { method: 'POST' });
+    expect(dryRun.status).toBe(200);
     pending.resolve();
     expect((await first).status).toBe(200);
+    // The lock is free again once the move ends.
+    expect((await request(allowed, false)).status).toBe(200);
+  });
+
+  it('holds the maintenance lock while a duplicate scan runs', async () => {
+    const gate = Promise.withResolvers<void>();
+    const findDuplicates = vi.fn(async () => {
+      await gate.promise;
+      return {
+        hashedNow: 0,
+        pending: 0,
+        checked: 0,
+        total: 0,
+        skipped: 0,
+        exactGroups: [],
+        groups: [],
+      };
+    });
+    const routes = createMaintenanceRoutes({ findDuplicates });
+    const scan = () =>
+      routes.request('/catalog/duplicates', {
+        method: 'POST',
+        body: JSON.stringify({ workspaceId: 'default' }),
+      });
+
+    const first = scan();
+    await vi.waitFor(() => expect(findDuplicates).toHaveBeenCalledOnce());
+    const second = await scan();
+    expect(second.status).toBe(409);
+    await expect(second.json()).resolves.toMatchObject({ task: 'scanning' });
+    const move = await routes.request('/inputs/move', { method: 'POST' });
+    expect(move.status).toBe(409);
+    await expect(move.json()).resolves.toMatchObject({ task: 'scanning' });
+    gate.resolve();
+    expect((await first).status).toBe(200);
+    expect((await scan()).status).toBe(200);
   });
 
   it('passes bounded thumbnail backfill write confirmation', async () => {

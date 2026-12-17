@@ -12,7 +12,10 @@ import type {
   UnknownStudioEvent,
   WorkflowRunUpdatedEventPayload,
 } from '../packages/shared/src';
-import type { ProviderPausedEventPayload } from '../packages/shared/src/workerContracts';
+import type {
+  ProviderPausedEventPayload,
+  ProviderResumedEventPayload,
+} from '../packages/shared/src/workerContracts';
 import { getStudioApiBase } from './studio-api/http';
 import { getStudioJobStatus } from './studio-api/jobs';
 import { t } from '../lib/i18n';
@@ -102,6 +105,7 @@ export interface StudioEventStream {
   onConnectionChange(callback: Listener<boolean>): Unsubscribe;
   onRevisionGap?(callback: Listener<void>): Unsubscribe;
   onProviderPaused?(callback: Listener<ProviderPausedEventPayload>): Unsubscribe;
+  onProviderResumed?(callback: Listener<ProviderResumedEventPayload>): Unsubscribe;
   onEvent?(callback: Listener<StudioEvent | UnknownStudioEvent>): Unsubscribe;
   close(): void;
 }
@@ -126,6 +130,7 @@ class BrowserStudioEventStream implements StudioEventStream {
   private connectionListeners = new Set<Listener<boolean>>();
   private revisionGapListeners = new Set<Listener<void>>();
   private providerPausedListeners = new Set<Listener<ProviderPausedEventPayload>>();
+  private providerResumedListeners = new Set<Listener<ProviderResumedEventPayload>>();
   private eventListeners = new Set<Listener<StudioEvent | UnknownStudioEvent>>();
   private lastRevision = 0;
 
@@ -191,6 +196,11 @@ class BrowserStudioEventStream implements StudioEventStream {
   onProviderPaused(callback: Listener<ProviderPausedEventPayload>) {
     this.providerPausedListeners.add(callback);
     return () => this.providerPausedListeners.delete(callback);
+  }
+
+  onProviderResumed(callback: Listener<ProviderResumedEventPayload>) {
+    this.providerResumedListeners.add(callback);
+    return () => this.providerResumedListeners.delete(callback);
   }
 
   onEvent(callback: Listener<StudioEvent | UnknownStudioEvent>) {
@@ -303,6 +313,10 @@ class BrowserStudioEventStream implements StudioEventStream {
       this.providerPausedListeners.forEach((listener) =>
         notifyListener(listener, event.payload as ProviderPausedEventPayload),
       );
+    } else if (event.type === 'worker.provider_resumed') {
+      this.providerResumedListeners.forEach((listener) =>
+        notifyListener(listener, event.payload as ProviderResumedEventPayload),
+      );
     }
     this.eventListeners.forEach((listener) => notifyListener(listener, event));
   }
@@ -358,6 +372,10 @@ class StudioEventStreamLease implements StudioEventStream {
 
   onProviderPaused(callback: Listener<ProviderPausedEventPayload>) {
     return this.closed ? () => {} : (this.stream.onProviderPaused?.(callback) ?? (() => {}));
+  }
+
+  onProviderResumed(callback: Listener<ProviderResumedEventPayload>) {
+    return this.closed ? () => {} : (this.stream.onProviderResumed?.(callback) ?? (() => {}));
   }
 
   onEvent(callback: Listener<StudioEvent | UnknownStudioEvent>) {

@@ -10,6 +10,7 @@ import { BUILT_IN_GENERATION_PROVIDERS } from '../../../packages/shared/src/gene
 import { validateWorkerLimits } from '../../../packages/shared/src/workerContracts';
 import type { GenerationProvider } from './providers/types';
 import { ProviderExecutionUncertainError } from './workerErrors';
+import { SubscriptionHttpError } from './providers/subscriptionHttpError';
 import { createJobRoutes } from './jobRoutes';
 import { createChatgptResponsesImageExecutor } from './providers/chatgpt/chatgptResponsesImageExecutor';
 import {
@@ -130,6 +131,7 @@ function createWorkerHarness(jobList: Job[], run?: GenerationProvider['run'], co
     jobs.set(id, updated);
     return updated;
   });
+  const upsertCodexTurn = vi.fn(() => 'turn-record-1');
   const controller = createWorkerController({
     createGenerationProvider: () => provider,
     createExternalProvider: () => provider,
@@ -145,15 +147,16 @@ function createWorkerHarness(jobList: Job[], run?: GenerationProvider['run'], co
     addJobEvent,
     getJob: (id) => jobs.get(id) ?? null,
     updateJobStatus,
+    returnRejectedJobToQueue: (id) => updateJobStatus(id, 'queued'),
     updateJobRemoteExecution: (id, checkpoint) => {
       jobs.set(id, { ...jobs.get(id)!, remoteExecution: structuredClone(checkpoint) });
     },
-    upsertCodexTurn: vi.fn(() => 'turn-record-1'),
+    upsertCodexTurn,
     publishEvent,
     logger: vi.fn(),
   });
 
-  return { addJobEvent, controller, jobs, providerStarted, publishEvent };
+  return { addJobEvent, controller, jobs, providerStarted, publishEvent, upsertCodexTurn };
 }
 
 describe('worker shutdown', () => {
@@ -190,6 +193,13 @@ describe('worker shutdown', () => {
     releaseCleanup.resolve();
     await nextStarted.promise;
     expect(harness.jobs.get(first.id)?.status).toBe('cancelled');
+    expect(harness.upsertCodexTurn).toHaveBeenCalledWith({
+      id: 'turn-record-1',
+      jobId: first.id,
+      status: 'cancelled',
+    });
+    expect(harness.addJobEvent.mock.calls.map((call) => call[1])).toContain('job.cancelled');
+    expect(harness.addJobEvent.mock.calls.map((call) => call[1])).not.toContain('job.failed');
     await harness.controller.shutdown();
   });
   it.each([true, false])(
@@ -665,5 +675,173 @@ describe('worker shutdown', () => {
     } finally {
       await controller.shutdown();
     }
+  });
+
+  it('does not let a cancel during shutdown overwrite shutdown interruption and prevent restart requeue', async () => {
+    const job = createJob('job-shutdown-vs-cancel');
+    const started = createDeferred();
+    const releaseAbort = createDeferred();
+    const { addJobEvent, controller, jobs } = createWorkerHarness([job], ({ signal }) =>
+      providerPromise(
+        () =>
+          new Promise<never>((_, reject) => {
+            started.resolve();
+            signal?.addEventListener(
+              'abort',
+              () => {
+                void releaseAbort.promise.then(() => {
+                  const error = new Error('worker interrupted');
+                  error.name = 'AbortError';
+                  reject(error);
+                });
+              },
+              { once: true },
+            );
+          }),
+      ),
+    );
+
+    controller.enqueueJob(job);
+    await started.promise;
+
+    const shutdownPromise = controller.shutdown();
+    controller.cancelQueuedOrRunningJob(job.id);
+    releaseAbort.resolve();
+    await shutdownPromise;
+
+    expect(jobs.get(job.id)?.status).toBe('queued');
+    expect(addJobEvent.mock.calls.map((call) => call[1])).toContain('job.interrupted');
+    expect(addJobEvent.mock.calls.map((call) => call[1])).not.toContain('job.cancelled');
+  });
+
+  it('blocks new enqueues and suppresses requeues while resetWorkerState awaits active fibers', async () => {
+    const active = createJob('job-reset-active');
+    const late = createJob('job-reset-late');
+    const started = createDeferred();
+    const cleaning = createDeferred();
+    const releaseFinalize = createDeferred();
+    const run = vi.fn(({ signal }: { signal?: AbortSignal }) =>
+      Effect.gen(function* () {
+        started.resolve();
+        yield* Effect.addFinalizer(() =>
+          Effect.promise(async () => {
+            cleaning.resolve();
+            await releaseFinalize.promise;
+          }),
+        );
+        return yield* providerPromise(
+          () =>
+            new Promise<never>((_, reject) => {
+              const rejectAsAborted = () => {
+                const error = new Error('worker interrupted');
+                error.name = 'AbortError';
+                reject(error);
+              };
+              if (signal?.aborted) rejectAsAborted();
+              else signal?.addEventListener('abort', rejectAsAborted, { once: true });
+            }),
+        );
+      }),
+    );
+    const { controller, jobs } = createWorkerHarness([active, late], run);
+
+    controller.enqueueJob(active);
+    await started.promise;
+
+    const resetting = controller.resetWorkerState();
+    await cleaning.promise;
+    controller.enqueueJob(late);
+    expect(controller.getWorkerStatus().queuedJobs).toBe(0);
+
+    releaseFinalize.resolve();
+    await resetting;
+
+    expect(jobs.get(active.id)?.status).toBe('cancelled');
+    expect(run).toHaveBeenCalledTimes(1);
+
+    // After reset finishes, worker returns to running and accepts new work.
+    controller.enqueueJob(late);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2));
+    await controller.shutdown();
+  });
+
+  it('cancels instead of requeuing when cancel arrives between pauseProviderAndRequeue and fiber cleanup', async () => {
+    const job = { ...createJob('job-pause-cancel-race'), providerId: 'chatgpt' as const };
+    const jobs = new Map([[job.id, job]]);
+    const updateJobStatus = vi.fn((id: string, status: Job['status'], error?: string | null) => {
+      const current = jobs.get(id);
+      if (!current) return null;
+      const updated = { ...current, status, error: error ?? null };
+      jobs.set(id, updated);
+      return updated;
+    });
+    let controller!: ReturnType<typeof createWorkerController>;
+    const publishEvent = vi.fn((type: string) => {
+      if (type === 'job.queued') {
+        // Simulate cancel arriving right as pauseProviderAndRequeue settles before Effect.ensuring.
+        controller.cancelQueuedOrRunningJob(job.id);
+      }
+      return undefined as never;
+    });
+    controller = createWorkerController({
+      createGenerationProvider: () => ({
+        id: 'codex',
+        run: () =>
+          providerSync(() => {
+            throw new SubscriptionHttpError('Session rejected', {
+              code: 'invalid_grant',
+              fallbackAllowed: false,
+              httpStatus: 401,
+            });
+          }),
+      }),
+      createExternalProvider: () => ({
+        id: 'chatgpt',
+        run: ({ checkpointRemoteExecution }) =>
+          providerSync(() => {
+            checkpointRemoteExecution!({
+              providerId: 'chatgpt',
+              phase: 'failed',
+              startedAt: 1,
+            });
+            throw new SubscriptionHttpError('Session rejected', {
+              code: 'invalid_grant',
+              fallbackAllowed: false,
+              httpStatus: 401,
+            });
+          }),
+      }),
+      getSettings: () =>
+        ({
+          workerLimits: {
+            global: 1,
+            providers: Object.fromEntries(
+              BUILT_IN_GENERATION_PROVIDERS.map((provider) => [provider, 1]),
+            ),
+          },
+        }) as never,
+      addJobEvent: vi.fn(),
+      getJob: (id) => jobs.get(id) ?? null,
+      updateJobStatus,
+      returnRejectedJobToQueue: (id) => {
+        const current = jobs.get(id);
+        if (!current) return null;
+        const updated = { ...current, status: 'queued' as const, remoteExecution: null };
+        jobs.set(id, updated);
+        return updated;
+      },
+      updateJobRemoteExecution: (id, checkpoint) => {
+        const current = jobs.get(id);
+        if (current) jobs.set(id, { ...current, remoteExecution: structuredClone(checkpoint) });
+      },
+      upsertCodexTurn: vi.fn(() => 'turn-record-1'),
+      publishEvent,
+      logger: vi.fn(),
+    });
+
+    controller.enqueueJob(job);
+    await vi.waitFor(() => expect(jobs.get(job.id)?.status).toBe('cancelled'));
+    expect(controller.getWorkerStatus().queuedJobs).toBe(0);
+    await controller.shutdown();
   });
 });

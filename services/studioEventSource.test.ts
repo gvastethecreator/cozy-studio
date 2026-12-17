@@ -530,6 +530,10 @@ describe('studioEventSource', () => {
       stream.onWorkflowRunUpdated((payload) =>
         runUpdates.push(`${payload.recipeId}:${payload.runId}`),
       );
+      const pausedProviders: string[] = [];
+      const resumedProviders: string[] = [];
+      stream.onProviderPaused?.((payload) => pausedProviders.push(payload.providerId));
+      stream.onProviderResumed?.((payload) => resumedProviders.push(payload.providerId));
       const send = (event: unknown) =>
         sources[0]?.onmessage?.({ data: JSON.stringify(event) } as MessageEvent);
 
@@ -587,7 +591,26 @@ describe('studioEventSource', () => {
         revision: 5,
         createdAt: '2026-08-26T00:00:04.000Z',
       });
+      send({
+        type: 'worker.provider_paused',
+        payload: {
+          providerId: 'grok',
+          reason: 'session_rejected',
+          message: 'Paused',
+          since: '2026-08-26T00:00:05.000Z',
+        },
+        revision: 6,
+        createdAt: '2026-08-26T00:00:05.000Z',
+      });
+      send({
+        type: 'worker.provider_resumed',
+        payload: { providerId: 'grok' },
+        revision: 7,
+        createdAt: '2026-08-26T00:00:06.000Z',
+      });
       expect(runUpdates).toEqual(['sprite-atlas:run-1']);
+      expect(pausedProviders).toEqual(['grok']);
+      expect(resumedProviders).toEqual(['grok']);
       expect(JSON.stringify(authUpdates)).not.toMatch(/accessToken|refreshToken/);
       stream.close();
     } finally {

@@ -34,7 +34,7 @@ import type { GenerationProvider } from './providers/types';
 import { embedMetadata } from './metadataEmbedder';
 import type { ResolveRecipeContext } from './cozyRecipeBuilder';
 import { parsePromptTransport } from '../../../packages/shared/src/promptTransport';
-import type { Job } from '../../../packages/shared/src/types';
+import type { CodexTurnStatus, Job } from '../../../packages/shared/src/types';
 import {
   subscriptionProviderIdForGeneration,
   type SubscriptionAuthUpdatedEventPayload,
@@ -42,6 +42,7 @@ import {
 } from '../../../packages/shared/src/subscriptionAuth';
 import {
   validateWorkerLimits,
+  type ProviderCredentialsUpdatedEventPayload,
   type ProviderPause,
   type WorkerStatus,
 } from '../../../packages/shared/src/workerContracts';
@@ -203,34 +204,61 @@ export function createWorkerController({
   ensureThumbnailVariant: ensureThumbnailVariantFn = ensureThumbnailVariantDefault,
   resolveRecipeContext,
 }: CreateWorkerControllerDependencies = {}): WorkerController {
+  type WorkerPhase = 'running' | 'resetting' | 'shutting_down' | 'disposed';
+  type JobAbortReason = 'user' | 'reset' | 'shutdown';
+  type ExecutionSpan = { attempt: number; executionId: string; transport: string };
+  type WorkerJobEntry =
+    | { status: 'queued'; job: Job }
+    | {
+        status: 'running';
+        job: Job;
+        provider: string;
+        controller: AbortController;
+        fiber: Fiber.Fiber<void, never> | null;
+        span: ExecutionSpan | null;
+        abortReason: JobAbortReason | null;
+        requeueOnSettle: Job | null;
+      };
+
   const limits = validateWorkerLimits(structuredClone(getSettingsFn().workerLimits));
-  const activeByProvider = new Map<string, number>();
   let lastStartedProvider: string | null = null;
   const providerFor = (job: Job) =>
     job.kind === 'dry_run' ? 'dry_run' : (job.providerId ?? job.sourceSpec?.providerId ?? 'codex');
   const providerLimit = (provider: string) =>
     limits.providers[provider] ?? getProviderAdapter(provider)?.maxConcurrentJobs ?? 1;
-  const executionSpans = new Map<
-    string,
-    { attempt: number; executionId: string; transport: string }
-  >();
+  const entries = new Map<string, WorkerJobEntry>();
+  const jobQueue: string[] = [];
+  // A rejected session pauses its provider: its jobs stay queued instead of failing one by one.
+  const pausedProviders = new Map<string, ProviderPause>();
+  // Silent refresh may unpause a provider once; a repeat 401 keeps it paused until user action.
+  const refreshResumedProviders = new Set<string>();
+  let phase: WorkerPhase = 'running';
+  let resetPromise: Promise<void> | null = null;
+  let shutdownPromise: Promise<void> | null = null;
+  const isStopping = () => phase === 'shutting_down' || phase === 'disposed';
+  const countActiveWorkers = () => {
+    let count = 0;
+    for (const entry of entries.values()) {
+      if (entry.status === 'running') count += 1;
+    }
+    return count;
+  };
+  const countActiveByProvider = () => {
+    const counts = new Map<string, number>();
+    for (const entry of entries.values()) {
+      if (entry.status === 'running') {
+        counts.set(entry.provider, (counts.get(entry.provider) ?? 0) + 1);
+      }
+    }
+    return counts;
+  };
   const recordJobEvent: typeof addJobEvent = (jobId, type, message, metadata) => {
-    const span = executionSpans.get(jobId);
+    const entry = entries.get(jobId);
+    const span = entry?.status === 'running' ? entry.span : null;
     const fields =
       metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? metadata : {};
     addJobEventFn(jobId, type, message, span ? { ...fields, ...span } : metadata);
   };
-  const runningJobs = new Set<string>();
-  const jobQueue: Job[] = [];
-  const runningJobControllers = new Map<string, AbortController>();
-  const runningJobAbortReasons = new Map<string, 'user' | 'reset' | 'shutdown'>();
-  const activeJobFibers = new Map<string, Fiber.Fiber<void, never>>();
-  // A rejected session pauses its provider: its jobs stay queued instead of failing one by one.
-  const pausedProviders = new Map<string, ProviderPause>();
-  const jobsToRequeue = new Map<string, Job>();
-  let activeWorkerCount = 0;
-  let isShuttingDown = false;
-  let shutdownPromise: Promise<void> | null = null;
   const codexGenerationProvider =
     createGenerationProvider?.() ?? createCodexGenerationProvider({ turn: createTurn() });
   const externalGenerationProvider =
@@ -368,6 +396,12 @@ export function createWorkerController({
     );
   }
 
+  const UNCERTAIN_REMOTE_PHASES = new Set(['submitting', 'accepted', 'completed']);
+
+  function hasUncertainRemoteExecution(remote: Job['remoteExecution'] | null | undefined) {
+    return Boolean(remote && UNCERTAIN_REMOTE_PHASES.has(remote.phase));
+  }
+
   function persistProviderCheckpoint(job: Job, checkpoint: NonNullable<Job['remoteExecution']>) {
     updateJobRemoteExecutionFn(job.id, checkpoint);
     job.remoteExecution = checkpoint;
@@ -404,20 +438,38 @@ export function createWorkerController({
         const catalogContext = resolveJobCatalogContextFn(job);
         const executionOptions = resolveExecutionOptions(job.execution);
         const { codex } = yield* WorkerProviders;
-        const result = yield* codex.run({
-          id: job.id,
-          workspaceId: job.workspaceId,
-          libraryContext: job.libraryContext,
-          prompt: job.finalPromptUsed,
-          execution: job.execution,
-          providerId: job.providerId ?? job.sourceSpec?.providerId ?? 'codex',
-          sourceSpec: job.sourceSpec,
-          remoteExecution: job.remoteExecution,
-          checkpointRemoteExecution: (checkpoint) => persistProviderCheckpoint(job, checkpoint),
-          signal,
-        });
-
-        throwIfAborted(signal);
+        const result = yield* Effect.gen(function* () {
+          const turnResult = yield* codex.run({
+            id: job.id,
+            workspaceId: job.workspaceId,
+            libraryContext: job.libraryContext,
+            prompt: job.finalPromptUsed,
+            execution: job.execution,
+            providerId: job.providerId ?? job.sourceSpec?.providerId ?? 'codex',
+            sourceSpec: job.sourceSpec,
+            remoteExecution: job.remoteExecution,
+            checkpointRemoteExecution: (checkpoint) => persistProviderCheckpoint(job, checkpoint),
+            signal,
+          });
+          throwIfAborted(signal);
+          return turnResult;
+        }).pipe(
+          Effect.onExit((exit) =>
+            Effect.sync(() => {
+              if (!Exit.isFailure(exit)) return;
+              const entry = entries.get(job.id);
+              const abortReason = entry?.status === 'running' ? entry.abortReason : null;
+              const interrupted =
+                Cause.hasInterruptsOnly(exit.cause) || isAbortError(Cause.squash(exit.cause));
+              const turnStatus: CodexTurnStatus = interrupted
+                ? abortReason === 'shutdown'
+                  ? 'interrupted'
+                  : 'cancelled'
+                : 'failed';
+              upsertCodexTurnFn({ id: turnRecordId, jobId: job.id, status: turnStatus });
+            }),
+          ),
+        );
         recordJobEvent(job.id, 'codex.completed', 'Codex image generation completed.', {
           durationMs: result.durationMs,
           assetCount: result.assets.length,
@@ -528,12 +580,15 @@ export function createWorkerController({
   function processJob(job: Job, controller: AbortController) {
     return providerOperation(
       Effect.gen(function* () {
-        executionSpans.set(job.id, {
-          attempt: job.attempt ?? 1,
-          executionId: randomUUID(),
-          transport:
-            job.execution?.providerOptions?.codex?.transport ?? job.providerId ?? 'unknown',
-        });
+        const entry = entries.get(job.id);
+        if (entry?.status === 'running') {
+          entry.span = {
+            attempt: job.attempt ?? 1,
+            executionId: randomUUID(),
+            transport:
+              job.execution?.providerOptions?.codex?.transport ?? job.providerId ?? 'unknown',
+          };
+        }
         throwIfAborted(controller.signal);
         recordJobEvent(job.id, 'job.started', 'Job execution started.', {
           startedAt: new Date().toISOString(),
@@ -588,7 +643,8 @@ export function createWorkerController({
       logger('warn', 'worker', message, job.id);
       return;
     }
-    const stopReason = runningJobAbortReasons.get(job.id);
+    const entry = entries.get(job.id);
+    const stopReason = entry?.status === 'running' ? entry.abortReason : null;
     const remote = job.remoteExecution;
     if (
       (stopReason === 'user' || stopReason === 'reset') &&
@@ -611,9 +667,7 @@ export function createWorkerController({
     if (
       error instanceof ProviderExecutionUncertainError ||
       isExtensionProviderId(job.remoteExecution?.providerId) ||
-      (!isAbortError(error) &&
-        job.remoteExecution &&
-        ['submitting', 'accepted', 'completed'].includes(job.remoteExecution.phase))
+      (!isAbortError(error) && hasUncertainRemoteExecution(job.remoteExecution))
     ) {
       const message =
         error instanceof ProviderExecutionUncertainError
@@ -630,12 +684,8 @@ export function createWorkerController({
       publishEventFn('job.progress', getJobFn(job.id));
       logger('warn', 'worker', message, job.id);
     } else if (isAbortError(error)) {
-      const abortReason = runningJobAbortReasons.get(job.id) ?? 'user';
-      if (
-        abortReason !== 'shutdown' &&
-        job.remoteExecution &&
-        job.remoteExecution.phase !== 'cancelled'
-      ) {
+      const abortReason = stopReason ?? 'user';
+      if (abortReason !== 'shutdown' && hasUncertainRemoteExecution(job.remoteExecution)) {
         const message =
           'Remote cancellation is not confirmed. Resume this job to reconcile its provider result.';
         updateJobStatusFn(job.id, 'needs_review', message);
@@ -655,9 +705,10 @@ export function createWorkerController({
         logger('info', 'worker', message, job.id);
       }
     } else if (
+      !stopReason &&
       isSessionRejection(error) &&
       sessionProviderFor(providerFor(job)) &&
-      !isShuttingDown
+      phase === 'running'
     ) {
       pauseProviderAndRequeue(job, error);
     } else {
@@ -695,31 +746,101 @@ export function createWorkerController({
     );
     const queued = returnRejectedJobToQueueFn(job.id);
     // The run settles first; then the job goes back to the front of the queue.
-    jobsToRequeue.set(job.id, queued ?? { ...job, status: 'queued', remoteExecution: null });
+    const entry = entries.get(job.id);
+    if (entry?.status === 'running' && !entry.abortReason && phase === 'running') {
+      entry.requeueOnSettle = queued ?? { ...job, status: 'queued', remoteExecution: null };
+    }
     publishEventFn('job.queued', queued ?? getJobFn(job.id));
   }
 
-  function resumeProviders(sessionProviderId: SubscriptionProviderId) {
+  function resumeProvider(providerId: string, logMessage: string) {
+    if (!pausedProviders.has(providerId)) return false;
+    pausedProviders.delete(providerId);
+    publishEventFn('worker.provider_resumed', { providerId });
+    logger('info', 'worker', logMessage);
+    return true;
+  }
+
+  function resumeProviders(
+    sessionProviderId: SubscriptionProviderId,
+    source: SubscriptionAuthUpdatedEventPayload['source'] = 'sign_in',
+  ) {
+    let resumed = false;
     for (const providerId of [...pausedProviders.keys()]) {
       if (sessionProviderFor(providerId) !== sessionProviderId) continue;
-      pausedProviders.delete(providerId);
-      publishEventFn('worker.provider_resumed', { providerId });
-      logger('info', 'worker', `Sign-in restored; resuming queued ${providerId} jobs.`);
+      if (source === 'refresh') {
+        if (refreshResumedProviders.has(providerId)) continue;
+        refreshResumedProviders.add(providerId);
+        if (
+          resumeProvider(providerId, `Session refreshed; resuming queued ${providerId} jobs once.`)
+        ) {
+          resumed = true;
+        }
+        continue;
+      }
+      refreshResumedProviders.delete(providerId);
+      if (resumeProvider(providerId, `Sign-in restored; resuming queued ${providerId} jobs.`)) {
+        resumed = true;
+      }
     }
-    queueMicrotask(processQueue);
+    if (resumed) queueMicrotask(processQueue);
   }
 
   const unsubscribeAuth = subscribeEventsFn((event) => {
-    if (event.type !== 'auth.updated') return;
-    const payload = event.payload as SubscriptionAuthUpdatedEventPayload | null;
-    if (payload?.status === 'logged_in') resumeProviders(payload.providerId);
+    if (event.type === 'auth.updated') {
+      const payload = event.payload as SubscriptionAuthUpdatedEventPayload | null;
+      if (payload?.status === 'logged_in') resumeProviders(payload.providerId, payload.source);
+      return;
+    }
+    if (event.type === 'provider.credentials_updated') {
+      const payload = event.payload as ProviderCredentialsUpdatedEventPayload | null;
+      if (payload?.ready) {
+        refreshResumedProviders.delete(payload.providerId);
+        if (
+          resumeProvider(
+            payload.providerId,
+            `Credentials restored; resuming queued ${payload.providerId} jobs.`,
+          )
+        ) {
+          queueMicrotask(processQueue);
+        }
+      }
+    }
   });
 
+  function cancelOrReviewJob(job: Job, queuedMessage: string, remoteMessage: string) {
+    if (hasUncertainRemoteExecution(job.remoteExecution)) {
+      const message =
+        job.remoteExecution && isExtensionProviderId(job.remoteExecution.providerId)
+          ? EXTENSION_SUBMISSION_REVIEW
+          : remoteMessage;
+      recordJobEvent(job.id, 'job.needs_review', message);
+      const updated = updateJobStatusFn(job.id, 'needs_review', message);
+      publishEventFn('job.progress', updated);
+      return updated;
+    }
+    recordJobEvent(job.id, 'job.cancelled', queuedMessage);
+    const updated = updateJobStatusFn(job.id, 'cancelled');
+    publishEventFn('job.cancelled', updated);
+    logger('info', 'worker', queuedMessage, job.id);
+    return updated;
+  }
+
   function processQueue() {
-    if (isShuttingDown) return;
-    while (activeWorkerCount < getMaxConcurrentJobs() && jobQueue.length > 0) {
+    if (phase !== 'running') return;
+    while (countActiveWorkers() < getMaxConcurrentJobs() && jobQueue.length > 0) {
+      const activeByProvider = countActiveByProvider();
+      const queuedJobs = jobQueue
+        .map((id) => entries.get(id))
+        .filter(
+          (entry): entry is Extract<WorkerJobEntry, { status: 'queued' }> =>
+            entry?.status === 'queued',
+        )
+        .map((entry) => entry.job);
       const providers = [
-        ...new Set(jobQueue.map(providerFor).filter((provider) => !pausedProviders.has(provider))),
+        ...new Set(
+          queuedJobs.map(providerFor).filter((provider) => !pausedProviders.has(provider)),
+        ),
       ];
       const lastIndex = lastStartedProvider ? providers.indexOf(lastStartedProvider) : -1;
       let selectedProvider: string | undefined;
@@ -731,17 +852,30 @@ export function createWorkerController({
         }
       }
       if (!selectedProvider) return;
-      const selectedIndex = jobQueue.findIndex(
-        (candidate) => providerFor(candidate) === selectedProvider,
-      );
-      const job = jobQueue.splice(selectedIndex, 1)[0]!;
+      const selectedIndex = jobQueue.findIndex((id) => {
+        const candidate = entries.get(id);
+        return candidate?.status === 'queued' && providerFor(candidate.job) === selectedProvider;
+      });
+      if (selectedIndex < 0) return;
+      const selectedId = jobQueue.splice(selectedIndex, 1)[0]!;
+      const queuedEntry = entries.get(selectedId);
+      if (queuedEntry?.status !== 'queued') continue;
+      const job = queuedEntry.job;
       const provider = selectedProvider;
       lastStartedProvider = provider;
-      activeByProvider.set(provider, (activeByProvider.get(provider) ?? 0) + 1);
       const controller = new AbortController();
-      runningJobControllers.set(job.id, controller);
+      const runningEntry: Extract<WorkerJobEntry, { status: 'running' }> = {
+        status: 'running',
+        job,
+        provider,
+        controller,
+        fiber: null,
+        span: null,
+        abortReason: null,
+        requeueOnSettle: null,
+      };
+      entries.set(job.id, runningEntry);
 
-      activeWorkerCount += 1;
       const work = Effect.uninterruptibleMask((restore) =>
         Effect.gen(function* () {
           const exit = yield* Effect.exit(
@@ -749,115 +883,124 @@ export function createWorkerController({
               Effect.yieldNow.pipe(Effect.andThen(Effect.scoped(processJob(job, controller)))),
             ),
           );
-          if (Exit.isFailure(exit) && getJobFn(job.id)?.finalization?.state !== 'completed') {
+          if (Exit.isSuccess(exit)) {
+            refreshResumedProviders.delete(provider);
+          } else if (getJobFn(job.id)?.finalization?.state !== 'completed') {
             const error = Cause.hasInterruptsOnly(exit.cause)
               ? createAbortWorkerError()
               : Cause.squash(exit.cause);
             handleJobFailure(job, error);
+          } else {
+            refreshResumedProviders.delete(provider);
           }
         }),
       ).pipe(
         Effect.ensuring(
           Effect.sync(() => {
-            executionSpans.delete(job.id);
-            runningJobControllers.delete(job.id);
-            runningJobAbortReasons.delete(job.id);
-            runningJobs.delete(job.id);
-            const requeued = jobsToRequeue.get(job.id);
-            jobsToRequeue.delete(job.id);
-            if (requeued && !isShuttingDown) {
-              runningJobs.add(requeued.id);
-              jobQueue.unshift(requeued);
+            const settled = entries.get(job.id);
+            if (settled?.status === 'running') {
+              if (settled.requeueOnSettle && !settled.abortReason && phase === 'running') {
+                entries.delete(job.id);
+                entries.set(settled.requeueOnSettle.id, {
+                  status: 'queued',
+                  job: settled.requeueOnSettle,
+                });
+                jobQueue.unshift(settled.requeueOnSettle.id);
+              } else {
+                const currentJob = getJobFn(job.id);
+                if (settled.abortReason === 'user' && currentJob?.status === 'queued') {
+                  cancelOrReviewJob(
+                    currentJob,
+                    'Job cancelled by user.',
+                    'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.',
+                  );
+                }
+                entries.delete(job.id);
+              }
+            } else {
+              entries.delete(job.id);
             }
-            activeWorkerCount -= 1;
-            const remaining = (activeByProvider.get(provider) ?? 1) - 1;
-            if (remaining === 0) activeByProvider.delete(provider);
-            else activeByProvider.set(provider, remaining);
-            activeJobFibers.delete(job.id);
-            queueMicrotask(processQueue);
+            if (phase === 'running') queueMicrotask(processQueue);
           }),
         ),
       );
-      activeJobFibers.set(job.id, runtime.runFork(work, { signal: controller.signal }));
+      const fiber = runtime.runFork(work, { signal: controller.signal });
+      if (entries.get(job.id) === runningEntry) {
+        runningEntry.fiber = fiber;
+      }
     }
   }
 
   return {
     enqueueJob(job: Job) {
-      if (isShuttingDown || runningJobs.has(job.id)) return;
-      runningJobs.add(job.id);
-      jobQueue.push(job);
+      if (phase !== 'running' || entries.has(job.id)) return;
+      entries.set(job.id, { status: 'queued', job });
+      jobQueue.push(job.id);
       queueMicrotask(processQueue);
     },
     cancelQueuedOrRunningJob(jobId: string) {
-      const queuedIndex = jobQueue.findIndex((job) => job.id === jobId);
-      if (queuedIndex >= 0) {
-        const [queuedJob] = jobQueue.splice(queuedIndex, 1);
-        runningJobs.delete(jobId);
-        if (queuedJob?.remoteExecution) {
-          const message = isExtensionProviderId(queuedJob.remoteExecution.providerId)
-            ? EXTENSION_SUBMISSION_REVIEW
-            : 'Local observation stopped; the remote Comfy job may still be running. Resume to inspect its result.';
-          recordJobEvent(jobId, 'job.needs_review', message);
-          const job = updateJobStatusFn(jobId, 'needs_review', message);
-          publishEventFn('job.progress', job);
-          return job;
-        }
-        recordJobEvent(jobId, 'job.cancelled', 'Queued job cancelled before execution.');
-        const job = updateJobStatusFn(jobId, 'cancelled');
-        publishEventFn('job.cancelled', job);
-        logger('info', 'worker', 'Queued job cancelled before execution.', jobId);
-        return job;
+      if (phase !== 'running') return getJobFn(jobId);
+
+      const entry = entries.get(jobId);
+      if (entry?.status === 'queued') {
+        const queuedIndex = jobQueue.indexOf(jobId);
+        if (queuedIndex >= 0) jobQueue.splice(queuedIndex, 1);
+        entries.delete(jobId);
+        return cancelOrReviewJob(
+          entry.job,
+          'Queued job cancelled before execution.',
+          'Local observation stopped; the remote Comfy job may still be running. Resume to inspect its result.',
+        );
       }
 
-      const controller = runningJobControllers.get(jobId);
-      if (controller) {
-        recordJobEvent(jobId, 'job.cancel.requested', 'Cancellation requested for running job.');
-        runningJobAbortReasons.set(jobId, 'user');
-        controller.abort();
-        logger('info', 'worker', 'Cancellation requested for running job.', jobId);
+      if (entry?.status === 'running') {
+        if (entry.requeueOnSettle) {
+          entry.requeueOnSettle = null;
+          if (!entry.abortReason) entry.abortReason = 'user';
+          recordJobEvent(jobId, 'job.cancel.requested', 'Cancellation requested for running job.');
+          logger('info', 'worker', 'Cancellation requested for running job.', jobId);
+          return getJobFn(jobId);
+        }
+        if (!entry.abortReason) {
+          recordJobEvent(jobId, 'job.cancel.requested', 'Cancellation requested for running job.');
+          entry.abortReason = 'user';
+          entry.controller.abort();
+          logger('info', 'worker', 'Cancellation requested for running job.', jobId);
+        }
         return getJobFn(jobId);
       }
 
       // A queued or running job that this worker never picked up, such as one left unscheduled
       // while provider dispatch is held, has nothing to abort: cancel it directly.
       const untracked = getJobFn(jobId);
-      if (
-        untracked &&
-        !runningJobs.has(jobId) &&
-        (untracked.status === 'queued' || untracked.status === 'running')
-      ) {
-        if (untracked.remoteExecution && untracked.remoteExecution.phase !== 'cancelled') {
-          const message = isExtensionProviderId(untracked.remoteExecution.providerId)
-            ? EXTENSION_SUBMISSION_REVIEW
-            : 'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.';
-          recordJobEvent(jobId, 'job.needs_review', message);
-          const job = updateJobStatusFn(jobId, 'needs_review', message);
-          publishEventFn('job.progress', job);
-          return job;
-        }
-        recordJobEvent(jobId, 'job.cancelled', 'Cancelled a job that no worker was running.');
-        const job = updateJobStatusFn(jobId, 'cancelled');
-        publishEventFn('job.cancelled', job);
-        logger('info', 'worker', 'Cancelled a job that no worker was running.', jobId);
-        return job;
+      if (untracked && (untracked.status === 'queued' || untracked.status === 'running')) {
+        return cancelOrReviewJob(
+          untracked,
+          'Cancelled a job that no worker was running.',
+          'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.',
+        );
       }
 
       return untracked;
     },
     getWorkerStatus() {
+      const activeByProvider = countActiveByProvider();
+      const activeWorkerCount = countActiveWorkers();
+      const stopping = isStopping();
       return {
         maxConcurrentJobs: getMaxConcurrentJobs(),
         activeWorkerCount,
         queuedJobs: jobQueue.length,
-        trackedJobs: runningJobs.size,
+        trackedJobs: entries.size,
         providerLimits: { ...limits.providers },
         activeByProvider: Object.fromEntries(activeByProvider),
-        stopping: isShuttingDown,
+        stopping,
         pausedProviders: Object.fromEntries(pausedProviders),
-        waiting: jobQueue.map((job) => {
-          const providerId = providerFor(job);
-          const reason = isShuttingDown
+        waiting: jobQueue.flatMap((jobId) => {
+          const entry = entries.get(jobId);
+          if (entry?.status !== 'queued') return [];
+          const providerId = providerFor(entry.job);
+          const reason = stopping
             ? 'stopping'
             : pausedProviders.has(providerId)
               ? 'provider_paused'
@@ -866,73 +1009,114 @@ export function createWorkerController({
                 : activeWorkerCount >= limits.global
                   ? 'global_capacity'
                   : 'provider_turn';
-          return { jobId: job.id, providerId, reason };
+          return [{ jobId, providerId, reason }];
         }),
       };
     },
     async resetWorkerState() {
-      const queuedJobs = jobQueue.splice(0, jobQueue.length);
-      pausedProviders.clear();
+      if (isStopping()) {
+        await shutdownPromise;
+        return;
+      }
+      if (resetPromise) return resetPromise;
+      resetPromise = (async () => {
+        phase = 'resetting';
+        try {
+          const queuedEntries = jobQueue.splice(0, jobQueue.length).map((jobId) => {
+            const entry = entries.get(jobId);
+            entries.delete(jobId);
+            return { jobId, queuedJob: entry?.status === 'queued' ? entry.job : null };
+          });
+          for (const providerId of [...pausedProviders.keys()]) {
+            resumeProvider(providerId, `Studio reset cleared paused ${providerId} jobs.`);
+          }
+          pausedProviders.clear();
+          refreshResumedProviders.clear();
 
-      for (const queuedJob of queuedJobs) {
-        runningJobs.delete(queuedJob.id);
-        if (queuedJob.remoteExecution) {
-          const message = isExtensionProviderId(queuedJob.remoteExecution.providerId)
-            ? EXTENSION_SUBMISSION_REVIEW
-            : 'Studio reset stopped local observation. Resume to reconcile the existing remote execution.';
-          updateJobStatusFn(queuedJob.id, 'needs_review', message);
-          publishEventFn('job.progress', getJobFn(queuedJob.id));
-          recordJobEvent(queuedJob.id, 'job.needs_review', message);
-          continue;
+          for (const { jobId, queuedJob } of queuedEntries) {
+            if (queuedJob?.remoteExecution) {
+              const message = isExtensionProviderId(queuedJob.remoteExecution.providerId)
+                ? EXTENSION_SUBMISSION_REVIEW
+                : 'Studio reset stopped local observation. Resume to reconcile the existing remote execution.';
+              updateJobStatusFn(queuedJob.id, 'needs_review', message);
+              publishEventFn('job.progress', getJobFn(queuedJob.id));
+              recordJobEvent(queuedJob.id, 'job.needs_review', message);
+              continue;
+            }
+            recordJobEvent(jobId, 'job.cancelled', 'Queued job cancelled during studio reset.');
+            updateJobStatusFn(jobId, 'cancelled');
+            publishEventFn('job.cancelled', getJobFn(jobId));
+          }
+
+          const fibers: Fiber.Fiber<void, never>[] = [];
+          for (const [jobId, entry] of entries.entries()) {
+            if (entry.status !== 'running') continue;
+            entry.requeueOnSettle = null;
+            if (!entry.abortReason) {
+              recordJobEvent(jobId, 'job.cancel.requested', 'Studio reset requested cancellation.');
+              entry.abortReason = 'reset';
+              entry.controller.abort();
+            }
+            if (entry.fiber) fibers.push(entry.fiber);
+          }
+
+          if (fibers.length > 0) {
+            await runtime.runPromise(Fiber.awaitAll(fibers));
+          }
+
+          entries.clear();
+          jobQueue.length = 0;
+          lastStartedProvider = null;
+        } finally {
+          if (phase === 'resetting') phase = 'running';
+          resetPromise = null;
         }
-        recordJobEvent(queuedJob.id, 'job.cancelled', 'Queued job cancelled during studio reset.');
-        updateJobStatusFn(queuedJob.id, 'cancelled');
-        publishEventFn('job.cancelled', getJobFn(queuedJob.id));
-      }
-
-      for (const [jobId, controller] of runningJobControllers.entries()) {
-        if (!controller.signal.aborted) {
-          recordJobEvent(jobId, 'job.cancel.requested', 'Studio reset requested cancellation.');
-          runningJobAbortReasons.set(jobId, 'reset');
-          controller.abort();
-        }
-      }
-
-      if (activeJobFibers.size > 0) {
-        await runtime.runPromise(Fiber.awaitAll([...activeJobFibers.values()]));
-      }
-
-      runningJobs.clear();
+      })();
+      return resetPromise;
     },
     shutdown() {
       if (!shutdownPromise) {
         shutdownPromise = (async () => {
-          isShuttingDown = true;
+          phase = 'shutting_down';
           unsubscribeAuth();
+          pausedProviders.clear();
+          refreshResumedProviders.clear();
 
-          const queuedJobs = jobQueue.splice(0, jobQueue.length);
-          for (const queuedJob of queuedJobs) {
-            runningJobs.delete(queuedJob.id);
+          const queuedIds = jobQueue.splice(0, jobQueue.length);
+          for (const jobId of queuedIds) {
+            entries.delete(jobId);
           }
 
-          for (const [jobId, controller] of runningJobControllers.entries()) {
-            if (!controller.signal.aborted) {
-              recordJobEvent(
-                jobId,
-                'job.interrupt.requested',
-                'Studio shutdown requested a recoverable interruption.',
-              );
-              runningJobAbortReasons.set(jobId, 'shutdown');
-              controller.abort('studio_shutdown');
+          const fibers: Fiber.Fiber<void, never>[] = [];
+          try {
+            for (const [jobId, entry] of entries.entries()) {
+              if (entry.status !== 'running') continue;
+              entry.requeueOnSettle = null;
+              if (!entry.abortReason) {
+                entry.abortReason = 'shutdown';
+                entry.controller.abort('studio_shutdown');
+                try {
+                  recordJobEvent(
+                    jobId,
+                    'job.interrupt.requested',
+                    'Studio shutdown requested a recoverable interruption.',
+                  );
+                } catch {
+                  // Best-effort logging must never block interrupting remaining fibers or disposing.
+                }
+              }
+              if (entry.fiber) fibers.push(entry.fiber);
             }
-          }
 
-          if (activeJobFibers.size > 0) {
-            await runtime.runPromise(Fiber.awaitAll([...activeJobFibers.values()]));
+            if (fibers.length > 0) {
+              await runtime.runPromise(Fiber.awaitAll(fibers));
+            }
+          } finally {
+            entries.clear();
+            jobQueue.length = 0;
+            phase = 'disposed';
+            await runtime.dispose();
           }
-
-          runningJobs.clear();
-          await runtime.dispose();
         })();
       }
 

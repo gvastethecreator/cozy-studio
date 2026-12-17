@@ -107,7 +107,13 @@ it('keeps loaded pages on an older-page failure and retries the same cursor', as
   api.list
     .mockResolvedValueOnce({ ...emptyPage, history: [job('first')], nextCursor: 'page-2' })
     .mockRejectedValueOnce(new Error('History unavailable'))
-    .mockResolvedValueOnce({ ...emptyPage, history: [job('older', 'cancelled')] });
+    .mockResolvedValueOnce({
+      ...emptyPage,
+      history: [job('older', 'cancelled')],
+      nextCursor: 'page-3',
+    })
+    .mockResolvedValueOnce({ ...emptyPage, history: [job('first')], nextCursor: 'page-2' })
+    .mockResolvedValueOnce({ ...emptyPage, history: [job('oldest')] });
   const known = [toShellActivityJob(job('active', 'running'))];
   const { result, rerender } = renderHook(({ jobs }) => useJobHistory(jobs, '', ''), {
     initialProps: { jobs: known },
@@ -119,16 +125,65 @@ it('keeps loaded pages on an older-page failure and retries the same cursor', as
   act(() => result.current.retry());
   await waitFor(() => expect(result.current.history).toHaveLength(2));
   expect(api.list.mock.calls[2][0].cursor).toBe('page-2');
+  const updated = known.map((row) => ({ ...row, updatedAt: '2026-09-06' }));
+  rerender({ jobs: updated });
+  await waitFor(() => {
+    expect(api.list).toHaveBeenCalledTimes(4);
+    expect(result.current.loading).toBe(false);
+  });
+  expect(api.list.mock.calls[3][0].cursor).toBeUndefined();
+  expect(result.current.nextCursor).toBe('page-3');
+  act(() => result.current.loadMore());
+  await waitFor(() => expect(result.current.history).toHaveLength(3));
+  expect(api.list.mock.calls[4][0].cursor).toBe('page-3');
   expect(result.current.nextCursor).toBeNull();
   vi.useFakeTimers();
-  rerender({ jobs: known.map((row) => ({ ...row })) });
+  rerender({ jobs: updated.map((row) => ({ ...row })) });
   await act(async () => {
     await vi.advanceTimersByTimeAsync(150);
   });
   vi.useRealTimers();
-  expect(api.list).toHaveBeenCalledTimes(3);
-  expect(result.current.history).toHaveLength(2);
+  expect(api.list).toHaveBeenCalledTimes(5);
+  expect(result.current.history).toHaveLength(3);
   expect(result.current.nextCursor).toBeNull();
+});
+
+it('keeps the older position only while the head overlaps and replays a failed live read as live', async () => {
+  const headPage = { ...emptyPage, history: [job('first')], nextCursor: 'page-2' };
+  const crowd = Array.from({ length: 25 }, (_, index) => job(`crowd-${index}`));
+  api.list
+    .mockResolvedValueOnce(headPage)
+    .mockResolvedValueOnce({ ...emptyPage, history: [job('older')], nextCursor: 'page-3' })
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce(headPage)
+    .mockResolvedValueOnce({ ...emptyPage, history: crowd.slice(0, 20), nextCursor: 'crowd-2' });
+  const known = [toShellActivityJob(job('active', 'running'))];
+  const { result, rerender } = renderHook(({ jobs }) => useJobHistory(jobs, '', ''), {
+    initialProps: { jobs: known },
+  });
+  await waitFor(() => expect(result.current.history).toHaveLength(1));
+  act(() => result.current.loadMore());
+  await waitFor(() => expect(result.current.history).toHaveLength(2));
+  expect(result.current.nextCursor).toBe('page-3');
+
+  // A failed live read retries as a live read: the older position does not move back.
+  const updated = known.map((row) => ({ ...row, updatedAt: '2026-09-06' }));
+  rerender({ jobs: updated });
+  await waitFor(() => expect(result.current.error).toBe('Offline'));
+  act(() => result.current.retry());
+  await waitFor(() => expect(result.current.error).toBeNull());
+  expect(api.list.mock.calls[3][0].cursor).toBeUndefined();
+  expect(result.current.nextCursor).toBe('page-3');
+
+  // More than a page of jobs ends before the next read: the head no longer overlaps what is
+  // loaded, so the position resets and Load older can walk forward through the missing rows.
+  rerender({ jobs: updated.map((row) => ({ ...row, updatedAt: '2026-09-07' })) });
+  await waitFor(() => {
+    expect(result.current.loading).toBe(false);
+    expect(api.list).toHaveBeenCalledTimes(5);
+  });
+  expect(result.current.nextCursor).toBe('crowd-2');
+  expect(result.current.history.map((row) => row.id)).toContain('older');
 });
 
 it('ignores an old filter response and keeps known open work on a failed first read', async () => {
@@ -140,16 +195,19 @@ it('ignores an old filter response and keeps known open work on a failed first r
           resolveOld = done;
         }),
     )
-    .mockRejectedValueOnce(new Error('Offline'));
+    .mockRejectedValue(new Error('Offline'));
   const known = [toShellActivityJob({ ...job('active', 'running'), workspaceId: 'b' })];
   const { result, rerender } = renderHook(({ workspace }) => useJobHistory(known, workspace, ''), {
     initialProps: { workspace: 'a' },
   });
+  act(() => stream.gaps.forEach((callback) => callback()));
   rerender({ workspace: 'b' });
   await waitFor(() => expect(result.current.error).toBe('Offline'));
   await act(async () => resolveOld({ ...emptyPage, history: [job('wrong-filter')] }));
   expect(result.current.history).toEqual([]);
   expect(result.current.open.map((row) => row.id)).toEqual(['active']);
+  expect(api.list).toHaveBeenCalledTimes(2);
+  expect(stream.close).not.toHaveBeenCalled();
 });
 
 it('deduplicates terminal events and never replaces a newer open snapshot with old history', () => {
@@ -213,7 +271,8 @@ it('reconciles older terminal changes after a revision gap with an identical rec
   act(() => stream.gaps.forEach((callback) => callback()));
   await waitFor(() => expect(result.current.nextCursor).toBe('page-2'));
   expect(result.current.page?.counts).toEqual(changedCounts);
-  expect(result.current.history.map((row) => row.id)).toContain('older');
+  // A gap drops the older rows until their pages are read again: their content may have changed.
+  expect(result.current.history.map((row) => row.id)).toEqual(['recent']);
   act(() => result.current.loadMore());
   await waitFor(() =>
     expect(result.current.history.find((row) => row.id === 'older')?.status).toBe('cancelled'),

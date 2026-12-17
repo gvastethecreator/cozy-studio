@@ -15,8 +15,13 @@ interface HistoryState {
   knownAtRequest: ShellActivityJob[];
   loading: boolean;
   error: string | null;
+  /** Set with the failure, so a retry reads the page that failed instead of starting over. */
   failedCursor?: string;
+  /** The failed read's own refresh type, so a retry replays the same kind of read. */
+  failedRefresh?: Refresh;
 }
+
+type Refresh = 'live' | 'gap';
 
 function emptyHistoryState(key: string): HistoryState {
   return {
@@ -73,38 +78,52 @@ export function useJobHistory(
   const [state, setState] = useState<HistoryState>(() => emptyHistoryState(key));
   const current = useLatestRef(state);
   const known = useLatestRef(serverJobs);
-  const pending = useRef<AbortController | null>(null);
-  const refreshAfterRequest = useRef(false);
+  const pending = useRef<{ controller: AbortController; queued?: Refresh } | null>(null);
   const request = useCallback(
-    async (cursor?: string) => {
-      pending.current?.abort();
+    async function load(cursor?: string, refresh?: Refresh): Promise<void> {
+      if (pending.current) {
+        if (refresh && pending.current.queued !== 'gap') pending.current.queued = refresh;
+        return;
+      }
       const controller = new AbortController();
       const knownAtRequest = known.current;
-      pending.current = controller;
+      pending.current = { controller };
       setState((previous) => ({
         ...(previous.key === key ? previous : emptyHistoryState(key)),
         loading: true,
         error: null,
+        failedCursor: undefined,
+        failedRefresh: undefined,
       }));
       try {
         const page = await listStudioJobs(
           { workspaceId: workspaceId || undefined, status: status || undefined, cursor, limit: 20 },
           controller.signal,
         );
-        if (controller.signal.aborted || pending.current !== controller) return;
+        if (controller.signal.aborted) return;
+        const latest = known.current;
         setState((previous) => {
           const sameFilter = previous.key === key;
+          // A routine live update only refreshes the head, and only while it overlaps what is
+          // loaded. Without one shared row, more than a page ended since the last read and the
+          // older position no longer reaches the rows in between.
+          const keepPosition =
+            sameFilter &&
+            refresh === 'live' &&
+            page.history.some((row) => previous.seenHistoryIds.includes(row.id));
           const seenHistoryIds = [
             ...new Set([
-              ...(sameFilter && cursor ? previous.seenHistoryIds : []),
+              ...(sameFilter && (cursor || keepPosition) ? previous.seenHistoryIds : []),
               ...page.history.map((job) => job.id),
             ]),
           ];
           const seen = new Set(seenHistoryIds);
           const history = mergeJobHistory(
-            sameFilter ? previous.history : [],
+            // A gap invalidates the older rows too: their content may have changed while
+            // events were lost, so they are read again instead of trusted.
+            sameFilter && refresh !== 'gap' ? previous.history : [],
             page,
-            known.current,
+            latest,
             workspaceId,
             status,
           );
@@ -112,7 +131,7 @@ export function useJobHistory(
             key,
             page,
             history: page.nextCursor ? history : history.filter((job) => seen.has(job.id)),
-            nextCursor: page.nextCursor,
+            nextCursor: keepPosition && page.nextCursor ? previous.nextCursor : page.nextCursor,
             seenHistoryIds,
             knownAtRequest,
             loading: false,
@@ -120,37 +139,46 @@ export function useJobHistory(
           };
         });
       } catch (error) {
-        if (controller.signal.aborted || pending.current !== controller) return;
+        if (controller.signal.aborted) return;
         setState((previous) => ({
           ...previous,
           failedCursor: cursor,
+          failedRefresh: refresh,
           loading: false,
           error: error instanceof Error ? error.message : t('jobs.historyFailed'),
         }));
       } finally {
-        if (pending.current === controller) pending.current = null;
+        if (pending.current?.controller === controller) {
+          const { queued } = pending.current;
+          pending.current = null;
+          if (queued) void load(undefined, queued);
+        }
       }
     },
     [key, workspaceId, status, known],
   );
 
+  const latestRequest = useLatestRef(request);
+  const previousJobs = useRef(serverJobs);
   useEffect(() => {
+    previousJobs.current = known.current;
     void request();
-    return () => pending.current?.abort();
-  }, [request]);
+    return () => {
+      pending.current?.controller.abort();
+      pending.current = null;
+    };
+  }, [known, request]);
   useEffect(() => {
     const stream = createStudioEventStream();
     const unsubscribe = stream.onRevisionGap?.(() => {
       // Missed events can change older pages while the recent summary stays identical.
-      if (pending.current) refreshAfterRequest.current = true;
-      else void request();
+      void latestRequest.current(undefined, 'gap');
     });
     return () => {
       unsubscribe?.();
       stream.close();
     };
-  }, [request]);
-  const previousJobs = useRef(serverJobs);
+  }, [latestRequest]);
   useEffect(() => {
     if (previousJobs.current === serverJobs) return;
     if (
@@ -169,17 +197,10 @@ export function useJobHistory(
     }
     const timer = setTimeout(() => {
       previousJobs.current = serverJobs;
-      if (pending.current) refreshAfterRequest.current = true;
-      else void request();
+      void latestRequest.current(undefined, 'live');
     }, 100);
     return () => clearTimeout(timer);
-  }, [serverJobs, request]);
-  useEffect(() => {
-    if (!state.loading && refreshAfterRequest.current) {
-      refreshAfterRequest.current = false;
-      void request();
-    }
-  }, [state.loading, request]);
+  }, [serverJobs, key, latestRequest]);
   const visible = state.key === key ? state : emptyHistoryState(key);
   const recentEvents = useMemo(() => {
     const observed = new Map(visible.knownAtRequest.map((job) => [job.id, job]));
@@ -216,7 +237,7 @@ export function useJobHistory(
       if (current.current.nextCursor && !pending.current) void request(current.current.nextCursor);
     },
     retry: () => {
-      void request(current.current.failedCursor);
+      void request(current.current.failedCursor, current.current.failedRefresh);
     },
   };
 }

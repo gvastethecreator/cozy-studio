@@ -557,7 +557,21 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     );
   }
 
+  /** An extension that is no longer `enabled` must not keep a running child. */
   async function evaluate(installed: InstalledCodeExtension): Promise<Evaluated> {
+    const running = supervisors.get(installed.manifest.id);
+    const evaluated = await evaluateTrust(installed);
+    // Only the child that existed before the evaluation: a newer one belongs to a newer approval.
+    if (
+      evaluated.state !== 'enabled' &&
+      running &&
+      supervisors.get(installed.manifest.id) === running
+    )
+      void stopSupervisor(installed.manifest.id);
+    return evaluated;
+  }
+
+  async function evaluateTrust(installed: InstalledCodeExtension): Promise<Evaluated> {
     const { manifest } = installed;
     const origin = originOf(installed.root);
     const providerReview = manifest.code.contributes?.providers

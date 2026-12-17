@@ -165,6 +165,7 @@ beforeAll(() => {
   for (const name of ['dev', 'crash', 'parent'])
     cpSync(FIXTURE, path.join(root, name, 'dev', ID), { recursive: true });
   cpSync(FIXTURE, path.join(root, 'installed', 'installed', ID), { recursive: true });
+  cpSync(FIXTURE, path.join(root, 'demote', 'installed', ID), { recursive: true });
 });
 
 afterAll(async () => {
@@ -588,6 +589,60 @@ describe('extension host', () => {
     expect((await host.list()).extensions[0]?.process).toBe('failed');
     await host.enable(ID, APPROVAL);
     expect((await call(host, 'hello')).status).toBe(200);
+  }, 30_000);
+
+  test('a stop during startup answers the waiting request, and a timeout keeps its own error', async () => {
+    const runner = path.join(root, 'silent-runner.ts');
+    // A child that never says `ready`, leaves when told to stop, and never outlives the test.
+    writeFileSync(
+      runner,
+      "process.on('message', (m) => m?.type === 'stop' && process.exit(0));\nsetTimeout(() => process.exit(0), 8000);\nsetInterval(() => undefined, 1000);\n",
+    );
+    const make = (readyTimeoutMs: number) =>
+      createExtensionSupervisor({
+        id: ID,
+        version: '1.0.0',
+        root,
+        serverEntry: runner,
+        runnerPath: runner,
+        dataDir: null,
+        permissions: [],
+        readyTimeoutMs,
+        isEnabled: () => true,
+        handleCtx: async () => null,
+        subscribe: () => () => undefined,
+        log: () => undefined,
+      });
+    const stopped = make(20_000);
+    const waiting = errorCode(stopped.ensureReady());
+    while (stopped.pid() === null) await Bun.sleep(20);
+    await stopped.stop();
+    expect(await Promise.race([waiting, Bun.sleep(5_000).then(() => 'hung')])).toBe(
+      'extension_unavailable',
+    );
+    expect(stopped.state()).toBe('stopped');
+    const slow = make(400);
+    expect(await errorCode(slow.ensureReady())).toBe('extension_unavailable');
+    // The kill's exit must not overwrite the timeout reason: wait for it before reading.
+    while (slow.pid() !== null) await Bun.sleep(20);
+    expect(slow.lastError()).toMatch(/did not start within/);
+    await slow.stop();
+  }, 30_000);
+
+  test('an extension that loses its approval stops its running process at once', async () => {
+    const host = makeHost('demote');
+    await host.enable(ID, APPROVAL);
+    expect((await call(host, 'hello')).status).toBe(200);
+    expect(host.processPid(ID)).not.toBeNull();
+    // The files on disk now ask for a permission the approval never covered.
+    const manifestPath = path.join(root, 'demote', 'installed', ID, 'extension.json');
+    const changed = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    changed.code.permissions.push('outputs.capture');
+    writeFileSync(manifestPath, JSON.stringify(changed));
+    expect((await host.list()).extensions[0]?.state).toBe('needs_approval');
+    const deadline = Date.now() + 5_000;
+    while (host.processPid(ID) !== null && Date.now() < deadline) await Bun.sleep(50);
+    expect(host.processPid(ID)).toBeNull();
   }, 30_000);
 
   test('the child and its helper exit when the parent Studio is killed', async () => {
@@ -1346,11 +1401,16 @@ describe('comfy launcher (API 1.6.0)', () => {
   test('the user stops a start or a busy server, and an open interface stays on when idle', async () => {
     const ext = { id: LAUNCHER_ID, title: 'Fixture Launcher' };
     const id = await installId('ComfyUI (inside)');
+    const startingDuringProbe: boolean[] = [];
     portCheck = async () => {
+      // The port check is part of the start: a widget must not show Off with an enabled Start.
+      startingDuringProbe.push(launcher.isStarting(ext.id));
       await launcher.cancelStart(ext.id);
       return true;
     };
     expect(await launcher.start(ext, id, {})).toEqual({ state: 'stopped' });
+    expect(startingDuringProbe).toEqual([true]);
+    expect(launcher.isStarting(ext.id)).toBe(false);
     expect(launcher.failure(ext.id)).toBeNull();
     portCheck = async () => true;
 

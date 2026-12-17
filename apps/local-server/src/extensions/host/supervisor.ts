@@ -399,14 +399,23 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
         clearTimeout(timer);
         const expected = stopping !== null;
         if (child === proc) settleAfterExit(`exited with code ${code}`);
-        if (expected) return;
+        if (expected) {
+          // A stop during startup must answer the request that waits for `ready`.
+          if (!settled) {
+            settled = true;
+            reject(unavailable('Extension stopped.'));
+          }
+          return;
+        }
         crashes.push(Date.now());
         const detail = stderrTail.trim().split('\n').slice(-3).join(' ').slice(0, 500);
-        lastError = `exited with code ${code}${detail ? `: ${detail}` : ''}`;
+        // A start that already failed (timeout, `fatal`) named its cause; the exit code adds nothing.
+        if (!settled || processState === 'running')
+          lastError = `exited with code ${code}${detail ? `: ${detail}` : ''}`;
         options.log('error', `crashed: ${lastError}`);
         processState = recentCrashes() > maxRestarts ? 'failed' : 'stopped';
         if (processState === 'failed') options.onFailed?.();
-        fail(lastError);
+        fail(lastError ?? 'exited');
       });
     });
   }

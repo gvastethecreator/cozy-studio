@@ -222,6 +222,7 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
       },
     ]),
     listCatalogImageIds: vi.fn(() => [image.id]),
+    listLiveFolderImages: vi.fn(() => [image]),
     registerCatalogImage: vi.fn(() => image),
     updateCatalogImage: vi.fn(() => image),
     softDeleteCatalogImage: vi.fn((id: string) => (id === image.id ? image : null)),

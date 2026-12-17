@@ -173,7 +173,7 @@ export async function findCatalogDuplicates(
     width, height, file_size_bytes AS fileSizeBytes, dhash, content_sha256 AS contentSha256,
     (NOT ${catalogUntaggedClause()} OR EXISTS (
       SELECT 1 FROM catalog_collection_images
-      JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
+      CROSS JOIN catalog_collections ON catalog_collections.id = catalog_collection_images.collection_id
       WHERE catalog_collection_images.image_id = catalog_images.id
         AND catalog_collections.workspace_id = COALESCE(catalog_images.workspace_id, 'default')
         AND catalog_collections.rule_json IS NULL

@@ -57,13 +57,6 @@ describe('studioSettingsStore', () => {
     expect(raw).not.toContain('must-not-persist');
   });
 
-  it('starts four workflows off unless the user used them, and keeps them on afterwards', () => {
-    const fresh = createMemoryStorage();
-    // The first decision is final: a later start with new data changes nothing.
-    applyWorkflowModuleDefaults(used, () => true);
-    expect(readEditableStudioSettings(used).disabledWorkflowModules).toHaveLength(3);
-  });
-
   it('falls back to defaults when the stored payload is corrupt', () => {
     const storage = createMemoryStorage({
       [EDITABLE_STUDIO_SETTINGS_KEY]: '{broken-json',

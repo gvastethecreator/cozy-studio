@@ -2,6 +2,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 
+/** The unpublished modules of this server: all of them unless the developer switch is on. */
+
 /** Run folders under `<library>/state/` that only one module writes. */
 const MODULE_RUN_FOLDERS: Partial<Record<WorkflowModuleId, string>> = {
   'animation-sequence': 'animation-sequence',

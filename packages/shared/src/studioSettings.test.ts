@@ -34,6 +34,7 @@ describe('studioSettings', () => {
       commandCenterCompactMode: false,
       intentionalStylesV1: false,
       disabledWorkflowModules: [],
+      hiddenWorkflowModules: [],
       wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
       helpers: { disabled: [], pinned: [] },
       duplicateImports: { sameWorkspace: 'link', otherWorkspace: 'import', trash: 'restore' },

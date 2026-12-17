@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import type { ComfyStartEnv } from './comfyStatusRoutes';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
+import { serverHiddenWorkflowModules } from './workflowModuleUsage';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
 import { getRecipeOutputFidelity, isRecipeUiOnly } from '../../../lib/recipeModules/registry';
 import {
@@ -357,7 +358,9 @@ async function buildGenerationRequest(
     antigravityOptions: input.antigravityOptions ?? input.providerOptions?.antigravity,
   };
   const builtIn = input.recipeId
-    ? RECIPE_DISCOVERY_CATALOG.find((entry) => entry.id === input.recipeId)
+    ? RECIPE_DISCOVERY_CATALOG.find(
+        (entry) => entry.id === input.recipeId && !isUnpublishedRecipe(entry.targetRecipeId),
+      )
     : null;
   const claimed = input.recipeId && workflows ? await workflows.findWorkflow(input.recipeId) : null;
   // An enabled workflow extension replaces the built-in workflow with the same id (ADR 0019).
@@ -539,6 +542,10 @@ async function buildGenerationRequest(
     return {
       error:
         'Previous Google interactions cannot be combined with a mask, SVG layering or explicit upscaling sources.',
+    };
+  if (recipe?.targetRecipeId === 'camera' && input.referenceIds.length > 0)
+    return {
+      error: 'Camera View composes a subject from the prompt and takes no images.',
     };
   // Normalized before hashing, so #Cover and cover give the same batch.
   let libraryOrganization: LibraryOrganization | null;
@@ -1269,7 +1276,9 @@ export function createMcpRoutes({
             .filter((listing) => listing.enabled)
             .map((listing) => listing.workflow.recipeId),
         );
-        const builtIns = RECIPE_DISCOVERY_CATALOG.filter((recipe) => !replaced.has(recipe.id));
+        const builtIns = RECIPE_DISCOVERY_CATALOG.filter(
+          (recipe) => !replaced.has(recipe.id) && !isUnpublishedRecipe(recipe.targetRecipeId),
+        );
         const extensionSummary = (listing: ExtensionWorkflowListing) => ({
           id: listing.workflow.recipeId,
           title: listing.workflow.labels.en.title,

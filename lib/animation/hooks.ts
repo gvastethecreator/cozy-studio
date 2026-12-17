@@ -138,6 +138,29 @@ function stopFrameJob(element: Element) {
 
 const hasFrameClock = () => typeof requestAnimationFrame === 'function';
 
+/** The `to` writes of the CSS tweens started in this task, by element. */
+const commits = new Map<Element, () => void>();
+
+function runCommits() {
+  const entries = [...commits];
+  commits.clear();
+  // One style flush per document commits every `from`, so the transitions start there.
+  for (const doc of new Set(entries.map(([element]) => element.ownerDocument))) {
+    doc.body?.getBoundingClientRect();
+  }
+  for (const [, write] of entries) write();
+}
+
+/**
+ * Runs `write` in a microtask, before the next paint and after one reflow shared by every element
+ * waiting. A forced reflow per element made each of many instances restyle what the one before it
+ * had written. A newer frame for the element, or a stop, drops its waiting write.
+ */
+export function commitBeforePaint(element: Element, write: () => void) {
+  if (!commits.size) queueMicrotask(runCommits);
+  commits.set(element, write);
+}
+
 /**
  * Ends a Motion animation where it stands. Motion's `cancel()` returns the element to where the
  * animation began, so a retarget or a kill mid-flight would jump back; `stop()` holds the value.
@@ -597,6 +620,7 @@ export function dispatchAnimation(
   targets: AnimationTarget[],
   defaults?: { duration?: number; ease?: string; delay?: number },
 ): void {
+  for (const { element } of targets) commits.delete(element);
   const timing = runtimes.timing ?? DEFAULT_MOTION;
   const ease = defaults?.ease;
   const duration = resolveDuration(timing, ease, defaults?.duration ?? 260);
@@ -763,6 +787,7 @@ export function killEngineTweens(
   const gsap = runtimes.gsap.current;
   for (const el of elements) {
     if (!el) continue;
+    commits.delete(el);
     gsap?.killTweensOf?.(el);
     stopFrameJob(el);
     const motionHandles = runtimes.motionHandles?.current;

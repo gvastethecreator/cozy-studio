@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import {
+  commitBeforePaint,
   dispatchAnimation,
   duringFrame,
   killEngineTweens,
@@ -62,7 +63,7 @@ export function setFrame(
  * Plays `from` to `to` through the selected engine. `dispatchAnimation` starts from the current
  * frame, so this writes `from` first; Motion and Anime.js keep their own transform values, and
  * WAAPI would read `from` back as a matrix (which loses a full turn), so those three also get each
- * property as a `[from, to]` keyframe pair. The tween starts at once.
+ * property as a `[from, to]` keyframe pair. The tween starts before the next paint.
  */
 export function animateFromTo(
   engine: AnimationEngine,
@@ -75,8 +76,20 @@ export function animateFromTo(
   setFrame(engine, runtimes, element, from);
   // The animation takes over from here, so the pending rewrite of `from` is dropped.
   pending.set(element, (pending.get(element) ?? 0) + 1);
-  // The CSS route transitions from the computed frame, so commit `from` before `to` lands.
-  element.getBoundingClientRect();
+  // The CSS route transitions from the computed frame, so `from` is committed before `to` lands.
+  // A JS engine whose chunk has not landed yet also takes this route (see dispatchAnimation).
+  const cssRoute =
+    engine === 'css' ||
+    (engine === 'gsap' && !runtimes.gsap.current) ||
+    (engine === 'motion' && !runtimes.motion?.current) ||
+    (engine === 'animejs' && !runtimes.anime.current);
+  if (cssRoute) {
+    commitBeforePaint(element, () =>
+      dispatchAnimation(engine, runtimes, [{ element, props: to }], options),
+    );
+    return;
+  }
+  // Other engines take explicit `[from, to]` keyframes or set state directly, with no reflow.
   const paired = engine === 'motion' || engine === 'animejs' || engine === 'waapi';
   const props = paired
     ? Object.fromEntries(Object.entries(to).map(([key, value]) => [key, [from[key], value]]))

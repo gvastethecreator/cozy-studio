@@ -223,24 +223,6 @@ export function estimateImageGridListItemHeight({
   return viewportWidth < 640 ? listThumbnailSize + 48 : Math.max(listThumbnailSize + 16, 84);
 }
 
-export function estimateImageGridCardItemHeight({
-  image,
-  itemWidth,
-  viewMode,
-  titleMode,
-}: {
-  image: Pick<GeneratedImageWithConfig, 'config' | 'width' | 'height'>;
-  itemWidth: number;
-  viewMode: ImageGridViewMode;
-  titleMode?: ImageGridTitleMode;
-}) {
-  if (viewMode === 'list') return 104;
-  const captionHeight = resolveImageGridCaptionHeight(viewMode, titleMode);
-  if (viewMode === 'grid') return itemWidth + captionHeight;
-  const ratio = resolveImageGridNumericRatio(image);
-  return itemWidth / ratio + captionHeight;
-}
-
 export interface ImageGridVirtualWindow {
   startIndex: number;
   endIndex: number;

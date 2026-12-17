@@ -21,7 +21,6 @@ export const QuickStartText: React.FC<QuickStartTextProps> = ({
     minFontSize: 12,
     maxFontSize: maxTitleFontSize,
     maxLines: 2,
-    fontWeight: 900,
   });
 
   return (

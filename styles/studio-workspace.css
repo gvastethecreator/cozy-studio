@@ -728,7 +728,7 @@
 }
 .create-side-panel-head strong {
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .create-side-panel-count {
   margin-inline-start: auto;
@@ -1133,7 +1133,7 @@
   opacity: 1;
 }
 .create-prompt-input.is-scrambling {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--app-font-mono);
   color: var(--create-focus);
   opacity: 0.8;
 }
@@ -3439,7 +3439,7 @@ html[data-theme='paper'] .cozy-mark {
     linear-gradient(160deg, var(--wb-well), var(--wb-panel));
   color: var(--wb-muted);
   font-size: 32px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1;
   text-transform: uppercase;
 }

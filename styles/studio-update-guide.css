@@ -132,7 +132,7 @@
 .studio-news .news-title {
   color: var(--wb-ink);
   font-size: clamp(24px, 3vw, 32px);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -190,7 +190,7 @@
 }
 .news-caption {
   text-align: center;
-  font-weight: 550;
+  font-weight: 500;
 }
 .news-options {
   display: grid;

@@ -1,0 +1,202 @@
+/* The owner's typefaces: Surco UI for the interface, Brio Display for titles and Pulso Mono for
+ * numbers, code and file names. SIL Open Font License 1.1, see third-party/customui-fonts/OFL.txt.
+ * Each face lists only the characters that it draws, so other letters come from the next face in
+ * the stack (Inter Tight, then the system face). */
+
+/* Surco UI */
+@font-face {
+  font-family: 'Surco UI';
+  src: url('../third-party/customui-fonts/SurcoUI-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}
+@font-face {
+  font-family: 'Surco UI';
+  src: url('../third-party/customui-fonts/SurcoUI-Medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}
+@font-face {
+  font-family: 'Surco UI';
+  src: url('../third-party/customui-fonts/SurcoUI-Semibold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}
+@font-face {
+  font-family: 'Surco UI';
+  src: url('../third-party/customui-fonts/SurcoUI-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}
+
+/* Brio Display */
+@font-face {
+  font-family: 'Brio Display';
+  src: url('../third-party/customui-fonts/BrioDisplay-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-107, U+10C-10E, U+112-113, U+116-11B, U+11E-11F, U+130-131, U+141-144,
+    U+147-148, U+14C-14D, U+150-155, U+158-15B, U+15E-161, U+164, U+16A-16B, U+16E-171, U+176-17E,
+    U+300-304, U+306-308, U+30A-30C, U+327-328, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014,
+    U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F-2030, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2190-2195, U+21B5, U+2212, U+221E, U+2248, U+2260, U+2264-2265, U+2318, U+2325, U+25A0,
+    U+25B6, U+25C0, U+25CB, U+25CF, U+2605-2606, U+2713;
+}
+@font-face {
+  font-family: 'Brio Display';
+  src: url('../third-party/customui-fonts/BrioDisplay-Medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-107, U+10C-10E, U+112-113, U+116-11B, U+11E-11F, U+130-131, U+141-144,
+    U+147-148, U+14C-14D, U+150-155, U+158-15B, U+15E-161, U+164, U+16A-16B, U+16E-171, U+176-17E,
+    U+300-304, U+306-308, U+30A-30C, U+327-328, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014,
+    U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F-2030, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2190-2195, U+21B5, U+2212, U+221E, U+2248, U+2260, U+2264-2265, U+2318, U+2325, U+25A0,
+    U+25B6, U+25C0, U+25CB, U+25CF, U+2605-2606, U+2713;
+}
+@font-face {
+  font-family: 'Brio Display';
+  src: url('../third-party/customui-fonts/BrioDisplay-Semibold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-107, U+10C-10E, U+112-113, U+116-11B, U+11E-11F, U+130-131, U+141-144,
+    U+147-148, U+14C-14D, U+150-155, U+158-15B, U+15E-161, U+164, U+16A-16B, U+16E-171, U+176-17E,
+    U+300-304, U+306-308, U+30A-30C, U+327-328, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014,
+    U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F-2030, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2190-2195, U+21B5, U+2212, U+221E, U+2248, U+2260, U+2264-2265, U+2318, U+2325, U+25A0,
+    U+25B6, U+25C0, U+25CB, U+25CF, U+2605-2606, U+2713;
+}
+@font-face {
+  font-family: 'Brio Display';
+  src: url('../third-party/customui-fonts/BrioDisplay-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-107, U+10C-10E, U+112-113, U+116-11B, U+11E-11F, U+130-131, U+141-144,
+    U+147-148, U+14C-14D, U+150-155, U+158-15B, U+15E-161, U+164, U+16A-16B, U+16E-171, U+176-17E,
+    U+300-304, U+306-308, U+30A-30C, U+327-328, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014,
+    U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F-2030, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2190-2195, U+21B5, U+2212, U+221E, U+2248, U+2260, U+2264-2265, U+2318, U+2325, U+25A0,
+    U+25B6, U+25C0, U+25CB, U+25CF, U+2605-2606, U+2713;
+}
+
+/* Pulso Mono */
+@font-face {
+  font-family: 'Pulso Mono';
+  src: url('../third-party/customui-fonts/PulsoMono-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}
+@font-face {
+  font-family: 'Pulso Mono';
+  src: url('../third-party/customui-fonts/PulsoMono-Medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}
+@font-face {
+  font-family: 'Pulso Mono';
+  src: url('../third-party/customui-fonts/PulsoMono-Semibold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}
+@font-face {
+  font-family: 'Pulso Mono';
+  src: url('../third-party/customui-fonts/PulsoMono-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+160-161, U+176-178, U+17D-17E, U+300-303, U+308,
+    U+394, U+3A9, U+3B8, U+3BC, U+3C0, U+1EF2-1EF3, U+2007, U+2009, U+2010-2014, U+2018-201A,
+    U+201C-201E, U+2020-2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2126, U+2153-2154, U+215B-215E, U+2190-2199, U+21B5, U+21BA-21BB, U+21C4, U+21D0, U+21D2,
+    U+21E4-21E5, U+21E7, U+2202, U+2205-2207, U+2211-2213, U+2215, U+2219-221A, U+221E, U+222B,
+    U+223C, U+2248, U+2260-2261, U+2264-2265, U+2301, U+2303, U+2318, U+2325-2326, U+232B, U+238B,
+    U+23CE, U+23E9-23EA, U+23ED-23EE, U+23F8-23FA, U+2500, U+2502, U+25A0-25A1, U+25A7, U+25B2,
+    U+25B6, U+25BC, U+25C0, U+25C6, U+25CB-25CC, U+25CF, U+2630, U+2669-266B, U+266D-266F, U+2713,
+    U+2715;
+}

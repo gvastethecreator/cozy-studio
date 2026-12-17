@@ -1,23 +1,91 @@
-/* Metric-matched local fallbacks for the default faces so first paint keeps the same width and
-   line box while the bundled variable fonts download. */
+/* Metric-matched local fallbacks for the bundled faces, so first paint keeps the same width and
+   line box while the font files load. The values come from measuring every interface text in
+   English and Spanish. Arial is missing on some Linux systems; there the first paint can move. */
+
 @font-face {
-  font-family: 'Inter Tight Fallback';
-  src: local('Arial'), local('Helvetica Neue'), local('Segoe UI');
+  font-family: 'Surco UI Fallback';
+  src: local('Arial'), local('ArialMT');
   font-style: normal;
-  font-weight: 100 900;
-  size-adjust: 92.64%;
-  ascent-override: 96.1%;
-  descent-override: 23.7%;
+  font-weight: 400;
+  size-adjust: 99.93%;
+  ascent-override: 95.07%;
+  descent-override: 25.02%;
   line-gap-override: 0%;
 }
 
 @font-face {
-  font-family: 'JetBrains Mono Fallback';
-  src: local('Consolas'), local('Courier New');
+  font-family: 'Surco UI Fallback';
+  src: local('Arial'), local('ArialMT');
   font-style: normal;
-  font-weight: 100 800;
-  size-adjust: 82.73%;
-  ascent-override: 107.6%;
-  descent-override: 26.6%;
+  font-weight: 500;
+  size-adjust: 100.27%;
+  ascent-override: 94.74%;
+  descent-override: 24.93%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Surco UI Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-style: normal;
+  font-weight: 600;
+  size-adjust: 93.75%;
+  ascent-override: 101.33%;
+  descent-override: 26.67%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Surco UI Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-style: normal;
+  font-weight: 700;
+  size-adjust: 94.03%;
+  ascent-override: 101.03%;
+  descent-override: 26.59%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Brio Display Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-style: normal;
+  font-weight: 600;
+  size-adjust: 106.28%;
+  ascent-override: 89.86%;
+  descent-override: 23.05%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Brio Display Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-style: normal;
+  font-weight: 700;
+  size-adjust: 106.29%;
+  ascent-override: 89.85%;
+  descent-override: 23.05%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Pulso Mono Fallback';
+  src: local('Consolas');
+  font-style: normal;
+  font-weight: 400 500;
+  size-adjust: 110.95%;
+  ascent-override: 87.43%;
+  descent-override: 22.53%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Pulso Mono Fallback';
+  src: local('Consolas Bold'), local('Consolas-Bold');
+  font-style: normal;
+  font-weight: 600 700;
+  size-adjust: 110.95%;
+  ascent-override: 87.43%;
+  descent-override: 22.53%;
   line-gap-override: 0%;
 }

@@ -1018,7 +1018,7 @@
 .settings-google-input {
   width: 100%;
   min-width: 0;
-  font-family: var(--wb-font-mono, monospace);
+  font-family: var(--app-font-mono);
   font-size: var(--type-xs);
 }
 .settings-google-input:is(:user-invalid, [aria-invalid='true']) {

@@ -3,7 +3,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
-import { IconCheck, IconFolderFilled as Folder, IconHash as Hashtag } from '@tabler/icons-react';
+import {
+  IconCheck,
+  IconFolderFilled as Folder,
+  IconHash as Hashtag,
+  IconPlus,
+} from '@tabler/icons-react';
 import {
   useCatalogOrganization,
   summarizeOrganizeCounts,
@@ -346,7 +351,8 @@ function OrganizationMenu({
                 setSmartDialog(null);
               }}
             >
-              ＋ {t('smartCollection.new')}
+              <IconPlus aria-hidden="true" className="size-4 shrink-0" />
+              {t('smartCollection.new')}
             </button>
           )}
           <button

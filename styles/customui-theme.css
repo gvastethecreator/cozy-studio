@@ -52,7 +52,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
-  /* Surface tint lives in the neutral tokens themselves (src/components/theme/theme-palette.ts);
+  /* Surface tint lives in the neutral tokens themselves;
      Material only sets how opaque a surface is. */
   --color-popover: color-mix(in oklab, var(--popover) var(--surface-alpha), transparent);
   /* Anchored popups (popover, menu, select, combobox, tooltip): Floating opacity on top of the
@@ -212,8 +212,8 @@
   --destructive-foreground: oklch(0.985 0 0);
   --destructive-text: oklch(0.487 0.17 27.325);
   --background-layer: color-mix(in oklab, oklch(0.941 0.017 85) 100%, transparent);
-  --app-font-family: 'Inter Tight Variable', 'Inter Tight Fallback', system-ui, sans-serif;
-  --app-heading-font-family: initial;
+  --app-font-family: 'Surco UI', 'Surco UI Fallback', 'Inter Tight Variable', system-ui, sans-serif;
+  --app-heading-font-family: 'Brio Display', 'Brio Display Fallback', var(--app-font-family);
   --app-figures: normal;
   --state-led: 0;
   --app-font-size: 1.125rem;

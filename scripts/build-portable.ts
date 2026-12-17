@@ -97,6 +97,10 @@ function copyStyleLicenses(appRoot: string, devDependencies: Record<string, stri
       path.join(target, `${name.replace('@', '').replace('/', '-')}.txt`),
     );
   }
+  copyFileSync(
+    path.join(repoRoot, 'third-party', 'customui-fonts', 'OFL.txt'),
+    path.join(target, 'customui-fonts.txt'),
+  );
 }
 
 /** Counts a ZIP the way the updater does and refuses one that it could not install. */

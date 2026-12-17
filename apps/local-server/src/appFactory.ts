@@ -22,6 +22,7 @@ import {
 import studioPackage from '../../../package.json';
 import {
   createCheckingCodexRuntimeReport,
+  loadCodexRuntimeDoctor,
   readCodexRuntimeDoctor,
 } from './providers/codex/codexRuntimeDoctor';
 import { isCodexHttpCredentialReady } from './auth/tokens';
@@ -370,6 +371,9 @@ export async function createStudioApp(
     options.dependencies?.readGrokRuntimeDoctor ?? readGrokRuntimeDoctor;
   const readAntigravityRuntimeDoctorFn =
     options.dependencies?.readAntigravityRuntimeDoctor ?? readAntigravityRuntimeDoctor;
+  const loadCodexRuntimeDoctorFn = options.dependencies?.readCodexRuntimeDoctor
+    ? async () => readCodexRuntimeDoctorFn()
+    : loadCodexRuntimeDoctor;
   const loadGrokRuntimeDoctorFn = options.dependencies?.readGrokRuntimeDoctor
     ? async () => readGrokRuntimeDoctorFn()
     : loadGrokRuntimeDoctor;
@@ -938,11 +942,17 @@ export async function createStudioApp(
 
   const readProviderRuntimeSnapshot = createProviderRuntimeSnapshotReader({
     readSettings: () => readEditableStudioSettings(settingsStorage),
-    readCodexRuntime: async (settled) =>
-      settled
-        ? ((await readiness.refresh({ reason: 'passive' })).codexRuntime ??
-          readCodexRuntimeDoctorFn())
-        : (readiness.readSnapshot().codexRuntime ?? createCheckingCodexRuntimeReport()),
+    readCodexRuntime: (settled) => {
+      const snapshot = readiness.readSnapshot();
+      // Fresh snapshot: the shared truth every surface reports. Past it, the doctor cache
+      // answers the last report at once and re-probes in the background, so the read waits
+      // only for the first probe and never on a stale CLI call.
+      return settled
+        ? snapshot.freshness === 'fresh' && snapshot.codexRuntime
+          ? snapshot.codexRuntime
+          : loadCodexRuntimeDoctorFn()
+        : (snapshot.codexRuntime ?? createCheckingCodexRuntimeReport());
+    },
     readGrokRuntime: (settled) => (settled ? loadGrokRuntimeDoctorFn() : readGrokRuntimeDoctorFn()),
     readAntigravityRuntime: (settled) =>
       settled ? loadAntigravityRuntimeDoctorFn() : readAntigravityRuntimeDoctorFn(),

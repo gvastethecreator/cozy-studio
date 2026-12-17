@@ -189,18 +189,29 @@ export async function inspectAntigravityUsage({
 
 let cachedUsage: { value: AntigravityUsageStatus; expiresAt: number } | null = null;
 let usageInFlight: Promise<AntigravityUsageStatus> | null = null;
+// Each read gets a number. Only the newest one may fill the cache.
+let usageRun = 0;
 
 export function clearAntigravityUsageCache() {
   cachedUsage = null;
+  // A read that began before this call must neither be reused nor cached.
+  usageRun += 1;
+  usageInFlight = null;
 }
 
 export function readAntigravityUsageStatus({ force = false }: { force?: boolean } = {}) {
   if (!force && cachedUsage && cachedUsage.expiresAt > Date.now()) {
     return Promise.resolve(cachedUsage.value);
   }
-  usageInFlight ??= inspectAntigravityUsage()
+  // A forced read follows an action: it starts anew instead of joining one that began earlier.
+  if (usageInFlight && !force) return usageInFlight;
+  const run = ++usageRun;
+  const reading: Promise<AntigravityUsageStatus> = inspectAntigravityUsage()
     .then((value) => {
-      cachedUsage = { value, expiresAt: Date.now() + USAGE_CACHE_MS };
+      // An unavailable answer is not kept: the next read asks the CLI again.
+      if (run === usageRun && value.available) {
+        cachedUsage = { value, expiresAt: Date.now() + USAGE_CACHE_MS };
+      }
       return value;
     })
     .catch(() => ({
@@ -209,7 +220,8 @@ export function readAntigravityUsageStatus({ force = false }: { force?: boolean 
       error: 'Antigravity usage check failed.',
     }))
     .finally(() => {
-      usageInFlight = null;
+      if (run === usageRun) usageInFlight = null;
     });
-  return usageInFlight;
+  usageInFlight = reading;
+  return reading;
 }

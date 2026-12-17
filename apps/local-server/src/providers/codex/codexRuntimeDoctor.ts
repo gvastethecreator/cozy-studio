@@ -411,7 +411,10 @@ export function loadCodexRuntimeDoctor() {
   return doctorCache.load();
 }
 
-/** Probes the Codex CLI now, or joins the probe in flight. */
-export function refreshCodexRuntimeDoctor() {
-  return doctorCache.refresh();
+/**
+ * Probes the Codex CLI now, or joins the probe in flight. With `fresh` the probe always starts
+ * anew, so one that began before the caller's action cannot answer for it.
+ */
+export function refreshCodexRuntimeDoctor(options?: { fresh?: boolean }) {
+  return doctorCache.refresh(options);
 }

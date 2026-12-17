@@ -40,4 +40,24 @@ describe('createRuntimeDoctorCache', () => {
     await expect(fresh.refresh()).rejects.toThrow('CLI gone');
     expect(fresh.read()).toBe('ready');
   });
+
+  it('starts a new probe for fresh and keeps only the newest report', async () => {
+    const pending: Array<(report: string) => void> = [];
+    const probe = vi.fn(() => new Promise<string>((resolve) => pending.push(resolve)));
+    const cache = createRuntimeDoctorCache({ maxAgeMs: 60_000, probe, checking: () => 'checking' });
+
+    const early = cache.load();
+    const joined = cache.refresh();
+    expect(probe).toHaveBeenCalledTimes(1);
+    const fresh = cache.refresh({ fresh: true });
+    expect(probe).toHaveBeenCalledTimes(2);
+
+    // The older probe ends last, as a slow CLI would; its report predates the action.
+    pending[1]?.('after');
+    pending[0]?.('before');
+    await expect(fresh).resolves.toBe('after');
+    await expect(early).resolves.toBe('after');
+    await expect(joined).resolves.toBe('after');
+    expect(cache.read()).toBe('after');
+  });
 });

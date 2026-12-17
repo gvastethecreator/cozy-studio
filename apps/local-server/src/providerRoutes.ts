@@ -33,7 +33,7 @@ import { serverText } from '../../../packages/shared/src/serverMessages';
 import { publishEvent } from './events';
 
 /** Provider status waits for each CLI's first probe, so it never reports a checking state. */
-const SETTLED_PROVIDERS = ['grok', 'antigravity'] as const;
+const SETTLED_PROVIDERS = ['codex', 'grok', 'antigravity'] as const;
 
 export function createProviderRoutes({
   readProviderRuntimeSnapshot,

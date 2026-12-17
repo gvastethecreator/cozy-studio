@@ -329,5 +329,5 @@ export function loadAntigravityRuntimeDoctor() {
 
 /** Forces a fresh Antigravity CLI probe and updates the shared cache. */
 export function refreshAntigravityRuntimeDoctor() {
-  return doctorCache.refresh();
+  return doctorCache.refresh({ fresh: true });
 }

@@ -142,7 +142,7 @@ Images made after the update stay in the images folder, but the restored Library
 
 ## Database changes
 
-0.3.0 uses schema version 25. 1.0.0 uses version 46. The migrations add data; they do not delete images.
+0.3.0 uses schema version 25. 1.0.0 uses version 47. The migrations add data; they do not delete images.
 
 | Version | Change                                                  |
 | ------- | ------------------------------------------------------- |

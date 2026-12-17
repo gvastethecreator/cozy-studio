@@ -45,7 +45,7 @@ interface QueuePanelProps {
   serverJobs?: StudioJob[];
   selectedJobId?: string | null;
   onInspectJob: (jobId: string) => void;
-  onRetryServerJob?: (jobId: string) => void;
+  onRetryServerJob?: (jobId: string, attempt?: number) => void;
   onCancelServerJob: (jobId: string) => void;
   onClose?: () => void;
   onOpenJobsView?: () => void;
@@ -638,7 +638,9 @@ function QueueJobList({
                       : undefined
                   }
                   onInspect={() => onInspectJob(job.id)}
-                  onRetry={onRetryServerJob ? () => onRetryServerJob(job.id) : undefined}
+                  onRetry={
+                    onRetryServerJob ? () => onRetryServerJob(job.id, job.attempt) : undefined
+                  }
                   onCancel={() => onCancelServerJob(job.id)}
                 >
                   {group.length === 1 ? <JobBatchDisclosure job={job} /> : null}

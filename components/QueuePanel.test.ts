@@ -76,6 +76,7 @@ describe('QueuePanel views', () => {
     const queued = { ...job('queued', 'queued'), originalPrompt: 'Queued image' };
     const failed = {
       ...job('failed', 'failed'),
+      attempt: 3,
       providerId: 'google' as const,
       originalPrompt: 'Failed image',
     };
@@ -130,7 +131,7 @@ describe('QueuePanel views', () => {
     expect(inspect).toHaveBeenCalledWith('review-0');
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
     fireEvent.click(screen.getByRole('button', { name: 'Retry job: Failed image' }));
-    expect(retry).toHaveBeenCalledWith('failed');
+    expect(retry).toHaveBeenCalledWith('failed', 3);
     fireEvent.click(screen.getByRole('button', { name: 'Load older jobs' }));
     expect(state.loadMore).toHaveBeenCalledOnce();
     state.error = 'Connection lost';

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildCatalogQuery, openCatalogImageFolder } from './catalog';
+import { retryStudioJobById } from './jobs';
 import { downloadConvertedCatalogImage } from './imageConversion';
 import { DEFAULT_IMAGE_CONVERSION_OPTIONS } from '../../packages/shared/src/imageConversion';
 import { readLocalStudioErrorMessage, request } from './http';
@@ -251,6 +252,23 @@ describe('durable workspaces', () => {
       createdAt: Date.parse('2026-01-02T00:00:00.000Z'),
       updatedAt: '2026-01-02T00:00:00.000Z',
       styleScope: [{ packId: 'fixture_ac' }],
+    });
+  });
+
+  it('sends the caller attempt on retry without rereading job detail first', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ id: 'job-1' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await retryStudioJobById('job-1', true, 2);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('/api/jobs/job-1/retry');
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('POST');
+    const requestBody = fetchMock.mock.calls[0]?.[1]?.body;
+    expect(typeof requestBody).toBe('string');
+    expect(JSON.parse(requestBody as string)).toEqual({
+      attempt: 2,
+      confirmCreditSpend: true,
     });
   });
 });

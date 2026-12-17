@@ -50,7 +50,7 @@ export interface JobsViewProps {
   isLoadingSelectedJob: boolean;
   onInspectJob: (jobId: string) => void;
   onClearSelectedJob: () => void;
-  onRetryJob: (jobId: string) => void;
+  onRetryJob: (jobId: string, attempt?: number) => void;
   onCancelJob: (jobId: string) => void;
   onOpenInLibrary: (job: { workspaceId: string }) => void;
 }
@@ -721,7 +721,7 @@ function JobsGroupSection({
   onToggleReview: (ids: string[]) => void;
   onRetryFailedBatch: (batchId: string) => void;
   onInspectJob: (jobId: string) => void;
-  onRetryJob: (jobId: string) => void;
+  onRetryJob: (jobId: string, attempt?: number) => void;
   onCancelJob: (jobId: string) => void;
 }) {
   const { t } = useT();
@@ -793,7 +793,7 @@ function JobsGroupSection({
           }
           nowMs={nowMs}
           onInspect={() => onInspectJob(job.id)}
-          onRetry={() => onRetryJob(job.id)}
+          onRetry={() => onRetryJob(job.id, job.attempt)}
           onCancel={() => onCancelJob(job.id)}
         />
       ))}
@@ -823,7 +823,7 @@ function JobsInspectorPane({
   selectedJobDetail: JobDetailResponse | null;
   mergedLogs: LogEntry[];
   onClearSelectedJob: () => void;
-  onRetryJob: (jobId: string) => void;
+  onRetryJob: (jobId: string, attempt?: number) => void;
   onCancelJob: (jobId: string) => void;
   onRetryFailedBatch: (batchId: string) => void;
   onOpenInLibrary: (job: { workspaceId: string }) => void;

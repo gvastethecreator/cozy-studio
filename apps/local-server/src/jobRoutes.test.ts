@@ -289,10 +289,26 @@ describe('jobRoutes', () => {
         startedAt: 1,
       },
     });
+    const customResumable = createJob({
+      id: 'job-custom-comfy',
+      providerId: 'custom.comfy-1',
+      status: 'needs_review',
+      remoteExecution: {
+        providerId: 'custom.comfy-1',
+        runtimeIdentity: 'local',
+        promptId: 'prompt-2',
+        phase: 'accepted',
+        startedAt: 1,
+      },
+    });
     const failed = createJob({ id: 'job-review', providerId: 'chatgpt', status: 'failed' });
     const markReviewJobFailed = vi.fn(() => failed);
     const publishEvent = vi.fn();
-    const jobs: Record<string, Job> = { 'job-review': review, 'job-comfy': resumable };
+    const jobs: Record<string, Job> = {
+      'job-review': review,
+      'job-comfy': resumable,
+      'job-custom-comfy': customResumable,
+    };
     const routes = createJobRoutes({
       listJobs: () => emptyJobPage,
       getJob: (jobId) => jobs[jobId] ?? null,
@@ -321,6 +337,11 @@ describe('jobRoutes', () => {
     const refused = await routes.request('/job-comfy/mark-failed', { method: 'POST' });
     expect(refused.status).toBe(409);
     await expect(refused.json()).resolves.toMatchObject({ code: 'invalid_mark_failed_status' });
+    const refusedCustom = await routes.request('/job-custom-comfy/mark-failed', { method: 'POST' });
+    expect(refusedCustom.status).toBe(409);
+    await expect(refusedCustom.json()).resolves.toMatchObject({
+      code: 'invalid_mark_failed_status',
+    });
     expect(markReviewJobFailed).toHaveBeenCalledTimes(1);
   });
 

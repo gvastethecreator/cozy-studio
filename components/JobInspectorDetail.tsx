@@ -60,7 +60,7 @@ type Translate = ReturnType<typeof useT>['t'];
 interface JobInspectorDetailProps {
   detail: JobDetailResponse;
   onClearSelectedJob?: () => void;
-  onRetryJob?: (jobId: string) => void;
+  onRetryJob?: (jobId: string, attempt?: number) => void;
   onCancelJob?: (jobId: string) => void;
   onRetryFailedBatch?: (batchId: string) => void;
   onOpenInLibrary?: (job: { workspaceId: string }) => void;
@@ -908,7 +908,7 @@ function JobInspectorHeader({
             job={job}
             variant="default"
             size="default"
-            onClick={() => onRetryJob(job.id)}
+            onClick={() => onRetryJob(job.id, job.attempt)}
           />
         ) : null}
         {onOpenInLibrary && hasOutput ? (

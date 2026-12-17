@@ -22,6 +22,14 @@ import { useT } from '../lib/i18n';
 import { modifierKey } from '../lib/modifierKey';
 import type { Attachment } from '../types';
 import { useLatestRef } from '../hooks/useLatestRef';
+import {
+  growMaskArea,
+  keepMaskStepsSmall,
+  readMask,
+  readMaskStep,
+  type MaskArea,
+  type MaskStep,
+} from '../lib/maskHistory';
 import { SettingsInfo } from './settings/SettingsLayout';
 
 type MaskToolMode = 'brush' | 'eraser';
@@ -323,9 +331,12 @@ function useImageEditor({
   const [brushSize, setBrushSize] = useState(40);
   const [maskOpacity, setMaskOpacity] = useState(55);
   const isDrawingRef = useRef(false);
-  const historyRef = useRef<(ImageData | null)[]>([]);
+  /** What the stroke under way touched, so its end reads only that part. */
+  const strokeAreaRef = useRef<MaskArea | null>(null);
+  const historyRef = useRef<MaskStep[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [historyCount, setHistoryCount] = useState(0);
+  const [canvasReady, setCanvasReady] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   React.useLayoutEffect(() => {
@@ -341,7 +352,8 @@ function useImageEditor({
 
     const canvas = canvasRef.current;
     const container = containerRef.current;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    // Strokes need every frame and reads happen only between them, so the canvas stays on the GPU.
+    const ctx = canvas.getContext('2d', { willReadFrequently: false });
     if (!ctx) return;
 
     const img = new Image();
@@ -371,6 +383,7 @@ function useImageEditor({
         setHistoryCount(1);
         setHistoryIndex(0);
       }
+      setCanvasReady(true);
     };
     img.src = image.dataUrl;
     return () => {
@@ -416,7 +429,7 @@ function useImageEditor({
   };
 
   const saveHistory = useCallback(
-    (mask?: ImageData | null) => {
+    (mask?: ImageData | null, area?: MaskArea | null) => {
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext('2d');
       if (!canvas || !ctx) return;
@@ -425,8 +438,11 @@ function useImageEditor({
       if (newHistory.length > 20) newHistory.shift();
 
       const snapshot =
-        mask === undefined ? ctx.getImageData(0, 0, canvas.width, canvas.height) : mask;
+        mask === undefined
+          ? readMask(ctx, canvas, readMaskStep(newHistory.at(-1) ?? null), area)
+          : mask;
       newHistory.push(snapshot);
+      keepMaskStepsSmall(newHistory);
       historyRef.current = newHistory;
       setHistoryCount(newHistory.length);
       setHistoryIndex(newHistory.length - 1);
@@ -465,15 +481,12 @@ function useImageEditor({
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.fillStyle = '#ff4d8d';
-    ctx.beginPath();
-    ctx.arc(
-      x,
-      y,
+    const radius =
       (brushSize * (canvasRef.current!.width / canvasRef.current!.getBoundingClientRect().width)) /
-        2,
-      0,
-      Math.PI * 2,
-    );
+      2;
+    strokeAreaRef.current = growMaskArea(null, x, y, radius);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -495,6 +508,7 @@ function useImageEditor({
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#ff4d8d';
     ctx.lineWidth = brushSize * scale;
+    strokeAreaRef.current = growMaskArea(strokeAreaRef.current, x, y, ctx.lineWidth / 2);
     ctx.lineTo(x, y);
     ctx.stroke();
   };
@@ -506,7 +520,7 @@ function useImageEditor({
     }
     if (isDrawingRef.current) {
       isDrawingRef.current = false;
-      saveHistory();
+      saveHistory(undefined, strokeAreaRef.current);
     }
   };
 
@@ -516,7 +530,9 @@ function useImageEditor({
   const showStep = (index: number) => {
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx || !canvasRef.current) return;
-    const mask = historyRef.current[index] ?? null;
+    const mask = readMaskStep(historyRef.current[index] ?? null);
+    if (historyRef.current[index]) historyRef.current[index] = mask;
+    keepMaskStepsSmall(historyRef.current, index);
     if (mask) ctx.putImageData(mask, 0, 0);
     else ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
     setHistoryIndex(index);
@@ -572,7 +588,7 @@ function useImageEditor({
 
     const width = canvasRef.current.width;
     const height = canvasRef.current.height;
-    const sourceCtx = canvasRef.current.getContext('2d', { willReadFrequently: true });
+    const sourceCtx = canvasRef.current.getContext('2d');
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = width;
     tempCanvas.height = height;
@@ -606,7 +622,7 @@ function useImageEditor({
 
   const handleInvert = useCallback(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = data.data;
@@ -633,6 +649,7 @@ function useImageEditor({
 
   return {
     canvasRef,
+    canvasReady,
     containerRef,
     brushCursorRef,
     editPrompt,
@@ -703,6 +720,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   const title = t(requireMask ? 'imageMenu.editMask' : 'imageEditor.promptEdit');
   const {
     canvasRef,
+    canvasReady,
     containerRef,
     brushCursorRef,
     editPrompt,
@@ -815,6 +833,8 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             )}
             <canvas
               ref={canvasRef}
+              // It appears with the size of the image, so it never grows into place.
+              hidden={!canvasReady}
               tabIndex={-1}
               onPointerDown={startDrawing}
               onPointerMove={draw}

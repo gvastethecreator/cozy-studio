@@ -118,6 +118,7 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 - A Default workspace that you never renamed is now named **Outputs**.
 - Your language, Agent access and other saved choices stay.
 - The new workflows are on. Turn them off in **Settings → Extensions**.
+- Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard stay on if you made a job, an image or a run with them in 0.3.0. If you did not, they are off. Turn them on in **Settings → Extensions**.
 - **Settings → Maintenance** can offer to move old input files into one place. Nothing moves until you select it.
 
 ### Check after the update

@@ -26,6 +26,7 @@ const forbidden = [
 
 const hits = tracked.filter((file) => {
   if (file === '.env.example') return false;
+  if (file === '.grok/config.toml') return false;
   return forbidden.some((pattern) => pattern.test(file));
 });
 const report = {

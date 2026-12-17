@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
+import { useLatestRef } from '../hooks/useLatestRef';
 import type { JobBatchSummary, RetryJobBatchRequest } from '../packages/shared/src';
 import { getStudioJobBatchSummary, retryStudioJobBatch } from '../services/studio-api/jobs';
 import { withCreditSpendConfirmation } from '../services/creditSpendConfirmation';
@@ -17,51 +18,127 @@ const BATCH_STATUS_KEYS: Record<JobBatchSummary['status'], TranslationKey> = {
   cancelled: 'jobs.status.cancelled',
 };
 
+/** `pending` and `missing` show nothing; `error` keeps the last confirmed batch beside the reason. */
+type BatchRead =
+  | { phase: 'pending' | 'missing' }
+  | { phase: 'ready' }
+  | { phase: 'error'; message: string };
+
+interface JobBatchState {
+  batchId: string;
+  batch: JobBatchSummary | null;
+  read: BatchRead;
+  retryError: string | null;
+  busy: boolean;
+  refresh: number;
+  /** The idempotent replay of the in-flight retry. Reading it during render is exact. */
+  retryRequest: RetryJobBatchRequest | null;
+}
+
+type JobBatchAction =
+  | { type: 'switch'; batchId: string }
+  | { type: 'loaded'; batch: JobBatchSummary }
+  | { type: 'missing' }
+  | { type: 'read_failed'; message: string }
+  | { type: 'retrying'; retryRequest: RetryJobBatchRequest }
+  | { type: 'retried' }
+  | { type: 'retry_failed'; message: string }
+  | { type: 'refetch' };
+
+function freshJobBatchState(batchId: string): JobBatchState {
+  return {
+    batchId,
+    batch: null,
+    read: { phase: 'pending' },
+    retryError: null,
+    busy: false,
+    refresh: 0,
+    retryRequest: null,
+  };
+}
+
+function jobBatchReducer(state: JobBatchState, action: JobBatchAction): JobBatchState {
+  switch (action.type) {
+    case 'switch':
+      return freshJobBatchState(action.batchId);
+    case 'loaded':
+      return { ...state, batch: action.batch, read: { phase: 'ready' } };
+    case 'missing':
+      return {
+        ...state,
+        batch: null,
+        retryError: null,
+        retryRequest: null,
+        read: { phase: 'missing' },
+      };
+    case 'read_failed':
+      return { ...state, read: { phase: 'error', message: action.message } };
+    case 'retrying':
+      return { ...state, busy: true, retryError: null, retryRequest: action.retryRequest };
+    case 'retried':
+      return { ...state, busy: false, retryRequest: null, refresh: state.refresh + 1 };
+    case 'retry_failed':
+      return { ...state, busy: false, retryError: action.message };
+    case 'refetch':
+      // The last read state stays until the new read answers: clearing it here would show an
+      // empty card on a first-read failure and re-enable retry over stale data while pending.
+      return { ...state, refresh: state.refresh + 1 };
+  }
+}
+
 function useJobBatch(batchId: string, revision: string) {
-  const [batch, setBatch] = useState<JobBatchSummary | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [retryError, setRetryError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [refresh, setRefresh] = useState(0);
-  const retryRequest = useRef<RetryJobBatchRequest | null>(null);
+  const [state, dispatch] = useReducer(jobBatchReducer, batchId, freshJobBatchState);
+  // A batch switch resets every field during rendering, before anything stale can commit.
+  if (state.batchId !== batchId) dispatch({ type: 'switch', batchId });
   const readVersion = useRef(0);
+  const batchIdRef = useLatestRef(batchId);
   useEffect(() => {
     const controller = new AbortController();
     const version = ++readVersion.current;
     void getStudioJobBatchSummary(batchId, controller.signal)
       .then((next) => {
         if (controller.signal.aborted || readVersion.current !== version) return;
-        setBatch(next);
-        setError(null);
+        dispatch({ type: 'loaded', batch: next });
       })
       .catch((failure) => {
         if (controller.signal.aborted || readVersion.current !== version) return;
         // Old metadata records do not establish a requested membership count.
-        if (failure instanceof StudioApiError && failure.status === 404) return;
-        setError(failure instanceof Error ? failure.message : 'Batch counts are unavailable.');
+        if (failure instanceof StudioApiError && failure.status === 404) {
+          dispatch({ type: 'missing' });
+          return;
+        }
+        dispatch({
+          type: 'read_failed',
+          message: failure instanceof Error ? failure.message : 'Batch counts are unavailable.',
+        });
       });
     return () => controller.abort();
-  }, [batchId, revision, refresh]);
+  }, [batchId, revision, state.refresh]);
 
   const retryFailed = async () => {
-    if (!batch || busy) return;
-    retryRequest.current ??= { requestId: crypto.randomUUID(), items: batch.retryable };
-    setBusy(true);
-    setRetryError(null);
+    if (!state.batch || state.busy) return;
+    // One identity for the whole retry, so an uncertain answer replays instead of duplicating.
+    const retry = state.retryRequest ?? {
+      requestId: crypto.randomUUID(),
+      items: state.batch.retryable,
+    };
+    const retryBatchId = batchId;
+    dispatch({ type: 'retrying', retryRequest: retry });
     try {
-      const retry = retryRequest.current;
       await withCreditSpendConfirmation((confirmCreditSpend) =>
         retryStudioJobBatch(batchId, confirmCreditSpend ? { ...retry, confirmCreditSpend } : retry),
       );
-      setRefresh((value) => value + 1);
-      retryRequest.current = null;
+      if (batchIdRef.current === retryBatchId) dispatch({ type: 'retried' });
     } catch (failure) {
-      setRetryError(failure instanceof Error ? failure.message : 'Unable to retry failed items.');
-    } finally {
-      setBusy(false);
+      if (batchIdRef.current === retryBatchId)
+        dispatch({
+          type: 'retry_failed',
+          message: failure instanceof Error ? failure.message : 'Unable to retry failed items.',
+        });
     }
   };
-  return { batch, error, retryError, busy, retryRequest, setRefresh, retryFailed };
+  const refetch = () => dispatch({ type: 'refetch' });
+  return { ...state, retryFailed, refetch };
 }
 
 /** Share of the requested jobs that are no longer queued or running, 0..100. */
@@ -84,11 +161,12 @@ export function QueueBatchCard({
   /** Its own surface, where the batch stands alone instead of inside a card or a group. */
   framed?: boolean;
 }) {
-  const { batch, error, retryError, busy, retryRequest, setRefresh, retryFailed } = useJobBatch(
+  const { batch, read, retryError, busy, retryRequest, retryFailed, refetch } = useJobBatch(
     batchId,
     revision,
   );
-  if (!batch && !error) return null;
+  if (read.phase === 'pending' || read.phase === 'missing') return null;
+  const error = read.phase === 'error' ? read.message : null;
   return (
     <section
       aria-label={t('queue.batchCard.aria', { id: batchId })}
@@ -124,12 +202,7 @@ export function QueueBatchCard({
       {error ? (
         <p role="alert">
           {error} {batch ? t('queue.batchCard.lastConfirmed') : ''}{' '}
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
+          <Button variant="ghost" size="sm" type="button" onClick={refetch}>
             {t('queue.batchCard.refresh')}
           </Button>
         </p>
@@ -139,7 +212,7 @@ export function QueueBatchCard({
           {retryError}
         </p>
       ) : null}
-      {batch && (batch.retryable.length > 0 || retryRequest.current) ? (
+      {batch && (batch.retryable.length > 0 || retryRequest) ? (
         <Button
           variant="secondary"
           size="sm"
@@ -149,7 +222,7 @@ export function QueueBatchCard({
         >
           {busy
             ? t('queue.batchCard.queuingRetry')
-            : retryRequest.current
+            : retryRequest
               ? t('queue.batchCard.retryRequest')
               : t('queue.batchCard.retryFailed', { count: batch.retryable.length })}
         </Button>

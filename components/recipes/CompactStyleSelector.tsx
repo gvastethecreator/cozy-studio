@@ -91,8 +91,15 @@ function useCompactStyleSelectorController({
     onApplyMix,
     resolveMix: resolveSavedMix,
   });
+  const effectiveWeightId =
+    weightId && selectedStyles.some((slot) => slot.preset.id === weightId) ? weightId : null;
 
   useEffect(() => subscribeStyleThumbnailCatalog(() => setThumbRevision((value) => value + 1)), []);
+
+  useEffect(() => {
+    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- The slot can disappear through the parent; dropping its stale id keeps a re-added style closed.
+    if (weightId && !effectiveWeightId) setWeightId(null);
+  }, [effectiveWeightId, weightId]);
 
   const closePreview = useCallback((restore = false) => {
     window.clearTimeout(showTimerRef.current);
@@ -213,7 +220,7 @@ function useCompactStyleSelectorController({
       closePreview(true);
       return;
     }
-    if (weightId) {
+    if (effectiveWeightId) {
       event.preventDefault();
       event.stopPropagation();
       closeWeight();
@@ -264,7 +271,7 @@ function useCompactStyleSelectorController({
             portalProps,
             rootRef,
             weightId: displayedWeightId,
-            weightOpen: Boolean(weightId),
+            weightOpen: Boolean(effectiveWeightId),
             closeWeight,
             weightRef,
             weightIdAttr,
@@ -310,7 +317,7 @@ function useCompactStyleSelectorController({
     selectedStyles,
     onToggleEnabled,
     showPreview,
-    weightId,
+    weightId: effectiveWeightId,
     queuePreview,
     deferHidePreview,
     weightIdAttr,
@@ -321,7 +328,7 @@ function useCompactStyleSelectorController({
     portalProps,
     keyboardRef,
     weightRef,
-    weightOpen: Boolean(weightId),
+    weightOpen: Boolean(effectiveWeightId),
     weightSlot,
     onSetStrength,
     weightName,

@@ -683,6 +683,7 @@ function useStylesBrowserController({
   const [styleCollectionsModule, setStyleCollectionsModule] =
     useState<StyleCollectionsModule | null>(null);
   const [styleCollectionsLoadError, setStyleCollectionsLoadError] = useState<string | null>(null);
+  const [styleCollectionsRetry, setStyleCollectionsRetry] = useState(0);
   const { recipePresetId, setInteractionState, activePresetId, copiedStyleId, timeoutRef } =
     useStyleCatalogInteraction(config);
 
@@ -935,7 +936,12 @@ function useStylesBrowserController({
     return () => {
       cancelled = true;
     };
-  }, [styleCollectionsModule]);
+  }, [styleCollectionsModule, styleCollectionsRetry]);
+
+  const retryStyleCollections = useCallback(() => {
+    setStyleCollectionsLoadError(null);
+    setStyleCollectionsRetry((current) => current + 1);
+  }, []);
 
   const activeStyleCollectionId = getStyleCollectionIdFromTabId(currentPackId);
   const activeStyleCollection = useMemo(() => {
@@ -1487,8 +1493,9 @@ function useStylesBrowserController({
       const handoff = peekStyleDraft();
       if (!handoff) return;
       const { returnTo, ...draftIntent } = handoff;
-      wizardDraftActiveRef.current = true;
-      void openUserStyleEditor({ kind: 'draft', ...draftIntent }).then(() => {
+      void openUserStyleEditor({ kind: 'draft', ...draftIntent }).then((opened) => {
+        if (!opened) return;
+        wizardDraftActiveRef.current = true;
         // The editor is open even if this effect was replaced meanwhile: the way back must exist.
         if (returnTo) armWizardReturn(returnTo);
         if (active) clearStyleDraft(handoff);
@@ -2000,6 +2007,8 @@ function useStylesBrowserController({
     filteredStylePresets,
     styleRuntimeError,
     retryStylePacks,
+    styleCollectionsLoadError,
+    retryStyleCollections,
     isLoadingUserStyles,
     normalizedStyleSearchQuery,
     isLoadingStylePacks,

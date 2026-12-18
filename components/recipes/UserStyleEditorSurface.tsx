@@ -52,6 +52,7 @@ import {
 } from './userStyleDraftBuilders';
 import { formatBytes, useT, type TranslationKey, t } from '../../lib/i18n';
 import type { MessageKey } from '../../lib/i18n/en';
+import { useLatestRef } from '../../hooks/useLatestRef';
 
 type UserStyleEditorMode = 'create' | 'edit';
 
@@ -163,6 +164,37 @@ function mergeSourceData(sourceData: unknown, extraData: Record<string, unknown>
   return { previous: sourceData, ...extraData };
 }
 
+type UserStyleEditorOperation =
+  | 'idle'
+  | 'assisting'
+  | 'requesting'
+  | 'saving'
+  | 'archiving'
+  | 'duplicating';
+
+function sameTextList(left: readonly string[], right: readonly string[]) {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+function changedUserStyleDraftFields(
+  base: UserStylePresetDraft,
+  current: UserStylePresetDraft,
+): UserStyleDraftFieldId[] {
+  const changed: UserStyleDraftFieldId[] = [];
+  if (base.name !== current.name) changed.push('name');
+  if (base.category !== current.category) changed.push('category');
+  if (!sameTextList(base.tags, current.tags)) changed.push('tags');
+  if (!sameTextList(base.supportedTasks, current.supportedTasks)) changed.push('supportedTasks');
+  if (!sameTextList(base.avoidRules, current.avoidRules)) changed.push('avoidRules');
+  for (const field of USER_STYLE_DNA_FIELDS) {
+    if ((base.visualDna[field.key] ?? '') !== (current.visualDna[field.key] ?? ''))
+      changed.push(field.key);
+  }
+  if ((base.visualDna.creative_brief ?? '') !== (current.visualDna.creative_brief ?? ''))
+    changed.push('creative_brief');
+  return changed;
+}
+
 function useUserStyleEditorSessionController({
   mode,
   initialDraft,
@@ -193,7 +225,6 @@ function useUserStyleEditorSessionController({
         }),
       ),
   );
-  const [isRequesting, setIsRequesting] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [referenceImages, setReferenceImages] = useState<ReferenceImageItem[]>([]);
   const [disabledDraftFields, setDisabledDraftFields] = useState<UserStyleDraftFieldId[]>([]);
@@ -202,20 +233,38 @@ function useUserStyleEditorSessionController({
   const [assistPrompt, setAssistPrompt] = useState('');
   const [assistAction, setAssistAction] = useState<UserStyleDraftAction>('draft_from_description');
   const [assistWarnings, setAssistWarnings] = useState<string[]>(initialDraft.warnings);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isAssisting, setIsAssisting] = useState(false);
+  const [operation, setOperation] = useState<UserStyleEditorOperation>('idle');
+  const operationRef = useRef<UserStyleEditorOperation>('idle');
   const [error, setError] = useState<string | null>(null);
   const referenceImageUrlsRef = useRef<string[]>([]);
+  const mountedRef = useRef(true);
   const [dialogOpen, setDialogOpen] = React.useState(true);
   const closeDialog = () => setDialogOpen(false);
+  const startOperation = (next: Exclude<UserStyleEditorOperation, 'idle'>) => {
+    if (operationRef.current !== 'idle') return false;
+    operationRef.current = next;
+    setOperation(next);
+    return true;
+  };
+  const finishOperation = (next: Exclude<UserStyleEditorOperation, 'idle'>) => {
+    if (operationRef.current !== next) return;
+    operationRef.current = 'idle';
+    setOperation('idle');
+  };
+  const busy = operation !== 'idle';
+  const isRequesting = operation === 'requesting';
+  const isAssisting = operation === 'assisting';
+  const isSaving =
+    operation === 'saving' || operation === 'archiving' || operation === 'duplicating';
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
       for (const url of referenceImageUrlsRef.current) URL.revokeObjectURL(url);
       referenceImageUrlsRef.current = [];
-    },
-    [],
-  );
+    };
+  }, []);
 
   // A pending or suggested field is never filled with generic text: empty means missing.
   const requiredFields = useMemo(
@@ -238,8 +287,12 @@ function useUserStyleEditorSessionController({
       visualDna,
     };
   }, [avoidRulesText, draft, missingFields, tagsText]);
+  const normalizedDraftRef = useLatestRef(normalizedDraft);
+  const tagsTextRef = useLatestRef(tagsText);
+  const avoidRulesTextRef = useLatestRef(avoidRulesText);
+  const disabledDraftFieldsRef = useLatestRef(disabledDraftFields);
 
-  const canSave = normalizedDraft.name.trim().length > 0 && missingFields.length === 0 && !isSaving;
+  const canSave = normalizedDraft.name.trim().length > 0 && missingFields.length === 0 && !busy;
   const includedReferenceImages = useMemo(
     () => referenceImages.flatMap((image) => (image.included ? [stripReferenceImage(image)] : [])),
     [referenceImages],
@@ -381,26 +434,42 @@ function useUserStyleEditorSessionController({
   };
 
   const handleAssist = async () => {
+    if (!startOperation('assisting')) return;
     setError(null);
-    setIsAssisting(true);
+    const requestDraft = normalizedDraft;
+    const requestTagsText = tagsText;
+    const requestAvoidRulesText = avoidRulesText;
     try {
       const description = [assistPrompt.trim(), referenceSummary].filter(Boolean).join('\n\n');
       const response = await draftUserStylePreset({
         action: assistAction,
         description,
-        draft: normalizedDraft,
+        draft: requestDraft,
         selectedStyleLayers,
         referenceImages: includedReferenceImages,
         disabledFields: disabledDraftFields,
       });
+      if (!mountedRef.current) return;
+      const currentDraft = normalizedDraftRef.current;
+      const tagsEdited = tagsTextRef.current !== requestTagsText;
+      const avoidRulesEdited = avoidRulesTextRef.current !== requestAvoidRulesText;
+      const preservedFields = [
+        ...new Set<UserStyleDraftFieldId>([
+          ...disabledDraftFields,
+          ...disabledDraftFieldsRef.current,
+          ...changedUserStyleDraftFields(requestDraft, currentDraft),
+          ...(tagsEdited ? (['tags'] as const) : []),
+          ...(avoidRulesEdited ? (['avoidRules'] as const) : []),
+        ]),
+      ];
       const nextDraft = mergeUserStyleDraftWithDisabledFields(
-        normalizedDraft,
+        currentDraft,
         response.draft,
-        disabledDraftFields,
+        preservedFields,
       );
       setDraft(nextDraft);
-      setTagsText(nextDraft.tags.join(', '));
-      setAvoidRulesText(nextDraft.avoidRules.join('\n'));
+      if (!tagsEdited) setTagsText(nextDraft.tags.join(', '));
+      if (!avoidRulesEdited) setAvoidRulesText(nextDraft.avoidRules.join('\n'));
       setAssistWarnings(uniqueTextList([...nextDraft.warnings, ...response.warnings]));
       const assistData = {
         action: assistAction,
@@ -424,15 +493,15 @@ function useUserStyleEditorSessionController({
               data: assistData,
             };
     } catch (assistError) {
-      setError(getErrorMessage(assistError));
+      if (mountedRef.current) setError(getErrorMessage(assistError));
     } finally {
-      setIsAssisting(false);
+      finishOperation('assisting');
     }
   };
 
   const handleSave = async () => {
+    if (!startOperation('saving')) return;
     setError(null);
-    setIsSaving(true);
     try {
       const input = createUserStyleInputFromDraft(
         normalizedDraft,
@@ -445,37 +514,35 @@ function useUserStyleEditorSessionController({
           : await createUserStylePreset(input);
       onSaved(saved);
     } catch (saveError) {
-      setError(getErrorMessage(saveError));
+      if (mountedRef.current) setError(getErrorMessage(saveError));
     } finally {
-      setIsSaving(false);
+      finishOperation('saving');
     }
   };
 
   const handleArchive = async () => {
-    if (!editingStyleId) return;
+    if (!editingStyleId || !startOperation('archiving')) return;
     setError(null);
-    setIsSaving(true);
     try {
       const archived = await archiveUserStylePreset(editingStyleId);
       onArchived(archived);
     } catch (archiveError) {
-      setError(getErrorMessage(archiveError));
+      if (mountedRef.current) setError(getErrorMessage(archiveError));
     } finally {
-      setIsSaving(false);
+      finishOperation('archiving');
     }
   };
 
   const handleDuplicate = async () => {
-    if (!editingStyleId) return;
+    if (!editingStyleId || !startOperation('duplicating')) return;
     setError(null);
-    setIsSaving(true);
     try {
       const duplicate = await duplicateUserStylePreset(editingStyleId);
       onSaved(duplicate);
     } catch (duplicateError) {
-      setError(getErrorMessage(duplicateError));
+      if (mountedRef.current) setError(getErrorMessage(duplicateError));
     } finally {
-      setIsSaving(false);
+      finishOperation('duplicating');
     }
   };
 
@@ -522,6 +589,7 @@ function useUserStyleEditorSessionController({
     disabledDraftFieldSet,
     toggleDraftField,
     handleAssist,
+    busy,
     isAssisting,
     isSaving,
     normalizedDraft,
@@ -539,24 +607,30 @@ function useUserStyleEditorSessionController({
     isRequesting,
     requestError,
     handleRequestFields: async () => {
-      if (!requestFields || missingFields.length === 0 || isRequesting) return;
-      setIsRequesting(true);
+      if (!requestFields || missingFields.length === 0 || !startOperation('requesting')) return;
       setRequestError(null);
       try {
         const answer = await requestFields(missingFields);
         const filled = missingFields.filter((key) => answer[key]?.trim());
         if (filled.length === 0) throw new Error(t('promptWizard.report.styleEditor.askEmpty'));
-        const texts = Object.fromEntries(filled.map((key) => [key, answer[key]!.trim()]));
+        if (!mountedRef.current) return;
+        const currentDraft = normalizedDraftRef.current;
+        const applied: Partial<Record<UserStyleVisualDnaKey, string>> = {};
+        for (const key of filled) {
+          if (String(currentDraft.visualDna[key] ?? '').trim()) continue;
+          applied[key] = answer[key]!.trim();
+        }
         setDraft((current) => ({
           ...current,
-          visualDna: { ...current.visualDna, ...texts },
+          visualDna: { ...current.visualDna, ...applied },
         }));
-        setSuggestions((current) => ({ ...current, ...texts }));
+        setSuggestions((current) => ({ ...current, ...applied }));
       } catch (failure) {
         // The agent failed: no other agent is tried and the fields stay empty.
-        setRequestError(failure instanceof Error ? failure.message : String(failure));
+        if (mountedRef.current)
+          setRequestError(failure instanceof Error ? failure.message : String(failure));
       } finally {
-        setIsRequesting(false);
+        finishOperation('requesting');
       }
     },
     previewImage: initialAssets?.previewImage
@@ -578,7 +652,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
     section,
     setSection,
     sectionLabels,
-    isAssisting,
+    busy,
     isSaving,
     normalizedDraft,
     previewPrompt,
@@ -706,21 +780,11 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
           <div className="user-style-chip-list">
             {mode === 'edit' && (
               <>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={handleDuplicate}
-                  disabled={isSaving || isAssisting}
-                >
+                <Button variant="ghost" type="button" onClick={handleDuplicate} disabled={busy}>
                   <Copy width={14} height={14} />
                   {t('settings.styles.duplicate')}
                 </Button>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={handleArchive}
-                  disabled={isSaving || isAssisting}
-                >
+                <Button variant="ghost" type="button" onClick={handleArchive} disabled={busy}>
                   <Trash2 width={14} height={14} />
                   {t('settings.styles.archive')}
                 </Button>
@@ -744,7 +808,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             variant="default"
             type="button"
             onClick={handleSave}
-            disabled={!canSave || isAssisting}
+            disabled={!canSave}
             className=""
           >
             <Save width={16} height={16} />
@@ -788,6 +852,7 @@ type UserStyleEditorFormModel = Pick<
   | 'disabledDraftFieldSet'
   | 'toggleDraftField'
   | 'handleAssist'
+  | 'busy'
   | 'isAssisting'
   | 'isSaving'
   | 'missingFields'
@@ -880,7 +945,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
     updateVisualDna,
     avoidRulesText,
     setAvoidRulesText,
-    isSaving,
+    busy,
     missingFields,
     pendingFields,
     suggestions,
@@ -898,7 +963,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
           <Button
             variant="ghost"
             type="button"
-            disabled={isRequesting || isSaving}
+            disabled={busy}
             onClick={() => void handleRequestFields()}
           >
             {isRequesting
@@ -1054,8 +1119,8 @@ function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
     disabledDraftFieldSet,
     toggleDraftField,
     handleAssist,
+    busy,
     isAssisting,
-    isSaving,
   } = model;
   return (
     <>
@@ -1111,13 +1176,7 @@ function UserStyleAssistantTab({ model }: { model: UserStyleEditorFormModel }) {
           ))}
         </div>
       </details>
-      <Button
-        variant="default"
-        type="button"
-        onClick={handleAssist}
-        disabled={isAssisting || isSaving}
-        className=""
-      >
+      <Button variant="default" type="button" onClick={handleAssist} disabled={busy} className="">
         <Sparkles width={16} height={16} />
         {isAssisting ? t('styleEditor.working') : t('styleEditor.applyDraft')}
       </Button>

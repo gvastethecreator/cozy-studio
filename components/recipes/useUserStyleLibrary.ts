@@ -82,21 +82,23 @@ export function useUserStyleLibrary(callbacks: {
   }, [refresh]);
 
   const open = useCallback(
-    async (intent: UserStyleEditorIntent) => {
+    async (intent: UserStyleEditorIntent): Promise<boolean> => {
       const id = ++intentRevision.current;
       try {
         const builders = await import('./userStyleDraftBuilders');
-        if (intentRevision.current !== id) return;
+        if (intentRevision.current !== id) return false;
         const next = builders.prepareUserStyleEditorSession(intent, presetsRef.current);
-        if (!next) return;
+        if (!next) return false;
         setEditorError(null);
         currentSession.current = id;
         setSession({ id, ...next });
+        return true;
       } catch (failure) {
         if (intentRevision.current === id)
           setEditorError(
             failure instanceof Error ? failure.message : 'Could not open the style editor.',
           );
+        return false;
       }
     },
     [presetsRef],

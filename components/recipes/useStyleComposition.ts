@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type SetStateAction,
+} from 'react';
 import type { Attachment, ImageGenerationConfig } from '../../types';
 import type { StyleRuntimePreset } from './styles/runtimeTypes';
 import {
@@ -16,6 +23,7 @@ import {
   type StyleReferenceMode,
 } from './styleLayerComposer';
 import { useLatestRef } from '../../hooks/useLatestRef';
+import { useT } from '../../lib/i18n';
 import { readSelectedStyleDraft, projectStyleCompositionDraft } from './styleCompositionDraft';
 import { loadStyleRuntimePack } from './stylesData';
 import * as Intentional from '../../packages/shared/src/styles/intentional-v1';
@@ -59,6 +67,7 @@ export function useStyleComposition({
   defaultStyleIntensity = DEFAULT_SELECTED_STYLE_STRENGTH,
   defaultStyleReferenceMode,
 }: StyleCompositionInput) {
+  const { t } = useT();
   const configRef = useLatestRef(config);
   const selectedStyles = useMemo(
     () => readSelectedStyleDraft(config.recipeParams),
@@ -153,31 +162,71 @@ export function useStyleComposition({
           | SelectedStyleLayer[]
           | undefined
       )?.length ?? 0);
+  const intentionalCompileInput = useMemo(
+    () => ({
+      slots: selectedStyles,
+      prompt: config.prompt || '',
+      attachments: referenceImages,
+      mode: intentionalMode,
+      negativePrompt: config.negativePrompt,
+      targets: styleTargets,
+    }),
+    [
+      config.negativePrompt,
+      config.prompt,
+      intentionalMode,
+      referenceImages,
+      selectedStyles,
+      styleTargets,
+    ],
+  );
+  const [settledCompileInput, setSettledCompileInput] = useState<
+    typeof intentionalCompileInput | null
+  >(null);
+  const isCompilingIntentionalStyles =
+    intentionalStylesV1 &&
+    activeSelectedStyleCount > 0 &&
+    settledCompileInput !== intentionalCompileInput;
+  const compilePendingMessage = t('composer.require.stylesCompiling');
+
+  // Publish the pending state before the next user event. Otherwise a prompt typed after a
+  // successful compile can still generate with instructions compiled from the previous text.
+  useLayoutEffect(() => {
+    if (!isCompilingIntentionalStyles) return;
+    const recipeParams = configRef.current.recipeParams;
+    if (!recipeParams || recipeParams.intentionalCompileError === compilePendingMessage) return;
+    updateConfig('recipeParams', {
+      ...recipeParams,
+      intentionalCompileError: compilePendingMessage,
+    });
+  }, [
+    compilePendingMessage,
+    configRef,
+    isCompilingIntentionalStyles,
+    intentionalCompileInput,
+    updateConfig,
+  ]);
+
   useEffect(() => {
     if (!intentionalStylesV1) return;
     if (activeSelectedStyleCount === 0) {
       setCompileIssues([]);
+      setSettledCompileInput(null);
       return;
     }
+    const compileInput = intentionalCompileInput;
     let cancelled = false;
     void (async () => {
       try {
-        const compiled = await Intentional.compileIntentionalStylePlan(
-          {
-            slots: selectedStyles,
-            prompt: config.prompt || '',
-            attachments: referenceImages,
-            mode: intentionalMode,
-            negativePrompt: config.negativePrompt,
-            targets: styleTargets,
-          },
-          { resolvePolicy: resolveIntentionalPolicy },
-        );
+        const compiled = await Intentional.compileIntentionalStylePlan(compileInput, {
+          resolvePolicy: resolveIntentionalPolicy,
+        });
         if (cancelled) return;
         setCompileIssues(compiled.issues);
+        setSettledCompileInput(compileInput);
         updateConfig('recipeParams', {
           ...compiled.recipeParams,
-          selectedStyleDraft: selectedStyles,
+          selectedStyleDraft: compileInput.slots,
         });
       } catch (error) {
         if (cancelled) return;
@@ -197,15 +246,16 @@ export function useStyleComposition({
           .filter((issue) => issue.severity === 'error')
           .map((issue) => issue.message)
           .join(' ');
+        setSettledCompileInput(compileInput);
         updateConfig('recipeParams', {
-          selectedStyleDraft: selectedStyles,
-          selectedStyles: selectedStyles.map((slot) => ({
+          selectedStyleDraft: compileInput.slots,
+          selectedStyles: compileInput.slots.map((slot) => ({
             presetId: slot.preset.id,
             presetName: slot.preset.displayName || slot.preset.name,
             enabled: slot.enabled ?? true,
           })),
-          intentionalMode,
-          ...(intentionalMode === 'generate' ? {} : { styleReferenceMode: intentionalMode }),
+          intentionalMode: compileInput.mode,
+          ...(compileInput.mode === 'generate' ? {} : { styleReferenceMode: compileInput.mode }),
           intentionalCompileError: message,
         });
       }
@@ -213,17 +263,8 @@ export function useStyleComposition({
     return () => {
       cancelled = true;
     };
-  }, [
-    activeSelectedStyleCount,
-    config.negativePrompt,
-    config.prompt,
-    intentionalMode,
-    intentionalStylesV1,
-    referenceImages,
-    selectedStyles,
-    styleTargets,
-    updateConfig,
-  ]);
+  }, [activeSelectedStyleCount, intentionalCompileInput, intentionalStylesV1, updateConfig]);
+
   const updateSelectedStyleStrength = useCallback(
     (presetId: string, strength: number) => {
       setSelectedStyles((current) =>
@@ -332,7 +373,7 @@ export function useStyleComposition({
   const handleGenerateSelectedStyles = useCallback(() => {
     if (intentionalStylesV1) {
       const error = compileIssues.find((issue) => issue.severity === 'error');
-      if (error || generationBlocked) return;
+      if (error || generationBlocked || isCompilingIntentionalStyles) return;
       onGenerate(config.prompt?.trim() || undefined, undefined, { preventModal: true });
       return;
     }
@@ -373,6 +414,7 @@ export function useStyleComposition({
     selectedStyles,
     compileIssues,
     intentionalStylesV1,
+    isCompilingIntentionalStyles,
   ]);
 
   const clear = useCallback(() => setSelectedStyles([]), [setSelectedStyles]);
@@ -412,6 +454,7 @@ export function useStyleComposition({
     removeSelectedStyle,
     moveSelectedStyle,
     handleGenerateSelectedStyles,
+    isCompilingIntentionalStyles,
     compileIssues,
     styleTargets,
     setStyleTarget,

@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React, { useState } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PagedStyleCatalog } from './PagedStyleCatalog';
 import { loadStylePresetCatalogSearchIndex } from './stylePresetCatalogSearchData';
@@ -113,5 +113,42 @@ describe('PagedStyleCatalog', () => {
     await waitFor(() => expect(screen.queryByText('fixture_a-0')).not.toBeNull());
     expect(scroll.scrollTop).toBe(0);
     expect(screen.getAllByTestId('style-card')).toHaveLength(1);
+  });
+
+  it('keeps a search-index failure visible when late extra results start pack loading', async () => {
+    vi.mocked(loadStylePresetCatalogSearchIndex).mockRejectedValueOnce(new Error('offline'));
+    let finishLoading!: (value: StyleRuntimePack[]) => void;
+    const loading = new Promise<StyleRuntimePack[]>((resolve) => {
+      finishLoading = resolve;
+    });
+    const loadPacks = vi.fn(() => loading);
+    function Catalog({ withExtra }: { withExtra: boolean }) {
+      return (
+        <PagedStyleCatalog
+          query=""
+          sortOrder="source"
+          favorites={[]}
+          favoritesOnly={false}
+          extraIndex={
+            withExtra ? createStylePresetCatalogSearchIndexFromRuntimePacks([packs[0]]) : null
+          }
+          loadedPacks={{}}
+          loadPacks={loadPacks}
+          renderCard={(preset) => <button key={preset.id}>{preset.id}</button>}
+          columns={4}
+          grouped={false}
+          onWidthChange={vi.fn()}
+        />
+      );
+    }
+    const view = render(<Catalog withExtra={false} />);
+    await waitFor(() => expect(screen.getByText('Could not load styles')).toBeTruthy());
+    view.rerender(<Catalog withExtra />);
+    await waitFor(() => expect(loadPacks).toHaveBeenCalledWith(['fixture_a']));
+    await act(async () => {
+      finishLoading([]);
+      await loading;
+    });
+    expect(screen.getByText('Could not load styles')).toBeTruthy();
   });
 });

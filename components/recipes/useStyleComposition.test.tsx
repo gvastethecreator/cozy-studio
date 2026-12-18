@@ -1,11 +1,12 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { useCallback, useState } from 'react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { useCallback, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_GENERATION_CONFIG } from '../../constants';
 import type { ImageGenerationConfig } from '../../types';
 import { getGenerationRequirement } from '../../packages/shared/src/generationRequirements';
 import { useStyleComposition } from './useStyleComposition';
+import catalogJson from '../../packages/shared/src/styles/intentional-v1/catalog.fixture.json';
 import type { EditableStudioSettings } from '../../packages/shared/src';
 import type { StyleRuntimePreset } from './styles/runtimeTypes';
 
@@ -46,17 +47,18 @@ function useComposer(
       setConfig((current) => ({ ...current, [key]: value })),
     [],
   );
+  const onGenerate = useRef(vi.fn()).current;
   const composition = useStyleComposition({
     config,
     updateConfig,
-    onGenerate: vi.fn(),
+    onGenerate,
     referenceImages: config.attachments,
     generationBlocked: false,
     maxSlots: 4,
     intentionalStylesV1,
     ...defaults,
   });
-  return { config, ...composition };
+  return { config, updateConfig, ...composition, onGenerate };
 }
 
 describe('optional Default styles', () => {
@@ -103,5 +105,54 @@ describe('optional Default styles', () => {
     act(() => result.current.removeSelectedStyle('glass'));
     expect(result.current.config.recipeId).toBeNull();
     expect(result.current.config.recipeParams?.selectedStyles).toEqual([]);
+  });
+
+  it('does not generate intentional styles until the current compile has settled', async () => {
+    const entry = (
+      catalogJson as Array<{
+        id: string;
+        name: string;
+        packId: string;
+        packName: string;
+        snapshot: {
+          dna: StyleRuntimePreset['style'];
+          version: number;
+          policy: NonNullable<StyleRuntimePreset['intentional']>['policy'];
+        };
+      }>
+    )[0];
+    const intentionalPreset: StyleRuntimePreset = {
+      id: entry.id,
+      name: entry.name,
+      category: 'Fixture',
+      style: entry.snapshot.dna,
+      intentional: { policy: entry.snapshot.policy, presetVersion: entry.snapshot.version },
+    };
+    const { result } = renderHook(() => useComposer(true));
+
+    act(() => result.current.toggleStyle(intentionalPreset, entry.packId, entry.packName));
+    expect(result.current.isCompilingIntentionalStyles).toBe(true);
+    act(() => result.current.handleGenerateSelectedStyles());
+    expect(result.current.onGenerate).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(result.current.isCompilingIntentionalStyles).toBe(false));
+    expect(result.current.compileIssues.filter((issue) => issue.severity === 'error')).toEqual([]);
+    expect(getGenerationRequirement({ ...result.current.config, referenceCount: 0 })).toBeNull();
+    act(() => result.current.handleGenerateSelectedStyles());
+    expect(result.current.onGenerate).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.updateConfig('prompt', 'A lantern in rain'));
+    expect(result.current.isCompilingIntentionalStyles).toBe(true);
+    expect(getGenerationRequirement({ ...result.current.config, referenceCount: 0 })).toEqual({
+      field: 'styles',
+      message: 'Wait while the selected styles are prepared.',
+    });
+    act(() => result.current.handleGenerateSelectedStyles());
+    expect(result.current.onGenerate).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => expect(result.current.isCompilingIntentionalStyles).toBe(false));
+    expect(getGenerationRequirement({ ...result.current.config, referenceCount: 0 })).toBeNull();
+    act(() => result.current.handleGenerateSelectedStyles());
+    expect(result.current.onGenerate).toHaveBeenCalledTimes(2);
   });
 });

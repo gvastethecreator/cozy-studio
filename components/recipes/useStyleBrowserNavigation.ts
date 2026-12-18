@@ -30,11 +30,16 @@ export function useStyleBrowserNavigation({
     `style-browser-tab:${scopeKey}`,
     STYLE_PACKS_TAB_ID,
   );
+  // Stored tabs can outlive an installed pack. Restore through the same route normalization as
+  // navigation; otherwise a removed pack id opens as a blank catalog instead of the pack landing.
+  const initialStyleTab = normalizeStyleTabRouteId(lastTab, routeOptions);
   const [currentPackId, setCurrentPackId] = useState(
-    lastTab === STYLE_PACKS_TAB_ID ? defaultPackId : lastTab,
+    initialStyleTab === STYLE_PACKS_TAB_ID ? defaultPackId : initialStyleTab,
   );
-  const [isPackLandingOpen, setIsPackLandingOpen] = useState(lastTab === STYLE_PACKS_TAB_ID);
-  const currentStyleTabRef = useRef<StyleTabId>(lastTab);
+  const [isPackLandingOpen, setIsPackLandingOpen] = useState(
+    initialStyleTab === STYLE_PACKS_TAB_ID,
+  );
+  const currentStyleTabRef = useRef<StyleTabId>(initialStyleTab);
   const [browserState, setBrowserState] = useLocalStorage(`style-browser:${scopeKey}`, {
     searchQuery: '',
     sortOrder: 'source' as StyleBrowserSortOrder,

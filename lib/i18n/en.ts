@@ -2818,6 +2818,7 @@ export const en = {
     'Wait for the selected frame to load, or pick a frame in the film strip.',
   'composer.require.preserve': 'Add an image to preserve.',
   'composer.require.styles': 'Choose a style before generating.',
+  'composer.require.stylesCompiling': 'Wait while the selected styles are prepared.',
   'composer.require.motion': 'Add a motion prompt.',
   'composer.require.camera': 'Describe the subject to frame.',
   'composer.effort.none': 'None',

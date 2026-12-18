@@ -182,6 +182,17 @@ describe('accepted batch observation', () => {
     expect(mocks.watchJob).not.toHaveBeenCalled();
   });
 
+  it('keeps a fully successful batch complete when its counts cannot be read', async () => {
+    const job = await mocks.createJobFixture();
+    mocks.createStudioJobBatch.mockResolvedValueOnce({ id: 'batch-full', jobs: [job] });
+    mocks.getStudioJobBatchSummary.mockRejectedValueOnce(new Error('Network hiccup'));
+    const outcome = await runLocalGenerationWithLifecycle({
+      config: DEFAULT_GENERATION_CONFIG,
+      workspaceId: 'default',
+    });
+    expect(outcome).toMatchObject({ status: 'completed', result: { batch: null, partial: false } });
+  });
+
   it('keeps every batch member in the requested workspace and retains partial success', async () => {
     const job = await mocks.createJobFixture();
     mocks.createStudioJobBatch.mockResolvedValueOnce({

@@ -236,7 +236,14 @@ export const useGenerationPipeline = ({
         { ...generationConfigRef.current, ...configOverrides },
         activeRecipeRef.current,
       );
+      const runDraft = generationConfigRef.current;
       const runId = beginRun(configToUse);
+      // A failure belongs to the draft and the run it came from: a stale run
+      // finishing after a newer one started must not overwrite Create's notice.
+      const recordFailure = (message: string) => {
+        if (runId !== nextRunIdRef.current) return;
+        setFailure({ message, batchId: runBatchId, config: runDraft });
+      };
       let runBatchId: string | null = null;
       const workspaceId = resolveGenerationWorkspaceId(
         activeWorkspaceIdRef.current,
@@ -279,11 +286,7 @@ export const useGenerationPipeline = ({
           }
 
           if (outcome.status === 'failed') {
-            setFailure({
-              message: outcome.message,
-              batchId: runBatchId,
-              config: generationConfigRef.current,
-            });
+            recordFailure(outcome.message);
             return { status: 'failed', message: outcome.message };
           }
         }
@@ -330,11 +333,7 @@ export const useGenerationPipeline = ({
           addToast: addToastRef.current,
           log: logRef.current,
         });
-        setFailure({
-          message: error instanceof Error ? error.message : String(error),
-          batchId: runBatchId,
-          config: generationConfigRef.current,
-        });
+        recordFailure(error instanceof Error ? error.message : String(error));
         return buildFailedGenerationExecutionOutcome(error);
       } finally {
         finishRun(runId);

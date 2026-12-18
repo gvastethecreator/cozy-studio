@@ -15,9 +15,11 @@ describe('localGenerationRuntimeAdapters', () => {
     );
   });
 
-  it('detects cancellation-like errors', () => {
-    expect(isGenerationCancellationError(new Error('cancelled by user'))).toBe(true);
+  it('detects cancellation by error name, not by message words', () => {
+    const abort = Object.assign(new Error('Operation cancelled by user'), { name: 'AbortError' });
+    expect(isGenerationCancellationError(abort)).toBe(true);
     expect(isGenerationCancellationError(new Error('regular failure'))).toBe(false);
+    expect(isGenerationCancellationError(new Error('Provider subscription cancelled'))).toBe(false);
   });
 
   it('returns data urls unchanged', async () => {

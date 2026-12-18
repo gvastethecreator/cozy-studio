@@ -330,3 +330,62 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
     }
   });
 });
+
+describe('handleExecuteEdit re-entry', () => {
+  it('ignores a second edit while the first one is still running', async () => {
+    const source = {
+      id: 'original',
+      name: 'source.png',
+      dataUrl: '/library/source.png',
+      strength: 1,
+    };
+    let finish!: () => void;
+    const executeEdit = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const closeOverlay = vi.fn();
+    const onEditSettled = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useStudioGenerationActions({
+        generationConfigRef: { current: { ...DEFAULT_GENERATION_CONFIG, attachments: [] } },
+        activeWorkspaceId: 'default',
+        setGenerationConfig: vi.fn(),
+        setRecipeDraft: vi.fn(),
+        updateGenerationConfig: vi.fn(),
+        executeEdit,
+        executeGeneration: vi.fn(async () => {}),
+        addToast: vi.fn(),
+        closeModal: vi.fn(),
+        closeOverlay,
+        isModalOpen: false,
+        onRecipeSelection: vi.fn(),
+        onViewChange: vi.fn(),
+        onEditSettled,
+        activeProviderId: 'chatgpt',
+        activeProviderReadiness: { canExecute: true },
+        activeRecipe: null,
+      }),
+    );
+    try {
+      let first!: Promise<unknown>;
+      let second!: Promise<unknown>;
+      act(() => {
+        first = result.current.handleExecuteEdit(source, '', 'one');
+        second = result.current.handleExecuteEdit(source, '', 'two');
+      });
+      expect(executeEdit).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        finish();
+        await first;
+        await second;
+      });
+      expect(closeOverlay).toHaveBeenCalledTimes(1);
+      expect(onEditSettled).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+    }
+  });
+});

@@ -70,22 +70,33 @@ export class BatchSubmissionUncertainError extends Error {
     this.name = 'BatchSubmissionUncertainError';
   }
 }
-export async function createStudioJobBatch(body: CreateJobBatchRequest) {
+export async function createStudioJobBatch(body: CreateJobBatchRequest, signal?: AbortSignal) {
   const submit = () =>
-    request<JobBatchDetail>('/api/jobs/batches', { method: 'POST', body: JSON.stringify(body) });
+    request<JobBatchDetail>('/api/jobs/batches', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      signal,
+    });
+  const cancelled = () => new DOMException('Batch submission cancelled', 'AbortError');
+  if (signal?.aborted) throw cancelled();
   try {
     return await submit();
   } catch (error) {
     if (error instanceof StudioApiError && error.status >= 400 && error.status < 500) throw error;
-    // A lost acknowledgement repeats only this accepted request identity.
-    try {
-      return await submit();
-    } catch {
+    // Repeat only the same request identity, and never after cancellation.
+    if (!signal?.aborted) {
       try {
-        return await getStudioJobBatch(body.requestId);
+        return await submit();
       } catch {
-        throw new BatchSubmissionUncertainError(body.requestId);
+        // Either attempt may have reached the server.
       }
+    }
+    try {
+      return await getStudioJobBatch(body.requestId);
+    } catch (lookupError) {
+      if (signal?.aborted && lookupError instanceof StudioApiError && lookupError.status === 404)
+        throw cancelled();
+      throw new BatchSubmissionUncertainError(body.requestId);
     }
   }
 }

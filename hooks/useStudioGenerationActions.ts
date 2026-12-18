@@ -114,6 +114,7 @@ export function useStudioGenerationActions({
   activeRecipe,
 }: UseStudioGenerationActionsProps) {
   const [isEditingImage, setIsEditingImage] = useState(false);
+  const editInFlightRef = useRef(false);
   const restoreRequest = useRef(0);
   const scope = `${activeWorkspaceId}:${activeRecipe ?? 'studio'}`;
   const currentScope = useLatestRef(scope);
@@ -208,6 +209,9 @@ export function useStudioGenerationActions({
         addToast(block.message, 'info');
         return;
       }
+      // One edit at a time: a second one would close the editor for the first.
+      if (editInFlightRef.current) return;
+      editInFlightRef.current = true;
 
       setIsEditingImage(true);
       try {
@@ -219,6 +223,7 @@ export function useStudioGenerationActions({
       } catch {
         // The generation pipeline already reports failures.
       } finally {
+        editInFlightRef.current = false;
         setIsEditingImage(false);
         onEditSettled?.();
       }

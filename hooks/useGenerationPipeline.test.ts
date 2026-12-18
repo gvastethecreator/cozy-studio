@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+/** @vitest-environment jsdom */
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import {
@@ -8,7 +10,13 @@ import {
   resolveActiveRecipeGenerationConfig,
   resolveGenerationWorkspaceId,
   type ActiveGenerationRun,
+  useGenerationPipeline,
 } from './useGenerationPipeline';
+
+const runs = vi.hoisted(() => [] as Array<(outcome: unknown) => void>);
+vi.mock('../services/localGenerationRun', () => ({
+  runLocalGenerationWithLifecycle: () => new Promise((resolve) => runs.push(resolve)),
+}));
 
 describe('resolveGenerationWorkspaceId', () => {
   it('prefers an explicit queued workspace over the current active workspace', () => {
@@ -111,5 +119,57 @@ describe('active generation run projection', () => {
     expect(
       getCurrentActiveGenerationRun(removeActiveGenerationRun(remaining, first.id)),
     ).toBeNull();
+  });
+});
+
+describe('generation failure ownership', () => {
+  it('shows a failure only for the draft and the newest run that it came from', async () => {
+    const failed = {
+      status: 'failed',
+      reason: 'failed',
+      message: 'Provider failed',
+      durationMs: 1,
+    };
+    const draft = { ...DEFAULT_GENERATION_CONFIG, prompt: 'first' };
+    const { result, rerender } = renderHook(
+      ({ generationConfig }) =>
+        useGenerationPipeline({
+          generationConfig,
+          activeWorkspaceId: 'default',
+          addToast: vi.fn(),
+          log: vi.fn(),
+          activeRecipe: null,
+          openModal: vi.fn(),
+          setIsInteractingWithToolbar: vi.fn(),
+        }),
+      { initialProps: { generationConfig: draft } },
+    );
+    const start = () => {
+      let run!: Promise<unknown>;
+      act(() => {
+        run = result.current.executeGeneration({}, { providerId: 'codex' });
+      });
+      return run;
+    };
+
+    const older = start();
+    const newer = start();
+    await vi.waitFor(() => expect(runs).toHaveLength(2));
+    await act(async () => {
+      runs[0]!(failed);
+      await older;
+    });
+    expect(result.current.isGenerating).toBe(true);
+    expect(result.current.generationFailure).toBeNull();
+
+    const edited = { ...draft, prompt: 'second' };
+    rerender({ generationConfig: edited });
+    await act(async () => {
+      runs[1]!(failed);
+      await newer;
+    });
+    expect(result.current.generationFailure).toBeNull();
+    rerender({ generationConfig: draft });
+    expect(result.current.generationFailure).toMatchObject({ message: 'Provider failed' });
   });
 });

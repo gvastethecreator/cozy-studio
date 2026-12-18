@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildCatalogQuery, openCatalogImageFolder } from './catalog';
-import { retryStudioJobById } from './jobs';
+import { createStudioJobBatch, retryStudioJobById } from './jobs';
 import { downloadConvertedCatalogImage } from './imageConversion';
 import { DEFAULT_IMAGE_CONVERSION_OPTIONS } from '../../packages/shared/src/imageConversion';
 import { readLocalStudioErrorMessage, request } from './http';
@@ -297,5 +297,52 @@ describe('durable workspaces', () => {
       attempt: 2,
       confirmCreditSpend: true,
     });
+  });
+
+  it('does not retry a batch submission when the caller aborts it', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(
+      (input, init) =>
+        new Promise<Response>((resolve, reject) => {
+          if (
+            init?.method !== 'POST' &&
+            (input instanceof Request ? input.url : String(input as string)).includes(
+              '/api/jobs/batches/batch-abort',
+            )
+          ) {
+            resolve(new Response('not found', { status: 404 }));
+            return;
+          }
+          const timer = setTimeout(
+            () => resolve(new Response('server error', { status: 500 })),
+            25,
+          );
+          init?.signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(new DOMException('The operation was aborted.', 'AbortError'));
+          });
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+    const submission = createStudioJobBatch(
+      { requestId: 'batch-abort', items: [] },
+      controller.signal,
+    );
+    const expectation = expect(submission).rejects.toMatchObject({ name: 'AbortError' });
+    controller.abort();
+    await expectation;
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(posts).toHaveLength(1);
+    const retry = new AbortController();
+    fetchMock
+      .mockResolvedValueOnce(new Response('lost', { status: 500 }))
+      .mockImplementationOnce(async () => {
+        retry.abort('stop');
+        throw retry.signal.reason;
+      });
+    await expect(
+      createStudioJobBatch({ requestId: 'batch-abort', items: [] }, retry.signal),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(3);
   });
 });

@@ -646,17 +646,20 @@ export async function runLocalGeneration({
             throw new Error(t('extensions.provider.notReady'));
           throwIfGenerationAborted(signal);
         }
-        return createStudioJobBatch({
-          requestId: batchId,
-          items: items.map((item) => ({
-            ...item,
-            ...(expectedProviderApprovalId && { expectedProviderApprovalId }),
-            ...(confirmCreditSpend && { confirmCreditSpend }),
-            ...(plan && {
-              wildcards: { ...item.wildcards, seed: plan.seed, confirmJobs: batchCount },
-            }),
-          })),
-        });
+        return createStudioJobBatch(
+          {
+            requestId: batchId,
+            items: items.map((item) => ({
+              ...item,
+              ...(expectedProviderApprovalId && { expectedProviderApprovalId }),
+              ...(confirmCreditSpend && { confirmCreditSpend }),
+              ...(plan && {
+                wildcards: { ...item.wildcards, seed: plan.seed, confirmJobs: batchCount },
+              }),
+            })),
+          },
+          signal,
+        );
       }, creditSpend);
     };
     const accepted = plan
@@ -714,7 +717,7 @@ export async function runLocalGeneration({
     return {
       generatedCount: batchImages.length,
       batch,
-      partial: Boolean(firstFailure) || batch?.status !== 'completed',
+      partial: Boolean(firstFailure) || (batch !== null && batch.status !== 'completed'),
       batchId: accepted.id,
       workspaceId,
       config,

@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../contexts/GenerationContext', () => ({
@@ -42,13 +42,24 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+const resizeCallbacks: Array<() => void> = [];
 vi.stubGlobal(
   'ResizeObserver',
   class {
+    constructor(callback: () => void) {
+      resizeCallbacks.push(callback);
+    }
     observe() {}
     disconnect() {}
   },
 );
+
+function resizeTo(width: number) {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+  act(() => {
+    for (const callback of resizeCallbacks) callback();
+  });
+}
 
 const GenerationDock = ((props: StudioGenerationDockProps) => (
   <div data-generation-dock-layout={props.layout ?? 'dock'} data-testid="generation-dock">
@@ -97,10 +108,12 @@ function Catalog() {
     <>
       <RecipeControls>
         <button onClick={() => context.openStyles?.(true)}>Explore styles</button>
+        <button onClick={() => context.openStyles?.(false)}>Browse styles</button>
       </RecipeControls>
       <RecipeSidePanel>
         <div data-workspace-expanded={context.catalogExpanded}>
           <input aria-label="Catalog search" />
+          <button onClick={() => context.openStyles?.(true)}>Expand catalog</button>
           <button onClick={context.closeStyles}>Done exploring</button>
         </div>
       </RecipeSidePanel>
@@ -370,5 +383,85 @@ describe('CreateWorkspace', () => {
     fireEvent.click(trigger);
     rerender(<Workspace resultId="new" workflow="timeline" />);
     expect(screen.queryByRole('region', { name: 'Frame details' })).toBeNull();
+  });
+
+  it('closes an expanded catalog back to the pane that opened styles, not to docked styles', () => {
+    function Workspace() {
+      const [controls, setControls] = React.useState<HTMLElement | null>(null);
+      const [sidePanel, setSidePanel] = React.useState<HTMLElement | null>(null);
+      return (
+        <RecipeWorkbenchContext
+          value={{
+            controls,
+            sidePanel,
+            action: null,
+            overlay: null,
+            compare: null,
+            setCompare: () => {},
+            promptStore: createWorkflowPromptStore(),
+          }}
+        >
+          <CreateWorkspace
+            recipePageProps={recipePageProps}
+            hasGenerationDock
+            GenerationDock={GenerationDock}
+            generationDockProps={generationDockProps}
+            tools={<div>Style mix</div>}
+            workflowName="Camera"
+            workflowControls={<div ref={setControls} />}
+            onSidePanelTarget={setSidePanel}
+            stage={<Catalog />}
+          />
+        </RecipeWorkbenchContext>
+      );
+    }
+    const { container } = render(<Workspace />);
+    const workspace = container.querySelector('.create-workspace');
+    fireEvent.click(screen.getAllByRole('tab', { name: 'Workflow' }).at(-1)!);
+    expect(workspace?.getAttribute('data-active-pane')).toBe('workflow');
+    // Open styles docked from the workflow pane, expand it, then close: the close returns to
+    // the workflow pane instead of collapsing into the docked styles column.
+    fireEvent.click(screen.getByRole('button', { name: 'Browse styles' }));
+    expect(workspace?.getAttribute('data-active-pane')).toBe('styles');
+    expect(workspace?.getAttribute('data-catalog-expanded')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand catalog' }));
+    expect(workspace?.getAttribute('data-catalog-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Done exploring' }));
+    expect(workspace?.getAttribute('data-active-pane')).toBe('workflow');
+    expect(workspace?.getAttribute('data-catalog-expanded')).toBe('false');
+  });
+
+  it('keeps a manually reopened styles pane when leaving ultrawide', () => {
+    function Workspace() {
+      const defaultWorkbench = React.useContext(RecipeWorkbenchContext);
+      const [sidePanel, setSidePanel] = React.useState<HTMLElement | null>(null);
+      return (
+        <RecipeWorkbenchContext value={{ ...defaultWorkbench, sidePanel }}>
+          <CreateWorkspace
+            recipePageProps={recipePageProps}
+            hasGenerationDock
+            GenerationDock={GenerationDock}
+            generationDockProps={generationDockProps}
+            tools={<div>Style mix</div>}
+            stage={<Catalog />}
+            onSidePanelTarget={setSidePanel}
+          />
+        </RecipeWorkbenchContext>
+      );
+    }
+    const { container } = render(<Workspace />);
+    const workspace = container.querySelector('.create-workspace');
+    resizeTo(1280);
+    expect(workspace?.getAttribute('data-active-pane')).toBe('prompt');
+    // Crossing into ultrawide opens the styles column on its own.
+    resizeTo(2400);
+    expect(workspace?.getAttribute('data-active-pane')).toBe('styles');
+    fireEvent.click(screen.getByRole('button', { name: 'Done exploring' }));
+    expect(workspace?.getAttribute('data-active-pane')).toBe('prompt');
+    // Reopening styles is a manual choice: narrowing later must not close it.
+    fireEvent.click(screen.getByRole('button', { name: 'Browse styles' }));
+    expect(workspace?.getAttribute('data-active-pane')).toBe('styles');
+    resizeTo(1280);
+    expect(workspace?.getAttribute('data-active-pane')).toBe('styles');
   });
 });

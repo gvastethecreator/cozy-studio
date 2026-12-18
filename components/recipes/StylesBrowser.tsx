@@ -2328,8 +2328,9 @@ function StyleCompositionControls({
           aria-expanded={advancedOpen}
           aria-controls="style-advanced-panel"
           onClick={() => {
+            // Opening Advanced needs the catalog; closing it must not reopen a closed one.
+            if (!advancedOpen) openStyleCatalog();
             setAdvancedOpen((open) => !open);
-            openStyleCatalog();
           }}
           className="cs-advanced-toggle"
         >

@@ -71,14 +71,9 @@ export function ComfyLaunchGrantCard({
         </span>
         <SettingsInfo label={t('comfyLaunch.grant.infoLabel')} text={t('comfyLaunch.grant.info')} />
       </div>
-      <div className="flex min-w-0 items-center gap-(--space-2) pl-6">
-        <code
-          className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--wb-muted)]"
-          data-tooltip={shown.root}
-        >
-          {shown.root}
-        </code>
-        <span className="flex shrink-0 gap-(--space-1)">
+      <div className="grid min-w-0 gap-(--space-2) pl-6">
+        <code className="text-xs wrap-anywhere text-[color:var(--wb-muted)]">{shown.root}</code>
+        <span className="flex flex-wrap justify-end gap-(--space-1)">
           <Button
             type="button"
             size="sm"

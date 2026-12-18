@@ -4064,6 +4064,7 @@ export const en = {
   'settings.comfyRequest.open': 'Review',
   'settings.comfyRequest.openPreset': 'Add and review',
   'comfySetup.title': 'Download model files for {label}',
+  'comfySetup.models': 'ComfyUI model files',
   'comfySetup.lead':
     'Studio puts the missing files into your ComfyUI models folder. Nothing starts until you click Download.',
   'comfySetup.loading': 'Checking ComfyUI…',

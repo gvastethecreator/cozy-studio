@@ -4152,6 +4152,7 @@ export const es: Dictionary = {
   'settings.comfyRequest.open': 'Revisar',
   'settings.comfyRequest.openPreset': 'Añadir y revisar',
   'comfySetup.title': 'Descargar archivos de modelo para {label}',
+  'comfySetup.models': 'Archivos de modelo de ComfyUI',
   'comfySetup.lead':
     'Studio pone los archivos que faltan en tu carpeta de modelos de ComfyUI. No empieza nada hasta que pulsas Descargar.',
   'comfySetup.loading': 'Comprobando ComfyUI…',

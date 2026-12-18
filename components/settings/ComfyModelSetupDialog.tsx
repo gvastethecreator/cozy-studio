@@ -228,14 +228,18 @@ export function ComfyModelSetupDialog({
         showCloseButton={false}
         className="w-full max-w-[min(760px,calc(100%-2rem))] gap-0 overflow-hidden p-0 sm:max-w-[min(760px,calc(100%-2rem))]"
         data-comfy-setup-dialog={providerId}
+        initialFocus=".comfy-setup-heading"
       >
-        <div className="flex items-start gap-3 border-b border-[color:var(--wb-line)] p-6">
+        <div
+          tabIndex={-1}
+          className="comfy-setup-heading flex items-start gap-3 border-b border-[color:var(--wb-line)] p-6 max-sm:p-4"
+        >
           <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:color-mix(in_oklab,var(--wb-accent)_14%,transparent)] text-[color:var(--wb-accent-ink)]">
             <IconDownload className="size-4.5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <DialogTitle className="text-sm font-semibold text-[color:var(--wb-ink)]">
-              {t('comfySetup.title', { label: plan?.label ?? '' })}
+              {plan ? t('comfySetup.title', { label: plan.label }) : t('comfySetup.models')}
             </DialogTitle>
             <DialogDescription className="mt-1.5 text-xs leading-relaxed text-[color:var(--wb-muted)]">
               {t('comfySetup.lead')}
@@ -243,9 +247,16 @@ export function ComfyModelSetupDialog({
           </div>
         </div>
 
-        <div className="grid max-h-[min(60vh,560px)] min-w-0 gap-(--space-4) overflow-y-auto px-6 py-5">
+        <div className="grid max-h-[min(60vh,560px)] min-w-0 grid-cols-1 gap-(--space-4) overflow-y-auto px-6 py-5 wrap-anywhere max-sm:px-4">
           {!plan ? (
-            <p className="text-xs text-[color:var(--wb-muted)]">
+            <p
+              role={error ? 'alert' : 'status'}
+              className={
+                error
+                  ? 'text-xs text-[color:var(--wb-danger)]'
+                  : 'text-xs text-[color:var(--wb-muted)]'
+              }
+            >
               {error ?? t('comfySetup.loading')}
             </p>
           ) : (
@@ -286,11 +297,27 @@ export function ComfyModelSetupDialog({
                 )}
               </section>
 
+              {downloadable.length > 0 && !running ? (
+                <p
+                  className="text-xs font-medium text-[color:var(--wb-ink)]"
+                  data-comfy-setup-total=""
+                >
+                  {t('comfySetup.total', {
+                    count: downloadable.length,
+                    size: formatBytes(plan.downloadBytes),
+                  })}
+                </p>
+              ) : null}
+              {!enoughSpace ? (
+                <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+                  {t('comfySetup.error.diskFull')}
+                </p>
+              ) : null}
               {running ? (
                 <div className="grid gap-(--space-2)" data-comfy-download="running">
-                  <div className="flex min-w-0 items-center gap-(--space-3)">
+                  <div className="flex min-w-0 items-center gap-(--space-3) max-sm:flex-col max-sm:items-stretch">
                     <ProgressBar
-                      className="flex-1"
+                      className="sm:flex-1"
                       value={percent}
                       label={t('comfySetup.progress')}
                     />
@@ -305,9 +332,7 @@ export function ComfyModelSetupDialog({
                     </span>
                   </div>
                   {running.fileName ? (
-                    <p className="truncate text-xs text-[color:var(--wb-muted)]">
-                      {running.fileName}
-                    </p>
+                    <p className="text-xs text-[color:var(--wb-muted)]">{running.fileName}</p>
                   ) : null}
                 </div>
               ) : download?.state === 'done' ? (
@@ -357,8 +382,8 @@ export function ComfyModelSetupDialog({
                     {t('comfySetup.files')}
                   </p>
                   <div className="min-w-0 overflow-x-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
-                    <table className="w-full min-w-[600px] border-collapse text-xs">
-                      <thead className="text-left text-[color:var(--wb-muted)]">
+                    <table className="w-full border-collapse text-xs max-sm:block">
+                      <thead className="text-left text-[color:var(--wb-muted)] max-sm:sr-only">
                         <tr>
                           <th className="w-[44%] px-3 py-2 font-medium">
                             {t('comfySetup.col.file')}
@@ -370,7 +395,7 @@ export function ComfyModelSetupDialog({
                           <th className="px-3 py-2 font-medium">{t('comfySetup.col.state')}</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="max-sm:block">
                         {plan.files.map((file) => {
                           // Only a live or finished transfer overrides what the folder holds now.
                           const progress = download?.files.find(
@@ -381,7 +406,7 @@ export function ComfyModelSetupDialog({
                           return (
                             <tr
                               key={file.ref}
-                              className="border-t border-[color:var(--wb-line)] align-top"
+                              className="border-t border-[color:var(--wb-line)] align-top max-sm:grid max-sm:grid-cols-1 max-sm:pb-2 max-sm:first:border-t-0"
                               data-file-state={progress?.state ?? file.state}
                             >
                               <td className="px-3 py-2">
@@ -395,17 +420,32 @@ export function ComfyModelSetupDialog({
                                   {modelSource(file.url)}
                                 </span>
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                              <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums max-sm:flex max-sm:justify-between max-sm:py-0.5">
+                                <span
+                                  aria-hidden="true"
+                                  className="text-[color:var(--wb-muted)] sm:hidden"
+                                >
+                                  {t('comfySetup.col.size')}
+                                </span>
                                 {file.size ? formatBytes(file.size) : '—'}
                               </td>
-                              <td className="px-3 py-2">
+                              <td className="px-3 py-2 max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-0.5 max-sm:text-right">
+                                <span
+                                  aria-hidden="true"
+                                  className="text-[color:var(--wb-muted)] sm:hidden"
+                                >
+                                  {t('comfySetup.col.license')}
+                                </span>
                                 <ModelLicense
                                   name={file.license}
                                   url={file.licenseUrl}
                                   restricted={file.commercial === false}
                                 />
                               </td>
-                              <td className="px-3 py-2 text-[color:var(--wb-muted)]">
+                              <td className="px-3 py-2 text-[color:var(--wb-muted)] max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-0.5 max-sm:text-right">
+                                <span aria-hidden="true" className="sm:hidden">
+                                  {t('comfySetup.col.state')}
+                                </span>
                                 {progress?.state === 'done'
                                   ? t('comfySetup.state.done')
                                   : progress?.state === 'running'
@@ -423,25 +463,6 @@ export function ComfyModelSetupDialog({
                 </section>
               )}
 
-              {downloadable.length > 0 && !running ? (
-                <p
-                  className="text-xs font-medium text-[color:var(--wb-ink)]"
-                  data-comfy-setup-total=""
-                >
-                  {t('comfySetup.total', {
-                    count: downloadable.length,
-                    size: formatBytes(plan.downloadBytes),
-                  })}
-                  {folder?.freeBytes != null
-                    ? ` · ${t('comfySetup.free', { size: formatBytes(folder.freeBytes) })}`
-                    : ''}
-                </p>
-              ) : null}
-              {!enoughSpace ? (
-                <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
-                  {t('comfySetup.error.diskFull')}
-                </p>
-              ) : null}
               {nonCommercial && !running ? (
                 <p className="text-xs leading-relaxed text-[color:var(--wb-warning)]">
                   {t('comfySetup.nonCommercial')}
@@ -495,7 +516,10 @@ export function ComfyModelSetupDialog({
             disabled={Boolean(running)}
             aria-label={t('settings.comfyModels.checkAgain')}
             data-tooltip={t('settings.comfyModels.checkAgain')}
-            onClick={() => load(installId)}
+            onClick={() => {
+              setError(null);
+              load(installId);
+            }}
           >
             <IconRefresh aria-hidden="true" />
           </Button>

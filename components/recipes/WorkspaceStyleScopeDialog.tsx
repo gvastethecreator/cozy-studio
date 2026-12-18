@@ -27,6 +27,7 @@ type CategoryLoad =
 
 function usePackCategories(packId: string, open: boolean) {
   const [load, setLoad] = useState<CategoryLoad>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -44,8 +45,8 @@ function usePackCategories(packId: string, open: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [open, packId]);
-  return load;
+  }, [open, packId, attempt]);
+  return { load, retry: () => setAttempt((value) => value + 1) };
 }
 
 function PackRow({
@@ -64,7 +65,7 @@ function PackRow({
   const { t } = useT();
   const hasCategoryLinks = scope.some((ref) => ref.packId === pack.id && ref.category);
   const [open, setOpen] = useState(initiallyOpen || hasCategoryLinks);
-  const load = usePackCategories(pack.id, open);
+  const { load, retry } = usePackCategories(pack.id, open);
   const wholePack = isStylePackLinked(scope, pack.id);
   const linkedCategories = new Set(
     scope.flatMap((ref) => (ref.packId === pack.id && ref.category ? [ref.category] : [])),
@@ -114,13 +115,18 @@ function PackRow({
       {open ? (
         <div className="border-t border-[color:var(--wb-line)] px-3 py-2">
           {load.status === 'loading' ? (
-            <p className="text-xs text-[color:var(--wb-muted)]">
+            <p role="status" className="text-xs text-[color:var(--wb-muted)]">
               {t('projectStyles.loadingCategories')}
             </p>
           ) : load.status === 'error' ? (
-            <p className="text-xs text-[color:var(--wb-muted)]">
-              {t('projectStyles.categoriesError')}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p role="alert" className="text-xs text-[color:var(--wb-warning)]">
+                {t('projectStyles.categoriesError')}
+              </p>
+              <Button variant="secondary" type="button" size="sm" onClick={retry}>
+                {t('styleCatalog.retry')}
+              </Button>
+            </div>
           ) : (
             <ul className="grid gap-1">
               {load.categories.map((category) => (

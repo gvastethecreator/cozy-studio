@@ -86,6 +86,16 @@ function getCinematicGrid(frames: number, sheetAspect: number) {
   return best;
 }
 
+function readCinematicParams(config: ImageGenerationConfig) {
+  const stored = config.recipeId === 'cinematic' ? (config.recipeParams ?? {}) : {};
+  // Params live in the draft, not in mount-only state: a recipe loaded onto the open editor
+  // replaces them instead of being overwritten back by the registration effect.
+  const merged = { ...DEFAULT_PARAMS, ...stored } as typeof DEFAULT_PARAMS & {
+    frameShots?: Record<string, string>;
+  };
+  return { ...merged, frameShots: merged.frameShots ?? {} };
+}
+
 export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
   config,
   updateConfig,
@@ -95,27 +105,23 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
   isGenerating,
 }) => {
   const { t, language } = useT();
-  const [params, setParams] = useState(
-    () =>
-      ({
-        ...DEFAULT_PARAMS,
-        ...(config.recipeId === 'cinematic' ? config.recipeParams : {}),
-      }) as typeof DEFAULT_PARAMS,
+  const storedKey = JSON.stringify(readCinematicParams(config));
+  const stored = useMemo(
+    () => JSON.parse(storedKey) as ReturnType<typeof readCinematicParams>,
+    [storedKey],
   );
-
-  const [frameShots, setFrameShots] = useState<Record<number, string>>(
-    () => (config.recipeParams?.frameShots as Record<number, string>) ?? {},
-  );
+  const { frameShots, ...params } = stored;
+  // Picks of panels that a smaller layout took away. They come back with the larger layout.
+  const parked = useRef<{ frames: number; shots: Record<string, string> }>({
+    frames: 0,
+    shots: {},
+  });
 
   const [selectedFrame, setSelectedFrame] = useState(0);
   const activeFrame = Math.min(selectedFrame, params.frames - 1);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const ratioValue = useMemo(() => RATIO_MAP[config.aspectRatio] || 1.777, [config.aspectRatio]);
-
-  const handleFrameChange = useCallback((count: number) => {
-    setParams((p) => ({ ...p, frames: count }));
-  }, []);
 
   const gridLayout = useMemo(
     () => getCinematicGrid(params.frames, ratioValue),
@@ -164,6 +170,23 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
 
   useRecipeContextRegistration(updateConfig, 'cinematic', recipeParams);
 
+  const writeParams = useCallback(
+    (patch: Record<string, unknown>) => updateConfig('recipeParams', { ...recipeParams, ...patch }),
+    [recipeParams, updateConfig],
+  );
+
+  const shotsWhere = (shots: Record<string, string>, keep: (index: number) => boolean) =>
+    Object.fromEntries(Object.entries(shots).filter(([index]) => keep(Number(index))));
+  const handleFrameChange = useCallback(
+    (count: number) => {
+      const away = parked.current.frames === params.frames ? parked.current.shots : {};
+      const all = { ...away, ...frameShots };
+      parked.current = { frames: count, shots: shotsWhere(all, (index) => index >= count) };
+      writeParams({ frames: count, frameShots: shotsWhere(all, (index) => index < count) });
+    },
+    [frameShots, params.frames, writeParams],
+  );
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const files = Array.from(e.dataTransfer.files).filter((f: File) => f.type.startsWith('image/'));
@@ -207,21 +230,21 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
             icon={<Clock width={14} height={14} />}
             label={params.time}
             options={CONTROL_OPTIONS.time}
-            onSelect={(v) => setParams((p) => ({ ...p, time: v }))}
+            onSelect={(v) => writeParams({ time: v })}
           />
           <ControlDropdown
             title={t('recipe.cinematic.weather')}
             icon={<CloudRain width={14} height={14} />}
             label={params.weather}
             options={CONTROL_OPTIONS.weather}
-            onSelect={(v) => setParams((p) => ({ ...p, weather: v }))}
+            onSelect={(v) => writeParams({ weather: v })}
           />
           <ControlDropdown
             title={t('recipe.cinematic.lighting')}
             icon={<Sun width={14} height={14} />}
             label={params.lighting}
             options={CONTROL_OPTIONS.lighting}
-            onSelect={(v) => setParams((p) => ({ ...p, lighting: v }))}
+            onSelect={(v) => writeParams({ lighting: v })}
           />
         </div>
 
@@ -232,7 +255,7 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
           icon={<Clapperboard width={14} height={14} />}
           label={frameShots[activeFrame] || t('recipe.option.auto')}
           options={SHOT_TYPES}
-          onSelect={(value) => setFrameShots((previous) => ({ ...previous, [activeFrame]: value }))}
+          onSelect={(value) => writeParams({ frameShots: { ...frameShots, [activeFrame]: value } })}
         />
         <details className="recipe-advanced">
           <summary>{t('recipe.cinematic.advanced')}</summary>
@@ -242,28 +265,28 @@ export const CinematicRecipe: React.FC<CinematicRecipeProps> = ({
               icon={<Film width={14} height={14} />}
               label={params.genre}
               options={CONTROL_OPTIONS.genre}
-              onSelect={(v) => setParams((p) => ({ ...p, genre: v }))}
+              onSelect={(v) => writeParams({ genre: v })}
             />
             <ControlDropdown
               title={t('recipe.cinematic.tone')}
               icon={<Aperture width={14} height={14} />}
               label={params.tone}
               options={CONTROL_OPTIONS.tone}
-              onSelect={(v) => setParams((p) => ({ ...p, tone: v }))}
+              onSelect={(v) => writeParams({ tone: v })}
             />
             <ControlDropdown
               title={t('recipe.cinematic.camera')}
               icon={<Video width={14} height={14} />}
               label={params.movement}
               options={CONTROL_OPTIONS.movement}
-              onSelect={(v) => setParams((p) => ({ ...p, movement: v }))}
+              onSelect={(v) => writeParams({ movement: v })}
             />
             <ControlDropdown
               title={t('recipe.cinematic.lens')}
               icon={<Clapperboard width={14} height={14} />}
               label={params.lens}
               options={CONTROL_OPTIONS.lens}
-              onSelect={(v) => setParams((p) => ({ ...p, lens: v }))}
+              onSelect={(v) => writeParams({ lens: v })}
             />
           </div>
         </details>

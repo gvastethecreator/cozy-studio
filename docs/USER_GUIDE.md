@@ -216,7 +216,7 @@ When a starter or compilation pack copies styles from full packs (`copiedFrom`),
 A code extension adds a view in the rail and tools for agents. It runs its own code in a separate process on this computer, so Studio installs every one turned off. **Settings → Extensions** lists them in one place with the built-in workflows. When an extension replaces a built-in workflow, both share one row; the details of that row hold the switch of the built-in version.
 
 - **Available from your sources** lists the code extensions your sources publish. **Install** only copies the files. Agents cannot install, remove or turn on a code extension.
-- **Cozy Organizer** plans tags and collections for Library images. You review each plan before it changes anything, and every applied plan can be undone. On its first start it moves the plans the old Prompt Wizard Organizer kept: Studio backs up the Prompt Wizard library first and keeps the old rows there under a new table name.
+- **Cozy Organizer** (beta) plans tags and collections for Library images. Studio does not install it for you: install it here when you want it. You review each plan before it changes anything, and every applied plan can be undone. On its first start it moves the plans the old Prompt Wizard Organizer kept: Studio backs up the Prompt Wizard library first and keeps the old rows there under a new table name.
 
 - An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. While it is off, the row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
 - Any other extension opens a dialog first. The dialog shows the extension id, the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
@@ -313,7 +313,7 @@ Open the workflow picker in Create to switch between image, character, camera, a
 
 ### Prompt Wizard
 
-Prompt Wizard turns a reference image into a technical report and prompts. It starts off. Turn it on in **Settings → Extensions**; then its tab, its Library menu item and its Settings section appear.
+Prompt Wizard turns a reference image into a technical report and prompts. It is in beta and starts off. Turn it on in **Settings → Extensions**; then its tab, its Library menu item and its Settings section appear.
 
 1. Drop an image, paste it, or pick one from the Library. An upload is filed in the Library workspace `Prompt Wizard`; a Library image stays where it is.
 2. Choose an analysis agent (Claude Code, Codex, OpenCode, Ollama, Local model or manual exchange). A failed agent is never replaced by another one. Settings shows which agents are ready. **Local model** runs Qwen4 on your own NVIDIA GPU at no cost per report: install it in **Settings → Prompt Wizard → Local model**, either by downloading it or with **Use files I already have**. While ComfyUI or another program holds the GPU, the analysis waits; **Analyze without waiting** runs it now, slower. **Free the GPU** unloads the model.
@@ -383,7 +383,7 @@ The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CO
 
 Studio checks its selected update channel when it starts and shows a notice when an update is available. Connected agents see the same source, channel and status through `studio_status`. In **Settings → Updates**, turn on **Notify me about updates** to also check every hour while Studio is visible. You can also check by hand.
 
-Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions.
+Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions. **Releases** offers only stable releases: a beta that you installed by hand is offered the next stable release, and a stable installation never sees a beta.
 
 **Update and restart** requires a managed launcher and no queued or running jobs. A Git checkout must be on clean `main`, without local commits ahead of the checked target. A portable install must keep its Library outside `app/` and start from the launcher in the main Cozy Studio folder.
 

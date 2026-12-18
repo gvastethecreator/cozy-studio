@@ -2,18 +2,23 @@
 
 What changed in Cozy Studio, for people who use it. The text in parentheses says where to find it in the app.
 
-## [1.0.0] - Unreleased
+## [1.0.0-beta.1] - Unreleased
 
-Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git checkout cannot update itself this time, and you should back up first.
+A beta of 1.0.0, published as a GitHub prerelease. Studio 0.3.0 does not offer it, so you install it by hand. From the beta, Studio offers 1.0.0 and later stable releases in **Settings → Updates**, like any update.
+
+Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. Back up first. A Git checkout cannot update itself this time.
+
+Prompt Wizard and Cozy Organizer are in beta and off by default: Prompt Wizard starts off, and Cozy Organizer is not installed until you install it. Both carry a Beta badge.
 
 ### Highlights
 
-- **Extensions.** Add views, workflows and agent tools to Studio; the first official one, Cozy Organizer, plans tags and collections for you to review (Settings → Extensions).
+- **Extensions.** Add views, workflows and agent tools to Studio. The first official one, Cozy Organizer (beta), plans tags and collections for you to review; install it when you want it (Settings → Extensions).
 - **Wildcards and helpers.** Type `@` in a prompt to vary it from your own lists, and apply short prompt guides (Create; Settings → Wildcards and Helpers).
 - **Starter wildcard lists.** Add ready lists of common prompt terms and edit them as your own (Settings → Wildcards → Add starter lists).
 - **A new Library.** Select with a click, read details in a side panel, and search by color or by similarity (Library).
 - **Your own providers.** Add an OpenAI-compatible image server or a ComfyUI workflow and use it like any other provider (Settings → Providers).
-- **Prompt Wizard.** Turn a reference image into a report and image or video prompts; it starts off (Settings → Extensions).
+- **Prompt Wizard (beta).** Turn a reference image into a report and image or video prompts; it starts off (Settings → Extensions).
+- **Workflow dock.** Seven workflows keep their controls in a dock under the picture, and the main button shows progress, stops the run and names what is missing (Create).
 
 ### Library
 
@@ -39,6 +44,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 ### Create and workflows
 
 - New workflows: Visual Perception and Relight (workflow picker).
+- Remaster, Character Sheet, Camera View, Sprite Sheet, Timeline Frame, Visual Perception and Relight use the new workflow dock, with one advanced panel beside it (Create).
 - Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation. They stay on if you used them before; turn them on in Settings → Extensions.
 - Camera View has a new 3D studio stage (Create → Camera View).
 - Wildcards: chips, a list browser, your own lists, imports, favorites, variables, preview, prompt templates and combination batches (Create; Settings → Wildcards).
@@ -83,10 +89,13 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 
 - Jobs is a full view with Active, Review, Failed and Done, job details and a log (navigation rail → Jobs).
 - The status bar shows providers and usage, agent activity, ComfyUI and Restart Studio.
+- On Windows, a tray icon shows the server state; a click opens Studio, and its menu starts, restarts or stops the server.
+- New typefaces for the interface, titles and code.
 - A guided setup covers the Library, making images, styles, workflows and agents (Help).
 - Eight surface themes, light, dark or system mode, spacing, motion and sounds (Settings → Appearance).
 - Much more of the interface is in Spanish (Settings → General).
-- An available update shows its release notes before you install it (Settings → About & updates).
+- An available update shows its release notes before you install it (Settings → Updates).
+- An installed prerelease is offered the next stable release. A stable installation never sees a prerelease.
 - After an update, a short tour introduces the new features.
 - New: a Help menu, a clear offline screen, a skip link and `Ctrl+B` for the sidebar.
 
@@ -115,7 +124,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 
 ### Database migrations
 
-Studio updates the database on the first start, from schema version 25 to 46. It saves a copy of the old database in `.studio/state/pre-migration/` first. See [the list](docs/UPGRADING.md#database-changes).
+Studio updates the database on the first start, from schema version 25 to 47. It saves a copy of the old database in `.studio/state/pre-migration/` first. See [the list](docs/UPGRADING.md#database-changes).
 
 Do not open the same data with 0.3.0 after the update. Restore your backup instead.
 
@@ -127,7 +136,23 @@ Do not open the same data with 0.3.0 after the update. Restore your backup inste
 - Relight is experimental with ChatGPT.
 - Code extensions are not sandboxed; turn on only extensions that you trust.
 - Some server messages are still in English.
-- Portable ZIPs are unsigned.
+- Portable ZIPs are unsigned. Only the Windows x64 ZIP is runtime-verified; the others are cross-built.
+- Prompt Wizard and Cozy Organizer are beta: expect rough edges.
+
+### Upgrade
+
+For people:
+
+- Back up first, then follow [Update a portable ZIP](docs/UPGRADING.md#update-a-portable-zip) by hand: 0.3.0 does not offer a prerelease in Settings.
+- From 1.0.0-beta.1, **Settings → Updates** offers 1.0.0 when it is out. Keep your backup until then.
+- Prompt Wizard stays off and Cozy Organizer stays uninstalled until you turn them on. The four older workflows stay on if you used them.
+
+For agents that update a setup:
+
+- Follow the [agent checklist](docs/UPGRADING.md#for-agents). After the first start, `GET /api/health` reports `storage.schemaVersion: 47`.
+- MCP: 66 tools instead of 30; none removed or renamed. `studio_status` reports usage in `usage`. The `wizard_` tools answer only while Prompt Wizard is on, and the `organizer_` tools exist only while Cozy Organizer is installed and on. See [MCP changes](docs/UPGRADING.md#mcp-changes-since-030).
+- Settings: new keys for tagging, thumbnails, wildcards, helpers and duplicate imports; on a new installation, `disabledWorkflowModules` already holds `prompt-wizard` and the workflows that start off. See [Settings keys](docs/UPGRADING.md#settings-keys).
+- Data: input images move to `.studio/inputs/` only when the user selects **Move images**; the database backup is in `.studio/state/pre-migration/`. Do not move, delete or restore Library data on your own.
 
 ## [0.3.0] - 2026-11-23
 

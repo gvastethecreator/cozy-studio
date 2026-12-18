@@ -214,7 +214,7 @@ Before Studio changes the database for a new version, it keeps a copy of the old
 
 Symptoms: a Git checkout says that local commits differ from the update target, or `git pull` refuses to merge unrelated histories.
 
-Neither one changes your files. A portable install updates from Settings. Follow the [upgrade guide](UPGRADING.md).
+Neither one changes your files. A portable install updates from Settings, except to the beta: 0.3.0 does not offer a prerelease, so install 1.0.0-beta.1 by hand. Follow the [upgrade guide](UPGRADING.md).
 
 ### Studio says a newer Studio updated the database
 

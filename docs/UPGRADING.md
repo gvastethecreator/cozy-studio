@@ -2,6 +2,8 @@
 
 Read this page before you update. It has steps [for people](#for-people) and a checklist [for agents](#for-agents). The [changelog](../CHANGELOG.md) says what is new.
 
+The same steps apply to the beta, 1.0.0-beta.1. Studio 0.3.0 does not offer a prerelease, so install the beta [by hand](#update-a-portable-zip). Once you run the beta, Studio offers 1.0.0 like any update: see [Update from the beta](#update-from-the-beta).
+
 Two things are different this time:
 
 - **Back up first.** 1.0.0 updates the database. Studio 0.3.0 opens the updated database without refusing it, but that is not supported. To go back, you need your backup.
@@ -43,10 +45,10 @@ The backup holds your sign-in. Keep it private.
 ### Update a portable ZIP
 
 1. Back up.
-2. Open **Settings → Help & updates**, check for updates and select the update.
+2. Open **Settings → Help & updates**, check for updates and select the update. For the beta, skip this: 0.3.0 does not offer it. Use the steps by hand below.
 3. Studio restarts with the new `app` folder. It keeps the old one as `app.previous`.
 
-If the update in Settings fails, you can update by hand:
+If the update in Settings fails, or to install the beta, update by hand:
 
 1. Close Studio.
 2. Download the ZIP for your system from [Releases](https://github.com/gvastethecreator/cozy-studio/releases) and check its SHA-256. The [first-run steps](PLATFORMS.md#releases-and-updates) apply to a browser download.
@@ -117,14 +119,14 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 - Studio copies the database to `.studio/state/pre-migration/` and then updates it. The first start can take longer on a large Library.
 - A Default workspace that you never renamed is now named **Outputs**.
 - Your language, Agent access and other saved choices stay.
-- New settings start like this: tagging new images is on, the Library details panel is on, result thumbnails are on the right, and Prompt Wizard is off.
+- New settings start like this: tagging new images is on, the Library details panel is on, result thumbnails are on the right, and Prompt Wizard is off. Cozy Organizer is not installed. Both are in beta; turn them on in **Settings → Extensions** when you want them.
 - The new workflows are on. Turn them off in **Settings → Extensions**.
 - Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard stay on if you made a job, an image or a run with them in 0.3.0. If you did not, they are off. Turn them on in **Settings → Extensions**.
 - **Settings → Maintenance** can offer to move old input files into one place. Nothing moves until you select it.
 
 ### Check after the update
 
-1. **Settings → Updates** shows 1.0.0.
+1. **Settings → Updates** shows 1.0.0, or 1.0.0-beta.1 for the beta.
 2. Each workspace shows the same number of images, and an image opens.
 3. **Settings → Providers** shows your providers. Sign in again if a provider asks.
 4. **Settings → Styles** lists your style packs.
@@ -140,6 +142,10 @@ Close Studio. Restore the app and the data together.
 - **Git checkout:** save new changes, then run `git reset --hard backup/before-1.0` and `bun install --frozen-lockfile`. Replace the Studio data folder with your backup.
 
 Images made after the update stay in the images folder, but the restored Library does not list them.
+
+### Update from the beta
+
+When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any update: back up, then select the update. Studio offers only stable releases, so a stable installation never sees a beta. The beta and 1.0.0 use the same data folder. A Git checkout updates from the same page.
 
 ## Database changes
 
@@ -163,12 +169,13 @@ Images made after the update stay in the images folder, but the restored Library
 | 43, 44  | Content identity of images and imports                  |
 | 45      | Inputs reserved by drafts                               |
 | 46      | Workflow output captures                                |
+| 47      | Faster Library reads                                    |
 
 ## Extensions and style packs
 
 - A style pack installed with 0.3.0 loads in 1.0.0. You do not need to remove or install it again.
 - A newer release of a pack can add its own collections, names and icons. Update it in **Settings → Styles**.
-- Code extensions are new, so there is nothing old to update. 1.0.0 has Extension API 1.23.0. The first official extension is Cozy Organizer.
+- Code extensions are new, so there is nothing old to update. 1.0.0 has Extension API 1.23.0. The first official extension is Cozy Organizer, in beta. Studio does not install it for you.
 - Pack authors: a pack declares its own collections and presentation in its manifest. See [architecture](ARCHITECTURE.md).
 
 ## For agents
@@ -203,7 +210,7 @@ Images made after the update stay in the images folder, but the restored Library
    - Checkout: follow [Update a Git checkout](#update-a-git-checkout) in order.
      Check: `git status -sb` starts with `## main...origin/main` and shows no `ahead` or `behind`.
 6. **Start Studio**, with the same command or launcher as before.
-   Check: `GET /api/health` returns `ok: true` and `storage.schemaVersion: 46`.
+   Check: `GET /api/health` returns `ok: true` and `storage.schemaVersion: 47`.
 7. **Reload the MCP connection** in your client. The old bridge process runs the old code.
    Check: `studio_status` answers and `server.dataFolder` is the same as in step 2.
 8. **Compare.** Repeat step 2.

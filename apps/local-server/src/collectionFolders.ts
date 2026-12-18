@@ -372,6 +372,27 @@ export function applyCollectionFolderMoves(
   });
 }
 
+// Only the owning workspace is stable while waiting. Read members, names and paths in the turn.
+export function collectionMoveScope(collectionId: string) {
+  return (
+    getDb()
+      .query<{ workspace_id: string }, [string]>(
+        'SELECT workspace_id FROM catalog_collections WHERE id = ?',
+      )
+      .get(collectionId)?.workspace_id ?? null
+  );
+}
+
+export function organizeUndoScope(operationId: string) {
+  return (
+    getDb()
+      .query<{ workspace_id: string }, [string]>(
+        'SELECT workspace_id FROM catalog_organize_history WHERE id = ?',
+      )
+      .get(operationId)?.workspace_id ?? null
+  );
+}
+
 /** A manual collection's workspace, stored folder and members, read before it is deleted. */
 export interface CollectionFolderMembers {
   workspaceId: string;

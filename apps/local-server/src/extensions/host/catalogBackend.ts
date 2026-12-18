@@ -15,6 +15,8 @@ import {
   organizeCatalogImages,
   undoCatalogOrganize,
 } from '../../catalogCollections';
+import { serializeCatalogFileMoves } from '../../catalogFileMoves';
+import { organizeUndoScope } from '../../collectionFolders';
 import { listCatalogTags } from '../../catalogTags';
 import { listWorkspaces } from '../../db/workspaces';
 import { getLibrary } from '../../libraries';
@@ -41,8 +43,8 @@ export interface ExtensionCatalogBackend {
     imageIds: string[],
     layout: { columns: number; cell: number },
   ): Promise<ExtensionContactSheet>;
-  organize(input: ExtensionOrganizeInput): ExtensionOrganizeResult;
-  undo(operationId: string): { alreadyUndone: boolean; skippedImageIds: string[] } | null;
+  organize(input: ExtensionOrganizeInput): Promise<ExtensionOrganizeResult>;
+  undo(operationId: string): Promise<{ alreadyUndone: boolean; skippedImageIds: string[] } | null>;
   checkUndo(operationIds: string[]): ExtensionUndoCheck;
 }
 
@@ -150,31 +152,37 @@ export function createExtensionCatalogBackend({
       return { ...sheet, bytes: new Uint8Array(sheet.bytes) };
     },
     organize(input) {
-      const result = organizeCatalogImages({
-        source: input.source ?? 'ui',
-        workspaceId: input.workspaceId,
-        imageIds: input.imageIds,
-        addTags: input.addTags ?? [],
-        removeTags: input.removeTags ?? [],
-        ...(input.addToCollection ? { addToCollection: input.addToCollection } : {}),
-        ...(input.removeFromCollection ? { removeFromCollection: input.removeFromCollection } : {}),
+      return serializeCatalogFileMoves(input.workspaceId, () => {
+        const result = organizeCatalogImages({
+          source: input.source ?? 'ui',
+          workspaceId: input.workspaceId,
+          imageIds: input.imageIds,
+          addTags: input.addTags ?? [],
+          removeTags: input.removeTags ?? [],
+          ...(input.addToCollection ? { addToCollection: input.addToCollection } : {}),
+          ...(input.removeFromCollection
+            ? { removeFromCollection: input.removeFromCollection }
+            : {}),
+        });
+        syncCollectionFolders?.(collectionChangedImageIds(result));
+        const changed = new Set([
+          ...Object.values(result.tags.added).flat(),
+          ...Object.values(result.tags.removed).flat(),
+          ...(result.collection?.addedImageIds ?? []),
+          ...(result.removedFrom?.removedImageIds ?? []),
+        ]);
+        return { operationId: result.operationId, changedCount: changed.size };
       });
-      syncCollectionFolders?.(collectionChangedImageIds(result));
-      const changed = new Set([
-        ...Object.values(result.tags.added).flat(),
-        ...Object.values(result.tags.removed).flat(),
-        ...(result.collection?.addedImageIds ?? []),
-        ...(result.removedFrom?.removedImageIds ?? []),
-      ]);
-      return { operationId: result.operationId, changedCount: changed.size };
     },
     undo(operationId) {
-      const result = undoCatalogOrganize(operationId);
-      if (result && !result.alreadyUndone)
-        syncCollectionFolders?.(collectionChangedImageIds(result));
-      return result
-        ? { alreadyUndone: result.alreadyUndone, skippedImageIds: result.skippedImageIds }
-        : null;
+      return serializeCatalogFileMoves(organizeUndoScope(operationId), () => {
+        const result = undoCatalogOrganize(operationId);
+        if (result && !result.alreadyUndone)
+          syncCollectionFolders?.(collectionChangedImageIds(result));
+        return result
+          ? { alreadyUndone: result.alreadyUndone, skippedImageIds: result.skippedImageIds }
+          : null;
+      });
     },
     checkUndo: (operationIds) => access.checkOrganizeUndo!(operationIds),
   };

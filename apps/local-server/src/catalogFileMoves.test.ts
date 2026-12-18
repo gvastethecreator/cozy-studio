@@ -479,15 +479,24 @@ describe('File Move Log', () => {
 
     const firstOperation = createFileMoveOperation('workspace-folders', null);
     const first = applyWorkspaceFolders(readWork, realMove(firstOperation));
+    // The batch yielded before its last file. Its old rename preview must expire after the move.
+    const id = listLiveFolderImages().at(-1)!.id;
+    const input = { imageIds: [id], names: { [id]: 'renamed' } };
+    const rename = applyCatalogRename(input, previewCatalogRename(input).planToken);
     // Five more images "arrive" while the first move is between batches, like fresh generations.
     for (let index = 0; index < 5; index += 1) seedImage(`late-${index}`, `late-${index}.png`);
     const secondOperation = createFileMoveOperation('workspace-folders', null);
     const second = applyWorkspaceFolders(readWork, realMove(secondOperation));
 
-    const [firstResult, secondResult] = await Promise.all([first, second]);
+    const [firstResult, secondResult, renameResult] = await Promise.all([first, second, rename]);
     discardEmptyFileMoveOperation(firstOperation);
     discardEmptyFileMoveOperation(secondOperation);
     expect(firstResult).toMatchObject({ movedCount: 200, failed: [] });
+    expect(renameResult).toMatchObject({
+      error: 'plan_stale',
+      preview: previewCatalogRename(input),
+    });
+    expect(readFileSync(path.join(root, 'default', `${id}.png`), 'utf8')).toBe(id);
     // The second run only moves the five images the first never saw; the fillers are already in
     // place, so a stale read would report false failures here instead.
     expect(secondResult).toMatchObject({ movedCount: 5, failed: [] });
@@ -519,21 +528,23 @@ describe('File Move Log', () => {
     ]);
 
     writeFileSync(path.join(root, 'forest-trip-001.png'), 'arrived after the preview');
-    expect(applyCatalogRename(input, preview.planToken)).toMatchObject({ error: 'plan_stale' });
+    await expect(applyCatalogRename(input, preview.planToken)).resolves.toMatchObject({
+      error: 'plan_stale',
+    });
     rmSync(path.join(root, 'forest-trip-001.png'));
 
-    const applied = (
+    const applied = async (
       renameInput: typeof input | { imageIds: string[]; names: Record<string, string> },
       token?: string,
     ) => {
-      const outcome = applyCatalogRename(
+      const outcome = await applyCatalogRename(
         renameInput,
         token ?? previewCatalogRename(renameInput).planToken,
       );
       if ('error' in outcome) throw new Error(outcome.error);
       return outcome;
     };
-    const result = applied(input, preview.planToken);
+    const result = await applied(input, preview.planToken);
     expect(result).toMatchObject({ renamedCount: 2, skipped: [{ imageId: 'c' }], failed: [] });
     expect(readFileSync(path.join(root, 'forest-trip-001.png'), 'utf8')).toBe('a');
     expect(getCatalogImage('b')).toMatchObject({
@@ -544,13 +555,13 @@ describe('File Move Log', () => {
     // A case-only rename passes through a free name, so it works where names ignore case.
     database.run(`UPDATE catalog_images SET origin = 'generated' WHERE id = 'c'`);
     const upper = { imageIds: ['c'], names: { c: 'FOREST: dusk?' } };
-    const shout = applied(upper);
+    const shout = await applied(upper);
     expect(getCatalogImage('c')).toMatchObject({
       filePath: path.join(root, 'FOREST- dusk.png'),
       title: 'FOREST: dusk?',
     });
     const lower = { imageIds: ['c'], names: { c: 'forest- dusk' } };
-    const caseOnly = applied(lower);
+    const caseOnly = await applied(lower);
     expect(caseOnly).toMatchObject({ renamedCount: 1, failed: [] });
     expect(path.basename(getCatalogImage('c')!.filePath)).toBe('forest- dusk.png');
 

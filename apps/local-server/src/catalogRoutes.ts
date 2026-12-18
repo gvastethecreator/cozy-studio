@@ -46,7 +46,8 @@ import type {
   CollectionFolderRenameRefusal,
   CollectionFolderSyncResult,
 } from './collectionFolders';
-import type { undoFileMoveOperation } from './catalogFileMoves';
+import { collectionMoveScope, organizeUndoScope } from './collectionFolders';
+import { serializeCatalogFileMoves, type undoFileMoveOperation } from './catalogFileMoves';
 import { extractMetadata, type embedMetadata as embedMetadataFn } from './metadataEmbedder';
 import type { getJob as getJobFn } from './db/jobs';
 import { catalogImageMetadata, jobImageMetadata } from './providers/jobImageMetadata';
@@ -519,8 +520,9 @@ export function createCatalogRoutes({
       const body = await readJsonRecord(c.req);
       const name = validateCatalogCollectionName(body.name);
       refuseCatalogCollectionIdAsName(name);
-      const created = catalogStore.createCollection({
-        workspaceId: validateCatalogCollectionWorkspaceId(body.workspaceId),
+      const workspaceId = validateCatalogCollectionWorkspaceId(body.workspaceId);
+      const input = {
+        workspaceId,
         name,
         emoji: validateCollectionEmoji(body.emoji ?? null),
         ...(body.rule !== undefined && { rule: parseCatalogSmartRule(body.rule) }),
@@ -528,9 +530,13 @@ export function createCatalogRoutes({
           body.imageIds === undefined || (Array.isArray(body.imageIds) && !body.imageIds.length)
             ? []
             : validateCatalogCollectionImageIds(body.imageIds),
+      };
+      const created = await serializeCatalogFileMoves(workspaceId, () => {
+        const collection = catalogStore.createCollection(input);
+        if (collection.kind === 'manual' && input.imageIds.length)
+          syncCollectionFolders?.(input.imageIds);
+        return collection;
       });
-      if (created.kind === 'manual' && Array.isArray(body.imageIds))
-        syncCollectionFolders?.(body.imageIds as string[]);
       publishOrganized(created.imageCount, created.workspaceId);
       return c.json(created, 201);
     } catch (error) {
@@ -558,13 +564,17 @@ export function createCatalogRoutes({
         throw new Error('Send a name, emoji, rule or image changes.');
       }
       const id = c.req.param('collectionId');
-      const updated =
-        patch.name !== undefined && renameCollection
-          ? renameCollection(id, { ...patch, name: patch.name })
-          : catalogStore.updateCollection(id, patch);
+      const updated = await serializeCatalogFileMoves(collectionMoveScope(id), () => {
+        const collection =
+          patch.name !== undefined && renameCollection
+            ? renameCollection(id, { ...patch, name: patch.name })
+            : catalogStore.updateCollection(id, patch);
+        if (collection && !('error' in collection))
+          syncCollectionFolders?.([...(patch.addImageIds ?? []), ...(patch.removeImageIds ?? [])]);
+        return collection;
+      });
       if (!updated) return c.json({ error: 'Collection not found' }, 404);
       if ('error' in updated) return c.json(updated, 409);
-      syncCollectionFolders?.([...(patch.addImageIds ?? []), ...(patch.removeImageIds ?? [])]);
       publishOrganized(updated.imageCount, updated.workspaceId);
       return c.json(updated);
     } catch (error) {
@@ -574,14 +584,16 @@ export function createCatalogRoutes({
 
   routes.delete('/collections/:collectionId', (c) => {
     const id = c.req.param('collectionId');
-    // Read first: the delete drops the members, and their files leave the collection folder.
-    const former = readCollectionFolderMembers?.(id) ?? null;
-    if (!catalogStore.deleteCollection(id)) {
-      return c.json({ error: 'Collection not found' }, 404);
-    }
-    if (former?.imageIds.length) syncCollectionFolders?.(former.imageIds, former);
-    publishOrganized(0, former?.workspaceId);
-    return c.json({ ok: true });
+    return serializeCatalogFileMoves(collectionMoveScope(id), () => {
+      // Read first: the delete drops the members, and their files leave the collection folder.
+      const former = readCollectionFolderMembers?.(id) ?? null;
+      if (!catalogStore.deleteCollection(id)) {
+        return c.json({ error: 'Collection not found' }, 404);
+      }
+      if (former?.imageIds.length) syncCollectionFolders?.(former.imageIds, former);
+      publishOrganized(0, former?.workspaceId);
+      return c.json({ ok: true });
+    });
   });
 
   routes.get('/workspaces', (c) => {
@@ -662,7 +674,7 @@ export function createCatalogRoutes({
     } catch (error) {
       return c.json(collectionError(error), 400);
     }
-    const result = applyCatalogRename(input, planToken as string);
+    const result = await applyCatalogRename(input, planToken as string);
     if ('error' in result)
       return c.json(
         {
@@ -786,8 +798,12 @@ export function createCatalogRoutes({
   routes.post('/commands/organize', async (c) => {
     try {
       const body = await c.req.json().catch(() => null);
-      const result = catalogStore.organizeImages(parseCatalogOrganizeInput(body));
-      syncMembers(result);
+      const input = parseCatalogOrganizeInput(body);
+      const result = await serializeCatalogFileMoves(input.workspaceId, () => {
+        const change = catalogStore.organizeImages(input);
+        syncMembers(change);
+        return change;
+      });
       const changed = new Set([
         ...Object.values(result.tags.added).flat(),
         ...Object.values(result.tags.removed).flat(),
@@ -813,9 +829,14 @@ export function createCatalogRoutes({
   routes.post('/commands/move', async (c) => {
     try {
       const input = parseCatalogMoveInput(await c.req.json().catch(() => null));
-      if (input.workspaceId !== 'default' && !getWorkspace(input.workspaceId))
-        return c.json({ error: 'Unknown workspace.', code: 'unknown_workspace' }, 404);
-      return c.json(catalogCommands.moveImages(input));
+      // A selection can leave several workspaces and enter another one.
+      const result = await serializeCatalogFileMoves(null, () => {
+        if (input.workspaceId !== 'default' && !getWorkspace(input.workspaceId)) return null;
+        return catalogCommands.moveImages(input);
+      });
+      return result
+        ? c.json(result)
+        : c.json({ error: 'Unknown workspace.', code: 'unknown_workspace' }, 404);
     } catch (error) {
       return c.json(collectionError(error), 400);
     }
@@ -830,12 +851,16 @@ export function createCatalogRoutes({
     }
   });
 
-  routes.post('/commands/organize/:operationId/undo', (c) => {
+  routes.post('/commands/organize/:operationId/undo', async (c) => {
     try {
-      const result = catalogStore.undoOrganize(c.req.param('operationId'));
+      const id = c.req.param('operationId');
+      const result = await serializeCatalogFileMoves(organizeUndoScope(id), () => {
+        const change = catalogStore.undoOrganize(id);
+        if (change && !change.alreadyUndone) syncMembers(change);
+        return change;
+      });
       if (!result) return c.json({ error: 'Unknown or expired organize change.' }, 404);
       if (!result.alreadyUndone) {
-        syncMembers(result);
         publishOrganized(result.imageCount, result.workspaceId);
       }
       return c.json(result);
@@ -862,7 +887,9 @@ export function createCatalogRoutes({
     const collectionId = (body as { collectionId?: unknown } | null)?.collectionId;
     if (typeof collectionId !== 'string' || !collectionId)
       return c.json({ error: 'collectionId is required.' }, 400);
-    const result = chooseFolderCollection?.(c.req.param('id'), collectionId);
+    const result = await serializeCatalogFileMoves(collectionMoveScope(collectionId), () =>
+      chooseFolderCollection?.(c.req.param('id'), collectionId),
+    );
     if (!result)
       return c.json(
         { error: 'The image is not in that manual collection.', code: 'not_member' },
@@ -948,10 +975,13 @@ export function createCatalogRoutes({
           ? body.workspaceId
           : validateCatalogCollectionWorkspaceId(body.workspaceId);
       // An unknown workspace throws before anything is written.
-      const result = catalogCommands.update(c.req.param('id'), {
-        isFavorite: body.isFavorite as boolean | undefined,
-        workspaceId,
-      });
+      const update = () =>
+        catalogCommands.update(c.req.param('id'), {
+          isFavorite: body.isFavorite as boolean | undefined,
+          workspaceId,
+        });
+      const result =
+        workspaceId === undefined ? update() : await serializeCatalogFileMoves(null, update);
       if (!result.ok) return jsonNotFound(c);
       return c.json(result.image);
     } catch (error) {

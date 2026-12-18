@@ -82,6 +82,23 @@ export function serializeCatalogFileMoves<T>(
   });
 }
 
+/** Image ids can span workspaces, or change workspace behind a pending cross-workspace move. */
+export function serializeImageFileMoves<T>(
+  imageIds: readonly string[],
+  db: Database,
+  work: () => T,
+) {
+  if (!imageIds.length || fileMoveWaiting.some(({ scope }) => scope === '@all'))
+    return serializeCatalogFileMoves(null, work);
+  const scopes = db
+    .query<{ id: string }, string[]>(
+      `SELECT DISTINCT COALESCE(workspace_id, 'default') AS id FROM catalog_images
+       WHERE id IN (${imageIds.map(() => '?').join(', ')}) LIMIT 2`,
+    )
+    .all(...imageIds);
+  return serializeCatalogFileMoves(scopes.length === 1 ? scopes[0]!.id : null, work);
+}
+
 function now() {
   return new Date().toISOString();
 }

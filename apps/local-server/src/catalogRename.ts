@@ -9,6 +9,7 @@ import {
   createFileMoveOperation,
   discardEmptyFileMoveOperation,
   recordTitleChange,
+  serializeImageFileMoves,
   undoFileMoveOperation,
 } from './catalogFileMoves';
 import {
@@ -235,10 +236,23 @@ function failureMessage(error: unknown) {
 export function applyCatalogRename(
   input: CatalogRenameInput,
   expectedToken: string,
-  options: { db?: Database; moveFile?: typeof moveCatalogImageFile } = {},
+  {
+    db,
+    moveFile = moveCatalogImageFile,
+  }: { db?: Database; moveFile?: typeof moveCatalogImageFile } = {},
+) {
+  const database = getDb(db);
+  return serializeImageFileMoves(input.imageIds, database, () =>
+    applyCatalogRenameUnlocked(input, expectedToken, database, moveFile),
+  );
+}
+
+function applyCatalogRenameUnlocked(
+  input: CatalogRenameInput,
+  expectedToken: string,
+  database: Database,
+  moveFile: typeof moveCatalogImageFile,
 ): CatalogRenameResult | { error: 'plan_stale'; preview: CatalogRenamePreview } {
-  const database = getDb(options.db);
-  const moveFile = options.moveFile ?? moveCatalogImageFile;
   const planned = planRenames(input, database);
   const preview = summarize(planned);
   if (preview.planToken !== expectedToken) return { error: 'plan_stale', preview };

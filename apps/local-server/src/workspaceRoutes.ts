@@ -27,6 +27,7 @@ import {
   type SetWorkspaceAppearanceResult,
 } from './db/workspaces';
 import { getDb } from './db/connection';
+import { serializeCatalogFileMoves } from './catalogFileMoves';
 import type { WorkspaceFolderRenameRefusal } from './workspaceFolders';
 
 function listCatalogWorkspaces() {
@@ -203,15 +204,21 @@ export function createWorkspaceRoutes(
     } catch {
       return invalidWorkspaceBody(c);
     }
-    const workspace = updateWorkspace(c.req.param('id'), {
-      name: body.name,
-      filter: body.filter,
-      sortOrder: body.sortOrder,
-      accent: body.accent,
-      emoji,
-      styleScope: body.styleScope,
-      collectionFolders: body.collectionFolders,
-    });
+    const id = c.req.param('id');
+    const update = () =>
+      updateWorkspace(id, {
+        name: body.name,
+        filter: body.filter,
+        sortOrder: body.sortOrder,
+        accent: body.accent,
+        emoji,
+        styleScope: body.styleScope,
+        collectionFolders: body.collectionFolders,
+      });
+    const workspace =
+      body.name === undefined && body.collectionFolders === undefined
+        ? update()
+        : await serializeCatalogFileMoves(id, update);
     // A rename whose folder could not move changed nothing.
     if (workspace && 'error' in workspace) return c.json(workspace, 409);
     return workspace ? c.json(workspace) : c.json({ error: 'Workspace not found' }, 404);

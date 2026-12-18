@@ -160,7 +160,9 @@ it('opens full actions for an inactive thumbnail without changing selection or n
     localPath: `C:/Studio/original-${id}.png`,
     batchId: 'batch',
     createdAt: 0,
-    config: DEFAULT_GENERATION_CONFIG,
+    origin: 'imported' as const,
+    detailLevel: 'detail' as const,
+    config: { ...DEFAULT_GENERATION_CONFIG, prompt: id === 'first' ? '' : 'Saved prompt' },
   }));
   const favorite = vi.fn();
   const select = vi.fn();
@@ -232,5 +234,9 @@ it('opens full actions for an inactive thumbnail without changing selection or n
   fireEvent.contextMenu(screen.getByRole('button', { name: 'Open image 2 of 2' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
   expect(remove).toHaveBeenCalledWith('second');
+  fireEvent.contextMenu(screen.getByRole('button', { name: 'Open image 1 of 2' }));
+  await screen.findByRole('menuitem', { name: 'Copy image' });
+  expect(screen.queryByRole('menuitem', { name: 'Copy prompt' })).toBeNull();
+  expect(screen.queryByRole('menuitem', { name: 'Reuse prompt and settings' })).toBeNull();
   expect(select).not.toHaveBeenCalled();
 });

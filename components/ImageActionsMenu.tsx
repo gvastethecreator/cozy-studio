@@ -37,6 +37,7 @@ import { useToastUi } from '../contexts/GlobalContext';
 import { useT } from '../lib/i18n';
 import { openCatalogImageFolder } from '../services/studio-api/catalog';
 import { useImageRename } from '../contexts/ImageRenameContext';
+import { isPromptPending, usePromptImage } from '../hooks/usePromptImage';
 import { resolveStudioApiBase } from '../services/studioRuntime';
 
 function originalImageHref(image: GeneratedImageWithConfig) {
@@ -113,6 +114,12 @@ export function ImageActionsMenu({
   const originalHref = originalImageHref(image);
   const hasOriginal = image.sourceExists !== false;
   const isSvg = image.mimeType === 'image/svg+xml';
+  const promptImage = usePromptImage(image, open && Boolean(onCopyPrompt || onLoadConfig));
+  const promptPending = isPromptPending(promptImage);
+  const hasPrompt =
+    Boolean(promptImage.config.prompt?.trim()) ||
+    promptPending ||
+    (!promptImage.detailLevel && promptImage.origin !== 'imported');
   const canOpenFolder = hasOriginal && Boolean(image.localPath) && isLocalStudio();
   const openRename = useImageRename();
   // Uploaded references keep the name they arrived with.
@@ -227,8 +234,8 @@ export function ImageActionsMenu({
           </MenuSub>
         ))}
         <MenuSeparator className="first:hidden" />
-        {onCopyPrompt ? (
-          <MenuItem onSelect={() => run(onCopyPrompt)}>
+        {hasPrompt && onCopyPrompt ? (
+          <MenuItem disabled={promptPending} onSelect={() => run(onCopyPrompt)}>
             <CopyText width={15} />
             {t('imageMenu.copyPrompt')}
           </MenuItem>
@@ -301,9 +308,11 @@ export function ImageActionsMenu({
             {t('imageMenu.convert')}
           </MenuItem>
         )}
-        {onLoadConfig || (onLoadFromImage && !isSvg) || onRegenerate ? <MenuSeparator /> : null}
-        {onLoadConfig ? (
-          <MenuItem onSelect={() => run(onLoadConfig)}>
+        {(hasPrompt && onLoadConfig) || (onLoadFromImage && !isSvg) || onRegenerate ? (
+          <MenuSeparator />
+        ) : null}
+        {hasPrompt && onLoadConfig ? (
+          <MenuItem disabled={promptPending} onSelect={() => run(onLoadConfig)}>
             <Clock width={15} />
             {t('imageMenu.loadConfig')}
           </MenuItem>

@@ -58,6 +58,7 @@ import { useHorizontalDragScroll } from '../hooks/useHorizontalDragScroll';
 import { writeCatalogImageDrag } from '../lib/catalogImageDrag';
 import { useIdleControls } from '../hooks/useIdleControls';
 import { useViewerPresentation } from '../hooks/useViewerPresentation';
+import { isPromptPending } from '../hooks/usePromptImage';
 import { prefersReducedMotion } from '../lib/motionPreference';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import { catalogImageOriginalUrl } from '../services/studio-api/imageRecipe';
@@ -1275,6 +1276,7 @@ function PromptActions({ image, actions }: ViewerSectionProps) {
         type="button"
         variant="secondary"
         className="viewer-wide"
+        disabled={isPromptPending(image)}
         onClick={() => actions.loadConfig(image.config)}
       >
         <ClockRotateRight width={16} height={16} aria-hidden="true" />
@@ -1304,6 +1306,7 @@ function KeepCreating({
   const isSvg = image.mimeType === 'image/svg+xml';
   const plan = planVariation?.(image.config) ?? null;
   const blocked = plan?.blocked ?? null;
+  const waitingForPrompt = blocked?.field === 'prompt' && isPromptPending(image);
   return (
     <section className="viewer-section" aria-labelledby="viewer-create-heading">
       <h3 id="viewer-create-heading">{t('viewer.section.keepCreating')}</h3>
@@ -1312,13 +1315,13 @@ function KeepCreating({
         className="viewer-wide"
         variant={blocked ? 'secondary' : 'default'}
         disabled={Boolean(blocked)}
-        aria-describedby="viewer-variation-note"
+        aria-describedby={waitingForPrompt ? 'viewer-prompt-text' : 'viewer-variation-note'}
         onClick={() => actions.regenerate(image.config)}
       >
         <RefreshCw width={16} height={16} aria-hidden="true" />
         {t('viewer.generateVariation')}
       </Button>
-      {blocked ? (
+      {waitingForPrompt ? null : blocked ? (
         <p
           id="viewer-variation-note"
           className={`viewer-note ${blocked.field === 'provider' ? 'is-warning' : 'is-reason'}`}

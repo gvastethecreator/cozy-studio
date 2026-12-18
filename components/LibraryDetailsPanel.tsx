@@ -21,6 +21,7 @@ import { providerBrandChipLabel } from '../lib/providerBrand';
 import { tagChipProps } from '../lib/tagColor';
 import { isSourceTag } from '../lib/sourceTags';
 import { CarouselImageDetails } from './CarouselImageDetails';
+import { isPromptPending, usePromptImage } from '../hooks/usePromptImage';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import Tooltip from './StudioTooltip';
 import type { BatchAction } from './ui/batch-actions-bar';
@@ -220,7 +221,7 @@ function PanelHeader({
 }
 
 function SingleImageDetails({
-  image,
+  image: selectedImage,
   isTrash,
   workspaceId,
   actions,
@@ -232,6 +233,7 @@ function SingleImageDetails({
   onToggleFavorite,
   onLoadConfig,
 }: LibraryDetailsPanelProps & { image: GeneratedImageWithConfig }) {
+  const image = usePromptImage(selectedImage, true);
   const { t } = useT();
   const previewRef = useRef<HTMLDivElement>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -289,11 +291,10 @@ function SingleImageDetails({
           workspaceId={image.workspaceId || (workspaceId === '@all' ? 'default' : workspaceId)}
           readOnly={isTrash}
           copiedPrompt={copiedPrompt}
-          onCopyPrompt={
-            prompt
-              ? () => void navigator.clipboard.writeText(prompt).then(() => setCopiedPrompt(true))
-              : undefined
-          }
+          onCopyPrompt={() => {
+            if (prompt)
+              void navigator.clipboard.writeText(prompt).then(() => setCopiedPrompt(true));
+          }}
           favorite={
             isTrash ? null : (
               <Button
@@ -316,12 +317,13 @@ function SingleImageDetails({
             )
           }
           promptActions={
-            isTrash || !image.config.prompt ? null : (
+            isTrash ? null : (
               <div className="viewer-prompt-actions">
                 <Button
                   type="button"
                   variant="secondary"
                   className="viewer-wide"
+                  disabled={isPromptPending(image)}
                   onClick={() => onLoadConfig(image.config)}
                 >
                   <ClockRotateRight width={16} height={16} aria-hidden="true" />

@@ -27,6 +27,7 @@ import { tagChipProps } from '../lib/tagColor';
 import { formatBytes, formatDateTime, useT } from '../lib/i18n';
 import { readAppliedStyles } from '../utils/catalogImageGenerationConfig';
 import { DerivedFromLink } from './DerivedFromLink';
+import { isPromptPending } from '../hooks/usePromptImage';
 
 /** A prompt longer than this starts folded, with a button to show the rest. */
 const FOLDED_PROMPT_LENGTH = 320;
@@ -273,6 +274,7 @@ export function CarouselImageDetails({
     [t('viewer.details.negativePrompt'), image.config.negativePrompt?.trim() || null],
   ];
   const prompt = image.config.prompt;
+  const pending = isPromptPending(image);
   // A list entry carries the start of a long prompt; its folded place is kept for the rest.
   const isExcerpt = Boolean(prompt?.endsWith('…') && prompt.length >= PROMPT_EXCERPT_LENGTH);
   const folds = isExcerpt || (prompt?.length ?? 0) > FOLDED_PROMPT_LENGTH;
@@ -325,7 +327,7 @@ export function CarouselImageDetails({
           {favorite}
         </div>
         {!hidden && <DerivedFromLink imageId={image.id} />}
-        {prompt ? (
+        {prompt?.trim() || pending ? (
           <section className="viewer-section" aria-label={t('viewer.details.fullPrompt')}>
             <header className="viewer-section-head">
               <h3>{t('viewer.details.prompt')}</h3>
@@ -338,6 +340,7 @@ export function CarouselImageDetails({
                     aria-label={t('viewer.details.copyPrompt')}
                     data-tooltip={t('viewer.details.copyPrompt')}
                     onClick={onCopyPrompt}
+                    disabled={pending}
                     className="viewer-icon-button"
                   >
                     {copiedPrompt ? <Check width={15} /> : <Copy width={15} />}
@@ -350,7 +353,7 @@ export function CarouselImageDetails({
               className="viewer-prompt"
               data-folded={folds && !promptOpen ? (isExcerpt ? 'excerpt' : 'true') : undefined}
             >
-              {prompt}
+              {pending ? t('viewer.loading') : prompt}
             </p>
             {folds ? (
               <button

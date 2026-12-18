@@ -1,5 +1,6 @@
 import React from 'react';
 import type {
+  CatalogImage,
   CatalogImportSource,
   CatalogOrigin,
   CodexHttpImageModel,
@@ -127,6 +128,7 @@ export interface GeneratedImage {
 
 export interface GeneratedImageWithConfig extends GeneratedImage {
   config: ImageGenerationConfig;
+  detailLevel?: CatalogImage['detailLevel'];
 }
 
 export type GenerationExecutionOutcome =

@@ -151,6 +151,7 @@ export function materializeCatalogEntryImageWithConfig(
   if (cached) return cached;
   const image = {
     ...materializeCatalogEntryImage(entry),
+    detailLevel: entry.detailLevel,
     config: buildGenerationConfigFromCatalogImage(entry),
   };
   materializedEntries.set(entry, image);

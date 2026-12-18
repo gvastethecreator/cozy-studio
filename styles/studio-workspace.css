@@ -4061,6 +4061,11 @@ html[data-theme='paper'] .cozy-mark {
   padding: var(--space-3) var(--space-4);
   border-bottom: var(--wb-border-width) solid var(--wb-line);
 }
+.style-detail-preview > header,
+.style-detail-examples figcaption,
+.style-detail-information {
+  overflow-wrap: anywhere;
+}
 .style-detail-preview h2 {
   font-size: var(--type-xl);
   font-weight: var(--font-weight-semibold);
@@ -4089,20 +4094,20 @@ html[data-theme='paper'] .cozy-mark {
 }
 .style-detail-examples {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   align-content: start;
   gap: var(--space-3);
 }
+.style-detail-examples:empty {
+  display: none;
+}
+.style-detail-body:has(.style-detail-examples:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .style-detail-examples figure {
+  max-width: 400px;
   min-width: 0;
   margin: 0;
-}
-.style-detail-examples a {
-  display: grid;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: var(--wb-radius);
-  background: var(--wb-bg);
 }
 .style-detail-examples img {
   width: 100%;

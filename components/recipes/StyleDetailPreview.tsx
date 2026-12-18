@@ -16,6 +16,7 @@ import { getCatalogImageDetail } from '../../services/studio-api/catalog';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { getPackIcon } from './stylePackIcons';
 import { t } from '../../lib/i18n';
+import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 import { USER_STYLE_DNA_FIELDS } from './userStyleDraftBuilders';
 
 interface StyleExampleSource {
@@ -73,6 +74,7 @@ export default function StyleDetailPreview(props: StyleDetailPreviewProps) {
 
 /** Studio's own names for the visual DNA fields; other fields keep the pack's wording. */
 function dnaLabelKey(key: string) {
+  if (key === 'creative_brief') return 'styleEditor.brief' as const;
   return USER_STYLE_DNA_FIELDS.find((field) => field.key === key)?.labelKey;
 }
 
@@ -103,7 +105,8 @@ function StyleDetailPreviewContent({
   const [metadataError, setMetadataError] = useState('');
   const stylePrompt = buildStylePromptText(preset);
   const category = preset.category;
-  const packName = visualState?.presetPackName;
+  const packName =
+    packId === USER_STYLE_PACK_ID ? t('settings.group.userStyles') : visualState?.presetPackName;
   useEffect(() => {
     let cancelled = false;
     const sourceImages: StyleExampleSource[] = JSON.parse(sourcesKey);
@@ -167,7 +170,7 @@ function StyleDetailPreviewContent({
           <p className="flex min-w-0 items-center gap-1.5">
             {getPackIcon(packId, 13)}
             <span>
-              {visualState?.presetPackName ?? t('styleDetail.customStyles')} ·{' '}
+              {packName ?? t('styleDetail.customStyles')} ·{' '}
               {preset.category || t('settings.nav.general')}
             </span>
           </p>
@@ -179,6 +182,7 @@ function StyleDetailPreviewContent({
           ref={closeRef}
           type="button"
           aria-label={t('styleDetail.close')}
+          data-tooltip={t('styleDetail.close')}
           data-icon-action=""
           onClick={onClose}
         >
@@ -224,7 +228,11 @@ function StyleDetailPreviewContent({
           </Button>
         )}
       </div>
-      {metadataError && <p role="alert">{metadataError}</p>}
+      {metadataError && (
+        <p className="px-4 pt-2 text-xs text-[color:var(--wb-warning)]" role="alert">
+          {metadataError}
+        </p>
+      )}
       <div className="style-detail-body">
         <div className="style-detail-examples" aria-label={t('styleDetail.examples')}>
           {examples.map((example, index) => (
@@ -249,6 +257,7 @@ function StyleDetailPreviewContent({
                   size="icon"
                   type="button"
                   aria-label={t('styleDetail.copyExamplePrompt', { index: index + 1 })}
+                  data-tooltip={t('styleDetail.copyExamplePrompt', { index: index + 1 })}
                   onClick={() => copyPrompt(example.prompt)}
                 >
                   <Copy width={15} />

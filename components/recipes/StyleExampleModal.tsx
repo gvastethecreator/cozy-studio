@@ -61,6 +61,7 @@ export function StyleExampleModal({
               size="icon"
               type="button"
               aria-label={t('viewer.zoomOut')}
+              data-tooltip={t('viewer.zoomOut')}
               onClick={panZoom.zoomOut}
             >
               <Minus width={16} />
@@ -69,6 +70,7 @@ export function StyleExampleModal({
               variant="ghost"
               type="button"
               aria-label={t('compare.actualSize')}
+              data-tooltip={t('compare.actualSize')}
               onClick={panZoom.actualSize}
             >
               100%
@@ -77,6 +79,7 @@ export function StyleExampleModal({
               variant="ghost"
               type="button"
               aria-label={t('viewer.fitImage')}
+              data-tooltip={t('viewer.fitImage')}
               onClick={panZoom.fit}
             >
               {t('compare.fit')}
@@ -86,6 +89,7 @@ export function StyleExampleModal({
               size="icon"
               type="button"
               aria-label={t('viewer.zoomIn')}
+              data-tooltip={t('viewer.zoomIn')}
               onClick={panZoom.zoomIn}
             >
               <Plus width={16} />
@@ -95,6 +99,7 @@ export function StyleExampleModal({
               size="icon"
               type="button"
               aria-label={t('viewer.downloadImage')}
+              data-tooltip={t('viewer.downloadImage')}
               onClick={() => {
                 void downloadImage(
                   example.src,
@@ -112,6 +117,7 @@ export function StyleExampleModal({
               size="icon"
               type="button"
               aria-label={t('styleDetail.closeImage')}
+              data-tooltip={t('styleDetail.closeImage')}
               data-icon-action=""
               onClick={onClose}
             >
@@ -157,6 +163,7 @@ export function StyleExampleModal({
                     size="icon"
                     type="button"
                     aria-label={t('styleDetail.copyImagePrompt')}
+                    data-tooltip={t('styleDetail.copyImagePrompt')}
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(example.prompt);

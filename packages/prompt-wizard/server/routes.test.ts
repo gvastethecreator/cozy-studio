@@ -206,6 +206,40 @@ describe('Prompt Wizard routes', () => {
     expect(await done.text()).not.toContain('incomplete');
   });
 
+  it('lets a replacement analysis in once the aborted run finishes unwinding', async () => {
+    // The first run unwinds for a moment after the client aborts, as a real agent process
+    // takes time to stop; the replacement must not bounce off that cleanup with a 409.
+    const analyze = vi
+      .fn()
+      .mockImplementationOnce(
+        (_request: unknown, signal: AbortSignal) =>
+          new Promise((_resolve, reject) =>
+            signal.addEventListener(
+              'abort',
+              () => setTimeout(() => reject(new Error('aborted')), 150),
+              { once: true },
+            ),
+          ),
+      )
+      .mockImplementation(async () => structuredClone(validVisualAnalysisOutput));
+    const { send } = await start({ analyze } as never);
+    const controller = new AbortController();
+    const first = send('/visual/analyze', {
+      method: 'POST',
+      body: JSON.stringify(visualRequest()),
+      signal: controller.signal,
+    });
+    void Promise.resolve(first).catch(() => undefined);
+    await vi.waitFor(() => expect(analyze).toHaveBeenCalled());
+    controller.abort();
+    // The replacement POSTs at once, while the first run is still stopping.
+    const second = await send('/visual/analyze', {
+      method: 'POST',
+      body: JSON.stringify(visualRequest()),
+    });
+    expect(second.status).toBe(200);
+  });
+
   it('aborts a running analysis when Cozy shuts down', async () => {
     const analyze = vi.fn(
       (_request: unknown, signal: AbortSignal) =>

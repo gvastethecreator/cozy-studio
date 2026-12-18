@@ -199,6 +199,7 @@ export const runIsolatedVisualProcess = async (
       let failure: VisualProcessError | undefined;
       let forceTimer: ReturnType<typeof setTimeout> | undefined;
       let confirmationTimer: ReturnType<typeof setTimeout> | undefined;
+      let terminateTimer: ReturnType<typeof setTimeout> | undefined;
       let treeTermination: Promise<void> = Promise.resolve();
 
       const stopPosixGroup = (signal: NodeJS.Signals) => {
@@ -259,6 +260,7 @@ export const runIsolatedVisualProcess = async (
         clearTimeout(timeout);
         if (forceTimer) clearTimeout(forceTimer);
         if (confirmationTimer) clearTimeout(confirmationTimer);
+        if (terminateTimer && process.platform === 'win32') clearTimeout(terminateTimer);
         options.signal?.removeEventListener('abort', onAbort);
       };
 
@@ -282,6 +284,10 @@ export const runIsolatedVisualProcess = async (
           }
         }
         const terminateProcess = () => {
+          // On Windows the child may already have exited on the released stdin: taskkill
+          // fired now would reach a dead pid, which the system is free to hand to an
+          // unrelated process. POSIX still signals the group so its helpers cannot survive.
+          if (process.platform === 'win32' && (finished || exitConfirmed)) return;
           if (process.platform === 'win32') {
             treeTermination = stopWindowsTree().catch(() => {
               try {
@@ -307,13 +313,17 @@ export const runIsolatedVisualProcess = async (
           }
         };
         // Let a cancel or refusal frame leave the pipe before the process is killed.
+        const armTermination = () => {
+          if (terminateTimer) clearTimeout(terminateTimer);
+          terminateTimer = setTimeout(terminateProcess, 200);
+        };
         if (frame) {
           let released = false;
           const release = () => {
             if (released) return;
             released = true;
             releaseStdin();
-            setTimeout(terminateProcess, 200);
+            armTermination();
           };
           try {
             child.stdin.write(frame, () => setTimeout(release, 30));
@@ -323,7 +333,7 @@ export const runIsolatedVisualProcess = async (
           setTimeout(release, 250);
         } else {
           releaseStdin();
-          setTimeout(terminateProcess, 200);
+          armTermination();
         }
         confirmationTimer = setTimeout(() => {
           if (finished) return;

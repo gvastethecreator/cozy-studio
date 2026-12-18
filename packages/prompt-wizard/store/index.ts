@@ -278,10 +278,10 @@ export async function performAnalysis(
     }
   } catch (error) {
     if (signal.aborted || !analysis.isAnalysisCurrent(signal)) return;
-    if (error instanceof StudioApiError && error.code === 'CLIENT_AUTH_REQUIRED') {
+    if (error instanceof StudioApiError && error.code === 'client_auth_required') {
       noteProviderAuthentication(providerId, 'required');
     }
-    if (error instanceof StudioApiError && error.code === 'CLIENT_AUTH_UNVERIFIED') {
+    if (error instanceof StudioApiError && error.code === 'client_auth_unverified') {
       noteProviderAuthentication(providerId, 'not-checked');
     }
     const aborted = error instanceof Error && error.name === 'AbortError';

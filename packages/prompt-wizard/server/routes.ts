@@ -60,6 +60,13 @@ export interface PromptWizardRouteOptions {
 
 /** Local-model bodies are small settings, ids and paths. */
 const LOCAL_MODELS_BODY_BYTES = 8 * 1024;
+/**
+ * How long a replacement analysis waits for the busy slot to free. Covers the abort's trip
+ * plus the ordinary cancel unwind (stdin frame and termination grace), not the process
+ * runner's longer exit confirmation. A genuinely busy run answers `analysis_busy` after it.
+ * Local to the route: the deadlines of `limits.ts` are the agent's, not the lock's.
+ */
+const ANALYSIS_BUSY_WAIT_MS = 2_000;
 /** Keeps the progress stream open through Bun's idle timeout. */
 const LOCAL_MODELS_HEARTBEAT_MS = 8_000;
 
@@ -195,7 +202,9 @@ export function createPromptWizardRoutes(
   options: PromptWizardRouteOptions = {},
 ) {
   const routes = new Hono();
-  let activeAnalysis = false;
+  // The one analysis slot. `settled` resolves when the holder finishes unwinding, after the
+  // slot frees, so a replacement can wait for it instead of bouncing off the cleanup.
+  let activeAnalysis: { settled: Promise<void> } | null = null;
   const shutdown = new AbortController();
   const publish = (event: PromptWizardEvent) => {
     try {
@@ -435,8 +444,23 @@ export function createPromptWizardRoutes(
       onError: (context) => fail(context, 413, 'image_too_large'),
     }),
     async (context) => {
-      if (activeAnalysis) return fail(context, 409, 'analysis_busy');
-      activeAnalysis = true;
+      if (activeAnalysis) {
+        // A cancelled or replaced run unwinds before its slot frees: the abort reaches the
+        // server within milliseconds, but stopping the agent's process takes a moment. Wait
+        // for the slot within a small bound so the replacement does not bounce off the
+        // cleanup; a run that stays busy answers busy.
+        await Promise.race([
+          activeAnalysis.settled,
+          new Promise((resolve) => setTimeout(resolve, ANALYSIS_BUSY_WAIT_MS)),
+        ]);
+        if (context.req.raw.signal.aborted) return fail(context, 409, 'analysis_cancelled');
+        if (activeAnalysis) return fail(context, 409, 'analysis_busy');
+      }
+      let releaseSlot!: () => void;
+      const settled = new Promise<void>((resolve) => {
+        releaseSlot = resolve;
+      });
+      activeAnalysis = { settled };
       try {
         let call: ReturnType<typeof validateVisualRequest>;
         try {
@@ -604,7 +628,9 @@ export function createPromptWizardRoutes(
           );
         }
       } finally {
-        activeAnalysis = false;
+        // Free the slot first: a waiting replacement sees it free when `settled` resolves.
+        activeAnalysis = null;
+        releaseSlot();
       }
     },
   );

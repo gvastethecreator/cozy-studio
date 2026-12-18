@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VisualAnalysisRequest } from '../../domain/analysis/contracts';
 import {
   createAnalysisOutputSchema,
@@ -34,6 +34,18 @@ import {
   VisualProcessError,
 } from './processRunner';
 import { installVisualFixture } from '../../test/fixtures/nativeVisualFixture';
+
+const spawnedExecutables = vi.hoisted(() => ({ list: [] as string[] }));
+vi.mock('node:child_process', async (importActual) => {
+  const actual = await importActual<typeof import('node:child_process')>();
+  return {
+    ...actual,
+    spawn: ((...args: Parameters<typeof actual.spawn>) => {
+      spawnedExecutables.list.push(String(args[0]));
+      return actual.spawn(...args);
+    }) as typeof actual.spawn,
+  };
+});
 import { validVisualAnalysisOutput } from '../../test/fixtures/visualAnalysis';
 
 const roots: string[] = [];
@@ -77,6 +89,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   if (previousAgentsFile === undefined) delete process.env.PROMPT_WIZARD_AGENTS_FILE;
   else process.env.PROMPT_WIZARD_AGENTS_FILE = previousAgentsFile;
   for (const directory of roots.splice(0)) await rm(directory, { recursive: true, force: true });
@@ -413,6 +426,35 @@ describe('bounded native process runner', () => {
       expect(() => process.kill(observedPid, 0)).toThrow();
     },
   );
+
+  it('never kills a process that already exited after a cancel', async () => {
+    // The child exits cleanly on the stdin end the cancel releases, well inside the
+    // termination timer: no taskkill or signal may reach the dead (and reusable) pid.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    spawnedExecutables.list.length = 0;
+    const controller = new AbortController();
+    const pending = runIsolatedVisualProcess({
+      executable: process.execPath,
+      invocation: {
+        keepStdinOpen: true,
+        args: [
+          '-e',
+          "process.stdout.write('ready\\n');process.stdin.on('data',()=>{});process.stdin.on('end',()=>process.exit(0));",
+        ],
+      },
+      signal: controller.signal,
+      onStdoutLine() {
+        controller.abort();
+      },
+    });
+    await expect(pending).rejects.toMatchObject({ code: 'PROCESS_CANCELLED' });
+    // The unfixed runner's unstored timer fires 200 ms after the cancel; advance past it.
+    await vi.advanceTimersByTimeAsync(400);
+    const kills = spawnedExecutables.list.filter((executable) =>
+      /taskkill\.exe$/i.test(executable),
+    );
+    expect(kills).toEqual([]);
+  });
 
   it('rejects Windows shell shims even when shell:false is used', () => {
     for (const executable of [

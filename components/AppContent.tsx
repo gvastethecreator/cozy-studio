@@ -561,7 +561,6 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
       tabIndex={-1}
       aria-label={viewName || undefined}
       data-workbench={isCreate ? 'create' : routeView === 'studio' ? 'library' : routeView}
-      data-workbench-tab={isWorkspace ? workspaceTab : undefined}
       data-jobs-open={shell.headerToolbar.props.isQueueOpen ? 'true' : undefined}
       data-tools-side={shell.root.toolsPanelSide}
       data-jobs-side={shell.root.jobsPanelSide}

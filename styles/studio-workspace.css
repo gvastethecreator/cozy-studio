@@ -481,14 +481,6 @@
   .workbench-tabs [aria-selected='true'] {
     background: var(--accent-tint);
   }
-  [data-workbench='create'][data-workbench-tab='configure'] .create-stage,
-  [data-workbench='recipe'][data-workbench-tab='configure'] .create-stage {
-    display: none;
-  }
-  [data-workbench='create'][data-workbench-tab='preview'] .create-tools,
-  [data-workbench='recipe'][data-workbench-tab='preview'] .create-tools {
-    display: none;
-  }
   .create-workspace {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
@@ -2351,12 +2343,6 @@
     inset-block: 8px 12px;
     left: 10px;
     width: min(360px, calc(100% - 20px));
-  }
-  [data-workbench-tab='preview'] .create-side-panel {
-    display: none;
-  }
-  [data-workbench-tab='preview'] .create-tools {
-    display: none;
   }
 }
 

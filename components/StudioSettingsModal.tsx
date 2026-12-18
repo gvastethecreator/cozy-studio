@@ -67,7 +67,7 @@ import {
   STUDIO_OPEN_SETTINGS_EVENT,
   visibleStudioSettingsDomainTabs,
   takeRequestedStudioSettingsDomain,
-  takeRequestedStudioSettingsRow,
+  type StudioSettingsRequest,
   type StudioSettingsDomainId,
 } from '../lib/studioSettingsDomains';
 import {
@@ -176,7 +176,7 @@ interface StudioSettingsModalProps {
 }
 
 function SettingsDomainContent({
-  activeDomain,
+  destination,
   formState,
   setFormState,
   hasChanges,
@@ -184,7 +184,7 @@ function SettingsDomainContent({
   onShowRow,
   modal,
 }: {
-  activeDomain: StudioSettingsDomainId;
+  destination: StudioSettingsRequest;
   formState: StudioSettingsFormState;
   setFormState: React.Dispatch<React.SetStateAction<StudioSettingsFormState>>;
   hasChanges: boolean;
@@ -217,6 +217,7 @@ function SettingsDomainContent({
     onResetStudio,
   } = modal;
   const formDisabled = isSaving || !settings;
+  const activeDomain = destination.section;
   const domainLabel = t(settingsSection(activeDomain).labelKey);
   const formPanel = (domain: 'appearance' | 'providers' | 'output' | 'library') => (
     <fieldset disabled={formDisabled} className="min-w-0">
@@ -272,7 +273,7 @@ function SettingsDomainContent({
           </SettingsGroup>
           <SettingsGroup id="library.organization">
             <SettingsRow id="tagsCollections" layout="stack">
-              <SettingsOrganizationPanel />
+              <SettingsOrganizationPanel key={destination.tab} initialTab={destination.tab} />
             </SettingsRow>
           </SettingsGroup>
           <SettingsGroup id="library.archive">
@@ -685,9 +686,11 @@ function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | 
   ) {
     if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
   }
-  const control = row?.querySelector<HTMLElement>(
-    ':is(button, input, select, textarea, [role="switch"], [role="combobox"], [role="radio"][tabindex="0"], [role="slider"]):not(.settings-info):not(:disabled)',
-  );
+  const control =
+    row?.querySelector<HTMLElement>('.settings-organization-tab[aria-pressed="true"]') ??
+    row?.querySelector<HTMLElement>(
+      ':is(button, input, select, textarea, [role="switch"], [role="combobox"], [role="radio"][tabindex="0"], [role="slider"]):not(.settings-info):not(:disabled)',
+    );
   // A list without items (for example, no installed extensions) has no control to focus.
   if (row && !control) row.tabIndex = -1;
   (control ?? row ?? panel).focus({ preventScroll: true });
@@ -704,7 +707,8 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   const [formState, setFormState] = useState<StudioSettingsFormState>(
     createInitialStudioSettingsFormState,
   );
-  const [activeDomain, setActiveDomain] = useState<StudioSettingsDomainId>('general');
+  const [destination, setDestination] = useState<StudioSettingsRequest>({ section: 'general' });
+  const activeDomain = destination.section;
   const pendingRow = useRef<{ row: SettingsRowId; opening: boolean } | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
   const dirtyRef = useRef(false);
@@ -734,28 +738,19 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   };
   useEffect(() => {
     if (!isOpen) return;
-    const requested = takeRequestedStudioSettingsDomain();
-    const row = takeRequestedStudioSettingsRow();
-    if (requested) setActiveDomain(requested);
-    if (row) {
-      pendingRow.current = { row, opening: true };
-      setFocusRequest((count) => count + 1);
-    }
-  }, [isOpen]);
-  // A link inside open Settings (such as a module's gear) moves to the section it asks for.
-  useEffect(() => {
-    if (!isOpen) return;
-    const showRequested = () => {
-      const requested = takeRequestedStudioSettingsDomain();
-      const row = takeRequestedStudioSettingsRow();
+    const navigate = (opening: boolean) => {
+      const next = takeRequestedStudioSettingsDomain();
+      if (!next) return;
       confirmLeave(() => {
-        if (requested) setActiveDomain(requested);
-        if (row) {
-          pendingRow.current = { row, opening: false };
+        setDestination(next);
+        if (next.row) {
+          pendingRow.current = { row: next.row, opening };
           setFocusRequest((count) => count + 1);
         }
       });
     };
+    navigate(true);
+    const showRequested = () => navigate(false);
     window.addEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
     return () => window.removeEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
   }, [isOpen, confirmLeave]);
@@ -776,7 +771,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   const showRow = (section: StudioSettingsDomainId, row: SettingsRowId) =>
     confirmLeave(() => {
       pendingRow.current = { row, opening: false };
-      setActiveDomain(section);
+      setDestination({ section });
       setSearch('');
       setFocusRequest((count) => count + 1);
     });
@@ -927,7 +922,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                     type="button"
                     onClick={() => {
                       if (section.id !== activeDomain)
-                        confirmLeave(() => setActiveDomain(section.id));
+                        confirmLeave(() => setDestination({ section: section.id }));
                     }}
                     aria-current={activeDomain === section.id ? 'page' : undefined}
                     aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
@@ -966,7 +961,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
 
               <SettingsSubpageContext.Provider value={subpageHost}>
                 <SettingsDomainContent
-                  activeDomain={activeDomain}
+                  destination={destination}
                   formState={formState}
                   setFormState={setFormState}
                   hasChanges={hasChanges}

@@ -419,7 +419,7 @@ function OrganizationMenu({
             }}
             onManage={() => {
               setOpen(false);
-              openStudioSettings('organization');
+              openStudioSettings({ section: 'organization', tab: kind });
             }}
             onDelete={() => {
               setOpen(false);

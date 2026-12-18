@@ -9,7 +9,10 @@ import {
   getStudioSettingsFormState,
   OUTPUT_SUBFOLDER_PRESETS,
 } from '../lib/studioSettingsForm';
-import { visibleStudioSettingsDomainTabs } from '../lib/studioSettingsDomains';
+import {
+  requestStudioSettingsDomain,
+  visibleStudioSettingsDomainTabs,
+} from '../lib/studioSettingsDomains';
 import { setLanguage, t } from '../lib/i18n';
 import { findCatalogDuplicates } from '../services/studio-api/maintenance';
 import { archiveCatalogByFilter } from '../services/studio-api/catalog';
@@ -307,6 +310,7 @@ describe('StudioSettingsModal provider defaults', () => {
     workspaceState.activeWorkspaceId = 'current';
     workspaceState.workspaces.push({ id: 'current', name: 'Current workspace' });
     const importFiles = vi.fn();
+    requestStudioSettingsDomain({ section: 'organization', tab: 'collection' });
     renderSettingsModal({
       outputSources: {
         registry: {
@@ -339,6 +343,7 @@ describe('StudioSettingsModal provider defaults', () => {
       onImportOutputSourceFiles: importFiles,
     });
     expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Collections\b/, pressed: true })).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
     expect(
       within(nav)
@@ -354,6 +359,7 @@ describe('StudioSettingsModal provider defaults', () => {
       expect(document.querySelector('[class*="bg-zinc-950"]')).toBeNull();
     }
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    expect(screen.getByRole('button', { name: /^Tags\b/, pressed: true })).toBeTruthy();
     expect(screen.getByLabelText(t('settings.library.externalScanPath'))).toBeTruthy();
     expect(screen.getByText(t('settings.tip.externalFolder'))).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();

@@ -12,6 +12,7 @@ import {
 } from '../../services/studio-api/catalog';
 import { CollectionEmojiPicker, TagColorPicker } from '../OrganizationAppearancePicker';
 import { OrganizationCreatePopover } from '../OrganizationCreatePopover';
+import type { OrganizationTab } from '../../lib/studioSettingsDomains';
 import { useT } from '../../lib/i18n';
 
 function OrganizationRow({
@@ -24,7 +25,7 @@ function OrganizationRow({
 }: {
   name: string;
   appearance: string | null;
-  kind: 'tag' | 'collection';
+  kind: OrganizationTab;
   count: number;
   smart?: boolean;
   onSave: (name: string, appearance: string | null) => Promise<unknown>;
@@ -124,7 +125,7 @@ function OrganizationRow({
         </PopoverContent>
       </Popover>
       <Input
-        className="studio-well w-auto min-w-[10rem] flex-1"
+        className="studio-well w-auto min-w-0 flex-[1_1_9rem]"
         aria-label={t(
           kind === 'tag'
             ? 'settings.organization.renameTag'
@@ -166,15 +167,20 @@ function OrganizationRow({
   );
 }
 
-export function SettingsOrganizationPanel() {
+export function SettingsOrganizationPanel({
+  initialTab = 'tag',
+}: {
+  initialTab?: OrganizationTab;
+}) {
   const { t } = useT();
   const { workspaces, activeWorkspaceId } = useWorkspaceState();
   const { tags, collections, errors, loading, refresh } = useCatalogOrganization(activeWorkspaceId);
-  const [kind, setKind] = useState<'tag' | 'collection'>('tag');
+  const [kind, setKind] = useState(initialTab);
   const [query, setQuery] = useState('');
   const matches = (name: string) =>
     name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
-  const error = Object.values(errors).filter(Boolean).join(' ');
+  const error = errors[kind];
+  const items = kind === 'tag' ? tags : collections;
   const workspace =
     workspaces.find((item) => item.id === activeWorkspaceId)?.name || activeWorkspaceId;
   return (
@@ -197,9 +203,11 @@ export function SettingsOrganizationPanel() {
               setQuery('');
             }}
           >
-            {option === 'tag'
-              ? t('settings.organization.tabTags', { count: tags.length })
-              : t('settings.organization.tabCollections', { count: collections.length })}
+            {loading || errors[option]
+              ? t(option === 'tag' ? 'library.organize.tags' : 'library.organize.collections')
+              : option === 'tag'
+                ? t('settings.organization.tabTags', { count: tags.length })
+                : t('settings.organization.tabCollections', { count: collections.length })}
           </Button>
         ))}
       </div>
@@ -276,22 +284,32 @@ export function SettingsOrganizationPanel() {
                     }
                   />
                 ))}
-          {!(kind === 'tag' ? tags : collections).some((item) => matches(item.name)) &&
-            !loading && (
-              <p className="py-(--space-3) text-sm text-[color:var(--wb-muted)]">
-                {kind === 'tag'
-                  ? t('settings.organization.noMatchingTags')
-                  : t('settings.organization.noMatchingCollections')}
-              </p>
-            )}
+          {!loading && !error && !items.some((item) => matches(item.name)) && (
+            <p className="py-(--space-3) text-sm text-[color:var(--wb-muted)]">
+              {items.length === 0
+                ? t(
+                    kind === 'tag'
+                      ? 'settings.organization.emptyTags'
+                      : 'settings.organization.emptyCollections',
+                  )
+                : t(
+                    kind === 'tag'
+                      ? 'settings.organization.noMatchingTags'
+                      : 'settings.organization.noMatchingCollections',
+                  )}
+            </p>
+          )}
         </div>
       </section>
       {loading && <p role="status">{t('library.organize.loading')}</p>}
       {error && (
-        <p role="alert">
+        <p
+          role="alert"
+          className="flex flex-wrap items-center gap-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
+        >
           {error}{' '}
           <Button variant="ghost" type="button" onClick={refresh}>
-            {t('library.organize.retry')}
+            {t('settings.retry')}
           </Button>
         </p>
       )}

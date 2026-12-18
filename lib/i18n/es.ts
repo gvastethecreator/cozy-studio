@@ -4530,6 +4530,8 @@ export const es: Dictionary = {
   'settings.organization.searchCollectionsPlaceholder': 'Buscar colecciones…',
   'settings.organization.manageTags': 'Gestionar etiquetas',
   'settings.organization.manageCollections': 'Gestionar colecciones',
+  'settings.organization.emptyTags': 'Usa Nueva etiqueta para crear la primera.',
+  'settings.organization.emptyCollections': 'Usa Nueva colección para crear la primera.',
   'settings.organization.noMatchingTags': 'No hay etiquetas que coincidan.',
   'settings.organization.noMatchingCollections': 'No hay colecciones que coincidan.',
   'settings.archive.failed': 'Falló el archivo de la Biblioteca.',

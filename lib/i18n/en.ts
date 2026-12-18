@@ -4432,6 +4432,8 @@ export const en = {
   'settings.organization.searchCollectionsPlaceholder': 'Search collections…',
   'settings.organization.manageTags': 'Manage tags',
   'settings.organization.manageCollections': 'Manage collections',
+  'settings.organization.emptyTags': 'Use New tag to create your first tag.',
+  'settings.organization.emptyCollections': 'Use New collection to create your first collection.',
   'settings.organization.noMatchingTags': 'No matching tags.',
   'settings.organization.noMatchingCollections': 'No matching collections.',
   'settings.archive.failed': 'Library archive failed.',

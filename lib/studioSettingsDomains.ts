@@ -8,36 +8,32 @@ export function visibleStudioSettingsDomainTabs() {
   );
 }
 
-/** Older names that still open the section that took them in. */
-const SECTION_ALIASES = {
-  organization: { section: 'library', row: 'tagsCollections' },
-} as const satisfies Record<string, { section: SettingsSectionId; row: SettingsRowId }>;
+export type OrganizationTab = 'tag' | 'collection';
 
-type SettingsRequestTarget = StudioSettingsDomainId | keyof typeof SECTION_ALIASES;
+type SettingsRequestTarget =
+  | StudioSettingsDomainId
+  | { section: 'organization'; tab: OrganizationTab };
 
-let requestedDomain: StudioSettingsDomainId | null = null;
-let requestedRow: SettingsRowId | null = null;
+export interface StudioSettingsRequest {
+  section: StudioSettingsDomainId;
+  row?: SettingsRowId;
+  tab?: OrganizationTab;
+}
 
-/** Asks Studio Settings to show this section (and row) the next time it opens. */
+let request: StudioSettingsRequest | null = null;
+
+/** Keep the section, row and optional tab together until Settings opens. */
 export function requestStudioSettingsDomain(target: SettingsRequestTarget, row?: SettingsRowId) {
-  const alias =
-    target in SECTION_ALIASES ? SECTION_ALIASES[target as keyof typeof SECTION_ALIASES] : null;
-  requestedDomain = alias ? alias.section : (target as StudioSettingsDomainId);
-  requestedRow = row ?? alias?.row ?? null;
+  request =
+    typeof target === 'string'
+      ? { section: target, row }
+      : { section: 'library', row: 'tagsCollections', tab: target.tab };
 }
 
-/** Returns the requested section once, then forgets it. */
 export function takeRequestedStudioSettingsDomain() {
-  const domain = requestedDomain;
-  requestedDomain = null;
-  return domain;
-}
-
-/** Returns the requested row once, then forgets it. */
-export function takeRequestedStudioSettingsRow() {
-  const row = requestedRow;
-  requestedRow = null;
-  return row;
+  const next = request;
+  request = null;
+  return next;
 }
 
 /** Window event that opens Studio Settings from surfaces far from the settings state. */

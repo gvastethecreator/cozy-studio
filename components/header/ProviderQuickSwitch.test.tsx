@@ -52,6 +52,6 @@ describe('ProviderQuickSwitch', () => {
     fireEvent.click(screen.getByRole('button', { name: /change provider/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Provider settings and diagnostics' }));
     expect(onOpenSettings).toHaveBeenCalledOnce();
-    expect(takeRequestedStudioSettingsDomain()).toBe('providers');
+    expect(takeRequestedStudioSettingsDomain()?.section).toBe('providers');
   });
 });

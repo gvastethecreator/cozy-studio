@@ -488,6 +488,9 @@ export function StudioStatusBar({
       <div className="studio-status-spacer" />
 
       <span aria-live="polite" aria-atomic="true" className="sr-only">
+        {queueLabel}
+      </span>
+      <span aria-live="polite" aria-atomic="true" className="sr-only">
         {serverAnnouncement}
       </span>
       {serverOffline ? (

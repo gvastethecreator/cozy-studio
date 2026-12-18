@@ -164,6 +164,16 @@ describe('StudioStatusBar', () => {
     );
     expect(screen.getByText('ChatGPT: Not signed in')).toBeTruthy();
 
+    const announcement = screen.getByText('1 active, 4 need review');
+    expect(announcement.getAttribute('aria-live')).toBe('polite');
+    rerender(
+      <StudioStatusBar
+        {...props}
+        commandCenter={{ ...commandCenter, queue: { ...commandCenter.queue, activeCount: 0 } }}
+      />,
+    );
+    expect(announcement.textContent).toBe('0 active, 4 need review');
+
     const onOpen = vi.fn();
     rerender(
       <StudioStatusBar

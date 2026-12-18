@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { TooltipText } from './TooltipText';
 import { createPortal } from 'react-dom';
 import { useLatestRef } from '../../hooks/useLatestRef';
 
@@ -100,7 +101,7 @@ export function TooltipBubble({
       data-open={visible}
       className={`studio-tooltip ${className}`}
     >
-      {displayedContent}
+      <TooltipText content={displayedContent} />
     </div>,
     owner,
   );

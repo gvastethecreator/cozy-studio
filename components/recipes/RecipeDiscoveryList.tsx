@@ -114,7 +114,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
               aria-label={t('create.workflow.default')}
               aria-selected={isCompact ? !selectedId || selectedId === 'default' : undefined}
               tabIndex={isCompact ? -1 : undefined}
-              title={isCompact ? workflowCardDescription('default') : undefined}
+              data-tooltip={isCompact ? workflowCardDescription('default') : undefined}
               className={isCompact ? 'create-workflow-option' : 'studio-control text-left'}
               onClick={onSelectDefault}
             >
@@ -149,7 +149,8 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 aria-selected={isCompact ? recipe.id === selectedId : undefined}
                 tabIndex={isCompact ? -1 : undefined}
                 aria-label={t('create.workflow.openItem', { title: title.toLowerCase() })}
-                title={isCompact ? description : undefined}
+                data-tooltip-title={title}
+                data-tooltip={isCompact ? description : undefined}
                 onClick={() => onSelectRecipe(recipe.targetRecipeId, recipe.routeAliasId)}
                 onFocus={() => onPreviewRecipe(recipe.targetRecipeId)}
                 onPointerEnter={() => onPreviewRecipe(recipe.targetRecipeId)}

@@ -1143,7 +1143,7 @@ function TcgCompositionPreview({
           type="button"
           onClick={exportPng}
           disabled={!canExport}
-          title={canExport ? t('tcg.preview.exportTitle') : selectedReasons.join(' ')}
+          data-tooltip={canExport ? t('tcg.preview.exportTitle') : selectedReasons.join('\n')}
           className="rounded border border-[color:var(--wb-ink)] px-3 py-2 text-xs font-semibold text-[color:var(--wb-ink)] disabled:cursor-not-allowed "
         >
           {t('tcg.preview.export')}

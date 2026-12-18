@@ -245,14 +245,14 @@ export function ImageActionsMenu({
             {t('imageMenu.openNewTab')}
           </MenuItem>
         ) : (
-          <MenuItem disabled title={t('imageMenu.noBrowserUrl')}>
+          <MenuItem disabled data-tooltip={t('imageMenu.noBrowserUrl')}>
             <ExternalLink width={15} />
             {t('imageMenu.openNewTab')}
           </MenuItem>
         )}
         <MenuItem
           disabled={!canOpenFolder}
-          title={canOpenFolder ? undefined : t('imageMenu.openFolderHint')}
+          data-tooltip={canOpenFolder ? undefined : t('imageMenu.openFolderHint')}
           onSelect={() =>
             run(() => {
               void openCatalogImageFolder(image.id).catch((error: unknown) =>

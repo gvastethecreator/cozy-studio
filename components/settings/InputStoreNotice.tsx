@@ -148,7 +148,7 @@ export function InputStoreNotice({
           <Button
             type="button"
             size="sm"
-            title={t('settings.inputNotice.moveHint')}
+            data-tooltip={t('settings.inputNotice.moveHint')}
             disabled={disabled}
             onClick={onMove}
           >
@@ -158,7 +158,7 @@ export function InputStoreNotice({
             type="button"
             size="sm"
             variant="ghost"
-            title={t('settings.inputNotice.notNowHint')}
+            data-tooltip={t('settings.inputNotice.notNowHint')}
             onClick={() => {
               writeDismissedCount(legacyFiles);
               setDismissedCount(legacyFiles);
@@ -224,7 +224,7 @@ export function InputStoreNotice({
             type="button"
             size="sm"
             variant="ghost"
-            title={t('settings.inputNotice.dismissHint')}
+            data-tooltip={t('settings.inputNotice.dismissHint')}
             onClick={onDismissResult}
           >
             {t('settings.inputNotice.dismiss')}

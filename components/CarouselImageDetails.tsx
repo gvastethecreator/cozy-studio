@@ -493,7 +493,7 @@ export function CarouselImageDetails({
                 {styles.map((style, index) => (
                   <span
                     key={`${style.presetName}-${index}`}
-                    title={typeof style.packName === 'string' ? style.packName : undefined}
+                    data-tooltip={typeof style.packName === 'string' ? style.packName : undefined}
                     className="viewer-chip"
                   >
                     {style.presetName}

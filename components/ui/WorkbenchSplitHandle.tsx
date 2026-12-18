@@ -54,7 +54,7 @@ export function WorkbenchSplitHandle({
       aria-disabled={!canResize || undefined}
       tabIndex={canResize ? 0 : -1}
       className={['workbench-split-handle', className].filter(Boolean).join(' ')}
-      title={label}
+      data-tooltip={label}
       onKeyDown={(event) => {
         if (!canResize) return;
         const step = event.shiftKey ? 48 : 16;

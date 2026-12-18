@@ -2719,6 +2719,10 @@
 }
 
 /* Shared action metrics and stable workbench surfaces. */
+/* A disabled button still explains the reason on hover. Native disabled semantics stay in place. */
+button:disabled[data-tooltip] {
+  pointer-events: auto;
+}
 .studio-tooltip {
   position: fixed;
   margin: 0;

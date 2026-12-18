@@ -137,7 +137,7 @@ export function WildcardChipPopover({
               ) : (
                 <Pin width={14} height={14} aria-hidden="true" />
               )}
-              <span className="wildcard-menu-main" title={sample}>
+              <span className="wildcard-menu-main" data-tooltip={sample}>
                 {sample}
               </span>
             </button>

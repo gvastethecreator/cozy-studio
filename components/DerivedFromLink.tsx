@@ -50,7 +50,7 @@ export function DerivedFromLink({ imageId }: { imageId: string }) {
   return (
     <p
       className="viewer-derived text-xs text-[var(--wb-muted)]"
-      title={t('details.derivedFromTip')}
+      data-tooltip={t('details.derivedFromTip')}
     >
       {relation ? t('details.derivedFrom', { relation }) : t('details.derivedFromPlain')}{' '}
       <a

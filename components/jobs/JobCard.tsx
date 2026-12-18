@@ -140,7 +140,8 @@ export function JobCard({
         className="job-card-open"
         aria-label={t('queue.inspectJob', { prompt })}
         aria-current={isSelected ? 'true' : undefined}
-        data-tooltip={errorText ? `${fullPrompt}\n\n${errorText}` : fullPrompt}
+        data-tooltip-title={errorText ? t('jobs.status.failed') : t('viewer.details.prompt')}
+        data-tooltip={errorText ?? fullPrompt}
         onClick={onInspect}
       />
       <div className="job-card-head">
@@ -153,7 +154,7 @@ export function JobCard({
           />
         ) : null}
         <JobStatusBadge status={job.status} />
-        <time dateTime={job.createdAt} title={formatDateTime(job.createdAt)}>
+        <time dateTime={job.createdAt} data-tooltip={formatDateTime(job.createdAt)}>
           {jobTimeLabel(job, nowMs, toEpochMs(job.createdAt))}
         </time>
         {isActive ? (

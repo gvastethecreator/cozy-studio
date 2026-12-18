@@ -970,7 +970,7 @@ function JobsInspectorPane({
                 <li key={entry.id} className="flex items-start gap-3 px-3 py-2 text-xs">
                   <time
                     dateTime={new Date(entry.timestamp).toISOString()}
-                    title={formatDateTime(entry.timestamp)}
+                    data-tooltip={formatDateTime(entry.timestamp)}
                     className="shrink-0 font-mono tabular-nums text-[color:var(--wb-muted)]"
                   >
                     {formatTime(entry.timestamp)}

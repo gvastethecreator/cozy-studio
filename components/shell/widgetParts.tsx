@@ -26,7 +26,7 @@ export function WidgetHeader({
       <span className="min-w-0 flex-1">
         <span
           className="block truncate text-sm font-semibold text-[color:var(--wb-ink)]"
-          title={title}
+          data-tooltip={title}
         >
           {title}
         </span>
@@ -90,8 +90,7 @@ export function WidgetRow({
       </dt>
       <dd
         className={cn('m-0 min-w-0 text-[color:var(--wb-ink)]', className)}
-        title={title}
-        data-tooltip={note}
+        data-tooltip={title ?? note}
       >
         {children}
       </dd>

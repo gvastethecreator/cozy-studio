@@ -204,7 +204,7 @@ export function ExtensionComfySection({
                 {grant.root ? (
                   <code
                     className={`min-w-0 basis-full truncate text-[11px] ${MUTED}`}
-                    title={grant.root}
+                    data-tooltip={grant.root}
                   >
                     {grant.root}
                   </code>

@@ -147,7 +147,7 @@ const CompareCell = React.memo(function CompareCell({
           {caption.map(([field, value]) => (
             <React.Fragment key={field}>
               <dt className="text-[color:var(--wb-muted)]">{t(FIELD_LABEL_KEYS[field])}</dt>
-              <dd className="line-clamp-2 break-words" title={value}>
+              <dd className="line-clamp-2 break-words" data-tooltip={value}>
                 {value}
               </dd>
             </React.Fragment>
@@ -341,7 +341,10 @@ export function ImageComparison({
             </div>
           </div>
           {same.length > 0 && (
-            <p className="line-clamp-2 text-xs text-[color:var(--wb-muted)]" title={sameText}>
+            <p
+              className="line-clamp-2 text-xs text-[color:var(--wb-muted)]"
+              data-tooltip={sameText}
+            >
               <span className="font-medium text-[color:var(--wb-ink)]">
                 {t('compare.sameInAll')}
               </span>{' '}
@@ -385,7 +388,7 @@ export function ImageComparison({
               </Button>
               <span
                 className="min-w-12 text-center text-xs tabular-nums"
-                title={t('compare.zoomHint')}
+                data-tooltip={t('compare.zoomHint')}
               >
                 {formatPercent(zoom.scale * 100)}
               </span>

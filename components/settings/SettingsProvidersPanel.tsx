@@ -495,7 +495,7 @@ function ProviderAccountBody({
       {provider.status === 'off' ? (
         <ComfyOffLine />
       ) : provider.canExecute || provider.providerId === 'chatgpt' ? null : (
-        <p className="settings-provider-attention" title={attention}>
+        <p className="settings-provider-attention" data-tooltip={attention}>
           {attention}
         </p>
       )}
@@ -598,7 +598,10 @@ function UnavailableProviderRow(props: ProviderAccountProps) {
     <li className="settings-provider-row" data-provider={provider.providerId} data-unavailable="">
       <div className="settings-provider-row-line">
         <ProviderRowHeading provider={provider} />
-        <span className="settings-provider-option-meta settings-provider-reason" title={attention}>
+        <span
+          className="settings-provider-option-meta settings-provider-reason"
+          data-tooltip={attention}
+        >
           {attention}
         </span>
         {provider.status === 'off' ? (

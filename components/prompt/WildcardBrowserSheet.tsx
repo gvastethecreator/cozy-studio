@@ -519,7 +519,7 @@ export function WildcardBrowserSheet({
                     ...(info?.skipped ?? []),
                     ...sources.flatMap((source) => source.skipped),
                   ]
-                    .slice(0, 8)
+                    .slice(0, 3)
                     .map((skip) => `${skip.path}: ${skip.reason}`)
                     .join('\n')}
                 >
@@ -606,10 +606,10 @@ export function WildcardBrowserSheet({
                       <Back width={16} height={16} aria-hidden="true" />
                     </Button>
                     <div className="wildcard-browser-detail-name">
-                      <span className="wildcard-chip-title" title={selected.title}>
+                      <span className="wildcard-chip-title" data-tooltip={selected.title}>
                         {selected.title}
                       </span>
-                      <span className="wildcard-menu-meta" title={selected.path}>
+                      <span className="wildcard-menu-meta" data-tooltip={selected.path}>
                         {sourceById.get(selected.source)?.title ?? selected.source}
                         {selected.path === selected.title ? '' : ` · ${selected.path}`}
                       </span>
@@ -706,7 +706,7 @@ export function WildcardBrowserSheet({
                             className="wildcard-menu-option"
                             onClick={() => insert(selected, entry.text)}
                           >
-                            <span className="wildcard-menu-main" title={entry.text}>
+                            <span className="wildcard-menu-main" data-tooltip={entry.text}>
                               {entry.text}
                             </span>
                             {entry.weight !== 1 ? (

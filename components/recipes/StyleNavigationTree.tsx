@@ -218,7 +218,7 @@ export function StyleNavigationTree({
                 {node.icon}
               </span>
             )}
-            <span className="style-tree-label" title={node.label}>
+            <span className="style-tree-label" data-tooltip={node.label}>
               {node.label}
             </span>
             {node.count && <span className="style-tree-count">{node.count}</span>}

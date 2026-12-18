@@ -39,7 +39,7 @@ export function extensionOrigin(
     : t(extension.official ? 'extensions.origin.official' : 'extensions.origin.installed');
 }
 
-/** One sentence for each permission. The manifest's name for it is the row's tooltip. */
+/** One sentence for each permission. */
 export function PermissionList({
   permissions,
   added = [],
@@ -65,9 +65,7 @@ export function PermissionList({
             aria-hidden="true"
             className="mt-0.5 shrink-0 text-[color:var(--wb-muted)]"
           />
-          <span className="min-w-0" data-tooltip={permission}>
-            {t(PERMISSION_KEYS[permission])}
-          </span>
+          <span className="min-w-0">{t(PERMISSION_KEYS[permission])}</span>
           {added.includes(permission) ? (
             <Badge className="shrink-0">{t('extensions.trust.newPermission')}</Badge>
           ) : null}

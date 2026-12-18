@@ -114,7 +114,7 @@ function SaveDialog({ review, answer }: Request) {
             {t('extensions.librarySave.description', { workspace: review.workspaceName })}
           </DialogDescription>
         </div>
-        <figure className="space-y-2" title={t('extensions.librarySave.keeps')}>
+        <figure className="space-y-2" data-tooltip={t('extensions.librarySave.keeps')}>
           <img
             src={review.thumbnail}
             alt={t('extensions.librarySave.preview')}

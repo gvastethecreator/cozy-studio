@@ -137,10 +137,15 @@ export function ProviderPresetGallery({
                       <li>{t('settings.providerPresets.vramUnmeasured')}</li>
                     )}
                     <li
+                      data-tooltip-title={t('settings.providerPresets.files', {
+                        count: files.length,
+                        size: formatBytes(bytes),
+                      })}
                       data-tooltip={files
+                        .slice(0, 3)
                         .map(
                           (entry) =>
-                            `${entry.file.name} · ${entry.directory}${entry.file.size ? ` · ${formatBytes(entry.file.size)}` : ''}`,
+                            `${entry.file.name} (${entry.directory}${entry.file.size ? `, ${formatBytes(entry.file.size)}` : ''})`,
                         )
                         .join('\n')}
                     >

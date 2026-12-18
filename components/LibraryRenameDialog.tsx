@@ -447,7 +447,7 @@ export default function LibraryRenameDialog({
           <ol className="library-rename-rows custom-scrollbar mt-4" aria-live="polite">
             {rows.map((row) => (
               <li key={row.imageId} data-status={row.status}>
-                <span className="library-rename-from" title={row.from}>
+                <span className="library-rename-from" data-tooltip={row.from}>
                   {row.from || row.imageId}
                 </span>
                 {mode === 'names' && names ? (
@@ -460,7 +460,7 @@ export default function LibraryRenameDialog({
                     className="text-xs"
                   />
                 ) : null}
-                <span className="library-rename-to" title={row.to ?? undefined}>
+                <span className="library-rename-to" data-tooltip={row.to ?? undefined}>
                   {row.status === 'skipped'
                     ? reason(row.reason ?? 'no_name')
                     : row.status === 'unchanged'

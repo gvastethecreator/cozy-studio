@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { TooltipText } from './ui/TooltipText';
 import { Tooltip as TooltipRoot, TooltipContent } from './ui/tooltip';
 
 type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
@@ -81,9 +82,17 @@ function AnchoredTooltip({
         side={activeSide}
         sideOffset={activeSide === 'right' || activeSide === 'left' ? 12 : 8}
         collisionPadding={8}
-        className={className}
+        className={`max-w-[min(22rem,calc(100vw-16px))] px-3 py-2 text-start ${className ?? ''}`}
       >
-        {anchor === shown.anchor ? content : shown.content}
+        <TooltipText
+          content={anchor === shown.anchor ? content : shown.content}
+          title={
+            shown.anchor.dataset.tooltipTitle ??
+            (shown.anchor.dataset.tooltip
+              ? (shown.anchor.getAttribute('aria-label') ?? undefined)
+              : undefined)
+          }
+        />
       </TooltipContent>
     </TooltipRoot>
   );
@@ -225,7 +234,10 @@ export function ControlTooltips() {
       document.removeEventListener('keydown', key, true);
     };
   }, []);
-  const content = anchor?.dataset.tooltip || anchor?.getAttribute('aria-label');
+  const content =
+    anchor?.dataset.tooltip ||
+    anchor?.getAttribute('aria-description') ||
+    anchor?.getAttribute('aria-label');
   const side = resolveTooltipSide(anchor);
   return (
     <AnchoredTooltip

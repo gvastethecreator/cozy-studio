@@ -241,7 +241,7 @@ const ViewerHeader = React.memo(function ViewerHeader({
           </Button>
         )}
         {image.deletedAt ? <Badge tone="danger">{t('viewer.inTrash')}</Badge> : null}
-        <h2 title={image.config.prompt || undefined}>{libraryCardTitle(image)}</h2>
+        <h2 data-tooltip={image.config.prompt || undefined}>{libraryCardTitle(image)}</h2>
       </div>
       <div className="viewer-header-actions">
         <Button

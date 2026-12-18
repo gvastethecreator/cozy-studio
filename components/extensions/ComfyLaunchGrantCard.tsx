@@ -74,7 +74,7 @@ export function ComfyLaunchGrantCard({
       <div className="flex min-w-0 items-center gap-(--space-2) pl-6">
         <code
           className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--wb-muted)]"
-          title={shown.root}
+          data-tooltip={shown.root}
         >
           {shown.root}
         </code>

@@ -197,7 +197,7 @@ function PanelHeader({
   const { t } = useT();
   return (
     <header className="studio-panel-header">
-      <h2 className="studio-panel-title" title={title}>
+      <h2 className="studio-panel-title" data-tooltip={title}>
         {title}
       </h2>
       <div className="studio-panel-tools">

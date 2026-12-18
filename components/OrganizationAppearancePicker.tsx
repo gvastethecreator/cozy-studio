@@ -90,7 +90,7 @@ export function TagColorPicker({
         <label
           className="organization-custom-color"
           data-active={isCustomColor ? 'true' : undefined}
-          title={t('library.picker.customColor')}
+          data-tooltip={t('library.picker.customColor')}
         >
           <span className="sr-only">{t('library.picker.customTagColor')}</span>
           <Input
@@ -122,7 +122,6 @@ export function TagColorPicker({
           size="icon"
           type="button"
           aria-label={t('library.picker.clearTagColor')}
-          title={t('library.picker.clearTagColor')}
           onClick={() => pick(null)}
         >
           ×

@@ -118,7 +118,14 @@ export function EmptyState({
         <Title className="es-title">
           {title}
           {info ? (
-            <span className="es-info" role="img" tabIndex={0} aria-label={info} data-tooltip={info}>
+            <span
+              className="es-info"
+              role="img"
+              tabIndex={0}
+              aria-label={info}
+              data-tooltip-title={typeof title === 'string' ? title : undefined}
+              data-tooltip={info}
+            >
               <IconInfoCircle aria-hidden="true" />
             </span>
           ) : null}

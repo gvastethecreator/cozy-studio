@@ -668,11 +668,11 @@ function LibraryRowCell({ col, lines }: { col: string; lines: (string | null | u
   const [primary = '—', secondary] = lines;
   return (
     <div className="library-row-cell" data-col={col}>
-      <span className="library-row-primary" title={primary ?? undefined}>
+      <span className="library-row-primary" data-tooltip={primary ?? undefined}>
         {primary}
       </span>
       {secondary ? (
-        <span className="library-row-secondary" title={secondary}>
+        <span className="library-row-secondary" data-tooltip={secondary}>
           {secondary}
         </span>
       ) : null}
@@ -999,7 +999,10 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           <span className="library-card-origin-badge">{labels.badgeInput}</span>
         ) : null}
         {model.isAnalyzed && !model.isTrash ? (
-          <span className="library-card-origin-badge is-analyzed" title={labels.badgeAnalyzedTip}>
+          <span
+            className="library-card-origin-badge is-analyzed"
+            data-tooltip={labels.badgeAnalyzedTip}
+          >
             {labels.badgeAnalyzed}
           </span>
         ) : null}
@@ -1048,7 +1051,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                 {facts.provider ? (
                   <Badge
                     className="library-chip"
-                    title={[facts.provider, facts.model].filter(Boolean).join(' · ')}
+                    data-tooltip={[facts.provider, facts.model].filter(Boolean).join(' · ')}
                   >
                     {facts.model ? `${facts.provider} · ${facts.model}` : facts.provider}
                   </Badge>
@@ -2688,7 +2691,7 @@ function LibrarySearchInput({
       type="search"
       aria-label={t('library.search')}
       placeholder={t('library.searchPlaceholder')}
-      title={t('library.searchHint')}
+      data-tooltip={t('library.searchHint')}
       value={text}
       onChange={(event) => {
         const next = event.target.value;

@@ -270,7 +270,7 @@ function ConversionResults({
                 <ConversionStatusIcon status={item.status} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium" title={name}>
+                <p className="truncate font-medium" data-tooltip={name}>
                   {name}
                 </p>
                 {item.status === 'complete' ? (

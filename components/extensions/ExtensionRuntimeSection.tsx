@@ -534,7 +534,7 @@ export function ExtensionRuntimeSection({
           className="flex min-w-0 flex-wrap items-center gap-x-(--space-2) gap-y-1 text-xs"
         >
           <Folder width={14} height={14} aria-hidden="true" className={`shrink-0 ${MUTED}`} />
-          <span className={`min-w-0 truncate font-medium ${INK}`} title={status.folder.path}>
+          <span className={`min-w-0 truncate font-medium ${INK}`} data-tooltip={status.folder.path}>
             {folderName}
           </span>
           <SettingsInfo
@@ -587,7 +587,7 @@ export function ExtensionRuntimeSection({
                 key={option.path}
                 data-runtime-folder-option={option.label}
                 data-fits={option.fits || undefined}
-                title={option.path}
+                data-tooltip={option.path}
                 className={`${ROW} cursor-pointer ${option.fits ? '' : 'cursor-not-allowed opacity-60'}`}
               >
                 <RadioGroupItem

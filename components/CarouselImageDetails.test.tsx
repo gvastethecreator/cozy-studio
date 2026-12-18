@@ -559,7 +559,7 @@ it('shows original metadata and active style badges, omitting missing file size'
   expect(screen.getByText('PNG')).toBeDefined();
   expect(screen.getByText('ChatGPT')).toBeDefined();
   expect(screen.getByText(new Date(image.createdAt).toLocaleString('en'))).toBeDefined();
-  expect(screen.getByText('Woodcut').getAttribute('title')).toBe('Print');
+  expect(screen.getByText('Woodcut').getAttribute('data-tooltip')).toBe('Print');
   expect(screen.queryByText('Oil paint')).toBeNull();
   expect(screen.getByLabelText('Full image prompt').textContent).toContain(image.config.prompt);
   expect(screen.getByRole('button', { name: 'Download' })).toBeDefined();

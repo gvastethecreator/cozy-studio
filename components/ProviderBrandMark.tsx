@@ -134,7 +134,7 @@ export function ProviderUntestedBadge({
   if (status === 'not_configured') return <Badge>{t('settings.providers.notConfigured')}</Badge>;
   if (!isUntestedGenerationProvider(providerId)) return null;
   return (
-    <Badge title={t('providers.untestedHint')} tone="warning">
+    <Badge data-tooltip={t('providers.untestedHint')} tone="warning">
       {t('providers.untested')}
     </Badge>
   );

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import type { ProviderSecretSource } from '../../../../packages/shared/src/providerSecrets';
@@ -232,13 +233,28 @@ function defaultSecretsFilePath() {
   return path.join(path.dirname(resolveSubscriptionAuthFilePath()), PROVIDER_SECRETS_FILE_NAME);
 }
 
+/**
+ * On Linux, `Bun.secrets` loads the system GLib before it looks for libsecret. Without libsecret,
+ * that GLib stays loaded and takes the GLib calls of sharp's bundled libvips, so the server
+ * crashes on its first image. A child process checks for libsecret first.
+ */
+function linuxSecretStoreLoadable() {
+  return (
+    spawnSync(process.execPath, ['-e', 'require("bun:ffi").dlopen("libsecret-1.so.0", {})'], {
+      stdio: 'ignore',
+    }).status === 0
+  );
+}
+
 let defaultStore: ProviderSecretStore | null = null;
 
 /** `STUDIO_SECRET_STORE=file` keeps secrets in the private file, for example on a headless host. */
 export function getProviderSecretStore() {
   defaultStore ??= createProviderSecretStore({
     os:
-      isTestRun() || process.env.STUDIO_SECRET_STORE?.trim() === 'file'
+      isTestRun() ||
+      process.env.STUDIO_SECRET_STORE?.trim() === 'file' ||
+      (process.platform === 'linux' && !linuxSecretStoreLoadable())
         ? null
         : createOsSecretBackend(),
     file: createFileSecretBackend(defaultSecretsFilePath()),

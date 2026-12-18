@@ -2735,6 +2735,7 @@ export const es: Dictionary = {
   'composer.notice.unsupported': '{provider} no admite el flujo «{recipe}». Cambia a {choices}.',
   'composer.require.preserve': 'Añade una imagen para conservarla.',
   'composer.require.styles': 'Elige un estilo antes de generar.',
+  'composer.require.stylesCompiling': 'Espera mientras se preparan los estilos seleccionados.',
   'composer.require.motion': 'Describe el movimiento en el prompt.',
   'composer.require.camera': 'Describe el sujeto que quieres encuadrar.',
   'composer.effort.none': 'Ninguno',

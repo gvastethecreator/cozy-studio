@@ -58,7 +58,11 @@ import {
   type StyleGridVirtualWindow,
 } from './styleGridVirtualization';
 import { STYLE_RUNTIME_PACK_SUMMARIES, type StyleRuntimePreset } from './stylesData';
-import { getStyleCollectionTabId, STYLE_PACKS_TAB_ID } from './styleTabRouting';
+import {
+  getStyleCollectionIdFromTabId,
+  getStyleCollectionTabId,
+  STYLE_PACKS_TAB_ID,
+} from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 import { FAVORITES_PACK_ID, ALL_STYLE_CARDS_TAB_ID } from './styleTabRouting';
 import type { StylesBrowserViewModel } from './StylesBrowser';
@@ -906,6 +910,8 @@ function StyleCatalogEmptyState({
     | 'currentPackId'
     | 'styleRuntimeError'
     | 'retryStylePacks'
+    | 'styleCollectionsLoadError'
+    | 'retryStyleCollections'
     | 'userStyleError'
     | 'refreshUserStyles'
     | 'isLoadingUserStyles'
@@ -922,6 +928,8 @@ function StyleCatalogEmptyState({
     currentPackId,
     styleRuntimeError,
     retryStylePacks,
+    styleCollectionsLoadError,
+    retryStyleCollections,
     userStyleError,
     refreshUserStyles,
     isLoadingUserStyles,
@@ -935,6 +943,22 @@ function StyleCatalogEmptyState({
   const isMine = currentPackId === USER_STYLE_PACK_ID;
   const pageClass = 'min-h-[50vh]';
 
+  if (styleCollectionsLoadError && getStyleCollectionIdFromTabId(currentPackId))
+    return (
+      <EmptyState
+        className={pageClass}
+        tone="error"
+        icon={<IconAlertTriangle />}
+        title={styleCollectionsLoadError}
+        actions={[
+          {
+            label: t('library.retry'),
+            variant: 'secondary',
+            onClick: retryStyleCollections,
+          },
+        ]}
+      />
+    );
   if ((!isMine && styleRuntimeError) || (isMine && userStyleError))
     return (
       <EmptyState
@@ -1047,6 +1071,8 @@ function StyleCatalogGroups({
     | 'filteredStylePresets'
     | 'styleRuntimeError'
     | 'retryStylePacks'
+    | 'styleCollectionsLoadError'
+    | 'retryStyleCollections'
     | 'userStyleError'
     | 'refreshUserStyles'
     | 'isLoadingUserStyles'
@@ -1274,6 +1300,8 @@ export function StyleCatalogPanel({
     | 'filteredStylePresets'
     | 'styleRuntimeError'
     | 'retryStylePacks'
+    | 'styleCollectionsLoadError'
+    | 'retryStyleCollections'
     | 'isLoadingUserStyles'
     | 'normalizedStyleSearchQuery'
     | 'isLoadingStylePacks'

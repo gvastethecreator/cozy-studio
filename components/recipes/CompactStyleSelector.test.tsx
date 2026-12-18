@@ -274,4 +274,30 @@ describe('CompactStyleSelector', () => {
       ).toBeNull(),
     );
   });
+
+  it('releases Escape when the style whose intensity popover is open is removed', () => {
+    const selected = [slot('SPXA-001', 'Silver Grain', 0.4)];
+    const { rerender, onRemove, onSetStrength, onToggleEnabled, onMove } = renderSelector(selected);
+    fireEvent.click(screen.getByRole('button', { name: 'Intensity for Silver Grain: 40%' }));
+    expect(screen.getByRole('dialog', { name: 'Style intensity' })).toBeTruthy();
+
+    rerender(
+      <CompactStyleSelector
+        selectedStyles={[]}
+        maxSlots={5}
+        onRemove={onRemove}
+        onSetStrength={onSetStrength}
+        onToggleEnabled={onToggleEnabled}
+        onMove={onMove}
+        onBrowseCatalog={vi.fn()}
+      />,
+    );
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(false);
+  });
 });

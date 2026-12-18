@@ -56,7 +56,8 @@ export function PagedStyleCatalog({
 }) {
   const { t } = useT();
   const [index, setIndex] = useState<StylePresetCatalogSearchIndex | null>(null);
-  const [error, setError] = useState(false);
+  const [indexError, setIndexError] = useState(false);
+  const [packsError, setPacksError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState({
@@ -104,11 +105,11 @@ export function PagedStyleCatalog({
       (value) => {
         if (!cancelled) {
           setIndex(value);
-          setError(false);
+          setIndexError(false);
         }
       },
       () => {
-        if (!cancelled) setError(true);
+        if (!cancelled) setIndexError(true);
       },
     );
     return () => {
@@ -214,11 +215,14 @@ export function PagedStyleCatalog({
     [loadedPacks, userStylePack, visiblePackIds],
   );
   useEffect(() => {
-    if (!unloadedPackKey) return;
+    if (!unloadedPackKey) {
+      setPacksError(false);
+      return;
+    }
     let cancelled = false;
-    setError(false);
+    setPacksError(false);
     void loadPacks(unloadedPackKey.split('|')).catch(() => {
-      if (!cancelled) setError(true);
+      if (!cancelled) setPacksError(true);
     });
     return () => {
       cancelled = true;
@@ -235,7 +239,7 @@ export function PagedStyleCatalog({
         className="paged-style-catalog-scroll custom-scrollbar"
         aria-busy={!index || Boolean(unloadedPackKey)}
       >
-        {error ? (
+        {indexError || packsError ? (
           <EmptyState
             tone="error"
             icon={<IconAlertTriangle />}

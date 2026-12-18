@@ -1,0 +1,5 @@
+# Known false positives in history: test fixtures with fake keys and a public OAuth client id.
+3404e14687805dd72782c4e3c39e1bf49243b13d:apps/local-server/src/providers/secretStore.test.ts:generic-api-key:81
+708f217a0bc4ae95be0b9376cfd61930abd93bfb:apps/local-server/src/providers/secretStore.test.ts:generic-api-key:46
+d154d775478a07861421c0bb3dbfd11d090152a2:apps/local-server/src/auth/authRoutes.test.ts:generic-api-key:447
+50327caca9c5849d068dda7b3215fd16774ef2c5:apps/local-server/src/auth/constants.ts:generic-api-key:16

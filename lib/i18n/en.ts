@@ -4044,6 +4044,8 @@ export const en = {
   'create.block.noKey': '{provider} needs an API key',
   'create.block.notReady': '{provider} is not set up',
   'create.block.noProvider': 'Choose a provider',
+  'create.block.incompatible': 'Incompatible provider',
+  'create.block.useProvider': 'Use {provider}',
   'create.comfyStart': 'Start ComfyUI',
   'create.comfyStarting': 'Starting…',
   'create.comfyStartNote':

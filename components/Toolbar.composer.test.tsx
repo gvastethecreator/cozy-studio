@@ -415,6 +415,28 @@ describe('Toolbar composer chrome', () => {
       ctrlKey: true,
     });
     expect(onGenerate).toHaveBeenCalledTimes(2);
+    // A key cannot make fal.ai run Remaster. Offer a ready provider instead.
+    view.rerender(
+      <Toolbar
+        {...view.props}
+        activeProviderId="fal"
+        activeProviderReadiness={{ canExecute: false, status: 'not_configured' }}
+        commandCenter={{
+          ...commandCenter,
+          providerOptions: [
+            { ...commandCenter.provider, canExecute: false },
+            { ...commandCenter.provider, id: 'google', shortLabel: 'Google' },
+          ],
+        }}
+      />,
+    );
+    const reason = screen.getByText('Incompatible provider');
+    expect(reason.closest('[data-tooltip]')?.getAttribute('data-tooltip')).toContain(
+      'Remaster does not run on fal.ai',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Use Google' }));
+    expect(view.props.onSelectProvider).toHaveBeenCalledWith('google');
+    expect(onGenerate).toHaveBeenCalledTimes(2);
   });
 
   it('uses the registered workflow prompt and action, including disabled and absent actions', () => {

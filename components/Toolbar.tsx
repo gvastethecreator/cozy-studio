@@ -54,7 +54,9 @@ import {
   resolveProviderAspectRatio,
   resolveProviderImageSize,
   resolveProviderSupportsTransparentBackground,
+  resolveRecipeProviderBlock,
 } from '../lib/composerProviderProjection';
+import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { resolveGenerationBackground } from '../lib/generationBackground';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { supportsDirectGifGeneration } from '../packages/shared/src/openaiImageContract';
@@ -365,13 +367,28 @@ function useToolbarController(props: ToolbarProps) {
   );
   // Nothing runs without the local server, so its loss comes before what the provider needs.
   const serverLost = useStudioServerLost();
+  // Setting up an incompatible provider would still leave this workflow blocked.
+  const providerMismatch =
+    !serverLost &&
+    layout === 'rail' &&
+    mode === 'full' &&
+    providerGenerateBlock &&
+    providerGenerateBlock.code !== 'provider_settings_unknown' &&
+    (activeRecipe === 'camera' ||
+      activeRecipe === 'character' ||
+      activeRecipe === 'cinematic' ||
+      activeRecipe === 'remaster')
+      ? resolveRecipeProviderBlock(activeProviderId, activeRecipe)
+      : null;
   const generateBlock = serverLost
     ? {
         code: 'studio_offline',
         message: t('statusBar.serverOfflineTooltip'),
         short: t('statusBar.serverOffline'),
       }
-    : (providerGenerateBlock ?? comfyModelBlock);
+    : providerMismatch
+      ? { ...providerMismatch, short: t('create.block.incompatible') }
+      : (providerGenerateBlock ?? comfyModelBlock);
   // The ComfyUI provider whose model download dialog is open.
   const [comfySetupFor, setComfySetupFor] = useState<string | null>(null);
   // The composer kind from the manifest decides which provider fields a job carries.
@@ -974,6 +991,7 @@ function useToolbarController(props: ToolbarProps) {
     executionSourceMessage,
     railAction,
     generateBlock,
+    providerMismatch,
     onComfyStarted,
     workflowChoices,
     comfySetupFor,
@@ -1364,6 +1382,36 @@ function ToolbarGenerateAction({ model }: { model: ToolbarModel }) {
 }
 
 function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
+  if (model.providerMismatch) {
+    const { activeRecipe, commandCenter, generationConfig, onSelectProvider } = model;
+    const choice =
+      onSelectProvider &&
+      commandCenter?.providerOptions.find(
+        (option) =>
+          option.canExecute &&
+          !resolveRecipeProviderBlock(
+            option.id,
+            activeRecipe,
+            generationConfig.googleImageModel,
+            generationConfig.googleImageOptions,
+          ),
+      );
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={model.isProviderSaving}
+        onClick={() =>
+          choice ? void onSelectProvider(choice.id) : openStudioSettings('providers', 'accounts')
+        }
+      >
+        {choice
+          ? translate('create.block.useProvider', { provider: choice.shortLabel })
+          : translate('settings.nav.providers')}
+      </Button>
+    );
+  }
   return model.generateBlock ? (
     <React.Suspense fallback={null}>
       <ComposerBlockAction
@@ -1376,7 +1424,7 @@ function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
   ) : null;
 }
 
-/** The line under Generate: one state in a few words. Its tooltip says the rest. */
+/** One state in a few words. Its tooltip says the rest. */
 function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   const {
     generateBlock,
@@ -1636,6 +1684,7 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
 
       {isRail && !isContextOnly ? <ToolbarRailOutput model={model} /> : null}
       <ToolbarMobileControls model={model} />
+      {model.providerMismatch ? <ToolbarFooterStatus model={model} /> : null}
 
       {!isRail && requirement ? (
         <p id="generation-requirement" className="create-style-empty" role="status">
@@ -1655,7 +1704,7 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
               {showTuningPicker ? <ToolbarTuningPicker model={model} /> : null}
               <ToolbarGenerateAction model={model} />
             </div>
-            <ToolbarFooterStatus model={model} />
+            {!model.providerMismatch ? <ToolbarFooterStatus model={model} /> : null}
           </>
         )
       ) : !isContextOnly ? (

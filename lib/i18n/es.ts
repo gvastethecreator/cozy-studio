@@ -4131,6 +4131,8 @@ export const es: Dictionary = {
   'create.block.noKey': 'Falta la clave de {provider}',
   'create.block.notReady': 'Falta configurar {provider}',
   'create.block.noProvider': 'Elige un proveedor',
+  'create.block.incompatible': 'Proveedor incompatible',
+  'create.block.useProvider': 'Usar {provider}',
   'create.comfyStart': 'Iniciar ComfyUI',
   'create.comfyStarting': 'Iniciando…',
   'create.comfyStartNote':

@@ -338,7 +338,7 @@ function ExtensionRow({
   keys: ExtensionKeyState;
   requested: boolean;
   onTrust: () => void;
-  onChanged: (error?: string) => void;
+  onChanged: (error?: string) => void | Promise<void>;
 }) {
   const { t, language } = useT();
   const rowRef = useScrollWhenRequested(requested);
@@ -357,9 +357,9 @@ function ExtensionRow({
     try {
       await action();
       forgetExtensionUi(extension.id);
-      onChanged();
+      await onChanged();
     } catch (reason) {
-      onChanged(errorText(reason));
+      await onChanged(errorText(reason));
     } finally {
       setBusy(false);
     }
@@ -616,7 +616,7 @@ function OnFirstOpen({ open, children }: { open: boolean; children: React.ReactN
 type InstallableCode = { sourceId: string; extension: AvailableExtension };
 
 /** What the configured sources publish that is not installed, or that has an update. */
-function useInstallableCodeExtensions(onChanged: (error?: string) => void) {
+function useInstallableCodeExtensions(onChanged: (error?: string) => void | Promise<void>) {
   const [items, setItems] = useState<InstallableCode[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -646,9 +646,9 @@ function useInstallableCodeExtensions(onChanged: (error?: string) => void) {
     try {
       await installExtension(sourceId, extension.id);
       forgetExtensionUi(extension.id);
-      onChanged();
+      await onChanged();
     } catch (reason) {
-      onChanged(errorText(reason));
+      await onChanged(errorText(reason));
     } finally {
       setBusy(null);
       void load();
@@ -732,15 +732,15 @@ export function CodeExtensionsPanel({
     invalidateGenerationProviderReads();
     void onRefreshProviders?.();
   };
-  const changed = (message?: string) => {
+  const changed = async (message?: string) => {
     setError(message ?? null);
-    void refreshCodeExtensions();
+    await refreshCodeExtensions();
     if (extensions.some((item) => item.providerReview)) refreshProviders();
   };
   const offers = useInstallableCodeExtensions(changed);
   const stale = () => {
     setTrusting(null);
-    changed(t('extensions.provider.changed'));
+    void changed(t('extensions.provider.changed'));
   };
   const keys = useExtensionKeys(extensions, stale, refreshProviders);
   // Do not silently substitute a new approval under an open consent dialog.
@@ -934,9 +934,9 @@ export function CodeExtensionsPanel({
           if (!id) return;
           try {
             await eraseCodeExtensionData(id);
-            changed();
+            await changed();
           } catch (reason) {
-            changed(errorText(reason));
+            await changed(errorText(reason));
           }
         }}
       />
@@ -947,7 +947,7 @@ export function CodeExtensionsPanel({
           onClose={() => setTrusting(null)}
           onEnabled={() => {
             setTrusting(null);
-            changed();
+            void changed();
           }}
         />
       ) : null}

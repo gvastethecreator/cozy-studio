@@ -130,6 +130,50 @@ export function createWorkflowRunReconciler({
     return tracked;
   }
 
+  const laneTails = new Map<WorkflowRunParticipant, Map<string, Promise<void>>>();
+
+  function laneKey(participant: WorkflowRunParticipant, job: Job) {
+    const runId = readRunId(job);
+    if (!runId) return JSON.stringify(['job', job.id]);
+    const binding = job.sourceSpec?.metadata?.extensionRun;
+    if (participant === extension && binding && typeof binding === 'object') {
+      const owner = binding as Record<string, unknown>;
+      return JSON.stringify([
+        'extension-run',
+        owner.extensionId,
+        owner.ownerKey,
+        owner.recipeId,
+        owner.workspaceId,
+        runId,
+      ]);
+    }
+    return JSON.stringify(['run', job.sourceSpec?.recipeId, job.workspaceId, runId]);
+  }
+
+  /**
+   * Orders dispatch before settle for one run without letting a slow cold start block every
+   * unrelated run of the same participant. A multi-run dispatch takes all of its lanes once.
+   */
+  function enqueueLanes<T>(
+    participant: WorkflowRunParticipant,
+    jobs: Job[],
+    work: () => Promise<T>,
+  ) {
+    const keys = [...new Set(jobs.map((job) => laneKey(participant, job)))];
+    let lanes = laneTails.get(participant);
+    if (!lanes) laneTails.set(participant, (lanes = new Map()));
+    const result = Promise.all(keys.map((key) => lanes!.get(key) ?? Promise.resolve())).then(work);
+    const tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    for (const key of keys) lanes.set(key, tail);
+    void tail.then(() => {
+      for (const key of keys) if (lanes!.get(key) === tail) lanes!.delete(key);
+    });
+    return result;
+  }
+
   async function settle(eventJob: Job) {
     // Read the stored job: the event may be older than the latest write.
     const stored = getJob(eventJob.id);
@@ -139,7 +183,7 @@ export function createWorkflowRunReconciler({
     if (!SETTLED_JOB_STATUSES.has(job.status)) return;
     let changed: boolean;
     try {
-      changed = await participant.settle(job);
+      changed = await enqueueLanes(participant, [job], () => participant.settle(job));
     } catch (error) {
       warn(`${participant.recipeId} run could not settle job: ${errorMessage(error)}`, job.id);
       return;
@@ -157,7 +201,9 @@ export function createWorkflowRunReconciler({
         Promise.all(
           groups.map(async ([participant, participantJobs]) => {
             try {
-              await participant.recordDispatch(participantJobs);
+              await enqueueLanes(participant, participantJobs, () =>
+                participant.recordDispatch(participantJobs),
+              );
             } catch (error) {
               warn(`${participant.recipeId} run could not record dispatch: ${errorMessage(error)}`);
             }

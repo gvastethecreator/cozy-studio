@@ -83,6 +83,10 @@ function project(job: Job, { workspaceId, recipeId, runId }: RunOwner): Extensio
   };
 }
 
+function keepsSupervisorAwake(status: Job['status']) {
+  return status === 'queued' || status === 'running';
+}
+
 export function createExtensionRuns(
   resolve: (extensionId: string, recipeId: string) => Promise<ActiveRun | null>,
 ) {
@@ -136,7 +140,9 @@ export function createExtensionRuns(
       [...groups.values()].map(async ({ owner, jobs }) => {
         const active = await current(owner);
         if (!active) return;
-        for (const job of jobs) hold(job.id, active.supervisor);
+        for (const job of jobs) {
+          if (keepsSupervisorAwake(job.status)) hold(job.id, active.supervisor);
+        }
         await active.supervisor.runCallback(owner.recipeId, {
           method: 'onJobsAccepted',
           input: jobs,

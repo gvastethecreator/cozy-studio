@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { IconChevronDown, IconX as Revoke } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,13 +52,23 @@ export function ExtensionComfySection({
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestSequence = useRef(0);
+  const actionSequence = useRef(0);
 
   const load = useCallback(() => {
-    getComfyLaunchState().then(setState, (reason: unknown) =>
-      setError(reason instanceof Error ? reason.message : String(reason)),
+    const sequence = ++requestSequence.current;
+    getComfyLaunchState().then(
+      (next) => {
+        if (sequence === requestSequence.current) setState(next);
+      },
+      (reason: unknown) => {
+        if (sequence === requestSequence.current)
+          setError(reason instanceof Error ? reason.message : String(reason));
+      },
     );
   }, []);
   useEffect(() => {
+    setBusy(false);
     load();
     const stream = createStudioEventStream();
     const off = stream.onEvent?.((event) => {
@@ -66,20 +76,30 @@ export function ExtensionComfySection({
       if (typed.type === COMFY_LAUNCHER_EVENT && typed.payload?.extensionId === extensionId) load();
     });
     return () => {
+      requestSequence.current++;
+      actionSequence.current++;
       off?.();
       stream.close();
     };
   }, [extensionId, load]);
 
   const act = async (action: () => Promise<ComfyLaunchStateResponse>) => {
+    const sequence = ++actionSequence.current;
+    requestSequence.current++;
     setBusy(true);
     setError(null);
     try {
-      setState(await action());
+      const next = await action();
+      if (sequence !== actionSequence.current) return;
+      // Launcher events during the action may still carry the unanswered request.
+      requestSequence.current++;
+      setError(null);
+      setState(next);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
+      if (sequence === actionSequence.current)
+        setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
-      setBusy(false);
+      if (sequence === actionSequence.current) setBusy(false);
     }
   };
   const answer = (request: ComfyLaunchGrantRequest, allow: boolean) =>

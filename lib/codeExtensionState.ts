@@ -26,11 +26,14 @@ let keptData: CodeExtensionsResponse['keptData'] = [];
 let workflowLabels: WorkflowLabels = {};
 let loading: Promise<void> | null = null;
 let loadedOnce = false;
+let requestSequence = 0;
 const listeners = new Set<() => void>();
 
 export function refreshCodeExtensions() {
+  const sequence = ++requestSequence;
   loading = listCodeExtensions()
     .then((response) => {
+      if (sequence !== requestSequence) return;
       extensions = response.extensions;
       keptData = response.keptData;
       workflowLabels = response.workflowLabels ?? {};
@@ -40,7 +43,7 @@ export function refreshCodeExtensions() {
     })
     .catch(() => undefined)
     .finally(() => {
-      loading = null;
+      if (sequence === requestSequence) loading = null;
     });
   return loading;
 }

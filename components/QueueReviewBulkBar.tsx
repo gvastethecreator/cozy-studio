@@ -1,7 +1,8 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ConfirmationModal } from './ConfirmationModal';
+import { useLatestRef } from '../hooks/useLatestRef';
 import { canMarkStudioJobFailed, canResumeStudioJob } from '../lib/studioJobRetry';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
 import { markStudioJobFailed } from '../services/studio-api/jobs';
@@ -18,13 +19,18 @@ export function QueueReviewBulkBar({
   onSelectionChange: (ids: Set<string>) => void;
   onResume?: (jobId: string, attempt?: number) => void;
 }) {
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [isWorking, setIsWorking] = useState(false);
+  const [markFailedState, setMarkFailedState] = useState<
+    { phase: 'idle' } | { phase: 'confirming' } | { phase: 'submitting'; count: number }
+  >({ phase: 'idle' });
+  const submittingRef = useRef(false);
+  const selectedIdsRef = useLatestRef(selectedIds);
   const [error, setError] = useState<string | null>(null);
   const selected = jobs.filter((job) => selectedIds.has(job.id));
   const resumable = selected.filter((job) => canResumeStudioJob(job));
   const failable = selected.filter((job) => canMarkStudioJobFailed(job));
   const allSelected = jobs.length > 0 && selected.length === jobs.length;
+  const isWorking = markFailedState.phase === 'submitting';
+  const confirmationCount = isWorking ? markFailedState.count : failable.length;
 
   const resume = () => {
     for (const job of resumable) onResume?.(job.id, job.attempt);
@@ -32,25 +38,33 @@ export function QueueReviewBulkBar({
   };
 
   const markFailed = async () => {
-    setIsConfirming(false);
-    setIsWorking(true);
+    if (markFailedState.phase !== 'confirming' || submittingRef.current) return;
+    submittingRef.current = true;
+    setMarkFailedState({ phase: 'submitting', count: failable.length });
     setError(null);
-    const remaining = new Set(selectedIds);
-    const failures: string[] = [];
+    const failedIds = new Set<string>();
+    const failureMessages: string[] = [];
     // One request at a time, like the per-job action; each job.failed event refreshes the list.
     for (const job of failable) {
       try {
         await markStudioJobFailed(job.id);
-        remaining.delete(job.id);
       } catch (caught) {
-        failures.push(caught instanceof Error ? caught.message : t('queue.bulk.markFailedOne'));
+        failedIds.add(job.id);
+        failureMessages.push(
+          caught instanceof Error ? caught.message : t('queue.bulk.markFailedOne'),
+        );
       }
     }
-    setIsWorking(false);
+    const remaining = new Set(selectedIdsRef.current);
+    for (const job of failable) {
+      if (!failedIds.has(job.id)) remaining.delete(job.id);
+    }
+    submittingRef.current = false;
+    setMarkFailedState({ phase: 'idle' });
     onSelectionChange(remaining);
-    if (failures.length > 0)
+    if (failureMessages.length > 0)
       setError(
-        `${t('queue.bulk.markFailedSome', { failed: failures.length, total: failable.length })} ${failures[0]}`,
+        `${t('queue.bulk.markFailedSome', { failed: failureMessages.length, total: failable.length })} ${failureMessages[0]}`,
       );
   };
 
@@ -82,21 +96,23 @@ export function QueueReviewBulkBar({
           size="sm"
           type="button"
           disabled={isWorking}
-          onClick={() => setIsConfirming(true)}
+          onClick={() => setMarkFailedState({ phase: 'confirming' })}
         >
           {isWorking ? t('queue.bulk.marking') : t('queue.bulk.mark', { count: failable.length })}
         </Button>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       <ConfirmationModal
-        isOpen={isConfirming}
-        title={t('queue.bulk.confirmTitle', { count: failable.length })}
+        isOpen={markFailedState.phase !== 'idle'}
+        title={t('queue.bulk.confirmTitle', { count: confirmationCount })}
         description={t('queue.bulk.confirmBody')}
         details={[t('queue.bulk.confirmDetail1'), t('queue.bulk.confirmDetail2')]}
-        confirmLabel={t('queue.bulk.mark', { count: failable.length })}
+        confirmLabel={t('queue.bulk.mark', { count: confirmationCount })}
         cancelLabel={t('queue.bulk.keep')}
+        confirmStatus={isWorking ? 'pending' : 'idle'}
+        confirmPendingLabel={t('queue.bulk.marking')}
         tone="warning"
-        onClose={() => setIsConfirming(false)}
+        onClose={() => setMarkFailedState({ phase: 'idle' })}
         onConfirm={markFailed}
       />
     </div>

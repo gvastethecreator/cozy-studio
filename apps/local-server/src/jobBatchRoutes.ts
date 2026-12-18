@@ -210,15 +210,15 @@ export function createJobBatchRoutes({
     const id = c.req.param('id');
     const batch = store.getJobBatch(id);
     if (!batch) return c.json({ error: 'Batch not found' }, 404);
-    for (const providerId of new Set(
-      batch.jobs
-        .filter(
-          (job) =>
-            request.items.some((item) => item.jobId === job.id && item.attempt === job.attempt) &&
-            job.status === 'failed',
-        )
-        .map((job) => job.providerId),
-    )) {
+    const batchJobIds = new Set(batch.jobs.map((job) => job.id));
+    if (request.items.some((item) => !batchJobIds.has(item.jobId)))
+      throw new BatchRequestConflictError('A retry item does not belong to this batch.');
+    const precheckedFailed = batch.jobs.filter(
+      (job) =>
+        request.items.some((item) => item.jobId === job.id && item.attempt === job.attempt) &&
+        job.status === 'failed',
+    );
+    for (const providerId of new Set(precheckedFailed.map((job) => job.providerId))) {
       const blocker = await resolveProviderExecutionBlocker(providerId ?? 'codex');
       if (blocker) return c.json(blocker, 400);
       const spendBlock = await intake.checkSpend(
@@ -227,12 +227,13 @@ export function createJobBatchRoutes({
       );
       if (spendBlock) return c.json(spendBlock.body, spendBlock.status);
     }
-    const retrying = batch.jobs.filter((job) =>
-      request.items.some((item) => item.jobId === job.id && item.attempt === job.attempt),
-    );
-    const canRetry = await intake.prepareRetry(retrying);
+    const canRetry = await intake.prepareRetry(precheckedFailed);
     if (!canRetry()) return c.json(RUN_UNAVAILABLE, 409);
-    const result = store.retryFailedJobBatch(id, request, requestHash(request.items));
+    const checkedRequest: RetryJobBatchRequest = {
+      ...request,
+      items: precheckedFailed.map((job) => ({ jobId: job.id, attempt: job.attempt ?? 1 })),
+    };
+    const result = store.retryFailedJobBatch(id, checkedRequest, requestHash(request.items));
     if (!result) return c.json({ error: 'Batch not found' }, 404);
     await intake.dispatchJobs(result.queued);
     return c.json({

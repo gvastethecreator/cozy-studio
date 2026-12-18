@@ -4136,6 +4136,8 @@ export const en = {
   'jobs.toast.cancelRequested': 'Cancellation requested',
   'jobs.toast.reviewRemote': 'Review the remote job result',
   'jobs.toast.cancelFailed': 'Could not cancel the job',
+  'jobs.toast.alreadyCompleted': 'Job already completed',
+  'jobs.toast.alreadyFailed': 'Job already failed',
   'jobs.failure.openAccounts': 'Open provider accounts',
   'jobs.batch.dismiss': 'Dismiss message',
   'jobs.backToList': 'Back to list',
@@ -4349,6 +4351,7 @@ export const en = {
     'Only do this if no image from this job arrived in the Library.',
   'inspector.markFailed.detailRetry':
     'After this, Retry sends the job again. If the provider did make the image, the retry uses your provider usage a second time.',
+  'inspector.markFailed.marking': 'Marking…',
   'inspector.markFailed.keep': 'Keep in Review',
   // Image recipe metadata & privacy (ADR 0015)
   'imageMenu.loadFromImage': 'Load setup from image',

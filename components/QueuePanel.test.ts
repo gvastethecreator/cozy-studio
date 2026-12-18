@@ -380,6 +380,58 @@ describe('QueuePanel views', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(closePanel).toHaveBeenCalledOnce();
   });
+
+  it('keeps bulk mark-failed open while settling and preserves selection changes made meanwhile', async () => {
+    const reviews = ['review-a', 'review-b', 'review-c', 'review-d'].map((id) => ({
+      ...job(id, 'needs_review'),
+      originalPrompt: `Review ${id}`,
+    }));
+    vi.mocked(useJobHistory).mockReturnValue(historyState({ open: reviews }));
+    const settlements = new Map<string, () => void>();
+    vi.mocked(markStudioJobFailed).mockImplementation(
+      (id) =>
+        new Promise((resolve) => {
+          settlements.set(id, () => resolve({ id } as never));
+        }) as never,
+    );
+    render(
+      React.createElement(QueuePanel, {
+        onInspectJob: vi.fn(),
+        onCancelServerJob: vi.fn(),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all jobs in Review' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select job: Review review-d' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark 3 as failed' }));
+    const dialog = screen.getByRole('dialog', { name: 'Mark 3 jobs as failed?', hidden: true });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mark 3 as failed', hidden: true }));
+    await waitFor(() => expect(markStudioJobFailed).toHaveBeenCalledTimes(1));
+
+    const pendingDialog = screen.getByRole('dialog', {
+      name: 'Mark 3 jobs as failed?',
+      hidden: true,
+    });
+    expect(
+      within(pendingDialog)
+        .getByRole('button', { name: /Marking/, hidden: true })
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select job: Review review-d' }));
+
+    settlements.get('review-a')?.();
+    await waitFor(() => expect(markStudioJobFailed).toHaveBeenCalledTimes(2));
+    settlements.get('review-b')?.();
+    await waitFor(() => expect(markStudioJobFailed).toHaveBeenCalledTimes(3));
+    settlements.get('review-c')?.();
+
+    await screen.findByText('1 selected');
+    expect(
+      screen
+        .getByRole('checkbox', { name: 'Select job: Review review-d' })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+  });
 });
 
 function historyState(overrides: Partial<ReturnType<typeof useJobHistory>> = {}) {

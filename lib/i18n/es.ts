@@ -4232,6 +4232,8 @@ export const es: Dictionary = {
   'jobs.toast.cancelRequested': 'Cancelación solicitada',
   'jobs.toast.reviewRemote': 'Revisa el resultado del trabajo remoto',
   'jobs.toast.cancelFailed': 'No se pudo cancelar el trabajo',
+  'jobs.toast.alreadyCompleted': 'El trabajo ya se había completado',
+  'jobs.toast.alreadyFailed': 'El trabajo ya había fallado',
   'jobs.failure.openAccounts': 'Abrir cuentas de proveedores',
   'jobs.batch.dismiss': 'Cerrar mensaje',
   'jobs.backToList': 'Volver a la lista',
@@ -4450,6 +4452,7 @@ export const es: Dictionary = {
     'Hazlo solo si no llegó a la Biblioteca ninguna imagen de este trabajo.',
   'inspector.markFailed.detailRetry':
     'Después, Reintentar vuelve a enviar el trabajo. Si el proveedor sí generó la imagen, el reintento gasta tu uso del proveedor por segunda vez.',
+  'inspector.markFailed.marking': 'Marcando…',
   'inspector.markFailed.keep': 'Mantener en revisión',
   // Image recipe metadata & privacy (ADR 0015)
   'imageMenu.loadFromImage': 'Cargar configuración desde la imagen',

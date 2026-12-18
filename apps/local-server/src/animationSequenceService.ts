@@ -153,8 +153,8 @@ function createFrameStates(
 function resolveRunStatus(run: AnimationSequenceRun): AnimationSequenceRun['status'] {
   if (run.frames.some((frame) => frame.status === 'blocked')) return 'blocked';
   if (run.qa?.ok) return 'qa_passed';
-  if (run.exports.some((item) => item.format === 'gif')) return 'exported';
   if (run.frames.length > 0 && run.frames.every((frame) => frame.status === 'generated')) {
+    if (run.exports.some((item) => item.format === 'gif')) return 'exported';
     return 'ready_for_review';
   }
   if (run.frames.some((frame) => frame.status === 'generating')) return 'generating';
@@ -383,6 +383,7 @@ export function createAnimationSequenceService({
     run: AnimationSequenceRun,
     frame: AnimationSequenceFrameState,
     input: Pick<AttachAnimationSequenceFrameRequest, 'catalogImageId' | 'sourcePath'>,
+    options: { detachJobs?: boolean } = {},
   ) {
     const timestamp = now();
     const { sourcePath, catalogImageId } = resolveSourcePath({
@@ -392,6 +393,11 @@ export function createAnimationSequenceService({
       libraryDir: readLibraryDir(),
       libraryContext: readOutputContext?.(run.workspaceId),
     });
+
+    if (options.detachJobs) {
+      frame.dispatch = null;
+      frame.jobId = null;
+    }
 
     if (!sourcePath || !(await fileExists(sourcePath))) {
       frame.status = 'blocked';
@@ -648,7 +654,7 @@ export function createAnimationSequenceService({
       const result = await updateRun(runId, async (run) => {
         const frame = resolveFrame(run, input);
         if (!frame) return false;
-        await applyFrameSource(run, frame, input);
+        await applyFrameSource(run, frame, input, { detachJobs: true });
         return true;
       });
       return result?.changed ? result.run : null;

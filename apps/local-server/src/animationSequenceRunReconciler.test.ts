@@ -202,6 +202,32 @@ describe('Animation Sequence run participant', () => {
     expect(await frame()).toMatchObject({ status: 'generated', catalogImageId: 'image-new' });
   });
 
+  it('detaches a frame job set when a manual attach replaces it', async () => {
+    const { participant, service, run, addImage, job, frame } = await setup();
+    await participant.recordDispatch([job('job-a', 'queued')]);
+    await addImage('image-off-aspect', 16, 24);
+    await addImage('image-job');
+
+    await service.attachFrame(run.id, {
+      frameId: 'frame-0001',
+      catalogImageId: 'image-off-aspect',
+    });
+    expect(await frame()).toMatchObject({
+      status: 'blocked',
+      catalogImageId: 'image-off-aspect',
+      jobId: null,
+      dispatch: null,
+    });
+
+    await expect(
+      participant.settle(job('job-a', 'completed', { catalogId: 'image-job' })),
+    ).resolves.toBe(false);
+    expect(await frame()).toMatchObject({
+      status: 'blocked',
+      catalogImageId: 'image-off-aspect',
+    });
+  });
+
   it('serializes concurrent settles on one run', async () => {
     const { participant, service, run, addImage, job } = await setup();
     await participant.recordDispatch([

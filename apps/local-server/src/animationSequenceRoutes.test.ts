@@ -335,6 +335,11 @@ describe('animationSequenceRoutes', () => {
         headers: { 'Content-Type': 'application/json' },
       });
       expect(partialForceResponse.status).toBe(200);
+      const partialPayload = await partialForceResponse.json();
+      expect(partialPayload).toMatchObject({
+        run: { status: 'waiting_for_frame' },
+        export: { frameCount: 1 },
+      });
 
       const smallPath = path.join(root, 'small.png');
       // A different aspect ratio cannot be scaled without cropping or stretching.
@@ -378,9 +383,6 @@ describe('animationSequenceRoutes', () => {
         status: 'generated',
         width: 1024,
         height: 1024,
-      });
-      await expect(partialForceResponse.json()).resolves.toMatchObject({
-        export: { frameCount: 1 },
       });
     } finally {
       rmSync(root, { recursive: true, force: true });

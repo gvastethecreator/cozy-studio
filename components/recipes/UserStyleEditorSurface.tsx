@@ -20,6 +20,7 @@ import {
   IconX as X,
 } from '@tabler/icons-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ConfirmationModal } from '../ConfirmationModal';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import type {
   CodexStyleReferenceImage,
@@ -558,6 +559,7 @@ function useUserStyleEditorSessionController({
   };
 
   return {
+    savedName: initialDraft.name,
     dialogOpen,
     closeDialog,
     mode,
@@ -638,7 +640,9 @@ function useUserStyleEditorSessionController({
 type UserStyleEditorSessionViewModel = ReturnType<typeof useUserStyleEditorSessionController>;
 
 function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionViewModel }) {
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const {
+    savedName,
     dialogOpen,
     closeDialog,
     mode,
@@ -779,7 +783,12 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
                   <Copy width={14} height={14} />
                   {t('settings.styles.duplicate')}
                 </Button>
-                <Button variant="ghost" type="button" onClick={handleArchive} disabled={busy}>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => setConfirmArchive(true)}
+                  disabled={busy}
+                >
                   <Trash2 width={14} height={14} />
                   {t('settings.styles.archive')}
                 </Button>
@@ -809,6 +818,18 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
             {isSaving ? t('settings.chrome.saving') : t('styleEditor.save')}
           </Button>
         </footer>
+        <ConfirmationModal
+          isOpen={confirmArchive}
+          title={t('settings.styles.archiveTitle', { name: savedName })}
+          description={t('settings.styles.archiveDescription')}
+          confirmLabel={t('settings.styles.archive')}
+          tone="warning"
+          onClose={() => setConfirmArchive(false)}
+          onConfirm={() => {
+            setConfirmArchive(false);
+            void handleArchive();
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

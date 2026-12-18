@@ -1766,6 +1766,7 @@ export const es: Dictionary = {
   'smartCollection.retry': 'Reintentar',
   'smartCollection.facetsError': 'No se pudieron cargar los filtros del espacio de trabajo.',
   'smartCollection.saveError': 'No se pudo guardar la colección inteligente.',
+  'smartCollection.missingFilter': 'Elige al menos un filtro antes de guardar.',
   'settings.general.startup': 'Inicio',
   'settings.duplicates.heading': 'Imágenes duplicadas',
   'settings.duplicates.hint':

@@ -1729,6 +1729,7 @@ export const en = {
   'smartCollection.retry': 'Retry',
   'smartCollection.facetsError': 'Could not load workspace filters.',
   'smartCollection.saveError': 'Could not save the smart collection.',
+  'smartCollection.missingFilter': 'Choose at least one filter before saving.',
   'settings.general.startup': 'Startup',
   'settings.duplicates.heading': 'Duplicate images',
   'settings.duplicates.hint':

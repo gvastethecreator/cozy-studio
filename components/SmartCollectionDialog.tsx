@@ -1,3 +1,4 @@
+import { IconFolderSearch, IconX } from '@tabler/icons-react';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -116,6 +117,7 @@ export function SmartCollectionDialog({
     };
   }, [workspaceId, facetRevision, t]);
   const setFilter = <K extends keyof CatalogSmartRule>(key: K, value: CatalogSmartRule[K]) => {
+    setError('');
     setRule((current) => {
       const next = { ...current };
       if (value === undefined || value === '') delete next[key];
@@ -140,13 +142,17 @@ export function SmartCollectionDialog({
         initialFocus={'input'}
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className="max-w-lg sm:max-w-lg max-h-[85vh] overflow-y-auto gap-0 p-5"
+        className="max-w-lg sm:max-w-lg max-h-[85dvh] overflow-hidden gap-0 p-5"
       >
         <form
-          className="min-w-0"
+          className="flex min-h-0 min-w-0 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
             if (busy || !name.trim()) return;
+            if (!Object.keys(rule).length) {
+              setError(t('smartCollection.missingFilter'));
+              return;
+            }
             setBusy(true);
             setError('');
             void (async () => {
@@ -166,171 +172,178 @@ export function SmartCollectionDialog({
           }}
         >
           <header className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">{title}</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <IconFolderSearch className="size-5 shrink-0" aria-hidden="true" />
+              {title}
+            </h2>
             <Button
               variant="secondary"
               type="button"
               aria-label={t('smartCollection.close')}
+              data-tooltip={t('smartCollection.close')}
               data-icon-action=""
               disabled={busy}
               onClick={close}
               size="icon"
             >
-              ×
+              <IconX className="size-4" aria-hidden="true" />
             </Button>
           </header>
           <p className="mb-4 text-xs text-[color:var(--wb-muted)]">{t('smartCollection.hint')}</p>
-          <fieldset disabled={busy} className="space-y-4 text-xs">
-            <label className="block">
-              {t('smartCollection.name')}
-              <Input
-                required
-                className={selectClass}
-                value={name}
-                maxLength={80}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <CollectionEmojiPicker value={emoji} onChange={setEmoji} />
-            <label className="block">
-              {t('smartCollection.search')}
-              <Input
-                type="search"
-                className={selectClass}
-                maxLength={2000}
-                value={rule.q ?? ''}
-                onChange={(event) => setFilter('q', event.target.value)}
-              />
-            </label>
-            <Field className="block">
-              <FieldLabel className="block">{t('smartCollection.favorites')}</FieldLabel>
-              <Select<string>
-                modal={false}
-                value={String(rule.favorite === undefined ? '' : String(rule.favorite))}
-                onValueChange={(nextValue: string | null) =>
-                  setFilter(
-                    'favorite',
-                    (nextValue ?? '') === '' ? undefined : (nextValue ?? '') === 'true',
-                  )
-                }
-                items={[
-                  { value: String(''), label: String(t('smartCollection.any')) },
-                  { value: String('true'), label: String(t('smartCollection.favoritesOnly')) },
-                  { value: String('false'), label: String(t('smartCollection.notFavorites')) },
-                ]}
-              >
-                <SelectTrigger className={selectClass}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={String('')}>{t('smartCollection.any')}</SelectItem>
-                  <SelectItem value={String('true')}>
-                    {t('smartCollection.favoritesOnly')}
-                  </SelectItem>
-                  <SelectItem value={String('false')}>
-                    {t('smartCollection.notFavorites')}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <label className="flex items-center gap-2">
-              <Checkbox
-                checked={rule.unorganized === true}
-                onCheckedChange={(nextChecked) =>
-                  setFilter('unorganized', nextChecked ? true : undefined)
-                }
-              />
-              {t('smartCollection.unorganizedOnly')}
-            </label>
-            <SmartCollectionFacetSelect
-              label={t('smartCollection.color')}
-              anyLabel={t('smartCollection.any')}
-              value={rule.color ?? ''}
-              disabled={false}
-              selectClass={selectClass}
-              options={CATALOG_COLORS.map((name) => ({
-                value: name,
-                label: t(`library.color.name.${name}`),
-              }))}
-              onChange={(nextValue) =>
-                setFilter('color', isCatalogColorName(nextValue) ? nextValue : undefined)
-              }
-            />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <SmartCollectionFacetSelect
-                label={t('smartCollection.provider')}
-                anyLabel={t('smartCollection.any')}
-                value={rule.providerId ?? ''}
-                disabled={facetsLoading}
-                selectClass={selectClass}
-                options={facets.providers.map((item) => ({
-                  value: item.id,
-                  label: `${item.id} (${item.count})`,
-                }))}
-                onChange={(nextValue) => setFilter('providerId', nextValue)}
-              />
-              <SmartCollectionFacetSelect
-                label={t('smartCollection.recipe')}
-                anyLabel={t('smartCollection.any')}
-                value={rule.recipeId ?? ''}
-                disabled={facetsLoading}
-                selectClass={selectClass}
-                options={facets.recipes.map((item) => ({
-                  value: item.id,
-                  label: `${extensionWorkflowTitle(item.id) ?? item.id} (${item.count})`,
-                }))}
-                onChange={(nextValue) => setFilter('recipeId', nextValue)}
-              />
-              <SmartCollectionFacetSelect
-                label={t('smartCollection.style')}
-                anyLabel={t('smartCollection.any')}
-                value={rule.stylePresetId ?? ''}
-                disabled={facetsLoading}
-                selectClass={selectClass}
-                options={facets.styles.map((item) => ({
-                  value: item.presetId,
-                  label: `${item.name} (${item.count})`,
-                }))}
-                onChange={(nextValue) => setFilter('stylePresetId', nextValue)}
-              />
-            </div>
-            {facetsError && (
-              <p role="alert">
-                {facetsError}{' '}
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => setFacetRevision((value) => value + 1)}
+          <div className="custom-scrollbar -mx-1 min-h-0 overflow-y-auto p-1">
+            <fieldset disabled={busy} className="min-w-0 space-y-4 text-xs">
+              <label className="block">
+                {t('smartCollection.name')}
+                <Input
+                  required
+                  className={selectClass}
+                  value={name}
+                  maxLength={80}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </label>
+              <CollectionEmojiPicker value={emoji} onChange={setEmoji} />
+              <label className="block">
+                {t('smartCollection.search')}
+                <Input
+                  type="search"
+                  className={selectClass}
+                  maxLength={2000}
+                  value={rule.q ?? ''}
+                  onChange={(event) => setFilter('q', event.target.value)}
+                />
+              </label>
+              <Field className="block">
+                <FieldLabel className="block">{t('smartCollection.favorites')}</FieldLabel>
+                <Select<string>
+                  modal={false}
+                  value={String(rule.favorite === undefined ? '' : String(rule.favorite))}
+                  onValueChange={(nextValue: string | null) =>
+                    setFilter(
+                      'favorite',
+                      (nextValue ?? '') === '' ? undefined : (nextValue ?? '') === 'true',
+                    )
+                  }
+                  items={[
+                    { value: String(''), label: String(t('smartCollection.any')) },
+                    { value: String('true'), label: String(t('smartCollection.favoritesOnly')) },
+                    { value: String('false'), label: String(t('smartCollection.notFavorites')) },
+                  ]}
                 >
-                  {t('smartCollection.retry')}
-                </Button>
-              </p>
-            )}
-            <SmartCollectionDateSection
-              dateMode={dateMode}
-              rule={rule}
-              selectClass={selectClass}
-              onDateModeChange={(mode) => {
-                setDateMode(mode);
-                setRule((current) => {
-                  const next = { ...current };
-                  delete next.withinDays;
-                  delete next.createdFrom;
-                  delete next.createdTo;
-                  if (mode && mode !== 'range') next.withinDays = Number(mode);
-                  return next;
-                });
-              }}
-              onChangeCreatedFrom={(value) => setFilter('createdFrom', value)}
-              onChangeCreatedTo={(value) => setFilter('createdTo', value)}
-            />
-          </fieldset>
+                  <SelectTrigger className={selectClass}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={String('')}>{t('smartCollection.any')}</SelectItem>
+                    <SelectItem value={String('true')}>
+                      {t('smartCollection.favoritesOnly')}
+                    </SelectItem>
+                    <SelectItem value={String('false')}>
+                      {t('smartCollection.notFavorites')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <label className="flex items-center gap-2">
+                <Checkbox
+                  checked={rule.unorganized === true}
+                  onCheckedChange={(nextChecked) =>
+                    setFilter('unorganized', nextChecked ? true : undefined)
+                  }
+                />
+                {t('smartCollection.unorganizedOnly')}
+              </label>
+              <SmartCollectionFacetSelect
+                label={t('smartCollection.color')}
+                anyLabel={t('smartCollection.any')}
+                value={rule.color ?? ''}
+                disabled={false}
+                selectClass={selectClass}
+                options={CATALOG_COLORS.map((name) => ({
+                  value: name,
+                  label: t(`library.color.name.${name}`),
+                }))}
+                onChange={(nextValue) =>
+                  setFilter('color', isCatalogColorName(nextValue) ? nextValue : undefined)
+                }
+              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <SmartCollectionFacetSelect
+                  label={t('smartCollection.provider')}
+                  anyLabel={t('smartCollection.any')}
+                  value={rule.providerId ?? ''}
+                  disabled={facetsLoading}
+                  selectClass={selectClass}
+                  options={facets.providers.map((item) => ({
+                    value: item.id,
+                    label: `${item.id} (${item.count})`,
+                  }))}
+                  onChange={(nextValue) => setFilter('providerId', nextValue)}
+                />
+                <SmartCollectionFacetSelect
+                  label={t('smartCollection.recipe')}
+                  anyLabel={t('smartCollection.any')}
+                  value={rule.recipeId ?? ''}
+                  disabled={facetsLoading}
+                  selectClass={selectClass}
+                  options={facets.recipes.map((item) => ({
+                    value: item.id,
+                    label: `${extensionWorkflowTitle(item.id) ?? item.id} (${item.count})`,
+                  }))}
+                  onChange={(nextValue) => setFilter('recipeId', nextValue)}
+                />
+                <SmartCollectionFacetSelect
+                  label={t('smartCollection.style')}
+                  anyLabel={t('smartCollection.any')}
+                  value={rule.stylePresetId ?? ''}
+                  disabled={facetsLoading}
+                  selectClass={selectClass}
+                  options={facets.styles.map((item) => ({
+                    value: item.presetId,
+                    label: `${item.name} (${item.count})`,
+                  }))}
+                  onChange={(nextValue) => setFilter('stylePresetId', nextValue)}
+                />
+              </div>
+              {facetsError && (
+                <p role="alert">
+                  {facetsError}{' '}
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onClick={() => setFacetRevision((value) => value + 1)}
+                  >
+                    {t('smartCollection.retry')}
+                  </Button>
+                </p>
+              )}
+              <SmartCollectionDateSection
+                dateMode={dateMode}
+                rule={rule}
+                selectClass={selectClass}
+                onDateModeChange={(mode) => {
+                  setError('');
+                  setDateMode(mode);
+                  setRule((current) => {
+                    const next = { ...current };
+                    delete next.withinDays;
+                    delete next.createdFrom;
+                    delete next.createdTo;
+                    if (mode && mode !== 'range') next.withinDays = Number(mode);
+                    return next;
+                  });
+                }}
+                onChangeCreatedFrom={(value) => setFilter('createdFrom', value)}
+                onChangeCreatedTo={(value) => setFilter('createdTo', value)}
+              />
+            </fieldset>
+          </div>
           {error && (
             <p role="alert" className="mt-4 text-xs">
               {error}
             </p>
           )}
-          <footer className="mt-5 flex justify-end gap-3">
+          <footer className="mt-3 flex shrink-0 justify-end gap-3 border-t border-[color:var(--wb-line)] pt-3">
             <Button
               variant="secondary"
               type="button"

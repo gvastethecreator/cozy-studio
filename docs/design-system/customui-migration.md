@@ -19,11 +19,10 @@ Studio's copies of the animation runtime (`lib/animation/`) and the control-valu
 - Phase 2 replaces the shared ActionButton and Slider API, and uses customUI controls directly in the affected screens. The native picker part (`FileUploadInput`) comes from the updated local customUI registry. The reference tray still owns its files. Numeric text drafts retain their existing input behavior.
 - The output background uses a required ToggleGroup. Provider and model actions inside mixed popups use customUI controls, but the popup shell remains for Phase 3. The optional Prompt Wizard remains out of scope.
 - Depth refinement: use the shared elevation roles and layered shadows; Warm Paper selects Machined material, with neutral dark tones retained. Existing control boundaries, sizing and labels remain.
-- Phase 2 review evidence is local: `.local/customui-phase2/`. Phase 2 was approved before Phase 3.
+- Phase 2 was approved before Phase 3.
 - **Phase 3 — Partially implemented; review pending.** Studio installs the registry dialog, overlay, menu, popover, combobox and popup-placement items from the local customUI registry build. The existing select and sheet items remain in use. The legacy GSAP dropdown and its demand-mount adapter are retired; UI SDK owns content mounting, positioning, selection and dismissal. Data-bearing dialogs retain their content through the registry exit callback.
 - Phase 3 migrates Settings, confirmation, information, archive, setup, image operation and viewer dialogs, workspace and image action menus, recipe selectors, workflow chooser, searchable style filters, style pickers, creation and usage popovers, and the mobile controls sheet. The product owns domain state and close guards. Studio uses the 220 ms eased overlay entry and the registry exit; the overlay shadow includes the top edge.
 - **Tooltips — closed.** Studio uses the installed registry tooltip through `components/StudioTooltip.tsx` since 2026-12-08. Escape reaches the active overlay, and a right click closes pending help; `components/Tooltip.test.tsx` covers Escape. The old default export of `components/Tooltip.tsx` remains for the Library location gate and Prompt Wizard's re-export.
-- Phase 3 evidence and changed-file lists: `.local/customui-phase3/INDEX.md`.
 
 ## Copies by hand
 

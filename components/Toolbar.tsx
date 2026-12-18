@@ -399,18 +399,24 @@ function useToolbarController(props: ToolbarProps) {
     context: string;
     mimeType: NonNullable<ImageGenerationConfig['outputMimeType']>;
   }>({ context: outputFormatContext, mimeType: 'image/png' });
-  if (outputFormatSelection.context !== outputFormatContext) {
-    setOutputFormatSelection({ context: outputFormatContext, mimeType: 'image/png' });
-  }
+  useEffect(() => {
+    setOutputFormatSelection((current) =>
+      current.context === outputFormatContext
+        ? current
+        : { context: outputFormatContext, mimeType: 'image/png' },
+    );
+  }, [outputFormatContext]);
+  const selectedOutputMimeType =
+    outputFormatSelection.context === outputFormatContext
+      ? outputFormatSelection.mimeType
+      : 'image/png';
   const outputMimeType: NonNullable<ImageGenerationConfig['outputMimeType']> = requiresLosslessPng
     ? 'image/png'
-    : canGenerateGif && outputFormatSelection.context === outputFormatContext
-      ? outputFormatSelection.mimeType
+    : canGenerateGif
+      ? selectedOutputMimeType
       : canSelectGoogleOutputFormat &&
-          outputFormatSelection.context === outputFormatContext &&
-          (outputFormatSelection.mimeType === 'image/png' ||
-            outputFormatSelection.mimeType === 'image/jpeg')
-        ? outputFormatSelection.mimeType
+          (selectedOutputMimeType === 'image/png' || selectedOutputMimeType === 'image/jpeg')
+        ? selectedOutputMimeType
         : 'image/png';
   const selectOutputMimeType = (mimeType: NonNullable<ImageGenerationConfig['outputMimeType']>) =>
     setOutputFormatSelection({ context: outputFormatContext, mimeType });

@@ -2476,6 +2476,7 @@ export const en = {
   'viewer.restored': 'Image restored.',
   'viewer.purgeConfirm': 'Delete this image permanently?',
   'viewer.shortcuts': 'Keyboard shortcuts',
+  'viewer.shortcut.space': 'Space',
   'viewer.shortcut.navigate': 'Previous or next image',
   'viewer.shortcut.zoom': 'Zoom in or out',
   'viewer.shortcut.fit': 'Fit the image',

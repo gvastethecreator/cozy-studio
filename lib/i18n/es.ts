@@ -2527,6 +2527,7 @@ export const es: Dictionary = {
   'viewer.restored': 'Imagen restaurada.',
   'viewer.purgeConfirm': '¿Borrar esta imagen definitivamente?',
   'viewer.shortcuts': 'Atajos de teclado',
+  'viewer.shortcut.space': 'Espacio',
   'viewer.shortcut.navigate': 'Imagen anterior o siguiente',
   'viewer.shortcut.zoom': 'Acercar o alejar',
   'viewer.shortcut.fit': 'Ajustar la imagen',

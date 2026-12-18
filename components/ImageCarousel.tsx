@@ -131,9 +131,11 @@ const SHORTCUTS = [
 
 function ViewerShortcuts({
   open,
+  hasReference,
   onOpenChange,
 }: {
   open: boolean;
+  hasReference: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const onOpenChangeRef = useLatestRef(onOpenChange);
@@ -173,11 +175,13 @@ function ViewerShortcuts({
         >
           <h3>{t('viewer.shortcuts')}</h3>
           <dl>
-            {SHORTCUTS.map(([keys, label]) => (
+            {SHORTCUTS.filter(
+              ([, label]) => hasReference || label !== 'viewer.shortcut.compare',
+            ).map(([keys, label]) => (
               <div key={label}>
                 <dt>
                   {keys.split(' ').map((key) => (
-                    <kbd key={key}>{key}</kbd>
+                    <kbd key={key}>{key === 'Space' ? t('viewer.shortcut.space') : key}</kbd>
                   ))}
                 </dt>
                 <dd>{t(label)}</dd>
@@ -192,6 +196,7 @@ function ViewerShortcuts({
 
 const ViewerHeader = React.memo(function ViewerHeader({
   image,
+  hasReference,
   position,
   total,
   loading,
@@ -206,6 +211,7 @@ const ViewerHeader = React.memo(function ViewerHeader({
   onToggleFullscreen,
 }: {
   image: GeneratedImageWithConfig;
+  hasReference: boolean;
   position: number;
   total: number;
   loading: boolean;
@@ -250,6 +256,7 @@ const ViewerHeader = React.memo(function ViewerHeader({
           type="button"
           onClick={onToggleDetails}
           aria-label={detailsOpen ? t('viewer.hideDetails') : t('viewer.showDetails')}
+          data-tooltip={detailsOpen ? t('viewer.hideDetails') : t('viewer.showDetails')}
           aria-expanded={detailsOpen}
           aria-controls="carousel-image-details"
           className="viewer-details-toggle"
@@ -257,7 +264,11 @@ const ViewerHeader = React.memo(function ViewerHeader({
           <SidebarRight width={16} height={16} aria-hidden="true" />
           <span className="viewer-hide-narrow">{t('viewer.detailsShort')}</span>
         </Button>
-        <ViewerShortcuts open={shortcutsOpen} onOpenChange={onShortcutsOpenChange} />
+        <ViewerShortcuts
+          open={shortcutsOpen}
+          hasReference={hasReference}
+          onOpenChange={onShortcutsOpenChange}
+        />
         <Button
           variant="ghost"
           size="icon"
@@ -921,6 +932,7 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
           data-closing={!dialogOpen || undefined}
         >
           <ViewerHeader
+            hasReference={Boolean(referenceSrc)}
             image={currentImage}
             position={Math.max(0, displayedIndex)}
             total={total}

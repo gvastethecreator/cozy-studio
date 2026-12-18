@@ -108,6 +108,7 @@ cozy-extensions/
 - An extension outside the range stays installed but blocked, with the reason "needs a newer Studio" or "needs a newer extension". It never loads.
 - `permissions` is a closed list. The user sees it in the trust dialog. The host refuses every API call the list does not grant.
 - `tools` lists every MCP tool with its name, access level and input schema, statically, in the manifest. Studio lists tools from the manifest, so `tools/list` never starts a process.
+- Studio advertises a copy of each input schema without the `pattern` values and `patternProperties` keys that RE2 cannot compile (lookaround, backreferences, atomic groups, possessive quantifiers, `\u` escapes, and the like). Go MCP clients compile every advertised pattern and reject the whole tool list over one. Studio logs one warning per extension version and tool. Studio does not check call arguments against the schema, so the handler checks its own input, with its original patterns.
 - `mcpToolPrefix` belongs to one enabled extension at a time. Agents find a tool by its name, so Enable refuses with 409 `tool_prefix_in_use` while another enabled extension uses the same prefix.
 - `ui.mode` is `"module"` in v1. The field is reserved so a sandboxed `"iframe"` mode can come later without breaking extensions.
 - An extension ships as a self-contained bundle. It never installs packages at run time (ComfyUI bans runtime `pip install` for the same reason). A model runtime is fetched only by the explicit setup step.

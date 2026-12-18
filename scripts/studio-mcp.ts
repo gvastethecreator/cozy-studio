@@ -6,6 +6,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { studioMcpTools } from '../packages/shared/src/studioMcp';
+import { advertisedMcpSchema } from '../packages/shared/src/mcpSchemaPatterns';
 import { COMFY_START_TIMEOUT_SECONDS } from '../packages/shared/src/extensionApi/comfyLauncher';
 import {
   DEFAULT_OFF_WORKFLOW_MODULES,
@@ -186,7 +187,9 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         ) as { type: 'object' },
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
       },
-    ],
+      // Every advertised schema, core or extension, leaves without patterns RE2 cannot compile: Go
+      // clients reject the whole list over one. Calls still go through unchanged.
+    ].map((tool) => ({ ...tool, inputSchema: advertisedMcpSchema(tool.inputSchema).schema })),
   };
 });
 server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {

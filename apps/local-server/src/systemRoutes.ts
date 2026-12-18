@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 
 import {
@@ -36,14 +37,25 @@ export function createSystemRoutes({
   routes.post('/pick-folder', async (c) => {
     if (!isStudioPageRequest(c.req.url, c.req.header('Origin'), c.req.header('X-Requested-With'))) {
       return c.json(
-        { error: 'Choose folders from Studio on this computer.', code: 'local_action_unavailable' },
+        {
+          error: 'Choose folders from Studio on this computer.',
+          errorText: serverText('maintenance.localPicker'),
+          code: 'local_action_unavailable',
+        },
         403,
       );
     }
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
     const purpose = PICK_FOLDER_PURPOSES.find((value) => value === body?.purpose);
     if (!purpose) {
-      return c.json({ error: 'Unknown folder purpose.', code: 'invalid_request_body' }, 400);
+      return c.json(
+        {
+          error: 'Unknown folder purpose.',
+          errorText: serverText('maintenance.purpose'),
+          code: 'invalid_request_body',
+        },
+        400,
+      );
     }
     try {
       return c.json(
@@ -57,7 +69,14 @@ export function createSystemRoutes({
       );
     } catch (error) {
       if (error instanceof FolderPickerBusyError) {
-        return c.json({ error: error.message, code: 'picker_busy' }, 409);
+        return c.json(
+          {
+            error: error.message,
+            errorText: serverText('maintenance.pickerBusy'),
+            code: 'picker_busy',
+          },
+          409,
+        );
       }
       throw error;
     }

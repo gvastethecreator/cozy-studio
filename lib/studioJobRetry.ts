@@ -38,27 +38,7 @@ export function jobErrorNeedsAccount(error: string | null | undefined) {
  * the page is cut and named instead of shown.
  */
 export function readableJobError(job: Pick<Job, 'status' | 'error' | 'errorText'>) {
-  // Only offsets travel with a provider failure. Keep the vendor's original detail
-  // in the English message and out of persisted translation parameters.
-  const { errorText, error: original } = job;
-  const { detailStart, detailEnd, providerLength } = errorText?.params ?? {};
-  const text =
-    errorText && original && typeof detailStart === 'number'
-      ? {
-          ...errorText,
-          params: {
-            ...errorText.params,
-            ...(typeof providerLength === 'number' && {
-              provider: original.slice(0, providerLength),
-            }),
-            detail: original.slice(
-              detailStart,
-              typeof detailEnd === 'number' ? detailEnd : undefined,
-            ),
-          },
-        }
-      : errorText;
-  const error = original && localizedServerText(text, original).trim();
+  const error = job.error && localizedServerText(job.errorText, job.error).trim();
   if (!error) return job.status === 'needs_review' ? t('jobRetry.noConfirmedImage') : null;
   const page = error.search(/<!doctype html|<html/i);
   if (page < 0) return error;

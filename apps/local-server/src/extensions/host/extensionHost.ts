@@ -1,4 +1,10 @@
 import {
+  serverText,
+  withServerText,
+  type ServerText,
+} from '../../../../../packages/shared/src/serverMessages';
+import type { ExtensionCompatibilityIssue } from '../../extensionInstaller';
+import {
   findWorkflowLabel,
   type WorkflowLabel,
 } from '../../../../../packages/shared/src/extensionApi/workflowLabels';
@@ -217,6 +223,7 @@ interface Evaluated {
   official: boolean;
   state: CodeExtensionState;
   reason: string | null;
+  reasonText?: ServerText;
   newPermissions: CodeExtensionPermission[];
   granted: CodeExtensionPermission[];
 }
@@ -331,7 +338,7 @@ export interface ExtensionHost {
   /** Runs the owner's `buildSpec` over IPC with a deadline; Studio checks the answer. */
   buildWorkflowSpec(recipeId: string, input: unknown): Promise<unknown>;
   /** Null when the manifest fits this Studio's app and API versions, else the reason. */
-  compatibility(manifest: CodeExtensionManifest): string | null;
+  compatibility(manifest: CodeExtensionManifest): ExtensionCompatibilityIssue | null;
   /**
    * After a verified install, preserve approval only for updates from the same source
    * that ask for no additional permissions.
@@ -453,7 +460,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     return hash;
   };
 
-  function compatibility(manifest: CodeExtensionManifest): string | null {
+  function compatibility(manifest: CodeExtensionManifest): ExtensionCompatibilityIssue | null {
     const workflows = manifest.code.contributes?.workflows ?? [];
     for (const transfer of transfers) {
       const workflow = workflows.find(({ recipeId }) => recipeId === transfer.recipeId);
@@ -466,19 +473,26 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         !manifest.code.permissions.includes('images.process') ||
         !manifest.code.permissions.includes('outputs.capture')
       )
-        return 'requires the official ' + transfer.label + ' run workflow and its permissions';
+        return {
+          reason: 'requires the official ' + transfer.label + ' run workflow and its permissions',
+          reasonText: serverText('extension.needsWorkflow', { label: transfer.label }),
+        };
     }
     const checks: [string, string][] = [
       [STUDIO_EXTENSION_API_VERSION, manifest.code.studioApi],
       [options.studioVersion, manifest.studio],
     ];
     for (const [version, range] of checks) {
-      if (!semver.validRange(range)) return `has an invalid version range ${range}`;
+      if (!semver.validRange(range))
+        return {
+          reason: `has an invalid version range ${range}`,
+          reasonText: serverText('extension.versionRange'),
+        };
       if (semver.satisfies(version, range, { includePrerelease: true })) continue;
       const min = semver.minVersion(range);
       return min && semver.gt(min.version, version)
-        ? 'needs a newer Studio'
-        : 'needs a newer extension';
+        ? { reason: 'needs a newer Studio', reasonText: serverText('extension.newerStudio') }
+        : { reason: 'needs a newer extension', reasonText: serverText('extension.newerExtension') };
     }
     return null;
   }
@@ -489,7 +503,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     if (issue || !manifest.code.contributes?.providers) return issue;
     const min = semver.minVersion(manifest.code.studioApi);
     if (!min || semver.gt('1.18.0', min.version))
-      return 'requires a provider built for API 1.18.0 or newer';
+      return {
+        reason: 'requires a provider built for API 1.18.0 or newer',
+        reasonText: serverText('extension.providerVersion'),
+      };
     return null;
   }
 
@@ -591,15 +608,21 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       granted: [] as CodeExtensionPermission[],
     };
     const blocked = activationBlock(manifest);
-    if (blocked) return { ...base, state: 'blocked', reason: blocked };
+    if (blocked) return { ...base, state: 'blocked', ...blocked };
     if (providerReview && providerReview.status !== 'review')
-      return { ...base, state: 'blocked', reason: 'requires a verified first-party provider' };
+      return {
+        ...base,
+        state: 'blocked',
+        reason: 'requires a verified first-party provider',
+        reasonText: serverText('extension.verifiedProvider'),
+      };
     const transfer = transferFor(manifest.id);
     if (transfer && !base.official)
       return {
         ...base,
         state: 'blocked',
         reason: 'requires a verified ' + transfer.label + ' installation',
+        reasonText: serverText('extension.verifiedInstall', { label: transfer.label }),
       };
     // Bare workflow ids belong to first-party extensions: official copies and dev sources.
     if (
@@ -615,6 +638,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         ...base,
         state: 'blocked',
         reason: 'uses a workflow id reserved for first-party extensions',
+        reasonText: serverText('extension.reserved'),
       };
     const decision = options.trust.get(manifest.id);
     if (!decision?.enabled) return { ...base, state: 'disabled', reason: null };
@@ -629,14 +653,21 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         ...base,
         state: 'needs_approval',
         reason: 'review the current provider destinations',
+        reasonText: serverText('extension.destinations'),
       };
     if (transfer && decision[transfer.libraryKey] !== options.runMigration?.library().id)
-      return { ...base, state: 'needs_approval', reason: 'the run Library has changed' };
+      return {
+        ...base,
+        state: 'needs_approval',
+        reason: 'the run Library has changed',
+        reasonText: serverText('extension.libraryChanged'),
+      };
     if (decision.origin !== origin)
       return {
         ...base,
         state: 'needs_approval',
         reason: 'its source changed since you enabled it',
+        reasonText: serverText('extension.sourceChanged'),
       };
     const newPermissions = manifest.code.permissions.filter(
       (permission) => !decision.permissions.includes(permission),
@@ -647,6 +678,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         newPermissions,
         state: 'needs_approval',
         reason: `asks for new permissions: ${newPermissions.join(', ')}`,
+        reasonText: serverText('extension.permissions', { permissions: newPermissions.join(', ') }),
       };
     // A dev source skips file pinning, so a rebuild reloads without asking again.
     if (origin === 'installed') {
@@ -655,6 +687,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           ...base,
           state: 'needs_approval',
           reason: 'its files changed since you enabled it',
+          reasonText: serverText('extension.filesChanged'),
         };
     }
     return {
@@ -682,12 +715,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
 
   async function requireActive(installed: InstalledCodeExtension) {
     const evaluated = await evaluate(installed);
-    if (evaluated.state === 'blocked')
-      throw new ExtensionHostError(
+    if (evaluated.state === 'blocked') {
+      const error = new ExtensionHostError(
         'extension_blocked',
         `${installed.manifest.title} ${evaluated.reason}.`,
         409,
       );
+      throw evaluated.reasonText ? withServerText(error, evaluated.reasonText) : error;
+    }
     if (evaluated.state !== 'enabled')
       throw new ExtensionHostError(
         'extension_disabled',
@@ -1173,6 +1208,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       sourceLabel: path.basename(source),
       state: evaluated.state,
       reason: evaluated.reason,
+      reasonText: evaluated.reasonText,
       process: !manifest.code.server ? 'none' : (entry?.state() ?? 'stopped'),
       lastError: entry?.lastError() ?? null,
       permissions: manifest.code.permissions,
@@ -1620,17 +1656,23 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       const { manifest } = installed;
       const blocked = activationBlock(manifest);
       if (blocked)
-        throw new ExtensionHostError('extension_blocked', `${manifest.title} ${blocked}.`, 409);
+        throw withServerText(
+          new ExtensionHostError('extension_blocked', `${manifest.title} ${blocked.reason}.`, 409),
+          blocked.reasonText,
+        );
       // The dialog must show what is on disk now; a stale dialog approves nothing.
       if (
         approval.version !== manifest.version ||
         approval.permissions.length !== manifest.code.permissions.length ||
         !manifest.code.permissions.every((permission) => approval.permissions.includes(permission))
       )
-        throw new ExtensionHostError(
-          'invalid_arguments',
-          `${manifest.title} changed while the dialog was open. Review it again.`,
-          409,
+        throw withServerText(
+          new ExtensionHostError(
+            'invalid_arguments',
+            `${manifest.title} changed while the dialog was open. Review it again.`,
+            409,
+          ),
+          serverText('extension.changedApproval'),
         );
       // Agents find a tool by name: two enabled extensions may not share a tool prefix.
       const prefix = manifest.code.mcpToolPrefix;
@@ -1643,10 +1685,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             item.installed.manifest.code.mcpToolPrefix === prefix,
         );
         if (holder)
-          throw new ExtensionHostError(
-            'tool_prefix_in_use',
-            `${holder.installed.manifest.title} already uses the agent tool prefix ${prefix}. Turn it off first.`,
-            409,
+          throw withServerText(
+            new ExtensionHostError(
+              'tool_prefix_in_use',
+              `${holder.installed.manifest.title} already uses the agent tool prefix ${prefix}. Turn it off first.`,
+              409,
+            ),
+            serverText('extension.toolConflict', { prefix }),
           );
       }
       // One enabled extension owns each workflow recipe id.
@@ -1661,10 +1706,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             recipeIds.has(listing.workflow.recipeId),
         );
         if (owner)
-          throw new ExtensionHostError(
-            'workflow_in_use',
-            `${manifest.title} conflicts with ${owner.extensionId}, which already provides the workflow ${owner.workflow.recipeId}. Turn it off first.`,
-            409,
+          throw withServerText(
+            new ExtensionHostError(
+              'workflow_in_use',
+              `${manifest.title} conflicts with ${owner.extensionId}, which already provides the workflow ${owner.workflow.recipeId}. Turn it off first.`,
+              409,
+            ),
+            serverText('extension.workflowConflict', { id: owner.extensionId }),
           );
       }
       const origin = originOf(installed.root);

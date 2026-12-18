@@ -180,19 +180,21 @@ describe('maintenanceRoutes', () => {
 
     const busy = createMaintenanceRoutes({
       compactStorage: vi.fn(),
-      readBusyReason: () => '2 job(s) running',
+      readBusyJobs: () => ({ running: 2, queued: 0 }),
     });
     const refused = await request(busy, true);
     expect(refused.status).toBe(409);
     await expect(refused.json()).resolves.toMatchObject({
-      error: expect.stringContaining('2 job'),
+      error:
+        'Compaction with VACUUM is busy: 2 job(s) running and 0 queued; retry when they finish.',
+      errorText: { code: 'maintenance.jobsVacuum', params: { running: 2, queued: 0 } },
     });
 
     // Compaction without VACUUM never takes the write lock for long, so jobs do not block it.
     const withoutVacuum = vi.fn(async () => ({}) as never);
     const allowed = createMaintenanceRoutes({
       compactStorage: withoutVacuum,
-      readBusyReason: () => '2 job(s) running',
+      readBusyJobs: () => ({ running: 2, queued: 0 }),
     });
     expect((await request(allowed, false)).status).toBe(200);
 

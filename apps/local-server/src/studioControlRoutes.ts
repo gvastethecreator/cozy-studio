@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 import { STUDIO_RESET_CONFIRMATION } from '../../../packages/shared/src';
 import { publishEvent } from './events';
@@ -24,6 +25,7 @@ export function createStudioControlRoutes({
         {
           error: `Send {"confirm":"${STUDIO_RESET_CONFIRMATION}"} to reset Studio. This deletes the Library database and folders and signs out providers.`,
           code: 'confirmation_required',
+          errorText: serverText('maintenance.confirmReset'),
         },
         400,
       );
@@ -35,7 +37,15 @@ export function createStudioControlRoutes({
       return c.json(result);
     } catch (error) {
       if (error instanceof StorageMaintenanceBusyError) {
-        return c.json({ error: error.message, code: 'maintenance_busy', task: error.task }, 409);
+        return c.json(
+          {
+            error: error.message,
+            errorText: error.errorText,
+            code: 'maintenance_busy',
+            task: error.task,
+          },
+          409,
+        );
       }
       throw error;
     }

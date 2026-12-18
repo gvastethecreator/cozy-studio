@@ -957,7 +957,10 @@ describe('createStudioApp', () => {
     });
 
     expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toEqual({ error: 'Job cannot be cancelled right now' });
+    await expect(response.json()).resolves.toEqual({
+      error: 'Job cannot be cancelled right now',
+      errorText: { code: 'job.cancel' },
+    });
     expect(getJobSpy).toHaveBeenCalledWith(activeJob.id);
     expect(cancelQueuedOrRunningJobMock).toHaveBeenCalledWith(activeJob.id);
   });

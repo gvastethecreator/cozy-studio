@@ -31,6 +31,11 @@ import type {
   LibraryRepairNotice,
   LibraryWorkStep,
 } from '../../../packages/shared/src/libraryLocation';
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { PORTABLE_STUDIO_LIBRARY_FOLDER_NAME } from '../../../packages/shared/src/onboardingContracts';
 import { readBootstrapEnv } from './config';
 import { readSchemaState } from './db/migrations';
@@ -419,7 +424,10 @@ function writeBackup(database: Database, folder: string) {
     try {
       const check = copy.query('PRAGMA quick_check').get() as { quick_check: string };
       if (check.quick_check !== 'ok' || count(copy) !== count(database))
-        throw new Error('the copy does not match the database');
+        throw withServerText(
+          new Error('the copy does not match the database'),
+          serverText('maintenance.backupMismatch'),
+        );
     } finally {
       copy.close();
     }
@@ -428,9 +436,15 @@ function writeBackup(database: Database, folder: string) {
   } catch (error) {
     rmSync(temporary, { force: true });
     removeJournalFiles(temporary);
-    throw new Error(
-      `The database backup failed, so nothing changed: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
+    const prefix = 'The database backup failed, so nothing changed: ';
+    const detail = error instanceof Error ? error.message : String(error);
+    throw withServerText(
+      new Error(prefix + detail, { cause: error }),
+      errorServerText(error) ??
+        serverText('maintenance.backupFailed', {
+          detailStart: prefix.length,
+          detailEnd: prefix.length + detail.length,
+        }),
     );
   }
   for (const name of readdirSync(directory)
@@ -774,7 +788,7 @@ export function libraryProblem(error: unknown): LibraryProblem {
       : /SQLITE_BUSY|EBUSY|database is locked/i.test(detail)
         ? 'in-use'
         : 'other';
-  return { code, detail };
+  return { code, detail, detailText: errorServerText(error) };
 }
 
 export function libraryQuestion(

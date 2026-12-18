@@ -142,10 +142,15 @@ export function ExtensionRuntimeSection({
   const acting = useRef(false);
   const describe = useCallback(
     (reason: unknown) => {
+      if (reason instanceof Error) return reason.message;
       const code = (reason as { code?: string } | null)?.code as
         | ExtensionRuntimeErrorCode
         | undefined;
-      return t(code && code in ERROR_KEYS ? ERROR_KEYS[code] : 'extensions.runtime.error.generic');
+      return t(
+        code && Object.hasOwn(ERROR_KEYS, code)
+          ? ERROR_KEYS[code]
+          : 'extensions.runtime.error.generic',
+      );
     },
     [t],
   );

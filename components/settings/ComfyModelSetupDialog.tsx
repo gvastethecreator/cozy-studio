@@ -148,7 +148,7 @@ export function ComfyModelSetupDialog({
       const code = (reason as { code?: string } | null)?.code as
         | ComfyModelDownloadErrorCode
         | undefined;
-      if (code && code in ERROR_KEYS) return t(ERROR_KEYS[code]);
+      if (code && Object.hasOwn(ERROR_KEYS, code)) return t(ERROR_KEYS[code]);
       return reason instanceof Error ? reason.message : t('comfySetup.error.generic');
     },
     [t],
@@ -357,7 +357,9 @@ export function ComfyModelSetupDialog({
                   className="text-xs text-[color:var(--wb-danger)]"
                   data-comfy-download="failed"
                 >
-                  {t(ERROR_KEYS[download.error.code])}
+                  {Object.hasOwn(ERROR_KEYS, download.error.code)
+                    ? t(ERROR_KEYS[download.error.code])
+                    : download.error.message}
                   {download.error.fileName ? ` (${download.error.fileName})` : ''}
                 </p>
               ) : null}

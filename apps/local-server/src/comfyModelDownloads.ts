@@ -3,6 +3,7 @@
 // computer, only after the user clicks Download in the setup dialog. New files only: Studio never
 // replaces, renames or deletes a file there. It hashes only what it downloads, and on a mismatch it
 // deletes only the partial file it wrote itself (`<name>.cozy-part`).
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { mkdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -163,6 +164,7 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
       throw Object.assign(new Error('ComfyUI provider not found.'), {
         status: 404,
         code: 'custom_provider_not_found',
+        text: serverText('custom.comfyNotFound'),
       });
     return record.descriptor;
   }
@@ -431,6 +433,7 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
         throw Object.assign(new Error('This preset is not available. Turn its extension on.'), {
           status: 404,
           code: 'provider_preset_unavailable',
+          text: serverText('custom.presetUnavailable'),
         });
       label = preset.descriptor.label;
       target = { extensionId: input.extensionId, presetId: input.presetId };
@@ -460,6 +463,7 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
       throw Object.assign(new Error('That request is gone.'), {
         status: 404,
         code: 'request_not_found',
+        text: serverText('comfyLaunch.request_not_found'),
       });
     await writeRequest(null);
   }

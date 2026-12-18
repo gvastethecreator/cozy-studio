@@ -1,3 +1,4 @@
+import { serverText, type ServerText } from '../../../../../../packages/shared/src/serverMessages';
 import type { ExtensionRuntimeErrorCode } from '../../../../../../packages/shared/src/extensionApi/runtime';
 
 /** English text for logs and the API; the UI translates the code. */
@@ -42,6 +43,7 @@ const STATUS: Partial<Record<ExtensionRuntimeErrorCode, 400 | 404 | 409 | 503 | 
 };
 
 export class RuntimeError extends Error {
+  readonly text: ServerText;
   readonly status: 400 | 404 | 409 | 502 | 503 | 507;
   constructor(
     readonly code: ExtensionRuntimeErrorCode,
@@ -49,6 +51,7 @@ export class RuntimeError extends Error {
   ) {
     super(detail ? `${MESSAGES[code]} (${detail})` : MESSAGES[code]);
     this.name = 'RuntimeError';
+    this.text = serverText(`runtime.${code}`);
     this.status = STATUS[code] ?? 502;
   }
 }

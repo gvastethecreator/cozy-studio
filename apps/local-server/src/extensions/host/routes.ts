@@ -1,3 +1,4 @@
+import { errorServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Hono, type Context } from 'hono';
 import type { CodeExtensionsResponse } from '../../../../../packages/shared/src/extensionApi/api';
 import { COMFY_INSTALL_ID_PATTERN } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
@@ -17,10 +18,15 @@ const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 const REQUEST_ID = /^rtq_[a-f0-9-]{1,36}$/;
 
 export function answerError(c: Context, error: unknown) {
-  if (error instanceof ExtensionHostError)
-    return c.json({ error: error.message, code: error.code }, error.status);
-  if (error instanceof RuntimeError || error instanceof ComfyLaunchError)
-    return c.json({ error: error.message, code: error.code }, error.status);
+  if (
+    error instanceof ExtensionHostError ||
+    error instanceof RuntimeError ||
+    error instanceof ComfyLaunchError
+  )
+    return c.json(
+      { error: error.message, code: error.code, errorText: errorServerText(error) },
+      error.status,
+    );
   throw error;
 }
 

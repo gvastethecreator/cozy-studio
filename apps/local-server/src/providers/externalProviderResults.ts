@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Effect } from 'effect';
@@ -145,7 +146,11 @@ export function readResponseTextLimited(
 ): ProviderEffect<string> {
   return providerOperation(
     Effect.gen(function* () {
-      const tooLarge = () => new Error(`Provider response exceeded ${maxBytes} bytes.`);
+      const tooLarge = () =>
+        withServerText(
+          new Error(`Provider response exceeded ${maxBytes} bytes.`),
+          serverText('job.responseLimit', { limit: maxBytes }),
+        );
       if (response.body) {
         const bytes = yield* readBodyBytes(response.body, maxBytes, tooLarge);
         return bytes.toString('utf8');
@@ -342,21 +347,29 @@ function imageMimeFromBytes(buffer: Buffer) {
   return null;
 }
 
+function imageLimitError(maxBytes: number) {
+  return withServerText(
+    new ExternalProviderImageError(
+      `Provider image exceeded the ${maxBytes / 1024 / 1024} MB limit.`,
+    ),
+    serverText('job.imageLimit', { limit: maxBytes / 1024 / 1024 }),
+  );
+}
+
 function decodeInlineImageBytes(data: string, maxBytes = MAX_IMAGE_BYTES) {
   const normalized = data.replace(/\s+/g, '');
   if (!normalized || normalized.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
-    throw new ExternalProviderImageError('Provider returned invalid base64 image data.');
+    throw withServerText(
+      new ExternalProviderImageError('Provider returned invalid base64 image data.'),
+      serverText('job.base64'),
+    );
   }
   if (normalized.length > Math.ceil((maxBytes * 4) / 3) + 4) {
-    throw new ExternalProviderImageError(
-      `Provider image exceeded the ${maxBytes / 1024 / 1024} MB limit.`,
-    );
+    throw imageLimitError(maxBytes);
   }
   const buffer = Buffer.from(normalized, 'base64');
   if (buffer.length > maxBytes) {
-    throw new ExternalProviderImageError(
-      `Provider image exceeded the ${maxBytes / 1024 / 1024} MB limit.`,
-    );
+    throw imageLimitError(maxBytes);
   }
   return buffer;
 }
@@ -371,17 +384,24 @@ function validateImageBuffer(
   maxBytes = MAX_IMAGE_BYTES,
 ) {
   if (buffer.length > maxBytes) {
-    throw new ExternalProviderImageError(
-      `Provider image exceeded the ${maxBytes / 1024 / 1024} MB limit.`,
-    );
+    throw imageLimitError(maxBytes);
   }
   const detectedMime = imageMimeFromBytes(buffer);
   if (!detectedMime) {
-    throw new ExternalProviderImageError('Provider returned bytes that are not a supported image.');
+    throw withServerText(
+      new ExternalProviderImageError('Provider returned bytes that are not a supported image.'),
+      serverText('job.imageBytes'),
+    );
   }
   if (declaredMime?.startsWith('image/') && declaredMime !== detectedMime) {
-    throw new ExternalProviderImageError(
-      `Provider image type mismatch: declared ${declaredMime}, received ${detectedMime}.`,
+    const prefix = 'Provider image type mismatch: declared ';
+    throw withServerText(
+      new ExternalProviderImageError(`${prefix}${declaredMime}, received ${detectedMime}.`),
+      serverText('job.imageMime', {
+        detailStart: prefix.length,
+        detailEnd: prefix.length + declaredMime.length,
+        detected: detectedMime,
+      }),
     );
   }
   return { buffer, mimeType: detectedMime };
@@ -392,8 +412,7 @@ function readImageBytesLimited(
 ) {
   return providerOperation(
     Effect.gen(function* () {
-      const tooLarge = () =>
-        new ExternalProviderImageError('Provider image exceeded the 25 MB limit.');
+      const tooLarge = () => imageLimitError(MAX_IMAGE_BYTES);
       const contentLength = Number(response.headers.get('content-length'));
       if (Number.isFinite(contentLength) && contentLength > MAX_IMAGE_BYTES) throw tooLarge();
       if (response.body) return yield* readBodyBytes(response.body, MAX_IMAGE_BYTES, tooLarge);
@@ -440,15 +459,24 @@ export function storeHostedImageResult({
           ),
         );
       if (!imageResponse.ok) {
-        throw new ExternalProviderImageError(
-          `${providerId} image download failed after ${imageAttempts} attempt(s): ${imageResponse.status} ${imageResponse.statusText}`,
+        const prefix = `${providerId} image download failed after ${imageAttempts} attempt(s): `;
+        throw withServerText(
+          new ExternalProviderImageError(
+            `${prefix}${imageResponse.status} ${imageResponse.statusText}`,
+          ),
+          serverText('job.download', {
+            providerLength: providerId.length,
+            attempts: imageAttempts,
+            detailStart: prefix.length,
+          }),
         );
       }
 
       const responseMime = imageResponse.headers.get('content-type')?.split(';')[0]?.trim() ?? null;
       if (!responseMime?.startsWith('image/')) {
-        throw new ExternalProviderImageError(
-          'Provider image download returned a non-image response.',
+        throw withServerText(
+          new ExternalProviderImageError('Provider image download returned a non-image response.'),
+          serverText('job.nonImage'),
         );
       }
       const validated = validateImageBuffer(
@@ -533,8 +561,11 @@ export function storeInlineImageResult({
           return authoringSharp(validated.buffer).metadata();
         });
         if ((pages ?? 1) < 2) {
-          throw new ExternalProviderImageError(
-            'Provider returned a single-frame GIF for an animation.',
+          throw withServerText(
+            new ExternalProviderImageError(
+              'Provider returned a single-frame GIF for an animation.',
+            ),
+            serverText('job.singleGif'),
           );
         }
       }
@@ -606,8 +637,11 @@ export function storeInlineImageResults({
   return providerOperation(
     Effect.gen(function* () {
       if (!images.length || images.length > 14) {
-        throw new ExternalProviderImageError(
-          'Provider returned an unsupported number of image outputs.',
+        throw withServerText(
+          new ExternalProviderImageError(
+            'Provider returned an unsupported number of image outputs.',
+          ),
+          serverText('job.outputCount'),
         );
       }
       // Large 8K PNGs can exceed the normal hosted-adapter limit. Bound the entire request's outputs.
@@ -620,21 +654,30 @@ export function storeInlineImageResults({
         const buffer = decodeInlineImageBytes(image.data, maxBytes);
         total += buffer.byteLength;
         if (total > maxTotalBytes) {
-          throw new ExternalProviderImageError('Provider image group exceeded the 256 MB limit.');
+          throw withServerText(
+            new ExternalProviderImageError('Provider image group exceeded the 256 MB limit.'),
+            serverText('job.groupLimit'),
+          );
         }
         if (mime === 'image/svg+xml') {
           // Only accept SVG that the local image decoder recognizes. The library serves SVG with a sandbox CSP.
           const metadata = yield* providerPromise(async () => {
             const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
             if (/<!DOCTYPE|<!ENTITY/i.test(text))
-              throw new ExternalProviderImageError(
-                'Provider SVG contains an unsupported document declaration.',
+              throw withServerText(
+                new ExternalProviderImageError(
+                  'Provider SVG contains an unsupported document declaration.',
+                ),
+                serverText('job.svgDeclaration'),
               );
             const { authoringSharp } = await import('../sharpAuthoringAdapter');
             return authoringSharp(buffer).metadata();
           });
           if (metadata.format !== 'svg' || !metadata.width || !metadata.height)
-            throw new ExternalProviderImageError('Provider returned invalid SVG image data.');
+            throw withServerText(
+              new ExternalProviderImageError('Provider returned invalid SVG image data.'),
+              serverText('job.invalidSvg'),
+            );
           validated.push({ buffer, mimeType: mime });
         } else {
           validated.push(validateImageBuffer(buffer, mime, maxBytes));

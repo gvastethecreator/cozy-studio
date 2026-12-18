@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
+import { serverText, type ServerText } from '../../../packages/shared/src/serverMessages';
 import type { PickFolderResponse } from '../../../packages/shared/src/systemContracts';
 
 export const FOLDER_PICKER_TIMEOUT_MS = 5 * 60_000;
@@ -108,7 +109,11 @@ interface DialogAttempt {
   read: (result: Extract<FolderDialogResult, { kind: 'exit' }>) => PickFolderResponse;
 }
 
-const unavailable = (reason: string): PickFolderResponse => ({ unavailable: true, reason });
+const unavailable = (reason: string, reasonText: ServerText): PickFolderResponse => ({
+  unavailable: true,
+  reason,
+  reasonText,
+});
 
 function pickedOrCancelled(stdout: string): PickFolderResponse {
   const picked = stdout.replace(/[\r\n]+$/, '');
@@ -127,7 +132,12 @@ function dialogAttempts(
       args: ['-NoProfile', '-NonInteractive', '-STA', '-Command', WINDOWS_SCRIPT],
       env: { COZY_PICKER_TITLE: title, COZY_PICKER_INITIAL: initialPath },
       read: ({ code, stdout }) =>
-        code === 0 ? pickedOrCancelled(stdout) : unavailable('Windows could not open the dialog.'),
+        code === 0
+          ? pickedOrCancelled(stdout)
+          : unavailable(
+              'Windows could not open the dialog.',
+              serverText('maintenance.dialogPlatform', { platform: 'Windows' }),
+            ),
     });
     // PowerShell 7 draws the current Windows folder dialog; Windows PowerShell is always there.
     return [attempt('pwsh.exe'), attempt('powershell.exe')];
@@ -142,18 +152,26 @@ function dialogAttempts(
             ? pickedOrCancelled(stdout.replace(/\/\s*$/, '') || stdout)
             : stderr.includes('-128')
               ? { cancelled: true }
-              : unavailable('macOS could not open the dialog.'),
+              : unavailable(
+                  'macOS could not open the dialog.',
+                  serverText('maintenance.dialogPlatform', { platform: 'macOS' }),
+                ),
       },
     ];
   }
-  if (platform !== 'linux') return unavailable('This system has no supported folder dialog.');
-  if (!env.DISPLAY && !env.WAYLAND_DISPLAY) return unavailable('No graphical display.');
+  if (platform !== 'linux')
+    return unavailable(
+      'This system has no supported folder dialog.',
+      serverText('maintenance.dialogUnsupported'),
+    );
+  if (!env.DISPLAY && !env.WAYLAND_DISPLAY)
+    return unavailable('No graphical display.', serverText('maintenance.dialogDisplay'));
   const read: DialogAttempt['read'] = ({ code, stdout }) =>
     code === 0
       ? pickedOrCancelled(stdout)
       : code === 1
         ? { cancelled: true }
-        : unavailable('The folder dialog failed to open.');
+        : unavailable('The folder dialog failed to open.', serverText('maintenance.dialogFailed'));
   return [
     {
       command: 'zenity',
@@ -213,7 +231,10 @@ export function createFolderPicker({
         if (result.kind === 'timeout') return { cancelled: true };
         return attempt.read(result);
       }
-      return unavailable('No folder dialog tool is installed.');
+      return unavailable(
+        'No folder dialog tool is installed.',
+        serverText('maintenance.dialogMissing'),
+      );
     } finally {
       open = false;
     }

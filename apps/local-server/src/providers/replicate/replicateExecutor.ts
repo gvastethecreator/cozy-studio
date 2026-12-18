@@ -89,7 +89,11 @@ export function createReplicateImageExecutor({
           REPLICATE_KEY_ENV_NAMES,
           env,
         )?.value;
-        if (!token) throw new Error(missingProviderSecretMessage(REPLICATE_KEY_ENV_NAMES));
+        if (!token)
+          throw withServerText(
+            new Error(missingProviderSecretMessage(REPLICATE_KEY_ENV_NAMES)),
+            serverText('provider.secretMissingEnv', { names: REPLICATE_KEY_ENV_NAMES.join(', ') }),
+          );
 
         const startedAt = now();
         const model =
@@ -140,7 +144,14 @@ export function createReplicateImageExecutor({
         const imageUrl = Array.isArray(output) ? output[0] : output;
         if (typeof imageUrl !== 'string') {
           const status = isRecord(json) ? String(json.status) : 'unknown';
-          throw new Error(`Replicate prediction returned no image (status ${status}).`);
+          const prefix = 'Replicate prediction returned no image (status ';
+          throw withServerText(
+            new Error(`${prefix}${status}).`),
+            serverText('job.replicateStatus', {
+              detailStart: prefix.length,
+              detailEnd: prefix.length + status.length,
+            }),
+          );
         }
 
         return yield* storeHostedImageResult({

@@ -1,3 +1,4 @@
+import { localizedServerText } from '../../lib/serverText';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import {
   IconAlertTriangleFilled,
@@ -402,7 +403,9 @@ function Question({
               {error.detail && (
                 <details className="mt-1 text-xs text-muted-foreground">
                   <summary className="cursor-pointer">{t('libraryLocation.details')}</summary>
-                  <p className="mt-1 font-mono">{error.detail}</p>
+                  <p className="mt-1 font-mono">
+                    {localizedServerText(error.detailText, error.detail)}
+                  </p>
                 </details>
               )}
             </>

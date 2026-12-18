@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useRef, useState } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
+import { localizedServerText } from '../../lib/serverText';
 import { useT } from '../../lib/i18n';
 import { resolveCatalogEntryThumbnailUrl } from '../../lib/studioCatalogImageAdapter';
 import type {
@@ -159,7 +160,11 @@ function WorkspaceDuplicatesPanel({
           <ul>
             {archiveResult.failed.map((failure) => (
               <li key={failure.id}>
-                {failure.id}: {failure.message || t('settings.duplicates.archiveError')}
+                {failure.id}:{' '}
+                {localizedServerText(
+                  failure.messageText,
+                  failure.message || t('settings.duplicates.archiveError'),
+                )}
               </li>
             ))}
           </ul>

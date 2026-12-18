@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
@@ -44,6 +45,10 @@ export type MaintenanceTask =
 
 /** Another maintenance task, a VACUUM or a reset already runs; the route answers 409. */
 export class StorageMaintenanceBusyError extends Error {
+  get errorText() {
+    return serverText(this.task ? `maintenance.${this.task}` : 'maintenance.vacuumBusy');
+  }
+
   constructor(
     message: string,
     readonly task: MaintenanceTask | null = null,

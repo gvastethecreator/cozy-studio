@@ -1,5 +1,7 @@
 /** Contracts for actions the local server performs on the user's own computer. */
 
+import type { ServerText } from './serverMessages';
+
 export const PICK_FOLDER_PURPOSES = ['images', 'studio-data', 'comfy'] as const;
 
 export type PickFolderPurpose = (typeof PICK_FOLDER_PURPOSES)[number];
@@ -14,7 +16,7 @@ export interface PickFolderRequest {
 export type PickFolderResponse =
   | { path: string }
   | { cancelled: true }
-  | { unavailable: true; reason: string };
+  | { unavailable: true; reason: string; reasonText?: ServerText };
 
 export const AGENT_CLIENT_IDS = ['claude', 'codex', 'cursor', 'antigravity'] as const;
 

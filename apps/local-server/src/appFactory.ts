@@ -242,7 +242,7 @@ import type {
   Job,
   LocalCodexSessionResponse,
 } from '../../../packages/shared/src';
-import { withServerText } from '../../../packages/shared/src/serverMessages';
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { outputTemplateText } from '../../../packages/shared/src/outputLayout';
 
 export interface StudioAppInstance {
@@ -726,8 +726,10 @@ export async function createStudioApp(
     '/api/maintenance/catalog/duplicates',
   ]);
   const guardMutation = <T>(run: () => Promise<T>) => {
-    if (isMovingInputs()) throw new Error(inputMoveMessage);
-    if (updates.blocksMutations()) throw new Error(updateBlockedMessage);
+    if (isMovingInputs())
+      throw withServerText(new Error(inputMoveMessage), serverText('maintenance.move'));
+    if (updates.blocksMutations())
+      throw withServerText(new Error(updateBlockedMessage), serverText('update.incomplete'));
     return trackMutation(run);
   };
   app.use('/api/*', async (c, next) => {
@@ -738,7 +740,11 @@ export async function createStudioApp(
       !(c.req.path.startsWith('/api/updates') && ['GET', 'HEAD'].includes(c.req.method))
     ) {
       return c.json(
-        { error: 'Studio is resetting. Retry in a few seconds.', code: 'studio_resetting' },
+        {
+          error: 'Studio is resetting. Retry in a few seconds.',
+          errorText: serverText('maintenance.reset'),
+          code: 'studio_resetting',
+        },
         503,
         { 'Retry-After': '5' },
       );
@@ -754,17 +760,29 @@ export async function createStudioApp(
     ) {
       return next();
     }
-    if (updates.blocksMutations()) return c.json({ error: updateBlockedMessage }, 503);
+    if (updates.blocksMutations())
+      return c.json(
+        { error: updateBlockedMessage, errorText: serverText('update.incomplete') },
+        503,
+      );
     // These routes take the maintenance lock themselves and answer 409 with the running task.
     const takesMaintenanceLock = maintenanceLockPaths.has(c.req.path);
-    if (isMovingInputs() && !takesMaintenanceLock) return c.json({ error: inputMoveMessage }, 503);
+    if (isMovingInputs() && !takesMaintenanceLock)
+      return c.json({ error: inputMoveMessage, errorText: serverText('maintenance.move') }, 503);
     if (c.req.path === '/api/maintenance/inputs/move' && activeMutations > 0)
-      return c.json({ error: 'Wait for active writes to finish before moving inputs.' }, 409);
+      return c.json(
+        {
+          error: 'Wait for active writes to finish before moving inputs.',
+          errorText: serverText('maintenance.writes'),
+        },
+        409,
+      );
     // VACUUM holds the database write lock; a write would stop the whole server until it ends.
     if (isStorageVacuumRunning() && !takesMaintenanceLock) {
       return c.json(
         {
           error: 'Studio is compacting its database. Retry in a few seconds.',
+          errorText: serverText('maintenance.compact'),
           code: 'storage_compacting',
         },
         503,
@@ -979,10 +997,10 @@ export async function createStudioApp(
   app.route(
     '/api/maintenance',
     createMaintenanceRoutes({
-      readBusyReason: () => {
+      readBusyJobs: () => {
         const { activeWorkerCount, queuedJobs } = workerController.getWorkerStatus();
         return activeWorkerCount > 0 || queuedJobs > 0
-          ? `${activeWorkerCount} job(s) running and ${queuedJobs} queued; retry when they finish.`
+          ? { running: activeWorkerCount, queued: queuedJobs }
           : null;
       },
     }),

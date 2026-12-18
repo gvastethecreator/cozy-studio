@@ -140,16 +140,25 @@ function parseManifest(contents: string): PortableManifest {
     !isStableStudioVersion(value.version) ||
     !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target)
   )
-    throw new Error('The portable version or target is invalid.');
+    throw withServerText(
+      new Error('The portable version or target is invalid.'),
+      serverText('update.invalidPortable'),
+    );
   return value;
 }
 
 async function readResponse(response: Response, limit: number) {
   if (!response.ok || !response.body)
-    throw new Error('Cannot download the Studio release. Check your connection and try again.');
+    throw withServerText(
+      new Error('Cannot download the Studio release. Check your connection and try again.'),
+      serverText('update.releaseDownload'),
+    );
   if (Number(response.headers.get('content-length')) > limit) {
     await response.body.cancel();
-    throw new Error('The Studio release exceeds the download size limit.');
+    throw withServerText(
+      new Error('The Studio release exceeds the download size limit.'),
+      serverText('update.downloadLimit'),
+    );
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -159,7 +168,11 @@ async function readResponse(response: Response, limit: number) {
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > limit) throw new Error('The Studio release exceeds the download size limit.');
+      if (bytes > limit)
+        throw withServerText(
+          new Error('The Studio release exceeds the download size limit.'),
+          serverText('update.downloadLimit'),
+        );
       chunks.push(value);
     }
   } finally {
@@ -167,6 +180,11 @@ async function readResponse(response: Response, limit: number) {
     reader.releaseLock();
   }
   return Buffer.concat(chunks, bytes);
+}
+
+function releaseNetworkFailure(error: unknown): never {
+  if (error instanceof Error) throw withServerText(error, serverText('update.releaseDownload'));
+  throw error;
 }
 
 export async function readPublishedStudioRelease(
@@ -180,7 +198,7 @@ export async function readPublishedStudioRelease(
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cozy-Studio' },
       signal: AbortSignal.timeout(30_000),
     },
-  );
+  ).catch(releaseNetworkFailure);
   const value = JSON.parse((await readResponse(response, 1024 * 1024)).toString('utf8'));
   const version = typeof value.tag_name === 'string' ? value.tag_name.replace(/^v/, '') : null;
   if (
@@ -189,7 +207,10 @@ export async function readPublishedStudioRelease(
     !isStableStudioVersion(version) ||
     !Array.isArray(value.assets)
   )
-    throw new Error('The latest published Studio release has an invalid version.');
+    throw withServerText(
+      new Error('The latest published Studio release has an invalid version.'),
+      serverText('update.invalidRelease'),
+    );
   const notes = [toNote(value, version)];
   const showcaseSources = [{ version, assets: toReleaseAssets(value.assets) }];
   if (sinceVersion && isStableStudioVersion(sinceVersion)) {
@@ -241,27 +262,45 @@ export function removeAppCopy(dir: string, appRoot: string, protectedRoots: stri
       (name) => join(installRoot, name) === resolve(dir),
     )
   )
-    throw new Error('Refusing to remove a folder outside the portable app copies.');
+    throw withServerText(
+      new Error('Refusing to remove a folder outside the portable app copies.'),
+      serverText('update.unsafeRemoval'),
+    );
   if (!existsSync(dir)) return;
   if (protectedRoots.some((root) => overlapsData(dir, root)))
-    throw new Error('A recovery folder overlaps a registered storage folder. It was preserved.');
+    throw withServerText(
+      new Error('A recovery folder overlaps a registered storage folder. It was preserved.'),
+      serverText('update.recoveryOverlap'),
+    );
   const inspect = (path: string) => {
     const stat = lstatSync(path);
     if (stat.isSymbolicLink())
-      throw new Error('A recovery folder contains a symbolic link. It was preserved.');
+      throw withServerText(
+        new Error('A recovery folder contains a symbolic link. It was preserved.'),
+        serverText('update.recoveryLink'),
+      );
     if (stat.isDirectory())
       for (const name of readdirSync(path)) {
         if (isStateName(name))
-          throw new Error('A recovery folder contains Studio data. It was preserved.');
+          throw withServerText(
+            new Error('A recovery folder contains Studio data. It was preserved.'),
+            serverText('update.recoveryData'),
+          );
         inspect(join(path, name));
       }
     else if (!stat.isFile())
-      throw new Error('A recovery folder contains an unsupported file. It was preserved.');
+      throw withServerText(
+        new Error('A recovery folder contains an unsupported file. It was preserved.'),
+        serverText('update.recoveryFile'),
+      );
   };
   inspect(dir);
   parseManifest(readFileSync(join(dir, 'portable.json'), 'utf8'));
   if (!contains(realpathSync(installRoot), realpathSync(dir)))
-    throw new Error('The recovery folder leaves the install folder.');
+    throw withServerText(
+      new Error('The recovery folder leaves the install folder.'),
+      serverText('update.recoveryOutside'),
+    );
   rmSync(dir, { recursive: true });
 }
 
@@ -284,7 +323,11 @@ function safeArchiveName(name: string) {
 async function stageArchive(bytes: Buffer, dir: string, expected: PortableManifest) {
   const archive = await JSZip.loadAsync(bytes);
   const entries = Object.values(archive.files);
-  if (entries.length > MAX_ENTRIES) throw new Error('The Studio release contains too many files.');
+  if (entries.length > MAX_ENTRIES)
+    throw withServerText(
+      new Error('The Studio release contains too many files.'),
+      serverText('update.fileCount'),
+    );
   const names = new Set<string>();
   for (const entry of entries) {
     const original =
@@ -299,17 +342,31 @@ async function stageArchive(bytes: Buffer, dir: string, expected: PortableManife
       !safeArchiveName(entry.name) ||
       (permissions & 0xf000) === 0xa000
     )
-      throw new Error('The Studio release contains an unsafe archive entry.');
+      throw withServerText(
+        new Error('The Studio release contains an unsafe archive entry.'),
+        serverText('update.unsafeEntry'),
+      );
     const key = entry.name.toLowerCase().replace(/\/$/, '');
-    if (names.has(key)) throw new Error('The Studio release contains duplicate archive paths.');
+    if (names.has(key))
+      throw withServerText(
+        new Error('The Studio release contains duplicate archive paths.'),
+        serverText('update.duplicatePaths'),
+      );
     names.add(key);
   }
   const prefix = 'Cozy Studio/app/';
   const files = entries.filter((entry) => entry.name.startsWith(prefix) && !entry.dir);
   if (files.some((entry) => entry.name.slice(prefix.length).split('/').some(isStateName)))
-    throw new Error('The Studio release contains Studio data.');
+    throw withServerText(
+      new Error('The Studio release contains Studio data.'),
+      serverText('update.archiveData'),
+    );
   const manifestEntry = archive.file(`${prefix}portable.json`);
-  if (!manifestEntry) throw new Error('The Studio release is missing portable.json.');
+  if (!manifestEntry)
+    throw withServerText(
+      new Error('The Studio release is missing portable.json.'),
+      serverText('update.missingManifest'),
+    );
   const manifestChunks: Buffer[] = [];
   let manifestBytes = 0;
   await pipeline(
@@ -318,7 +375,13 @@ async function stageArchive(bytes: Buffer, dir: string, expected: PortableManife
       write(chunk, _encoding, callback) {
         const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         manifestBytes += buffer.length;
-        if (manifestBytes > 64 * 1024) callback(new Error('The portable manifest is too large.'));
+        if (manifestBytes > 64 * 1024)
+          callback(
+            withServerText(
+              new Error('The portable manifest is too large.'),
+              serverText('update.manifestLimit'),
+            ),
+          );
         else {
           manifestChunks.push(buffer);
           callback();
@@ -329,7 +392,10 @@ async function stageArchive(bytes: Buffer, dir: string, expected: PortableManife
   const manifest = Buffer.concat(manifestChunks).toString('utf8');
   const parsed = parseManifest(manifest);
   if (parsed.target !== expected.target || parsed.version !== expected.version)
-    throw new Error('The staged Studio version or target does not match the checked release.');
+    throw withServerText(
+      new Error('The staged Studio version or target does not match the checked release.'),
+      serverText('update.stagedMismatch'),
+    );
   mkdirSync(dir);
   writeFileSync(join(dir, 'portable.json'), manifest, { flag: 'wx' });
   let totalBytes = manifestBytes;
@@ -338,7 +404,10 @@ async function stageArchive(bytes: Buffer, dir: string, expected: PortableManife
     if (rel === 'portable.json') continue;
     const destination = resolve(dir, rel);
     if (!contains(dir, destination))
-      throw new Error('The Studio release contains an unsafe archive entry.');
+      throw withServerText(
+        new Error('The Studio release contains an unsafe archive entry.'),
+        serverText('update.unsafeEntry'),
+      );
     mkdirSync(dirname(destination), { recursive: true });
     let fileBytes = 0;
     const limit = new Transform({
@@ -347,7 +416,10 @@ async function stageArchive(bytes: Buffer, dir: string, expected: PortableManife
         totalBytes += chunk.length;
         callback(
           fileBytes > MAX_DOWNLOAD_BYTES || totalBytes > MAX_EXTRACTED_BYTES
-            ? new Error('The extracted Studio release exceeds the size limit.')
+            ? withServerText(
+                new Error('The extracted Studio release exceeds the size limit.'),
+                serverText('update.extractionLimit'),
+              )
             : null,
           chunk,
         );
@@ -463,12 +535,18 @@ export function createReleaseUpdates({
       asset.size <= 0 ||
       asset.size > MAX_DOWNLOAD_BYTES
     )
-      throw new Error(
-        'The Studio release needs a matching ZIP with a SHA-256 digest and a valid size.',
+      throw withServerText(
+        new Error(
+          'The Studio release needs a matching ZIP with a SHA-256 digest and a valid size.',
+        ),
+        serverText('update.missingAsset'),
       );
     const url = new URL(asset.browser_download_url);
     if (!allowsReleaseDownloadUrl(url))
-      throw new Error('The Studio release download must use HTTPS.');
+      throw withServerText(
+        new Error('The Studio release download must use HTTPS.'),
+        serverText('update.https'),
+      );
     assetUrl = url.href;
     state.latestVersion = release.version;
     if (withNotes) {
@@ -504,6 +582,7 @@ export function createReleaseUpdates({
       .catch((error: Error) => {
         state.phase = 'error';
         state.error = error.message;
+        state.errorText = errorServerText(error);
         state.canUpdate = false;
         dropTargetDetails();
       });
@@ -522,10 +601,16 @@ export function createReleaseUpdates({
   }
   function apply(token: string, force = false) {
     if (pending || state.phase === 'restarting')
-      throw new Error('An update operation is already running.');
+      throw withServerText(
+        new Error('An update operation is already running.'),
+        serverText('update.running'),
+      );
     assertUnblocked(force);
     if (!state.latestCommit || token !== state.latestCommit)
-      throw new Error('Check for updates again before updating.');
+      throw withServerText(
+        new Error('Check for updates again before updating.'),
+        serverText('update.checkAgain'),
+      );
     const version = state.latestVersion;
     state.phase = 'updating';
     state.error = null;
@@ -536,15 +621,27 @@ export function createReleaseUpdates({
         throw error;
       });
       if (token !== state.latestCommit || version !== state.latestVersion)
-        throw new Error('A new release arrived. Check and review the update again.');
-      if (!state.canUpdate) throw new Error('Studio is already up to date.');
+        throw withServerText(
+          new Error('A new release arrived. Check and review the update again.'),
+          serverText('update.newRelease'),
+        );
+      if (!state.canUpdate)
+        throw withServerText(
+          new Error('Studio is already up to date.'),
+          serverText('update.current'),
+        );
       assertUnblocked(force);
       const bytes = await readResponse(
-        await fetchImpl(assetUrl!, { signal: AbortSignal.timeout(300_000) }),
+        await fetchImpl(assetUrl!, { signal: AbortSignal.timeout(300_000) }).catch(
+          releaseNetworkFailure,
+        ),
         MAX_DOWNLOAD_BYTES,
       );
       if (createHash('sha256').update(bytes).digest('hex') !== token)
-        throw new Error('The Studio release ZIP failed its SHA-256 check.');
+        throw withServerText(
+          new Error('The Studio release ZIP failed its SHA-256 check.'),
+          serverText('update.checksum'),
+        );
       assertUnblocked(force);
       const root = dirname(appRoot);
       for (const name of ['app.next', 'app.next.tmp', 'app.previous', 'app.failed'])
@@ -571,8 +668,9 @@ export function createReleaseUpdates({
   function restartNow(force = false) {
     const { canRestart, canForceRestart } = status();
     if (!canRestart && !(force && canForceRestart))
-      throw new Error(
-        'Restart is unavailable. Finish active jobs or retry the failed update first.',
+      throw withServerText(
+        new Error('Restart is unavailable. Finish active jobs or retry the failed update first.'),
+        serverText('update.restartUnavailable'),
       );
     scheduleRestart();
     return status();

@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono, type Context } from 'hono';
 import {
   LIBRARY_LOCATION_WAITING_MESSAGE,
@@ -89,13 +90,28 @@ export function createLibraryHoldApp(options: {
   app.get('/api/library-location', (c) => c.json(status));
   app.post('/api/library-location', async (c) => {
     if (!isLocalStudioAction(c.req))
-      return c.json({ error: 'Choose in the Studio page on this computer.' }, 403);
+      return c.json(
+        {
+          error: 'Choose in the Studio page on this computer.',
+          errorText: serverText('maintenance.localChoice'),
+        },
+        403,
+      );
     const body = (await c.req.json().catch(() => null)) as { choice?: LibraryChoice } | null;
     const choice = body?.choice;
     if (status.state === 'working' || status.busy)
-      return c.json({ error: 'Studio is already working on it.' }, 409);
+      return c.json(
+        {
+          error: 'Studio is already working on it.',
+          errorText: serverText('maintenance.alreadyWorking'),
+        },
+        409,
+      );
     if (!choice || !CHOICES[status.state].includes(choice))
-      return c.json({ error: 'This choice is not offered.' }, 400);
+      return c.json(
+        { error: 'This choice is not offered.', errorText: serverText('maintenance.noChoice') },
+        400,
+      );
     // Keeping the original and looking again only look; the page says so.
     status = { ...status, busy: true, step: 'checking', error: null };
     void work(choice);
@@ -140,8 +156,16 @@ export function createLibraryHoldApp(options: {
     });
   });
   function refuse(c: Context) {
-    const error = busy() ? LIBRARY_WORKING_MESSAGE : LIBRARY_LOCATION_WAITING_MESSAGE;
-    return c.json({ error, code: LIBRARY_WAITING_CODE }, 409);
+    const working = busy();
+    const error = working ? LIBRARY_WORKING_MESSAGE : LIBRARY_LOCATION_WAITING_MESSAGE;
+    return c.json(
+      {
+        error,
+        code: LIBRARY_WAITING_CODE,
+        errorText: serverText(working ? 'maintenance.updatingFolder' : 'maintenance.chooseFolder'),
+      },
+      409,
+    );
   }
   app.all('/api/*', refuse);
   app.all('/library/*', refuse);

@@ -95,7 +95,11 @@ export function createOpenaiImagesExecutor({
           OPENAI_KEY_ENV_NAMES,
           env,
         )?.value;
-        if (!apiKey) throw new Error(missingProviderSecretMessage(OPENAI_KEY_ENV_NAMES));
+        if (!apiKey)
+          throw withServerText(
+            new Error(missingProviderSecretMessage(OPENAI_KEY_ENV_NAMES)),
+            serverText('provider.secretMissingEnv', { names: OPENAI_KEY_ENV_NAMES.join(', ') }),
+          );
 
         const startedAt = now();
         const model =

@@ -1,3 +1,8 @@
+import {
+  withServerText,
+  serverText,
+  errorServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -105,7 +110,11 @@ export function createWorkflowOfferRoutes({
     archive: Uint8Array,
     origin: RemoteExtensionSource | null,
   ) {
-    if ((await installedIds()).has(entry.id)) throw new ExtensionInstallError('Already installed');
+    if ((await installedIds()).has(entry.id))
+      throw withServerText(
+        new ExtensionInstallError('Already installed'),
+        serverText('extension.installed'),
+      );
     const manifest = await installCodeExtensionArchive({
       archive,
       entry,
@@ -113,9 +122,13 @@ export function createWorkflowOfferRoutes({
       replaceExisting: false,
       isCompatible: (manifest) => {
         const workflows = manifest.code.contributes?.workflows;
-        if (!workflows?.length) return 'has no workflow';
+        if (!workflows?.length)
+          return { reason: 'has no workflow', reasonText: serverText('extension.noWorkflow') };
         if (!origin && workflows.some(({ recipeId }) => isBareWorkflowRecipeId(recipeId)))
-          return 'uses a reserved workflow id and requires a verified official source';
+          return {
+            reason: 'uses a reserved workflow id and requires a verified official source',
+            reasonText: serverText('extension.reservedSource'),
+          };
         return code.isCompatible(manifest);
       },
     });
@@ -134,13 +147,19 @@ export function createWorkflowOfferRoutes({
 
   async function download(entry: ExtensionReleaseEntry, from: RemoteExtensionSource) {
     if (entry.bytes > MAX_ZIP)
-      throw new ExtensionInstallError('Workflow exceeds the archive size limit');
+      throw withServerText(
+        new ExtensionInstallError('Workflow exceeds the archive size limit'),
+        serverText('extension.workflowLimit'),
+      );
     const bytes = await client.downloadAsset(from, entry.tag, entry.archive, entry.bytes);
     if (
       entry.bytes !== bytes.length ||
       entry.sha256 !== createHash('sha256').update(bytes).digest('hex')
     )
-      throw new ExtensionInstallError('The workflow archive does not match the index');
+      throw withServerText(
+        new ExtensionInstallError('The workflow archive does not match the index'),
+        serverText('extension.workflowMismatch'),
+      );
     return bytes;
   }
 
@@ -197,12 +216,25 @@ export function createWorkflowOfferRoutes({
   app.post('/install', async (c) => {
     const body = await c.req.json<Record<string, unknown>>().catch(() => null);
     if (!source || typeof body?.id !== 'string' || typeof body.sha256 !== 'string')
-      return c.json({ error: 'A reviewed official workflow is required' }, 400);
+      return c.json(
+        {
+          error: 'A reviewed official workflow is required',
+          errorText: serverText('extension.review'),
+        },
+        400,
+      );
     try {
       const release = (await releases()).find(
         ({ entry }) => entry.id === body.id && entry.sha256 === body.sha256,
       );
-      if (!release) return c.json({ error: 'The offer changed. Review it again.' }, 409);
+      if (!release)
+        return c.json(
+          {
+            error: 'The offer changed. Review it again.',
+            errorText: serverText('extension.changed'),
+          },
+          409,
+        );
       const archive = await download(release.entry, source);
       await install(release.entry, archive, source);
       return c.body(null, 204);
@@ -211,6 +243,10 @@ export function createWorkflowOfferRoutes({
         {
           error:
             error instanceof ExtensionInstallError ? error.message : 'Workflow download failed',
+          errorText:
+            error instanceof ExtensionInstallError
+              ? errorServerText(error)
+              : serverText('extension.workflowDownload'),
         },
         422,
       );
@@ -225,7 +261,13 @@ export function createWorkflowOfferRoutes({
       return c.json({ id: manifest.id });
     } catch (error) {
       return c.json(
-        { error: error instanceof ExtensionInstallError ? error.message : 'Invalid workflow ZIP' },
+        {
+          error: error instanceof ExtensionInstallError ? error.message : 'Invalid workflow ZIP',
+          errorText:
+            error instanceof ExtensionInstallError
+              ? errorServerText(error)
+              : serverText('extension.workflowZip'),
+        },
         422,
       );
     }

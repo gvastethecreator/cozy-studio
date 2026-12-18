@@ -17,6 +17,7 @@ import { useStudioOnboarding, type StudioOnboardingController } from './useStudi
 import { useStudioReadiness } from './useStudioReadiness';
 import type { CatalogRefreshScope } from '../lib/catalogOperationResult';
 import { t } from '../lib/i18n';
+import { localizedServerText } from '../lib/serverText';
 
 interface UseStudioRuntimeProps {
   logs: LogEntry[];
@@ -62,10 +63,11 @@ export function useStudioRuntime({
   const handleProviderPaused = useCallback(
     (pause: ProviderPausedEventPayload) => {
       dismissProviderPauseToast(pause.providerId);
-      addToast(pause.message, 'warning', 0);
+      const message = localizedServerText(pause.messageText, pause.message);
+      addToast(message, 'warning', 0);
       const created = [...getToastsSnapshot()]
         .reverse()
-        .find((item) => item.message === pause.message && item.type === 'warning');
+        .find((item) => item.message === message && item.type === 'warning');
       if (created) {
         pausedToastsRef.current.set(pause.providerId, {
           id: created.id,

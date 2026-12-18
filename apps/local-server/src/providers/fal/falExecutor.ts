@@ -142,7 +142,11 @@ export function createFalImageExecutor({
           FAL_KEY_ENV_NAMES,
           env,
         )?.value;
-        if (!apiKey) throw new Error(missingProviderSecretMessage(FAL_KEY_ENV_NAMES));
+        if (!apiKey)
+          throw withServerText(
+            new Error(missingProviderSecretMessage(FAL_KEY_ENV_NAMES)),
+            serverText('provider.secretMissingEnv', { names: FAL_KEY_ENV_NAMES.join(', ') }),
+          );
         const model = payload.model?.trim() || env.FAL_MODEL?.trim() || DEFAULT_FAL_IMAGE_MODEL;
         const apiBase = trimTrailingSlash(env.FAL_API_BASE?.trim() || DEFAULT_FAL_API_BASE);
         const endpoint = `${apiBase}/${model.replace(/^\/+/, '')}`;

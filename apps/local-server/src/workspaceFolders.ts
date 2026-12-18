@@ -1,3 +1,4 @@
+import { serverText, type ServerText } from '../../../packages/shared/src/serverMessages';
 import { existsSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import type { StudioWorkspace } from '../../../packages/shared/src/workspaceContracts';
@@ -26,6 +27,7 @@ export interface WorkspaceFoldersResult {
 /** A rename refused because a file could not move; nothing changed. */
 export interface WorkspaceFolderRenameRefusal {
   error: string;
+  errorText?: ServerText;
   failed: { id: string; message: string }[];
 }
 
@@ -256,6 +258,7 @@ export function renameWorkspaceWithFolder<Patch extends { name?: string }>(
         ...putBack(),
       ];
       return {
+        errorText: serverText('maintenance.workspaceFolder'),
         error:
           'A file could not move to the new workspace folder, so the workspace keeps its name. Close the program that uses it and try again.',
         failed,

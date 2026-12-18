@@ -1,3 +1,5 @@
+import type { ServerText } from './serverMessages';
+
 import {
   isStyleCollection,
   isStyleCollectionFamily,
@@ -669,6 +671,7 @@ export interface AvailableExtensionSource {
   label: string;
   extensions: AvailableExtension[];
   error: string | null;
+  errorText?: ServerText;
 }
 
 /** Extensions published by each remote source, with their installed state. */

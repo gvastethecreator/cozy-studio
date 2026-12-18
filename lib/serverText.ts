@@ -14,7 +14,32 @@ export function localizedServerText(
   const parts = text ? [text].flat() : [];
   if (parts.length === 0 || !parts.every((part) => Object.hasOwn(en, `server.${part.code}`)))
     return fallback;
-  return parts.map((part) => t(`server.${part.code}`, part.params)).join(' ');
+  return parts
+    .map(({ code, params }) => {
+      // Slice external details from the original message. They never travel in params.
+      const { detailStart, detailEnd, providerLength, reviewPrefixLength } = params ?? {};
+      const original =
+        typeof reviewPrefixLength === 'number' ? fallback.slice(reviewPrefixLength) : fallback;
+      const message = t(
+        `server.${code}`,
+        typeof detailStart === 'number'
+          ? {
+              ...params,
+              ...(typeof providerLength === 'number' && {
+                provider: original.slice(0, providerLength),
+              }),
+              detail: original.slice(
+                detailStart,
+                typeof detailEnd === 'number' ? detailEnd : undefined,
+              ),
+            }
+          : params,
+      );
+      return typeof reviewPrefixLength === 'number'
+        ? t('server.job.reviewed', { detail: message })
+        : message;
+    })
+    .join(' ');
 }
 
 /** A provider's preflight diagnostics in the UI language, without the line `except` repeats. */

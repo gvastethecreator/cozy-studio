@@ -191,6 +191,7 @@ export function createExtensionRoutes({
             label,
             extensions: [],
             error: errorMessage(error),
+            errorText: errorServerText(error),
           };
         }
       }),
@@ -513,7 +514,15 @@ export function createExtensionRoutes({
           { error: 'Wrong password for this hub', errorText: serverText('extension.wrong') },
           401,
         );
-      return c.json({ error: `Could not reach the hub: ${errorMessage(error)}` }, 502);
+      return c.json(
+        {
+          error: `Could not reach the hub: ${errorMessage(error)}`,
+          errorText:
+            errorServerText(error) ??
+            serverText('extension.hubError', { detailStart: 'Could not reach the hub: '.length }),
+        },
+        502,
+      );
     }
   });
 

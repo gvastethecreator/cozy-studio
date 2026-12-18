@@ -1,3 +1,4 @@
+import { withServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import {
   parseExtensionReleaseIndex,
   type ExtensionReleaseIndex,
@@ -127,7 +128,12 @@ export function createGitHubExtensionSourceClient({
         response.status === 404
           ? 'not found (for a private repository, check COZY_STYLES_GITHUB_TOKEN)'
           : `HTTP ${response.status}`;
-      throw new ExtensionSourceError(`${url.replace(apiBase, '')}: ${reason}`, response.status);
+      throw withServerText(
+        new ExtensionSourceError(`${url.replace(apiBase, '')}: ${reason}`, response.status),
+        response.status === 404
+          ? serverText('extension.sourceMissing')
+          : serverText('extension.sourceHttp', { status: response.status }),
+      );
     }
     return response;
   }
@@ -153,9 +159,16 @@ export function createGitHubExtensionSourceClient({
         )
       ).json()) as { assets?: { name: string; url: string }[] };
       const asset = release.assets?.find((item) => item.name === assetName);
-      if (!asset) throw new ExtensionSourceError(`${source.repo} ${tag}: no asset ${assetName}`);
+      if (!asset)
+        throw withServerText(
+          new ExtensionSourceError(`${source.repo} ${tag}: no asset ${assetName}`),
+          serverText('extension.assetMissing'),
+        );
       if (new URL(asset.url).origin !== new URL(apiBase).origin)
-        throw new ExtensionSourceError('The release asset is outside the configured source');
+        throw withServerText(
+          new ExtensionSourceError('The release asset is outside the configured source'),
+          serverText('extension.outside'),
+        );
       const response = await get(
         asset.url,
         'application/octet-stream',
@@ -165,13 +178,20 @@ export function createGitHubExtensionSourceClient({
       const bytes = new Uint8Array(maxBytes);
       let used = 0;
       const reader = response.body?.getReader();
-      if (!reader) throw new ExtensionSourceError('The release asset is empty');
+      if (!reader)
+        throw withServerText(
+          new ExtensionSourceError('The release asset is empty'),
+          serverText('extension.empty'),
+        );
       for (;;) {
         const { done, value } = await reader.read();
         if (done) return bytes.subarray(0, used);
         if (used + value.length > maxBytes) {
           await reader.cancel();
-          throw new ExtensionSourceError('The release asset exceeds its declared size');
+          throw withServerText(
+            new ExtensionSourceError('The release asset exceeds its declared size'),
+            serverText('extension.large'),
+          );
         }
         bytes.set(value, used);
         used += value.length;

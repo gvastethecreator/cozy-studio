@@ -5443,6 +5443,343 @@ export const es: Dictionary = {
   'server.comfyLaunch.queueBusy': 'ComfyUI está trabajando. ¿Detenerlo igual?',
   'server.comfyLaunch.logGone': 'El registro ya no está.',
   'server.comfyLaunch.logOpenFailed': 'Studio no pudo abrir el registro.',
+  'server.depth.host_not_allowed': 'La descarga salió de Hugging Face. Studio la detuvo.',
+  'server.depth.http_error': 'El servidor de descarga respondió con un error.',
+  'server.depth.mismatch': 'El archivo no coincide con el modelo esperado.',
+  'server.depth.network': 'Se interrumpió la descarga.',
+  'server.depth.cancelled': 'Hay una descarga en curso. Espera a que termine o cancélala.',
+  'server.depth.folder_invalid': 'Elige una carpeta de este equipo con su ruta completa.',
+  'server.depth.failed': 'Falló la solicitud del modelo de profundidad.',
+  'server.depth.missing': 'Falta el modelo de profundidad o el archivo no coincide.',
+  'server.runtime.runtime_unavailable':
+    'Esta extensión no tiene un motor de modelos para este equipo.',
+  'server.runtime.unknown_model': 'El modelo no está en el catálogo de la extensión.',
+  'server.runtime.not_installed': 'Descarga el modelo en Ajustes → Extensiones.',
+  'server.runtime.busy': 'Ya hay una descarga en curso para esta extensión.',
+  'server.runtime.folder_invalid': 'Usa la ruta completa de una carpeta local.',
+  'server.runtime.folder_in_library': 'Elige una carpeta fuera de la Biblioteca de Studio.',
+  'server.runtime.folder_not_writable': 'Studio no puede escribir en esa carpeta.',
+  'server.runtime.folder_has_files': 'Elimina los modelos descargados antes de cambiar de carpeta.',
+  'server.runtime.disk_full': 'No hay espacio libre suficiente en la carpeta de modelos.',
+  'server.runtime.host_not_allowed': 'La descarga llegó a un servidor ajeno al catálogo.',
+  'server.runtime.http_error': 'El servidor de descarga respondió con un error.',
+  'server.runtime.network': 'Se interrumpió la descarga. Vuelve a descargar para continuar.',
+  'server.runtime.mismatch': 'Un archivo descargado no coincide con el catálogo.',
+  'server.runtime.archive_unsafe': 'El archivo del motor contiene una ruta insegura.',
+  'server.runtime.archive_failed': 'No se pudo descomprimir el motor.',
+  'server.runtime.engine_version': 'La versión del motor no coincide con la del catálogo.',
+  'server.runtime.cancelled': 'Se canceló la descarga.',
+  'server.runtime.gpu_busy': 'Un trabajo de ComfyUI mantuvo ocupada la GPU demasiado tiempo.',
+  'server.runtime.start_failed': 'El motor del modelo no arrancó.',
+  'server.runtime.crashed': 'El motor del modelo se detuvo de forma inesperada.',
+  'server.runtime.request_not_found': 'La solicitud ya no está disponible. Vuelve a pedirla.',
+  'server.comfyLaunch.unknown_install': 'Studio no detectó esa instalación de ComfyUI.',
+  'server.comfyLaunch.argument_refused':
+    'El lanzador solo acepta el ID de la instalación, el perfil (default, lowvram o cpu) y los minutos de inactividad.',
+  'server.comfyLaunch.path_refused':
+    'Un archivo que necesita el lanzador está fuera de la carpeta de instalación.',
+  'server.comfyLaunch.not_owned': 'Studio no inició ese servidor de ComfyUI para esta extensión.',
+  'server.comfyLaunch.busy': 'Studio ya está iniciando ComfyUI.',
+  'server.comfyLaunch.desktop_not_found': 'Studio no encontró la aplicación Comfy Desktop.',
+  'server.comfyLaunch.request_not_found': 'La solicitud ya no está disponible. Vuelve a pedirla.',
+  'server.comfyLaunch.launcher_unavailable': 'Ninguna extensión activa inicia ComfyUI.',
+  'server.download.busy': 'Ya hay otra descarga de modelos en curso.',
+  'server.download.nothing_to_download': 'No hay archivos pendientes que Studio pueda descargar.',
+  'server.download.folder_unknown':
+    'Studio no encontró esa carpeta de modelos de ComfyUI en este equipo.',
+  'server.download.folder_not_writable':
+    'Studio no puede escribir en la carpeta de modelos de ComfyUI.',
+  'server.download.disk_full':
+    'No hay espacio libre suficiente en la carpeta de modelos de ComfyUI.',
+  'server.download.file_exists': 'Ya existe un archivo con ese nombre. Studio lo dejó intacto.',
+  'server.download.host_not_allowed': 'La descarga llegó a un servidor ajeno a Hugging Face.',
+  'server.download.http_error': 'El servidor de descarga respondió con un error.',
+  'server.download.network': 'Se interrumpió la descarga. Vuelve a descargar para continuar.',
+  'server.download.mismatch':
+    'El archivo no coincide con la suma SHA-256 prevista. Studio eliminó el archivo parcial.',
+  'server.download.cancelled': 'Se canceló la descarga.',
+  'server.download.openFolder': 'No se pueden abrir carpetas desde aquí.',
+  'server.comfyLaunch.localLog': 'Abre el registro desde Studio en este equipo.',
+  'server.extension.sourceHttp': 'El origen de la extensión respondió con HTTP {status}.',
+  'server.extension.sourceMissing':
+    'No se encontró el origen. Si el repositorio es privado, revisa COZY_STYLES_GITHUB_TOKEN.',
+  'server.extension.assetMissing': 'No se encontró el archivo de esta versión.',
+  'server.extension.outside': 'El archivo de esta versión está fuera del origen configurado.',
+  'server.extension.empty': 'El archivo de esta versión está vacío.',
+  'server.extension.large': 'El archivo supera el tamaño indicado para esta versión.',
+  'server.extension.hubError': 'No se pudo conectar con el centro. {detail}',
+  'server.extension.workflowLimit': 'El archivo del flujo de trabajo supera el tamaño máximo.',
+  'server.extension.workflowMismatch': 'El archivo del flujo de trabajo no coincide con el índice.',
+  'server.extension.changed': 'La oferta cambió. Revísala de nuevo.',
+  'server.extension.review': 'Revisa un flujo de trabajo oficial antes de instalarlo.',
+  'server.extension.workflowDownload': 'Falló la descarga del flujo de trabajo.',
+  'server.extension.workflowZip': 'El ZIP del flujo de trabajo no es válido.',
+  'server.extension.expanded': 'El archivo descomprimido supera el tamaño máximo.',
+  'server.extension.fileMissing': 'Falta {name} en el archivo de {id}.',
+  'server.extension.json': 'El archivo {name} de {id} no contiene JSON válido.',
+  'server.extension.notListed': 'El archivo {detail} de {id} no figura en la lista SHA-256.',
+  'server.extension.badHash': 'El archivo {detail} de {id} no coincide con su suma SHA-256.',
+  'server.extension.absent': 'Falta {detail} en {id}.',
+  'server.extension.sums': 'Falta la lista de archivos en las sumas de comprobación de {id}.',
+  'server.extension.needsWorkflow': 'Necesitas el flujo oficial de {label} y sus permisos.',
+  'server.extension.versionRange': 'El intervalo de versiones de la extensión no es válido.',
+  'server.extension.providerVersion':
+    'Necesitas un proveedor compatible con la API 1.18.0 o posterior.',
+  'server.extension.noWorkflow': 'Esta extensión no contiene ningún flujo de trabajo.',
+  'server.extension.reservedSource': 'Este ID de flujo requiere un origen oficial verificado.',
+  'server.extension.newerStudio': 'Actualiza Studio para usar esta extensión.',
+  'server.extension.newerExtension': 'Actualiza la extensión para usarla.',
+  'server.extension.verifiedProvider': 'Necesitas un proveedor oficial verificado.',
+  'server.extension.verifiedInstall': 'Necesitas una instalación verificada de {label}.',
+  'server.extension.reserved': 'Este ID de flujo está reservado para extensiones oficiales.',
+  'server.extension.destinations': 'Revisa los destinos actuales del proveedor.',
+  'server.extension.libraryChanged': 'Cambió la Biblioteca de las ejecuciones.',
+  'server.extension.sourceChanged': 'El origen cambió desde que activaste la extensión.',
+  'server.extension.permissions': 'Se piden nuevos permisos. {permissions}',
+  'server.extension.filesChanged': 'Los archivos cambiaron desde que activaste la extensión.',
+  'server.extension.changedApproval':
+    'La extensión cambió mientras el diálogo estaba abierto. Revísala de nuevo.',
+  'server.extension.toolConflict':
+    'Desactiva primero la extensión que ya usa el prefijo de herramientas {prefix}.',
+  'server.extension.workflowConflict': 'Desactiva primero {id}. Ya ofrece este flujo de trabajo.',
+  'server.update.invalidPortable': 'La versión portable o la plataforma de destino no es válida.',
+  'server.update.releaseDownload':
+    'No se pudo descargar la versión de Studio. Revisa tu conexión e inténtalo de nuevo.',
+  'server.update.downloadLimit': 'La versión de Studio supera el límite de descarga.',
+  'server.update.invalidRelease':
+    'El número de la última versión publicada de Studio no es válido.',
+  'server.update.unsafeRemoval':
+    'Solo se pueden eliminar las carpetas de las copias portables de la aplicación.',
+  'server.update.recoveryOverlap':
+    'Una carpeta de recuperación se superpone con una carpeta de almacenamiento registrada. Se conservó la carpeta de recuperación.',
+  'server.update.recoveryLink':
+    'Se conservó la carpeta de recuperación porque contiene un enlace simbólico.',
+  'server.update.recoveryData':
+    'Se conservó la carpeta de recuperación porque contiene datos de Studio.',
+  'server.update.recoveryFile':
+    'Se conservó la carpeta de recuperación porque contiene un archivo no compatible.',
+  'server.update.recoveryOutside':
+    'La carpeta de recuperación está fuera de la carpeta de instalación.',
+  'server.update.fileCount': 'El ZIP de Studio contiene demasiados archivos.',
+  'server.update.unsafeEntry': 'El ZIP de Studio contiene una entrada que no es segura.',
+  'server.update.duplicatePaths': 'El ZIP de Studio contiene rutas duplicadas.',
+  'server.update.archiveData': 'El ZIP de la actualización contiene datos de Studio.',
+  'server.update.missingManifest': 'Falta portable.json en el ZIP de Studio.',
+  'server.update.manifestLimit': 'El manifiesto de la versión portable es demasiado grande.',
+  'server.update.stagedMismatch':
+    'La versión o la plataforma de destino del paquete descargado no coincide con la actualización que comprobaste.',
+  'server.update.extractionLimit':
+    'La versión de Studio supera el límite de tamaño al descomprimirla.',
+  'server.update.missingAsset':
+    'Falta el ZIP de Studio para tu plataforma con una suma SHA-256 y un tamaño válido.',
+  'server.update.https': 'La descarga de Studio debe usar HTTPS.',
+  'server.update.running': 'Ya hay una actualización en curso.',
+  'server.update.checkAgain': 'Vuelve a buscar actualizaciones antes de actualizar.',
+  'server.update.newRelease':
+    'Se publicó una nueva versión. Vuelve a buscar actualizaciones y revisa los cambios.',
+  'server.update.current': 'Studio ya está al día.',
+  'server.update.checksum': 'El ZIP de Studio no pasó la verificación SHA-256.',
+  'server.update.restartUnavailable':
+    'No puedes reiniciar Studio ahora. Espera a que terminen los trabajos o vuelve a intentar la actualización fallida.',
+  'server.update.dependencies':
+    'No se pudieron instalar las dependencias. Vuelve a intentar la actualización o ejecuta bun install --frozen-lockfile en el repositorio.',
+  'server.update.channelChanged':
+    'Cambió el canal de actualizaciones. Vuelve a buscar actualizaciones antes de continuar.',
+  'server.update.root': 'Para actualizar, inicia Studio desde la raíz de su repositorio.',
+  'server.update.repositoryChanged':
+    'El repositorio cambió tras la actualización. Restaura el commit aplicado antes de volver a intentar la instalación.',
+  'server.update.newCommits':
+    'Hay nuevos commits. Vuelve a buscar actualizaciones y revisa los cambios.',
+  'server.update.commit': 'No se pudo leer el commit instalado.',
+  'server.update.invalidTag': 'La etiqueta de Git de la versión publicada de Studio no es válida.',
+  'server.update.fetchTag':
+    'No se pudo obtener la etiqueta de la versión publicada desde origin. Revisa tu conexión y el acceso a Git e inténtalo de nuevo.',
+  'server.update.tagCommit': 'La etiqueta de la versión no apunta a un commit.',
+  'server.update.fetchMain':
+    'No se pudo consultar origin/main. Revisa tu conexión y el acceso a Git e inténtalo de nuevo.',
+  'server.update.missingMain': 'No se encontró la rama main del remoto origin en la copia local.',
+  'server.update.branch': 'No se pudo leer la rama actual.',
+  'server.update.inspectChanges': 'No se pudieron revisar los cambios locales.',
+  'server.update.compare':
+    'No se pudieron comparar los commits locales con los de la actualización.',
+  'server.update.list': 'No se pudieron listar los nuevos commits.',
+  'server.update.fastForward':
+    'No se pudo actualizar con un avance rápido seguro. Se conservó tu trabajo local. Revisa el repositorio manualmente.',
+  'server.update.devLauncher':
+    'Para actualizar desde Studio, inícialo con bun run dev. También puedes ejecutar git pull y bun install y reiniciar Studio.',
+  'server.update.switchBranch': 'Cambia a la rama main antes de actualizar.',
+  'server.update.dirty':
+    'Antes de actualizar, guarda los cambios locales y los archivos sin seguimiento o inclúyelos en un commit.',
+  'server.update.aheadOne':
+    'La actualización no incluye un commit local. Revisa el repositorio antes de actualizar.',
+  'server.update.aheadMany':
+    'La actualización no incluye {count} commits locales. Revisa el repositorio antes de actualizar.',
+  'server.update.checkFirst': 'Busca actualizaciones antes de actualizar.',
+  'server.update.cannotStop': 'Esta instalación de Studio no puede cerrarse por sí sola.',
+  'server.update.incomplete':
+    'La actualización de Studio no se completó. Termínala en Ajustes antes de continuar.',
+  'server.maintenance.vacuuming':
+    'Studio está liberando espacio en la base de datos. Espera a que termine.',
+  'server.maintenance.compacting':
+    'Studio está compactando la base de datos. Espera a que termine.',
+  'server.maintenance.backfilling':
+    'Studio está creando las miniaturas que faltan. Espera a que termine.',
+  'server.maintenance.scanning': 'Studio está buscando duplicados. Espera a que termine.',
+  'server.maintenance.moving_inputs':
+    'Studio está moviendo las imágenes de entrada. Espera a que termine.',
+  'server.maintenance.resetting': 'Studio está reconstruyendo los datos. Espera a que termine.',
+  'server.maintenance.vacuumBusy': 'Ya hay una compactación con VACUUM en curso.',
+  'server.maintenance.workspace': 'Indica el espacio de trabajo.',
+  'server.maintenance.hashLimit': 'Usa un número entero del 1 al 50 para hashLimit.',
+  'server.maintenance.retrySkipped': 'Usa true o false para retrySkipped.',
+  'server.maintenance.scanMode': 'Usa exact, similar o both para mode.',
+  'server.maintenance.jobsVacuum':
+    'Hay trabajos en curso ({running}) y en cola ({queued}). Espera a que terminen para compactar con VACUUM.',
+  'server.maintenance.jobsMove':
+    'Hay trabajos en curso ({running}) y en cola ({queued}). Espera a que terminen para mover las imágenes de entrada.',
+  'server.maintenance.confirmReset':
+    'Envía {"confirm":"reset-studio"} para reconstruir Studio. Se eliminarán la base de datos y las carpetas de la Biblioteca y se cerrarán las sesiones de los proveedores.',
+  'server.maintenance.reset':
+    'Studio está reconstruyendo los datos. Vuelve a intentarlo en unos segundos.',
+  'server.maintenance.move':
+    'Studio está moviendo las imágenes de entrada. Vuelve a intentarlo cuando termine.',
+  'server.maintenance.writes':
+    'Espera a que Studio termine de guardar los cambios para mover las imágenes de entrada.',
+  'server.maintenance.compact':
+    'Studio está compactando la base de datos. Vuelve a intentarlo en unos segundos.',
+  'server.maintenance.localPicker': 'Elige las carpetas desde Studio en este equipo.',
+  'server.maintenance.purpose': 'Studio no reconoce el uso de esta carpeta.',
+  'server.maintenance.pickerBusy': 'Ya hay una ventana abierta para elegir una carpeta.',
+  'server.maintenance.backupMismatch':
+    'La copia de seguridad no coincide con la base de datos. No se ha cambiado nada.',
+  'server.maintenance.backupFailed':
+    'Falló la copia de seguridad de la base de datos. No se ha cambiado nada. {detail}',
+  'server.maintenance.folderExit':
+    'La actualización de la carpeta de datos se detuvo con el código {code}.',
+  'server.maintenance.localChoice': 'Elige una opción en la página de Studio en este equipo.',
+  'server.maintenance.alreadyWorking': 'Studio ya está procesando la solicitud.',
+  'server.maintenance.noChoice': 'Esta opción no está disponible.',
+  'server.maintenance.updatingFolder':
+    'Studio está actualizando su carpeta de datos. Espera a que termine para guardar cambios.',
+  'server.maintenance.chooseFolder':
+    'Abre Studio y elige una carpeta de datos para poder guardar cambios.',
+  'server.maintenance.workspaceFolder':
+    'No se pudo mover un archivo a la nueva carpeta. El espacio conserva su nombre. Cierra el programa que usa el archivo y vuelve a intentarlo.',
+  'server.maintenance.collectionFolder':
+    'No se pudo mover un archivo a la nueva carpeta. La colección conserva su nombre. Cierra el programa que usa el archivo y vuelve a intentarlo.',
+  'server.maintenance.newerSchema':
+    'No se pudo abrir la base de datos{file}. Tiene la versión de esquema {found} y este Studio admite hasta la {supported}. No se ha cambiado nada. Actualiza Studio para seguir usándola.',
+  'server.maintenance.newerSchemaCopy':
+    'No se pudo abrir la base de datos{file}. Tiene la versión de esquema {found} y este Studio admite hasta la {supported}. No se ha cambiado nada. Actualiza Studio para seguir usándola. La copia anterior está en {backup} y no contiene los cambios posteriores.',
+  'server.maintenance.unknownSchema':
+    'No se pudo abrir la base de datos{file}. No tiene versión de esquema y Studio admite la {supported} y posteriores. No se ha cambiado nada. Para conservar los datos, ábrela una vez en Studio v0.2.0 (ZIP en {url}). Así se actualizará y podrás volver a abrirla aquí.',
+  'server.maintenance.oldSchema':
+    'No se pudo abrir la base de datos{file}. Tiene la versión de esquema {found} y Studio admite la {supported} y posteriores. No se ha cambiado nada. Para conservar los datos, ábrela una vez en Studio v0.2.0 (ZIP en {url}). Así se actualizará y podrás volver a abrirla aquí.',
+  'server.maintenance.migrationBackup':
+    'Studio no actualizó la base de datos del esquema v{from} al v{to}. Falló la copia de seguridad en {backup} ({detail}). La base de datos sigue intacta. Libera espacio o corrige los permisos de la carpeta y vuelve a iniciar Studio.',
+  'server.maintenance.dialogPlatform': '{platform} no pudo abrir el selector de carpetas.',
+  'server.maintenance.dialogUnsupported':
+    'Este sistema no tiene un selector de carpetas compatible.',
+  'server.maintenance.dialogDisplay': 'No hay una pantalla gráfica disponible.',
+  'server.maintenance.dialogFailed': 'No se pudo abrir el selector de carpetas.',
+  'server.maintenance.dialogMissing': 'No hay ningún selector de carpetas instalado.',
+  'server.job.reviewed': 'Se marcó como fallido tras la revisión. {detail}',
+  'server.job.reviewedEmpty':
+    'Se marcó como fallido tras la revisión. El proveedor no devolvió una imagen confirmada y utilizable.',
+  'server.job.paused':
+    'La sesión de {provider} caducó o se rechazó. Studio pausó los trabajos de {provider} en cola. Vuelve a iniciar sesión en Ajustes para reanudarlos.',
+  'server.job.cancelQueued':
+    'Studio dejó de seguir el trabajo. El proveedor no confirmó la cancelación. Reanuda el trabajo para comprobar el resultado.',
+  'server.job.cancelQueuedComfy':
+    'Studio dejó de seguir el trabajo. Puede que siga en ejecución en Comfy. Reanúdalo para revisar el resultado.',
+  'server.job.resetQueued':
+    'Studio dejó de seguir el trabajo al restablecerse. Reanúdalo para comprobar el resultado remoto.',
+  'server.job.replicateStatus': 'Replicate no devolvió ninguna imagen (estado {detail}).',
+  'server.job.googleBlocked': 'Google bloqueó la solicitud ({detail}).',
+  'server.job.googleText': 'Google devolvió texto sin imagen. {detail}',
+  'server.job.googleReason':
+    'Google no devolvió ninguna imagen (motivo de finalización: {detail}).',
+  'server.job.googleInline': 'Google no incluyó datos de imagen en la respuesta.',
+  'server.job.googleStatus': 'Nano Banana 3 no completó la interacción (estado: {detail}).',
+  'server.job.googleMask':
+    'Nano Banana 3. Para editar con máscara, usa una máscara PNG sin pérdida.',
+  'server.job.googleOpaque':
+    'Nano Banana 3. La imagen base debe ser opaca para editar con máscara. Acopla el fondo o edita sin máscara con una instrucción de texto.',
+  'server.job.googleDimensions':
+    'Nano Banana 3. La máscara PNG debe coincidir con las dimensiones de la imagen base tras aplicar su orientación.',
+  'server.job.googleEditable':
+    'Nano Banana 3. La máscara debe tener al menos un píxel blanco editable.',
+  'server.job.googleUpscale':
+    'Nano Banana 3. Para ampliar la imagen, usa de 16 a 16 384 px por lado, un máximo de 8192 × 8192 píxeles en total y una proporción de 1:8 a 8:1.',
+  'server.job.googleDirect':
+    'Nano Banana 3. Para ampliar directamente a 8K, primero amplía la imagen a 2K.',
+  'server.job.googleSvg': 'Nano Banana 3. Las capas SVG no admiten interacciones anteriores.',
+  'server.job.googleGroup':
+    'Nano Banana 3. El grupo de imágenes de entrada supera el límite de 256 MB.',
+  'server.job.googlePair':
+    'Nano Banana 3. Para editar con máscara, usa una imagen base y una máscara.',
+  'server.job.googleFormat': 'Nano Banana 3. El formato de salida debe ser PNG o JPEG.',
+  'server.job.googleTransparent':
+    'Nano Banana 3. Las imágenes con transparencia o máscara requieren PNG.',
+  'server.job.googlePerception':
+    'Nano Banana 3. La salida de percepción visual requiere PNG sin pérdida.',
+  'server.job.googleSource':
+    'Nano Banana 3. Para ampliar, elige imágenes locales o una interacción anterior.',
+  'server.job.googleResolution':
+    'Nano Banana 3. Para ampliar directamente, usa al menos una imagen y elige 2K, 4K u 8K.',
+  'server.job.googlePrompt': 'Nano Banana 3. El prompt supera el límite de 20 MB de la solicitud.',
+  'server.job.googleIncomplete': 'Nano Banana 3. La imagen recibida está incompleta.',
+  'server.job.googleSvgPair': 'Nano Banana 3. Falta el SVG o su vista previa en PNG.',
+  'server.job.googleUnexpectedSvg': 'Nano Banana 3. Se recibió un SVG sin haber pedido capas SVG.',
+  'server.job.googleCount':
+    'Nano Banana 3. La ampliación no devolvió una imagen por cada imagen de entrada.',
+  'server.job.customInputs': '{detail} no admite imágenes de entrada.',
+  'server.job.customImage': '{detail} no incluyó datos de imagen en la respuesta.',
+  'server.job.customAddress':
+    'Studio no descarga imágenes de la dirección que devolvió {detail}. Usa HTTPS o el servidor del proveedor.',
+  'server.job.customKey': 'Falta la clave de API de {detail}. Añádela en Ajustes de Studio.',
+  'server.job.base64': 'El proveedor devolvió datos de imagen en base64 no válidos.',
+  'server.job.imageBytes': 'El proveedor devolvió datos en un formato de imagen no compatible.',
+  'server.job.nonImage': 'La descarga del proveedor no devolvió una imagen.',
+  'server.job.singleGif': 'El proveedor devolvió un GIF de un solo fotograma para una animación.',
+  'server.job.outputCount': 'El proveedor devolvió una cantidad de imágenes no compatible.',
+  'server.job.groupLimit': 'El grupo de imágenes del proveedor supera el límite de 256 MB.',
+  'server.job.svgDeclaration':
+    'El SVG del proveedor tiene una declaración de documento no compatible.',
+  'server.job.invalidSvg': 'El proveedor devolvió un SVG no válido.',
+  'server.job.imageLimit': 'La imagen del proveedor supera el límite de {limit} MB.',
+  'server.job.imageMime': 'El proveedor indicó {detail}, pero la imagen recibida es {detected}.',
+  'server.job.download':
+    'Falló la descarga de la imagen de {provider}. Intentos realizados: {attempts}. {detail}',
+  'server.job.responseLimit': 'La respuesta del proveedor supera el límite de {limit} bytes.',
+  'server.job.xaiRequest': 'Falló la solicitud de generación de imágenes a xAI.',
+  'server.job.xaiRead': 'No se pudo leer la respuesta de xAI.',
+  'server.job.xaiTimeout': 'Se agotó el tiempo de espera de la solicitud de imagen a xAI.',
+  'server.job.xaiInvalid': 'xAI devolvió datos de imagen no válidos.',
+  'server.job.xaiAddress': 'xAI devolvió una dirección de imagen que no es de confianza.',
+  'server.job.xaiDownload': 'Falló la descarga de la imagen de xAI.',
+  'server.job.xaiEmpty': 'xAI no devolvió datos de imagen.',
+  'server.job.xaiFailed': 'Falló la generación de imágenes con xAI ({status}).',
+  'server.job.xaiRejected': 'xAI rechazó las credenciales.',
+  'server.job.xaiPolicy': 'xAI bloqueó la generación de imágenes por su política de seguridad.',
+  'server.job.xaiDenied':
+    'Esta cuenta de xAI no puede generar imágenes por API. La CLI de Grok Build puede hacerlo si tiene una sesión iniciada.',
+  'server.job.xaiSource':
+    'Para editar con Grok Imagine, elige una imagen de la Biblioteca de Studio.',
+  'server.job.xaiSources':
+    'La edición por HTTP de xAI admite hasta {limit} imágenes de origen. La CLI de Grok Build admite más.',
+  'server.job.grokEmpty': 'Grok Imagine generó un archivo de imagen vacío.',
+  'server.job.grokExit':
+    'Grok Imagine terminó con el código {status}. Revisa la sesión local de Grok Build y los registros del entorno.',
+  'server.job.grokCount': 'Grok Imagine esperaba una imagen. Se encontraron {count}.',
+  'server.job.grokStop': 'Grok Imagine se detuvo antes de terminar. {detail}.',
+  'server.job.antigravityEmpty': 'Antigravity generó un archivo de imagen vacío.',
+  'server.job.antigravityExit':
+    'Antigravity terminó con el código {status}. Revisa la sesión local de la CLI y los registros del entorno.',
+  'server.job.antigravitySize': 'La imagen generada por Antigravity supera el límite de 25 MB.',
+  'server.job.antigravityCount': 'Antigravity esperaba una imagen y no encontró ninguna.',
+  'server.job.antigravityFinish': 'Antigravity no completó la generación de la imagen.',
+  'server.job.antigravityGenerate': 'Antigravity no pudo completar la operación generate_image.',
   'server.codex.ready': 'Codex Product Runtime está listo.',
   'server.codex.checking': 'Todavía se está revisando Codex Product Runtime.',
   'server.codex.legacy': 'La CLI de Codex elegida es una versión antigua ({version}).',

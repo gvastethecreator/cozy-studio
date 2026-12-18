@@ -1,3 +1,4 @@
+import { localizedServerText } from '../../lib/serverText';
 import {
   extensionFilePath,
   type AvailableExtensionsResponse,
@@ -32,7 +33,15 @@ export async function fetchExtensionJson<T>(extensionId: string, relativePath: s
 
 /** Extensions published by each remote source, with their installed state. */
 export async function listAvailableExtensions() {
-  return request<AvailableExtensionsResponse>('/api/extensions/available');
+  const result = await request<AvailableExtensionsResponse>('/api/extensions/available');
+  return {
+    ...result,
+    sources: result.sources.map((source) =>
+      source.error
+        ? { ...source, error: localizedServerText(source.errorText, source.error) }
+        : source,
+    ),
+  };
 }
 
 export function workflowOffers(available = false) {

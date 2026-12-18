@@ -1,4 +1,8 @@
-import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
+import {
+  serverText,
+  withServerText,
+  type ServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { existsSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
@@ -424,6 +428,7 @@ export function readCollectionFolderMembers(
 
 export interface CollectionFolderRenameRefusal {
   error: string;
+  errorText?: ServerText;
   failed: { id: string; message: string }[];
 }
 
@@ -536,6 +541,7 @@ export function renameCollectionWithFolder<Renamed>(
     } catch (error) {
       removeEmptyCollectionFolders(target, layout);
       return {
+        errorText: serverText('maintenance.collectionFolder'),
         error:
           'A file could not move to the new collection folder, so the collection keeps its name. Close the program that uses it and try again.',
         failed: [

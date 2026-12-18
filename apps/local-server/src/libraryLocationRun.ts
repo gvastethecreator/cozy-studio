@@ -1,4 +1,5 @@
 /** Starts the child process that works on a data folder, and reads what it says. */
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import path from 'node:path';
 import type { LibraryChoice, LibraryWorkStep } from '../../../packages/shared/src/libraryLocation';
 import type { LibraryLocation } from './libraryLocation';
@@ -48,7 +49,11 @@ export async function runLibraryWorker(
       }
     }
     const code = await child.exited;
-    if (!result) throw new Error(`The update of the data folder stopped with code ${code}.`);
+    if (!result)
+      throw withServerText(
+        new Error(`The update of the data folder stopped with code ${code}.`),
+        serverText('maintenance.folderExit', { code }),
+      );
     return result;
   } catch (error) {
     // A broken stream or progress handler can fail while the worker still owns the folder.

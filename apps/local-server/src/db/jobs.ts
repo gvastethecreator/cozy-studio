@@ -29,6 +29,7 @@ import {
   resolveJobWorkspaceId,
   withWorkspaceMetadata,
 } from '../../../../packages/shared/src/workspaceContracts';
+import { serverText } from '../../../../packages/shared/src/serverMessages';
 import { canResumeStudioJob } from '../../../../packages/shared/src/jobRecovery';
 import { getDb } from './connection';
 import { addJobEvent } from './events';
@@ -398,6 +399,9 @@ export function returnRejectedJobToQueue(id: string, db?: Database) {
   return getJob(id, db);
 }
 
+const REVIEW_PREFIX = 'Marked as failed after review. ';
+const REVIEW_EVENT = 'Marked as failed after review. A retry may use provider usage again.';
+
 /**
  * The user's way out of Review for a job Studio cannot resume: it becomes `failed`, so the normal
  * Retry applies. A recorded HTTP submission is marked failed too, or the retry would stop at it.
@@ -408,7 +412,7 @@ export function markReviewJobFailed(id: string, db?: Database) {
     const previous = getJob(id, database);
     if (!previous || previous.status !== 'needs_review' || canResumeStudioJob(previous))
       return null;
-    const error = `Marked as failed after review. ${previous.error ?? 'The provider did not return a confirmed, usable image result.'}`;
+    const error = `${REVIEW_PREFIX}${previous.error ?? 'The provider did not return a confirmed, usable image result.'}`;
     const result = database
       .query(
         `UPDATE jobs SET status = 'failed', error = ?, updated_at = ?, completed_at = COALESCE(completed_at, ?),
@@ -418,13 +422,16 @@ export function markReviewJobFailed(id: string, db?: Database) {
       )
       .run(error, now(), now(), id);
     if (result.changes !== 1) return null;
-    addJobEvent(
-      id,
-      'job.failed',
-      'Marked as failed after review. A retry may use provider usage again.',
-      undefined,
-      database,
-    );
+    // Preserve the original provider detail offsets relative to the previous error.
+    const errorText = previous.errorText
+      ? serverText(previous.errorText.code, {
+          ...previous.errorText.params,
+          reviewPrefixLength: REVIEW_PREFIX.length,
+        })
+      : previous.error == null
+        ? serverText('job.reviewedEmpty')
+        : serverText('job.reviewed', { detailStart: REVIEW_PREFIX.length });
+    addJobEvent(id, 'job.failed', REVIEW_EVENT, { errorText }, database);
     return getJob(id, database);
   })();
 }
@@ -457,7 +464,10 @@ export function updateJobRemoteExecution(
 // Use the most recent failure event for this attempt. Its indexed metadata keeps old
 // rows and the English error column intact, including for archived retry snapshots.
 export const JOB_ERROR_TEXT = `CASE WHEN jobs.error IS NOT NULL THEN (
- SELECT CASE WHEN message = jobs.error AND json_valid(metadata) THEN json_extract(metadata, '$.errorText') END
+ SELECT CASE WHEN json_valid(metadata) AND (
+   message = jobs.error OR
+   (message = '${REVIEW_EVENT}' AND substr(jobs.error, 1, ${REVIEW_PREFIX.length}) = '${REVIEW_PREFIX}')
+ ) THEN json_extract(metadata, '$.errorText') END
  FROM job_events WHERE job_id = jobs.id AND type IN ('job.failed', 'job.needs_review', 'job.started')
  ORDER BY id DESC LIMIT 1
 ) END AS error_text`;

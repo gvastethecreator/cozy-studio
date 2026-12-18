@@ -14,6 +14,7 @@ import type { StudioRuntimeStatusItem } from '../../lib/studioDiagnostics';
 import { projectProviderUsage, type ProviderUsageSummaries } from '../../lib/statusBarProjection';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { formatDateTime, useT } from '../../lib/i18n';
+import { localizedServerText } from '../../lib/serverText';
 import { isExtensionProviderId } from '../../packages/shared/src/providers/registry';
 import { cn } from '../../lib/utils';
 import { useWorkerDiagnostics } from '../../hooks/useWorkerDiagnostics';
@@ -239,7 +240,7 @@ export function RuntimeStatusPanel({
         ) : null}
         {pauses.map((pause) => (
           <WidgetNotice key={pause.message} tone="warning">
-            {pause.message}
+            {localizedServerText(pause.messageText, pause.message)}
           </WidgetNotice>
         ))}
         {details.lastJobError ? (

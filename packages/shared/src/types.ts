@@ -694,6 +694,7 @@ export interface CatalogBatchCommandResult {
     id: string;
     reason: 'not_found' | 'operation_failed';
     message?: string;
+    messageText?: ServerText;
   }>;
   /** Restore only: images whose workspace was deleted, filed in the default workspace instead. */
   rehomedCount?: number;

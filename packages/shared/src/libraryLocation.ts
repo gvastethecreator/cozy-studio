@@ -4,6 +4,7 @@
  * While a repair or a database update runs, Studio serves only this state.
  */
 
+import type { ServerText } from './serverMessages';
 import type { StudioLanguage } from './studioSettings';
 
 export interface LibraryFolderFacts {
@@ -35,6 +36,7 @@ export interface LibraryProblem {
     | 'other';
   /** The text of the system, shown as a secondary detail. */
   detail: string | null;
+  detailText?: ServerText;
 }
 
 export interface LibraryQuestion {

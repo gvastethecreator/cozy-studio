@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect, Result } from 'effect';
 import { providerOperation, providerPromise, providerFetch } from '../providerEffect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -151,7 +152,10 @@ function uncertainGrokExecution(
 
 function classifyGrokHttpFailure(status: number, payload: unknown, secrets: string[]) {
   if (status >= 500) {
-    return uncertainGrokExecution(`xAI image generation failed (${status}).`, 'http_error', status);
+    return withServerText(
+      uncertainGrokExecution(`xAI image generation failed (${status}).`, 'http_error', status),
+      serverText('job.xaiFailed', { status }),
+    );
   }
   const error = isRecord(payload) ? payload.error : null;
   const code =
@@ -174,17 +178,19 @@ function classifyGrokHttpFailure(status: number, payload: unknown, secrets: stri
       details,
     )
   ) {
-    return new SubscriptionHttpError(message || 'xAI credentials were rejected.', {
+    const failure = new SubscriptionHttpError(message || 'xAI credentials were rejected.', {
       code: 'invalid_grant',
       fallbackAllowed: false,
       httpStatus: status,
     });
+    return message ? failure : withServerText(failure, serverText('job.xaiRejected'));
   }
   if (/moderat|safety|content[_ -](?:filter|policy)/.test(details)) {
-    return new SubscriptionHttpError(
+    const failure = new SubscriptionHttpError(
       message || 'xAI blocked image generation under its safety policy.',
       { code: 'moderation', fallbackAllowed: false, httpStatus: status },
     );
+    return message ? failure : withServerText(failure, serverText('job.xaiPolicy'));
   }
   if (
     status === 403 &&
@@ -193,16 +199,20 @@ function classifyGrokHttpFailure(status: number, payload: unknown, secrets: stri
         message,
       ))
   ) {
-    return new SubscriptionHttpError(
-      'This xAI account is not authorized for API image generation. Grok Build CLI can still run if it is signed in.',
-      { code: 'entitlement_denied', fallbackAllowed: true, httpStatus: status },
+    return withServerText(
+      new SubscriptionHttpError(
+        'This xAI account is not authorized for API image generation. Grok Build CLI can still run if it is signed in.',
+        { code: 'entitlement_denied', fallbackAllowed: true, httpStatus: status },
+      ),
+      serverText('job.xaiDenied'),
     );
   }
-  return new SubscriptionHttpError(message || `xAI image generation failed (${status}).`, {
+  const failure = new SubscriptionHttpError(message || `xAI image generation failed (${status}).`, {
     code: status === 429 ? 'rate_limit' : 'invalid_request',
     fallbackAllowed: false,
     httpStatus: status,
   });
+  return message ? failure : withServerText(failure, serverText('job.xaiFailed', { status }));
 }
 export function createGrokImagineHttpExecutor({
   env = process.env,
@@ -223,9 +233,12 @@ export function createGrokImagineHttpExecutor({
         const payload = asGrokPayload(context.compiledInput.payload);
         const sources = payload.assets.filter((asset) => asset.localPath);
         if (sources.length > MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES) {
-          throw new SubscriptionHttpError(
-            `xAI HTTP image edits accept at most ${MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES} source images. Grok Build CLI can take more.`,
-            { code: 'source_limit', fallbackAllowed: true },
+          throw withServerText(
+            new SubscriptionHttpError(
+              `xAI HTTP image edits accept at most ${MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES} source images. Grok Build CLI can take more.`,
+              { code: 'source_limit', fallbackAllowed: true },
+            ),
+            serverText('job.xaiSources', { limit: MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES }),
           );
         }
         const isEdit = payload.operation === 'image_edit' || sources.length > 0;
@@ -247,12 +260,15 @@ export function createGrokImagineHttpExecutor({
         if (isEdit) {
           const images = sources.map((asset) => toImageUrlPart(asset.localPath!, readFile));
           if (images.length === 0) {
-            throw new SubscriptionHttpError(
-              'Grok Imagine image editing requires a Studio Library source image.',
-              {
-                code: 'invalid_request',
-                fallbackAllowed: false,
-              },
+            throw withServerText(
+              new SubscriptionHttpError(
+                'Grok Imagine image editing requires a Studio Library source image.',
+                {
+                  code: 'invalid_request',
+                  fallbackAllowed: false,
+                },
+              ),
+              serverText('job.xaiSource'),
             );
           }
           if (images.length === 1) body.image = images[0];
@@ -284,7 +300,10 @@ export function createGrokImagineHttpExecutor({
                 );
               } catch (error) {
                 if (isAbortError(error)) throw error;
-                throw uncertainGrokExecution('xAI image generation request failed.', 'http_error');
+                throw withServerText(
+                  uncertainGrokExecution('xAI image generation request failed.', 'http_error'),
+                  serverText('job.xaiRequest'),
+                );
               }
               let rawText = '';
               try {
@@ -294,10 +313,13 @@ export function createGrokImagineHttpExecutor({
                 );
               } catch (error) {
                 if (isAbortError(error)) throw error;
-                throw uncertainGrokExecution(
-                  'xAI image generation response could not be read.',
-                  'http_error',
-                  response.status,
+                throw withServerText(
+                  uncertainGrokExecution(
+                    'xAI image generation response could not be read.',
+                    'http_error',
+                    response.status,
+                  ),
+                  serverText('job.xaiRead'),
                 );
               }
               return { response, rawText };
@@ -308,7 +330,10 @@ export function createGrokImagineHttpExecutor({
             duration: requestTimeoutMs,
             orElse: () =>
               Effect.fail(
-                uncertainGrokExecution('xAI image generation request timed out.', 'timeout'),
+                withServerText(
+                  uncertainGrokExecution('xAI image generation request timed out.', 'timeout'),
+                  serverText('job.xaiTimeout'),
+                ),
               ),
           }),
         );
@@ -355,19 +380,25 @@ export function createGrokImagineHttpExecutor({
             );
           } catch (error) {
             if (!(error instanceof ExternalProviderImageError)) throw error;
-            throw uncertainGrokExecution(
-              'xAI returned invalid inline image data.',
-              'empty_response',
-              response.status,
+            throw withServerText(
+              uncertainGrokExecution(
+                'xAI returned invalid inline image data.',
+                'empty_response',
+                response.status,
+              ),
+              serverText('job.xaiInvalid'),
             );
           }
         }
         if (url) {
           if (!isAllowedXaiImageUrl(url)) {
-            throw uncertainGrokExecution(
-              'xAI returned an untrusted image URL.',
-              'invalid_request',
-              response.status,
+            throw withServerText(
+              uncertainGrokExecution(
+                'xAI returned an untrusted image URL.',
+                'invalid_request',
+                response.status,
+              ),
+              serverText('job.xaiAddress'),
             );
           }
           try {
@@ -397,13 +428,15 @@ export function createGrokImagineHttpExecutor({
           } catch (error) {
             if (isAbortError(error)) throw error;
             if (!(error instanceof ExternalProviderImageError)) throw error;
-            throw uncertainGrokExecution('xAI image download failed.', 'http_error');
+            throw withServerText(
+              uncertainGrokExecution('xAI image download failed.', 'http_error'),
+              serverText('job.xaiDownload'),
+            );
           }
         }
-        throw uncertainGrokExecution(
-          'xAI returned no image data.',
-          'empty_response',
-          response.status,
+        throw withServerText(
+          uncertainGrokExecution('xAI returned no image data.', 'empty_response', response.status),
+          serverText('job.xaiEmpty'),
         );
       }),
     );

@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { runProviderCliProcess } from '../providerCliProcess';
 import { providerPromise, providerSync, type ProviderEffect } from '../providerEffect';
 import { Effect, Result } from 'effect';
@@ -411,7 +412,10 @@ export function parseAntigravityStream(output: string): ParsedAntigravityStream 
       subagentInfo.error != null ||
       !isImageGeneratorSubagentStep(completedStep)
     ) {
-      throw new Error('Antigravity generate_image did not complete successfully.');
+      throw withServerText(
+        new Error('Antigravity generate_image did not complete successfully.'),
+        serverText('job.antigravityGenerate'),
+      );
     }
     toolOutput = subagentInfo.output ?? null;
   } else {
@@ -421,14 +425,20 @@ export function parseAntigravityStream(output: string): ParsedAntigravityStream 
       (toolInfo.name !== 'generate_image' && toolInfo.name !== 'invoke_subagent') ||
       toolInfo.error != null
     ) {
-      throw new Error('Antigravity generate_image did not complete successfully.');
+      throw withServerText(
+        new Error('Antigravity generate_image did not complete successfully.'),
+        serverText('job.antigravityGenerate'),
+      );
     }
     toolOutput = toolInfo.output ?? null;
   }
   const result = resultEvents[0]!.result;
   const numTurns = isRecord(result) && typeof result.num_turns === 'number' ? result.num_turns : 0;
   if (!isRecord(result) || result.status !== 'SUCCESS' || numTurns < 1 || numTurns > 3) {
-    throw new Error('Antigravity image generation did not finish with SUCCESS.');
+    throw withServerText(
+      new Error('Antigravity image generation did not finish with SUCCESS.'),
+      serverText('job.antigravityFinish'),
+    );
   }
   if (result.conversation_id !== conversationId) {
     throw new Error('Antigravity result used an unexpected conversation id.');
@@ -490,7 +500,10 @@ function selectAntigravityArtifactImage(
   reportedPaths: readonly string[],
 ): string {
   if (images.length === 0) {
-    throw new Error('Antigravity expected one generated image and found 0.');
+    throw withServerText(
+      new Error('Antigravity expected one generated image and found 0.'),
+      serverText('job.antigravityCount'),
+    );
   }
   if (images.length === 1) return images[0]!;
   const comparableByImage = new Map(images.map((image) => [normalizeComparablePath(image), image]));
@@ -586,8 +599,11 @@ export function createAntigravityImageExecutor({
           (error) => error,
         );
         if (result.status !== 0) {
-          throw new Error(
-            `Antigravity image generation failed with exit ${result.status}. Check the local CLI login and runtime logs.`,
+          throw withServerText(
+            new Error(
+              `Antigravity image generation failed with exit ${result.status}. Check the local CLI login and runtime logs.`,
+            ),
+            serverText('job.antigravityExit', { status: String(result.status) }),
           );
         }
         const stream = parseAntigravityStream(result.stdout);
@@ -601,9 +617,16 @@ export function createAntigravityImageExecutor({
         const images = listArtifactImages(artifactDirectory);
         const imagePath = selectAntigravityArtifactImage(images, stream.reportedPaths);
         const imageSize = statSync(imagePath).size;
-        if (imageSize <= 0) throw new Error('Antigravity generated an empty image file.');
+        if (imageSize <= 0)
+          throw withServerText(
+            new Error('Antigravity generated an empty image file.'),
+            serverText('job.antigravityEmpty'),
+          );
         if (imageSize > MAX_IMAGE_BYTES) {
-          throw new Error('Antigravity generated an image larger than the 25 MB limit.');
+          throw withServerText(
+            new Error('Antigravity generated an image larger than the 25 MB limit.'),
+            serverText('job.antigravitySize'),
+          );
         }
         const libraryPath = (...segments: string[]) =>
           job.libraryContext

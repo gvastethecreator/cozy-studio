@@ -1,4 +1,5 @@
 import {
+  errorServerText,
   ALREADY_IN_LIBRARY,
   type CatalogBatchChangedEventPayload,
   type CatalogBatchCommandResult,
@@ -98,6 +99,7 @@ export function createCatalogCommands({
         failed.push({
           id,
           reason: 'operation_failed',
+          messageText: errorServerText(error),
           message: error instanceof Error ? error.message : String(error),
         });
       }

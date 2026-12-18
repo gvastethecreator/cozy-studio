@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import type { InputStoreMoveResult } from '../../../packages/shared/src';
 
 import {
@@ -35,7 +36,15 @@ async function runLocked<T>(
     release = task ? claimMaintenance(task) : undefined;
   } catch (error) {
     if (error instanceof StorageMaintenanceBusyError) {
-      return c.json({ error: error.message, code: 'maintenance_busy', task: error.task }, 409);
+      return c.json(
+        {
+          error: error.message,
+          errorText: error.errorText,
+          code: 'maintenance_busy',
+          task: error.task,
+        },
+        409,
+      );
     }
     throw error;
   }
@@ -43,7 +52,7 @@ async function runLocked<T>(
     return c.json(await run());
   } catch (error) {
     if (error instanceof StorageMaintenanceBusyError)
-      return c.json({ error: error.message, task: error.task }, 409);
+      return c.json({ error: error.message, errorText: error.errorText, task: error.task }, 409);
     throw error;
   } finally {
     release?.();
@@ -77,7 +86,7 @@ interface MaintenanceRoutesDependencies {
   readInputStore?: () => ReturnType<typeof readInputStoreStatus>;
   moveInputs?: () => Promise<InputStoreMoveResult>;
   /** Why Studio should not be locked out of its database now (running or queued jobs), or null. */
-  readBusyReason?: () => string | null;
+  readBusyJobs?: () => { running: number; queued: number } | null;
 }
 
 async function readJsonBody<T>(request: Request): Promise<Partial<T>> {
@@ -101,26 +110,47 @@ export function createMaintenanceRoutes({
     const library = ensureDefaultLibrary();
     return moveInputsInWorker(library.path, library.id, getDb().filename);
   },
-  readBusyReason = () => null,
+  readBusyJobs = () => null,
 }: MaintenanceRoutesDependencies = {}) {
   const routes = new Hono();
 
   routes.post('/catalog/duplicates', async (c) => {
     const body = await readJsonBody<CatalogDuplicateScanOptions>(c.req.raw);
     if (typeof body.workspaceId !== 'string' || !body.workspaceId.trim()) {
-      return c.json({ error: 'workspaceId is required' }, 400);
+      return c.json(
+        { error: 'workspaceId is required', errorText: serverText('maintenance.workspace') },
+        400,
+      );
     }
     if (
       body.hashLimit !== undefined &&
       (!Number.isInteger(body.hashLimit) || body.hashLimit < 1 || body.hashLimit > 50)
     ) {
-      return c.json({ error: 'hashLimit must be an integer from 1 to 50' }, 400);
+      return c.json(
+        {
+          error: 'hashLimit must be an integer from 1 to 50',
+          errorText: serverText('maintenance.hashLimit'),
+        },
+        400,
+      );
     }
     if (body.retrySkipped !== undefined && typeof body.retrySkipped !== 'boolean') {
-      return c.json({ error: 'retrySkipped must be a boolean' }, 400);
+      return c.json(
+        {
+          error: 'retrySkipped must be a boolean',
+          errorText: serverText('maintenance.retrySkipped'),
+        },
+        400,
+      );
     }
     if (body.mode !== undefined && !['exact', 'similar', 'both'].includes(body.mode)) {
-      return c.json({ error: 'mode must be exact, similar or both' }, 400);
+      return c.json(
+        {
+          error: 'mode must be exact, similar or both',
+          errorText: serverText('maintenance.scanMode'),
+        },
+        400,
+      );
     }
     const workspaceId = body.workspaceId.trim();
     return runLocked(c, 'scanning', () =>
@@ -142,8 +172,15 @@ export function createMaintenanceRoutes({
     const vacuum = body.write === true && body.vacuum === true;
     // VACUUM holds the write lock for its whole run. A job's write would wait on the main thread
     // for up to the 5 s busy timeout and then fail, so VACUUM starts only when no job is active.
-    const busyReason = vacuum ? readBusyReason() : null;
-    if (busyReason) return c.json({ error: `Compaction with VACUUM is busy: ${busyReason}` }, 409);
+    const busyJobs = vacuum ? readBusyJobs() : null;
+    if (busyJobs)
+      return c.json(
+        {
+          error: `Compaction with VACUUM is busy: ${busyJobs.running} job(s) running and ${busyJobs.queued} queued; retry when they finish.`,
+          errorText: serverText('maintenance.jobsVacuum', busyJobs),
+        },
+        409,
+      );
     return runLocked(c, vacuum ? 'vacuuming' : body.write === true ? 'compacting' : null, () =>
       compactStorage({
         write: body.write === true,
@@ -169,8 +206,15 @@ export function createMaintenanceRoutes({
   // The user's Move inputs into the Input Store (ADR 0022). Jobs read these files, so it waits
   // until no job is running or queued.
   routes.post('/inputs/move', async (c) => {
-    const busyReason = readBusyReason();
-    if (busyReason) return c.json({ error: `Moving inputs is busy: ${busyReason}` }, 409);
+    const busyJobs = readBusyJobs();
+    if (busyJobs)
+      return c.json(
+        {
+          error: `Moving inputs is busy: ${busyJobs.running} job(s) running and ${busyJobs.queued} queued; retry when they finish.`,
+          errorText: serverText('maintenance.jobsMove', busyJobs),
+        },
+        409,
+      );
     return runLocked(c, 'moving_inputs', moveInputs);
   });
 

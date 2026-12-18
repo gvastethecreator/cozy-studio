@@ -39,6 +39,7 @@ import { QueueReviewBulkBar } from './QueueReviewBulkBar';
 import type { QueueLink } from '../hooks/useJobsDeepLink';
 import type { TerminalJobStatus } from '../packages/shared/src';
 import { useT } from '../lib/i18n';
+import { localizedServerText } from '../lib/serverText';
 import { EmptyState } from './EmptyState';
 import { formatWaitReason, splitSharedPromptOpening } from './jobs/jobListModel';
 
@@ -854,7 +855,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
                   role="status"
                   className="rounded-[var(--wb-radius)] border border-[color:var(--wb-warning)] px-3 py-2 text-xs text-[color:var(--wb-warning)]"
                 >
-                  {pause.message}
+                  {localizedServerText(pause.messageText, pause.message)}
                 </p>
               ))
             : null}

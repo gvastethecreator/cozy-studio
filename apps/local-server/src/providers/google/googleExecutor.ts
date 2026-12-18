@@ -226,11 +226,18 @@ function normalizeGoogleImageSize(
   return isGoogleImageSizeSupported(model, requested) ? requested : '1K';
 }
 
-function describeMissingImageReason(json: unknown): string | null {
+function missingImageError(json: unknown): Error | null {
   if (!isRecord(json)) return null;
   const feedback = isRecord(json.promptFeedback) ? json.promptFeedback : null;
   if (feedback && typeof feedback.blockReason === 'string' && feedback.blockReason) {
-    return `Google blocked the request (${feedback.blockReason}).`;
+    const prefix = 'Google blocked the request (';
+    return withServerText(
+      new Error(`${prefix}${feedback.blockReason}).`),
+      serverText('job.googleBlocked', {
+        detailStart: prefix.length,
+        detailEnd: prefix.length + feedback.blockReason.length,
+      }),
+    );
   }
   const candidates = Array.isArray(json.candidates) ? json.candidates : [];
   const first = isRecord(candidates[0]) ? candidates[0] : null;
@@ -242,10 +249,21 @@ function describeMissingImageReason(json: unknown): string | null {
     .join(' ')
     .slice(0, 240);
   if (textReply) {
-    return `Google returned text without an image: ${textReply}`;
+    const prefix = 'Google returned text without an image: ';
+    return withServerText(
+      new Error(`${prefix}${textReply}`),
+      serverText('job.googleText', { detailStart: prefix.length }),
+    );
   }
   if (first && typeof first.finishReason === 'string' && first.finishReason !== 'STOP') {
-    return `Google did not return an image (finishReason: ${first.finishReason}).`;
+    const prefix = 'Google did not return an image (finishReason: ';
+    return withServerText(
+      new Error(`${prefix}${first.finishReason}).`),
+      serverText('job.googleReason', {
+        detailStart: prefix.length,
+        detailEnd: prefix.length + first.finishReason.length,
+      }),
+    );
   }
   return null;
 }
@@ -339,7 +357,10 @@ function isBaseImageRole(role: ProviderAssetInputRef['role']) {
 
 async function validateInteractionMask(base: InteractionImagePart, mask: InteractionImagePart) {
   if (mask.mime_type !== 'image/png') {
-    throw new Error('Nano Banana 3 hard-mask editing requires a lossless PNG mask.');
+    throw withServerText(
+      new Error('Nano Banana 3 hard-mask editing requires a lossless PNG mask.'),
+      serverText('job.googleMask'),
+    );
   }
   const { authoringSharp } = await import('../../sharpAuthoringAdapter');
   const baseImage = authoringSharp(Buffer.from(base.data, 'base64'));
@@ -347,8 +368,11 @@ async function validateInteractionMask(base: InteractionImagePart, mask: Interac
   if (baseMetadata.hasAlpha) {
     const alphaPixels = await baseImage.clone().extractChannel('alpha').raw().toBuffer();
     if (alphaPixels.some((value) => value < 255)) {
-      throw new Error(
-        'Nano Banana 3 hard-mask editing requires an opaque base image (transparent alpha pixels are not supported). Flatten the background first or run a prompt-guided edit without a mask.',
+      throw withServerText(
+        new Error(
+          'Nano Banana 3 hard-mask editing requires an opaque base image (transparent alpha pixels are not supported). Flatten the background first or run a prompt-guided edit without a mask.',
+        ),
+        serverText('job.googleOpaque'),
       );
     }
   }
@@ -362,13 +386,19 @@ async function validateInteractionMask(base: InteractionImagePart, mask: Interac
     maskMetadata.width !== width ||
     maskMetadata.height !== height
   ) {
-    throw new Error(
-      'Nano Banana 3 hard-mask editing requires a PNG mask matching the oriented base image dimensions.',
+    throw withServerText(
+      new Error(
+        'Nano Banana 3 hard-mask editing requires a PNG mask matching the oriented base image dimensions.',
+      ),
+      serverText('job.googleDimensions'),
     );
   }
   const pixels = await maskImage.removeAlpha().toColourspace('b-w').raw().toBuffer();
   if (!pixels.some((value) => value > 127)) {
-    throw new Error('Nano Banana 3 hard-mask editing requires at least one white editable pixel.');
+    throw withServerText(
+      new Error('Nano Banana 3 hard-mask editing requires at least one white editable pixel.'),
+      serverText('job.googleEditable'),
+    );
   }
 }
 
@@ -381,14 +411,20 @@ async function validateUpscaleInput(
   const shortest = Math.min(width, height);
   const longest = Math.max(width, height);
   if (shortest < 16 || longest > 16384 || longest / shortest > 8 || width * height > 8192 * 8192) {
-    throw new Error(
-      'Nano Banana 3 upscale input must be 16–16384 px per side, at most 8192x8192 total pixels, and within a 1:8–8:1 ratio.',
+    throw withServerText(
+      new Error(
+        'Nano Banana 3 upscale input must be 16–16384 px per side, at most 8192x8192 total pixels, and within a 1:8–8:1 ratio.',
+      ),
+      serverText('job.googleUpscale'),
     );
   }
   const patches = Math.ceil(width / 32) * Math.ceil(height / 32);
   if (imageSize === '8K' && patches <= 2048 && longest < 4096) {
-    throw new Error(
-      'Nano Banana 3 direct 8K upsampling requires a 2K-tier input; upscale to 2K first.',
+    throw withServerText(
+      new Error(
+        'Nano Banana 3 direct 8K upsampling requires a 2K-tier input; upscale to 2K first.',
+      ),
+      serverText('job.googleDirect'),
     );
   }
 }
@@ -405,7 +441,10 @@ export async function createGoogleInteractionsRequestBody(
   const isUpscale = operation === 'upscale';
   const isSvg = operation === 'svg_layering';
   if (isSvg && previousInteractionId)
-    throw new Error('Nano Banana 3 SVG layering does not support previous interactions.');
+    throw withServerText(
+      new Error('Nano Banana 3 SVG layering does not support previous interactions.'),
+      serverText('job.googleSvg'),
+    );
   if (!isUpscale && !previousInteractionId) assertGoogleRequestBodySupportsTask(task, payload);
   if (payload.assets.length > GOOGLE_MAX_REFERENCE_IMAGES) {
     throw withServerText(
@@ -429,7 +468,10 @@ export async function createGoogleInteractionsRequestBody(
       (part.inlineData.data.length * 3) / 4 -
       (part.inlineData.data.endsWith('==') ? 2 : part.inlineData.data.endsWith('=') ? 1 : 0);
     if (inputBytes > MAX_INTERACTION_INPUT_BYTES)
-      throw new Error('Nano Banana 3 input image group exceeded the 256 MB limit.');
+      throw withServerText(
+        new Error('Nano Banana 3 input image group exceeded the 256 MB limit.'),
+        serverText('job.googleGroup'),
+      );
     const image: InteractionImagePart = {
       type: 'image',
       mime_type: part.inlineData.mimeType,
@@ -466,8 +508,11 @@ export async function createGoogleInteractionsRequestBody(
       masks.length !== 1 ||
       bases.length !== 1
     ) {
-      throw new Error(
-        'Nano Banana 3 hard-mask editing requires one base image and one mask in an image_edit task.',
+      throw withServerText(
+        new Error(
+          'Nano Banana 3 hard-mask editing requires one base image and one mask in an image_edit task.',
+        ),
+        serverText('job.googlePair'),
       );
     }
     await validateInteractionMask(bases[0].image, masks[0].image);
@@ -482,25 +527,40 @@ export async function createGoogleInteractionsRequestBody(
     resolveOutputFidelity(payload.output, payload.metadata.recipeId) === 'registered';
   const mimeType = payload.output.mimeType?.trim() || null;
   if (mimeType && mimeType !== 'image/png' && mimeType !== 'image/jpeg') {
-    throw new Error('Nano Banana 3 output format must be image/png or image/jpeg.');
+    throw withServerText(
+      new Error('Nano Banana 3 output format must be image/png or image/jpeg.'),
+      serverText('job.googleFormat'),
+    );
   }
   if (mimeType === 'image/jpeg' && (background === 'transparent' || masks.length > 0)) {
-    throw new Error('Nano Banana 3 transparent or hard-mask output requires PNG.');
+    throw withServerText(
+      new Error('Nano Banana 3 transparent or hard-mask output requires PNG.'),
+      serverText('job.googleTransparent'),
+    );
   }
   if (mimeType === 'image/jpeg' && requiresRegisteredMap) {
-    throw new Error('Nano Banana 3 visual perception output requires lossless PNG.');
+    throw withServerText(
+      new Error('Nano Banana 3 visual perception output requires lossless PNG.'),
+      serverText('job.googlePerception'),
+    );
   }
   if (isUpscale) {
     if (previousInteractionId && assets.length)
-      throw new Error(
-        'Nano Banana 3 upsampling accepts either local inputs or a previous interaction, not both.',
+      throw withServerText(
+        new Error(
+          'Nano Banana 3 upsampling accepts either local inputs or a previous interaction, not both.',
+        ),
+        serverText('job.googleSource'),
       );
     if (
       (!previousInteractionId && assets.length === 0) ||
       (imageSize !== null && !['2K', '4K', '8K'].includes(imageSize))
     ) {
-      throw new Error(
-        'Nano Banana 3 direct upsampling requires at least one image and a 2K, 4K, or 8K output size.',
+      throw withServerText(
+        new Error(
+          'Nano Banana 3 direct upsampling requires at least one image and a 2K, 4K, or 8K output size.',
+        ),
+        serverText('job.googleResolution'),
       );
     }
     await Promise.all(assets.map(({ image }) => validateUpscaleInput(image, imageSize)));
@@ -571,7 +631,10 @@ function materializeGoogleInteractionsFiles(
         input: requestBody.input.filter((part) => part.type === 'text'),
       };
       if (Buffer.byteLength(JSON.stringify(textOnly)) >= MAX_INTERACTIONS_INLINE_BYTES)
-        throw new Error('Nano Banana 3 prompt exceeds the 20 MB inline request limit.');
+        throw withServerText(
+          new Error('Nano Banana 3 prompt exceeds the 20 MB inline request limit.'),
+          serverText('job.googlePrompt'),
+        );
       for (const part of requestBody.input) {
         if (part.type !== 'image') {
           input.push(part);
@@ -604,7 +667,10 @@ export function findGoogleInteractionOutputImages(value: unknown): InlineImageDa
     return step.content.flatMap((block) => {
       if (!isRecord(block) || block.type !== 'image') return [];
       if (typeof block.data !== 'string' || !block.data) {
-        throw new Error('Nano Banana 3 returned an incomplete output image block.');
+        throw withServerText(
+          new Error('Nano Banana 3 returned an incomplete output image block.'),
+          serverText('job.googleIncomplete'),
+        );
       }
       return [
         {
@@ -619,7 +685,14 @@ export function findGoogleInteractionOutputImages(value: unknown): InlineImageDa
 function assertCompletedInteraction(value: unknown) {
   if (!isRecord(value) || value.status !== 'completed') {
     const status = isRecord(value) && typeof value.status === 'string' ? value.status : 'missing';
-    throw new Error(`Nano Banana 3 did not complete the interaction (status: ${status}).`);
+    const prefix = 'Nano Banana 3 did not complete the interaction (status: ';
+    throw withServerText(
+      new Error(`${prefix}${status}).`),
+      serverText('job.googleStatus', {
+        detailStart: prefix.length,
+        detailEnd: prefix.length + status.length,
+      }),
+    );
   }
 }
 
@@ -794,11 +867,17 @@ export function createGoogleImageExecutor({
               svgCount !== 1 ||
               !images.some((image) => image.mimeType === 'image/png')
             ) {
-              throw new Error('Nano Banana 3 SVG layering must return an SVG and its PNG preview.');
+              throw withServerText(
+                new Error('Nano Banana 3 SVG layering must return an SVG and its PNG preview.'),
+                serverText('job.googleSvgPair'),
+              );
             }
           } else if (svgCount) {
-            throw new Error(
-              'Nano Banana 3 returned an SVG outside the requested SVG layering operation.',
+            throw withServerText(
+              new Error(
+                'Nano Banana 3 returned an SVG outside the requested SVG layering operation.',
+              ),
+              serverText('job.googleUnexpectedSvg'),
             );
           }
           if (
@@ -806,8 +885,9 @@ export function createGoogleImageExecutor({
             !payload.googleOptions?.previousInteractionId &&
             images.length !== payload.assets.length
           ) {
-            throw new Error(
-              'Nano Banana 3 upsampling did not return one image for each input image.',
+            throw withServerText(
+              new Error('Nano Banana 3 upsampling did not return one image for each input image.'),
+              serverText('job.googleCount'),
             );
           }
           const interactionId =
@@ -844,9 +924,12 @@ export function createGoogleImageExecutor({
         }
         const image = findFirstInlineImageData(json);
         if (!image) {
-          throw new Error(
-            describeMissingImageReason(json) ??
-              'Google image response did not include inline image data.',
+          throw (
+            missingImageError(json) ??
+            withServerText(
+              new Error('Google image response did not include inline image data.'),
+              serverText('job.googleInline'),
+            )
           );
         }
 

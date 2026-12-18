@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import type { Database } from 'bun:sqlite';
 import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -903,24 +904,40 @@ function assertSupportedSchema(database: Database, appliedVersions: Set<number>)
   const newest = appliedVersions.size ? Math.max(...appliedVersions) : null;
   if (newest !== null && newest > LATEST_DATABASE_SCHEMA_VERSION) {
     const backup = file ? findOpenablePreMigrationBackup(file) : null;
-    throw new Error(
-      `Studio cannot open the database${file ? ` ${file}` : ''}: a newer Studio updated it to ` +
-        `schema version ${newest}, and this Studio knows schema version ` +
-        `${LATEST_DATABASE_SCHEMA_VERSION} and earlier. The database is unchanged. Update Studio ` +
-        'to the newer version to keep using it.' +
-        (backup
-          ? ` The copy made before that update is ${backup}; it does not hold changes made since.`
-          : ''),
+    throw withServerText(
+      new Error(
+        `Studio cannot open the database${file ? ` ${file}` : ''}: a newer Studio updated it to ` +
+          `schema version ${newest}, and this Studio knows schema version ` +
+          `${LATEST_DATABASE_SCHEMA_VERSION} and earlier. The database is unchanged. Update Studio ` +
+          'to the newer version to keep using it.' +
+          (backup
+            ? ` The copy made before that update is ${backup}; it does not hold changes made since.`
+            : ''),
+      ),
+      serverText(backup ? 'maintenance.newerSchemaCopy' : 'maintenance.newerSchema', {
+        file: file ? ` ${file}` : '',
+        found: newest,
+        supported: LATEST_DATABASE_SCHEMA_VERSION,
+        ...(backup && { backup }),
+      }),
     );
   }
   if (appliedVersions.has(BASELINE_SCHEMA_VERSION)) return;
   if (appliedVersions.size === 0 && !hasStudioTables(database)) return;
   const found = newest !== null ? `schema version ${newest}` : 'no schema version';
-  throw new Error(
-    `Studio cannot open the database${file ? ` ${file}` : ''}: it has ${found}, and this Studio opens schema ` +
-      `version ${BASELINE_SCHEMA_VERSION} and later. The database is unchanged. To keep its data, ` +
-      `open it once in Studio v0.2.0 (the release ZIP at ${BASELINE_UPDATE_RELEASE_URL}), which ` +
-      'updates it to a supported version. Then open it in this Studio.',
+  throw withServerText(
+    new Error(
+      `Studio cannot open the database${file ? ` ${file}` : ''}: it has ${found}, and this Studio opens schema ` +
+        `version ${BASELINE_SCHEMA_VERSION} and later. The database is unchanged. To keep its data, ` +
+        `open it once in Studio v0.2.0 (the release ZIP at ${BASELINE_UPDATE_RELEASE_URL}), which ` +
+        'updates it to a supported version. Then open it in this Studio.',
+    ),
+    serverText(newest === null ? 'maintenance.unknownSchema' : 'maintenance.oldSchema', {
+      file: file ? ` ${file}` : '',
+      ...(newest !== null && { found: newest }),
+      supported: BASELINE_SCHEMA_VERSION,
+      url: BASELINE_UPDATE_RELEASE_URL,
+    }),
   );
 }
 
@@ -955,11 +972,24 @@ function writePreMigrationBackup(database: Database, fromVersion: number) {
       // A locked partial copy must not hide the backup error below.
     }
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(
+    const prefix =
       `Studio did not update the database from schema v${fromVersion} to v${LATEST_DATABASE_SCHEMA_VERSION}: ` +
-        `the backup copy ${backupPath} failed (${reason}). The database is unchanged. ` +
-        'Free disk space or fix access to that folder, then start Studio again.',
-      { cause: error },
+      `the backup copy ${backupPath} failed (`;
+    throw withServerText(
+      new Error(
+        prefix +
+          reason +
+          '). The database is unchanged. ' +
+          'Free disk space or fix access to that folder, then start Studio again.',
+        { cause: error },
+      ),
+      serverText('maintenance.migrationBackup', {
+        from: fromVersion,
+        to: LATEST_DATABASE_SCHEMA_VERSION,
+        backup: backupPath,
+        detailStart: prefix.length,
+        detailEnd: prefix.length + reason.length,
+      }),
     );
   }
 

@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { runProviderCliProcess } from '../providerCliProcess';
 import { providerPromise, providerSync, type ProviderEffect } from '../providerEffect';
 import { Effect, Result } from 'effect';
@@ -350,8 +351,11 @@ export function createGrokImagineExecutor({
           (error) => error,
         );
         if (result.status !== 0) {
-          throw new Error(
-            `Grok Imagine failed with exit ${result.status}. Check the local Grok Build login and runtime logs.`,
+          throw withServerText(
+            new Error(
+              `Grok Imagine failed with exit ${result.status}. Check the local Grok Build login and runtime logs.`,
+            ),
+            serverText('job.grokExit', { status: String(result.status) }),
           );
         }
         const headless = parseHeadlessResult(result.stdout);
@@ -359,18 +363,26 @@ export function createGrokImagineExecutor({
           throw new Error('Grok Build returned an unexpected session id.');
         }
         if (normalizeStopReason(headless.stopReason) !== 'endturn') {
-          throw new Error(
-            `Grok Imagine stopped before completion: ${displayStopReason(headless.stopReason)}.`,
+          const prefix = 'Grok Imagine stopped before completion: ';
+          throw withServerText(
+            new Error(`${prefix}${displayStopReason(headless.stopReason)}.`),
+            serverText('job.grokStop', { detailStart: prefix.length, detailEnd: -1 }),
           );
         }
         const resolvedSessionDirectory = resolveSessionDirectory(grokHome, libraryRoot, sessionId);
         const images = listGeneratedImages(resolvedSessionDirectory);
         if (images.length !== 1) {
-          throw new Error(`Grok Imagine expected one generated image and found ${images.length}.`);
+          throw withServerText(
+            new Error(`Grok Imagine expected one generated image and found ${images.length}.`),
+            serverText('job.grokCount', { count: images.length }),
+          );
         }
         const sourceImage = images[0]!;
         if (statSync(sourceImage).size === 0) {
-          throw new Error('Grok Imagine generated an empty image file.');
+          throw withServerText(
+            new Error('Grok Imagine generated an empty image file.'),
+            serverText('job.grokEmpty'),
+          );
         }
 
         const safeJobId = sanitizeFilePart(job.id);

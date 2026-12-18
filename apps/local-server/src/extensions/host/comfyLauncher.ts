@@ -69,12 +69,29 @@ const STATUS: Record<ComfyLaunchErrorCode, 400 | 403 | 404 | 409 | 503> = {
   launcher_unavailable: 404,
 };
 
+const LAUNCH_TEXTS: Record<ComfyLaunchErrorCode, ServerText> = {
+  unknown_install: serverText('comfyLaunch.unknown_install'),
+  argument_refused: serverText('comfyLaunch.argument_refused'),
+  path_refused: serverText('comfyLaunch.path_refused'),
+  python_not_found: serverText('comfyLaunch.noPython'),
+  not_owned: serverText('comfyLaunch.not_owned'),
+  busy: serverText('comfyLaunch.busy'),
+  start_failed: serverText('comfyLaunch.failed'),
+  desktop_not_found: serverText('comfyLaunch.desktop_not_found'),
+  request_not_found: serverText('comfyLaunch.request_not_found'),
+  launcher_unavailable: serverText('comfyLaunch.launcher_unavailable'),
+};
+
+export function comfyLaunchErrorText(code: string) {
+  return Object.hasOwn(LAUNCH_TEXTS, code) ? LAUNCH_TEXTS[code as ComfyLaunchErrorCode] : undefined;
+}
+
 export class ComfyLaunchError extends Error {
   readonly status: 400 | 403 | 404 | 409 | 503;
   constructor(
     readonly code: ComfyLaunchErrorCode,
     detail?: string,
-    readonly text?: ServerText,
+    readonly text = LAUNCH_TEXTS[code],
   ) {
     super(detail ? `${MESSAGES[code]} ${detail}` : MESSAGES[code]);
     this.name = 'ComfyLaunchError';
@@ -568,7 +585,7 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     else if (error.code === 'start_failed' || error.code === 'path_refused')
       failure = {
         message: MESSAGES[error.code],
-        text: error.text ?? serverText('comfyLaunch.failed'),
+        text: error.text,
       };
     else return;
     failures.set(extensionId, {

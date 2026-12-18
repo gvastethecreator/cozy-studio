@@ -409,7 +409,7 @@ Then `tags` and `collection` file the imported and linked images as `studio_orga
 
 ## Errors
 
-Job records and HTTP errors can include `errorText` with a translation `code` and optional `params` for the interface. The English `error` and the top-level error `code` keep their meanings. Older jobs can have only `error`.
+Job records and HTTP errors can include `errorText` with a translation `code` and optional `params` for the interface. The English `error` and the top-level error `code` keep their meanings. Older jobs can have only `error`. Extension sources and update status can also include `errorText`. Depth model errors, failed batch items, paused providers and `worker.provider_paused` events can include `messageText`. Extension activation and folder selection can include `reasonText`. Library problems can include `detailText`. These optional fields use the same translation format. Read the original English fields for diagnostics.
 
 A JSON reply from Studio passes through unchanged and is an error when its HTTP status is not 2xx.
 

@@ -1,3 +1,4 @@
+import type { ServerText } from '../serverMessages';
 import type { GenerationOutputContract, GenerationTaskKind } from '../generationContracts';
 import type {
   HelperContextBlock,
@@ -646,6 +647,7 @@ export interface CodeExtensionListItem {
   state: CodeExtensionState;
   /** Why the extension is blocked or needs approval. */
   reason: string | null;
+  reasonText?: ServerText;
   process: CodeExtensionProcessState;
   lastError: string | null;
   permissions: CodeExtensionPermission[];

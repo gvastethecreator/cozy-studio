@@ -1,3 +1,4 @@
+import { errorServerText } from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { isDeepStrictEqual } from 'node:util';
@@ -27,6 +28,7 @@ import {
 import type { CodeExtensionManifest } from '../../../packages/shared/src/extensionApi/manifest';
 import {
   ExtensionInstallError,
+  type ExtensionCompatibilityIssue,
   installCodeExtensionArchive,
   installExtensionArchive,
 } from './extensionInstaller';
@@ -244,7 +246,7 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
 
 /** Code extension installs (ADR 0016): the host's compatibility check and its re-pin after install. */
 export interface CodeExtensionInstallHooks {
-  isCompatible: (manifest: CodeExtensionManifest) => string | null;
+  isCompatible: (manifest: CodeExtensionManifest) => ExtensionCompatibilityIssue | null;
   /** `source` is the remote source id, or `local` for a file the user picked (never official). */
   afterInstall: (
     id: string,
@@ -329,7 +331,10 @@ export function createLocalExtensionInstallHandler(
         error instanceof SyntaxError ||
         error instanceof TypeError;
       return c.json(
-        { error: error instanceof Error ? error.message : 'Local install failed' },
+        {
+          error: error instanceof Error ? error.message : 'Local install failed',
+          errorText: errorServerText(error),
+        },
         invalid ? 422 : 500,
       );
     }

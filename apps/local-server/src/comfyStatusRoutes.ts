@@ -1,3 +1,4 @@
+import { comfyLaunchErrorText } from './extensions/host/comfyLauncher';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Hono, type Context } from 'hono';
@@ -13,7 +14,7 @@ import { listCustomProviderRecords } from './providers/custom/customProviderStor
 import type { ProviderPresetSource } from './customProviderRoutes';
 import type { StudioSettingsStorage } from './studioSettingsStore';
 import type { ComfyLauncherSummary } from '../../../packages/shared/src/extensionApi/comfyLauncher';
-import { serverText } from '../../../packages/shared/src/serverMessages';
+import { serverText, errorServerText } from '../../../packages/shared/src/serverMessages';
 
 /** Bun sets an idle deadline on this request only, after Studio identifies a launcher start. */
 export type ComfyStartEnv = { Bindings: { waitForComfyStart?: () => void } };
@@ -71,7 +72,10 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() ? va
 /** A coded answer for a known error; anything else stays a 500. */
 function answer(c: Context, error: unknown) {
   if (error instanceof ComfyModelDownloadError)
-    return c.json({ error: error.message, code: error.code }, error.status);
+    return c.json(
+      { error: error.message, code: error.code, errorText: serverText(`download.${error.code}`) },
+      error.status,
+    );
   const coded = error as {
     status?: number;
     code?: string;
@@ -81,7 +85,11 @@ function answer(c: Context, error: unknown) {
   // A launcher's own refusal (`start_failed`) travels as the reason of a host error.
   if (coded?.status && coded.code)
     return c.json(
-      { error: coded.message, code: coded.reason || coded.code },
+      {
+        error: coded.message,
+        code: coded.reason || coded.code,
+        errorText: errorServerText(error) ?? comfyLaunchErrorText(coded.reason || coded.code),
+      },
       coded.status as 400 | 404,
     );
   throw error;
@@ -247,7 +255,14 @@ export function createComfyStatusRoutes({
   });
   routes.post('/launcher/start', async (c) => {
     if (!launcher)
-      return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);
+      return c.json(
+        {
+          error: 'No extension starts ComfyUI.',
+          code: 'launcher_unavailable',
+          errorText: serverText('comfyLaunch.launcher_unavailable'),
+        },
+        404,
+      );
     try {
       c.env?.waitForComfyStart?.();
       return c.json({ result: await launcher.startComfyLauncher({}) });
@@ -271,7 +286,11 @@ export function createComfyStatusRoutes({
   routes.post('/launcher/open-log', async (c) => {
     if (!isLocalStudioAction(c.req))
       return c.json(
-        { error: 'Open the log from Studio on this computer.', code: 'local_action_unavailable' },
+        {
+          error: 'Open the log from Studio on this computer.',
+          code: 'local_action_unavailable',
+          errorText: serverText('comfyLaunch.localLog'),
+        },
         403,
       );
     const file = launcher ? await launcher.comfyStartLog() : null;
@@ -308,7 +327,14 @@ export function createComfyStatusRoutes({
   });
   routes.delete('/launcher/servers/:handle', async (c) => {
     if (!launcher)
-      return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);
+      return c.json(
+        {
+          error: 'No extension starts ComfyUI.',
+          code: 'launcher_unavailable',
+          errorText: serverText('comfyLaunch.launcher_unavailable'),
+        },
+        404,
+      );
     try {
       const result = await launcher.stopComfyServer(
         c.req.param('handle'),
@@ -330,7 +356,14 @@ export function createComfyStatusRoutes({
   });
   routes.post('/launcher/servers/:handle/hold', async (c) => {
     if (!launcher)
-      return c.json({ error: 'No extension starts ComfyUI.', code: 'launcher_unavailable' }, 404);
+      return c.json(
+        {
+          error: 'No extension starts ComfyUI.',
+          code: 'launcher_unavailable',
+          errorText: serverText('comfyLaunch.launcher_unavailable'),
+        },
+        404,
+      );
     try {
       launcher.holdComfyServer(c.req.param('handle'));
       return c.json({ launcher: await launcher.comfyLauncher() });
@@ -357,7 +390,14 @@ export function createComfyStatusRoutes({
         c.req.param('providerId'),
         text((await jsonBody(c)).installId),
       );
-      if (!openFolder) return c.json({ error: 'Opening folders is unavailable.' }, 501);
+      if (!openFolder)
+        return c.json(
+          {
+            error: 'Opening folders is unavailable.',
+            errorText: serverText('download.openFolder'),
+          },
+          501,
+        );
       await openFolder(folder);
       return c.json({ ok: true });
     } catch (error) {

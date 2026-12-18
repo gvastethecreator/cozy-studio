@@ -743,6 +743,7 @@ export function createWorkerController({
       const label = getProviderManifest(providerId)?.shortLabel ?? providerId;
       const pause: ProviderPause = {
         reason: 'session_rejected',
+        messageText: serverText('job.paused', { provider: label }),
         message: `${label} sign-in expired or was rejected. Studio paused the queued ${label} jobs; sign in again in Settings to resume them.`,
         since: new Date().toISOString(),
       };
@@ -820,13 +821,27 @@ export function createWorkerController({
     }
   });
 
-  function cancelOrReviewJob(job: Job, queuedMessage: string, remoteMessage: string) {
+  const remoteReviewMessages = {
+    'job.cancelQueued':
+      'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.',
+    'job.cancelQueuedComfy':
+      'Local observation stopped; the remote Comfy job may still be running. Resume to inspect its result.',
+    'job.resetQueued':
+      'Studio reset stopped local observation. Resume to reconcile the existing remote execution.',
+    'job.extensionReview': EXTENSION_SUBMISSION_REVIEW,
+  };
+
+  function cancelOrReviewJob(
+    job: Job,
+    queuedMessage: string,
+    remoteCode: keyof typeof remoteReviewMessages,
+  ) {
     if (hasUncertainRemoteExecution(job.remoteExecution)) {
-      const message =
-        job.remoteExecution && isExtensionProviderId(job.remoteExecution.providerId)
-          ? EXTENSION_SUBMISSION_REVIEW
-          : remoteMessage;
-      recordJobEvent(job.id, 'job.needs_review', message);
+      const code = isExtensionProviderId(job.remoteExecution?.providerId)
+        ? 'job.extensionReview'
+        : remoteCode;
+      const message = remoteReviewMessages[code];
+      recordJobEvent(job.id, 'job.needs_review', message, { errorText: serverText(code) });
       const updated = updateJobStatusFn(job.id, 'needs_review', message);
       publishEventFn('job.progress', updated);
       return updated;
@@ -921,11 +936,7 @@ export function createWorkerController({
               } else {
                 const currentJob = getJobFn(job.id);
                 if (settled.abortReason === 'user' && currentJob?.status === 'queued') {
-                  cancelOrReviewJob(
-                    currentJob,
-                    'Job cancelled by user.',
-                    'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.',
-                  );
+                  cancelOrReviewJob(currentJob, 'Job cancelled by user.', 'job.cancelQueued');
                 }
                 entries.delete(job.id);
               }
@@ -961,7 +972,7 @@ export function createWorkerController({
         return cancelOrReviewJob(
           entry.job,
           'Queued job cancelled before execution.',
-          'Local observation stopped; the remote Comfy job may still be running. Resume to inspect its result.',
+          'job.cancelQueuedComfy',
         );
       }
 
@@ -989,7 +1000,7 @@ export function createWorkerController({
         return cancelOrReviewJob(
           untracked,
           'Cancelled a job that no worker was running.',
-          'Local observation stopped; remote cancellation is not confirmed. Resume to reconcile the provider result.',
+          'job.cancelQueued',
         );
       }
 
@@ -1047,12 +1058,15 @@ export function createWorkerController({
 
           for (const { jobId, queuedJob } of queuedEntries) {
             if (queuedJob?.remoteExecution) {
-              const message = isExtensionProviderId(queuedJob.remoteExecution.providerId)
-                ? EXTENSION_SUBMISSION_REVIEW
-                : 'Studio reset stopped local observation. Resume to reconcile the existing remote execution.';
+              const code = isExtensionProviderId(queuedJob.remoteExecution.providerId)
+                ? 'job.extensionReview'
+                : 'job.resetQueued';
+              const message = remoteReviewMessages[code];
               updateJobStatusFn(queuedJob.id, 'needs_review', message);
+              recordJobEvent(queuedJob.id, 'job.needs_review', message, {
+                errorText: serverText(code),
+              });
               publishEventFn('job.progress', getJobFn(queuedJob.id));
-              recordJobEvent(queuedJob.id, 'job.needs_review', message);
               continue;
             }
             recordJobEvent(jobId, 'job.cancelled', 'Queued job cancelled during studio reset.');

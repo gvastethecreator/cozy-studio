@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { errorServerText } from '../../../packages/shared/src/serverMessages';
+import { errorServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import type { RepositoryUpdates } from './repositoryUpdates';
 
 /** `stop` shuts Studio down the way Ctrl+C does; without it, Studio cannot stop itself. */
@@ -30,7 +30,10 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
   routes.post('/apply', async (c) => {
     const body = await c.req.json<Record<string, unknown>>().catch(() => null);
     if (!body || typeof body.commit !== 'string' || !/^[a-f0-9]{40,64}$/.test(body.commit)) {
-      return c.json({ error: 'Check for updates before updating.' }, 400);
+      return c.json(
+        { error: 'Check for updates before updating.', errorText: serverText('update.checkFirst') },
+        400,
+      );
     }
     try {
       return c.json(updates.apply(body.commit, body.force === true), 202);
@@ -47,10 +50,20 @@ export function createRepositoryUpdateRoutes(updates: RepositoryUpdates, stop?: 
     }
   });
   routes.post('/stop', (c) => {
-    if (!stop) return c.json({ error: 'This Studio cannot stop itself.' }, 409);
+    if (!stop)
+      return c.json(
+        { error: 'This Studio cannot stop itself.', errorText: serverText('update.cannotStop') },
+        409,
+      );
     // Stopping mid-update would cut the merge, the install or the staging of the new app.
     if (updates.status().phase === 'updating') {
-      return c.json({ error: 'An update operation is already running.' }, 409);
+      return c.json(
+        {
+          error: 'An update operation is already running.',
+          errorText: serverText('update.running'),
+        },
+        409,
+      );
     }
     // Allow the accepted response to reach the caller before closing HTTP.
     setTimeout(stop, 500);

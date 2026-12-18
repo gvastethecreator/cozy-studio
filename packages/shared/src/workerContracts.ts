@@ -1,3 +1,5 @@
+import type { ServerText } from './serverMessages';
+
 export interface WorkerLimits {
   global: number;
   providers: Record<string, number>;
@@ -14,6 +16,7 @@ export type JobWaitReason =
 export interface ProviderPause {
   reason: 'session_rejected';
   message: string;
+  messageText?: ServerText;
   since: string;
 }
 

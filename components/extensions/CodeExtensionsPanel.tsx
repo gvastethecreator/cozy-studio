@@ -1,3 +1,4 @@
+import { localizedServerText } from '../../lib/serverText';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   IconChevronDown as Chevron,
@@ -392,7 +393,7 @@ function ExtensionRow({
             ? 'extensions.provider.invalid'
             : 'extensions.provider.unverified',
         )
-    : extension.reason;
+    : extension.reason && localizedServerText(extension.reasonText, extension.reason);
   // Official extensions turn on with a switch and a short note; new permissions still need the
   // dialog. Any other source always goes through the trust dialog (ADR 0016 → Trust and signing).
   const inlineSwitch =

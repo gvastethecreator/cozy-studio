@@ -111,17 +111,26 @@ export function createCustomOpenaiImagesExecutor({
         const payload = asPayload(compiledInput.payload);
         const editing = payload.assets.length > 0;
         if (editing && !descriptor.tasks.includes('image_edit')) {
-          throw new Error(`${descriptor.label} does not accept input images.`);
+          throw withServerText(
+            new Error(`${descriptor.label} does not accept input images.`),
+            serverText('job.customInputs', { detailStart: 0, detailEnd: descriptor.label.length }),
+          );
         }
 
         // A provider reads only its own key, at run time, so a rotated key applies to queued jobs.
         let apiKey: string | null = null;
         if (descriptor.auth.type !== 'none') {
           apiKey = secretStore().read(providerId, PROVIDER_API_KEY_SLOT)?.value ?? null;
-          if (!apiKey)
-            throw new Error(
-              `Missing Provider Secret: add an API key for ${descriptor.label} in Studio Settings.`,
+          if (!apiKey) {
+            const prefix = 'Missing Provider Secret: add an API key for ';
+            throw withServerText(
+              new Error(`${prefix}${descriptor.label} in Studio Settings.`),
+              serverText('job.customKey', {
+                detailStart: prefix.length,
+                detailEnd: prefix.length + descriptor.label.length,
+              }),
             );
+          }
         }
 
         const startedAt = now();
@@ -219,8 +228,14 @@ export function createCustomOpenaiImagesExecutor({
         }
         if (isRecord(first) && typeof first.url === 'string') {
           if (!isAllowedResultUrl(first.url, descriptor.baseUrl)) {
-            throw new Error(
-              `${descriptor.label} returned an image address Studio does not download: use https or the provider's own server.`,
+            throw withServerText(
+              new Error(
+                `${descriptor.label} returned an image address Studio does not download: use https or the provider's own server.`,
+              ),
+              serverText('job.customAddress', {
+                detailStart: 0,
+                detailEnd: descriptor.label.length,
+              }),
             );
           }
           return yield* storeHostedImageResult({
@@ -232,7 +247,10 @@ export function createCustomOpenaiImagesExecutor({
             sleep,
           });
         }
-        throw new Error(`${descriptor.label} response did not include image data.`);
+        throw withServerText(
+          new Error(`${descriptor.label} response did not include image data.`),
+          serverText('job.customImage', { detailStart: 0, detailEnd: descriptor.label.length }),
+        );
       }),
     );
   };

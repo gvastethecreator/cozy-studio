@@ -1,4 +1,8 @@
-import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
+import {
+  serverText,
+  withServerText,
+  type ServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -17,6 +21,11 @@ import {
   parseCodeExtensionManifest,
   type CodeExtensionManifest,
 } from '../../../packages/shared/src/extensionApi/manifest';
+
+export interface ExtensionCompatibilityIssue {
+  reason: string;
+  reasonText: ServerText;
+}
 
 export class ExtensionInstallError extends Error {
   constructor(message: string) {
@@ -164,7 +173,12 @@ function inflateBounded(file: JSZip.JSZipObject, limit: number): Promise<Uint8Ar
       bytes += chunk.byteLength;
       if (bytes > limit) {
         stream.pause();
-        reject(new ExtensionInstallError('Expanded archive exceeds the size limit'));
+        reject(
+          withServerText(
+            new ExtensionInstallError('Expanded archive exceeds the size limit'),
+            serverText('extension.expanded'),
+          ),
+        );
       } else chunks.push(chunk);
     });
     stream.on('error', reject);
@@ -189,7 +203,7 @@ export async function installCodeExtensionArchive({
   entry: ExtensionReleaseEntry;
   installDir: string;
   /** Null when the manifest fits this Studio, else the reason. */
-  isCompatible: (manifest: CodeExtensionManifest) => string | null;
+  isCompatible: (manifest: CodeExtensionManifest) => ExtensionCompatibilityIssue | null;
   /** First-run and workflow offers may never replace a user's existing installation. */
   replaceExisting?: boolean;
 }): Promise<CodeExtensionManifest> {
@@ -231,11 +245,18 @@ export async function installCodeExtensionArchive({
   }
   const read = (name: string) => {
     const bytes = files.get(name);
-    if (!bytes) throw new ExtensionInstallError(`${entry.id}: archive has no ${name}`);
+    if (!bytes)
+      throw withServerText(
+        new ExtensionInstallError(`${entry.id}: archive has no ${name}`),
+        serverText('extension.fileMissing', { id: entry.id, name }),
+      );
     try {
       return JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown;
     } catch {
-      throw new ExtensionInstallError(`${entry.id}: ${name} is not valid JSON`);
+      throw withServerText(
+        new ExtensionInstallError(`${entry.id}: ${name} is not valid JSON`),
+        serverText('extension.json', { id: entry.id, name }),
+      );
     }
   };
   const parsed = parseCodeExtensionManifest(read(EXTENSION_MANIFEST_FILE));
@@ -260,21 +281,44 @@ export async function installCodeExtensionArchive({
       serverText('extension.offer', { id: entry.id }),
     );
   const incompatible = isCompatible(manifest);
-  if (incompatible) throw new ExtensionInstallError(`${manifest.title} ${incompatible}`);
+  if (incompatible)
+    throw withServerText(
+      new ExtensionInstallError(`${manifest.title} ${incompatible.reason}`),
+      incompatible.reasonText,
+    );
   const sums = read(CODE_EXTENSION_CHECKSUMS_FILE) as { files?: unknown } | null;
   if (!sums || typeof sums.files !== 'object' || sums.files === null || Array.isArray(sums.files))
-    throw new ExtensionInstallError(`${entry.id}: ${CODE_EXTENSION_CHECKSUMS_FILE} needs files`);
+    throw withServerText(
+      new ExtensionInstallError(`${entry.id}: ${CODE_EXTENSION_CHECKSUMS_FILE} needs files`),
+      serverText('extension.sums', { id: entry.id }),
+    );
   const listed = sums.files as Record<string, unknown>;
+  // Keep untrusted names from the checksum file out of translation parameters.
+  const entryText = (name: string) => ({
+    id: entry.id,
+    detailStart: entry.id.length + 2,
+    detailEnd: entry.id.length + 2 + name.length,
+  });
   for (const [name, bytes] of files) {
     if (name === CODE_EXTENSION_CHECKSUMS_FILE) continue;
     const expected = listed[name];
     if (typeof expected !== 'string')
-      throw new ExtensionInstallError(`${entry.id}: ${name} is not in the sha256 list`);
+      throw withServerText(
+        new ExtensionInstallError(`${entry.id}: ${name} is not in the sha256 list`),
+        serverText('extension.notListed', entryText(name)),
+      );
     if (createHash('sha256').update(bytes).digest('hex') !== expected)
-      throw new ExtensionInstallError(`${entry.id}: ${name} does not match its sha256`);
+      throw withServerText(
+        new ExtensionInstallError(`${entry.id}: ${name} does not match its sha256`),
+        serverText('extension.badHash', entryText(name)),
+      );
   }
   for (const name of Object.keys(listed))
-    if (!files.has(name)) throw new ExtensionInstallError(`${entry.id}: ${name} is missing`);
+    if (!files.has(name))
+      throw withServerText(
+        new ExtensionInstallError(`${entry.id}: ${name} is missing`),
+        serverText('extension.absent', entryText(name)),
+      );
 
   await replaceFolder(
     path.join(installDir, entry.id),

@@ -1,5 +1,6 @@
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
+import { createPortal } from 'react-dom';
 import {
   Select,
   SelectTrigger,
@@ -849,6 +850,7 @@ function useToolbarController(props: ToolbarProps) {
     hasActiveTuning,
     tuningTooltip,
     footerEl,
+    workflowFooterHost: workbench.workflowFooterHost,
     setFooterEl,
     isGoogleUpscale,
     draftPersistence,
@@ -1040,8 +1042,11 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
 
         {isRail ? <ToolbarRail model={model} /> : <ToolbarDockPrompt model={model} />}
 
-        {/* CONTROLS ROW */}
-        <ToolbarControls model={model} />
+        {isRail && model.workflowFooterHost ? (
+          createPortal(<ToolbarControls model={model} />, model.workflowFooterHost)
+        ) : (
+          <ToolbarControls model={model} />
+        )}
         {generateBlock && !isRail ? (
           <p
             id="grok-generate-block"

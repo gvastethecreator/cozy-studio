@@ -304,6 +304,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Workflow actions share their column with the options button. Give the reason room to wrap. */
+.create-workspace .recipe-primary-action > .create-footer-meta {
+  margin-top: var(--space-2);
+}
+.create-workspace .recipe-primary-action > .create-footer-meta .workflow-run-text:last-child {
+  white-space: normal;
+}
 .create-workspace .cs-heading h2 {
   white-space: nowrap;
 }

@@ -138,6 +138,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [workspaceWidth, setWorkspaceWidth] = useState(readInitialWorkspaceWidth);
   const context = useContext(RecipeWorkbenchContext);
+  const [workflowFooterHost, setWorkflowFooterHost] = useState<HTMLDivElement | null>(null);
   const firstPane = workflowName && !workflowDock ? 'workflow' : 'prompt';
   const routeDefaultPaneState = (width: number): CreatePaneState =>
     !workflowDock && firstPane === 'prompt' && width >= ULTRAWIDE_WORKSPACE_WIDTH
@@ -236,6 +237,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const workbench = React.useMemo(
     () => ({
       ...context,
+      workflowFooterHost,
       claimEditorRoom,
       stylesOpen,
       catalogExpanded: panelExpanded,
@@ -253,6 +255,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
       openStyles,
       panelExpanded,
       stylesOpen,
+      workflowFooterHost,
     ],
   );
   useLayoutEffect(() => {
@@ -346,6 +349,7 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
             )}
           </aside>
           <CreateSidePanel
+            footerHostRef={pane === 'workflow' && promptHidden ? setWorkflowFooterHost : undefined}
             pane={pane}
             tabs={tabs}
             workflowName={workflowName}
@@ -430,6 +434,7 @@ function CreatePaneSwitch({
 }
 
 function CreateSidePanel({
+  footerHostRef,
   pane,
   tabs,
   workflowName,
@@ -440,6 +445,7 @@ function CreateSidePanel({
   onClosePanel,
   onSidePanelTarget,
 }: {
+  footerHostRef?: React.Ref<HTMLDivElement>;
   pane: CreatePane;
   tabs: readonly CreatePane[];
   workflowName?: string | null;
@@ -453,6 +459,7 @@ function CreateSidePanel({
   return (
     <div
       className="create-side-panel studio-surface"
+      ref={footerHostRef}
       hidden={pane === 'prompt'}
       inert={pane === 'prompt'}
     >

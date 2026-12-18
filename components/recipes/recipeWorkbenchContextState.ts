@@ -101,6 +101,8 @@ export const RecipeWorkbenchContext = createContext<{
   openStyles?: (expanded?: boolean) => void;
   closeStyles?: () => void;
   compactControls?: HTMLElement | null;
+  /** The Workflow tab hosts the composer footer while it shares a column with Prompt. */
+  workflowFooterHost?: HTMLElement | null;
   /** True when CreateWorkspace mounts a dedicated portal host so controls do not flash inline. */
   hasControlsHost?: boolean;
   hasCompactControlsHost?: boolean;

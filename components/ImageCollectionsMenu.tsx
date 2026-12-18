@@ -305,7 +305,7 @@ function OrganizationMenu({
         }}
       >
         <Tooltip
-          content={isAllScope && !isTag ? t('library.collections.scope') : title}
+          content={isAllScope && !isTag ? t('library.collections.scope') : (active?.name ?? title)}
           position="bottom"
         >
           <PopoverTrigger
@@ -320,7 +320,9 @@ function OrganizationMenu({
             data-active={active || (isTag && search.tags.length > 0) ? '' : undefined}
           >
             {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
-            <span className={active ? 'max-w-28 truncate' : 'library-tool-label'}>
+            <span
+              className={active ? 'library-tool-value max-w-28 truncate' : 'library-tool-label'}
+            >
               {active?.name ?? title}
             </span>
             {isTag && search.tags.length > 0 && (

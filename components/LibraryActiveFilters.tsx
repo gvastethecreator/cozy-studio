@@ -187,11 +187,20 @@ export function LibraryFilterBar({
               size="sm"
               type="button"
               aria-label={t('library.filters.remove', { filter: chip.label })}
+              data-tooltip={chip.label}
               onClick={() => onChange(chip.remove)}
               className="min-w-0 max-w-full gap-1.5 px-2.5 text-xs font-medium"
               {...tagChipProps(chip.tag ? tagColors?.get(chip.tag) : null)}
             >
-              <span className="truncate">{chip.label}</span>
+              <span
+                className={
+                  chip.id === 'collection'
+                    ? 'min-w-0 text-left whitespace-normal wrap-anywhere'
+                    : 'truncate'
+                }
+              >
+                {chip.label}
+              </span>
               <Close width={13} height={13} aria-hidden="true" />
             </Button>
           </li>

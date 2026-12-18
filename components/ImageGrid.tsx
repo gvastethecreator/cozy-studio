@@ -2737,7 +2737,11 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
     model.originFilter !== 'input' &&
     model.onSemanticChange;
   return (
-    <div className="library-toolbar studio-bar" aria-label={t('library.controls')}>
+    <div
+      className="library-toolbar studio-bar"
+      data-trash={model.isTrash || undefined}
+      aria-label={t('library.controls')}
+    >
       <div className="library-find" data-similar={similar ? '' : undefined}>
         {!model.semantic && (
           <label className="library-search">

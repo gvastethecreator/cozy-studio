@@ -54,7 +54,7 @@ export function LibraryColorMenu({
             ) : (
               <Palette width={16} height={16} />
             )}
-            <span className={color ? 'max-w-28 truncate' : 'library-tool-label'}>
+            <span className={color ? 'library-tool-value max-w-28 truncate' : 'library-tool-label'}>
               {color ? t(`library.color.name.${color}`) : title}
             </span>
           </PopoverTrigger>

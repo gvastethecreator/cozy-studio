@@ -40,6 +40,7 @@ export const es: Dictionary = {
   'libraryLocation.checkAgain': 'Comprobar otra vez',
   'libraryLocation.checkAgainHelp': 'Volver a mirar las carpetas.',
   'libraryLocation.tryAgain': 'Reintentar',
+  'libraryLocation.tryAgainHelp': 'Volver a intentar la actualización en esta carpeta de datos.',
   'libraryLocation.filesHere': 'Archivos aquí',
   'libraryLocation.onlyOld': 'Solo en la carpeta anterior',
   'libraryLocation.copyFirst': 'Copia primero en esta carpeta los archivos que faltan.',

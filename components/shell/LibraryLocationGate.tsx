@@ -325,7 +325,7 @@ function Question({
   } else if (state === 'failed') {
     buttons.push([
       'use-this',
-      answerHere('libraryLocation.tryAgain', 'libraryLocation.useThisHelp', true),
+      answerHere('libraryLocation.tryAgain', 'libraryLocation.tryAgainHelp', true),
     ]);
   } else if (originalFails || files.missing > 0) {
     buttons.push(['check-again', checkAgain(false)]);

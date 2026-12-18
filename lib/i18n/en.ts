@@ -44,6 +44,7 @@ export const en = {
   'libraryLocation.checkAgain': 'Check again',
   'libraryLocation.checkAgainHelp': 'Look at the folders again.',
   'libraryLocation.tryAgain': 'Try again',
+  'libraryLocation.tryAgainHelp': 'Retry the update in this data folder.',
   'libraryLocation.filesHere': 'Files here',
   'libraryLocation.onlyOld': 'Only in the old folder',
   'libraryLocation.copyFirst': 'Copy the missing files into this folder first.',

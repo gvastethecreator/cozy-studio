@@ -270,9 +270,7 @@ function ConversionResults({
                 <ConversionStatusIcon status={item.status} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium" data-tooltip={name}>
-                  {name}
-                </p>
+                <p className="font-medium [overflow-wrap:anywhere]">{name}</p>
                 {item.status === 'complete' ? (
                   <p className="text-xs text-[color:var(--wb-muted)] tabular-nums">
                     {sizeChange(item.sourceBytes!, item.outputBytes!)}

@@ -289,7 +289,7 @@ function WorkspaceMenu({
         >
           <SheetHeader>
             <SheetTitle>
-              {t('workspaces.title')}
+              {t('workspaces.title')}{' '}
               <span className="workspace-sheet-count">{workspaces.length}</span>
             </SheetTitle>
             <SheetDescription className="sr-only">{t('workspaces.description')}</SheetDescription>

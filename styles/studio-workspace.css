@@ -4823,8 +4823,8 @@ html[data-theme='paper'] .cozy-mark {
 }
 /* Focus is a neutral ring: the accent tint is kept for selected things. */
 .workspace-search input:focus-visible {
-  outline: none;
-  border-color: color-mix(in oklab, var(--wb-ink) 20%, transparent);
+  outline: 2px solid var(--wb-ink);
+  outline-offset: 1px;
 }
 .workspace-tool {
   width: var(--control-height);
@@ -5029,13 +5029,15 @@ html[data-theme='paper'] .cozy-mark {
   transform: translateY(-50%);
   transition: opacity 120ms ease;
 }
-.workspace-item-actions button {
+.workspace-item-actions > * {
   width: 28px;
   height: 28px;
   min-height: 28px;
   color: var(--wb-muted);
 }
-.workspace-item-actions button:first-child {
+.workspace-drag-handle {
+  display: grid;
+  place-items: center;
   cursor: grab;
 }
 .workspace-item:is(:hover, :focus-within, [data-open]) .workspace-item-actions {
@@ -5146,7 +5148,7 @@ html[data-theme='paper'] .cozy-mark {
     opacity: 1;
     pointer-events: auto;
   }
-  .workspace-item-actions button:first-child {
+  .workspace-drag-handle {
     display: none;
   }
   .workspace-items[data-view='grid'] .workspace-item-end {
@@ -5154,6 +5156,10 @@ html[data-theme='paper'] .cozy-mark {
   }
 }
 
+.workspace-menu .studio-menu-row[data-disabled] {
+  color: var(--wb-muted);
+  opacity: 1;
+}
 .workspace-menu-info {
   padding: 6px 8px 8px;
 }

@@ -490,11 +490,9 @@ function WorkspaceItem({
         </span>
       </button>
       <div className="workspace-item-actions">
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          aria-label={t('workspaces.drag')}
+        <span
+          className="workspace-drag-handle"
+          aria-hidden="true"
           data-tooltip={t('workspaces.drag')}
           draggable={!savingOrder}
           onDragStart={(event) => {
@@ -507,14 +505,14 @@ function WorkspaceItem({
           }}
         >
           <Drag width={16} height={16} aria-hidden="true" />
-        </Button>
+        </span>
         <Button
           variant="ghost"
           size="icon"
           type="button"
           aria-label={t('workspaces.menuFor', { name })}
           data-tooltip={t('workspaces.menu')}
-          aria-expanded={menuOpen ? true : undefined}
+          aria-expanded={menuOpen}
           aria-haspopup="menu"
           onClick={(event) => {
             event.stopPropagation();
@@ -554,12 +552,14 @@ function WorkspaceItem({
                 }
               : (contextMenuTriggerRef.current ?? undefined)
           }
+          initialFocus="first-item"
+          collisionAvoidance={{ side: 'shift', align: 'shift' }}
           finalFocus={() => contextMenuTriggerRef.current}
           sideOffset={6}
           side="bottom"
           align="end"
           aria-label={t('workspaces.menuFor', { name })}
-          className="workspace-menu max-h-[min(80vh,460px)] w-72 overflow-y-auto p-1.5"
+          className="workspace-menu max-h-[min(calc(100dvh-16px),460px)] w-72 p-1.5"
         >
           {menuOpen ? <WorkspaceInformation workspace={workspace} name={name} /> : null}
           <MenuSeparator />
@@ -609,7 +609,7 @@ function WorkspaceItem({
           ))}
           <MenuSeparator />
           <MenuItem
-            variant="destructive"
+            variant={canDelete ? 'destructive' : 'default'}
             className={menuItemClass}
             disabled={!canDelete}
             onClick={(event) => {

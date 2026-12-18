@@ -25,16 +25,21 @@ export function TooltipBubble({
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     setVisible(false);
-    const timer = window.setTimeout(
-      () => {
-        if (anchor?.isConnected) {
-          setShown({ anchor, content: latestContent.current });
-          setVisible(true);
-        } else setShown(null);
-      },
-      anchor ? delay : 140,
-    );
-    return () => window.clearTimeout(timer);
+    const hideTimer = window.setTimeout(() => {
+      setShown((current) => (current && current.anchor !== anchor ? null : current));
+    }, 140);
+    const openTimer = anchor
+      ? window.setTimeout(() => {
+          if (anchor.isConnected) {
+            setShown({ anchor, content: latestContent.current });
+            setVisible(true);
+          }
+        }, delay)
+      : null;
+    return () => {
+      window.clearTimeout(hideTimer);
+      if (openTimer !== null) window.clearTimeout(openTimer);
+    };
   }, [anchor, delay, latestContent]);
   const displayedAnchor = shown?.anchor;
   const displayedContent = anchor === displayedAnchor ? content : shown?.content;

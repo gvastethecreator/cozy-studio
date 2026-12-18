@@ -45,6 +45,11 @@ export function useDialogFocus<T extends HTMLDialogElement = HTMLDialogElement>(
   const openerRef = useRef<Element | null>(null);
   const restoreFrameRef = useRef<number | null>(null);
   const close = useLatestRef(onClose);
+  // The selectors are read through refs so the registration effect re-runs only when `isOpen`
+  // flips. Any other re-run would close the modal and re-register it at the end of the stack,
+  // putting it above its own nested dialogs in both the browser top layer and activeDialogs.
+  const returnFocus = useLatestRef(returnFocusSelector);
+  const initialFocus = useLatestRef(initialFocusSelector);
   useEffect(() => {
     if (!isOpen || !ref.current) return;
     if (restoreFrameRef.current !== null) cancelAnimationFrame(restoreFrameRef.current);
@@ -59,13 +64,23 @@ export function useDialogFocus<T extends HTMLDialogElement = HTMLDialogElement>(
       event.preventDefault();
       close.current();
     };
+    // A modal owns Escape. Without this boundary the same key press also reaches a sheet or
+    // dialog underneath in the document bubble phase, so one Escape closes two layers.
+    const keepEscapeInDialog = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // A nested UI-SDK dialog owns this press first; its layer code must still see it.
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"][data-open]'))
+        return;
+      event.stopPropagation();
+    };
     root.addEventListener('cancel', cancel);
+    root.addEventListener('keydown', keepEscapeInDialog);
     if (scrollLocks++ === 0) {
       previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
     }
-    const preferred = initialFocusSelector
-      ? root.querySelector<HTMLElement>(initialFocusSelector)
+    const preferred = initialFocus.current
+      ? root.querySelector<HTMLElement>(initialFocus.current)
       : null;
     if (
       preferred &&
@@ -76,8 +91,11 @@ export function useDialogFocus<T extends HTMLDialogElement = HTMLDialogElement>(
       preferred.focus();
     return () => {
       root.removeEventListener('cancel', cancel);
+      root.removeEventListener('keydown', keepEscapeInDialog);
       if (root.open) root.close();
-      activeDialogs.splice(activeDialogs.lastIndexOf(root), 1);
+      // splice(-1, 1) would pop an unrelated dialog when this one is not registered.
+      const index = activeDialogs.lastIndexOf(root);
+      if (index >= 0) activeDialogs.splice(index, 1);
       for (const listener of dialogListeners) listener();
       if (--scrollLocks === 0) document.body.style.overflow = previousOverflow;
       restoreFrameRef.current = requestAnimationFrame(() => {
@@ -88,14 +106,14 @@ export function useDialogFocus<T extends HTMLDialogElement = HTMLDialogElement>(
           return;
         if (previous instanceof HTMLElement && previous !== document.body && previous.isConnected)
           previous.focus();
-        else if (returnFocusSelector)
-          document.querySelector<HTMLElement>(returnFocusSelector)?.focus();
-        else if (previousLabel)
+        else if (root.isConnected && returnFocus.current)
+          document.querySelector<HTMLElement>(returnFocus.current)?.focus();
+        else if (root.isConnected && previousLabel)
           document
             .querySelector<HTMLElement>(`[aria-label="${CSS.escape(previousLabel)}"]`)
             ?.focus();
       });
     };
-  }, [isOpen, close, returnFocusSelector, initialFocusSelector]);
+  }, [isOpen, close, returnFocus, initialFocus]);
   return ref;
 }

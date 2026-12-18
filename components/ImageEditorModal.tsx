@@ -64,6 +64,8 @@ interface ImageEditorControlsPanelProps {
   maskOpacity: number;
   onMaskOpacityChange: (v: number) => void;
   historyIndex: number;
+  /** The current history step holds pixels; a Reset step does not count. */
+  hasMask: boolean;
   isGenerating: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -89,6 +91,7 @@ function ImageEditorControlsPanel({
   maskOpacity,
   onMaskOpacityChange,
   historyIndex,
+  hasMask,
   isGenerating,
   canRedo,
   onUndo,
@@ -106,7 +109,7 @@ function ImageEditorControlsPanel({
   const modKey = modifierKey();
   const missingStep = isGenerating
     ? null
-    : requireMask && historyIndex < 0
+    : requireMask && !hasMask
       ? t('editor.nextStepMask')
       : !editPrompt.trim()
         ? t('editor.nextStepPrompt')
@@ -272,7 +275,8 @@ function ImageEditorControlsPanel({
           disabled={isImageEditorApplyDisabled({
             isGenerating,
             editPrompt,
-            historyIndex,
+            // The policy reads a negative index as "no mask yet": a Reset step is exactly that.
+            historyIndex: hasMask ? historyIndex : -1,
             requireMask,
           })}
           size="lg"
@@ -310,7 +314,6 @@ function useImageEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const brushCursorRef = useRef<HTMLDivElement>(null);
 
-  const initialDraft = useRef(draft);
   const savedMask = useRef(draft?.mask ?? null);
   const [editPrompt, setEditPrompt] = useState(draft?.prompt ?? '');
   const promptRef = useLatestRef(editPrompt);
@@ -376,7 +379,9 @@ function useImageEditor({
       canvas.style.height = `${displayHeight}px`;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const mask = initialDraft.current?.mask;
+      // The newest saved mask, not the mount-time draft: a re-run after strokes keeps them,
+      // and a reset or undo-to-empty stays empty instead of resurrecting the mount draft.
+      const mask = savedMask.current;
       if (mask && mask.width === canvas.width && mask.height === canvas.height) {
         ctx.putImageData(mask, 0, 0);
         historyRef.current = [mask];
@@ -389,7 +394,8 @@ function useImageEditor({
     return () => {
       img.onload = null;
     };
-  }, [image]);
+    // The same source often arrives as a new object; only its bytes reseat the canvas.
+  }, [image?.dataUrl]);
 
   useEffect(() => {
     return setupCanvas();
@@ -525,6 +531,8 @@ function useImageEditor({
   };
 
   const canRedo = historyIndex + 1 < historyCount;
+  // A Reset step is the empty area: the mask exists only when the current step holds pixels.
+  const hasMask = historyIndex >= 0 && historyRef.current[historyIndex] != null;
 
   /** Shows one step of the history; -1 is the empty area before the first step. */
   const showStep = (index: number) => {
@@ -661,6 +669,7 @@ function useImageEditor({
     maskOpacity,
     setMaskOpacity,
     historyIndex,
+    hasMask,
     textareaRef,
     handleClose,
     handleGenerate,
@@ -732,6 +741,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
     maskOpacity,
     setMaskOpacity,
     historyIndex,
+    hasMask,
     textareaRef,
     handleClose,
     handleGenerate,
@@ -874,6 +884,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             maskOpacity={maskOpacity}
             onMaskOpacityChange={setMaskOpacity}
             historyIndex={historyIndex}
+            hasMask={hasMask}
             isGenerating={isGenerating}
             canRedo={canRedo}
             onUndo={handleUndo}

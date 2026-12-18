@@ -2,9 +2,10 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
-import type {
-  RepositoryUpdateChannel,
-  RepositoryUpdateStatus,
+import {
+  isStudioVersion,
+  type RepositoryUpdateChannel,
+  type RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
 import {
   readPublishedStudioRelease,
@@ -151,7 +152,7 @@ export function createRepositoryUpdates({
       const version: unknown = JSON.parse(
         await git(['show', `${commit}:package.json`], 'Cannot read the installed version.'),
       ).version;
-      return typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) ? version : null;
+      return isStudioVersion(version) ? version : null;
     } catch {
       return null;
     }

@@ -19,6 +19,7 @@ import JSZip from 'jszip';
 import {
   compareStudioVersions,
   isStableStudioVersion,
+  isStudioVersion,
   type ReleaseNote,
   type RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
@@ -134,12 +135,10 @@ async function readSkippedNotes(
   }
 }
 
+/** An installed app may be a prerelease; the release it updates to is checked as stable. */
 function parseManifest(contents: string): PortableManifest {
   const value = JSON.parse(contents) as PortableManifest;
-  if (
-    !isStableStudioVersion(value.version) ||
-    !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target)
-  )
+  if (!isStudioVersion(value.version) || !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target))
     throw new Error('The portable version or target is invalid.');
   return value;
 }
@@ -192,7 +191,7 @@ export async function readPublishedStudioRelease(
     throw new Error('The latest published Studio release has an invalid version.');
   const notes = [toNote(value, version)];
   const showcaseSources = [{ version, assets: toReleaseAssets(value.assets) }];
-  if (sinceVersion && isStableStudioVersion(sinceVersion)) {
+  if (sinceVersion && isStudioVersion(sinceVersion)) {
     const skipped = await readSkippedNotes(base, fetchImpl, sinceVersion, version);
     notes.push(...skipped.notes);
     showcaseSources.push(...skipped.sources);

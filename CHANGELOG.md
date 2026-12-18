@@ -6,7 +6,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 A beta of 1.0.0, published as a GitHub prerelease. Studio 0.3.0 does not offer it, so you install it by hand. From the beta, Studio offers 1.0.0 and later stable releases in **Settings → Updates**, like any update.
 
-Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. Back up first. A Git checkout cannot update itself this time.
+Read the [upgrade guide](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md) before you update from 0.3.0. Back up first. A Git checkout cannot update itself this time.
 
 Prompt Wizard and Cozy Organizer are in beta and off by default: Prompt Wizard starts off, and Cozy Organizer is not installed until you install it. Both carry a Beta badge.
 
@@ -80,7 +80,7 @@ Prompt Wizard and Cozy Organizer are in beta and off by default: Prompt Wizard s
 
 ### Agents
 
-- The MCP server has 66 tools instead of 30; the [upgrade guide](docs/UPGRADING.md#mcp-changes-since-030) lists the changes.
+- The MCP server has 66 tools instead of 30; the [upgrade guide](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#mcp-changes-since-030) lists the changes.
 - Agents can organize, rename, move, restore and import images, within the access level you choose (Settings → Maintenance).
 - A browser agent can use the same tools from the open Studio page.
 - Cozy Studio is registered for Grok Build in the checkout.
@@ -111,7 +111,7 @@ Prompt Wizard and Cozy Organizer are in beta and off by default: Prompt Wizard s
 
 ### Breaking changes
 
-- The public repository history was replaced once, so a 0.3.0 Git checkout cannot fast-forward. Follow [Git checkout](docs/UPGRADING.md#update-a-git-checkout).
+- The public repository history was replaced once, so a 0.3.0 Git checkout cannot fast-forward. Follow [Git checkout](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-git-checkout).
 - Camera View no longer uses reference images.
 - A single click selects an image instead of opening it.
 - Tagging new images automatically is on.
@@ -124,7 +124,7 @@ Prompt Wizard and Cozy Organizer are in beta and off by default: Prompt Wizard s
 
 ### Database migrations
 
-Studio updates the database on the first start, from schema version 25 to 47. It saves a copy of the old database in `.studio/state/pre-migration/` first. See [the list](docs/UPGRADING.md#database-changes).
+Studio updates the database on the first start, from schema version 25 to 47. It saves a copy of the old database in `.studio/state/pre-migration/` first. See [the list](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#database-changes).
 
 Do not open the same data with 0.3.0 after the update. Restore your backup instead.
 
@@ -143,15 +143,15 @@ Do not open the same data with 0.3.0 after the update. Restore your backup inste
 
 For people:
 
-- Back up first, then follow [Update a portable ZIP](docs/UPGRADING.md#update-a-portable-zip) by hand: 0.3.0 does not offer a prerelease in Settings.
+- Back up first, then follow [Update a portable ZIP](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-portable-zip) by hand: 0.3.0 does not offer a prerelease in Settings.
 - From 1.0.0-beta.1, **Settings → Updates** offers 1.0.0 when it is out. Keep your backup until then.
 - Prompt Wizard stays off and Cozy Organizer stays uninstalled until you turn them on. The four older workflows stay on if you used them.
 
 For agents that update a setup:
 
-- Follow the [agent checklist](docs/UPGRADING.md#for-agents). After the first start, `GET /api/health` reports `storage.schemaVersion: 47`.
-- MCP: 66 tools instead of 30; none removed or renamed. `studio_status` reports usage in `usage`. The `wizard_` tools answer only while Prompt Wizard is on, and the `organizer_` tools exist only while Cozy Organizer is installed and on. See [MCP changes](docs/UPGRADING.md#mcp-changes-since-030).
-- Settings: new keys for tagging, thumbnails, wildcards, helpers and duplicate imports; on a new installation, `disabledWorkflowModules` already holds `prompt-wizard` and the workflows that start off. See [Settings keys](docs/UPGRADING.md#settings-keys).
+- Follow the [agent checklist](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#for-agents). After the first start, `GET /api/health` reports `storage.schemaVersion: 47`.
+- MCP: 66 tools instead of 30; none removed or renamed. `studio_status` reports usage in `usage`. The `wizard_` tools answer only while Prompt Wizard is on, and the `organizer_` tools exist only while Cozy Organizer is installed and on. See [MCP changes](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#mcp-changes-since-030).
+- Settings: new keys for tagging, thumbnails, wildcards, helpers and duplicate imports; on a new installation, `disabledWorkflowModules` already holds `prompt-wizard` and the workflows that start off. See [Settings keys](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#settings-keys).
 - Data: input images move to `.studio/inputs/` only when the user selects **Move images**; the database backup is in `.studio/state/pre-migration/`. Do not move, delete or restore Library data on your own.
 
 ## [0.3.0] - 2026-11-23

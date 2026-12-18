@@ -809,8 +809,13 @@
   border-radius: 50%;
   vertical-align: 1px;
 }
+/* The reason is the fix for that provider: it wraps, so no language cuts it off. */
 .settings-provider-reason {
+  overflow: visible;
   color: var(--wb-muted);
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
 }
 .settings-provider-selected {
   display: grid;
@@ -1284,11 +1289,14 @@
 .settings-custom-providers-header {
   display: flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
+/* The actions move below the title, then wrap, before a narrow window cuts one off. */
 .settings-custom-providers-actions {
   display: flex;
+  flex-wrap: wrap;
   margin-inline-start: auto;
   gap: var(--space-2);
 }
@@ -1557,6 +1565,18 @@ ul.settings-comfy-models-list {
   }
   .settings-provider-option-meta {
     flex-basis: calc(100% - 70px);
+  }
+  .settings-provider-row-line {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .settings-provider-row-line .settings-provider-reason {
+    flex-basis: 100%;
+  }
+  /* The fix button takes its own line at the end, so a long label stays inside the card. */
+  .settings-provider-row-line .settings-provider-reason ~ * {
+    max-width: 100%;
+    margin-inline-start: auto;
   }
   .settings-custom-provider-item-line {
     grid-template-columns: auto minmax(0, 1fr);

@@ -84,17 +84,22 @@ const acpFixtureScript = [
   '  record(message);',
   "  if (message.method === 'session/cancel') { process.exit(0); return; }",
   "  if (message.method === 'initialize') {",
-  "    respond({ jsonrpc: '2.0', id: message.id, result: {",
+  "    const initialize = { jsonrpc: '2.0', id: message.id, result: {",
   "      protocolVersion: mode === 'bad-protocol' ? 2 : 1,",
   "      agentInfo: { name: 'fixture', version: '1.2.3' },",
   "      authMethods: [{ id: 'agent-login' }],",
   "      agentCapabilities: { promptCapabilities: { image: mode !== 'no-image' } },",
-  '    } });',
+  '    } };',
+  "    if (mode === 'out-of-order') respond({ jsonrpc: '2.0', id: 2, result: { sessionId: 'visual-session' } });",
+  '    respond(initialize);',
+  "    if (mode === 'duplicate-initialize') respond(initialize);",
   '    return;',
   '  }',
   "  if (message.method === 'session/new') {",
   "    if (mode === 'auth') { respond({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'Authentication required' } }); return; }",
-  "    respond({ jsonrpc: '2.0', id: message.id, result: { sessionId: 'visual-session' } });",
+  "    const session = { jsonrpc: '2.0', id: message.id, result: { sessionId: 'visual-session' } };",
+  '    respond(session);',
+  "    if (mode === 'duplicate-session') respond(session);",
   '    return;',
   '  }',
   "  if (message.method !== 'session/prompt') return;",
@@ -124,7 +129,9 @@ const acpFixtureScript = [
   "    respond({ jsonrpc: '2.0', id: message.id, result: { stopReason: 'end_turn', text: '{\"other\":true}' } });",
   '    return;',
   '  }',
-  "  respond({ jsonrpc: '2.0', id: message.id, result: { stopReason: 'end_turn', text: process.env.VISUAL_FIXTURE_REPORT } });",
+  "  const final = { jsonrpc: '2.0', id: message.id, result: { stopReason: 'end_turn', text: process.env.VISUAL_FIXTURE_REPORT } };",
+  '    respond(final);',
+  "    if (mode === 'duplicate-prompt') respond(final);",
   '});',
   "rl.on('close', () => process.exit(0));",
 ].join('\n');
@@ -286,6 +293,19 @@ describe('generic ACP registry', () => {
       });
     });
     expect((await readProof(proofPath)).seen.map((item) => item.method)).toEqual(['initialize']);
+
+    for (const mode of [
+      'out-of-order',
+      'duplicate-initialize',
+      'duplicate-session',
+      'duplicate-prompt',
+    ]) {
+      await withEnv({ ...baseEnv, VISUAL_FIXTURE_MODE: mode }, async () => {
+        await expect(executeVisualAnalysis(input, { executable })).rejects.toMatchObject({
+          code: 'CLIENT_PROTOCOL_INVALID',
+        });
+      });
+    }
 
     await withEnv({ ...baseEnv, VISUAL_FIXTURE_MODE: 'auth' }, async () => {
       await expect(executeVisualAnalysis(input, { executable })).rejects.toMatchObject({

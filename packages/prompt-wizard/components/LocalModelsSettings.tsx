@@ -270,6 +270,7 @@ export default function LocalModelsSettings() {
   useT();
   const [status, setStatus] = useState<Status | null>(null);
   const [problem, setProblem] = useState<'off' | 'unavailable' | null>(null);
+  const [eventsEnabled, setEventsEnabled] = useState(false);
   const [actionError, setActionError] = useState('');
   const [folderDraft, setFolderDraft] = useState<string | null>(null);
   const [registerDraft, setRegisterDraft] = useState<string | null>(null);
@@ -277,23 +278,34 @@ export default function LocalModelsSettings() {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
   const mounted = useRef(true);
+  const loadGeneration = useRef(0);
 
   const load = useCallback(async () => {
+    const generation = ++loadGeneration.current;
     try {
       const next = await call<Status>('', 'GET');
-      if (!mounted.current) return;
+      if (!mounted.current || generation !== loadGeneration.current) return;
       setStatus(next);
       setProblem(null);
+      setEventsEnabled(true);
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || generation !== loadGeneration.current) return;
+      setStatus(null);
       setProblem(error instanceof StudioApiError && error.status === 404 ? 'off' : 'unavailable');
+      setEventsEnabled(false);
     }
   }, []);
 
   useEffect(() => {
     mounted.current = true;
     void load();
-    if (typeof EventSource === 'undefined') return () => void (mounted.current = false);
+    return () => {
+      mounted.current = false;
+    };
+  }, [load]);
+
+  useEffect(() => {
+    if (!eventsEnabled || typeof EventSource === 'undefined') return;
     const source = new EventSource(`${getStudioApiBase()}${ROOT}/events`);
     const patch = (event: MessageEvent) => {
       try {
@@ -316,10 +328,9 @@ export default function LocalModelsSettings() {
     source.addEventListener('engine', patch);
     source.addEventListener('changed', () => void load());
     return () => {
-      mounted.current = false;
       source.close();
     };
-  }, [load]);
+  }, [eventsEnabled, load]);
 
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true);

@@ -714,6 +714,7 @@ const ImageAnalysisContent: React.FC<ImageAnalysisViewProps> = ({
               fallback={<ReportFallback label={t('promptWizard.report.loadingBreakdown')} />}
             >
               <BreakdownBoard
+                key={currentSession.id}
                 session={currentSession}
                 maps={maps}
                 activeBitmapMode={bitmapMode}

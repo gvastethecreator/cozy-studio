@@ -64,20 +64,23 @@ let adopting: Promise<void> | null = null;
  */
 export function adoptLibrarySettings(): Promise<void> {
   adopting ??= (async () => {
+    const editAtStart = settingsEdit;
     if (useSettingsStore.getState().settingsStatus !== 'ready')
       useSettingsStore.setState({ settingsStatus: 'loading' });
     try {
       await pendingSettings;
       const remote = await readLibrarySettings();
       const stored = remote ?? (await saveLibrarySettings(withDefaultProvider(DEFAULT_SETTINGS)));
-      useSettingsStore.setState({
-        globalSettings: withDefaultProvider({
-          ...DEFAULT_SETTINGS,
-          ...(stored as Partial<GlobalSettings>),
-        }),
-        settingsStatus: 'ready',
-        settingsError: null,
-      });
+      if (editAtStart === settingsEdit)
+        useSettingsStore.setState({
+          globalSettings: withDefaultProvider({
+            ...DEFAULT_SETTINGS,
+            ...(stored as Partial<GlobalSettings>),
+          }),
+          settingsStatus: 'ready',
+          settingsError: null,
+        });
+      else useSettingsStore.setState({ settingsStatus: 'ready' });
     } catch (error) {
       useSettingsStore.setState({
         settingsStatus: useSettingsStore.getState().settingsStatus === 'ready' ? 'ready' : 'error',

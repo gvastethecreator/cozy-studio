@@ -430,6 +430,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const found = get().workspaces.find((w) => !w.isDeleted && w.inbox);
     if (found) return found.id;
     return serializeWorkspaceMutation(async () => {
+      const existing = get().workspaces.find(
+        (workspace) => !workspace.isDeleted && workspace.inbox,
+      );
+      if (existing) return existing.id;
       const now = Date.now();
       const saved = await callLibrary<Workspace>('workspace.save', {
         id: `ws-${now}-${globalThis.crypto.randomUUID().slice(0, 8)}`,

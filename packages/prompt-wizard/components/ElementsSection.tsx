@@ -173,13 +173,18 @@ const PieceRow = memo(function PieceRow({
   const [notice, setNotice] = useState<MessageKey | null>(null);
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
+  const savedPrompt = useRef(element.prompt);
   const focused = useReportFocus(
     (state) => state.sessionId === sessionId && state.elementId === element.id,
   );
   const fromOverlay = useReportFocus((state) => state.source === 'overlay');
   const store = useWorkspaceStore.getState;
 
-  useEffect(() => setDraft(element.prompt), [element.prompt]);
+  useEffect(() => {
+    const previous = savedPrompt.current;
+    setDraft((current) => (current === previous ? element.prompt : current));
+    savedPrompt.current = element.prompt;
+  }, [element.prompt]);
 
   // A box pressed on the image overlay brings its piece into view.
   useEffect(() => {
@@ -395,13 +400,20 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
   const [failed, setFailed] = useState(false);
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
+  const askAttempt = useRef(0);
 
   if (!open)
     return (
       <Button
         variant="secondary"
         className="mt-3 w-full"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          askAttempt.current += 1;
+          setAsking(false);
+          setAskError(null);
+          setFailed(false);
+          setOpen(true);
+        }}
         icon={<IconPlus className="size-4" />}
       >
         {t('promptWizard.report.elements.add')}
@@ -428,20 +440,22 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
         }
         // No prompt typed, so the session's agent writes it. The piece stays either way.
         if (!typed) {
+          const attempt = ++askAttempt.current;
           setAsking(true);
           try {
             await askPiecePrompt(sessionId, elementId);
           } catch (error) {
             const reason = askFailure(error);
-            if (reason) {
+            if (reason && attempt === askAttempt.current) {
               // The piece exists without a prompt: the form clears so it is not added twice.
               setLabel('');
               setAskError(reason);
               return;
             }
           } finally {
-            setAsking(false);
+            if (attempt === askAttempt.current) setAsking(false);
           }
+          if (attempt !== askAttempt.current) return;
         }
         setLabel('');
         setPrompt('');
@@ -513,7 +527,17 @@ function AddPieceForm({ sessionId }: { sessionId: string }) {
         >
           {t('promptWizard.report.elements.addConfirm')}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            askAttempt.current += 1;
+            setAsking(false);
+            setAskError(null);
+            setFailed(false);
+            setOpen(false);
+          }}
+        >
           {t('promptWizard.report.elements.cancel')}
         </Button>
       </div>

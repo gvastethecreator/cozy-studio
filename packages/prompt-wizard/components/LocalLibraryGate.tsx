@@ -27,7 +27,7 @@ export function LocalLibraryGate({ onReady }: { onReady: () => void }) {
           : t('promptWizard.shell.library.failed'),
       );
     } finally {
-      setBusy(false);
+      if (current === attempt.current) setBusy(false);
     }
   }, [onReady, t]);
 

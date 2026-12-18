@@ -208,6 +208,7 @@ export function BreakdownBoard({
     let active = true;
     if (!session.isAnalyzed || !va) {
       setClosestStyles([]);
+      setStylesLoading(false);
       return;
     }
     setStylesLoading(true);

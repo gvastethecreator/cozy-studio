@@ -45,26 +45,31 @@ export function askManualScopedAnswer(
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
+    let settled = false;
+    const abort = () => settle(null);
     const close = () => {
+      run.signal?.removeEventListener('abort', abort);
       root.unmount();
       host.remove();
     };
+    function settle(result: ScopedAnalysisResult | null) {
+      if (settled) return;
+      settled = true;
+      close();
+      if (result === null) reject(new DOMException('Analysis cancelled.', 'AbortError'));
+      else resolve(result);
+    }
     if (run.signal?.aborted) {
       close();
       reject(new DOMException('Analysis cancelled.', 'AbortError'));
       return;
     }
+    run.signal?.addEventListener('abort', abort, { once: true });
     root.render(
       <ScopedAnalysisDialog
         run={run}
-        onResult={(result) => {
-          close();
-          resolve(result);
-        }}
-        onCancel={() => {
-          close();
-          reject(new DOMException('Analysis cancelled.', 'AbortError'));
-        }}
+        onResult={(result) => settle(result)}
+        onCancel={() => settle(null)}
       />,
     );
   });

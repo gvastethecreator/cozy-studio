@@ -264,7 +264,7 @@ class AcpAnalysisStream {
   private text = '';
   private result?: unknown;
   private sessionId?: string;
-  private prompted = false;
+  private step: 'initialize' | 'session' | 'prompt' | 'done' = 'initialize';
   private cwd = '.';
 
   constructor(private readonly request: VisualAnalysisRequest) {}
@@ -286,7 +286,7 @@ class AcpAnalysisStream {
   }
 
   accept(line: string, io: VisualProcessStdin) {
-    if (this.cancelled || this.failure || this.result) return;
+    if (this.cancelled || this.failure) return;
     try {
       this.acceptMessage(parseStrictJson(line.replace(/^\uFEFF/, '')), io);
     } catch (error) {
@@ -305,6 +305,7 @@ class AcpAnalysisStream {
 
   private acceptMessage(message: unknown, io: VisualProcessStdin) {
     if (!record(message)) throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
+    if (this.step === 'done') throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
     if (typeof message.method === 'string') {
       this.acceptRequest(message, io);
       return;
@@ -338,6 +339,7 @@ class AcpAnalysisStream {
   }
 
   private acceptInitialize(result: unknown, io: VisualProcessStdin) {
+    if (this.step !== 'initialize') throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
     const found: AcpProbeResult = { protocol: 'error', image: 'not-checked', text: 'not-checked' };
     const message = { id: 1, result };
     readInitialize(JSON.stringify(message), found);
@@ -345,21 +347,24 @@ class AcpAnalysisStream {
     if (found.protocol !== 'v1') throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
     if (found.image !== 'supported') throw new VisualProviderError('ACP_IMAGE_UNSUPPORTED');
     io.write(rpc(2, 'session/new', { cwd: this.cwd, mcpServers: [] }));
+    this.step = 'session';
   }
 
   private acceptSession(result: unknown, io: VisualProcessStdin) {
+    if (this.step !== 'session') throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
     if (!record(result) || typeof result.sessionId !== 'string' || result.sessionId.length > 200) {
       throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
     }
     this.sessionId = result.sessionId;
-    this.prompted = true;
     io.write(
       rpc(3, 'session/prompt', { sessionId: this.sessionId, prompt: promptBlocks(this.request) }),
     );
+    this.step = 'prompt';
   }
 
   private acceptPromptResult(result: unknown, io: VisualProcessStdin) {
-    if (!this.prompted || !record(result)) throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
+    if (this.step !== 'prompt' || !record(result))
+      throw new VisualProviderError('CLIENT_PROTOCOL_INVALID');
     const reason = result.stopReason;
     if (
       reason != null &&
@@ -375,6 +380,7 @@ class AcpAnalysisStream {
     if (fromChunks && fromResult && fromChunks !== fromResult)
       throw new VisualProviderError('CLIENT_REPORT_MISSING');
     this.result = parseReport(fromChunks || fromResult, this.request);
+    this.step = 'done';
     io.end();
   }
 

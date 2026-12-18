@@ -193,6 +193,7 @@ export function studioBlocker(studio: CozyStudioState): BatchBlocker | null {
 }
 
 let loading: Promise<void> | null = null;
+const imageProviderWrites = new Map<string, number>();
 
 export const useCozyStore = create<CozyStoreState>((set) => ({
   studio: { phase: 'checking' },
@@ -212,7 +213,10 @@ export const useCozyStore = create<CozyStoreState>((set) => ({
   },
   sessionProviders: {},
   setSessionProvider: async (sessionId, providerId) => {
+    const write = (imageProviderWrites.get(sessionId) ?? 0) + 1;
+    imageProviderWrites.set(sessionId, write);
     set((state) => ({ sessionProviders: { ...state.sessionProviders, [sessionId]: providerId } }));
+    const latest = () => imageProviderWrites.get(sessionId) === write;
     // The next session starts with the provider used last.
     if (useSettingsStore.getState().globalSettings.cozyProviderId !== providerId)
       useSettingsStore.getState().updateGlobalSettings({ cozyProviderId: providerId });
@@ -221,14 +225,18 @@ export const useCozyStore = create<CozyStoreState>((set) => ({
         .getState()
         .patchSession(sessionId, { set: { imageProviderId: providerId } });
     } catch (error) {
-      useUIStore.getState().addToast(t('promptWizard.client.choiceNotSaved'), 'error');
+      if (latest())
+        useUIStore.getState().addToast(t('promptWizard.client.choiceNotSaved'), 'error');
       throw error;
     } finally {
-      // The saved session is the source now; on failure the stored pick shows again.
-      set((state) => {
-        const { [sessionId]: _saved, ...rest } = state.sessionProviders;
-        return { sessionProviders: rest };
-      });
+      // Only the newest pick may leave the optimistic state; an older save must not wipe it.
+      if (latest()) {
+        imageProviderWrites.delete(sessionId);
+        set((state) => {
+          const { [sessionId]: _saved, ...rest } = state.sessionProviders;
+          return { sessionProviders: rest };
+        });
+      }
     }
   },
   planBatch: (items) => planCozyBatch(items),

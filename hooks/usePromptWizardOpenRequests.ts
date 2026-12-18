@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { t } from '../lib/i18n';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
@@ -50,8 +51,11 @@ export function usePromptWizardOpenRequests({
   defaultStyleIntensity = DEFAULT_SELECTED_STYLE_STRENGTH,
 }: PromptWizardOpenRequestsOptions): GeneratedImageWithConfig[] | null {
   const [requestedImages, setRequestedImages] = useState<GeneratedImageWithConfig[] | null>(null);
+  const imageRequest = useRef(0);
   useStudioOpenRequest('image', ({ imageId, imageIds = [imageId] }) => {
+    const request = ++imageRequest.current;
     void Promise.allSettled(imageIds.map((id) => getCatalogImageDetail(id))).then((results) => {
+      if (request !== imageRequest.current) return;
       const images = results.flatMap((result) =>
         result.status === 'fulfilled' ? [materializeCatalogEntryImageWithConfig(result.value)] : [],
       );
@@ -77,25 +81,37 @@ export function usePromptWizardOpenRequests({
     openStyles?.();
   });
 
-  useStudioOpenRequest('create', ({ prompt, referenceIds, referenceUrls, mode = 'replace' }) => {
-    void Promise.allSettled(referenceIds.map((id) => getCatalogImageDetail(id))).then((results) => {
-      const fromCatalog = results.flatMap((result) =>
-        result.status === 'fulfilled'
-          ? [
-              buildGeneratedImageContextAttachment(
-                materializeCatalogEntryImageWithConfig(result.value),
-              ),
-            ]
-          : [],
-      );
-      const fromLibrary = referenceUrls.map((url, index) => ({
-        id: `prompt-wizard-${Date.now()}-${index}`,
-        name: 'Reference',
-        dataUrl: toStudioAssetUrl(url),
-        sourceUrl: toStudioAssetUrl(url),
-        strength: 1,
-      }));
-      const incomingAttachments = [...fromLibrary, ...fromCatalog];
+  const createQueue = useRef<Promise<void>>(Promise.resolve());
+  const applyCreateRequest = async ({
+    prompt,
+    referenceIds,
+    referenceUrls,
+    mode = 'replace',
+  }: {
+    prompt: string;
+    referenceIds: readonly string[];
+    referenceUrls: readonly string[];
+    mode?: 'replace' | 'append';
+  }) => {
+    const results = await Promise.allSettled(referenceIds.map((id) => getCatalogImageDetail(id)));
+    const fromCatalog = results.flatMap((result) =>
+      result.status === 'fulfilled'
+        ? [
+            buildGeneratedImageContextAttachment(
+              materializeCatalogEntryImageWithConfig(result.value),
+            ),
+          ]
+        : [],
+    );
+    const fromLibrary = referenceUrls.map((url, index) => ({
+      id: `prompt-wizard-${Date.now()}-${index}`,
+      name: 'Reference',
+      dataUrl: toStudioAssetUrl(url),
+      sourceUrl: toStudioAssetUrl(url),
+      strength: 1,
+    }));
+    const incomingAttachments = [...fromLibrary, ...fromCatalog];
+    flushSync(() => {
       setGenerationConfig((current) => {
         const nextPrompt =
           mode === 'append' && current.prompt?.trim() && prompt.trim()
@@ -116,58 +132,125 @@ export function usePromptWizardOpenRequests({
           attachments: nextAttachments,
         };
       });
-      openCreate();
     });
+    openCreate();
+  };
+  useStudioOpenRequest('create', (request) => {
+    const run = createQueue.current.then(() => applyCreateRequest(request));
+    createQueue.current = run.then(
+      () => undefined,
+      () => undefined,
+    );
   });
 
   // One installed preset joins Create's style mix through the composer's own draft, the
-  // way picking it in Styles does. The prompt and the references stay as they are.
-  useStudioOpenRequest('style', ({ packId, presetId }) => {
-    void loadStyleRuntimePack(packId)
-      .then((pack) => {
-        const preset = pack?.presets.find((entry) => entry.id === presetId);
-        if (!pack || !preset) {
-          addToast(t('promptWizard.report.catalog.gone'), 'warning');
-          return;
+  // way picking it in Styles does. Requests fired in one turn are one batch: the capacity
+  // check and the toast read the same committed mix instead of N copies of the stale one.
+  const styleBatch = useRef<{ packId: string; presetId: string }[]>([]);
+  const styleBatchQueued = useRef(false);
+  const styleQueue = useRef<Promise<void>>(Promise.resolve());
+  const applyStyleBatch = async (requests: { packId: string; presetId: string }[]) => {
+    const packIds = [...new Set(requests.map((request) => request.packId))];
+    type LoadedPack = {
+      pack: Awaited<ReturnType<typeof loadStyleRuntimePack>>;
+      failed: boolean;
+    };
+    const packs = new Map<string, LoadedPack>(
+      await Promise.all(
+        packIds.map(async (packId): Promise<[string, LoadedPack]> => {
+          try {
+            return [packId, { pack: await loadStyleRuntimePack(packId), failed: false }];
+          } catch {
+            return [packId, { pack: null, failed: true }];
+          }
+        }),
+      ),
+    );
+    const candidates: {
+      packId: string;
+      packName: string;
+      preset: NonNullable<Awaited<ReturnType<typeof loadStyleRuntimePack>>>['presets'][number];
+    }[] = [];
+    let missing = 0;
+    let failed = 0;
+    for (const request of requests) {
+      const loaded = packs.get(request.packId);
+      if (loaded?.failed) {
+        failed++;
+        continue;
+      }
+      const preset = loaded?.pack?.presets.find((entry) => entry.id === request.presetId);
+      if (!loaded?.pack || !preset) {
+        missing++;
+        continue;
+      }
+      candidates.push({ packId: loaded.pack.id, packName: loaded.pack.name, preset });
+    }
+
+    flushSync(() => {
+      setGenerationConfig((current) => {
+        const slots = readSelectedStyleDraft(current.recipeParams);
+        const nextSlots = [...slots];
+        let changed = false;
+        for (const candidate of candidates) {
+          if (nextSlots.some((slot) => slot.preset.id === candidate.preset.id)) continue;
+          if (nextSlots.length >= MAX_STYLE_MIX_SLOTS) continue;
+          nextSlots.push(
+            createSelectedStyleSlot(
+              candidate.preset,
+              candidate.packId,
+              candidate.packName,
+              defaultStyleIntensity,
+            ),
+          );
+          changed = true;
         }
-        const present = readSelectedStyleDraft(generationConfigRef.current?.recipeParams);
-        if (
-          !present.some((slot) => slot.preset.id === preset.id) &&
-          present.length >= MAX_STYLE_MIX_SLOTS
-        ) {
-          addToast(t('promptWizard.report.closest.full', { max: MAX_STYLE_MIX_SLOTS }), 'warning');
-          return;
-        }
-        setGenerationConfig((current) => {
-          const slots = readSelectedStyleDraft(current.recipeParams);
-          if (
-            slots.some((slot) => slot.preset.id === preset.id) ||
-            slots.length >= MAX_STYLE_MIX_SLOTS
-          )
-            return current;
-          const params = current.recipeParams ?? {};
-          return projectStyleCompositionDraft({
-            ...current,
-            recipeId: 'styles',
-            recipeParams: {
-              ...(params.intentionalMode ? { intentionalMode: params.intentionalMode } : {}),
-              ...(params.styleReferenceMode
-                ? { styleReferenceMode: params.styleReferenceMode }
-                : {}),
-              selectedStyleDraft: [
-                ...slots,
-                createSelectedStyleSlot(preset, pack.id, pack.name, defaultStyleIntensity),
-              ],
-            },
-          });
+        if (!changed) return current;
+        const params = current.recipeParams ?? {};
+        return projectStyleCompositionDraft({
+          ...current,
+          recipeId: 'styles',
+          recipeParams: {
+            ...(params.intentionalMode ? { intentionalMode: params.intentionalMode } : {}),
+            ...(params.styleReferenceMode ? { styleReferenceMode: params.styleReferenceMode } : {}),
+            selectedStyleDraft: nextSlots,
+          },
         });
-        addToast(
-          t('promptWizard.report.closest.added', { name: preset.displayName || preset.name }),
-          'success',
-        );
-        openCreate();
-      })
-      .catch(() => addToast(t('promptWizard.report.catalog.failed'), 'error'));
+      });
+    });
+    const committedSlots = readSelectedStyleDraft(generationConfigRef.current?.recipeParams);
+    const satisfied = candidates.filter((candidate) =>
+      committedSlots.some((slot) => slot.preset.id === candidate.preset.id),
+    );
+    const overflow = candidates.length > satisfied.length;
+
+    for (let index = 0; index < missing; index++)
+      addToast(t('promptWizard.report.catalog.gone'), 'warning');
+    for (let index = 0; index < failed; index++)
+      addToast(t('promptWizard.report.catalog.failed'), 'error');
+    for (const { preset } of satisfied)
+      addToast(
+        t('promptWizard.report.closest.added', { name: preset.displayName || preset.name }),
+        'success',
+      );
+    if (overflow)
+      addToast(t('promptWizard.report.closest.full', { max: MAX_STYLE_MIX_SLOTS }), 'warning');
+    if (satisfied.length) openCreate();
+  };
+  useStudioOpenRequest('style', (request) => {
+    styleBatch.current.push(request);
+    if (styleBatchQueued.current) return;
+    styleBatchQueued.current = true;
+    queueMicrotask(() => {
+      styleBatchQueued.current = false;
+      const requests = styleBatch.current.splice(0);
+      if (!requests.length) return;
+      const run = styleQueue.current.then(() => applyStyleBatch(requests));
+      styleQueue.current = run.then(
+        () => undefined,
+        () => undefined,
+      );
+    });
   });
 
   return requestedImages;
@@ -184,16 +267,22 @@ export function usePromptWizardVariationRequests(
   ) => Promise<boolean>,
   addToast: ToastUiActionsValue['addToast'],
 ) {
+  const variationRequest = useRef(0);
   useStudioOpenRequest('variation', ({ sourceImageId, prompt }) => {
+    const request = ++variationRequest.current;
     void getCatalogImageDetail(sourceImageId).then(
       (detail) => {
+        if (request !== variationRequest.current) return;
         const original = materializeCatalogEntryImageWithConfig(detail).config;
         void loadSettings(
           { ...original, prompt },
           { restoreOriginalReferences: original.attachments.length > 0 },
         );
       },
-      () => addToast(t('promptWizard.generate.imageMissing'), 'warning'),
+      () => {
+        if (request === variationRequest.current)
+          addToast(t('promptWizard.generate.imageMissing'), 'warning');
+      },
     );
   });
 }

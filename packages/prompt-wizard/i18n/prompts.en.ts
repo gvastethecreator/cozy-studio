@@ -173,7 +173,10 @@ export const promptsEn = {
     other: '{name}: {count} images with {provider}',
   },
   'promptWizard.batch.planStale': 'The selection changed. Check the plan again.',
-  'promptWizard.batch.generate': 'Generate {count} images',
+  'promptWizard.batch.generate': {
+    one: 'Generate {count} image',
+    other: 'Generate {count} images',
+  },
   'promptWizard.batch.sending': 'Sending…',
   'promptWizard.batch.sent': '{count} requests sent. Follow them in Jobs.',
   'promptWizard.batch.partial': '{count} requests were not confirmed. Retry them or check Jobs.',

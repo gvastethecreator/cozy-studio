@@ -177,7 +177,10 @@ export const promptsEs: ModuleDictionary<typeof promptsEn> = {
     other: '{name}: {count} imágenes con {provider}',
   },
   'promptWizard.batch.planStale': 'La selección cambió. Vuelve a ver el plan.',
-  'promptWizard.batch.generate': 'Generar {count} imágenes',
+  'promptWizard.batch.generate': {
+    one: 'Generar {count} imagen',
+    other: 'Generar {count} imágenes',
+  },
   'promptWizard.batch.sending': 'Enviando…',
   'promptWizard.batch.sent': 'Se enviaron {count} solicitudes. Síguelas en Jobs.',
   'promptWizard.batch.partial':

@@ -40,6 +40,8 @@ export interface AnalysisFailure {
   params: any;
 }
 
+const sessionProviderWrites = new Map<string, number>();
+
 interface UIState {
   analysisError: AnalysisFailure | null;
   /** A new image for a session that already has a report; waits for the person's answer. */
@@ -80,19 +82,25 @@ export const useUIStore = create<UIState>((set, get) => ({
   setAnalysisError: (error) => set({ analysisError: error }),
   setPendingMedia: (media) => set({ pendingMedia: media }),
   setSessionProvider: async (sessionId, providerId) => {
+    const write = (sessionProviderWrites.get(sessionId) ?? 0) + 1;
+    sessionProviderWrites.set(sessionId, write);
     set((state) => ({ sessionProviders: { ...state.sessionProviders, [sessionId]: providerId } }));
+    const latest = () => sessionProviderWrites.get(sessionId) === write;
     try {
       await useWorkspaceStore
         .getState()
         .patchSession(sessionId, { set: { analysisProviderId: providerId } });
     } catch {
-      get().addToast(t('promptWizard.client.choiceNotSaved'), 'error');
+      if (latest()) get().addToast(t('promptWizard.client.choiceNotSaved'), 'error');
     } finally {
-      // The saved session is the source now; on failure the stored choice shows again.
-      set((state) => {
-        const { [sessionId]: _saved, ...rest } = state.sessionProviders;
-        return { sessionProviders: rest };
-      });
+      // Only the newest pick may leave the optimistic state; an older save must not wipe it.
+      if (latest()) {
+        sessionProviderWrites.delete(sessionId);
+        set((state) => {
+          const { [sessionId]: _saved, ...rest } = state.sessionProviders;
+          return { sessionProviders: rest };
+        });
+      }
     }
   },
 

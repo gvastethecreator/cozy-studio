@@ -128,6 +128,9 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
   const [resultsLayout, setResultsLayout] = useState<'grid' | 'list'>('list');
   const [catalogSessionId, setCatalogSessionId] = useState<string | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  useEffect(() => {
+    setCatalogSessionId(null);
+  }, [currentSession?.id]);
   const { t } = useT();
   const { appearance, toggleAppearance } = useTheme();
   const appearanceLabel =
@@ -351,7 +354,7 @@ const MainLayout = ({ active, standalone }: { active: boolean; standalone: boole
                           <TrashView />
                         ) : null}
                         {viewMode === SessionMode.ANALYZER && currentSession && (
-                          <BatchGenerateBar />
+                          <BatchGenerateBar key={currentSession.id} />
                         )}
                       </Suspense>
                     </ErrorBoundary>

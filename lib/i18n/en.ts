@@ -489,6 +489,7 @@ export const en = {
       'Move {count} images and their files to another workspace. They keep their tags and leave the collections of this workspace.',
   },
   'library.move.target': 'Workspace',
+  'library.move.loadFailed': 'Could not load workspaces.',
   'library.move.loading': 'Loading workspaces…',
   'library.move.noTargets': 'There is no other workspace. Create one first.',
   'library.move.submit': 'Move',

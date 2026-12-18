@@ -7,7 +7,8 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import React, { useEffect, useEffectEvent, useState } from 'react';
+import { IconFolderShare } from '@tabler/icons-react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CatalogMoveResult, StudioWorkspace } from '../packages/shared/src';
 import { useToastUi } from '../contexts/GlobalContext';
@@ -37,10 +38,12 @@ export function MoveToWorkspaceDialog({
   const [targets, setTargets] = useState<StudioWorkspace[] | null>(null);
   const [target, setTarget] = useState('');
   const [moving, setMoving] = useState(false);
-  const showLoadError = useEffectEvent((error: unknown) =>
-    addToast(error instanceof Error ? error.message : t('library.move.failed'), 'error'),
-  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setTargets(null);
+    setTarget('');
+    setLoadError(null);
     let active = true;
     listWorkspaces().then(
       (workspaces) => {
@@ -52,14 +55,13 @@ export function MoveToWorkspaceDialog({
       },
       (error: unknown) => {
         if (!active) return;
-        setTargets([]);
-        showLoadError(error);
+        setLoadError(error instanceof Error ? error.message : '');
       },
     );
     return () => {
       active = false;
     };
-  }, [workspaceId]);
+  }, [workspaceId, attempt]);
   const move = async () => {
     const name = targets?.find(({ id }) => id === target)?.name ?? target;
     setMoving(true);
@@ -104,11 +106,31 @@ export function MoveToWorkspaceDialog({
         onClick={(event) => event.stopPropagation()}
         className="max-w-md sm:max-w-md gap-0 p-5"
       >
-        <h2 className="text-sm font-semibold">{t('library.move.heading')}</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <IconFolderShare aria-hidden="true" className="size-5" />
+          {t('library.move.heading')}
+        </h2>
         <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
           {t('library.move.description', { count: imageIds.length })}
         </p>
-        {targets === null ? (
+        {loadError !== null ? (
+          <div className="mt-4 space-y-2">
+            <p
+              role="alert"
+              className="text-xs text-[color:var(--wb-warning)] [overflow-wrap:anywhere]"
+            >
+              {t('library.move.loadFailed')} {loadError}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
+              {t('library.retry')}
+            </Button>
+          </div>
+        ) : targets === null ? (
           <p role="status" className="mt-4 text-xs">
             {t('library.move.loading')}
           </p>
@@ -125,13 +147,9 @@ export function MoveToWorkspaceDialog({
                   value={String(target)}
                   disabled={moving}
                   onValueChange={(nextValue: string | null) => setTarget(nextValue ?? '')}
-                  items={[
-                    ...[targets.map(({ id, name }) => ({ value: String(id), label: String(name) }))]
-                      .flat()
-                      .filter((item) => item != null && typeof item === 'object'),
-                  ]}
+                  items={targets.map(({ id, name }) => ({ value: id, label: name }))}
                 >
-                  <SelectTrigger className="studio-well mt-1 w-full">
+                  <SelectTrigger className="studio-well mt-1 h-auto w-full py-1.5">
                     <span className="flex min-w-0 items-center gap-2">
                       {selectedWorkspace ? (
                         <WorkspaceMark
@@ -140,12 +158,17 @@ export function MoveToWorkspaceDialog({
                           size="xs"
                         />
                       ) : null}
-                      <SelectValue />
+                      <SelectValue className="whitespace-normal [overflow-wrap:anywhere]" />
                     </span>
                   </SelectTrigger>
                   <SelectContent>
                     {targets.map(({ id, name, accent, emoji }) => (
-                      <SelectItem key={id} value={String(id)}>
+                      <SelectItem
+                        key={id}
+                        value={id}
+                        label={name}
+                        className="[&_[data-slot=select-item-text]]:whitespace-normal [overflow-wrap:anywhere]"
+                      >
                         <span className="flex items-center gap-2">
                           <WorkspaceMark accent={accent} emoji={emoji} size="xs" />
                           <span>{name}</span>
@@ -169,7 +192,7 @@ export function MoveToWorkspaceDialog({
             {t('library.move.cancel')}
           </Button>
           <Button
-            variant="secondary"
+            variant="default"
             type="button"
             onClick={() => void move()}
             disabled={moving || !target}

@@ -498,6 +498,7 @@ export const es: Dictionary = {
       'Mueve {count} imágenes y sus archivos a otro espacio. Conservan sus etiquetas y salen de las colecciones de este espacio.',
   },
   'library.move.target': 'Espacio',
+  'library.move.loadFailed': 'No se pudieron cargar los espacios.',
   'library.move.loading': 'Cargando espacios…',
   'library.move.noTargets': 'No hay otro espacio. Crea uno primero.',
   'library.move.submit': 'Mover',

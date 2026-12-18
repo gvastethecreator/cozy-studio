@@ -4,6 +4,7 @@ import {
   buildComposerProviderProjection,
   resolveProviderImageSize,
   resolveProviderMaxInputImages,
+  resolveRecipeProviderBlock,
   resolveProviderSupportsTransparentBackground,
 } from './composerProviderProjection';
 
@@ -254,6 +255,20 @@ describe('composerProviderProjection', () => {
     expect(resolveProviderImageSize('google', '8K', 'gemini-nano-banana-3')).toBe('8K');
     expect(resolveProviderImageSize('google', '8K', 'gemini-nano-banana-2.1')).toBe('1K');
     expect(resolveProviderMaxInputImages('google', 'gemini-nano-banana-3')).toBe(14);
+    expect(
+      resolveRecipeProviderBlock('google', 'visual-perception', 'gemini-3-pro-image'),
+    ).toMatchObject({
+      code: 'google_map_model',
+      message: expect.stringContaining('Nano Banana 3'),
+    });
+    expect(
+      resolveRecipeProviderBlock('google', 'visual-perception', 'gemini-nano-banana-3'),
+    ).toBeNull();
+    expect(
+      resolveRecipeProviderBlock('google', 'spritesheet', 'gemini-nano-banana-3', {
+        operation: 'upscale',
+      }),
+    ).toMatchObject({ code: 'google_workflow_operation' });
     expect(resolveProviderSupportsTransparentBackground('google', 'gemini-nano-banana-3')).toBe(
       true,
     );

@@ -25,7 +25,7 @@ import {
   normalizeImageGenRatio,
 } from '../utils/imageGenSizing';
 import { providerBrandChipLabel } from './providerBrand';
-import { builtInProvidersFor, getRecipeModule } from './recipeModules';
+import { builtInProvidersFor, getRecipeModule, getRecipeOutputFidelity } from './recipeModules';
 import { enabledExtensionWorkflow } from './recipeIds';
 import { providerMeetsRequirements } from '../packages/shared/src/providers/manifest';
 import {
@@ -139,7 +139,25 @@ export function resolveProviderAspectRatio(
 export function resolveRecipeProviderBlock(
   providerId: GenerationProviderId,
   recipeId: RecipeId,
+  googleModel?: string | null,
+  googleOptions?: ImageGenerationConfig['googleImageOptions'],
 ): GrokImagineGenerateBlock | null {
+  if (providerId === 'google' && recipeId) {
+    const native = googleModel === GOOGLE_NANO_BANANA_3_MODEL;
+    const maps = getRecipeOutputFidelity(recipeId) === 'registered';
+    if (maps && !native)
+      return {
+        code: 'google_map_model',
+        message: t('composer.notice.googleMapModel'),
+        short: t('composer.notice.googleMapShort'),
+      };
+    if (native && (googleOptions?.operation === 'upscale' || (maps && googleOptions?.operation)))
+      return {
+        code: 'google_workflow_operation',
+        message: t('composer.notice.googleOperation'),
+        short: t('composer.notice.googleOperationShort'),
+      };
+  }
   // An enabled extension that owns the id brings its own requirements (ADR 0019).
   const extensionWorkflow = enabledExtensionWorkflow(recipeId);
   const recipeModule = extensionWorkflow ? null : getRecipeModule(recipeId);
@@ -434,6 +452,7 @@ export function buildComposerProviderProjection({
             message: t('composer.notice.interactionId'),
           }
         : isGoogleUpscale &&
+            !recipeId &&
             attachments.length === 0 &&
             !googleImageOptions?.previousInteractionId?.trim()
           ? {
@@ -441,6 +460,7 @@ export function buildComposerProviderProjection({
               message: t('composer.notice.upscaleInput'),
             }
           : isGoogleUpscale &&
+              !recipeId &&
               attachments.length > 0 &&
               googleImageOptions?.previousInteractionId?.trim()
             ? {
@@ -554,7 +574,12 @@ export function buildComposerProviderProjection({
         attachments,
         ...providerReadiness,
       }) ??
-      resolveRecipeProviderBlock(providerId, recipeId),
+      resolveRecipeProviderBlock(
+        providerId,
+        recipeId,
+        selectedGoogleImageModel?.id,
+        googleImageOptions,
+      ),
     execution: {
       models,
       selectedModel,

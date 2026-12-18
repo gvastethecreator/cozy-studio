@@ -8,6 +8,7 @@ import {
 import { compileGoogleImageApiInput } from '../externalProviderInputs';
 import { createGoogleImageExecutor, createGoogleInteractionsRequestBody } from './googleExecutor';
 import { uploadGoogleInteractionFile } from './googleFilesApi';
+import { googleIntakeHooks } from './intake';
 import { authoringSharp } from '../../sharpAuthoringAdapter';
 import { getExternalProviderRuntimePreflight } from '../runtimeConfig';
 
@@ -291,6 +292,14 @@ describe('google executor', () => {
   });
 
   it('sends 512px and aspectRatio cleanly for gemini-3.1-flash-image', async () => {
+    const execution = createGoogleContext({ model: 'gemini-3.1-flash-image' }).job.execution;
+    expect(googleIntakeHooks.referenceOptions?.(execution)).toEqual({
+      preserveOriginals: false,
+      maxCount: 14,
+    });
+    expect(
+      googleIntakeHooks.referenceOptions?.({ ...execution, model: 'gemini-3.1-flash-lite-image' }),
+    ).toEqual({ preserveOriginals: false, maxCount: 10 });
     const bodies: GoogleRequestBody[] = [];
     const executor = createGoogleImageExecutor({
       env: { GOOGLE_API_KEY: 'secret-google-value' },
@@ -314,7 +323,11 @@ describe('google executor', () => {
         executor(
           createGoogleContext({
             model: 'gemini-3.1-flash-image',
-            sourceSpec: { output: { count: 1, aspectRatio: '16:9', imageSize: '512px' } },
+            sourceSpec: {
+              task: 'sprite_sheet',
+              recipeId: 'spritesheet',
+              output: { count: 1, aspectRatio: '16:9', imageSize: '512px' },
+            },
           }),
         ),
       ),

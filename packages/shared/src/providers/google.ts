@@ -23,7 +23,7 @@ export const googleProviderManifest = defineProviderManifest({
       'outputFormat',
       'interaction',
     ],
-    features: ['multi_reference', 'precise_edit', 'perception_maps'],
+    features: ['multi_reference', 'precise_edit', 'exact_layout', 'perception_maps'],
   },
   readiness: {
     activeDetail: 'Nano Banana is ready through the Gemini API.',

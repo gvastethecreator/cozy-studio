@@ -2667,6 +2667,13 @@ export const en = {
     'Add an API key for {provider} in Settings → Providers to generate.',
   'composer.notice.providerSetUp': 'Set up {provider} in Settings → Providers to generate.',
   'composer.notice.interactionId': 'Enter a valid previous Google interaction ID.',
+  'composer.notice.googleMapShort': 'Maps need Nano Banana 3',
+  'composer.notice.googleMapModel': 'Choose Nano Banana 3 for pixel-aligned maps.',
+  'composer.notice.googleOperationShort': 'Set Operation to Generate',
+  'composer.notice.googleOperation':
+    'This workflow needs an image. Choose Generate under Operation.',
+  'composer.notice.googleAlpha':
+    'Choose Nano Banana 3 for transparent output or keep the background.',
   'composer.notice.upscaleInput': 'Add images or a previous interaction ID to upscale.',
   'composer.notice.upscaleConflict':
     'Choose either source images or a previous interaction, not both.',

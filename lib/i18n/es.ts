@@ -2721,6 +2721,14 @@ export const es: Dictionary = {
     'Para generar, añade una clave de API de {provider} en Ajustes → Proveedores.',
   'composer.notice.providerSetUp': 'Para generar, configura {provider} en Ajustes → Proveedores.',
   'composer.notice.interactionId': 'Introduce un ID válido de una interacción anterior de Google.',
+  'composer.notice.googleMapShort': 'Mapas con Nano Banana 3',
+  'composer.notice.googleMapModel':
+    'Elige Nano Banana 3 para generar mapas alineados píxel a píxel.',
+  'composer.notice.googleOperationShort': 'En Operación, elige Generar',
+  'composer.notice.googleOperation':
+    'Este flujo necesita generar una imagen. Elige Generar en Operación.',
+  'composer.notice.googleAlpha':
+    'Elige Nano Banana 3 para generar con transparencia o conserva el fondo.',
   'composer.notice.upscaleInput':
     'Añade imágenes o el ID de una interacción anterior para ampliar.',
   'composer.notice.upscaleConflict':

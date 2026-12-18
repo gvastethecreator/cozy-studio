@@ -126,6 +126,7 @@ export interface GoogleImageModelCapabilities {
   supportsTransparentBackground: boolean;
   supportsExtendedRatios: boolean;
   supportsHardMask: boolean;
+  supportsPerceptionMaps: boolean;
   supportsUpscale: boolean;
   supportsSvgLayering: boolean;
   supportsPreviousInteraction: boolean;
@@ -147,6 +148,7 @@ export function describeGoogleImageModelCapabilities(
     supportsTransparentBackground: supportsGoogleTransparentBackground(option.id),
     supportsExtendedRatios: supportsGoogleExtendedImageRatios(option.id),
     supportsHardMask: isNb3,
+    supportsPerceptionMaps: isNb3,
     supportsUpscale: isNb3,
     supportsSvgLayering: isNb3,
     supportsPreviousInteraction: isNb3,

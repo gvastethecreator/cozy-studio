@@ -162,11 +162,12 @@ describe('recipeModules', () => {
     expect(visualPerception && isRecipeProviderSupported(visualPerception, 'codex')).toBe(false);
   });
 
-  it('derives the provider lists the workflows had before they declared requirements', () => {
+  it('derives workflow availability from editing, identity, layout and map support', () => {
     const editProviders = ['chatgpt', 'dry_run', 'google'];
     const multiImageProviders = ['antigravity', 'chatgpt', 'codex', 'dry_run', 'google'];
-    const before: Record<string, string[]> = {
-      spritesheet: ['chatgpt', 'codex', 'dry_run'],
+    const layoutProviders = ['chatgpt', 'codex', 'dry_run', 'google'];
+    const expected: Record<string, string[]> = {
+      spritesheet: layoutProviders,
       camera: multiImageProviders,
       character: multiImageProviders,
       cinematic: multiImageProviders,
@@ -180,7 +181,7 @@ describe('recipeModules', () => {
       Object.fromEntries(
         listRecipeModules().map((module) => [module.id, [...module.supportedProviders].sort()]),
       ),
-    ).toEqual(before);
+    ).toEqual(expected);
     // A custom provider has only the features it declares.
     const custom = {
       tested: true,

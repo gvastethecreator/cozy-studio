@@ -17,6 +17,63 @@ function attachment(id: string): Attachment {
 }
 
 describe('prepareStudioGenerationRequest', () => {
+  it('matches Google sheet and sequence requests to the selected model and run', () => {
+    const config = {
+      ...DEFAULT_GENERATION_CONFIG,
+      prompt: 'A walk cycle',
+      attachments: Array.from({ length: 15 }, (_, index) => attachment(String(index))),
+      aspectRatio: '21:9' as const,
+      imageSize: '4K' as const,
+      googleImageOptions: { thinkingLevel: 'high' as const },
+      outputBackground: 'workflow' as const,
+    };
+    for (const recipeId of [
+      'spritesheet',
+      'character-lab',
+      'animation-sequence',
+      'sprite-atlas',
+    ] as const) {
+      const request = prepareStudioGenerationRequest({
+        providerId: 'google',
+        defaultGoogleImageModel: 'gemini-3.1-flash-lite-image',
+        generationConfig: { ...config, recipeId },
+      });
+      expect(request).toMatchObject({
+        ok: true,
+        finalConfig: { aspectRatio: '21:9', imageSize: '1K', googleImageOptions: undefined },
+      });
+      expect(request.ok && request.finalConfig.attachments).toHaveLength(
+        recipeId === 'character-lab' || recipeId === 'animation-sequence' ? 4 : 10,
+      );
+    }
+    const atlas = {
+      ...config,
+      recipeId: 'sprite-atlas' as const,
+      outputBackground: 'transparent' as const,
+      outputMimeType: 'image/jpeg' as const,
+    };
+    expect(
+      prepareStudioGenerationRequest({ providerId: 'google', generationConfig: atlas }),
+    ).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('Nano Banana 3'),
+    });
+    const native = prepareStudioGenerationRequest({
+      providerId: 'google',
+      generationConfig: atlas,
+      defaultGoogleImageModel: 'gemini-nano-banana-3',
+    });
+    expect(native).toMatchObject({
+      ok: true,
+      finalConfig: {
+        imageSize: '4K',
+        outputMimeType: 'image/png',
+        googleImageOptions: { thinkingLevel: 'high' },
+      },
+    });
+    expect(native.ok && native.finalConfig.attachments).toHaveLength(14);
+  });
+
   it('preserves Nano Banana 3 native upscaling options and all fourteen references', () => {
     const request = prepareStudioGenerationRequest({
       providerId: 'google',

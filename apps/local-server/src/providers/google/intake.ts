@@ -7,6 +7,7 @@ import {
   resolveGoogleMaxReferenceImages,
   supportsGoogleExtendedImageRatios,
 } from '../../../../../packages/shared/src/googleImageContract';
+import { resolveOutputFidelity } from '../../../../../packages/shared/src/generationContracts';
 import { isRecord } from '../../../../../packages/shared/src/types';
 import type { ProviderIntakeHooks, ProviderIntakeInput } from '../adapter';
 
@@ -46,6 +47,13 @@ function findGoogleIssue({ execution, sourceSpec }: ProviderIntakeInput): string
         !/^[A-Za-z0-9._~=-]{1,512}$/.test(googleOptions.previousInteractionId))
     )
       return 'Invalid previous Google interaction ID.';
+  }
+  if (sourceSpec?.recipeId && googleOptions?.operation === 'upscale')
+    return 'Direct upscaling ignores workflow instructions. Use Default or turn off upscaling.';
+  if (output && resolveOutputFidelity(output, sourceSpec?.recipeId) === 'registered') {
+    if (!nanoBanana3) return 'Pixel-aligned maps require Google Nano Banana 3.';
+    if (googleOptions?.operation || output.mimeType === 'image/jpeg')
+      return 'Pixel-aligned maps require PNG. Turn off native operations and choose PNG.';
   }
   const size = normalizeGoogleImageSizeTier(output?.imageSize);
   if (size && !isGoogleImageSizeSupported(execution.model, size))
@@ -102,8 +110,8 @@ export const googleIntakeHooks: ProviderIntakeHooks = {
       : null;
   },
   supportsTransparentOutput: (execution) => isNanoBanana3(execution.model),
-  referenceOptions: (execution) =>
-    isNanoBanana3(execution.model)
-      ? { preserveOriginals: true, maxCount: resolveGoogleMaxReferenceImages(execution.model) }
-      : undefined,
+  referenceOptions: (execution) => ({
+    preserveOriginals: isNanoBanana3(execution.model),
+    maxCount: resolveGoogleMaxReferenceImages(execution.model),
+  }),
 };

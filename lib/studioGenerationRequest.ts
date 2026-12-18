@@ -17,6 +17,7 @@ import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { resolveGrokImagineGenerateBlock } from './grokImagineUiPolicy';
 import { resolveExtensionProviderBlock, type ProviderReadiness } from './providerReadiness';
 import { getRecipeOutputFidelity } from './recipeModules';
+import { resolveGenerationBackground } from './generationBackground';
 import { getRecipeReferenceRules } from './recipeModules/composerRules';
 import { t } from './i18n';
 
@@ -140,7 +141,7 @@ export function prepareStudioGenerationRequest({
   const referenceStrength = recipe?.referenceStrength?.(recipeParams);
   const hasReferenceImage = finalAttachments.length > 0;
 
-  if (googleImageOptions?.operation === 'upscale') {
+  if (googleImageOptions?.operation === 'upscale' && !effectiveRecipeId) {
     if (!hasReferenceImage && !previousInteractionId)
       return { ok: false, message: t('genRequest.upscaleSource') };
     if (hasReferenceImage && previousInteractionId)
@@ -175,16 +176,29 @@ export function prepareStudioGenerationRequest({
   if (grokBlock) {
     return { ok: false, message: grokBlock.message };
   }
-  const recipeProviderBlock = resolveRecipeProviderBlock(providerId, effectiveRecipeId ?? null);
+  const recipeProviderBlock = resolveRecipeProviderBlock(
+    providerId,
+    effectiveRecipeId ?? null,
+    googleImageModel,
+    googleImageOptions,
+  );
   if (recipeProviderBlock) {
     return { ok: false, message: recipeProviderBlock.message };
   }
 
+  const transparent =
+    resolveGenerationBackground({
+      ...generationConfig,
+      ...configOverrides,
+      recipeId: effectiveRecipeId,
+    }) === 'transparent';
+  if (googleImageModel && transparent && googleImageModel !== GOOGLE_NANO_BANANA_3_MODEL)
+    return { ok: false, message: t('composer.notice.googleAlpha') };
   const requestedOutputMimeType =
     configOverrides?.outputMimeType ?? generationConfig.outputMimeType;
   // A registered map is a lossless PNG.
   const resolvedOutputMimeType =
-    getRecipeOutputFidelity(effectiveRecipeId) === 'registered'
+    getRecipeOutputFidelity(effectiveRecipeId) === 'registered' || (googleImageModel && transparent)
       ? 'image/png'
       : requestedOutputMimeType;
 

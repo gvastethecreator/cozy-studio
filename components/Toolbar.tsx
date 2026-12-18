@@ -662,7 +662,7 @@ function useToolbarController(props: ToolbarProps) {
   const batchCounts = BATCH_COUNTS.filter((count) => count <= maxOutputCount);
   let outputLabel: string;
   const outputDetails: string[] = [];
-  if (isGoogleUpscale) {
+  if (isGoogleUpscale && !activeRecipe) {
     outputLabel = generationConfig.googleImageOptions?.previousInteractionId?.trim()
       ? t('create.output.upscaledPrevious')
       : t('create.output.upscaled', { count: generationConfig.attachments.length });

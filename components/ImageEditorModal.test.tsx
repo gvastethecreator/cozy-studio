@@ -193,4 +193,64 @@ describe('image editor draft', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discard draft' }));
     expect(draft).toBeUndefined();
   });
+
+  it('disables generation again after a reset until the mask returns', async () => {
+    vi.stubGlobal('CSS', { escape: (value: string) => value });
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 20;
+        naturalHeight = 10;
+        onload: (() => void) | null = null;
+        set src(_value: string) {
+          this.onload?.();
+        }
+      },
+    );
+    const mask = { width: 20, height: 10, data: new Uint8ClampedArray(800) } as ImageData;
+    const ctx = {
+      getImageData: vi.fn(() => mask),
+      putImageData: vi.fn(),
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      ctx as unknown as CanvasRenderingContext2D,
+    );
+    Object.defineProperty(HTMLCanvasElement.prototype, 'setPointerCapture', {
+      configurable: true,
+      value: vi.fn(),
+    });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'hasPointerCapture', {
+      configurable: true,
+      value: () => false,
+    });
+    const props = {
+      isOpen: true,
+      onClose: vi.fn(),
+      image: { id: 'source', name: 'source.png', dataUrl: '/library/source.png', strength: 1 },
+      onGenerate: vi.fn(),
+      isGenerating: false,
+      onDraftChange: vi.fn(),
+    };
+    const view = render(<ImageEditorModal {...props} />);
+    const generate = () => screen.getByRole('button', { name: 'Generate image edit' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Edit prompt' }), {
+      target: { value: 'warm evening light' },
+    });
+    expect(generate().hasAttribute('disabled')).toBe(true);
+    const canvas = view.container.querySelector('canvas')!;
+    fireEvent.pointerDown(canvas, { clientX: 10, clientY: 5, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(generate().hasAttribute('disabled')).toBe(false);
+    // Reset empties the mask: generation is not offered for an empty area, yet undo restores it.
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(generate().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+    expect(generate().hasAttribute('disabled')).toBe(false);
+    view.unmount();
+  });
 });

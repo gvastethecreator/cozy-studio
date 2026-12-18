@@ -20,7 +20,10 @@ export function ImageCollectionsEditor({
 }) {
   const { t } = useT();
   const inputId = useId();
-  const [collections, setCollections] = useState<CatalogCollectionSelection[] | null>(null);
+  const [collectionState, setCollectionState] = useState<{
+    key: string;
+    list: CatalogCollectionSelection[];
+  } | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,14 +35,16 @@ export function ImageCollectionsEditor({
     return () => window.removeEventListener(CATALOG_ORGANIZATION_CHANGED, refresh);
   }, []);
   const selectionKey = JSON.stringify(imageIds);
+  const requestKey = `${workspaceId}:${selectionKey}`;
+  const collections = collectionState?.key === requestKey ? collectionState.list : null;
 
   useEffect(() => {
     let cancelled = false;
-    setCollections(null);
+    setCollectionState((current) => (current?.key === requestKey ? current : null));
     setError('');
     void getCatalogCollectionSelection(workspaceId, JSON.parse(selectionKey)).then(
       (list) => {
-        if (!cancelled) setCollections(list);
+        if (!cancelled) setCollectionState({ key: requestKey, list });
       },
       (cause: unknown) => {
         if (!cancelled)
@@ -51,7 +56,7 @@ export function ImageCollectionsEditor({
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, selectionKey, revision, t]);
+  }, [workspaceId, selectionKey, requestKey, revision, t]);
 
   // All or nothing: a rejected call changes no image.
   const organize = (
@@ -67,7 +72,6 @@ export function ImageCollectionsEditor({
       await work();
       if (clearName) setName('');
       onSaved?.();
-      setCollections(await getCatalogCollectionSelection(workspaceId, imageIds));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('library.picker.updateCollectionsError'));
     } finally {

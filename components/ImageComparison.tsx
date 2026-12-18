@@ -360,7 +360,7 @@ export function ImageComparison({
             >
               {images.map((image, index) => (
                 <CompareCell
-                  key={image.id}
+                  key={`${image.id}:${image.sourceUrl ?? image.src}`}
                   image={image}
                   number={index + 1}
                   caption={captions[index]}

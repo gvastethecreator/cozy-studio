@@ -238,6 +238,7 @@ function OrganizationMenu({
   const [limit, setLimit] = useState(15);
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
+  const actionRunning = useRef(false);
   const [actionError, setActionError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
@@ -251,6 +252,8 @@ function OrganizationMenu({
   const title = t(isTag ? 'library.organize.tags' : 'library.organize.collections');
   const Icon = isTag ? Hashtag : Folder;
   const changeCollection = async (action: () => Promise<unknown>) => {
+    if (actionRunning.current) return;
+    actionRunning.current = true;
     setBusy(true);
     setActionError('');
     try {
@@ -260,6 +263,7 @@ function OrganizationMenu({
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : t('library.organize.updateError'));
     } finally {
+      actionRunning.current = false;
       setBusy(false);
     }
   };

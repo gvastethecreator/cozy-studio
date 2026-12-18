@@ -140,11 +140,13 @@ function renderRelitNormals(
 }
 
 function RelightHeaderBar({
+  ready,
   showRawNormals,
   onToggleRaw,
   onReset,
   onClose,
 }: {
+  ready: boolean;
   showRawNormals: boolean;
   onToggleRaw: () => void;
   onReset: () => void;
@@ -156,29 +158,38 @@ function RelightHeaderBar({
         <SunIcon width={14} height={14} aria-hidden="true" />
         {t('normalRelight.title')}
       </span>
-      <span className="text-[color:var(--wb-muted)]">{t('normalRelight.drag')}</span>
-      <Button
-        type="button"
-        size="xs"
-        variant={showRawNormals ? 'default' : 'secondary'}
-        aria-pressed={showRawNormals}
-        onClick={onToggleRaw}
-      >
-        {showRawNormals ? t('normalRelight.showRelit') : t('normalRelight.showNormals')}
-      </Button>
-      <Button type="button" size="xs" variant="ghost" onClick={onReset}>
-        <ResetIcon width={13} height={13} aria-hidden="true" />
-        {t('composer.options.workflowReset')}
-      </Button>
-      <Button
-        type="button"
-        size="xs"
-        variant="ghost"
-        onClick={onClose}
-        aria-label={t('normalRelight.exit')}
-      >
-        <CloseIcon width={14} height={14} aria-hidden="true" />
-      </Button>
+      {ready && !showRawNormals ? (
+        <span className="text-[color:var(--wb-muted)]">{t('normalRelight.drag')}</span>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        {ready ? (
+          <>
+            <Button
+              type="button"
+              size="xs"
+              variant={showRawNormals ? 'default' : 'secondary'}
+              aria-pressed={showRawNormals}
+              onClick={onToggleRaw}
+            >
+              {showRawNormals ? t('normalRelight.showRelit') : t('normalRelight.showNormals')}
+            </Button>
+            <Button type="button" size="xs" variant="ghost" onClick={onReset}>
+              <ResetIcon width={13} height={13} aria-hidden="true" />
+              {t('composer.options.workflowReset')}
+            </Button>
+          </>
+        ) : null}
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          data-tooltip={t('normalRelight.exit')}
+          onClick={onClose}
+          aria-label={t('normalRelight.exit')}
+        >
+          <CloseIcon width={14} height={14} aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -202,6 +213,7 @@ function RelightControlsBar({
               key={preset.label}
               type="button"
               aria-label={t('normalRelight.lightAria', { name: t(PRESET_KEYS[preset.label]) })}
+              data-tooltip={t('normalRelight.lightAria', { name: t(PRESET_KEYS[preset.label]) })}
               aria-pressed={settings.lightColorIndex === index}
               onClick={() => onPatch({ lightColorIndex: index })}
               style={{ backgroundColor: preset.hex }}
@@ -262,6 +274,7 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
   const bufferRef = useRef<DecodedNormalsBuffer | null>(null);
   const draggingRef = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const [settings, setSettings] = useState<RelightSettings>(DEFAULT_SETTINGS);
   const [hoverInfo, setHoverInfo] = useState<string | null>(null);
 
@@ -273,6 +286,7 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
+    setHoverInfo(null);
     bufferRef.current = null;
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -293,7 +307,7 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [src, attempt]);
 
   useEffect(() => {
     if (status === 'ready' && canvasRef.current && bufferRef.current) {
@@ -340,6 +354,7 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
       onPointerDown={(event) => event.stopPropagation()}
     >
       <RelightHeaderBar
+        ready={status === 'ready'}
         showRawNormals={settings.showRawNormals}
         onToggleRaw={() => patchSettings({ showRawNormals: !settings.showRawNormals })}
         onReset={() => setSettings(DEFAULT_SETTINGS)}
@@ -347,9 +362,23 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
       />
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         {status === 'loading' ? (
-          <p className="text-xs text-[color:var(--wb-muted)]">{t('normalRelight.decoding')}</p>
+          <p role="status" className="text-xs text-[color:var(--wb-muted)]">
+            {t('normalRelight.decoding')}
+          </p>
         ) : status === 'error' ? (
-          <p className="text-xs text-[color:var(--wb-muted)]">{t('normalRelight.readFailed')}</p>
+          <div className="grid justify-items-center gap-2 px-9 text-center">
+            <p role="alert" className="text-xs text-[color:var(--wb-ink)]">
+              {t('normalRelight.readFailed')}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
+              {t('viewer.retry')}
+            </Button>
+          </div>
         ) : (
           <div className="relative inline-block max-h-full max-w-full">
             <canvas
@@ -382,7 +411,9 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
           </div>
         )}
       </div>
-      <RelightControlsBar settings={settings} hoverInfo={hoverInfo} onPatch={patchSettings} />
+      {status === 'ready' ? (
+        <RelightControlsBar settings={settings} hoverInfo={hoverInfo} onPatch={patchSettings} />
+      ) : null}
     </div>
   );
 };

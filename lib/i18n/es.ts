@@ -5012,7 +5012,7 @@ export const es: Dictionary = {
   'keyPopover.management': 'Gestión local con Codex',
   'normalRelight.title': 'Inspector de reiluminación con normales 2D',
   'normalRelight.showRelit': 'Ver reiluminada',
-  'normalRelight.showNormals': 'Ver normales sin procesar',
+  'normalRelight.showNormals': 'Ver normales',
   'normalRelight.exit': 'Salir del inspector de reiluminación',
   'normalRelight.light': 'Luz',
   'normalRelight.lightHeight': 'Altura de la luz',

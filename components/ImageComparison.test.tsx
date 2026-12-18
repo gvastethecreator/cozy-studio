@@ -97,6 +97,18 @@ it('compares originals in a grid at one zoom and position, picks a favorite and 
   fireEvent.error(images[2]);
   expect(within(cells[2]).getByRole('alert').textContent).toContain('could not be loaded');
   expect(within(cells[0]).queryByRole('alert')).toBeNull();
+  // A restored generation can keep the same id with a new file. The error belongs to the old src.
+  rerender(
+    <ImageComparison
+      images={compared.map((image) =>
+        image.id === 'c' ? { ...image, src: '/c-restored.png' } : image,
+      )}
+      workspaceId="ws"
+      onToggleFavorite={favorite}
+      onClose={close}
+    />,
+  );
+  expect(within(screen.getAllByRole('figure')[2]).queryByRole('alert')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'One at a time' }));
   fireEvent.click(screen.getByRole('button', { name: 'Zoom in comparison' }));

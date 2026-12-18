@@ -41,7 +41,7 @@ type ReviewGroup = CatalogOrganizeSuggestion['groups'][number] & {
   suggestedName: string;
 };
 type AppliedGroup = { index: number; result: CatalogOrganizeResult; undone: boolean };
-type Phase = 'loading' | 'review' | 'applying' | 'done' | 'undoing';
+type Phase = 'loading' | 'error' | 'review' | 'applying' | 'done' | 'undoing';
 type DialogError = { action: 'load' | 'apply' | 'undo'; message: string; conflict?: boolean };
 
 export function OrganizeSuggestionsDialog({
@@ -92,26 +92,33 @@ export function OrganizeSuggestionsDialog({
         if (cancelled) return;
         setSuggestion(next);
         if (next.references > 0) setHasReferences(true);
-        // Nothing to group among the images, but references wait: start on them.
-        if (source === 'outputs' && next.total === 0 && next.references > 0)
+        // Nothing to group among the images, but references wait: start on them without first
+        // showing the empty output state.
+        const switchToReferences = source === 'outputs' && next.total === 0 && next.references > 0;
+        if (switchToReferences) {
+          setGroups([]);
           setSource('references');
-        setGroups(
-          next.groups.map((group) => ({
-            ...group,
-            included: true,
-            tagDraft: '',
-            suggestedName: group.collection,
-          })),
-        );
+        } else {
+          setGroups(
+            next.groups.map((group) => ({
+              ...group,
+              included: true,
+              tagDraft: '',
+              suggestedName: group.collection,
+            })),
+          );
+          setPhase('review');
+        }
         setCollections(existing);
-        setPhase('review');
       },
       (cause: unknown) => {
-        if (!cancelled)
+        if (!cancelled) {
           setError({
             action: 'load',
             message: cause instanceof Error ? cause.message : t('library.suggestions.loadError'),
           });
+          setPhase('error');
+        }
       },
     );
     return () => {
@@ -389,7 +396,7 @@ export function OrganizeSuggestionsDialog({
           <OrganizeSuggestionsStatusBanners
             error={error}
             onRetryLoad={() => setRevision((value) => value + 1)}
-            emptySuggestions={Boolean(suggestion && !groups.length)}
+            emptySuggestions={phase === 'review' && Boolean(suggestion && !groups.length)}
             onShowUnorganized={() => {
               onShowUnorganized(source);
               close();
@@ -766,7 +773,7 @@ function OrganizeSuggestionsFooter({
 }) {
   const { t } = useT();
   // Nothing to finish yet: the groups are loading or did not load.
-  const unready = phase === 'loading';
+  const unready = phase === 'loading' || phase === 'error';
   return (
     <footer className="suggest-footer">
       <p>{note}</p>

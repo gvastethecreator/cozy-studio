@@ -35,6 +35,27 @@ type Mode = 'template' | 'names';
 
 const stemOf = (fileName: string) => fileName.replace(/\.[^.]+$/, '');
 
+/** Identity of the exact plan input; object identity alone changes on every render. */
+function renameInputKey(input: CatalogRenameInput) {
+  return JSON.stringify({
+    imageIds: input.imageIds,
+    template: input.template
+      ? [
+          input.template.pattern,
+          input.template.case,
+          input.template.separator,
+          input.template.counterStart,
+          input.template.counterPad,
+        ]
+      : null,
+    names: input.names
+      ? Object.fromEntries(
+          Object.entries(input.names).sort(([first], [second]) => first.localeCompare(second)),
+        )
+      : null,
+  });
+}
+
 function Segments<T extends string>({
   label,
   value,
@@ -87,13 +108,20 @@ export default function LibraryRenameDialog({
   const { t } = useT();
   const { addToast } = useToastUi();
   const [open, setOpen] = useState(true);
-  const close = () => setOpen(false);
+  const suggestRun = useRef(0);
+  const close = () => {
+    suggestRun.current += 1;
+    setOpen(false);
+  };
   const tooMany = imageIds.length > MAX_CATALOG_RENAME_IMAGES;
   const canName = imageIds.length <= MAX_NAMED_IMAGES;
   const [mode, setMode] = useState<Mode>(imageIds.length === 1 ? 'names' : 'template');
   const [template, setTemplate] = useState<CatalogRenameTemplate>(DEFAULT_CATALOG_RENAME_TEMPLATE);
   const [names, setNames] = useState<Record<string, string> | null>(null);
-  const [preview, setPreview] = useState<CatalogRenamePreview | null>(null);
+  const [previewState, setPreviewState] = useState<{
+    key: string;
+    preview: CatalogRenamePreview;
+  } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
   const [suggesting, setSuggesting] = useState<{ done: number; total: number } | null>(null);
@@ -140,19 +168,22 @@ export default function LibraryRenameDialog({
       names: Object.fromEntries(Object.entries(names).filter(([, name]) => name.trim().length > 0)),
     };
   }, [imageIds, mode, names, template]);
+  const inputKey = useMemo(() => (input ? renameInputKey(input) : null), [input]);
+  const preview = previewState?.preview ?? null;
+  const previewStale = !inputKey || previewState?.key !== inputKey;
 
   useEffect(() => {
-    if (!input || tooMany) return;
+    if (!input || !inputKey || tooMany) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       previewCatalogRename(input, controller.signal).then(
         (result) => {
-          setPreview(result);
+          setPreviewState({ key: inputKey, preview: result });
           setMessage(null);
         },
         (error: unknown) => {
           if (controller.signal.aborted) return;
-          setPreview(null);
+          setPreviewState(null);
           setMessage(error instanceof Error ? error.message : t('library.rename.failed'));
         },
       );
@@ -161,7 +192,7 @@ export default function LibraryRenameDialog({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [input, t, tooMany]);
+  }, [input, inputKey, t, tooMany]);
 
   const insertToken = (token: string) => {
     const field = patternRef.current;
@@ -180,32 +211,37 @@ export default function LibraryRenameDialog({
     const ids = (preview?.rows ?? [])
       .filter((row) => row.status !== 'skipped' || row.reason === 'no_name')
       .map((row) => row.imageId);
+    const run = ++suggestRun.current;
+    const cancelled = () => !alive.current || suggestRun.current !== run;
     setSuggesting({ done: 0, total: ids.length });
     try {
       for (let start = 0; start < ids.length; start += MAX_CATALOG_NAME_SUGGESTIONS) {
+        if (cancelled()) return;
         const chunk = ids.slice(start, start + MAX_CATALOG_NAME_SUGGESTIONS);
         // eslint-disable-next-line no-await-in-loop -- One local model; calls run one at a time.
         const result = await suggestCatalogImageNames(chunk);
-        if (!alive.current) return;
+        if (cancelled()) return;
         setNames((current) => ({ ...current, ...result.names }));
         setSuggesting({ done: Math.min(start + chunk.length, ids.length), total: ids.length });
       }
     } catch (error) {
-      if (alive.current)
+      if (!cancelled())
         addToast(
           error instanceof Error ? error.message : t('library.rename.suggestFailed'),
           'error',
         );
     } finally {
-      if (alive.current) setSuggesting(null);
+      if (!cancelled()) setSuggesting(null);
     }
   };
 
   const apply = async () => {
-    if (!input || !preview) return;
+    if (!input || !inputKey || !preview || previewStale) return;
+    const appliedInput = input;
+    const appliedInputKey = inputKey;
     setApplying(true);
     try {
-      const result = await renameCatalogImages(input, preview.planToken);
+      const result = await renameCatalogImages(appliedInput, preview.planToken);
       if (result.failed.length)
         addToast(
           t('library.rename.partial', {
@@ -234,7 +270,8 @@ export default function LibraryRenameDialog({
       close();
     } catch (error) {
       if (error instanceof StudioApiError && error.code === 'plan_stale') {
-        setPreview((error.payload?.preview as CatalogRenamePreview | undefined) ?? null);
+        const nextPreview = error.payload?.preview as CatalogRenamePreview | undefined;
+        setPreviewState(nextPreview ? { key: appliedInputKey, preview: nextPreview } : null);
         setMessage(t('library.rename.stale'));
       } else setMessage(error instanceof Error ? error.message : t('library.rename.failed'));
       setApplying(false);
@@ -390,7 +427,7 @@ export default function LibraryRenameDialog({
             <Button
               variant="secondary"
               type="button"
-              disabled={busy || !preview}
+              disabled={busy || !preview || previewStale}
               data-tooltip={t('library.rename.suggestTooltip', { name: namer.title })}
               onClick={() => void suggest()}
               className="rounded px-3 py-1.5 text-xs"
@@ -474,7 +511,7 @@ export default function LibraryRenameDialog({
               variant="secondary"
               type="button"
               onClick={() => void apply()}
-              disabled={busy || !preview?.renameCount}
+              disabled={busy || !preview?.renameCount || previewStale}
               className="rounded px-3 py-2 text-xs font-semibold"
             >
               {applying

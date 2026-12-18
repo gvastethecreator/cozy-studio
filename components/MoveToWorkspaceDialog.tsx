@@ -91,7 +91,7 @@ export function MoveToWorkspaceDialog({
     <Dialog
       open={dialogOpen}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next && !moving) onClose();
       }}
       onOpenChangeComplete={(next) => {
         if (!next) onClosed();

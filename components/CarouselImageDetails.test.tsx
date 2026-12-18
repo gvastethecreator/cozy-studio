@@ -354,12 +354,14 @@ it('adds and removes collection membership for a mixed selection and preserves f
   render(<ImageCollectionsEditor workspaceId="default" imageIds={['one', 'two']} />);
   const checkbox = await screen.findByRole('checkbox', { name: 'Bosses' });
   expect(checkbox.getAttribute('aria-checked')).toBe('mixed');
+  vi.mocked(getCatalogCollectionSelection).mockClear();
   fireEvent.click(screen.getByRole('button', { name: 'Remove selected images from Bosses' }));
   await waitFor(() =>
     expect(screen.getByRole('checkbox', { name: 'Bosses' }).getAttribute('aria-checked')).toBe(
       'false',
     ),
   );
+  expect(getCatalogCollectionSelection).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Bosses' }));
   await waitFor(() =>
     expect(screen.getByRole('checkbox', { name: 'Bosses' }).getAttribute('aria-checked')).toBe(

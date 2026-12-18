@@ -1,6 +1,6 @@
 // Cozy's dock for the Wizard Chat. A non-modal right sheet, so the Library and Create stay
 // usable beside it. It loads the chat's code only the first time it opens.
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useT } from '../../lib/i18n';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
@@ -12,19 +12,15 @@ const WizardChatPanel = React.lazy(promptWizardModule.loadChatPanel);
 
 export function WizardChatDock({ selectedImageIds }: { selectedImageIds: readonly string[] }) {
   const { t } = useT();
-  const { open, request } = useWizardChatPanel();
+  const panel = useWizardChatPanel();
+  const open = panel.open;
+  const request = panel.open ? panel.request : null;
   const [loaded, setLoaded] = useState(open);
-  const lastNonce = useRef(request?.nonce ?? 0);
   if (open && !loaded) setLoaded(true);
 
   // Opened from the header with no entry point's request: the Library selection comes along.
   useEffect(() => {
-    if (!open) return;
-    const nonce = request?.nonce ?? 0;
-    if (nonce !== lastNonce.current) {
-      lastNonce.current = nonce;
-      return;
-    }
+    if (!open || request) return;
     if (selectedImageIds.length) openWizardChatPanel(selectionChatRequest(selectedImageIds));
     // Only the moment it opens; a selection change later does not replace the chips.
     // eslint-disable-next-line react-hooks/exhaustive-deps

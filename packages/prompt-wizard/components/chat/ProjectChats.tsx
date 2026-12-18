@@ -25,8 +25,8 @@ export function ProjectChats({ workspaceId }: { workspaceId: string }) {
   }, [workspaceId, revision]);
 
   const start = () => {
-    newChat();
-    openWizardChatPanel({ context: { workspaceId } });
+    const started = newChat();
+    openWizardChatPanel(started ? { context: { workspaceId } } : undefined);
   };
 
   return (
@@ -49,9 +49,9 @@ export function ProjectChats({ workspaceId }: { workspaceId: string }) {
               <button
                 type="button"
                 onClick={() =>
-                  void openChat(chat.id).then(() =>
-                    openWizardChatPanel({ context: { workspaceId } }),
-                  )
+                  void openChat(chat.id).then((opened) => {
+                    openWizardChatPanel(opened ? { context: { workspaceId } } : undefined);
+                  })
                 }
                 className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-app-inset"
               >

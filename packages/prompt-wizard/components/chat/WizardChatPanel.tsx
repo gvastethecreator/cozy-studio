@@ -50,25 +50,35 @@ function ChatHistory({ onPick }: { onPick: () => void }) {
   const { t } = useT();
   const chats = useChatStore((state) => state.chats);
   const activeChatId = useChatStore((state) => state.activeChatId);
+  const turnActive = useChatStore((state) => state.turn.kind !== 'idle');
+  const turnActiveHint = t('promptWizard.chat.turnActiveHint');
   if (!chats.length)
     return <p className="p-4 text-sm text-app-muted">{t('promptWizard.chat.historyEmpty')}</p>;
   return (
     <ul className="flex flex-col gap-0.5 p-2">
       {chats.map((chat) => (
         <li key={chat.id} className="group flex items-center gap-1">
-          <button
-            type="button"
-            aria-current={chat.id === activeChatId ? 'true' : undefined}
-            onClick={() => void openChat(chat.id).then(onPick)}
-            className="min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-left text-sm text-app-text hover:bg-app-inset aria-[current=true]:bg-app-inset"
-          >
-            {chat.title}
-          </button>
-          <Tooltip content={t('promptWizard.chat.deleteChat')}>
+          <Tooltip content={turnActiveHint} hidden={!turnActive} className="min-w-0 flex-1">
+            <button
+              type="button"
+              aria-current={chat.id === activeChatId ? 'true' : undefined}
+              disabled={turnActive}
+              onClick={() =>
+                void openChat(chat.id).then((opened) => {
+                  if (opened) onPick();
+                })
+              }
+              className="w-full truncate rounded-lg px-2 py-1.5 text-left text-sm text-app-text hover:bg-app-inset aria-[current=true]:bg-app-inset disabled:opacity-50"
+            >
+              {chat.title}
+            </button>
+          </Tooltip>
+          <Tooltip content={turnActive ? turnActiveHint : t('promptWizard.chat.deleteChat')}>
             <Button
               size="icon-xs"
               variant="ghost"
               aria-label={t('promptWizard.chat.deleteChat')}
+              disabled={turnActive}
               onClick={() => void deleteChat(chat.id)}
               className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
             >
@@ -104,7 +114,7 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
   const chosen = useSettingsStore(
     (state) => state.globalSettings.chatProviderId ?? state.globalSettings.analysisProviderId,
   );
-  const running = useChatStore((state) => state.running);
+  const turnActive = useChatStore((state) => state.turn.kind !== 'idle');
   const agentId = chatAgentId();
   const agentReady = providerReadyForAnalysis(agentId, capabilities);
   const mascot = useMascotState(agentReady);
@@ -134,11 +144,15 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
           {t('promptWizard.chat.title')}
         </h2>
-        <Tooltip content={t('promptWizard.chat.agentHint')}>
+        <Tooltip
+          content={
+            turnActive ? t('promptWizard.chat.turnActiveHint') : t('promptWizard.chat.agentHint')
+          }
+        >
           <Select
             aria-label={t('promptWizard.chat.agent')}
             value={agentId}
-            disabled={running}
+            disabled={turnActive}
             options={choices.map((choice) => ({ value: choice.id, label: choice.label }))}
             onValueChange={(value) => setChatAgent(value as AnalysisProviderId)}
             className="!min-w-0 max-w-36 !text-xs"
@@ -155,12 +169,16 @@ export function WizardChatPanel({ request = null, onClose, className = '' }: Wiz
             <IconHistory />
           </Button>
         </Tooltip>
-        <Tooltip content={t('promptWizard.chat.newChat')}>
+        <Tooltip
+          content={
+            turnActive ? t('promptWizard.chat.turnActiveHint') : t('promptWizard.chat.newChat')
+          }
+        >
           <Button
             size="icon-sm"
             variant="ghost"
             aria-label={t('promptWizard.chat.newChat')}
-            disabled={running}
+            disabled={turnActive}
             onClick={() => {
               newChat();
               setShowHistory(false);

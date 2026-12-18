@@ -11,6 +11,7 @@ export const chatEs: ModuleDictionary<typeof chatEn> = {
   'promptWizard.chat.history': 'Chats',
   'promptWizard.chat.historyEmpty': 'Todavía no hay chats.',
   'promptWizard.chat.deleteChat': 'Eliminar chat',
+  'promptWizard.chat.turnActiveHint': 'Termina o rechaza el turno pendiente primero.',
   'promptWizard.chat.agent': 'Agente',
   'promptWizard.chat.agentHint':
     'El agente que responde en el chat. Un turno de texto con Claude usa el modelo de chat de Ajustes; un turno con imagen usa el modelo de análisis.',

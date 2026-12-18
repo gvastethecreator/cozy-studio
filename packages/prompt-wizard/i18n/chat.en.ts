@@ -9,6 +9,7 @@ export const chatEn = {
   'promptWizard.chat.history': 'Chats',
   'promptWizard.chat.historyEmpty': 'No chats yet.',
   'promptWizard.chat.deleteChat': 'Delete chat',
+  'promptWizard.chat.turnActiveHint': 'Finish or decline the pending turn first.',
   'promptWizard.chat.agent': 'Agent',
   'promptWizard.chat.agentHint':
     'The agent that answers in the chat. A text turn with Claude uses the chat model from Settings; a turn with an image uses the analysis model.',

@@ -66,6 +66,21 @@ interface PendingTurn {
   usage?: ChatgptUsageNote;
 }
 
+/** What one running turn uses. Later chip edits or chat reads never rewrite it. */
+interface TurnSnapshot {
+  scope: ChatScope;
+  text: string;
+  context: WizardChatContext;
+  turns: WizardChatTurn[];
+  activeChatId: string | null;
+  intent: WizardChatIntent | null;
+}
+
+type ChatTurnState =
+  | { kind: 'idle' }
+  | { kind: 'running'; snapshot: TurnSnapshot; controller: AbortController }
+  | { kind: 'awaiting_credits'; snapshot: TurnSnapshot; usage: ChatgptUsageNote };
+
 type Flash = 'done' | 'saved' | 'cancelled' | null;
 
 interface ChatState {
@@ -74,6 +89,8 @@ interface ChatState {
   turns: WizardChatTurn[];
   context: WizardChatContext;
   intent: WizardChatIntent | null;
+  /** The one owner of the turn phase. `pending`, `running` and `controller` are its projections. */
+  turn: ChatTurnState;
   /** The pending user turn: shown while it runs, or while ChatGPT asks to confirm credits. */
   pending: PendingTurn | null;
   running: boolean;
@@ -94,6 +111,7 @@ const initial: ChatState = {
   turns: [],
   context: {},
   intent: null,
+  turn: { kind: 'idle' },
   pending: null,
   running: false,
   lastFailed: false,
@@ -110,6 +128,41 @@ export const useChatStore = create<ChatState>(() => initial);
 const set = (patch: Partial<ChatState>) => useChatStore.setState(patch);
 const get = () => useChatStore.getState();
 
+function turnProjection(turn: ChatTurnState) {
+  if (turn.kind === 'running') {
+    return {
+      turn,
+      pending: { scope: turn.snapshot.scope, text: turn.snapshot.text },
+      running: true,
+      controller: turn.controller,
+    };
+  }
+  if (turn.kind === 'awaiting_credits') {
+    return {
+      turn,
+      pending: { scope: turn.snapshot.scope, text: turn.snapshot.text, usage: turn.usage },
+      running: false,
+      controller: null,
+    };
+  }
+  return { turn, pending: null, running: false, controller: null };
+}
+
+/** The only writer of the turn phase; the thread and composer read its projections. */
+function transitionTurn(turn: ChatTurnState, patch: Partial<ChatState> = {}) {
+  set({ ...patch, ...turnProjection(turn) });
+}
+
+function snapshotContext(context: WizardChatContext): WizardChatContext {
+  return {
+    ...context,
+    ...(context.imageIds ? { imageIds: [...context.imageIds] } : {}),
+    ...(context.styles ? { styles: context.styles.map((style) => ({ ...style })) } : {}),
+  };
+}
+
+let chatLoadSeq = 0;
+const deletingChatIds = new Set<string>();
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 function flash(value: Flash) {
   clearTimeout(flashTimer);
@@ -208,17 +261,35 @@ export async function loadChats(): Promise<void> {
   }
 }
 
-export async function openChat(chatId: string): Promise<void> {
-  if (get().running) return;
+export async function openChat(chatId: string): Promise<boolean> {
+  if (get().turn.kind !== 'idle') return false;
+  const loadSeq = ++chatLoadSeq;
   const { turns } = await callLibrary<{ chat: WizardChat; turns: WizardChatTurn[] }>('chat.read', {
     id: chatId,
   });
-  set({ activeChatId: chatId, turns, pending: null, error: null });
+  // A turn that started meanwhile wins: this read must not move its reply to another chat.
+  if (loadSeq !== chatLoadSeq || get().turn.kind !== 'idle') return false;
+  set({
+    activeChatId: chatId,
+    turns,
+    error: null,
+    lastFailed: false,
+    lastNeedsYou: false,
+  });
+  return true;
 }
 
-export function newChat() {
-  if (get().running) return;
-  set({ activeChatId: null, turns: [], pending: null, error: null });
+export function newChat(): boolean {
+  if (get().turn.kind !== 'idle') return false;
+  chatLoadSeq += 1;
+  set({
+    activeChatId: null,
+    turns: [],
+    error: null,
+    lastFailed: false,
+    lastNeedsYou: false,
+  });
+  return true;
 }
 
 /** Applies an entry point's request once: its context replaces the chips. */
@@ -285,49 +356,72 @@ export type SendOutcome = 'sent' | 'refused' | 'cancelled' | 'credits' | 'failed
 export async function sendTurn(message: string, confirmCredits = false): Promise<SendOutcome> {
   const state = get();
   const text = message.trim().slice(0, CHAT_MESSAGE_MAX_CHARS);
-  if (state.running || !text) return 'refused';
-  const imageId = state.context.imageIds?.[0];
-  const scope = scopeFor(state.intent, Boolean(imageId));
-  if (scope !== 'compose' && !imageId) {
-    set({ error: t('promptWizard.chat.needsImage') });
+  if (!text) return 'refused';
+  const awaiting = state.turn.kind === 'awaiting_credits' ? state.turn : null;
+  const confirming = confirmCredits && awaiting?.snapshot.text === text;
+  if (confirmCredits && !confirming) return 'refused';
+  if (!confirming && state.turn.kind !== 'idle') return 'refused';
+  if (!confirming && state.activeChatId && deletingChatIds.has(state.activeChatId))
     return 'refused';
-  }
+  const refuse = (errorText: string): SendOutcome => {
+    // A refused confirmation ends the credit wait: the card closes, the error shows and the
+    // composer hands the words back.
+    if (confirming) transitionTurn({ kind: 'idle' });
+    set({ error: errorText });
+    return 'refused';
+  };
+  const baseContext = confirming && awaiting ? awaiting.snapshot.context : state.context;
+  const imageId = baseContext.imageIds?.[0];
+  const requestedScope =
+    confirming && awaiting ? awaiting.snapshot.scope : scopeFor(state.intent, Boolean(imageId));
+  if (!confirming && requestedScope !== 'compose' && !imageId)
+    return refuse(t('promptWizard.chat.needsImage'));
   const agentId = chatAgentId();
   let execution: AnalysisExecutionOptions;
   try {
     execution = executionFor(agentId, Boolean(imageId));
   } catch (error) {
-    set({ error: error instanceof Error ? error.message : String(error) });
-    return 'refused';
+    return refuse(error instanceof Error ? error.message : String(error));
   }
   if (confirmCredits) execution.confirmCredits = true;
+  const snapshot: TurnSnapshot =
+    confirming && awaiting
+      ? {
+          ...awaiting.snapshot,
+          context: snapshotContext(awaiting.snapshot.context),
+          turns: [...awaiting.snapshot.turns],
+        }
+      : {
+          scope: requestedScope,
+          text,
+          context: snapshotContext(state.context),
+          turns: [...state.turns],
+          activeChatId: state.activeChatId,
+          intent: state.intent,
+        };
   const controller = new AbortController();
-  set({
-    running: true,
-    pending: { scope, text },
-    error: null,
-    lastFailed: false,
-    lastNeedsYou: false,
-    controller,
-  });
+  const runningTurn: ChatTurnState = { kind: 'running', snapshot, controller };
+  // Invalidate a chat read that started before this turn; it must not replace the turn's target.
+  chatLoadSeq += 1;
+  transitionTurn(runningTurn, { error: null, lastFailed: false, lastNeedsYou: false });
   try {
-    const format: ChatPromptFormat = state.intent === 'video' ? 'video' : 'natural';
+    const format: ChatPromptFormat = snapshot.intent === 'video' ? 'video' : 'natural';
     // Variations start from what the image was made with, read from the Library when the chips
     // do not carry it.
     const source =
-      scope === 'variations' && imageId && !state.context.prompt
+      snapshot.scope === 'variations' && imageId && !snapshot.context.prompt
         ? await readImageSource(imageId)
         : null;
     const sourcePrompt =
-      scope === 'question' ? undefined : (state.context.prompt ?? source?.prompt);
-    const styleNames = state.context.styles?.length
-      ? state.context.styles.map((style) => style.name)
+      snapshot.scope === 'question' ? undefined : (snapshot.context.prompt ?? source?.prompt);
+    const styleNames = snapshot.context.styles?.length
+      ? snapshot.context.styles.map((style) => style.name)
       : (source?.styleNames ?? []);
     const reply = await runChatTurn(
-      scope,
+      snapshot.scope,
       {
-        message: text,
-        history: historyOf(state.turns),
+        message: snapshot.text,
+        history: historyOf(snapshot.turns),
         format,
         ...(styleNames.length ? { styleNames: styleNames.slice(0, CHAT_STYLE_NAMES_MAX) } : {}),
         ...(sourcePrompt ? { sourcePrompt } : {}),
@@ -336,27 +430,27 @@ export async function sendTurn(message: string, confirmCredits = false): Promise
       execution,
       controller.signal,
     );
-    await storeTurns(text, scope, {
+    await storeTurns(snapshot, {
       role: 'wizard',
       text: reply.say,
-      scope,
+      scope: snapshot.scope,
       cards: reply.cards,
       agent: { id: agentId, ...(execution.model ? { model: execution.model } : {}) },
     });
-    set({ pending: null });
     flash('done');
     return 'sent';
   } catch (error) {
     const code = codeOf(error);
     if (code === 'analysis_cancelled') {
-      set({ pending: null });
       flash('cancelled');
       return 'cancelled';
     }
     // ChatGPT waits for a per-turn confirmation; nothing ran and nothing is stored yet.
     if (code === 'chatgpt_credits_confirmation_required' && error instanceof StudioApiError) {
       const usage = error.payload?.usage as ChatgptUsageNote | undefined;
-      set({ pending: { scope, text, usage: usage ?? UNKNOWN_USAGE } });
+      if (get().turn === runningTurn) {
+        transitionTurn({ kind: 'awaiting_credits', snapshot, usage: usage ?? UNKNOWN_USAGE });
+      }
       return 'credits';
     }
     // The failure reads in the thread, as the Wizard's turn; the words stay with it.
@@ -364,11 +458,11 @@ export async function sendTurn(message: string, confirmCredits = false): Promise
       error,
       analysisProviderName(agentId, getProviderCapabilities()),
     ).message;
-    set({ pending: null, lastFailed: true, lastNeedsYou: NEEDS_YOU_CODES.has(code) });
-    await storeTurns(text, scope, {
+    set({ lastFailed: true, lastNeedsYou: NEEDS_YOU_CODES.has(code) });
+    await storeTurns(snapshot, {
       role: 'wizard',
       text: messageText.slice(0, CHAT_MESSAGE_MAX_CHARS),
-      scope,
+      scope: snapshot.scope,
       errorCode: code,
       agent: { id: agentId },
     }).catch((storeError: unknown) =>
@@ -376,52 +470,53 @@ export async function sendTurn(message: string, confirmCredits = false): Promise
     );
     return 'failed';
   } finally {
-    set({ running: false, controller: null });
+    if (get().turn === runningTurn) transitionTurn({ kind: 'idle' });
   }
 }
 
 /** The user declined the credit spend: the turn is dropped and its words go back to the input. */
 export function declineCredits(): string {
-  const text = get().pending?.text ?? '';
-  set({ pending: null });
-  return text;
+  const turn = get().turn;
+  if (turn.kind !== 'awaiting_credits') return '';
+  transitionTurn({ kind: 'idle' });
+  return turn.snapshot.text;
 }
 
 export function cancelTurn() {
-  get().controller?.abort();
+  const turn = get().turn;
+  if (turn.kind === 'running') turn.controller.abort();
 }
 
 async function storeTurns(
-  text: string,
-  scope: ChatScope,
+  snapshot: TurnSnapshot,
   wizardTurn: Omit<WizardChatTurn, 'id' | 'createdAt'>,
 ): Promise<void> {
-  const state = get();
-  let chatId = state.activeChatId;
+  let chatId = snapshot.activeChatId;
   if (!chatId) {
     const chat = await callLibrary<WizardChat>('chat.create', {
-      title: text.slice(0, 60),
-      workspaceId: state.context.workspaceId ?? null,
+      title: snapshot.text.slice(0, 60),
+      workspaceId: snapshot.context.workspaceId ?? null,
     });
     chatId = chat.id;
-    set({ activeChatId: chatId, chats: [chat, ...state.chats] });
+    set({ activeChatId: chatId, chats: [chat, ...get().chats] });
   }
   const userTurn: Omit<WizardChatTurn, 'id' | 'createdAt'> = {
     role: 'user',
-    text,
-    scope,
-    ...(state.context.imageIds?.length ? { imageIds: state.context.imageIds } : {}),
-    ...(state.context.styles?.length
-      ? { styleIds: state.context.styles.map((style) => style.id) }
+    text: snapshot.text,
+    scope: snapshot.scope,
+    ...(snapshot.context.imageIds?.length ? { imageIds: snapshot.context.imageIds } : {}),
+    ...(snapshot.context.styles?.length
+      ? { styleIds: snapshot.context.styles.map((style) => style.id) }
       : {}),
   };
   const { chat, turns } = await callLibrary<{ chat: WizardChat; turns: WizardChatTurn[] }>(
     'chat.appendTurns',
     { chatId, turns: [userTurn, wizardTurn] },
   );
+  const current = get();
   set({
-    turns: [...get().turns, ...turns],
-    chats: [chat, ...get().chats.filter((item) => item.id !== chat.id)],
+    ...(current.activeChatId === chatId ? { turns: [...current.turns, ...turns] } : {}),
+    chats: [chat, ...current.chats.filter((item) => item.id !== chat.id)],
   });
 }
 
@@ -466,7 +561,14 @@ export function noteCopied() {
 }
 
 export async function deleteChat(chatId: string): Promise<void> {
-  await callLibrary('chat.delete', { id: chatId });
+  // A chat with a live turn owns that turn until the reply or failure is stored.
+  if (get().turn.kind !== 'idle' || deletingChatIds.has(chatId)) return;
+  deletingChatIds.add(chatId);
+  try {
+    await callLibrary('chat.delete', { id: chatId });
+  } finally {
+    deletingChatIds.delete(chatId);
+  }
   const state = get();
   set({
     chats: state.chats.filter((chat) => chat.id !== chatId),

@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { IconFolderFilled as Folder, IconPlus as Plus } from '@tabler/icons-react';
-import { Fragment, useState, type FormEvent } from 'react';
+import { Fragment, useRef, useState, type FormEvent } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useT } from '../../lib/i18n';
 import type { SettingsRowId } from '../../lib/settingsSchema';
@@ -66,13 +66,19 @@ function WorkspaceSettingsRow({
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(displayName);
   const [movesSignal, setMovesSignal] = useState(0);
+  const editButton = useRef<HTMLButtonElement>(null);
+
+  const finishEditing = () => {
+    setEditing(false);
+    requestAnimationFrame(() => editButton.current?.focus());
+  };
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = draftName.trim();
     if (!trimmed) return;
     if (trimmed !== displayName) onRename?.(workspace.id, trimmed);
-    setEditing(false);
+    finishEditing();
   };
 
   const appearanceControl = (
@@ -104,6 +110,18 @@ function WorkspaceSettingsRow({
       <form
         className="studio-list-row flex flex-wrap items-center gap-(--space-2) px-(--space-3) py-(--space-2)"
         onSubmit={handleSave}
+        onKeyDown={(event) => {
+          if (
+            event.key !== 'Escape' ||
+            event.defaultPrevented ||
+            event.nativeEvent.isComposing ||
+            !event.currentTarget.contains(event.target as Node)
+          )
+            return;
+          event.preventDefault();
+          event.stopPropagation();
+          finishEditing();
+        }}
       >
         {appearanceControl}
         <Input
@@ -112,19 +130,12 @@ function WorkspaceSettingsRow({
           maxLength={80}
           autoFocus
           onChange={(event) => setDraftName(event.target.value)}
-          className="min-w-[10rem] flex-1"
+          className="flex-[1_1_8rem]"
         />
         <Button variant="default" type="submit" disabled={!draftName.trim()}>
           {t('settings.workspaces.save')}
         </Button>
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={() => {
-            setDraftName(displayName);
-            setEditing(false);
-          }}
-        >
+        <Button variant="secondary" type="button" onClick={finishEditing}>
           {t('settings.workspaces.cancel')}
         </Button>
       </form>
@@ -203,6 +214,7 @@ function WorkspaceSettingsRow({
         <Button
           variant="secondary"
           type="button"
+          ref={editButton}
           aria-label={`${t('settings.workspaces.edit')} ${displayName}`}
           onClick={() => {
             setDraftName(displayName);

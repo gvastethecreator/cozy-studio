@@ -3256,6 +3256,7 @@ export const es: Dictionary = {
   'jobs.filter.last7Days': 'Últimos 7 días',
   'jobs.filter.loadedCount': '{shown} de {loaded} cargados',
   'jobs.filter.totalCount': '{total} en total',
+  'jobs.empty.filtered': 'Ningún trabajo coincide con los filtros',
   'jobs.empty.active': 'No hay trabajos activos',
   'jobs.empty.review': 'Nada pendiente de revisión',
   'jobs.empty.failed': 'No hay trabajos fallidos',

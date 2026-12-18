@@ -64,6 +64,7 @@ interface JobInspectorDetailProps {
   onRetryJob?: (jobId: string, attempt?: number) => void;
   onCancelJob?: (jobId: string) => void;
   onRetryFailedBatch?: (batchId: string) => void;
+  retryingBatch?: boolean;
   onOpenInLibrary?: (job: { workspaceId: string }) => void;
 }
 
@@ -632,7 +633,11 @@ function JobOutputPreview({
         <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
           <MediaImage width={14} height={14} className="text-[color:var(--wb-muted)]" />
           <span>
-            {pending ? t('inspector.output.pending') : t('inspector.output.returnedImage')}
+            {pending
+              ? t('inspector.output.pending')
+              : preview
+                ? t('inspector.output.returnedImage')
+                : t('inspector.tab.outputs')}
           </span>
         </div>
         <JobStatusBadge status={detail.job.status} />
@@ -882,6 +887,7 @@ function JobInspectorHeader({
   onRetryJob,
   onCancelJob,
   onRetryFailedBatch,
+  retryingBatch,
   onOpenInLibrary,
 }: JobInspectorDetailProps) {
   const { t } = useT();
@@ -930,9 +936,10 @@ function JobInspectorHeader({
           <Button
             variant="secondary"
             type="button"
+            disabled={retryingBatch}
             onClick={() => onRetryFailedBatch(job.batchId!)}
           >
-            {t('inspector.header.retryBatch')}
+            {retryingBatch ? t('jobs.group.retryingBatch') : t('inspector.header.retryBatch')}
           </Button>
         ) : null}
         {canMarkStudioJobFailed(job) ? (
@@ -1062,6 +1069,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
   onRetryJob,
   onCancelJob,
   onRetryFailedBatch,
+  retryingBatch,
   onOpenInLibrary,
 }) => {
   const { t, language } = useT();
@@ -1122,6 +1130,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
         onRetryJob={onRetryJob}
         onCancelJob={onCancelJob}
         onRetryFailedBatch={onRetryFailedBatch}
+        retryingBatch={retryingBatch}
         onOpenInLibrary={onOpenInLibrary}
       />
 

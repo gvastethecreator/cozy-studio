@@ -344,7 +344,10 @@ export const JobsView: React.FC<JobsViewProps> = ({
   const filtersActive =
     Boolean(workspaceFilter || providerFilter || searchQuery) || dateWindow !== 'all';
   const hasNoJobs =
-    !jobHistory.loading && !filtersActive && segmentTabs.every((tab) => tab.count === 0);
+    !jobHistory.loading &&
+    !jobHistory.error &&
+    !filtersActive &&
+    segmentTabs.every((tab) => tab.count === 0);
   const otherSegment = segmentTabs.find((tab) => tab.id !== segment && tab.count > 0);
   const clearFilters = () => {
     setWorkspaceFilter('');
@@ -382,8 +385,28 @@ export const JobsView: React.FC<JobsViewProps> = ({
   return (
     <div
       data-jobs-view
-      className="grid h-full min-h-0 flex-1 grid-cols-1 overflow-hidden bg-[color:var(--wb-canvas)] lg:grid-cols-[minmax(340px,410px)_minmax(0,1fr)]"
+      className={cn(
+        'grid h-full min-h-0 flex-1 grid-cols-1 overflow-hidden bg-[color:var(--wb-canvas)] lg:grid-cols-[minmax(340px,410px)_minmax(0,1fr)]',
+        batchMessage ? 'grid-rows-[auto_minmax(0,1fr)]' : 'grid-rows-1',
+      )}
     >
+      {batchMessage && (
+        <div className="col-span-full flex max-h-32 items-start gap-2 overflow-y-auto border-b border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] py-1 pl-3 pr-1 text-xs text-[color:var(--wb-ink)]">
+          <p role="status" className="min-w-0 flex-1 py-1 [overflow-wrap:anywhere]">
+            {batchMessage}
+          </p>
+          <Button
+            variant="ghost"
+            type="button"
+            aria-label={t('jobs.batch.dismiss')}
+            data-tooltip={t('jobs.batch.dismiss')}
+            onClick={() => setBatchMessage(null)}
+            className="size-7 shrink-0 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+          >
+            <Xmark width={14} height={14} />
+          </Button>
+        </div>
+      )}
       <aside
         aria-label={t('jobs.listLabel')}
         className={cn(
@@ -409,24 +432,6 @@ export const JobsView: React.FC<JobsViewProps> = ({
         />
 
         <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-          {batchMessage && (
-            <div className="flex items-start gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] py-1 pl-3 pr-1 text-xs text-[color:var(--wb-ink)]">
-              <p role="status" className="min-w-0 flex-1 py-1">
-                {batchMessage}
-              </p>
-              <Button
-                variant="ghost"
-                type="button"
-                aria-label={t('jobs.batch.dismiss')}
-                data-tooltip={t('jobs.batch.dismiss')}
-                onClick={() => setBatchMessage(null)}
-                className="size-7 shrink-0 justify-center rounded p-0 text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
-              >
-                <Xmark width={14} height={14} />
-              </Button>
-            </div>
-          )}
-
           {segment === 'review' && filteredJobs.length > 1 ? (
             <QueueReviewBulkBar
               jobs={filteredJobs}
@@ -453,7 +458,15 @@ export const JobsView: React.FC<JobsViewProps> = ({
             </div>
           ) : null}
 
-          {filteredJobs.length === 0 && !jobHistory.loading ? (
+          {jobHistory.loading && filteredJobs.length === 0 ? (
+            <div
+              role="status"
+              className="flex min-h-32 items-center justify-center gap-2 text-xs text-[color:var(--wb-muted)]"
+            >
+              <CozyLoader size={16} />
+              {t('queue.loading')}
+            </div>
+          ) : filteredJobs.length === 0 && !jobHistory.error ? (
             <JobsEmptyListState
               segment={segment}
               hasNoJobs={hasNoJobs}
@@ -513,6 +526,9 @@ export const JobsView: React.FC<JobsViewProps> = ({
         onRetryJob={onRetryJob}
         onCancelJob={onCancelJob}
         onRetryFailedBatch={(batchId) => void handleRetryFailedBatch(batchId)}
+        retryingBatch={Boolean(
+          selectedJobDetail?.job.batchId && retryingBatchIds.has(selectedJobDetail.job.batchId),
+        )}
         onOpenInLibrary={onOpenInLibrary}
       />
     </div>
@@ -686,15 +702,17 @@ function JobsEmptyListState({
   onClearFilters?: () => void;
 }) {
   const { t } = useT();
-  const heading = hasNoJobs
-    ? t('emptyState.jobs.none')
-    : segment === 'active'
-      ? t('jobs.empty.active')
-      : segment === 'review'
-        ? t('jobs.empty.review')
-        : segment === 'failed'
-          ? t('jobs.empty.failed')
-          : t('jobs.empty.done');
+  const heading = onClearFilters
+    ? t('jobs.empty.filtered')
+    : hasNoJobs
+      ? t('emptyState.jobs.none')
+      : segment === 'active'
+        ? t('jobs.empty.active')
+        : segment === 'review'
+          ? t('jobs.empty.review')
+          : segment === 'failed'
+            ? t('jobs.empty.failed')
+            : t('jobs.empty.done');
   return (
     <EmptyState
       size="compact"
@@ -850,6 +868,7 @@ function JobsInspectorPane({
   onRetryJob,
   onCancelJob,
   onRetryFailedBatch,
+  retryingBatch,
   onOpenInLibrary,
 }: {
   mobileHidden: boolean;
@@ -864,6 +883,7 @@ function JobsInspectorPane({
   onRetryJob: (jobId: string, attempt?: number) => void;
   onCancelJob: (jobId: string) => void;
   onRetryFailedBatch: (batchId: string) => void;
+  retryingBatch: boolean;
   onOpenInLibrary: (job: { workspaceId: string }) => void;
 }) {
   const { t } = useT();
@@ -896,7 +916,7 @@ function JobsInspectorPane({
         mobileHidden && 'max-lg:hidden',
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-4 py-2.5 sm:px-6">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[color:var(--wb-line)] px-4 py-2.5 sm:px-6">
         <Button
           variant="ghost"
           type="button"
@@ -914,10 +934,10 @@ function JobsInspectorPane({
         </TabsList>
 
         {activeTab === 'log' && selectedJobId ? (
-          <div className="flex items-center gap-2 text-xs text-[color:var(--wb-muted)]">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-[color:var(--wb-muted)] max-lg:basis-full">
             {isFilteredToSelectedJob ? (
               <>
-                <span className="truncate font-mono">
+                <span className="min-w-0 font-mono [overflow-wrap:anywhere]">
                   {t('jobs.log.filteredToJob', { jobId: selectedJobId })}
                 </span>
                 <Button
@@ -952,17 +972,6 @@ function JobsInspectorPane({
               size="compact"
               className="min-h-48 rounded-[var(--wb-radius)]"
               title={isFilteredToSelectedJob ? t('jobs.log.emptyForJob') : t('jobs.log.empty')}
-              actions={
-                isFilteredToSelectedJob && mergedLogs.length > 0
-                  ? [
-                      {
-                        label: t('jobs.log.showAll', { count: mergedLogs.length }),
-                        variant: 'ghost',
-                        onClick: () => setShowAllLogs(true),
-                      },
-                    ]
-                  : undefined
-              }
             />
           ) : (
             <ul className="m-0 list-none divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-0">
@@ -1001,6 +1010,7 @@ function JobsInspectorPane({
             onRetryJob={onRetryJob}
             onCancelJob={onCancelJob}
             onRetryFailedBatch={onRetryFailedBatch}
+            retryingBatch={retryingBatch}
             onOpenInLibrary={onOpenInLibrary}
           />
         ) : selectedJobId ? (

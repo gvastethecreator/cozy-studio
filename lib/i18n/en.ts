@@ -3188,6 +3188,7 @@ export const en = {
   'jobs.filter.last7Days': 'Last 7 days',
   'jobs.filter.loadedCount': '{shown} of {loaded} loaded',
   'jobs.filter.totalCount': '{total} total',
+  'jobs.empty.filtered': 'No jobs match these filters',
   'jobs.empty.active': 'No active jobs',
   'jobs.empty.review': 'Nothing waiting for review',
   'jobs.empty.failed': 'No failed jobs',

@@ -2,7 +2,7 @@
 
 What changed in Cozy Studio, for people who use it. The text in parentheses says where to find it in the app.
 
-## [1.0.0-beta.1] - Unreleased
+## [1.0.0-beta.1] - 2026-12-18
 
 A beta of 1.0.0, published as a GitHub prerelease. Studio 0.3.0 does not offer it, so you install it by hand. From the beta, Studio offers 1.0.0 and later stable releases in **Settings → Updates**, like any update.
 

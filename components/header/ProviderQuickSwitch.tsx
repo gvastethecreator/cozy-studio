@@ -57,9 +57,11 @@ export function ProviderQuickSwitch({
     <div className={cn('relative min-w-0', isRail ? 'flex w-full min-w-0' : null, className)}>
       <Popover open={open} onOpenChange={setOpen}>
         <Tooltip
-          content={t('header.provider.change')}
+          content={
+            isRail ? `${provider.label} · ${provider.statusDetail}` : t('header.provider.change')
+          }
           position="top"
-          hidden={open || isRail}
+          hidden={open}
           className="flex w-full min-w-0"
         >
           <ProviderTrigger
@@ -121,7 +123,6 @@ function ProviderTrigger({
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls="provider-quick-switch"
-      data-tooltip={isRail ? `${provider.label} · ${provider.statusDetail}` : undefined}
       className={
         triggerClassName ??
         `studio-command-surface studio-hit-target flex h-8 w-8 items-center justify-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-1 text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,transform] hover:border-accent-400/2 hover:bg-accent-500/10 hover:text-[color:var(--wb-ink)] lg:w-auto lg:justify-start lg:gap-1.5 lg:px-2 ${compactMode ? 'lg:max-w-20' : 'lg:max-w-32'}`

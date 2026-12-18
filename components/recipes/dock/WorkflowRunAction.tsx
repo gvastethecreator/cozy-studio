@@ -77,10 +77,8 @@ export function WorkflowRunAction({
               tone: 'is-failed',
               text: review
                 ? `${t('dock.run.failed', { count: run.failed })} · ${review.text}`
-                : (run.message ?? t('dock.run.failed', { count: run.failed })),
-              detail: run.message
-                ? `${t('dock.run.failed', { count: run.failed })}. ${run.message}`
-                : t('dock.run.review'),
+                : t('dock.run.failed', { count: run.failed }),
+              detail: run.message ?? t('dock.run.review'),
               fix:
                 review?.fix ??
                 (failedBatchId
@@ -113,7 +111,10 @@ export function WorkflowRunAction({
           variant="default"
           className={`create-generate-button workflow-run-button${running ? ' is-busy' : ''}`}
           disabled={running ? !canStop : disabled}
-          data-tooltip={running ? t('dock.run.stopHint') : costHint}
+          data-tooltip-title={running ? undefined : label}
+          data-tooltip={
+            running ? t('dock.run.stopHint') : disabled ? (line.detail ?? line.text) : costHint
+          }
           onClick={execute}
         >
           {running ? (

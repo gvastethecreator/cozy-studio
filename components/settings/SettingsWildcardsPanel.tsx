@@ -307,7 +307,10 @@ export function SettingsWildcardsPanel() {
                     data-off={!source.enabled || undefined}
                   >
                     <Icon width={14} height={14} aria-hidden="true" />
-                    <span className="settings-wildcard-source-name" data-tooltip={source.id}>
+                    <span
+                      className="settings-wildcard-source-name"
+                      data-tooltip={extensionTitle(source.id, source.title)}
+                    >
                       {extensionTitle(source.id, source.title)}
                     </span>
                     <span className="settings-wildcard-source-meta">
@@ -321,7 +324,7 @@ export function SettingsWildcardsPanel() {
                       <span
                         className="settings-wildcard-source-meta"
                         data-tooltip={source.skipped
-                          .slice(0, 8)
+                          .slice(0, 3)
                           .map((skip) => `${skip.path}: ${skip.reason}`)
                           .join('\n')}
                       >

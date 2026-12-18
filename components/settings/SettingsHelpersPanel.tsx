@@ -127,7 +127,10 @@ export function SettingsHelpersPanel() {
                     <section key={source.id} className="settings-helper-source">
                       <header className="settings-helper-source-head">
                         <Icon width={14} height={14} aria-hidden="true" />
-                        <span className="settings-wildcard-source-name" data-tooltip={source.id}>
+                        <span
+                          className="settings-wildcard-source-name"
+                          data-tooltip={extensionTitle(source.id, source.title)}
+                        >
                           {extensionTitle(source.id, source.title)}
                         </span>
                         <span className="settings-wildcard-source-meta">
@@ -138,7 +141,7 @@ export function SettingsHelpersPanel() {
                           <span
                             className="settings-wildcard-source-meta"
                             data-tooltip={source.skipped
-                              .slice(0, 8)
+                              .slice(0, 3)
                               .map((skip) => `${skip.path}: ${skip.reason}`)
                               .join('\n')}
                           >
@@ -157,7 +160,8 @@ export function SettingsHelpersPanel() {
                           >
                             <span
                               className="settings-wildcard-source-name"
-                              data-tooltip={`${helper.id}\n${helper.description}`}
+                              data-tooltip-title={titleOf(helper)}
+                              data-tooltip={helper.description}
                             >
                               {titleOf(helper)}
                             </span>

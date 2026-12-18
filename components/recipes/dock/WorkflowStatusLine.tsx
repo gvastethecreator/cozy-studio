@@ -59,7 +59,12 @@ export function needLine(need: RunNeed): RunLine {
 export function WorkflowStatusLine({ line, id }: { line: RunLine; id?: string }) {
   return (
     <div className="create-footer-meta">
-      <span className={`create-local-status ${line.tone}`} data-tooltip={line.detail}>
+      <span
+        className={`create-local-status ${line.tone}`}
+        data-tooltip={line.detail ?? line.text}
+        data-tooltip-title={line.text}
+        tabIndex={line.detail ? 0 : undefined}
+      >
         <span className="create-status-dot" aria-hidden="true" />
         <span id={id} role="status" className="workflow-run-text">
           {line.text}

@@ -2736,6 +2736,9 @@ export const es: Dictionary = {
   'composer.require.preserve': 'Añade una imagen para conservarla.',
   'composer.require.styles': 'Elige un estilo antes de generar.',
   'composer.require.stylesCompiling': 'Espera mientras se preparan los estilos seleccionados.',
+  'composer.require.checkSource': 'Revisa la imagen',
+  'composer.require.checkStyles': 'Revisa los estilos',
+  'composer.require.checkPrompt': 'Revisa el prompt',
   'composer.require.motion': 'Describe el movimiento en el prompt.',
   'composer.require.camera': 'Describe el sujeto que quieres encuadrar.',
   'composer.effort.none': 'Ninguno',
@@ -3837,7 +3840,7 @@ export const es: Dictionary = {
   'settings.helpers.skipped': '{count} omitidas',
   'settings.helpers.noBrief': 'Sin Brief',
   'settings.helpers.noBriefTooltip':
-    'Esta guía no tiene sección ## Brief. Los modelos pequeños reciben su descripción.',
+    'Esta guía no tiene sección Brief. Los modelos pequeños usan su descripción.',
   'settings.helpers.tokens': '~{count} tokens',
   'settings.helpers.helperSwitch': 'Usar {name}',
   'settings.helpers.onlyCore':
@@ -3926,7 +3929,7 @@ export const es: Dictionary = {
   'settings.workspaces.collectionFolders': 'Carpetas por colección',
   'settings.workspaces.collectionFoldersLabel': 'Carpetas por colección de {name}',
   'settings.workspaces.collectionFoldersHint':
-    'Las imágenes nuevas con colección se guardan en una subcarpeta con su nombre. Los archivos existentes solo se mueven cuando confirmas Mover imágenes.',
+    'Las imágenes nuevas se guardan en su colección. Confirma Mover imágenes para trasladar las anteriores.',
   'settings.workspaces.collectionFoldersOff': 'Activa antes la carpeta superior por espacio.',
   'settings.workspaces.collectionMovesAction': 'Mover imágenes',
   'settings.workspaces.collectionMovesHint':

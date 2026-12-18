@@ -728,7 +728,10 @@ function StatusBarProviderPill({
           {content}
         </UsageStatusCard>
       ) : (
-        <span data-tooltip={`${provider.label} · ${provider.statusDetail}. ${provider.tooltip}`}>
+        <span
+          data-tooltip-title={provider.label}
+          data-tooltip={`${provider.statusDetail}\n${provider.tooltip}`}
+        >
           <span className={pillClassName} aria-hidden="true">
             {content}
           </span>

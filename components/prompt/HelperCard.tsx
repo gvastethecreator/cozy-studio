@@ -93,7 +93,11 @@ export default function HelperCard({
   return (
     <article className="helper-card" data-helper-id={helper.id}>
       <header className="helper-card-head">
-        <span className="helper-card-title" data-tooltip={`${helper.id}\n${helper.description}`}>
+        <span
+          className="helper-card-title"
+          data-tooltip-title={core ? t('helpers.core.title') : helper.title}
+          data-tooltip={helper.description}
+        >
           {core ? t('helpers.core.title') : helper.title}
         </span>
         <span className="helper-card-reason">{t(REASON_KEYS[helper.match.reason])}</span>

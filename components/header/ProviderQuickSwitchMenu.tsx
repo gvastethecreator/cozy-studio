@@ -52,7 +52,8 @@ export default function ProviderQuickSwitchMenu({
                   : accessibleName
               }
               disabled={isProviderSaving || isUnavailable}
-              data-tooltip={[detailLabel, optionTooltip].filter(Boolean).join(' · ')}
+              data-tooltip-title={option.label}
+              data-tooltip={optionTooltip}
               onClick={() => selectProvider(option.id)}
               className="studio-menu-row"
             >

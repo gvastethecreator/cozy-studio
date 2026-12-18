@@ -70,7 +70,11 @@ function ProviderRow({
       : null;
   return (
     <li className={ROW} data-provider={provider.id}>
-      <span className="flex min-w-0 flex-1 items-center gap-3" data-tooltip={provider.tooltip}>
+      <span
+        className="flex min-w-0 flex-1 items-center gap-3"
+        data-tooltip-title={provider.label}
+        data-tooltip={provider.tooltip}
+      >
         <span aria-hidden="true" className={ROW_ICON}>
           <ProviderGlyph providerId={provider.id} size={18} />
         </span>
@@ -240,7 +244,7 @@ export function RuntimeStatusPanel({
         ))}
         {details.lastJobError ? (
           <WidgetNotice tone="danger">
-            <span className="line-clamp-3" title={details.lastJobError.message}>
+            <span className="line-clamp-3" data-tooltip={details.lastJobError.message}>
               {details.lastJobError.message}
             </span>
             <span className="text-[color:var(--wb-muted)]">

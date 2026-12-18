@@ -1103,7 +1103,7 @@ function ToolbarDraftPersistence({ model }: { model: ToolbarModel }) {
 }
 
 /** The notice under the prompt: lists that do not exist, and variables used before their definition. */
-function unknownWildcardNotice(names: readonly string[]) {
+function unknownWildcardNotice(names: readonly string[], separator = ' ') {
   const variables = names.filter((name) => name.startsWith('$'));
   const lists = names.filter((name) => !name.startsWith('$'));
   return [
@@ -1111,7 +1111,7 @@ function unknownWildcardNotice(names: readonly string[]) {
     variables.length && translate('wildcards.unknownVariables', { names: variables.join(', ') }),
   ]
     .filter(Boolean)
-    .join(' ');
+    .join(separator);
 }
 
 function ToolbarWildcardPicks({ model }: { model: ToolbarModel }) {
@@ -1229,7 +1229,8 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
               title: activeRecipeIndicator.title,
               summary: activeRecipeIndicator.summary,
             })}
-            data-tooltip={`${activeRecipeIndicator.title}: ${activeRecipeIndicator.summary}`}
+            data-tooltip-title={activeRecipeIndicator.title}
+            data-tooltip={activeRecipeIndicator.summary}
             className={`group flex h-10 min-h-10 min-w-[6rem] max-w-[10.75rem] flex-[0_1_10.75rem] items-center gap-1.5 overflow-hidden rounded-[var(--wb-radius)] border px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[border-color,background-color,box-shadow] hover:shadow-[0_0_18px_rgba(255,255,255,0.05)] sm:flex-[0_0_10.75rem] ${activeRecipeIndicator.toneClassName}`}
           >
             <span
@@ -1337,14 +1338,20 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
   );
 }
 
+function requirementDetail(model: ToolbarModel) {
+  return model.requirement?.field === 'prompt' && model.unknownWildcards.length
+    ? unknownWildcardNotice(model.unknownWildcards, '\n')
+    : model.requirement?.message;
+}
+
 function ToolbarGenerateAction({ model }: { model: ToolbarModel }) {
   const { generateBlock, isRail, outputLabel, outputSummary } = model;
   return (
     <Tooltip
-      content={generateBlock?.message || outputSummary}
+      content={generateBlock?.message || requirementDetail(model) || outputSummary}
       position="top"
       className={isRail ? 'flex-1 min-w-0' : undefined}
-      hidden={isRail && !generateBlock && outputLabel === outputSummary}
+      hidden={isRail && !generateBlock && !model.requirement && outputLabel === outputSummary}
     >
       <ToolbarGenerateButton model={model} />
     </Tooltip>
@@ -1380,7 +1387,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
         id: 'grok-generate-block',
         tone: generateBlock.code === 'comfy_not_running' ? 'is-off' : 'is-warning',
         text: generateBlock.short ?? generateBlock.message,
-        detail: generateBlock.short ? generateBlock.message : undefined,
+        detail: generateBlock.message,
       }
     : isGenerating
       ? { tone: 'is-busy', text: translate('create.live.queueMore') }
@@ -1391,7 +1398,17 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
           : {
               id: 'generation-requirement',
               tone: 'is-waiting',
-              text: requirement.message.replace(/\.$/, ''),
+              text:
+                requirement.message === translate('composer.ui.addPrompt')
+                  ? requirement.message.replace(/\.$/, '')
+                  : translate(
+                      requirement.field === 'source'
+                        ? 'composer.require.checkSource'
+                        : requirement.field === 'styles'
+                          ? 'composer.require.checkStyles'
+                          : 'composer.require.checkPrompt',
+                    ),
+              detail: requirementDetail(model),
             }
         : generationFailure
           ? {
@@ -1411,11 +1428,20 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
   return (
     <div className="create-footer-meta">
       {status ? (
-        <span className={`create-local-status ${status.tone}`} data-tooltip={status.detail}>
+        <span
+          className={`create-local-status ${status.tone}`}
+          data-tooltip={status.detail}
+          data-tooltip-title={
+            requirement && !generateBlock ? translate('create.live.generate') : status.text
+          }
+          tabIndex={status.detail ? 0 : undefined}
+        >
           <span className="create-status-dot" aria-hidden="true" />
           <span id={status.id} role={status.tone === 'is-ready' ? undefined : 'status'}>
             {status.text}
-            {status.detail ? <span className="sr-only">. {status.detail}</span> : null}
+            {status.detail && status.detail.replace(/\.$/, '') !== status.text ? (
+              <span className="sr-only">. {status.detail}</span>
+            ) : null}
           </span>
         </span>
       ) : null}
@@ -2643,7 +2669,7 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
       type="button"
       onClick={handleTriggerGenerate}
       disabled={Boolean(generateBlock)}
-      data-tooltip={generateBlock?.message ?? requirement?.message}
+      data-tooltip={generateBlock?.message ?? requirementDetail(model)}
       aria-describedby={
         generateBlock ? 'grok-generate-block' : requirement ? 'generation-requirement' : undefined
       }

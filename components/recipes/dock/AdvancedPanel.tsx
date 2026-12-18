@@ -179,9 +179,19 @@ export function AdvancedRow({
     </div>
   ) : null;
   return (
-    <div className="dock-row" data-off={off ? '' : undefined} data-tooltip={off ?? undefined}>
+    <div
+      className="dock-row"
+      data-off={off ? '' : undefined}
+      data-tooltip-title={label}
+      data-tooltip={off ?? undefined}
+    >
       <div className="dock-row-line">
-        <span className="dock-row-label" tabIndex={0} data-tooltip={off ?? hint}>
+        <span
+          className="dock-row-label"
+          tabIndex={0}
+          data-tooltip-title={label}
+          data-tooltip={off ?? hint}
+        >
           {label}
           {off ? <Lock width={12} height={12} aria-hidden="true" /> : null}
           {off ? <span className="sr-only">{off}</span> : null}

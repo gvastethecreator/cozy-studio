@@ -2681,6 +2681,9 @@ export const en = {
     '{recipe} does not run on {provider}. Switch provider to {choices}.',
   'composer.require.preserve': 'Add an image to preserve.',
   'composer.require.styles': 'Choose a style before generating.',
+  'composer.require.checkSource': 'Check the image',
+  'composer.require.checkStyles': 'Check styles',
+  'composer.require.checkPrompt': 'Check the prompt',
   'composer.require.stylesCompiling': 'Wait while the selected styles are prepared.',
   'composer.require.motion': 'Add a motion prompt.',
   'composer.require.camera': 'Describe the subject to frame.',
@@ -3754,8 +3757,7 @@ export const en = {
   'settings.helpers.kindCore': 'Built in',
   'settings.helpers.skipped': '{count} skipped',
   'settings.helpers.noBrief': 'No Brief',
-  'settings.helpers.noBriefTooltip':
-    'This helper has no ## Brief section. Small models get its description instead.',
+  'settings.helpers.noBriefTooltip': 'This helper has no Brief section. Small models use its description.',
   'settings.helpers.tokens': '~{count} tokens',
   'settings.helpers.helperSwitch': 'Use {name}',
   'settings.helpers.onlyCore':
@@ -3842,7 +3844,7 @@ export const en = {
   'settings.workspaces.collectionFolders': 'Collection folders',
   'settings.workspaces.collectionFoldersLabel': 'Collection folders for {name}',
   'settings.workspaces.collectionFoldersHint':
-    'New images with a collection save in a subfolder named after it. Existing files move only when you confirm Move images.',
+    'New images go in their collection folder. Confirm Move images to move existing files.',
   'settings.workspaces.collectionFoldersOff': 'Turn on the workspace top folder first.',
   'settings.workspaces.collectionMovesAction': 'Move images',
   'settings.workspaces.collectionMovesHint':

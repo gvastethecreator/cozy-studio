@@ -227,7 +227,7 @@ export const es: Dictionary = {
   'startup.retryingIn': 'Nuevo intento en {seconds} s',
   'startup.retrying': 'Intentando de nuevo…',
   'workspaces.filterLabel': 'Buscar un espacio',
-  'workspaces.filterPlaceholder': 'Buscar un espacio…',
+  'workspaces.filterPlaceholder': 'Buscar…',
   'workspaces.noMatch': 'Ningún espacio coincide.',
   'workspaces.title': 'Espacios',
   'workspaces.description': 'Cambia, crea o gestiona espacios.',

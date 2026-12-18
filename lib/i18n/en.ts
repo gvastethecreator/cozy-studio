@@ -225,7 +225,7 @@ export const en = {
   'startup.retryingIn': 'Trying again in {seconds} s',
   'startup.retrying': 'Trying again…',
   'workspaces.filterLabel': 'Find a workspace',
-  'workspaces.filterPlaceholder': 'Find a workspace…',
+  'workspaces.filterPlaceholder': 'Search…',
   'workspaces.noMatch': 'No workspace matches.',
   'workspaces.title': 'Workspaces',
   'workspaces.description': 'Switch, create or manage workspaces.',

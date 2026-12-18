@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { IconSparkles as Sparkles } from '@tabler/icons-react';
+import { IconCursorText, IconSparkles as Sparkles } from '@tabler/icons-react';
 import {
   CATALOG_RENAME_TOKENS,
   DEFAULT_CATALOG_RENAME_TEMPLATE,
@@ -299,8 +299,12 @@ export default function LibraryRenameDialog({
         onClick={(event) => event.stopPropagation()}
         className="library-rename max-w-2xl gap-0 p-5 sm:max-w-2xl"
       >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold" data-tooltip={t('library.rename.headingTooltip')}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2
+            className="flex items-center gap-2 text-sm font-semibold"
+            data-tooltip={t('library.rename.headingTooltip')}
+          >
+            <IconCursorText aria-hidden="true" className="size-5" />
             {t('library.rename.heading', { count: imageIds.length })}
           </h2>
           <Segments<Mode>
@@ -478,7 +482,7 @@ export default function LibraryRenameDialog({
           </p>
         ) : null}
 
-        <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <p
             className="text-xs text-[color:var(--wb-muted)]"
             data-tooltip={
@@ -497,7 +501,7 @@ export default function LibraryRenameDialog({
                 ? ''
                 : t('library.rename.loading')}
           </p>
-          <div className="flex gap-2">
+          <div className="ml-auto flex gap-2">
             <Button
               variant="secondary"
               type="button"
@@ -508,7 +512,7 @@ export default function LibraryRenameDialog({
               {t('library.rename.cancel')}
             </Button>
             <Button
-              variant="secondary"
+              variant="default"
               type="button"
               onClick={() => void apply()}
               disabled={busy || !preview?.renameCount || previewStale}

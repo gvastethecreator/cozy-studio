@@ -128,6 +128,7 @@ describe('image editor draft', () => {
       },
     );
     const mask = { width: 20, height: 10, data: new Uint8ClampedArray(800) } as ImageData;
+    mask.data[3] = 255;
     const ctx = {
       getImageData: vi.fn(() => mask),
       putImageData: vi.fn(),
@@ -208,6 +209,7 @@ describe('image editor draft', () => {
       },
     );
     const mask = { width: 20, height: 10, data: new Uint8ClampedArray(800) } as ImageData;
+    mask.data[3] = 255;
     const ctx = {
       getImageData: vi.fn(() => mask),
       putImageData: vi.fn(),
@@ -216,6 +218,9 @@ describe('image editor draft', () => {
       moveTo: vi.fn(),
       arc: vi.fn(),
       fill: vi.fn(),
+      fillRect: vi.fn(() => {
+        for (let offset = 3; offset < mask.data.length; offset += 4) mask.data[offset] = 255;
+      }),
     };
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       ctx as unknown as CanvasRenderingContext2D,
@@ -251,6 +256,11 @@ describe('image editor draft', () => {
     expect(generate().hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
     expect(generate().hasAttribute('disabled')).toBe(false);
+    // Fill then Invert leaves no editable pixels, so it is no mask either.
+    fireEvent.click(screen.getByRole('button', { name: 'Fill all' }));
+    expect(generate().hasAttribute('disabled')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Invert' }));
+    expect(generate().hasAttribute('disabled')).toBe(true);
     view.unmount();
   });
 });

@@ -328,6 +328,8 @@ export interface CreateStudioAppOptions {
     extensionHubStore?: ExtensionHubStore;
     extensionTrustStore?: ExtensionTrustStore;
     settingsStorage?: StudioSettingsStorage;
+    /** Semantic search construction, for composition tests; the app owns its close lifecycle. */
+    semanticSearch?: () => SemanticSearch;
     worker?: Pick<
       WorkerController,
       | 'cancelQueuedOrRunningJob'
@@ -771,9 +773,6 @@ export async function createStudioApp(
     }
     await trackMutation(next);
   });
-  // is on. One instance owns the library for the UI routes and the MCP tools.
-  // V11: turning the module off closes its server (library, analysis, downloads, the local engine
-  // process). The next request after turning it on again loads a fresh one.
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(
@@ -950,12 +949,29 @@ export async function createStudioApp(
   );
 
   let semantic: SemanticSearch | undefined;
+  let semanticLifecycle: 'open' | 'resetting' | 'shutdown' = 'open';
+  const createSemantic = () => createSemanticSearch({ db: getDb(), publishEvent });
+  const openSemanticSearch = options.dependencies?.semanticSearch ?? createSemantic;
+  const closeSemanticSearch = async () => {
+    const closing = semantic;
+    semantic = undefined;
+    await closing?.close();
+  };
+  const readSemanticSearch = () => {
+    if (semanticLifecycle !== 'open') return undefined;
+    return (semantic ??= openSemanticSearch());
+  };
   app.route(
     '/api/studio',
     createStudioControlRoutes({
-      // The closed search refuses calls until the reset ends; the next one opens the new Library.
-      resetStudioData: (worker) =>
-        resetStudioData(worker, () => semantic?.close()).finally(() => (semantic = undefined)),
+      // While reset owns the lifecycle, an in-flight read cannot build an index on the closing DB.
+      resetStudioData: (worker) => {
+        const ownsSemanticReset = semanticLifecycle === 'open';
+        if (ownsSemanticReset) semanticLifecycle = 'resetting';
+        return resetStudioData(worker, closeSemanticSearch).finally(() => {
+          if (ownsSemanticReset && semanticLifecycle === 'resetting') semanticLifecycle = 'open';
+        });
+      },
       worker: workerController,
     }),
   );
@@ -1208,7 +1224,7 @@ export async function createStudioApp(
   app.route(
     '/api/catalog',
     createCatalogRoutes({
-      semanticSearch: () => (semantic ??= createSemanticSearch({ db: getDb(), publishEvent })),
+      semanticSearch: readSemanticSearch,
       catalogStore,
       catalogCommands,
       checkRestoreDuplicates,
@@ -1409,12 +1425,15 @@ export async function createStudioApp(
           extensionProviders.close();
           readiness.dispose();
           unsubscribeWorkflowRuns();
+          semanticLifecycle = 'shutdown';
+          const closingSemantic = semantic;
+          semantic = undefined;
           const results = await Promise.allSettled([
             Promise.resolve()
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
-            semantic?.close(),
+            closingSemantic?.close(),
             extensionHost.shutdown(),
           ]);
           const failures = results.flatMap((result) =>

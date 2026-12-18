@@ -34,6 +34,14 @@ import { SettingsInfo } from './settings/SettingsLayout';
 
 type MaskToolMode = 'brush' | 'eraser';
 
+function maskHasPaintedPixels(mask: ImageData | null) {
+  if (!mask) return false;
+  for (let offset = 3; offset < mask.data.length; offset += 4) {
+    if ((mask.data[offset] ?? 0) > 127) return true;
+  }
+  return false;
+}
+
 export interface ImageEditorDraft {
   prompt: string;
   mask: ImageData | null;
@@ -382,7 +390,12 @@ function useImageEditor({
       // The newest saved mask, not the mount-time draft: a re-run after strokes keeps them,
       // and a reset or undo-to-empty stays empty instead of resurrecting the mount draft.
       const mask = savedMask.current;
-      if (mask && mask.width === canvas.width && mask.height === canvas.height) {
+      if (
+        mask &&
+        mask.width === canvas.width &&
+        mask.height === canvas.height &&
+        maskHasPaintedPixels(mask)
+      ) {
         ctx.putImageData(mask, 0, 0);
         historyRef.current = [mask];
         setHistoryCount(1);
@@ -443,10 +456,11 @@ function useImageEditor({
       const newHistory = historyRef.current.slice(0, historyIndex + 1);
       if (newHistory.length > 20) newHistory.shift();
 
-      const snapshot =
+      const pixels =
         mask === undefined
           ? readMask(ctx, canvas, readMaskStep(newHistory.at(-1) ?? null), area)
           : mask;
+      const snapshot = maskHasPaintedPixels(pixels) ? pixels : null;
       newHistory.push(snapshot);
       keepMaskStepsSmall(newHistory);
       historyRef.current = newHistory;
@@ -575,9 +589,9 @@ function useImageEditor({
   const handleClose = useCallback(() => {
     const canvas = canvasRef.current;
     const ctx = isDrawingRef.current ? canvas?.getContext('2d') : null;
-    saveDraft(
-      canvas && ctx ? ctx.getImageData(0, 0, canvas.width, canvas.height) : savedMask.current,
-    );
+    const mask =
+      canvas && ctx ? ctx.getImageData(0, 0, canvas.width, canvas.height) : savedMask.current;
+    saveDraft(maskHasPaintedPixels(mask) ? mask : null);
     onClose();
   }, [onClose, saveDraft]);
 

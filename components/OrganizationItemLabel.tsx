@@ -25,7 +25,7 @@ export function OrganizationItemLabel({
       <span aria-hidden="true" className="organization-mark">
         {mark}
       </span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="min-w-0 flex-1 whitespace-normal wrap-anywhere">{name}</span>
     </>
   );
 }

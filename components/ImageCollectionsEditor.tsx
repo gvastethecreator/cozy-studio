@@ -115,7 +115,9 @@ export function ImageCollectionsEditor({
                     {all ? '✓' : some ? '−' : ''}
                   </span>
                   <span aria-hidden="true">{collection.emoji ?? '📁'}</span>
-                  <span className="min-w-0 flex-1 truncate">{collection.name}</span>
+                  <span className="min-w-0 flex-1 whitespace-normal wrap-anywhere">
+                    {collection.name}
+                  </span>
                   {imageIds.length > 1 && (
                     <span className="text-[color:var(--wb-muted)]">
                       {collection.selectedImageCount}/{imageIds.length}

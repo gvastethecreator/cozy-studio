@@ -36,17 +36,22 @@ export function createStudioDiagnosticsRefreshPolicy({
     globalThis.clearInterval(intervalId as ReturnType<typeof setInterval>),
   addVisibilityChangeListener = defaultAddVisibilityChangeListener,
 }: CreateStudioDiagnosticsRefreshPolicyOptions): StudioDiagnosticsRefreshPolicy {
-  const refreshIfVisible = () => {
-    if (shouldRunPassiveRefresh(getVisibilityState())) {
-      void refreshDiagnostics();
+  const runPassiveRefresh = () => {
+    try {
+      const result = refreshDiagnostics();
+      // Passive errors live in the readiness state; a timer or focus event must not reject globally.
+      if (result) void result.catch(() => undefined);
+    } catch {
+      // A synchronous failure is passive too; the next interval can try again.
     }
+  };
+  const refreshIfVisible = () => {
+    if (shouldRunPassiveRefresh(getVisibilityState())) runPassiveRefresh();
   };
 
   const intervalId = setIntervalFn(refreshIfVisible, refreshIntervalMs);
   const removeVisibilityListener = addVisibilityChangeListener(() => {
-    if (getVisibilityState() === 'visible') {
-      void refreshDiagnostics();
-    }
+    if (getVisibilityState() === 'visible') runPassiveRefresh();
   });
 
   return {

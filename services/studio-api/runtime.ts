@@ -24,6 +24,9 @@ let runtimeSnapshotInFlight: {
 } | null = null;
 let passiveReadinessRefreshInFlight: Promise<StudioReadinessEnvelope> | null = null;
 let forcedReadinessRefreshInFlight: Promise<StudioReadinessEnvelope> | null = null;
+// Passive and forced refreshes share one lane: a newer read is never overtaken by server work
+// that started earlier. The lane itself never rejects, so one failed probe cannot block the next.
+let readinessRefreshLane: Promise<void> = Promise.resolve();
 
 function invalidateRuntimeSnapshot() {
   runtimeSnapshotGeneration += 1;
@@ -78,25 +81,34 @@ export async function refreshStudioReadiness({
   reason = 'passive',
   force = false,
 }: StudioReadinessRefreshOptions = {}) {
-  const inFlight = force ? forcedReadinessRefreshInFlight : passiveReadinessRefreshInFlight;
-  if (inFlight) return inFlight;
-  if (force) invalidateRuntimeSnapshot();
+  const satisfying = force
+    ? forcedReadinessRefreshInFlight
+    : (forcedReadinessRefreshInFlight ?? passiveReadinessRefreshInFlight);
+  if (satisfying) return satisfying;
 
-  const refreshRequest = request<StudioReadinessEnvelope>('/api/readiness/refresh', {
-    method: 'POST',
-    body: JSON.stringify({ reason, force }),
-  })
-    .then((value) => {
-      invalidateRuntimeSnapshot();
-      return value;
-    })
-    .finally(() => {
-      if (force) forcedReadinessRefreshInFlight = null;
-      else passiveReadinessRefreshInFlight = null;
+  const refreshRequest = readinessRefreshLane.then(async () => {
+    if (force) invalidateRuntimeSnapshot();
+    const value = await request<StudioReadinessEnvelope>('/api/readiness/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ reason, force }),
     });
+    invalidateRuntimeSnapshot();
+    return value;
+  });
+  readinessRefreshLane = refreshRequest.then(
+    () => undefined,
+    () => undefined,
+  );
 
   if (force) forcedReadinessRefreshInFlight = refreshRequest;
   else passiveReadinessRefreshInFlight = refreshRequest;
+  const clear = () => {
+    if (force && forcedReadinessRefreshInFlight === refreshRequest)
+      forcedReadinessRefreshInFlight = null;
+    if (!force && passiveReadinessRefreshInFlight === refreshRequest)
+      passiveReadinessRefreshInFlight = null;
+  };
+  void refreshRequest.then(clear, clear);
   return refreshRequest;
 }
 

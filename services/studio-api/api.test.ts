@@ -128,6 +128,33 @@ describe('runtime snapshot cache', () => {
     await expect(getStudioRuntimeSnapshot()).resolves.toEqual(freshSnapshot);
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
+
+  it('queues a forced readiness refresh behind a passive one instead of overlapping it', async () => {
+    const passiveResponse = createDeferred<Response>();
+    const forcedResponse = createDeferred<Response>();
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementationOnce(() => passiveResponse.promise)
+      .mockImplementationOnce(() => forcedResponse.promise);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const passive = refreshStudioReadiness({ reason: 'passive', force: false });
+    const forced = refreshStudioReadiness({ reason: 'manual', force: true });
+    const laterPassive = refreshStudioReadiness();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    passiveResponse.resolve(jsonResponse({ refreshed: 'passive' }));
+    await passive;
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    forcedResponse.resolve(jsonResponse({ refreshed: 'forced' }));
+    await expect(forced).resolves.toEqual({ refreshed: 'forced' });
+    await expect(laterPassive).resolves.toEqual({ refreshed: 'forced' });
+    fetchMock
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(jsonResponse({ refreshed: 'retry' }));
+    await expect(refreshStudioReadiness({ force: true })).rejects.toThrow();
+    await expect(refreshStudioReadiness({ force: true })).resolves.toEqual({ refreshed: 'retry' });
+  });
 });
 
 describe('runOnboardingSetup', () => {

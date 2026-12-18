@@ -62,6 +62,18 @@ describe('studioDiagnosticsRefreshPolicy', () => {
     expect(harness.refreshDiagnostics).toHaveBeenCalledTimes(1);
   });
 
+  it('catches a passive refresh failure instead of emitting an unhandled rejection', () => {
+    const harness = createPolicyHarness('visible');
+    const catchSpy = vi.fn<(onRejected: () => void) => Promise<void>>(() => Promise.resolve());
+    harness.refreshDiagnostics.mockReturnValueOnce({ catch: catchSpy } as unknown as Promise<void>);
+
+    harness.runInterval();
+
+    expect(harness.refreshDiagnostics).toHaveBeenCalledTimes(1);
+    expect(catchSpy).toHaveBeenCalledTimes(1);
+    expect(catchSpy.mock.calls[0]?.[0]).toBeTypeOf('function');
+  });
+
   it('cleans up interval and visibility listener', () => {
     const harness = createPolicyHarness('visible');
 

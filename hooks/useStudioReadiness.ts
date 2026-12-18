@@ -25,10 +25,9 @@ export function useStudioReadiness(refreshIntervalMs = 30_000) {
     };
   }, []);
 
-  const readSnapshot = useCallback(async (bypassCache = false) => {
-    const requestId = publicationPolicyRef.current!.beginSnapshotRead();
+  const readSnapshot = useCallback(async (refreshRequestId: number, bypassCache = false) => {
     const next = await getStudioRuntimeSnapshot({ bypassCache });
-    if (mountedRef.current && publicationPolicyRef.current!.shouldPublishSnapshot(requestId)) {
+    if (mountedRef.current && publicationPolicyRef.current!.shouldPublish(refreshRequestId)) {
       setResponse(next);
     }
     return next;
@@ -42,21 +41,15 @@ export function useStudioReadiness(refreshIntervalMs = 30_000) {
     }
     try {
       await refreshStudioReadiness({ reason: 'manual', force: true });
-      const next = await readSnapshot(true);
-      if (
-        mountedRef.current &&
-        publicationPolicyRef.current!.shouldPublishRefresh(refreshRequestId)
-      ) {
+      const next = await readSnapshot(refreshRequestId, true);
+      if (mountedRef.current && publicationPolicyRef.current!.shouldPublish(refreshRequestId)) {
         setError(null);
       }
       return next;
     } catch (refreshError) {
       const message =
         refreshError instanceof Error ? refreshError.message : t('readiness.refreshFailed');
-      if (
-        mountedRef.current &&
-        publicationPolicyRef.current!.shouldPublishRefresh(refreshRequestId)
-      ) {
+      if (mountedRef.current && publicationPolicyRef.current!.shouldPublish(refreshRequestId)) {
         setError(message);
       }
       throw refreshError;
@@ -71,21 +64,15 @@ export function useStudioReadiness(refreshIntervalMs = 30_000) {
     if (mountedRef.current) setIsRefreshing(true);
     try {
       await refreshStudioReadiness({ reason: 'passive', force: false });
-      const next = await readSnapshot();
-      if (
-        mountedRef.current &&
-        publicationPolicyRef.current!.shouldPublishRefresh(refreshRequestId)
-      ) {
+      const next = await readSnapshot(refreshRequestId);
+      if (mountedRef.current && publicationPolicyRef.current!.shouldPublish(refreshRequestId)) {
         setError(null);
       }
       return next;
     } catch (refreshError) {
       const message =
         refreshError instanceof Error ? refreshError.message : t('readiness.refreshFailed');
-      if (
-        mountedRef.current &&
-        publicationPolicyRef.current!.shouldPublishRefresh(refreshRequestId)
-      ) {
+      if (mountedRef.current && publicationPolicyRef.current!.shouldPublish(refreshRequestId)) {
         setError(message);
       }
       throw refreshError;

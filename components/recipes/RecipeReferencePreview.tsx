@@ -28,6 +28,7 @@ export function RecipeReferencePreview({
         size="icon-sm"
         type="button"
         aria-label={removeLabel}
+        data-tooltip={removeLabel}
         onClick={() =>
           updateConfig(
             'attachments',

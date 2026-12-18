@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect, Exit, Result } from 'effect';
 import { providerOperation } from '../providerEffect';
 import { readFileSync } from 'node:fs';
@@ -254,8 +255,11 @@ export function createComfyWorkflowExecutor({
         }
         let checkpoint = (job.remoteExecution ?? null) as ComfyRemoteExecution | null;
         if (checkpoint && checkpoint.runtimeIdentity !== runtime.identity) {
-          throw new ProviderExecutionUncertainError(
-            'This Comfy job belongs to a different runtime. Restore its original runtime configuration, then resume.',
+          throw withServerText(
+            new ProviderExecutionUncertainError(
+              'This Comfy job belongs to a different runtime. Restore its original runtime configuration, then resume.',
+            ),
+            serverText('job.comfyRuntime'),
           );
         }
         if (!job.checkpointRemoteExecution)
@@ -265,8 +269,11 @@ export function createComfyWorkflowExecutor({
             job.checkpointRemoteExecution!(value);
           } catch (error) {
             if (checkpoint)
-              throw new ProviderExecutionUncertainError(
-                'Could not persist the Comfy result. Resume its existing remote ID to reconcile.',
+              throw withServerText(
+                new ProviderExecutionUncertainError(
+                  'Could not persist the Comfy result. Resume its existing remote ID to reconcile.',
+                ),
+                serverText('job.comfySave'),
               );
             throw error;
           }
@@ -315,22 +322,34 @@ export function createComfyWorkflowExecutor({
               if (response.status === 400 || response.status === 422) {
                 definitivelyRejected = true;
                 save({ ...submission, phase: 'failed' });
-                throw new Error(`Comfy rejected the workflow (HTTP ${response.status}).`);
+                throw withServerText(
+                  new Error(`Comfy rejected the workflow (HTTP ${response.status}).`),
+                  serverText('job.comfyReject', { status: response.status }),
+                );
               }
-              throw new ProviderExecutionUncertainError(
-                `Comfy submission has no confirmed result (HTTP ${response.status}). Resume to reconcile its ID.`,
+              throw withServerText(
+                new ProviderExecutionUncertainError(
+                  `Comfy submission has no confirmed result (HTTP ${response.status}). Resume to reconcile its ID.`,
+                ),
+                serverText('job.comfyUnconfirmed', { status: response.status }),
               );
             }
             const promptId = getPromptId(response.body);
             if (!promptId)
-              throw new ProviderExecutionUncertainError(
-                'Comfy did not confirm a prompt ID. Resume to reconcile the stored ID.',
+              throw withServerText(
+                new ProviderExecutionUncertainError(
+                  'Comfy did not confirm a prompt ID. Resume to reconcile the stored ID.',
+                ),
+                serverText('job.comfyId'),
               );
             save({ ...submission, promptId, phase: 'accepted' });
           } catch (error) {
             if (definitivelyRejected) throw error;
-            throw new ProviderExecutionUncertainError(
-              'Comfy may have accepted the workflow. Resume its stored remote ID; do not submit it again.',
+            throw withServerText(
+              new ProviderExecutionUncertainError(
+                'Comfy may have accepted the workflow. Resume its stored remote ID; do not submit it again.',
+              ),
+              serverText('job.comfyAccepted'),
             );
           }
         }
@@ -371,11 +390,13 @@ export function createComfyWorkflowExecutor({
             save({ ...remote, phase: 'cancelled' });
           }),
         ).pipe(
-          Effect.mapError(
-            () =>
+          Effect.mapError(() =>
+            withServerText(
               new ProviderExecutionUncertainError(
                 'Comfy cancellation was not confirmed. Resume and inspect this job; other remote work was not interrupted.',
               ),
+              serverText('job.comfyCancel'),
+            ),
           ),
         );
         return yield* Effect.uninterruptibleMask((restore) =>
@@ -413,16 +434,22 @@ export function createComfyWorkflowExecutor({
                           );
                         });
                         if (!isRecord(historyJson) || typeof historyJson.status !== 'string') {
-                          throw new ProviderExecutionUncertainError(
-                            'Comfy returned an unrecognized job status. Inspect its runtime before resuming.',
+                          throw withServerText(
+                            new ProviderExecutionUncertainError(
+                              'Comfy returned an unrecognized job status. Inspect its runtime before resuming.',
+                            ),
+                            serverText('job.comfyStatus'),
                           );
                         }
                         lastRemoteStatus = historyJson.status;
                         if (historyJson.status === 'failed' || historyJson.status === 'cancelled') {
                           save({ ...remote, phase: historyJson.status });
                           if (historyJson.status === 'cancelled') throw createAbortWorkerError();
-                          throw new Error(
-                            'Comfy workflow failed. Inspect its node error in the provider runtime.',
+                          throw withServerText(
+                            new Error(
+                              'Comfy workflow failed. Inspect its node error in the provider runtime.',
+                            ),
+                            serverText('job.comfyFailed'),
                           );
                         }
                         if (historyJson.status === 'completed') {
@@ -433,12 +460,18 @@ export function createComfyWorkflowExecutor({
                               `ComfyUI finished, but output node ${runtime.outputNode} returned no image. Choose another output node in Settings.`,
                             );
                           if (!image)
-                            throw new ProviderExecutionUncertainError(
-                              'Comfy completed without a usable image. Inspect the provider output.',
+                            throw withServerText(
+                              new ProviderExecutionUncertainError(
+                                'Comfy completed without a usable image. Inspect the provider output.',
+                              ),
+                              serverText('job.comfyImage'),
                             );
                         } else if (!['pending', 'in_progress'].includes(historyJson.status)) {
-                          throw new ProviderExecutionUncertainError(
-                            'Comfy returned an unknown execution state.',
+                          throw withServerText(
+                            new ProviderExecutionUncertainError(
+                              'Comfy returned an unknown execution state.',
+                            ),
+                            serverText('job.comfyState'),
                           );
                         }
                         if (!image) {
@@ -486,8 +519,11 @@ export function createComfyWorkflowExecutor({
                         (error) => error,
                       );
                     } catch {
-                      throw new ProviderExecutionUncertainError(
-                        'Comfy completed, but its output could not be imported. Resume to import the existing result.',
+                      throw withServerText(
+                        new ProviderExecutionUncertainError(
+                          'Comfy completed, but its output could not be imported. Resume to import the existing result.',
+                        ),
+                        serverText('job.comfyImport'),
                       );
                     }
                   }),

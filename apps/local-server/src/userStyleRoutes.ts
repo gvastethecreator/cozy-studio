@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 import {
   sanitizeCreateUserStylePresetInput,
@@ -28,6 +29,7 @@ function invalidJson(c: { json: (payload: unknown, status: 400) => Response }) {
   return c.json(
     {
       error: 'Invalid request body',
+      errorText: serverText('job.body'),
       code: 'invalid_json',
       reason: 'Request body must be valid JSON.',
     },
@@ -42,6 +44,7 @@ function invalidPayload(
   return c.json(
     {
       error: 'Invalid request body',
+      errorText: serverText('job.body'),
       code: 'invalid_request_body',
       reason: issues.join(' '),
       issues,
@@ -51,7 +54,10 @@ function invalidPayload(
 }
 
 function notFound(c: { json: (payload: unknown, status: 404) => Response }) {
-  return c.json({ error: 'User style not found', code: 'not_found' }, 404);
+  return c.json(
+    { error: 'User style not found', errorText: serverText('style.missing'), code: 'not_found' },
+    404,
+  );
 }
 
 function publishUserStyleEvent(
@@ -118,6 +124,7 @@ export function createUserStyleRoutes({
       return c.json(
         {
           error: 'Could not draft user style',
+          errorText: serverText('style.draft'),
           code: 'draft_failed',
           reason: error instanceof Error ? error.message : String(error),
         },

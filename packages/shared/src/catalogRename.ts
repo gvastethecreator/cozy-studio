@@ -1,4 +1,5 @@
 import { promptFileSlug, styleFileSlug } from './outputLayout';
+import { serverText, withServerText } from './serverMessages';
 
 /**
  * Renaming Library images (ADR 0018, File Move Log): one, a selection or every image of a filter
@@ -138,12 +139,20 @@ export function validateCatalogRenameTemplate(template: unknown): CatalogRenameT
     throw new Error('template must be an object.');
   const value = template as Record<string, unknown>;
   const pattern = typeof value.pattern === 'string' ? value.pattern.trim() : '';
-  if (!pattern || pattern.length > 300) throw new Error('template.pattern needs 1-300 characters.');
+  if (!pattern || pattern.length > 300)
+    throw withServerText(
+      new Error('template.pattern needs 1-300 characters.'),
+      serverText('library.pattern'),
+    );
   const tokens = [...pattern.matchAll(TOKEN)].map((match) => match[1]!);
   const unknown = tokens.filter(
     (token) => !(CATALOG_RENAME_TOKENS as readonly string[]).includes(token),
   );
-  if (unknown.length) throw new Error(`Unknown token {${unknown[0]}}.`);
+  if (unknown.length)
+    throw withServerText(
+      new Error(`Unknown token {${unknown[0]}}.`),
+      serverText('library.token', { token: unknown[0]! }),
+    );
   const pick = <T extends string>(field: string, options: readonly T[], fallback: T) => {
     const raw = value[field] ?? fallback;
     if (!options.includes(raw as T))

@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
   providerOperation,
@@ -77,7 +78,10 @@ export function createReplicateImageExecutor({
         }
         const payload = asReplicatePayload(compiledInput.payload);
         if (payload.assets.length > 0) {
-          throw new Error('The Replicate adapter supports text-to-image only.');
+          throw withServerText(
+            new Error('The Replicate adapter supports text-to-image only.'),
+            serverText('job.replicateText'),
+          );
         }
         const token = resolveProviderSecret(
           'replicate',
@@ -118,8 +122,16 @@ export function createReplicateImageExecutor({
 
         if (!response.ok) {
           const body = yield* providerBody(() => response.text().catch(() => ''));
-          throw new Error(
-            `Replicate request failed after ${requestAttempts} attempt(s): ${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [token])}` : ''}`,
+          const prefix = `Replicate request failed after ${requestAttempts} attempt(s): `;
+          throw withServerText(
+            new Error(
+              `${prefix}${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [token])}` : ''}`,
+            ),
+            serverText('job.request', {
+              provider: 'Replicate',
+              attempts: requestAttempts,
+              detailStart: prefix.length,
+            }),
           );
         }
 

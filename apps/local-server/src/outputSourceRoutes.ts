@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import type { Database } from 'bun:sqlite';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -166,6 +167,7 @@ export function createOutputSourceRoutes({
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('job.body'),
           code: 'invalid_request_body',
           reason: 'ComfyUI settings payload is invalid.',
         },
@@ -189,6 +191,7 @@ export function createOutputSourceRoutes({
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('job.body'),
           code: 'invalid_json',
           reason: 'Request body must be valid JSON.',
         },
@@ -201,6 +204,7 @@ export function createOutputSourceRoutes({
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('job.body'),
           code: 'invalid_request_body',
           reason: 'Output source payload is invalid.',
         },
@@ -215,7 +219,10 @@ export function createOutputSourceRoutes({
     });
 
     if (!result.ok) {
-      return c.json({ error: result.reason }, 400);
+      return c.json(
+        { error: result.reason, errorText: serverText(`source.${result.reason}`) },
+        400,
+      );
     }
 
     publishEvent('output-source.registered', result.source);
@@ -230,7 +237,11 @@ export function createOutputSourceRoutes({
       limit: Number(url.searchParams.get('limit') || 500),
       database: readDatabase?.(),
     });
-    if (!result.ok) return c.json({ error: result.reason }, 404);
+    if (!result.ok)
+      return c.json(
+        { error: result.reason, errorText: serverText(`source.${result.reason}`) },
+        404,
+      );
     return c.json({
       source: result.source,
       files: result.files,
@@ -250,7 +261,10 @@ export function createOutputSourceRoutes({
     });
     if (!resolved.ok) {
       const missing = resolved.reason === 'source_not_found' || resolved.reason === 'not_a_file';
-      return c.json({ error: resolved.reason }, missing ? 404 : 400);
+      return c.json(
+        { error: resolved.reason, errorText: serverText(`source.${resolved.reason}`) },
+        missing ? 404 : 400,
+      );
     }
     const maxEdge = resolveThumbnailMaxEdge(
       url.searchParams.get('max') ?? SOURCE_THUMBNAIL_MAX_EDGE,
@@ -278,6 +292,7 @@ export function createOutputSourceRoutes({
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('job.body'),
           code: 'invalid_json',
           reason: 'Request body must be valid JSON.',
         },
@@ -290,6 +305,7 @@ export function createOutputSourceRoutes({
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('job.body'),
           code: 'invalid_request_body',
           reason: 'Output source import payload is invalid.',
         },
@@ -313,7 +329,11 @@ export function createOutputSourceRoutes({
       ensureThumbnailVariant,
       duplicatePolicy: readEditableStudioSettings(settingsStorage).duplicateImports,
     });
-    if (!result.ok) return c.json({ error: result.reason }, 400);
+    if (!result.ok)
+      return c.json(
+        { error: result.reason, errorText: serverText(`source.${result.reason}`) },
+        400,
+      );
     publishEvent('output-source.imported', result.result);
     // Open Library windows listen for catalog events, so new imports appear without a reload.
     if (result.result.imported.length > 0) {

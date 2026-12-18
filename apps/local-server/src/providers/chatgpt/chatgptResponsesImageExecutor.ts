@@ -1,3 +1,8 @@
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../../../packages/shared/src/serverMessages';
 import { Effect, Exit, Result } from 'effect';
 import { providerOperation, providerSync, providerPromise, providerFetch } from '../providerEffect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -151,14 +156,23 @@ function noImageFailure(
   secrets: readonly string[],
 ) {
   const reply = [...replies].join(' ');
+  const prefix = 'ChatGPT finished the request without an image.';
   const detail = reply
     ? ` It replied: "${responseSnippet(reply, secrets)}"`
     : imageCallStatus && imageCallStatus !== 'completed'
       ? ` Its image call ended as ${responseSnippet(imageCallStatus, secrets)}.`
       : '';
-  return new SubscriptionHttpError(
-    `ChatGPT finished the request without an image.${detail} It may have declined the prompt or the reference images. Change the request before you retry it.`,
+  const failure = new SubscriptionHttpError(
+    `${prefix}${detail} It may have declined the prompt or the reference images. Change the request before you retry it.`,
     { code: 'empty_response', fallbackAllowed: false },
+  );
+  if (!detail) return withServerText(failure, serverText('job.noImage'));
+  return withServerText(
+    failure,
+    serverText(reply ? 'job.reply' : 'job.call', {
+      detailStart: prefix.length + (reply ? ' It replied: "' : ' Its image call ended as ').length,
+      detailEnd: prefix.length + detail.length - 1,
+    }),
   );
 }
 
@@ -240,10 +254,43 @@ export function withUsageNextStep(failure: SubscriptionHttpError, usage: Chatgpt
   if (failure.code !== 'source_limit') return failure;
   const generic = sourceLimitDetail(null);
   if (!failure.message.startsWith(generic)) return failure;
-  return new SubscriptionHttpError(
-    sourceLimitDetail(usage) + failure.message.slice(generic.length),
+  const now = Date.now();
+  const prefix = sourceLimitDetail(usage, now);
+  const updated = new SubscriptionHttpError(
+    prefix + failure.message.slice(generic.length),
     failure,
   );
+  const detailStart = prefix.length + 1;
+  switch (usage.state) {
+    case 'exhausted': {
+      const reset = formatChatgptUsageReset(usage.resetsAt, now);
+      return withServerText(
+        updated,
+        reset
+          ? serverText('job.reset', { reset, detailStart })
+          : serverText('job.exhausted', { detailStart }),
+      );
+    }
+    case 'credits': {
+      const balance = formatChatgptCreditBalance(usage);
+      return withServerText(
+        updated,
+        balance
+          ? serverText('job.balance', { balance, detailStart })
+          : serverText('job.creditLimit', { detailStart }),
+      );
+    }
+    case 'window':
+      return withServerText(
+        updated,
+        serverText('job.window', {
+          percent: Math.round(usage.windowPercentLeft ?? 0),
+          detailStart,
+        }),
+      );
+    default:
+      return withServerText(updated, serverText('job.limit', { detailStart }));
+  }
 }
 
 function classifyProviderFailure(
@@ -317,9 +364,10 @@ function classifyProviderFailure(
       'This account cannot access HTTP image generation. Check the accepted ChatGPT account.';
   else if (category === 'http_error' && !(httpStatus && message === errorPageSummary(httpStatus)))
     detail = 'ChatGPT reported a service failure.';
+  const detailStart = detail.length + 1;
   // Keep bounded vendor detail for diagnosis; never include credentials.
   if (message && detail !== message) detail += ` ${message}`;
-  return new SubscriptionHttpError(detail, {
+  const failure = new SubscriptionHttpError(detail, {
     code: category,
     fallbackAllowed: false,
     httpStatus,
@@ -327,6 +375,25 @@ function classifyProviderFailure(
     retryAfterSeconds,
     diagnostic,
   });
+  switch (category) {
+    case 'invalid_grant':
+      return withServerText(failure, serverText('job.session', { detailStart }));
+    case 'source_limit':
+      return withServerText(failure, serverText('job.limit', { detailStart }));
+    case 'rate_limit':
+      return withServerText(
+        failure,
+        retryAfterSeconds === null
+          ? serverText('job.rate', { detailStart })
+          : serverText('job.rateSeconds', { detailStart, seconds: retryAfterSeconds }),
+      );
+    case 'entitlement_denied':
+      return withServerText(failure, serverText('job.account', { detailStart }));
+    case 'http_error':
+      if (detail !== message)
+        return withServerText(failure, serverText('job.service', { detailStart }));
+  }
+  return failure;
 }
 
 function classifySseFailure(
@@ -438,19 +505,28 @@ export function createChatgptResponsesImageExecutor({
       Effect.gen(function* () {
         const providerId = job.providerId === 'chatgpt' ? 'chatgpt' : 'codex';
         if (job.sourceSpec?.output.mimeType === 'image/gif') {
-          throw new Error('Animated GIF output requires the OpenAI Images API provider.');
+          throw withServerText(
+            new Error('Animated GIF output requires the OpenAI Images API provider.'),
+            serverText('job.gif'),
+          );
         }
         if (job.remoteExecution) {
           if (
             job.remoteExecution.providerId === providerId &&
             job.remoteExecution.phase === 'failed'
           ) {
-            throw new Error(
-              'The previous HTTP attempt was rejected. Retry this failed job after restoring access.',
+            throw withServerText(
+              new Error(
+                'The previous HTTP attempt was rejected. Retry this failed job after restoring access.',
+              ),
+              serverText('job.rejected'),
             );
           }
-          throw new ProviderExecutionUncertainError(
-            'An HTTP submission is already recorded for this job. Review the existing result; Studio will not send it again.',
+          throw withServerText(
+            new ProviderExecutionUncertainError(
+              'An HTTP submission is already recorded for this job. Review the existing result; Studio will not send it again.',
+            ),
+            serverText('job.recorded'),
           );
         }
         if (!job.checkpointRemoteExecution)
@@ -463,8 +539,11 @@ export function createChatgptResponsesImageExecutor({
             ? { ...job.execution?.providerOptions?.chatgpt, transport: 'subscription_http' }
             : job.execution?.providerOptions?.codex;
         if (!job.execution || policy?.transport !== 'subscription_http' || !policy.image) {
-          throw new ProviderExecutionUncertainError(
-            'This job has no captured HTTP execution contract. Review it before creating another request.',
+          throw withServerText(
+            new ProviderExecutionUncertainError(
+              'This job has no captured HTTP execution contract. Review it before creating another request.',
+            ),
+            serverText('job.contract'),
           );
         }
         const expected = resolveCodexExecutionPolicy(
@@ -553,8 +632,12 @@ export function createChatgptResponsesImageExecutor({
                   (error) => error,
                 );
               } catch (error) {
-                throw new ProviderExecutionUncertainError(
-                  `ChatGPT HTTP submission could not be confirmed. Review this job before sending another request. ${responseSnippet(error instanceof Error ? error.message : '', [token])}`,
+                const prefix = `ChatGPT HTTP submission could not be confirmed. Review this job before sending another request. `;
+                throw withServerText(
+                  new ProviderExecutionUncertainError(
+                    `${prefix}${responseSnippet(error instanceof Error ? error.message : '', [token])}`,
+                  ),
+                  serverText('job.submission', { detailStart: prefix.length }),
                 );
               }
 
@@ -580,13 +663,19 @@ export function createChatgptResponsesImageExecutor({
                     (error) => error,
                   );
                 } catch {
-                  throw new ProviderExecutionUncertainError(
-                    'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                  throw withServerText(
+                    new ProviderExecutionUncertainError(
+                      'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                    ),
+                    serverText('job.interrupted'),
                   );
                 }
                 if (job.signal?.aborted) {
-                  throw new ProviderExecutionUncertainError(
-                    'Local observation stopped after HTTP submission. Remote cancellation is not confirmed.',
+                  throw withServerText(
+                    new ProviderExecutionUncertainError(
+                      'Local observation stopped after HTTP submission. Remote cancellation is not confirmed.',
+                    ),
+                    serverText('job.stopped'),
                   );
                 }
                 const failure = classifyCodexHttpFailure(
@@ -597,9 +686,23 @@ export function createChatgptResponsesImageExecutor({
                   observation,
                 );
                 if (response.status >= 500) {
-                  throw new ProviderExecutionUncertainError(
-                    `ChatGPT HTTP returned ${response.status} after submission. Review this job before sending another request. ${failure.message}`,
-                    { cause: failure },
+                  const prefix = `ChatGPT HTTP returned ${response.status} after submission. Review this job before sending another request. `;
+                  const causeText = errorServerText(failure);
+                  const status = response.status;
+                  const text =
+                    failure.message === errorPageSummary(status)
+                      ? serverText('job.httpPage', { status })
+                      : causeText?.code === 'job.service'
+                        ? serverText('job.httpService', {
+                            status,
+                            detailStart: prefix.length + Number(causeText.params?.detailStart),
+                          })
+                        : serverText('job.http', { status, detailStart: prefix.length });
+                  throw withServerText(
+                    new ProviderExecutionUncertainError(`${prefix}${failure.message}`, {
+                      cause: failure,
+                    }),
+                    text,
                   );
                 }
                 if (response.status === 401) invalidateAccessToken(failure.message);
@@ -647,14 +750,20 @@ export function createChatgptResponsesImageExecutor({
                 );
               } catch {
                 if (!failedEvent) {
-                  throw new ProviderExecutionUncertainError(
-                    'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                  throw withServerText(
+                    new ProviderExecutionUncertainError(
+                      'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                    ),
+                    serverText('job.interrupted'),
                   );
                 }
               }
               if (job.signal?.aborted && !failedEvent) {
-                throw new ProviderExecutionUncertainError(
-                  'Local observation stopped after HTTP submission. Remote cancellation is not confirmed.',
+                throw withServerText(
+                  new ProviderExecutionUncertainError(
+                    'Local observation stopped after HTTP submission. Remote cancellation is not confirmed.',
+                  ),
+                  serverText('job.stopped'),
                 );
               }
               if (failedEvent) {
@@ -670,8 +779,11 @@ export function createChatgptResponsesImageExecutor({
               }
               if (!finalB64) {
                 if (!responseCompleted) {
-                  throw new ProviderExecutionUncertainError(
-                    'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                  throw withServerText(
+                    new ProviderExecutionUncertainError(
+                      'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                    ),
+                    serverText('job.interrupted'),
                   );
                 }
                 checkpoint('failed');
@@ -713,9 +825,13 @@ export function createChatgptResponsesImageExecutor({
                 );
                 return result;
               } catch (error) {
-                throw new ProviderExecutionUncertainError(
-                  `ChatGPT HTTP returned a result, but Studio could not save it. Review the result before creating another job. ${responseSnippet(error instanceof Error ? error.message : '', [token])}`.trim(),
-                  { cause: error },
+                const prefix = `ChatGPT HTTP returned a result, but Studio could not save it. Review the result before creating another job. `;
+                throw withServerText(
+                  new ProviderExecutionUncertainError(
+                    `${prefix}${responseSnippet(error instanceof Error ? error.message : '', [token])}`.trim(),
+                    { cause: error },
+                  ),
+                  serverText('job.save', { detailStart: prefix.length }),
                 );
               }
             }),
@@ -725,8 +841,11 @@ export function createChatgptResponsesImageExecutor({
             duration: requestTimeoutMs,
             orElse: () =>
               Effect.fail(
-                new ProviderExecutionUncertainError(
-                  'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                withServerText(
+                  new ProviderExecutionUncertainError(
+                    'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+                  ),
+                  serverText('job.interrupted'),
                 ),
               ),
           }),

@@ -718,7 +718,10 @@ describe('catalog routes', () => {
 
     const unknown = await move('missing');
     expect(unknown.status).toBe(400);
-    await expect(unknown.json()).resolves.toEqual({ error: 'Unknown workspace.' });
+    await expect(unknown.json()).resolves.toEqual({
+      error: 'Unknown workspace.',
+      errorText: { code: 'library.workspace' },
+    });
     expect(store.getCatalogImage('image-1')?.workspaceId).toBe('default');
     expect(members()).toHaveLength(1);
 
@@ -782,7 +785,10 @@ describe('catalog routes', () => {
       imageIds: Array.from({ length: 101 }, (_, index) => `image-${index}`),
     });
     expect(tooMany.status).toBe(400);
-    await expect(tooMany.json()).resolves.toEqual({ error: 'Move 1 to 100 images per call.' });
+    await expect(tooMany.json()).resolves.toEqual({
+      error: 'Move 1 to 100 images per call.',
+      errorText: { code: 'library.moves', params: { max: 100 } },
+    });
     expect(store.getCatalogImage('a')).toMatchObject({
       workspaceId: 'default',
       filePath: inDefault('a.png'),

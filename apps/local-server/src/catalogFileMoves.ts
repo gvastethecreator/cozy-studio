@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, copyFileSync, existsSync, readFileSync, renameSync, unlinkSync } from 'node:fs';
 import type { Database } from 'bun:sqlite';
@@ -118,7 +119,11 @@ function isCopyPrefix(source: string, copy: string) {
 
 /** Renames on one volume. Across volumes it copies, compares SHA-256 and only then deletes. */
 export function moveFileOnDisk(fromPath: string, toPath: string) {
-  if (existsSync(toPath)) throw new Error('A file already exists at the target path.');
+  if (existsSync(toPath))
+    throw withServerText(
+      new Error('A file already exists at the target path.'),
+      serverText('library.exists'),
+    );
   try {
     renameSync(fromPath, toPath);
     return;
@@ -137,7 +142,10 @@ export function moveFileOnDisk(fromPath: string, toPath: string) {
   }
   if (!sameFileBytes(fromPath, toPath)) {
     unlinkSync(toPath);
-    throw new Error('The copied file did not match the original. Nothing moved.');
+    throw withServerText(
+      new Error('The copied file did not match the original. Nothing moved.'),
+      serverText('library.copy'),
+    );
   }
   try {
     unlinkSync(fromPath);

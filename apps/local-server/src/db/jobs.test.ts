@@ -17,7 +17,7 @@ describe('getJobStatus', () => {
     const db = { query: (sql: string) => sqlite.prepare(sql) } as unknown as Database;
     sqlite.exec(`
       CREATE TABLE jobs (id TEXT, status TEXT, error TEXT, updated_at TEXT);
-      CREATE TABLE job_events (id INTEGER PRIMARY KEY, job_id TEXT, type TEXT, message TEXT);
+      CREATE TABLE job_events (id INTEGER PRIMARY KEY, job_id TEXT, type TEXT, message TEXT, metadata TEXT);
       INSERT INTO jobs VALUES ('job-1', 'completed', NULL, '2026-11-02T00:00:00.000Z');
       INSERT INTO job_events (job_id, type, message) VALUES
         ('job-1', 'asset.created', 'Asset imported.'),
@@ -35,6 +35,15 @@ describe('getJobStatus', () => {
       ],
     });
     expect(getJobStatus('missing', db)).toBeNull();
+    sqlite.exec(`UPDATE jobs SET status = 'failed', error = 'No image';
+      INSERT INTO job_events (job_id, type, message, metadata)
+      VALUES ('job-1', 'job.failed', 'No image', '{"errorText":{"code":"job.noImage"}}')`);
+    expect(getJobStatus('job-1', db)).toMatchObject({
+      error: 'No image',
+      errorText: { code: 'job.noImage' },
+    });
+    sqlite.exec(`UPDATE jobs SET error = 'Older uncoded error'`);
+    expect(getJobStatus('job-1', db)?.errorText).toBeUndefined();
   });
 });
 

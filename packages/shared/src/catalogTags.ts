@@ -1,3 +1,4 @@
+import { serverText, withServerText } from './serverMessages';
 export const MAX_CATALOG_TAGS = 32;
 export const MAX_CATALOG_TAG_LENGTH = 64;
 
@@ -185,7 +186,7 @@ export function pickTagColor(
 export function validateTagColor(value: unknown): string | null {
   if (value === null || value === '') return null;
   if (typeof value !== 'string' || !/^#[\da-f]{6}$/i.test(value)) {
-    throw new Error('Choose a six-digit hex color.');
+    throw withServerText(new Error('Choose a six-digit hex color.'), serverText('library.color'));
   }
   return value.toLowerCase();
 }
@@ -195,10 +196,16 @@ const hashtagPattern = /^[\p{L}\p{M}\p{N}_-]+$/u;
 export function normalizeImageHashtag(value: string): string {
   const tag = value.trim().replace(/^#/, '').toLowerCase().normalize('NFC');
   if (!tag || !hashtagPattern.test(tag)) {
-    throw new Error('Use letters, numbers, underscores or hyphens in each hashtag.');
+    throw withServerText(
+      new Error('Use letters, numbers, underscores or hyphens in each hashtag.'),
+      serverText('library.hashtag'),
+    );
   }
   if (tag.length > MAX_CATALOG_TAG_LENGTH) {
-    throw new Error(`Each hashtag can have up to ${MAX_CATALOG_TAG_LENGTH} characters.`);
+    throw withServerText(
+      new Error(`Each hashtag can have up to ${MAX_CATALOG_TAG_LENGTH} characters.`),
+      serverText('library.tagLength', { max: MAX_CATALOG_TAG_LENGTH }),
+    );
   }
   return tag;
 }
@@ -233,7 +240,10 @@ export function parseImageHashtags(input: string): string[] {
 
 export function validateCatalogTags(value: unknown): string[] {
   if (!Array.isArray(value) || value.length > MAX_CATALOG_TAGS) {
-    throw new Error(`Use an array of up to ${MAX_CATALOG_TAGS} tags.`);
+    throw withServerText(
+      new Error(`Use an array of up to ${MAX_CATALOG_TAGS} tags.`),
+      serverText('library.tagLimit', { max: MAX_CATALOG_TAGS }),
+    );
   }
   if (
     value.some(

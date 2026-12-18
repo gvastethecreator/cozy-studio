@@ -1,3 +1,4 @@
+import { serverText, type ServerText } from '../../../../packages/shared/src/serverMessages';
 // Save prompt as template (ADR 0021): the one place Studio writes a user collection. It appends the
 // prompt as one line to `<collection>/templates/saved.txt` and marks that list a template in
 // `collection.json`. It never rewrites, removes or reorders anything the user wrote.
@@ -25,10 +26,15 @@ export type SaveTemplateResult =
       created: boolean;
       entryCount: number;
     }
-  | { ok: false; status: 400 | 404 | 409; code: string; error: string };
+  | { ok: false; status: 400 | 404 | 409; code: string; error: string; errorText: ServerText };
 
-function fail(status: 400 | 404 | 409, code: string, error: string): SaveTemplateResult {
-  return { ok: false, status, code, error };
+function fail(
+  status: 400 | 404 | 409,
+  code: string,
+  error: string,
+  errorText: ServerText,
+): SaveTemplateResult {
+  return { ok: false, status, code, error, errorText };
 }
 
 /** One entry line: a prompt is one line, and a leading `#` or `3::` must not read as syntax. */
@@ -55,17 +61,29 @@ export function saveTemplateEntry(
   input: { prompt: string; collection?: string | null },
 ): SaveTemplateResult {
   const text = input.prompt.replace(/\s*\n\s*/g, ' ').trim();
-  if (!text) return fail(400, 'wildcard_template_empty', 'The template is empty.');
+  if (!text)
+    return fail(
+      400,
+      'wildcard_template_empty',
+      'The template is empty.',
+      serverText('wildcard.empty'),
+    );
   if (text.length > WILDCARD_MAX_ENTRY_CHARS)
     return fail(
       400,
       'wildcard_template_too_long',
       `A template holds up to ${WILDCARD_MAX_ENTRY_CHARS} characters; this prompt has ${text.length}.`,
+      serverText('wildcard.long', { max: WILDCARD_MAX_ENTRY_CHARS, length: text.length }),
     );
   const named = input.collection?.trim();
   let folder = named ? findCollectionFolder(wildcardsDir, named) : null;
   if (named && !folder)
-    return fail(404, 'wildcard_collection_unknown', `No wildcard collection named ${named}.`);
+    return fail(
+      404,
+      'wildcard_collection_unknown',
+      `No wildcard collection named ${named}.`,
+      serverText('wildcard.absent'),
+    );
   folder ??=
     findCollectionFolder(wildcardsDir, DEFAULT_TEMPLATE_COLLECTION) ??
     path.join(wildcardsDir, DEFAULT_TEMPLATE_COLLECTION);
@@ -85,12 +103,18 @@ export function saveTemplateEntry(
         409,
         'wildcard_collection_invalid',
         `${path.basename(folder)}/collection.json cannot be read, so Studio did not change it.`,
+        serverText('wildcard.corrupt'),
       );
     }
   }
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
   if (Buffer.byteLength(existing) > WILDCARD_MAX_FILE_BYTES - 1024)
-    return fail(409, 'wildcard_list_full', 'The saved templates list is full.');
+    return fail(
+      409,
+      'wildcard_list_full',
+      'The saved templates list is full.',
+      serverText('wildcard.full'),
+    );
   const entries = parseListText(existing).entries;
   if (entries.some((entry) => entry.text === text))
     return {
@@ -102,7 +126,12 @@ export function saveTemplateEntry(
       entryCount: entries.length,
     };
   if (entries.length >= WILDCARD_MAX_ENTRIES_PER_LIST)
-    return fail(409, 'wildcard_list_full', 'The saved templates list is full.');
+    return fail(
+      409,
+      'wildcard_list_full',
+      'The saved templates list is full.',
+      serverText('wildcard.full'),
+    );
 
   mkdirSync(path.dirname(file), { recursive: true });
   const lead = existing && !existing.endsWith('\n') ? '\n' : '';

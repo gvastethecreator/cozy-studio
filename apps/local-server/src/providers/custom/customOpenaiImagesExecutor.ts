@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { Effect } from 'effect';
@@ -181,8 +182,16 @@ export function createCustomOpenaiImagesExecutor({
         const secrets = apiKey ? [apiKey] : [];
         if (!response.ok) {
           const text = yield* providerBody(() => response.text().catch(() => ''));
-          throw new Error(
-            `${descriptor.label} request failed after ${requestAttempts} attempt(s): ${response.status} ${response.statusText}${text ? ` ${responseSnippet(text, secrets)}` : ''}`,
+          const prefix = `${descriptor.label} request failed after ${requestAttempts} attempt(s): `;
+          throw withServerText(
+            new Error(
+              `${prefix}${response.status} ${response.statusText}${text ? ` ${responseSnippet(text, secrets)}` : ''}`,
+            ),
+            serverText('job.request', {
+              providerLength: descriptor.label.length,
+              attempts: requestAttempts,
+              detailStart: prefix.length,
+            }),
           );
         }
 

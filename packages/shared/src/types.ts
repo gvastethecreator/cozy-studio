@@ -303,6 +303,7 @@ export interface Job {
   originalPrompt: string;
   expandedPrompt: string | null;
   finalPromptUsed: string;
+  errorText?: ServerText;
   error: string | null;
   createdAt: string;
   updatedAt: string;
@@ -310,7 +311,7 @@ export interface Job {
 }
 
 /** Observation never loads the job prompt, assets, or provider transcript. */
-export type JobStatusSnapshot = Pick<Job, 'id' | 'status' | 'error' | 'updatedAt'> & {
+export type JobStatusSnapshot = Pick<Job, 'id' | 'status' | 'error' | 'errorText' | 'updatedAt'> & {
   /** Differences between the saved result and the request, such as size or transparency. */
   notices?: string[];
 };
@@ -365,6 +366,7 @@ export interface JobSummary {
   execution: JobExecutionOptions | null;
   remoteExecution?: JobRemoteExecution | null;
   finalization?: Pick<JobFinalization, 'outputIndex'> | null;
+  errorText?: ServerText;
   error: string | null;
   promptPreview: string;
   createdAt: string;

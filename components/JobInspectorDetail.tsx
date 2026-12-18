@@ -145,7 +145,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
                 {t('inspector.failure.retryHint')}
               </p>
             ) : null}
-            {isFailure && jobErrorNeedsAccount(error) ? (
+            {isFailure && jobErrorNeedsAccount(detail.job.error) ? (
               <Button
                 variant="outline"
                 type="button"

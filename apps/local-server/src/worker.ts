@@ -1,3 +1,8 @@
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { Cause, Context, Effect, Exit, Fiber, Layer, ManagedRuntime } from 'effect';
 import { providerOperation } from './providers/providerEffect';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -611,7 +616,10 @@ export function createWorkerController({
           return;
         }
         if (isExtensionProviderId(job.remoteExecution?.providerId))
-          throw new ProviderExecutionUncertainError(EXTENSION_SUBMISSION_REVIEW);
+          throw withServerText(
+            new ProviderExecutionUncertainError(EXTENSION_SUBMISSION_REVIEW),
+            serverText('job.extensionReview'),
+          );
         const runtimeTarget = resolveWorkerRuntimeTargetFn(job);
 
         if (runtimeTarget === 'dry_run') {
@@ -636,10 +644,13 @@ export function createWorkerController({
 
   function handleJobFailure(job: Job, error: unknown) {
     if (getJobFn(job.id)?.finalization?.outputIndex !== undefined) {
-      const message = `Could not import every provider output. Resume this job to finish the saved result without another provider request. ${formatWorkerErrorMessage(error)}`;
+      const prefix = `Could not import every provider output. Resume this job to finish the saved result without another provider request. `;
+      const message = prefix + formatWorkerErrorMessage(error);
+      recordJobEvent(job.id, 'job.needs_review', message, {
+        errorText: serverText('job.import', { detailStart: prefix.length }),
+      });
       updateJobStatusFn(job.id, 'needs_review', message);
       publishEventFn('job.progress', getJobFn(job.id));
-      recordJobEvent(job.id, 'job.needs_review', message);
       logger('warn', 'worker', message, job.id);
       return;
     }
@@ -674,12 +685,13 @@ export function createWorkerController({
           ? error.message
           : 'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.';
       const cause = error instanceof Error ? error.cause : null;
-      recordJobEvent(
-        job.id,
-        'job.needs_review',
-        message,
-        cause instanceof SubscriptionHttpError ? subscriptionHttpFailureMetadata(cause) : undefined,
-      );
+      recordJobEvent(job.id, 'job.needs_review', message, {
+        ...(cause instanceof SubscriptionHttpError ? subscriptionHttpFailureMetadata(cause) : {}),
+        errorText:
+          error instanceof ProviderExecutionUncertainError
+            ? errorServerText(error)
+            : serverText('job.reviewRemote'),
+      });
       updateJobStatusFn(job.id, 'needs_review', message);
       publishEventFn('job.progress', getJobFn(job.id));
       logger('warn', 'worker', message, job.id);
@@ -688,9 +700,11 @@ export function createWorkerController({
       if (abortReason !== 'shutdown' && hasUncertainRemoteExecution(job.remoteExecution)) {
         const message =
           'Remote cancellation is not confirmed. Resume this job to reconcile its provider result.';
+        recordJobEvent(job.id, 'job.needs_review', message, {
+          errorText: serverText('job.cancelRemote'),
+        });
         updateJobStatusFn(job.id, 'needs_review', message);
         publishEventFn('job.progress', getJobFn(job.id));
-        recordJobEvent(job.id, 'job.needs_review', message);
       } else if (abortReason === 'shutdown') {
         recordJobEvent(job.id, 'job.interrupted', 'Studio shutdown interrupted this job.');
         updateJobStatusFn(job.id, 'queued');
@@ -713,12 +727,10 @@ export function createWorkerController({
       pauseProviderAndRequeue(job, error);
     } else {
       const message = formatWorkerErrorMessage(error);
-      recordJobEvent(
-        job.id,
-        'job.failed',
-        message,
-        error instanceof SubscriptionHttpError ? subscriptionHttpFailureMetadata(error) : undefined,
-      );
+      recordJobEvent(job.id, 'job.failed', message, {
+        ...(error instanceof SubscriptionHttpError ? subscriptionHttpFailureMetadata(error) : {}),
+        errorText: errorServerText(error),
+      });
       updateJobStatusFn(job.id, 'failed', message);
       publishEventFn('job.failed', getJobFn(job.id));
       logger('error', 'worker', message, job.id);

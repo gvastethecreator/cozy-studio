@@ -5519,6 +5519,272 @@ export const en = {
     'Use a filename without folder separators or reserved characters.',
   'server.settings.templateUnknownToken': 'Unknown filename token: {{token}}.',
   'server.settings.templateBraces': 'Close each filename token with matching braces.',
+  'server.extension.badPreview': '{id} has an invalid preview',
+  'server.extension.bytes': '{id}: expected {bytes} bytes',
+  'server.extension.checksum': '{id}: sha256 mismatch',
+  'server.extension.code': 'Code extensions are not available here',
+  'server.extension.entries': '{id}: too many entries',
+  'server.extension.escape': '{id}: archive entry escapes the extension folder',
+  'server.extension.hubs': 'Private hubs are not available here',
+  'server.extension.index': '{id}: archive does not match the release index',
+  'server.extension.installed': 'This extension is already installed',
+  'server.extension.link': 'Enter the hub link, starting with https://',
+  'server.extension.links': '{id}: archive cannot contain symbolic links',
+  'server.extension.manifest': '{id}: archive has no extension.json',
+  'server.extension.missingManifest': 'Missing extension manifest',
+  'server.extension.noPreview': 'This extension has no published preview.',
+  'server.extension.offer': '{id}: workflow offer does not match the archive',
+  'server.extension.password': 'Enter the password',
+  'server.extension.remove': 'Built-in and local extensions cannot be removed here',
+  'server.extension.source': 'Request needs a known sourceId and an extension id',
+  'server.extension.sources': 'Remote extension sources are not configured',
+  'server.extension.unpublished': 'This source does not publish the selected extension.',
+  'server.extension.wrong': 'Wrong password for this hub',
+  'server.extension.zip': '{id}: invalid ZIP archive',
+  'server.job.account':
+    'This account cannot access HTTP image generation. Check the accepted ChatGPT account. {detail}',
+  'server.job.attempt': 'This attempt changed. Refresh the job before retrying.',
+  'server.job.balance':
+    "ChatGPT reported a usage limit although the account shows credits (balance {balance}). Check the account's credits in ChatGPT, then retry this job. {detail}",
+  'server.job.batchConflict': 'This request identity was already used for a different batch.',
+  'server.job.batchItem': 'Invalid batch item.',
+  'server.job.batchMissing': 'Batch not found',
+  'server.job.batchRejected': 'Invalid batch item. No jobs were accepted.',
+  'server.job.batchSize': 'A batch needs a request identity and between 1 and 16 items.',
+  'server.job.body': 'Invalid request body',
+  'server.job.call':
+    'ChatGPT finished the request without an image. Its image call ended as {detail}. It may have declined the prompt or the reference images. Change the request before you retry it.',
+  'server.job.cancel': 'Job cannot be cancelled right now',
+  'server.job.cancelRemote':
+    'Remote cancellation is not confirmed. Resume this job to reconcile its provider result.',
+  'server.job.cancelledBatch': 'Cancelled batch items require a new generation request.',
+  'server.job.changed': 'This job changed. Refresh it and try again.',
+  'server.job.comfyAccepted':
+    'Comfy may have accepted the workflow. Resume its stored remote ID; do not submit it again.',
+  'server.job.comfyCancel':
+    'Comfy cancellation was not confirmed. Resume and inspect this job; other remote work was not interrupted.',
+  'server.job.comfyFailed':
+    'Comfy workflow failed. Inspect its node error in the provider runtime.',
+  'server.job.comfyId': 'Comfy did not confirm a prompt ID. Resume to reconcile the stored ID.',
+  'server.job.comfyImage': 'Comfy completed without a usable image. Inspect the provider output.',
+  'server.job.comfyImport':
+    'Comfy completed, but its output could not be imported. Resume to import the existing result.',
+  'server.job.comfyReject': 'Comfy rejected the workflow (HTTP {status}).',
+  'server.job.comfyRuntime':
+    'This Comfy job belongs to a different runtime. Restore its original runtime configuration, then resume.',
+  'server.job.comfySave':
+    'Could not persist the Comfy result. Resume its existing remote ID to reconcile.',
+  'server.job.comfyState': 'Comfy returned an unknown execution state.',
+  'server.job.comfyStatus':
+    'Comfy returned an unrecognized job status. Inspect its runtime before resuming.',
+  'server.job.comfyUnconfirmed':
+    'Comfy submission has no confirmed result (HTTP {status}). Resume to reconcile its ID.',
+  'server.job.confirmBalance':
+    'The ChatGPT usage window is used up. This job would spend ChatGPT credits, which cost money (balance {balance}). Confirm the credit spend to queue it.',
+  'server.job.confirmCredits':
+    'The ChatGPT usage window is used up. This job would spend ChatGPT credits, which cost money. Confirm the credit spend to queue it.',
+  'server.job.contract':
+    'This job has no captured HTTP execution contract. Review it before creating another request.',
+  'server.job.creditLimit':
+    "ChatGPT reported a usage limit although the account shows credits. Check the account's credits in ChatGPT, then retry this job. {detail}",
+  'server.job.exhausted':
+    'ChatGPT usage and credits are used up. Wait for the reset or add ChatGPT credits, then retry this job. {detail}',
+  'server.job.extensionReview':
+    'The extension may already have submitted this job. Review the result before creating a new request.',
+  'server.job.falImage': 'fal.ai response did not include an image URL.',
+  'server.job.filter': 'Invalid job history filter.',
+  'server.job.gif': 'Animated GIF output requires the OpenAI Images API provider.',
+  'server.job.googleImage': 'Nano Banana 3 interaction completed without final output image data.',
+  'server.job.googleInputs': 'Nano Banana 3 accepts at most 14 image inputs.',
+  'server.job.googleRecorded':
+    'An earlier Google submission is recorded for this job. Review the result before starting a new generation.',
+  'server.job.googleSize': 'Nano Banana 3 request exceeds the 20 MB inline request limit.',
+  'server.job.http':
+    'ChatGPT HTTP returned {status} after submission. Review this job before sending another request. {detail}',
+  'server.job.httpService':
+    'ChatGPT reported a service failure after submission (HTTP {status}). Review this job before sending another request. {detail}',
+  'server.job.httpPage':
+    'ChatGPT returned an error page after submission (HTTP {status}). This is usually temporary. Review this job before sending another request.',
+  'server.job.cursor': 'Invalid job history cursor.',
+  'server.job.import':
+    'Could not import every provider output. Resume this job to finish the saved result without another provider request. {detail}',
+  'server.job.inline': 'A plan cannot carry inline references.',
+  'server.job.interrupted':
+    'ChatGPT HTTP response was interrupted. The provider may still have generated an image. Review this job before sending another request.',
+  'server.job.limit':
+    'ChatGPT reported a usage limit. Check ChatGPT usage in Studio, then wait for the reset or add ChatGPT credits and retry this job. {detail}',
+  'server.job.missing': 'Job not found',
+  'server.job.noCredits':
+    'ChatGPT usage and credits are used up. Wait for the reset or add ChatGPT credits to the account.',
+  'server.job.noImage':
+    'ChatGPT finished the request without an image. It may have declined the prompt or the reference images. Change the request before you retry it.',
+  'server.job.onlyReview': 'Only a job in Review can be marked as failed.',
+  'server.job.openaiImage': 'OpenAI Images response did not include image data.',
+  'server.job.openaiText': 'The OpenAI Images adapter supports text-to-image only.',
+  'server.job.planSize': 'A plan needs between 1 and 16 items.',
+  'server.job.policy':
+    'This job has no captured execution policy. Review its result and create a new job.',
+  'server.job.prompt': 'Prompt is required',
+  'server.job.provider': 'This extension provider is unavailable.',
+  'server.job.rate': 'ChatGPT temporarily limited requests. Wait before retrying. {detail}',
+  'server.job.rateSeconds':
+    'ChatGPT temporarily limited requests. Try again in {seconds} seconds. {detail}',
+  'server.job.recorded':
+    'An HTTP submission is already recorded for this job. Review the existing result; Studio will not send it again.',
+  'server.job.rejected':
+    'The previous HTTP attempt was rejected. Retry this failed job after restoring access.',
+  'server.job.replicateText': 'The Replicate adapter supports text-to-image only.',
+  'server.job.reply':
+    'ChatGPT finished the request without an image. It replied: "{detail}" It may have declined the prompt or the reference images. Change the request before you retry it.',
+  'server.job.request': '{provider} request failed after {attempts} attempt(s): {detail}',
+  'server.job.reset':
+    'ChatGPT usage and credits are used up. The window resets in {reset}. Wait for the reset or add ChatGPT credits, then retry this job. {detail}',
+  'server.job.resume': 'Resume this job instead. Studio can still read its saved or remote result.',
+  'server.job.retry': 'Job retry is unavailable',
+  'server.job.retryConflict': 'This retry identity was already used for a different request.',
+  'server.job.retryIds': 'Retry requires a request identity and the failed attempt identities.',
+  'server.job.review':
+    'Review the job and reconcile its provider result before taking another action.',
+  'server.job.reviewBatch': 'Review the current batch attempt before retrying.',
+  'server.job.reviewRemote':
+    'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.',
+  'server.job.save':
+    'ChatGPT HTTP returned a result, but Studio could not save it. Review the result before creating another job. {detail}',
+  'server.job.seed': 'wildcards.seed must be an integer from 0 to 4294967295.',
+  'server.job.service': 'ChatGPT reported a service failure. {detail}',
+  'server.job.session':
+    'ChatGPT session expired or was rejected. Sign in again in Studio Settings. {detail}',
+  'server.job.spec': 'Invalid Generation Task Spec',
+  'server.job.status': 'Job cannot be retried from its current status',
+  'server.job.stopCredits':
+    'The usage window is used up. Wait for the reset or change the credit policy in Studio Settings.',
+  'server.job.stopped':
+    'Local observation stopped after HTTP submission. Remote cancellation is not confirmed.',
+  'server.job.submission':
+    'ChatGPT HTTP submission could not be confirmed. Review this job before sending another request. {detail}',
+  'server.job.transparent': 'Native transparent output requires ChatGPT or Google Nano Banana 3.',
+  'server.job.unique': 'Retry items must be unique.',
+  'server.job.window':
+    'ChatGPT reported a usage limit although {percent} of the usage window is left. Wait a few minutes, then retry this job. {detail}',
+  'server.job.workflow': 'The workflow that owns this run is unavailable.',
+  'server.job.workspace': 'Every batch item must belong to the same workspace.',
+  'server.job.wrongBatch': 'A retry item does not belong to this batch.',
+  'server.library.collectionExists':
+    'A collection with that name already exists in this workspace.',
+  'server.library.collectionMissing': 'Collection not found',
+  'server.library.color': 'Choose a six-digit hex color.',
+  'server.library.control': 'Collection name cannot include control characters.',
+  'server.library.copy': 'The copied file did not match the original. Nothing moved.',
+  'server.library.create': 'Could not create the collection.',
+  'server.library.date': 'Use an ISO timestamp with a timezone for smart collection dates.',
+  'server.library.days': 'Use a rolling window of 1 to 3650 days.',
+  'server.library.duplicate':
+    'These bytes are already in the Library; the image stays in the Trash.',
+  'server.library.emoji': 'Choose one emoji.',
+  'server.library.empty': 'None of those images are in this workspace.',
+  'server.library.enableFolders':
+    'Turn on collection folders for this workspace and the workspace top folder.',
+  'server.library.exists': 'A file already exists at the target path.',
+  'server.library.expired': 'Unknown or expired organize change.',
+  'server.library.fields': 'Smart collection rules must contain only supported filter fields.',
+  'server.library.filter': 'Choose at least one smart collection filter.',
+  'server.library.folders': 'Collection folders are not available.',
+  'server.library.hashtag': 'Use letters, numbers, underscores or hyphens in each hashtag.',
+  'server.library.images': 'Choose 1 to {max} images.',
+  'server.library.length': 'Use a collection name of up to {max} characters.',
+  'server.library.live': 'Every image must be live and in workspaceId. Nothing changed.',
+  'server.library.local': 'Open this image from Studio on this computer.',
+  'server.library.manual': 'Manual collections cannot have smart rules.',
+  'server.library.membership': 'The image is not in that manual collection.',
+  'server.library.missing': 'Catalog image not found',
+  'server.library.move': 'The file could not move. Nothing changed.',
+  'server.library.moves': 'Move 1 to {max} images per call.',
+  'server.library.name': 'Collection name is required.',
+  'server.library.open': 'Could not open the containing folder.',
+  'server.library.outside': 'The image must be inside its registered library.',
+  'server.library.overlap': 'Do not add and remove the same tag or collection.',
+  'server.library.range': 'The end date must be after the start date.',
+  'server.library.remove':
+    'removeFromCollection is not a collection in this workspace. Nothing changed.',
+  'server.library.renameMissing': 'No rename has that operationId.',
+  'server.library.newer':
+    'Undo the newer change {id} first. Open Recent changes in Tags or Collections.',
+  'server.library.pattern': 'Use a pattern of 1 to 300 characters.',
+  'server.library.token': 'Unknown token {{token}}.',
+  'server.library.root': 'The image root is no longer registered.',
+  'server.library.saveFolders':
+    'Turn on workspace folders in Settings and save before applying them.',
+  'server.library.smart': 'Smart collections update automatically. Edit the rules instead.',
+  'server.library.smartColor': 'Invalid smart collection color.',
+  'server.library.source': 'The source image is no longer available.',
+  'server.library.stale':
+    'The Library changed since the preview. Check the new preview and apply again.',
+  'server.library.suggestions':
+    'Enable an extension that proposes image names in Settings > Extensions.',
+  'server.library.tagEdit': 'Send a name or color.',
+  'server.library.tagExists': 'A tag with that name already exists in this workspace.',
+  'server.library.tagLength': 'Each hashtag can have up to {max} characters.',
+  'server.library.tagLimit': 'Use an array of up to {max} tags.',
+  'server.library.tagMissing': 'Tag not found',
+  'server.library.tagName': 'Tag name is required.',
+  'server.library.target': 'The target must stay inside the image root.',
+  'server.library.undone': 'That rename was already undone.',
+  'server.library.workspace': 'Unknown workspace.',
+  'server.reference.count': 'Use up to {max} references.',
+  'server.reference.decode': 'Could not decode the base64 image.',
+  'server.reference.dimensions': 'Invalid image or dimensions above the native image limit.',
+  'server.reference.original': 'Nano Banana 3 original references must be PNG, JPEG or WebP.',
+  'server.reference.output': 'The converted WebP reference exceeds {max} bytes.',
+  'server.reference.png': 'Could not save a lossless PNG of up to {max} bytes.',
+  'server.reference.size': 'The reference exceeds {max} bytes.',
+  'server.reference.total': 'The references exceed {max} bytes in total.',
+  'server.reference.url': 'Expected an image data URL with a base64 payload.',
+  'server.reference.webp': 'Could not convert the image to WebP.',
+  'server.source.files_required': 'Choose files to import.',
+  'server.source.inside_studio_library': 'Choose a folder outside the Studio Library.',
+  'server.source.not_a_file': 'Choose a file.',
+  'server.source.path_must_be_absolute': 'Use an absolute path.',
+  'server.source.path_not_found': 'Folder not found.',
+  'server.source.path_outside_source': 'File outside the source folder.',
+  'server.source.path_required': 'Choose a folder.',
+  'server.source.source_not_found': 'Source not found.',
+  'server.source.source_unavailable': 'Source unavailable.',
+  'server.source.unsupported_file_type': 'Unsupported file type.',
+  'server.style.cancel': 'Style authoring was cancelled.',
+  'server.style.draft': 'Could not draft user style',
+  'server.style.failed': 'ChatGPT text authoring failed.',
+  'server.style.invalid': 'Invalid style authoring request.',
+  'server.style.missing': 'User style not found',
+  'server.style.mix': 'Saved style mix not found',
+  'server.style.size': 'Style authoring request exceeded the size limit.',
+  'server.wildcard.absent': 'Wildcard collection not found.',
+  'server.wildcard.changed': 'This list changed. Reload it or save a copy under a new name.',
+  'server.wildcard.missing': 'Unknown wildcard list: {lists}. Add the list or remove the token.',
+  'server.wildcard.million':
+    'This prompt has over 1,000,000 combinations. A batch holds at most {limit} jobs. Pin a value or use fewer choices.',
+  'server.wildcard.limit':
+    'This prompt has {count} combinations. A batch holds at most {limit} jobs. Pin a value or use fewer choices.',
+  'server.wildcard.batch':
+    'This prompt has {count} combinations. The batch needs exactly {count} items instead of {batchSize}.',
+  'server.wildcard.confirm':
+    'Every combination makes {count} jobs. Confirm that count before anything runs.',
+  'server.wildcard.corrupt': 'Studio cannot read collection.json and left it unchanged.',
+  'server.wildcard.empty': 'The template is empty.',
+  'server.wildcard.exists': 'That collection name is already in use.',
+  'server.wildcard.file': 'Use a regular file without links.',
+  'server.wildcard.fileSize': 'A file exceeds 1 MiB.',
+  'server.wildcard.folder': 'Use a regular folder without links.',
+  'server.wildcard.full': 'The saved templates list is full.',
+  'server.wildcard.id': 'Choose a user list by its complete id.',
+  'server.wildcard.io': 'Studio could not access the wildcard files.',
+  'server.wildcard.long': 'A template holds up to {max} characters. This prompt has {length}.',
+  'server.wildcard.missingCollection': 'Unknown user collection.',
+  'server.wildcard.missingList': 'Unknown user list.',
+  'server.wildcard.prompt': 'Send a prompt of 1 to 65,536 characters.',
+  'server.wildcard.same': 'Two files have the same normalized list name.',
+  'server.wildcard.source': 'Choose a new collection name, not a source id.',
+  'server.wildcard.suffix': 'Use the list name without a second .txt suffix.',
+  'server.wildcard.unknown': 'Unknown wildcard list.',
   'server.wildcard.tooLarge': 'Too large. One list can have up to 1 MB, and an import up to 64 MB.',
   'server.wildcard.depth': 'Use up to 8 folder levels.',
   'server.wildcard.plainYaml': 'Line {line} uses YAML aliases or tags. Use plain YAML.',

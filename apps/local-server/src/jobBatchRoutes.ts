@@ -1,3 +1,8 @@
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import { Exit, Schema } from 'effect';
@@ -46,7 +51,10 @@ function requestedSeed(requests: readonly CreateJobRequest[]) {
   const seed = requests.find((request) => request.wildcards?.seed !== undefined)?.wildcards?.seed;
   return seed === undefined ? null : validSeed(seed) ? seed : Number.NaN;
 }
-const INVALID_SEED = { error: 'wildcards.seed must be an integer from 0 to 4294967295.' };
+const INVALID_SEED = {
+  error: 'wildcards.seed must be an integer from 0 to 4294967295.',
+  errorText: serverText('job.seed'),
+};
 
 export function createJobBatchRoutes({
   store,
@@ -59,16 +67,21 @@ export function createJobBatchRoutes({
 }) {
   const routes = new Hono();
   routes.onError((error, c) => {
-    if (error instanceof BatchRequestConflictError) return c.json({ error: error.message }, 409);
+    if (error instanceof BatchRequestConflictError)
+      return c.json({ error: error.message, errorText: errorServerText(error) }, 409);
     throw error;
   });
   routes.get('/:id', (c) => {
     const batch = store.getJobBatch(c.req.param('id'));
-    return batch ? c.json(batch) : c.json({ error: 'Batch not found' }, 404);
+    return batch
+      ? c.json(batch)
+      : c.json({ error: 'Batch not found', errorText: serverText('job.batchMissing') }, 404);
   });
   routes.get('/:id/summary', (c) => {
     const batch = store.getJobBatchSummary(c.req.param('id'));
-    return batch ? c.json(batch) : c.json({ error: 'Batch not found' }, 404);
+    return batch
+      ? c.json(batch)
+      : c.json({ error: 'Batch not found', errorText: serverText('job.batchMissing') }, 404);
   });
   routes.post('/', async (c) => {
     const body: unknown = await c.req.json().catch(() => null);
@@ -80,7 +93,13 @@ export function createJobBatchRoutes({
       !body.items.length ||
       body.items.length > 16
     )
-      return c.json({ error: 'A batch needs a request identity and between 1 and 16 items.' }, 400);
+      return c.json(
+        {
+          error: 'A batch needs a request identity and between 1 and 16 items.',
+          errorText: serverText('job.batchSize'),
+        },
+        400,
+      );
     const hash = requestHash(body.items);
     const accepted = store.findAcceptedJobBatch(body.requestId, hash);
     if (accepted) return c.json(accepted);
@@ -88,7 +107,13 @@ export function createJobBatchRoutes({
     for (const item of body.items) {
       const decoded = Schema.decodeUnknownExit(CreateJobRequestBoundarySchema)(item);
       if (Exit.isFailure(decoded))
-        return c.json({ error: 'Invalid batch item. No jobs were accepted.' }, 400);
+        return c.json(
+          {
+            error: 'Invalid batch item. No jobs were accepted.',
+            errorText: serverText('job.batchRejected'),
+          },
+          400,
+        );
       requests.push(decoded.value as CreateJobRequest);
     }
     // Wildcards resolve before filing, which reads the prompt for automatic tags. Without a caller
@@ -127,15 +152,25 @@ export function createJobBatchRoutes({
       !body.items.length ||
       body.items.length > 16
     )
-      return c.json({ error: 'A plan needs between 1 and 16 items.' }, 400);
+      return c.json(
+        { error: 'A plan needs between 1 and 16 items.', errorText: serverText('job.planSize') },
+        400,
+      );
     const plans = [];
     const requests: CreateJobRequest[] = [];
     for (const item of body.items) {
       const decoded = Schema.decodeUnknownExit(CreateJobRequestBoundarySchema)(item);
-      if (Exit.isFailure(decoded)) return c.json({ error: 'Invalid batch item.' }, 400);
+      if (Exit.isFailure(decoded))
+        return c.json(
+          { error: 'Invalid batch item.', errorText: serverText('job.batchItem') },
+          400,
+        );
       // Intake saves inline references into the Library, which a plan must never do.
       if (decoded.value.references)
-        return c.json({ error: 'A plan cannot carry inline references.' }, 400);
+        return c.json(
+          { error: 'A plan cannot carry inline references.', errorText: serverText('job.inline') },
+          400,
+        );
       requests.push(decoded.value as CreateJobRequest);
     }
     const seed =
@@ -201,18 +236,28 @@ export function createJobBatchRoutes({
       )
     )
       return c.json(
-        { error: 'Retry requires a request identity and the failed attempt identities.' },
+        {
+          error: 'Retry requires a request identity and the failed attempt identities.',
+          errorText: serverText('job.retryIds'),
+        },
         400,
       );
     const request = raw as unknown as RetryJobBatchRequest;
     if (new Set(request.items.map((item) => item.jobId)).size !== request.items.length)
-      return c.json({ error: 'Retry items must be unique.' }, 400);
+      return c.json(
+        { error: 'Retry items must be unique.', errorText: serverText('job.unique') },
+        400,
+      );
     const id = c.req.param('id');
     const batch = store.getJobBatch(id);
-    if (!batch) return c.json({ error: 'Batch not found' }, 404);
+    if (!batch)
+      return c.json({ error: 'Batch not found', errorText: serverText('job.batchMissing') }, 404);
     const batchJobIds = new Set(batch.jobs.map((job) => job.id));
     if (request.items.some((item) => !batchJobIds.has(item.jobId)))
-      throw new BatchRequestConflictError('A retry item does not belong to this batch.');
+      throw withServerText(
+        new BatchRequestConflictError('A retry item does not belong to this batch.'),
+        serverText('job.wrongBatch'),
+      );
     const precheckedFailed = batch.jobs.filter(
       (job) =>
         request.items.some((item) => item.jobId === job.id && item.attempt === job.attempt) &&
@@ -234,7 +279,8 @@ export function createJobBatchRoutes({
       items: precheckedFailed.map((job) => ({ jobId: job.id, attempt: job.attempt ?? 1 })),
     };
     const result = store.retryFailedJobBatch(id, checkedRequest, requestHash(request.items));
-    if (!result) return c.json({ error: 'Batch not found' }, 404);
+    if (!result)
+      return c.json({ error: 'Batch not found', errorText: serverText('job.batchMissing') }, 404);
     await intake.dispatchJobs(result.queued);
     return c.json({
       ...result.batch,

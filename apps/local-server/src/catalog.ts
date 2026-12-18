@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { getLibraryForFilePath } from './libraries';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -1222,7 +1223,7 @@ export function updateCatalogImage(
     to !== 'default' &&
     !database.query('SELECT 1 FROM workspaces WHERE id = ?').get(to)
   ) {
-    throw new Error('Unknown workspace.');
+    throw withServerText(new Error('Unknown workspace.'), serverText('library.workspace'));
   }
   const { tags } = image;
   const write = () => {
@@ -1276,12 +1277,23 @@ export function moveCatalogImageFile(
   const image = getCatalogImage(id, database);
   if (!image || image.isDeleted) return null;
   const library = getLibrary(image.libraryId, database);
-  if (!library) throw new Error('The image root is no longer registered.');
+  if (!library)
+    throw withServerText(
+      new Error('The image root is no longer registered.'),
+      serverText('library.root'),
+    );
   const relative = path.relative(library.path, targetPath);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative))
-    throw new Error('The target must stay inside the image root.');
+    throw withServerText(
+      new Error('The target must stay inside the image root.'),
+      serverText('library.target'),
+    );
   if (path.resolve(targetPath) === path.resolve(image.filePath)) return image;
-  if (existsSync(targetPath)) throw new Error('A file already exists at the target path.');
+  if (existsSync(targetPath))
+    throw withServerText(
+      new Error('A file already exists at the target path.'),
+      serverText('library.exists'),
+    );
   mkdirSync(path.dirname(targetPath), { recursive: true });
   const moveId = beginFileMove(
     { imageId: id, fromPath: image.filePath, toPath: targetPath, operationId: options.operationId },

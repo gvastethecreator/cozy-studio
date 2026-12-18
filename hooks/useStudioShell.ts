@@ -231,6 +231,7 @@ function useShellProviderUsage({
 }
 
 export function useStudioShell(): StudioShellController {
+  const { language } = useT();
   const [isSupportOpen, setSupportOpen] = useState(false);
   // Selective subscriptions: workspace + toast + stable log actions only.
   // Runtime log *list* updates must not re-render this shell (log-list hook is overlay-only).
@@ -403,7 +404,7 @@ export function useStudioShell(): StudioShellController {
           isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, jobsAttentionClearedAt),
       ).length,
     };
-  }, [jobsAttentionClearedAt, studioRuntime.activity.studioJobs]);
+  }, [jobsAttentionClearedAt, studioRuntime.activity.studioJobs, language]);
 
   const { codexAvailableTransports, codexDefaultTransport } = useCodexTransports(studioSettings);
 

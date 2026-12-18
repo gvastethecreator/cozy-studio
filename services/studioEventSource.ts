@@ -1,3 +1,4 @@
+import { readableJobError } from '../lib/studioJobRetry';
 import type {
   Asset,
   CatalogBatchChangedEventPayload,
@@ -86,11 +87,12 @@ export class JobWatchCancelledError extends Error {
 }
 
 export function createJobTerminalStatusError(job: JobStatusSnapshot) {
-  if (job.status === 'needs_review') return new JobNeedsReviewError(job.id, job.error);
+  if (job.status === 'needs_review')
+    return new JobNeedsReviewError(job.id, job.error && readableJobError(job));
   if (job.status === 'cancelled') {
     return new JobWatchCancelledError();
   }
-  return new Error(job.error || t('api.jobStatus', { status: job.status }));
+  return new Error(readableJobError(job) || t('api.jobStatus', { status: job.status }));
 }
 
 export interface StudioEventStream {

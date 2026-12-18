@@ -5647,6 +5647,286 @@ export const es: Dictionary = {
     'Usa un nombre sin separadores de carpeta ni caracteres reservados.',
   'server.settings.templateUnknownToken': 'Variable de nombre desconocida: {{token}}.',
   'server.settings.templateBraces': 'Cierra cada variable del nombre con sus llaves.',
+  'server.extension.badPreview': 'La vista previa de {id} no es válida.',
+  'server.extension.bytes': 'Se esperaban {bytes} bytes para {id}.',
+  'server.extension.checksum': 'La suma SHA-256 de {id} no coincide.',
+  'server.extension.code': 'Aquí no se admiten extensiones con código.',
+  'server.extension.entries': 'El archivo de {id} contiene demasiados elementos.',
+  'server.extension.escape': 'Un archivo de {id} apunta fuera de la carpeta de la extensión.',
+  'server.extension.hubs': 'Aquí no se admiten centros privados.',
+  'server.extension.index': 'El archivo de {id} no coincide con el índice de versiones.',
+  'server.extension.installed': 'Esta extensión ya está instalada.',
+  'server.extension.link': 'Escribe el enlace del centro, empezando por https://.',
+  'server.extension.links': 'El archivo de {id} no admite enlaces simbólicos.',
+  'server.extension.manifest': 'Falta extension.json en el archivo de {id}.',
+  'server.extension.missingManifest': 'Falta el manifiesto de la extensión.',
+  'server.extension.noPreview': 'Esta extensión no tiene una vista previa publicada.',
+  'server.extension.offer': 'El flujo de trabajo anunciado para {id} no coincide con el archivo.',
+  'server.extension.password': 'Escribe la contraseña.',
+  'server.extension.remove': 'Aquí no puedes quitar las extensiones integradas ni las locales.',
+  'server.extension.source': 'Elige un origen registrado y una extensión.',
+  'server.extension.sources': 'No hay orígenes remotos de extensiones configurados.',
+  'server.extension.unpublished': 'Este origen no publica la extensión seleccionada.',
+  'server.extension.wrong': 'La contraseña de este centro es incorrecta.',
+  'server.extension.zip': 'El archivo ZIP de {id} no es válido.',
+  'server.job.account':
+    'Esta cuenta no puede generar imágenes por HTTP. Revisa la cuenta de ChatGPT autorizada. {detail}',
+  'server.job.attempt': 'El intento cambió. Actualiza el trabajo antes de volver a intentarlo.',
+  'server.job.balance':
+    'ChatGPT informó de un límite de uso aunque quedan créditos (saldo de {balance}). Revisa los créditos en ChatGPT y vuelve a intentarlo. {detail}',
+  'server.job.batchConflict': 'Ya se usó este identificador de solicitud para otro lote.',
+  'server.job.batchItem': 'Hay un elemento no válido en el lote.',
+  'server.job.batchMissing': 'No se encontró el lote.',
+  'server.job.batchRejected': 'Hay un elemento no válido en el lote. No se aceptó ningún trabajo.',
+  'server.job.batchSize':
+    'El lote necesita un identificador de solicitud y entre 1 y 16 elementos.',
+  'server.job.body': 'La solicitud no es válida.',
+  'server.job.call':
+    'ChatGPT terminó sin devolver una imagen. La generación terminó con el estado «{detail}». Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
+  'server.job.cancel': 'Ahora no puedes cancelar el trabajo.',
+  'server.job.cancelRemote':
+    'El proveedor no confirmó la cancelación. Reanuda el trabajo para comprobar el resultado.',
+  'server.job.cancelledBatch':
+    'Para generar los elementos cancelados del lote, crea otra solicitud.',
+  'server.job.changed': 'El trabajo cambió. Actualízalo y vuelve a intentarlo.',
+  'server.job.comfyAccepted':
+    'Es posible que ComfyUI haya aceptado el flujo. Reanúdalo con el identificador guardado. No vuelvas a enviarlo.',
+  'server.job.comfyCancel':
+    'ComfyUI no confirmó la cancelación. Reanuda y revisa este trabajo. Los demás trabajos remotos siguen en curso.',
+  'server.job.comfyFailed':
+    'Falló el flujo de trabajo de ComfyUI. Revisa el error del nodo en ComfyUI.',
+  'server.job.comfyId':
+    'ComfyUI no confirmó el identificador del prompt. Reanuda el trabajo para comprobar el identificador guardado.',
+  'server.job.comfyImage':
+    'ComfyUI terminó sin una imagen válida. Revisa el resultado del proveedor.',
+  'server.job.comfyImport':
+    'ComfyUI terminó, pero no se pudo importar el resultado. Reanuda el trabajo para importarlo.',
+  'server.job.comfyReject': 'ComfyUI rechazó el flujo de trabajo (HTTP {status}).',
+  'server.job.comfyRuntime':
+    'Este trabajo de ComfyUI pertenece a otro entorno. Restaura la configuración original y reanúdalo.',
+  'server.job.comfySave':
+    'No se pudo guardar el resultado de ComfyUI. Reanuda el trabajo con su identificador remoto.',
+  'server.job.comfyState': 'ComfyUI devolvió un estado de ejecución desconocido.',
+  'server.job.comfyStatus':
+    'ComfyUI devolvió un estado desconocido. Revisa el entorno antes de reanudar.',
+  'server.job.comfyUnconfirmed':
+    'ComfyUI no confirmó el resultado (HTTP {status}). Reanuda el trabajo para comprobar su identificador.',
+  'server.job.confirmBalance':
+    'Agotaste el límite de uso de ChatGPT. Este trabajo gastará créditos de pago (saldo de {balance}). Confirma el gasto para ponerlo en cola.',
+  'server.job.confirmCredits':
+    'Agotaste el límite de uso de ChatGPT. Este trabajo gastará créditos de pago. Confirma el gasto para ponerlo en cola.',
+  'server.job.contract':
+    'No se guardó la configuración HTTP del trabajo. Revísalo antes de enviar otra solicitud.',
+  'server.job.creditLimit':
+    'ChatGPT informó de un límite de uso aunque quedan créditos. Revisa los créditos en ChatGPT y vuelve a intentarlo. {detail}',
+  'server.job.exhausted':
+    'Agotaste el uso y los créditos de ChatGPT. Espera a que se renueve el límite o añade créditos y vuelve a intentarlo. {detail}',
+  'server.job.extensionReview':
+    'Es posible que la extensión ya haya enviado el trabajo. Revisa el resultado antes de crear otra solicitud.',
+  'server.job.falImage': 'La respuesta de fal.ai no incluyó la URL de la imagen.',
+  'server.job.filter': 'El filtro del historial de trabajos no es válido.',
+  'server.job.gif': 'Para generar un GIF animado, usa la API de OpenAI Images.',
+  'server.job.googleImage': 'Nano Banana 3 terminó sin devolver una imagen final.',
+  'server.job.googleInputs': 'Nano Banana 3 admite hasta 14 imágenes de entrada.',
+  'server.job.googleRecorded':
+    'Ya se registró un envío a Google. Revisa el resultado antes de volver a generar.',
+  'server.job.googleSize': 'La solicitud a Nano Banana 3 supera el límite de 20 MB.',
+  'server.job.http':
+    'ChatGPT devolvió el estado HTTP {status} tras el envío. Revisa el trabajo antes de enviar otra solicitud. {detail}',
+  'server.job.httpService':
+    'ChatGPT informó de un fallo del servicio tras el envío (HTTP {status}). Revisa el trabajo antes de enviar otra solicitud. {detail}',
+  'server.job.httpPage':
+    'ChatGPT devolvió una página de error tras el envío (HTTP {status}). Suele ser temporal. Revisa el trabajo antes de enviar otra solicitud.',
+  'server.job.cursor': 'El cursor del historial de trabajos no es válido.',
+  'server.job.import':
+    'No se pudieron importar todos los resultados. Reanuda el trabajo para terminar de guardarlos sin enviar otra solicitud al proveedor. {detail}',
+  'server.job.inline': 'El plan no admite referencias incrustadas.',
+  'server.job.interrupted':
+    'Se interrumpió la respuesta HTTP de ChatGPT. Es posible que ya se haya generado la imagen. Revisa el trabajo antes de enviar otra solicitud.',
+  'server.job.limit':
+    'ChatGPT informó de un límite de uso. Revisa el consumo en Studio. Espera a que se renueve el límite o añade créditos de ChatGPT y vuelve a intentarlo. {detail}',
+  'server.job.missing': 'No se encontró el trabajo.',
+  'server.job.noCredits':
+    'Agotaste el uso y los créditos de ChatGPT. Espera a que se renueve el límite o añade créditos a la cuenta.',
+  'server.job.noImage':
+    'ChatGPT terminó sin devolver una imagen. Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
+  'server.job.onlyReview': 'Solo puedes marcar como fallido un trabajo en revisión.',
+  'server.job.openaiImage': 'La respuesta de OpenAI Images no incluyó datos de imagen.',
+  'server.job.openaiText': 'OpenAI Images solo admite generar imágenes a partir de texto.',
+  'server.job.planSize': 'El plan necesita entre 1 y 16 elementos.',
+  'server.job.policy':
+    'No se guardó la política de ejecución. Revisa el resultado y crea otro trabajo.',
+  'server.job.prompt': 'Escribe un prompt.',
+  'server.job.provider': 'El proveedor de la extensión no está disponible.',
+  'server.job.rate':
+    'ChatGPT limitó las solicitudes temporalmente. Espera antes de volver a intentarlo. {detail}',
+  'server.job.rateSeconds':
+    'ChatGPT limitó las solicitudes temporalmente. Vuelve a intentarlo en {seconds} segundos. {detail}',
+  'server.job.recorded':
+    'Studio ya registró un envío HTTP para este trabajo y no lo repetirá. Revisa el resultado.',
+  'server.job.rejected':
+    'Se rechazó el intento HTTP anterior. Recupera el acceso y vuelve a intentarlo.',
+  'server.job.replicateText': 'Replicate solo admite generar imágenes a partir de texto.',
+  'server.job.reply':
+    'ChatGPT terminó sin devolver una imagen. Respondió «{detail}». Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
+  'server.job.request':
+    'Falló la solicitud a {provider}. Intentos realizados: {attempts}. {detail}',
+  'server.job.reset':
+    'Agotaste el uso y los créditos de ChatGPT. El límite se renueva en {reset}. Espera o añade créditos y vuelve a intentarlo. {detail}',
+  'server.job.resume': 'Reanuda el trabajo. Studio aún puede leer el resultado guardado o remoto.',
+  'server.job.retry': 'No se puede reintentar el trabajo.',
+  'server.job.retryConflict': 'Ya se usó este identificador de reintento para otra solicitud.',
+  'server.job.retryIds': 'Para reintentar, indica la solicitud y los intentos fallidos.',
+  'server.job.review':
+    'Revisa el trabajo y comprueba el resultado del proveedor antes de continuar.',
+  'server.job.reviewBatch': 'Revisa el intento actual del lote antes de volver a intentarlo.',
+  'server.job.reviewRemote':
+    'Se registró la ejecución del proveedor, pero no se pudo confirmar que terminara en este equipo. Revisa el trabajo antes de enviar otra solicitud.',
+  'server.job.save':
+    'ChatGPT devolvió un resultado por HTTP, pero Studio no pudo guardarlo. Revisa el resultado antes de crear otro trabajo. {detail}',
+  'server.job.seed': 'La semilla de los comodines debe ser un entero entre 0 y 4294967295.',
+  'server.job.service': 'ChatGPT informó de un fallo del servicio. {detail}',
+  'server.job.session':
+    'La sesión de ChatGPT caducó o fue rechazada. Vuelve a iniciar sesión en los ajustes de Studio. {detail}',
+  'server.job.spec': 'La configuración de generación no es válida.',
+  'server.job.status': 'No puedes reintentar el trabajo en su estado actual.',
+  'server.job.stopCredits':
+    'Agotaste el límite de uso. Espera a que se renueve o cambia el uso de créditos en los ajustes de Studio.',
+  'server.job.stopped':
+    'Se detuvo el seguimiento local tras el envío HTTP. El proveedor no confirmó la cancelación.',
+  'server.job.submission':
+    'No se pudo confirmar el envío HTTP a ChatGPT. Revisa el trabajo antes de enviar otra solicitud. {detail}',
+  'server.job.transparent':
+    'Para generar con transparencia nativa, usa ChatGPT o Google Nano Banana 3.',
+  'server.job.unique': 'No repitas elementos al reintentar.',
+  'server.job.window':
+    'ChatGPT informó de un límite de uso aunque queda un {percent} del período. Espera unos minutos y vuelve a intentarlo. {detail}',
+  'server.job.workflow': 'El flujo de trabajo de esta ejecución no está disponible.',
+  'server.job.workspace':
+    'Todos los elementos del lote deben pertenecer al mismo espacio de trabajo.',
+  'server.job.wrongBatch': 'Uno de los elementos que quieres reintentar no pertenece al lote.',
+  'server.library.collectionExists':
+    'Ya hay una colección con ese nombre en este espacio de trabajo.',
+  'server.library.collectionMissing': 'No se encontró la colección.',
+  'server.library.color': 'Elige un color hexadecimal de seis dígitos.',
+  'server.library.control': 'El nombre de la colección no puede incluir caracteres de control.',
+  'server.library.copy': 'La copia no coincide con el original. No se movió nada.',
+  'server.library.create': 'No se pudo crear la colección.',
+  'server.library.date': 'Usa fechas en formato ISO con zona horaria en la colección inteligente.',
+  'server.library.days': 'Elige un período móvil de 1 a 3650 días.',
+  'server.library.duplicate':
+    'Ya existe una copia idéntica en la biblioteca. La imagen sigue en la papelera.',
+  'server.library.emoji': 'Elige un solo emoji.',
+  'server.library.empty': 'Ninguna de esas imágenes está en este espacio de trabajo.',
+  'server.library.enableFolders':
+    'Activa las carpetas de colecciones de este espacio de trabajo y su carpeta principal.',
+  'server.library.exists': 'Ya hay un archivo en la ruta de destino.',
+  'server.library.expired': 'El cambio de organización caducó o ya no existe.',
+  'server.library.fields':
+    'Usa solo filtros compatibles en las reglas de la colección inteligente.',
+  'server.library.filter': 'Elige al menos un filtro para la colección inteligente.',
+  'server.library.folders': 'Las carpetas de colecciones no están disponibles.',
+  'server.library.hashtag': 'Usa letras, números, guiones o guiones bajos en cada etiqueta.',
+  'server.library.images': 'Elige entre 1 y {max} imágenes.',
+  'server.library.length': 'Usa un nombre de hasta {max} caracteres para la colección.',
+  'server.library.live':
+    'Todas las imágenes deben estar activas y en este espacio de trabajo. No se hizo ningún cambio.',
+  'server.library.local': 'Abre la imagen desde Studio en este equipo.',
+  'server.library.manual': 'Las colecciones manuales no admiten reglas inteligentes.',
+  'server.library.membership': 'La imagen no pertenece a esa colección manual.',
+  'server.library.missing': 'No se encontró la imagen en la biblioteca.',
+  'server.library.move': 'No se pudo mover el archivo. No se hizo ningún cambio.',
+  'server.library.moves': 'Mueve entre 1 y {max} imágenes a la vez.',
+  'server.library.name': 'Escribe el nombre de la colección.',
+  'server.library.open': 'No se pudo abrir la carpeta que contiene la imagen.',
+  'server.library.outside': 'La imagen debe estar dentro de su biblioteca registrada.',
+  'server.library.overlap': 'No añadas y quites la misma etiqueta o colección a la vez.',
+  'server.library.range': 'La fecha final debe ser posterior a la inicial.',
+  'server.library.remove':
+    'La colección de origen no existe en este espacio de trabajo. No se hizo ningún cambio.',
+  'server.library.renameMissing': 'No se encontró ese cambio de nombre.',
+  'server.library.newer':
+    'Deshaz primero el cambio más reciente ({id}). Abre Cambios recientes en Etiquetas o Colecciones.',
+  'server.library.pattern': 'Usa un patrón de 1 a 300 caracteres.',
+  'server.library.token': 'No se reconoce el campo {{token}}.',
+  'server.library.root': 'La carpeta raíz de imágenes ya no está registrada.',
+  'server.library.saveFolders':
+    'Activa las carpetas de espacios de trabajo en Ajustes y guarda antes de aplicarlas.',
+  'server.library.smart': 'Las colecciones inteligentes se actualizan solas. Edita sus reglas.',
+  'server.library.smartColor': 'El color de la colección inteligente no es válido.',
+  'server.library.source': 'La imagen original ya no está disponible.',
+  'server.library.stale':
+    'La biblioteca cambió. Revisa la nueva vista previa y vuelve a aplicar los cambios.',
+  'server.library.suggestions':
+    'Activa una extensión que sugiera nombres de imágenes en Ajustes > Extensiones.',
+  'server.library.tagEdit': 'Elige un nombre o un color.',
+  'server.library.tagExists': 'Ya hay una etiqueta con ese nombre en este espacio de trabajo.',
+  'server.library.tagLength': 'Cada etiqueta admite hasta {max} caracteres.',
+  'server.library.tagLimit': 'Usa hasta {max} etiquetas.',
+  'server.library.tagMissing': 'No se encontró la etiqueta.',
+  'server.library.tagName': 'Escribe el nombre de la etiqueta.',
+  'server.library.target': 'El destino debe estar dentro de la carpeta raíz de imágenes.',
+  'server.library.undone': 'Ya se deshizo ese cambio de nombre.',
+  'server.library.workspace': 'No se encontró el espacio de trabajo.',
+  'server.reference.count': 'Usa hasta {max} referencias.',
+  'server.reference.decode': 'No se pudo decodificar la imagen en base64.',
+  'server.reference.dimensions':
+    'La imagen no es válida o sus dimensiones superan el límite nativo.',
+  'server.reference.original':
+    'Las referencias originales de Nano Banana 3 deben ser PNG, JPEG o WebP.',
+  'server.reference.output': 'La referencia convertida a WebP supera {max} bytes.',
+  'server.reference.png': 'No se pudo guardar un PNG sin pérdida de hasta {max} bytes.',
+  'server.reference.size': 'La referencia supera {max} bytes.',
+  'server.reference.total': 'Las referencias superan {max} bytes en total.',
+  'server.reference.url': 'Usa una URL de datos de imagen en base64.',
+  'server.reference.webp': 'No se pudo convertir la imagen a WebP.',
+  'server.source.files_required': 'Elige los archivos que quieres importar.',
+  'server.source.inside_studio_library': 'Elige una carpeta fuera de la biblioteca de Studio.',
+  'server.source.not_a_file': 'Elige un archivo.',
+  'server.source.path_must_be_absolute': 'Usa una ruta absoluta.',
+  'server.source.path_not_found': 'No se encontró la carpeta.',
+  'server.source.path_outside_source': 'El archivo está fuera de la carpeta de origen.',
+  'server.source.path_required': 'Elige una carpeta.',
+  'server.source.source_not_found': 'No se encontró el origen.',
+  'server.source.source_unavailable': 'El origen no está disponible.',
+  'server.source.unsupported_file_type': 'Tipo de archivo no compatible.',
+  'server.style.cancel': 'Se canceló la creación del estilo.',
+  'server.style.draft': 'No se pudo crear el borrador del estilo.',
+  'server.style.failed': 'ChatGPT no pudo redactar el estilo.',
+  'server.style.invalid': 'La solicitud de creación del estilo no es válida.',
+  'server.style.missing': 'No se encontró el estilo personal.',
+  'server.style.mix': 'No se encontró la mezcla de estilos guardada.',
+  'server.style.size': 'La solicitud de creación del estilo supera el tamaño máximo.',
+  'server.wildcard.absent': 'No se encontró la colección de comodines.',
+  'server.wildcard.changed':
+    'La lista cambió. Vuelve a cargarla o guarda una copia con otro nombre.',
+  'server.wildcard.missing': 'No se encontró la lista {lists}. Añádela o quita el comodín.',
+  'server.wildcard.million':
+    'El prompt tiene más de un millón de combinaciones. Un lote admite hasta {limit} trabajos. Fija un valor o reduce las opciones.',
+  'server.wildcard.limit':
+    'El prompt tiene {count} combinaciones. Un lote admite hasta {limit} trabajos. Fija un valor o reduce las opciones.',
+  'server.wildcard.batch':
+    'El prompt tiene {count} combinaciones. El lote necesita {count} elementos en lugar de {batchSize}.',
+  'server.wildcard.confirm':
+    'Generar todas las combinaciones crea {count} trabajos. Confirma la cantidad antes de empezar.',
+  'server.wildcard.corrupt': 'Studio no puede leer collection.json y lo dejó intacto.',
+  'server.wildcard.empty': 'La plantilla está vacía.',
+  'server.wildcard.exists': 'Ya existe una colección con ese nombre.',
+  'server.wildcard.file': 'Usa un archivo normal sin enlaces.',
+  'server.wildcard.fileSize': 'Un archivo supera 1 MiB.',
+  'server.wildcard.folder': 'Usa una carpeta normal sin enlaces.',
+  'server.wildcard.full': 'La lista de plantillas guardadas está llena.',
+  'server.wildcard.id': 'Elige una lista personal con su identificador completo.',
+  'server.wildcard.io': 'Studio no pudo acceder a los archivos de comodines.',
+  'server.wildcard.long': 'Una plantilla admite hasta {max} caracteres. El prompt tiene {length}.',
+  'server.wildcard.missingCollection': 'No se encontró la colección personal.',
+  'server.wildcard.missingList': 'No se encontró la lista personal.',
+  'server.wildcard.prompt': 'Escribe un prompt de 1 a 65 536 caracteres.',
+  'server.wildcard.same': 'Dos archivos tienen el mismo nombre de lista tras normalizarlos.',
+  'server.wildcard.source':
+    'Escribe un nombre nuevo para la colección en lugar del identificador del origen.',
+  'server.wildcard.suffix': 'Quita la segunda extensión .txt del nombre de la lista.',
+  'server.wildcard.unknown': 'No se encontró la lista de comodines.',
   'server.wildcard.tooLarge':
     'Es demasiado grande. Una lista admite hasta 1 MB y una importación, hasta 64 MB.',
   'server.wildcard.depth': 'Usa hasta 8 niveles de carpetas.',

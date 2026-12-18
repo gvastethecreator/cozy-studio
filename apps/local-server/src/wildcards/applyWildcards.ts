@@ -2,6 +2,7 @@
 // `sourceSpec.metadata.wildcards` keeps the template and the picks for the recipe.
 import type { CreateJobRequest, GenerationTaskSpec } from '../../../../packages/shared/src';
 import { isRecord } from '../../../../packages/shared/src/types';
+import { serverText } from '../../../../packages/shared/src/serverMessages';
 import { WILDCARD_COMBINATION_JOB_LIMIT } from '../../../../packages/shared/src/wildcards/limits';
 import { requestRankContext } from '../../../../packages/shared/src/wildcards/rank';
 import {
@@ -97,6 +98,7 @@ function issueError(issues: WildcardIssue[]): ApplyWildcardsResult {
         body: {
           error: `Unknown wildcard list: ${missing.join(', ')}. Add the list or remove the token.`,
           code: 'wildcard_unknown',
+          errorText: serverText('wildcard.missing', { lists: missing.join(', ') }),
           missing,
         },
       },
@@ -171,19 +173,30 @@ export function applyWildcards(
       return combinationError(
         'wildcard_combinations',
         `This prompt has ${count >= 1_000_000 ? 'over 1,000,000' : count} combinations and a batch holds at most ${WILDCARD_COMBINATION_JOB_LIMIT} jobs. Pin a value or use fewer choices.`,
-        { combinations: count, limit: WILDCARD_COMBINATION_JOB_LIMIT },
+        {
+          combinations: count,
+          limit: WILDCARD_COMBINATION_JOB_LIMIT,
+          errorText: serverText(count >= 1_000_000 ? 'wildcard.million' : 'wildcard.limit', {
+            count,
+            limit: WILDCARD_COMBINATION_JOB_LIMIT,
+          }),
+        },
       );
     if (count !== batchSize)
       return combinationError(
         'wildcard_combinations',
         `This prompt has ${count} combinations, so the batch needs exactly ${count} items, not ${batchSize}.`,
-        { combinations: count, limit: WILDCARD_COMBINATION_JOB_LIMIT },
+        {
+          combinations: count,
+          limit: WILDCARD_COMBINATION_JOB_LIMIT,
+          errorText: serverText('wildcard.batch', { count, batchSize }),
+        },
       );
     if (!preview && request.wildcards?.confirmJobs !== count)
       return combinationError(
         'wildcard_unconfirmed',
         `Every combination makes ${count} jobs. Confirm that count (wildcards.confirmJobs: ${count}) before anything runs.`,
-        { combinations: count, jobs: count },
+        { combinations: count, jobs: count, errorText: serverText('wildcard.confirm', { count }) },
       );
     combination = index;
   }

@@ -1,5 +1,7 @@
 # Troubleshooting
 
+Use the English `error` and the top-level `code` for diagnosis. An optional `errorText` on a job or HTTP error helps the interface translate the message. Its nested code does not tell you whether to retry.
+
 Find the error text, then do the action. Text in `<>` changes per call. A Studio error is JSON with `error`, and some add `code`, `issues`, `imageIds` or `imageId`. A bridge error is plain text.
 
 ## Connection

@@ -127,6 +127,7 @@ export function mapJobRow(row: Record<string, unknown>): Job {
     // Empty when it equals the original prompt (migration 24 stores each prompt once).
     finalPromptUsed: String(row.final_prompt_used || row.original_prompt),
     error: nullableString(row.error),
+    errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     completedAt: nullableString(row.completed_at),
@@ -153,6 +154,7 @@ export function mapJobSummaryRow(row: Record<string, unknown>): JobSummary {
     status: row.status as JobSummary['status'],
     execution: parseJson<JobExecutionOptions | null>(row.execution_json, null),
     error: nullableString(row.error),
+    errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     completedAt: nullableString(row.completed_at),
@@ -452,8 +454,16 @@ export function updateJobRemoteExecution(
   if (result.changes !== 1) throw new Error('Could not persist remote execution identity.');
 }
 
+// Use the most recent failure event for this attempt. Its indexed metadata keeps old
+// rows and the English error column intact, including for archived retry snapshots.
+export const JOB_ERROR_TEXT = `CASE WHEN jobs.error IS NOT NULL THEN (
+ SELECT CASE WHEN message = jobs.error AND json_valid(metadata) THEN json_extract(metadata, '$.errorText') END
+ FROM job_events WHERE job_id = jobs.id AND type IN ('job.failed', 'job.needs_review', 'job.started')
+ ORDER BY id DESC LIMIT 1
+) END AS error_text`;
+
 export function getJob(id: string, db?: Database) {
-  const row = getDb(db).query('SELECT * FROM jobs WHERE id = ?').get(id);
+  const row = getDb(db).query(`SELECT *, ${JOB_ERROR_TEXT} FROM jobs WHERE id = ?`).get(id);
   return row ? mapJobRow(row as Record<string, unknown>) : null;
 }
 
@@ -499,11 +509,12 @@ export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
 
 export function getJobStatus(id: string, db?: Database) {
   const row = getDb(db)
-    .query('SELECT id, status, error, updated_at FROM jobs WHERE id = ?')
+    .query(`SELECT id, status, error, updated_at, ${JOB_ERROR_TEXT} FROM jobs WHERE id = ?`)
     .get(id) as {
     id: string;
     status: Job['status'];
     error: string | null;
+    error_text: string | null;
     updated_at: string;
   } | null;
   if (!row) return null;
@@ -516,6 +527,7 @@ export function getJobStatus(id: string, db?: Database) {
     id: row.id,
     status: row.status,
     error: row.error,
+    errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     updatedAt: row.updated_at,
     notices: notices.map((notice) => notice.message),
   };
@@ -525,7 +537,7 @@ export const JOB_SUMMARY_COLUMNS = `id, attempt, attempt_queued_at, workspace_id
   kind, provider_id, status, execution_json, remote_execution_json,
   json_extract(finalization_outputs_json, '$.outputIndex') AS finalization_output_index,
   substr(COALESCE(NULLIF(trim(final_prompt_used), ''), original_prompt, ''), 1, 161) AS prompt_preview,
-  error, created_at, updated_at, completed_at`;
+  error, ${JOB_ERROR_TEXT}, created_at, updated_at, completed_at`;
 const OPEN_JOB_SQL = "status IN ('queued', 'running', 'needs_review')";
 // Unary `+` keeps the planner off the status index: history is most of the table, so walking
 // created_at order with LIMIT beats sorting every terminal job. Check with EXPLAIN QUERY PLAN.

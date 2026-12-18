@@ -1,3 +1,4 @@
+import { serverText, type ServerText } from '../../../../../packages/shared/src/serverMessages';
 import {
   CHATGPT_CREDIT_CONFIRMATION_REQUIRED,
   CHATGPT_CREDITS_STOPPED,
@@ -10,6 +11,7 @@ import {
 
 export interface ChatgptCreditSpendBlock {
   error: string;
+  errorText: ServerText;
   code:
     | typeof CHATGPT_CREDIT_CONFIRMATION_REQUIRED
     | typeof CHATGPT_CREDITS_STOPPED
@@ -34,7 +36,8 @@ export function checkChatgptCreditSpend({
   now?: number;
 }): ChatgptCreditSpendBlock | null {
   const copy = describeChatgptUsage(usage, policy, now);
-  const block = (code: ChatgptCreditSpendBlock['code'], error: string) => ({
+  const block = (code: ChatgptCreditSpendBlock['code'], error: string, errorText: ServerText) => ({
+    errorText,
     error,
     code,
     usage,
@@ -44,17 +47,20 @@ export function checkChatgptCreditSpend({
     return block(
       CHATGPT_USAGE_EXHAUSTED,
       `${copy.line} Wait for the reset or add ChatGPT credits to the account.`,
+      serverText('job.noCredits'),
     );
   if (usage.state !== 'credits' || policy === 'use') return null;
   if (policy === 'stop')
     return block(
       CHATGPT_CREDITS_STOPPED,
       `${copy.line} Wait for the reset, or change "When the ChatGPT window is used up" in Studio Settings.`,
+      serverText('job.stopCredits'),
     );
   if (confirmed) return null;
   const balance = formatChatgptCreditBalance(usage);
   return block(
     CHATGPT_CREDIT_CONFIRMATION_REQUIRED,
     `The ChatGPT usage window is used up. This job would spend ChatGPT credits, which cost money${balance ? ` (balance ${balance})` : ''}. Confirm the credit spend to queue it.`,
+    balance ? serverText('job.confirmBalance', { balance }) : serverText('job.confirmCredits'),
   );
 }

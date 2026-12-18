@@ -409,6 +409,8 @@ Then `tags` and `collection` file the imported and linked images as `studio_orga
 
 ## Errors
 
+Job records and HTTP errors can include `errorText` with a translation `code` and optional `params` for the interface. The English `error` and the top-level error `code` keep their meanings. Older jobs can have only `error`.
+
 A JSON reply from Studio passes through unchanged and is an error when its HTTP status is not 2xx.
 
 | Reply                                                                                           | Meaning                                                                                                                                                                                                                                                                     |

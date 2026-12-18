@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
@@ -69,9 +70,9 @@ function decodeDataUrl(reference: RawReference) {
     reference.dataUrl,
   );
   if (!match) {
-    throw new ReferenceProcessingError(
-      reference.name,
-      'expected image data URL with base64 payload',
+    throw withServerText(
+      new ReferenceProcessingError(reference.name, 'expected image data URL with base64 payload'),
+      serverText('reference.url'),
     );
   }
   try {
@@ -83,7 +84,10 @@ function decodeDataUrl(reference: RawReference) {
     const mimeType = match[1].toLowerCase().replace('image/jpg', 'image/jpeg');
     return { bytes, mimeType };
   } catch {
-    throw new ReferenceProcessingError(reference.name, 'base64 payload could not be decoded');
+    throw withServerText(
+      new ReferenceProcessingError(reference.name, 'base64 payload could not be decoded'),
+      serverText('reference.decode'),
+    );
   }
 }
 
@@ -104,9 +108,12 @@ export function prepareReferencesForPersistence(
   limits: ReferencePayloadLimits = DEFAULT_REFERENCE_PAYLOAD_LIMITS,
 ): DecodedReference[] {
   if (references.length > limits.maxCount) {
-    throw new ReferenceProcessingError(
-      'references',
-      `too many references; maximum is ${limits.maxCount}`,
+    throw withServerText(
+      new ReferenceProcessingError(
+        'references',
+        `too many references; maximum is ${limits.maxCount}`,
+      ),
+      serverText('reference.count', { max: limits.maxCount }),
     );
   }
 
@@ -115,16 +122,19 @@ export function prepareReferencesForPersistence(
     const decoded = decodeDataUrl(reference);
     const { bytes } = decoded;
     if (bytes.length > limits.maxBytes) {
-      throw new ReferenceProcessingError(
-        reference.name,
-        `reference exceeds ${limits.maxBytes} bytes`,
+      throw withServerText(
+        new ReferenceProcessingError(reference.name, `reference exceeds ${limits.maxBytes} bytes`),
+        serverText('reference.size', { max: limits.maxBytes }),
       );
     }
     totalBytes += bytes.length;
     if (totalBytes > limits.maxTotalBytes) {
-      throw new ReferenceProcessingError(
-        reference.name,
-        `references exceed ${limits.maxTotalBytes} total bytes`,
+      throw withServerText(
+        new ReferenceProcessingError(
+          reference.name,
+          `references exceed ${limits.maxTotalBytes} total bytes`,
+        ),
+        serverText('reference.total', { max: limits.maxTotalBytes }),
       );
     }
     return { reference, bytes, mimeType: decoded.mimeType };
@@ -164,9 +174,12 @@ async function normalizeReferenceForContext(
         return normalized;
       }
     } catch {
-      throw new ReferenceProcessingError(
-        decoded.reference.name,
-        'image could not be converted to WebP context format',
+      throw withServerText(
+        new ReferenceProcessingError(
+          decoded.reference.name,
+          'image could not be converted to WebP context format',
+        ),
+        serverText('reference.webp'),
       );
     }
   }
@@ -175,9 +188,12 @@ async function normalizeReferenceForContext(
     return smallest;
   }
 
-  throw new ReferenceProcessingError(
-    decoded.reference.name,
-    `converted WebP reference exceeds ${limits.maxOutputBytes} bytes`,
+  throw withServerText(
+    new ReferenceProcessingError(
+      decoded.reference.name,
+      `converted WebP reference exceeds ${limits.maxOutputBytes} bytes`,
+    ),
+    serverText('reference.output', { max: limits.maxOutputBytes }),
   );
 }
 
@@ -210,9 +226,12 @@ async function encodeLosslessPng(decoded: DecodedReference, limits: ReferencePay
     if (encoded.bytes.length > limits.maxBytes) throw new Error('too large');
     return encoded;
   } catch {
-    throw new ReferenceProcessingError(
-      decoded.reference.name,
-      `image could not be stored as a lossless PNG of up to ${limits.maxBytes} bytes`,
+    throw withServerText(
+      new ReferenceProcessingError(
+        decoded.reference.name,
+        `image could not be stored as a lossless PNG of up to ${limits.maxBytes} bytes`,
+      ),
+      serverText('reference.png', { max: limits.maxBytes }),
     );
   }
 }
@@ -220,9 +239,12 @@ async function encodeLosslessPng(decoded: DecodedReference, limits: ReferencePay
 async function readOriginal(decoded: DecodedReference) {
   const mime = decoded.mimeType;
   if (mime !== 'image/png' && mime !== 'image/jpeg' && mime !== 'image/webp')
-    throw new ReferenceProcessingError(
-      decoded.reference.name,
-      'Nano Banana 3 original references must be PNG, JPEG or WebP',
+    throw withServerText(
+      new ReferenceProcessingError(
+        decoded.reference.name,
+        'Nano Banana 3 original references must be PNG, JPEG or WebP',
+      ),
+      serverText('reference.original'),
     );
   try {
     const { authoringSharp } = await import('./sharpAuthoringAdapter');
@@ -239,9 +261,12 @@ async function readOriginal(decoded: DecodedReference) {
       mimeType: mime,
     };
   } catch {
-    throw new ReferenceProcessingError(
-      decoded.reference.name,
-      'invalid original image or dimensions exceed the native image limit',
+    throw withServerText(
+      new ReferenceProcessingError(
+        decoded.reference.name,
+        'invalid original image or dimensions exceed the native image limit',
+      ),
+      serverText('reference.dimensions'),
     );
   }
 }

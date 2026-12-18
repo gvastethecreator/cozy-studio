@@ -1,3 +1,4 @@
+import { errorServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import type {
   ChatgptUsageStatus,
   CreateJobRequest,
@@ -142,6 +143,7 @@ export interface PreparedPersistentJob {
 export const RUN_UNAVAILABLE = {
   code: 'workflow_unavailable',
   error: 'The workflow that owns this run is unavailable.',
+  errorText: serverText('job.workflow'),
 };
 type PreparedResult =
   | { ok: true; prepared: PreparedPersistentJob }
@@ -184,6 +186,7 @@ function createValidationErrorResponse(
 
   return {
     error: 'Invalid Generation Task Spec',
+    errorText: serverText('job.spec'),
     code: issues[0].code,
     field: issues[0].field,
     reason: issues[0].message,
@@ -366,7 +369,13 @@ export function createPersistentJobIntake({
     const workspaceId = resolveWorkspaceId(request);
     const prompt = (request.prompt || readSourceSpecPrompt(request.sourceSpec) || '').trim();
     if (!prompt)
-      return { ok: false, error: { status: 400, body: { error: 'Prompt is required' } } };
+      return {
+        ok: false,
+        error: {
+          status: 400,
+          body: { error: 'Prompt is required', errorText: serverText('job.prompt') },
+        },
+      };
     const jobId = createJobId();
 
     const providerId: Job['providerId'] =
@@ -391,6 +400,7 @@ export function createPersistentJobIntake({
               status: 400,
               body: {
                 error: error instanceof Error ? error.message : 'Invalid library organization',
+                errorText: errorServerText(error),
                 code: 'invalid_library_organization',
                 field: 'sourceSpec.metadata.libraryOrganization',
               },
@@ -499,7 +509,11 @@ export function createPersistentJobIntake({
         ok: false,
         error: {
           status: 409,
-          body: { code: 'provider_unavailable', error: 'This extension provider is unavailable.' },
+          body: {
+            code: 'provider_unavailable',
+            error: 'This extension provider is unavailable.',
+            errorText: serverText('job.provider'),
+          },
         },
       };
     // The getter hands each hook the task spec as it stands at that step (hydrated after references).
@@ -539,6 +553,7 @@ export function createPersistentJobIntake({
           status: 400,
           body: {
             error: 'Native transparent output requires ChatGPT or Google Nano Banana 3.',
+            errorText: serverText('job.transparent'),
             code: 'transparent_background_unavailable',
           },
         },
@@ -592,6 +607,7 @@ export function createPersistentJobIntake({
             status: 400,
             body: {
               error: error.message,
+              errorText: errorServerText(error),
               referenceName: error.referenceName,
               reason: error.reason,
             },

@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
 
@@ -93,7 +94,11 @@ function insertMembers(
          AND COALESCE(workspace_id, 'default') = ?`,
     )
     .get(...imageIds, workspaceId) as { count: number } | null;
-  if (!matched?.count) throw new Error('None of those images are in this workspace.');
+  if (!matched?.count)
+    throw withServerText(
+      new Error('None of those images are in this workspace.'),
+      serverText('library.empty'),
+    );
   database
     .query(
       `INSERT OR IGNORE INTO catalog_collection_images (collection_id, image_id, added_at)
@@ -172,7 +177,10 @@ export function createCatalogCollection(
   const database = getDb(db);
   const rule = input.rule === undefined ? null : parseCatalogSmartRule(input.rule);
   if (rule && input.imageIds.length)
-    throw new Error('Smart collections update automatically. Edit the rules instead.');
+    throw withServerText(
+      new Error('Smart collections update automatically. Edit the rules instead.'),
+      serverText('library.smart'),
+    );
   const id = `collection-${randomUUID()}`;
   const timestamp = now();
   try {
@@ -193,7 +201,10 @@ export function createCatalogCollection(
       );
   } catch (error) {
     if (isUniqueConstraint(error)) {
-      throw new Error('A collection with that name already exists in this workspace.');
+      throw withServerText(
+        new Error('A collection with that name already exists in this workspace.'),
+        serverText('library.collectionExists'),
+      );
     }
     throw error;
   }
@@ -204,7 +215,11 @@ export function createCatalogCollection(
     throw error;
   }
   const created = getCatalogCollection(id, database);
-  if (!created) throw new Error('Could not create the collection.');
+  if (!created)
+    throw withServerText(
+      new Error('Could not create the collection.'),
+      serverText('library.create'),
+    );
   return created;
 }
 
@@ -326,10 +341,16 @@ export function updateCatalogCollection(id: string, patch: CatalogCollectionPatc
       current.kind === 'smart' &&
       (patch.addImageIds !== undefined || patch.removeImageIds !== undefined)
     ) {
-      throw new Error('Smart collections update automatically. Edit the rules instead.');
+      throw withServerText(
+        new Error('Smart collections update automatically. Edit the rules instead.'),
+        serverText('library.smart'),
+      );
     }
     if (patch.rule !== undefined && current.kind !== 'smart')
-      throw new Error('Manual collections cannot have smart rules.');
+      throw withServerText(
+        new Error('Manual collections cannot have smart rules.'),
+        serverText('library.manual'),
+      );
     const rule = patch.rule === undefined ? undefined : parseCatalogSmartRule(patch.rule);
     const timestamp = now();
     if (rule)
@@ -349,7 +370,10 @@ export function updateCatalogCollection(id: string, patch: CatalogCollectionPatc
         if (renamed.changes !== 1) return null;
       } catch (error) {
         if (isUniqueConstraint(error)) {
-          throw new Error('A collection with that name already exists in this workspace.');
+          throw withServerText(
+            new Error('A collection with that name already exists in this workspace.'),
+            serverText('library.collectionExists'),
+          );
         }
         throw error;
       }
@@ -421,9 +445,12 @@ export function organizeCatalogImages(
       return !row || row.is_deleted || (row.workspace_id ?? 'default') !== workspaceId;
     });
     if (outside.length)
-      throw new CatalogOrganizeError(
-        'Every image must be live and in workspaceId. Nothing changed.',
-        outside,
+      throw withServerText(
+        new CatalogOrganizeError(
+          'Every image must be live and in workspaceId. Nothing changed.',
+          outside,
+        ),
+        serverText('library.live'),
       );
 
     // Per tag, the images that gain or lose it, so an undo touches only those images.
@@ -473,8 +500,9 @@ export function organizeCatalogImages(
     const target = addToCollection ? byName(addToCollection) : null;
     const removeFrom = removeFromCollection ? byName(removeFromCollection) : null;
     if ((target && target.rule_json !== null) || (removeFrom && removeFrom.rule_json !== null)) {
-      throw new CatalogOrganizeError(
-        'Smart collections update automatically. Edit the rules instead.',
+      throw withServerText(
+        new CatalogOrganizeError('Smart collections update automatically. Edit the rules instead.'),
+        serverText('library.smart'),
       );
     }
     if (addToCollection && !target) {
@@ -485,8 +513,11 @@ export function organizeCatalogImages(
       }
     }
     if (removeFromCollection && !removeFrom)
-      throw new CatalogOrganizeError(
-        'removeFromCollection is not a collection in this workspace. Nothing changed.',
+      throw withServerText(
+        new CatalogOrganizeError(
+          'removeFromCollection is not a collection in this workspace. Nothing changed.',
+        ),
+        serverText('library.remove'),
       );
     const membersOf = (collectionId: string) =>
       new Set(

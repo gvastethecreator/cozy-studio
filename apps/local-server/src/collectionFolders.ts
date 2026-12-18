@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { existsSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
@@ -495,7 +496,11 @@ export function renameCollectionWithFolder<Renamed>(
        WHERE workspace_id = ? AND name = ? COLLATE NOCASE AND id <> ?`,
     )
     .get(collection.workspace_id, name, collectionId);
-  if (clash) throw new Error('A collection with that name already exists in this workspace.');
+  if (clash)
+    throw withServerText(
+      new Error('A collection with that name already exists in this workspace.'),
+      serverText('library.collectionExists'),
+    );
 
   const oldDir = path.join(layout.rootPath, slug, oldFolder);
   const newDir = path.join(layout.rootPath, slug, newFolder);

@@ -16,6 +16,7 @@ export interface ShellActivityJob {
   finalization?: JobSummary['finalization'];
   originalPrompt: string;
   error: string | null;
+  errorText?: Job['errorText'];
   promptPreview: string;
   workspaceId: string | null | undefined;
   recipeId: string | null;
@@ -63,6 +64,7 @@ export function toShellActivityJob(
         : null,
     originalPrompt: fullJob?.originalPrompt ?? promptPreview,
     error: job.error,
+    errorText: job.errorText,
     promptPreview,
     workspaceId:
       summaryJob?.workspaceId ??

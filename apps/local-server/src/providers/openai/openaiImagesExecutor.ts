@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
   providerOperation,
@@ -83,7 +84,10 @@ export function createOpenaiImagesExecutor({
         }
         const payload = asOpenaiPayload(compiledInput.payload);
         if (payload.assets.length > 0) {
-          throw new Error('The OpenAI Images adapter supports text-to-image only.');
+          throw withServerText(
+            new Error('The OpenAI Images adapter supports text-to-image only.'),
+            serverText('job.openaiText'),
+          );
         }
         const apiKey = resolveProviderSecret(
           'openai',
@@ -131,15 +135,26 @@ export function createOpenaiImagesExecutor({
 
         if (!response.ok) {
           const body = yield* providerBody(() => response.text().catch(() => ''));
-          throw new Error(
-            `OpenAI Images request failed after ${requestAttempts} attempt(s): ${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey])}` : ''}`,
+          const prefix = `OpenAI Images request failed after ${requestAttempts} attempt(s): `;
+          throw withServerText(
+            new Error(
+              `${prefix}${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey])}` : ''}`,
+            ),
+            serverText('job.request', {
+              provider: 'OpenAI Images',
+              attempts: requestAttempts,
+              detailStart: prefix.length,
+            }),
           );
         }
 
         const json: unknown = yield* providerBody(() => response.json());
         const first = isRecord(json) && Array.isArray(json.data) ? json.data[0] : null;
         if (!isRecord(first) || typeof first.b64_json !== 'string') {
-          throw new Error('OpenAI Images response did not include image data.');
+          throw withServerText(
+            new Error('OpenAI Images response did not include image data.'),
+            serverText('job.openaiImage'),
+          );
         }
 
         return yield* storeInlineImageResult({

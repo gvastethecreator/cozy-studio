@@ -46,6 +46,7 @@ function conflict(): never {
     'This list changed. Reload it or save a copy under a new name.',
     409,
     'wildcard_revision_conflict',
+    serverText('wildcard.changed'),
   );
 }
 
@@ -56,7 +57,12 @@ export function safeFolder(parent: string, name: string, create = false): string
   const folder = path.join(parent, name);
   const info = stat(folder);
   if (info && (!info.isDirectory() || info.isSymbolicLink()))
-    throw new WildcardFileError('Use a regular folder without links.');
+    throw new WildcardFileError(
+      'Use a regular folder without links.',
+      undefined,
+      undefined,
+      serverText('wildcard.folder'),
+    );
   if (!info && create) mkdirSync(folder);
   return folder;
 }
@@ -92,7 +98,12 @@ export function listPath(value: string) {
   const leaf = normalized.split('/').at(-1)!;
   checkSegment(leaf);
   if (leaf.endsWith('.txt'))
-    throw new WildcardFileError('Use the list name without a second .txt suffix.');
+    throw new WildcardFileError(
+      'Use the list name without a second .txt suffix.',
+      undefined,
+      undefined,
+      serverText('wildcard.suffix'),
+    );
   return normalized;
 }
 
@@ -101,7 +112,12 @@ export function userCollection(root: string, name: string, createOnly = false) {
   safeFolder(path.dirname(root), path.basename(root));
   const existing = name.startsWith('user.');
   if (existing && createOnly)
-    throw new WildcardFileError('Choose a new collection name, not a source id.');
+    throw new WildcardFileError(
+      'Choose a new collection name, not a source id.',
+      undefined,
+      undefined,
+      serverText('wildcard.source'),
+    );
   if (!existing) {
     checkSegment(name);
     if (name.includes('.'))
@@ -127,12 +143,18 @@ export function userCollection(root: string, name: string, createOnly = false) {
       )
     : [];
   if (existing && !matches.length)
-    throw new WildcardFileError('Unknown user collection.', 404, 'wildcard_collection_unknown');
+    throw new WildcardFileError(
+      'Unknown user collection.',
+      404,
+      'wildcard_collection_unknown',
+      serverText('wildcard.missingCollection'),
+    );
   if (matches.length > 1 || (!existing && matches.length))
     throw new WildcardFileError(
       'That collection name is already in use.',
       409,
       'wildcard_collection_conflict',
+      serverText('wildcard.exists'),
     );
   const folder = safeFolder(root, matches[0]?.name ?? name);
   return { folder, source: 'user.' + slug, existing };
@@ -163,9 +185,19 @@ export function checkedText(bytes: Uint8Array) {
 export function readText(file: string) {
   const info = stat(file);
   if (!info?.isFile() || info.nlink !== 1)
-    throw new WildcardFileError('Use a regular file without links.');
+    throw new WildcardFileError(
+      'Use a regular file without links.',
+      undefined,
+      undefined,
+      serverText('wildcard.file'),
+    );
   if (info.size > WILDCARD_MAX_FILE_BYTES)
-    throw new WildcardFileError('A file exceeds 1 MiB.', 413);
+    throw new WildcardFileError(
+      'A file exceeds 1 MiB.',
+      413,
+      undefined,
+      serverText('wildcard.fileSize'),
+    );
   return checkedText(readFileSync(file));
 }
 
@@ -215,7 +247,12 @@ function target(root: string, collection: string, requested: string) {
   const files = listFiles(folder);
   const matches = files.filter((entry) => normalizeListId(entry.relative) === key);
   if (matches.length > 1)
-    throw new WildcardFileError('Two files have the same normalized list name.', 409);
+    throw new WildcardFileError(
+      'Two files have the same normalized list name.',
+      409,
+      undefined,
+      serverText('wildcard.same'),
+    );
   const relative = matches[0]?.relative ?? key + '.txt';
   return {
     folder,
@@ -229,9 +266,20 @@ function target(root: string, collection: string, requested: string) {
 export function readUserList(root: string, id: string): WildcardListText {
   const split = id.indexOf(':');
   if (split < 6 || !id.startsWith('user.'))
-    throw new WildcardFileError('Choose a user list by its complete id.');
+    throw new WildcardFileError(
+      'Choose a user list by its complete id.',
+      undefined,
+      undefined,
+      serverText('wildcard.id'),
+    );
   const { file, exists, identity } = target(root, id.slice(0, split), id.slice(split + 1));
-  if (!exists) throw new WildcardFileError('Unknown user list.', 404, 'wildcard_unknown');
+  if (!exists)
+    throw new WildcardFileError(
+      'Unknown user list.',
+      404,
+      'wildcard_unknown',
+      serverText('wildcard.missingList'),
+    );
   const text = readText(file);
   return { ...identity, text, revision: revision(text) };
 }

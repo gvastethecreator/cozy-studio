@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CODEX_HTTP_CHAT_MODEL } from '../../../packages/shared/src/codexExecutionContract';
@@ -27,7 +28,11 @@ export function createStyleAuthoringRoutes({
       (error instanceof SubscriptionHttpError && error.code === 'cancelled')
     )
       return new Response(
-        JSON.stringify({ error: 'Style authoring was cancelled.', code: 'cancelled' }),
+        JSON.stringify({
+          error: 'Style authoring was cancelled.',
+          errorText: serverText('style.cancel'),
+          code: 'cancelled',
+        }),
         { status: 499, headers: { 'Content-Type': 'application/json' } },
       );
     if (error instanceof SubscriptionHttpError) {
@@ -41,7 +46,14 @@ export function createStyleAuthoringRoutes({
               : 502;
       return c.json({ error: error.message, code: error.code }, status);
     }
-    return c.json({ error: 'ChatGPT text authoring failed.', code: 'http_error' }, 502);
+    return c.json(
+      {
+        error: 'ChatGPT text authoring failed.',
+        errorText: serverText('style.failed'),
+        code: 'http_error',
+      },
+      502,
+    );
   });
   app.use(
     '/propose',
@@ -49,7 +61,11 @@ export function createStyleAuthoringRoutes({
       maxSize: STYLE_AUTHORING_MAX_REQUEST_BYTES,
       onError: (c) =>
         c.json(
-          { error: 'Style authoring request exceeded the size limit.', code: 'invalid_request' },
+          {
+            error: 'Style authoring request exceeded the size limit.',
+            errorText: serverText('style.size'),
+            code: 'invalid_request',
+          },
           413,
         ),
     }),
@@ -62,7 +78,14 @@ export function createStyleAuthoringRoutes({
     try {
       input = parseStyleAuthoringRequest(await c.req.json());
     } catch {
-      return c.json({ error: 'Invalid style authoring request.', code: 'invalid_request' }, 400);
+      return c.json(
+        {
+          error: 'Invalid style authoring request.',
+          errorText: serverText('style.invalid'),
+          code: 'invalid_request',
+        },
+        400,
+      );
     }
     return c.json(await authoring.propose(input, model(), c.req.raw.signal));
   });

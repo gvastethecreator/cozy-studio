@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import type { Database } from 'bun:sqlite';
 import {
   pickTagColor,
@@ -105,7 +106,10 @@ export function createCatalogTag(
       .query('SELECT 1 FROM catalog_tags WHERE workspace_id = ? AND name = ?')
       .get(workspaceId, name)
   ) {
-    throw new Error('A tag with that name already exists in this workspace.');
+    throw withServerText(
+      new Error('A tag with that name already exists in this workspace.'),
+      serverText('library.tagExists'),
+    );
   }
   // No chosen color means a palette color that differs from the recent tags.
   const tagColor = color ?? pickTagColor(listWorkspaceTagColors(workspaceId, database));
@@ -131,7 +135,10 @@ export function updateCatalogTag(
       .query('SELECT 1 FROM catalog_tags WHERE workspace_id = ? AND name = ?')
       .get(workspaceId, nextName)
   ) {
-    throw new Error('A tag with that name already exists in this workspace.');
+    throw withServerText(
+      new Error('A tag with that name already exists in this workspace.'),
+      serverText('library.tagExists'),
+    );
   }
   database.transaction(() => {
     if (nextName !== name) {

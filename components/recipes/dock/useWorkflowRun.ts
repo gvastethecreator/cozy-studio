@@ -1,3 +1,4 @@
+import { readableJobError } from '../../../lib/studioJobRetry';
 // Follows the images of one press of the main button: how many are done, what failed and how to
 // stop the rest. The normal job pipeline does the work; this only reads the batch.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -66,12 +67,13 @@ export function useWorkflowRun(title: string) {
         if (closed) return;
         const { failed, needs_review: review } = counts;
         const finished = status !== 'queued' && status !== 'running';
-        const message =
+        const failedJob =
           finished && failed
-            ? ((await getStudioJobBatch(batchId)).jobs.find(
+            ? (await getStudioJobBatch(batchId)).jobs.find(
                 (job) => job.status === 'failed' && job.error,
-              )?.error ?? null)
+              )
             : null;
+        const message = failedJob ? readableJobError(failedJob) : null;
         if (closed) return;
         setRun((current) =>
           current?.batchId === batchId

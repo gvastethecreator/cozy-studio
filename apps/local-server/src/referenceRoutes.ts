@@ -1,3 +1,4 @@
+import { errorServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { Exit, Schema } from 'effect';
@@ -82,6 +83,7 @@ export function createReferenceRoutes({
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('job.body'),
           code: 'invalid_json',
           reason: 'Request body must be valid JSON.',
         },
@@ -94,6 +96,7 @@ export function createReferenceRoutes({
       return c.json(
         {
           error: 'Invalid request body',
+          errorText: serverText('job.body'),
           code: 'invalid_request_body',
           reason: 'Reference handoff payload does not match the boundary schema.',
         },
@@ -153,7 +156,12 @@ export function createReferenceRoutes({
     } catch (error) {
       if (isReferenceProcessingError(error)) {
         return c.json(
-          { error: error.message, referenceName: error.referenceName, reason: error.reason },
+          {
+            error: error.message,
+            errorText: errorServerText(error),
+            referenceName: error.referenceName,
+            reason: error.reason,
+          },
           400,
         );
       }

@@ -1,3 +1,8 @@
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { Hono, type HonoRequest } from 'hono';
 import {
   SEMANTIC_ACTIONS,
@@ -142,11 +147,17 @@ async function readJsonRecord(request: { json: () => Promise<unknown> }) {
 class ConfirmationRequiredError extends Error {}
 
 function collectionError(error: unknown) {
-  return { error: error instanceof Error ? error.message : 'Invalid collection' };
+  return {
+    errorText: errorServerText(error),
+    error: error instanceof Error ? error.message : 'Invalid collection',
+  };
 }
 
 function jsonNotFound(c: { json: (payload: unknown, status: 404) => Response }) {
-  return c.json({ error: 'Catalog image not found' }, 404);
+  return c.json(
+    { error: 'Catalog image not found', errorText: serverText('library.missing') },
+    404,
+  );
 }
 
 function catalogFiltersFromUrl(url: string) {
@@ -305,7 +316,8 @@ export function createCatalogRoutes({
   routes.post('/tags', async (c) => {
     try {
       const body = await readJsonRecord(c.req);
-      if (typeof body.name !== 'string') throw new Error('Tag name is required.');
+      if (typeof body.name !== 'string')
+        throw withServerText(new Error('Tag name is required.'), serverText('library.tagName'));
       return c.json(
         catalogStore.createTag(
           validateCatalogCollectionWorkspaceId(body.workspaceId),
@@ -324,13 +336,16 @@ export function createCatalogRoutes({
       const workspaceId = validateCatalogCollectionWorkspaceId(body.workspaceId);
       const patch: CatalogTagPatch = {};
       if (body.name !== undefined) {
-        if (typeof body.name !== 'string') throw new Error('Tag name is required.');
+        if (typeof body.name !== 'string')
+          throw withServerText(new Error('Tag name is required.'), serverText('library.tagName'));
         patch.name = normalizeImageHashtag(body.name);
       }
       if (body.color !== undefined) patch.color = validateTagColor(body.color);
-      if (!Object.keys(patch).length) throw new Error('Send a name or color.');
+      if (!Object.keys(patch).length)
+        throw withServerText(new Error('Send a name or color.'), serverText('library.tagEdit'));
       const updated = catalogStore.updateTag(workspaceId, c.req.param('name'), patch);
-      if (!updated) return c.json({ error: 'Tag not found' }, 404);
+      if (!updated)
+        return c.json({ error: 'Tag not found', errorText: serverText('library.tagMissing') }, 404);
       if (patch.name && patch.name !== c.req.param('name'))
         publishOrganized(updated.imageCount, workspaceId);
       return c.json(updated);
@@ -341,7 +356,11 @@ export function createCatalogRoutes({
 
   routes.get('/semantic', (c) => {
     const workspace = c.req.query('workspace_id');
-    if (!workspace || !getWorkspace(workspace)) return c.json({ error: 'Unknown workspace.' }, 400);
+    if (!workspace || !getWorkspace(workspace))
+      return c.json(
+        { error: 'Unknown workspace.', errorText: serverText('library.workspace') },
+        400,
+      );
     const search = semanticSearch?.();
     if (!search) return c.json({ error: 'Semantic search unavailable.' }, 409);
     return c.json(search.status(workspace));
@@ -573,7 +592,11 @@ export function createCatalogRoutes({
           syncCollectionFolders?.([...(patch.addImageIds ?? []), ...(patch.removeImageIds ?? [])]);
         return collection;
       });
-      if (!updated) return c.json({ error: 'Collection not found' }, 404);
+      if (!updated)
+        return c.json(
+          { error: 'Collection not found', errorText: serverText('library.collectionMissing') },
+          404,
+        );
       if ('error' in updated) return c.json(updated, 409);
       publishOrganized(updated.imageCount, updated.workspaceId);
       return c.json(updated);
@@ -588,7 +611,10 @@ export function createCatalogRoutes({
       // Read first: the delete drops the members, and their files leave the collection folder.
       const former = readCollectionFolderMembers?.(id) ?? null;
       if (!catalogStore.deleteCollection(id)) {
-        return c.json({ error: 'Collection not found' }, 404);
+        return c.json(
+          { error: 'Collection not found', errorText: serverText('library.collectionMissing') },
+          404,
+        );
       }
       if (former?.imageIds.length) syncCollectionFolders?.(former.imageIds, former);
       publishOrganized(0, former?.workspaceId);
@@ -679,6 +705,7 @@ export function createCatalogRoutes({
       return c.json(
         {
           error: 'The Library changed since the preview. Check the new preview and apply again.',
+          errorText: serverText('library.stale'),
           code: result.error,
           preview: result.preview,
         },
@@ -697,8 +724,22 @@ export function createCatalogRoutes({
     const result = await undoCatalogRename(c.req.param('operationId'));
     if ('error' in result)
       return result.error === 'already_undone'
-        ? c.json({ error: 'That rename was already undone.', code: result.error }, 409)
-        : c.json({ error: 'No rename has that operationId.', code: result.error }, 404);
+        ? c.json(
+            {
+              error: 'That rename was already undone.',
+              errorText: serverText('library.undone'),
+              code: result.error,
+            },
+            409,
+          )
+        : c.json(
+            {
+              error: 'No rename has that operationId.',
+              errorText: serverText('library.renameMissing'),
+              code: result.error,
+            },
+            404,
+          );
     if (result.movedCount || result.titleCount)
       publishEvent?.('catalog.batch_changed', {
         action: 'rename',
@@ -724,6 +765,7 @@ export function createCatalogRoutes({
         return c.json(
           {
             error: 'Enable an extension that proposes image names in Settings > Extensions.',
+            errorText: serverText('library.suggestions'),
             code: 'no_names_extension',
           },
           409,
@@ -739,7 +781,14 @@ export function createCatalogRoutes({
     try {
       const workspaceId = validateCatalogCollectionWorkspaceId(c.req.query('workspace_id'));
       const plan = previewCollectionFolders?.(workspaceId);
-      if (!plan) return c.json({ error: 'Collection folders are not available.' }, 404);
+      if (!plan)
+        return c.json(
+          {
+            error: 'Collection folders are not available.',
+            errorText: serverText('library.folders'),
+          },
+          404,
+        );
       const byCollection = new Map<string, number>();
       for (const move of plan.moves)
         byCollection.set(move.collection ?? '', (byCollection.get(move.collection ?? '') ?? 0) + 1);
@@ -764,7 +813,10 @@ export function createCatalogRoutes({
       const result = await applyCollectionFolders?.(workspaceId);
       if (!result)
         return c.json(
-          { error: 'Turn on collection folders for this workspace and the workspace top folder.' },
+          {
+            error: 'Turn on collection folders for this workspace and the workspace top folder.',
+            errorText: serverText('library.enableFolders'),
+          },
           409,
         );
       if (result.movedCount)
@@ -783,7 +835,10 @@ export function createCatalogRoutes({
     const result = await applyWorkspaceFolders?.();
     if (!result)
       return c.json(
-        { error: 'Turn on workspace folders in Settings and save before applying them.' },
+        {
+          error: 'Turn on workspace folders in Settings and save before applying them.',
+          errorText: serverText('library.saveFolders'),
+        },
         409,
       );
     if (result.movedCount)
@@ -836,7 +891,14 @@ export function createCatalogRoutes({
       });
       return result
         ? c.json(result)
-        : c.json({ error: 'Unknown workspace.', code: 'unknown_workspace' }, 404);
+        : c.json(
+            {
+              error: 'Unknown workspace.',
+              errorText: serverText('library.workspace'),
+              code: 'unknown_workspace',
+            },
+            404,
+          );
     } catch (error) {
       return c.json(collectionError(error), 400);
     }
@@ -859,7 +921,14 @@ export function createCatalogRoutes({
         if (change && !change.alreadyUndone) syncMembers(change);
         return change;
       });
-      if (!result) return c.json({ error: 'Unknown or expired organize change.' }, 404);
+      if (!result)
+        return c.json(
+          {
+            error: 'Unknown or expired organize change.',
+            errorText: serverText('library.expired'),
+          },
+          404,
+        );
       if (!result.alreadyUndone) {
         publishOrganized(result.imageCount, result.workspaceId);
       }
@@ -867,7 +936,12 @@ export function createCatalogRoutes({
     } catch (error) {
       if (error instanceof CatalogOrganizeConflict)
         return c.json(
-          { error: error.message, code: 'newer_change', operationId: error.operationId },
+          {
+            error: error.message,
+            errorText: serverText('library.newer', { id: error.operationId }),
+            code: 'newer_change',
+            operationId: error.operationId,
+          },
           409,
         );
       return c.json(collectionError(error), 500);
@@ -892,11 +966,22 @@ export function createCatalogRoutes({
     );
     if (!result)
       return c.json(
-        { error: 'The image is not in that manual collection.', code: 'not_member' },
+        {
+          error: 'The image is not in that manual collection.',
+          errorText: serverText('library.membership'),
+          code: 'not_member',
+        },
         404,
       );
     if (result.failed.length)
-      return c.json({ error: 'The file could not move. Nothing changed.', ...result }, 409);
+      return c.json(
+        {
+          error: 'The file could not move. Nothing changed.',
+          errorText: serverText('library.move'),
+          ...result,
+        },
+        409,
+      );
     const image = catalogStore.getCatalogImage(c.req.param('id'));
     publishOrganized(1, image?.workspaceId ?? undefined);
     return c.json(result);
@@ -907,6 +992,7 @@ export function createCatalogRoutes({
       return c.json(
         {
           error: 'Open this image from Studio on this computer.',
+          errorText: serverText('library.local'),
           code: 'local_action_unavailable',
         },
         403,
@@ -923,6 +1009,7 @@ export function createCatalogRoutes({
       return c.json(
         {
           error: 'The image must be inside its registered library.',
+          errorText: serverText('library.outside'),
           code: 'unregistered_image_path',
         },
         400,
@@ -935,6 +1022,7 @@ export function createCatalogRoutes({
         return c.json(
           {
             error: 'The image must be inside its registered library.',
+            errorText: serverText('library.outside'),
             code: 'unregistered_image_path',
           },
           400,
@@ -943,7 +1031,11 @@ export function createCatalogRoutes({
       if (!(await stat(filePath)).isFile()) throw new Error('Not a file.');
     } catch {
       return c.json(
-        { error: 'The source image is no longer available.', code: 'source_image_missing' },
+        {
+          error: 'The source image is no longer available.',
+          errorText: serverText('library.source'),
+          code: 'source_image_missing',
+        },
         404,
       );
     }
@@ -952,7 +1044,11 @@ export function createCatalogRoutes({
       return c.json({ ok: true });
     } catch {
       return c.json(
-        { error: 'Could not open the containing folder.', code: 'folder_open_failed' },
+        {
+          error: 'Could not open the containing folder.',
+          errorText: serverText('library.open'),
+          code: 'folder_open_failed',
+        },
         500,
       );
     }
@@ -985,7 +1081,13 @@ export function createCatalogRoutes({
       if (!result.ok) return jsonNotFound(c);
       return c.json(result.image);
     } catch (error) {
-      return c.json({ error: error instanceof Error ? error.message : 'Invalid update' }, 400);
+      return c.json(
+        {
+          errorText: errorServerText(error),
+          error: error instanceof Error ? error.message : 'Invalid update',
+        },
+        400,
+      );
     }
   });
 
@@ -1003,6 +1105,7 @@ export function createCatalogRoutes({
       return c.json(
         {
           error: 'These bytes are already in the Library; the image stays in the Trash.',
+          errorText: serverText('library.duplicate'),
           code: ALREADY_IN_LIBRARY,
           duplicateOf: result.duplicateOf,
         },

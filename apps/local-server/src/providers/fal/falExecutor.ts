@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
   providerOperation,
@@ -176,15 +177,26 @@ export function createFalImageExecutor({
             .filter(
               (value): value is string => typeof value === 'string' && /^https?:\/\//i.test(value),
             );
-          throw new Error(
-            `fal.ai request failed after ${requestAttempts} attempt(s): ${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey, ...assetUrls])}` : ''}`,
+          const prefix = `fal.ai request failed after ${requestAttempts} attempt(s): `;
+          throw withServerText(
+            new Error(
+              `${prefix}${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey, ...assetUrls])}` : ''}`,
+            ),
+            serverText('job.request', {
+              provider: 'fal.ai',
+              attempts: requestAttempts,
+              detailStart: prefix.length,
+            }),
           );
         }
 
         const json = yield* providerBody(() => response.json());
         const imageUrl = findFirstHostedImageUrl(json);
         if (!imageUrl) {
-          throw new Error('fal.ai response did not include an image URL.');
+          throw withServerText(
+            new Error('fal.ai response did not include an image URL.'),
+            serverText('job.falImage'),
+          );
         }
 
         return yield* storeHostedImageResult({

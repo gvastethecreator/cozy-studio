@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import type { Database } from 'bun:sqlite';
 import type {
   JobBatchDetail,
@@ -19,6 +20,7 @@ import {
   requeueJob,
   updateJobFinalPrompt,
   JOB_SUMMARY_COLUMNS,
+  JOB_ERROR_TEXT,
 } from './jobs';
 
 export class BatchRequestConflictError extends Error {}
@@ -36,7 +38,7 @@ function readBatch(id: string, db: Database) {
 function readBatchJobs(id: string, db: Database) {
   return db
     .query(
-      'SELECT jobs.* FROM job_batch_members m JOIN jobs ON jobs.id = m.job_id WHERE m.batch_id = ? ORDER BY m.position',
+      `SELECT jobs.*, ${JOB_ERROR_TEXT} FROM job_batch_members m JOIN jobs ON jobs.id = m.job_id WHERE m.batch_id = ? ORDER BY m.position`,
     )
     .all(id)
     .map((row) => mapJobRow(row as Record<string, unknown>));
@@ -79,8 +81,11 @@ export function findAcceptedJobBatch(id: string, hash: string, db?: Database) {
   const row = readBatch(id, database);
   if (!row) return null;
   if (row.request_hash !== hash)
-    throw new BatchRequestConflictError(
-      'This request identity was already used for a different batch.',
+    throw withServerText(
+      new BatchRequestConflictError(
+        'This request identity was already used for a different batch.',
+      ),
+      serverText('job.batchConflict'),
     );
   return getJobBatch(id, database);
 }
@@ -98,7 +103,10 @@ export function createJobBatch(
       !items.length ||
       items.some((item) => item.input.workspaceId !== items[0].input.workspaceId)
     )
-      throw new BatchRequestConflictError('Every batch item must belong to the same workspace.');
+      throw withServerText(
+        new BatchRequestConflictError('Every batch item must belong to the same workspace.'),
+        serverText('job.workspace'),
+      );
     database
       .query(
         'INSERT INTO job_batches (id, request_hash, workspace_id, requested_count, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -135,13 +143,19 @@ export function retryFailedJobBatch(
       .get(request.requestId) as { batch_id: string; request_hash: string } | null;
     if (receipt) {
       if (receipt.batch_id !== id || receipt.request_hash !== hash)
-        throw new BatchRequestConflictError(
-          'This retry identity was already used for a different request.',
+        throw withServerText(
+          new BatchRequestConflictError(
+            'This retry identity was already used for a different request.',
+          ),
+          serverText('job.retryConflict'),
         );
       return { batch, queued: [] };
     }
     if (request.items.some((item) => !batch.jobs.some((job) => job.id === item.jobId)))
-      throw new BatchRequestConflictError('A retry item does not belong to this batch.');
+      throw withServerText(
+        new BatchRequestConflictError('A retry item does not belong to this batch.'),
+        serverText('job.wrongBatch'),
+      );
     const queued = request.items.flatMap((item) => {
       const job = getJob(item.jobId, database);
       if (!job || !canRetryFailedBatchItem(job) || job.attempt !== item.attempt) return [];

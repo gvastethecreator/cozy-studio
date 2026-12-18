@@ -1,3 +1,8 @@
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { existsSync } from 'node:fs';
@@ -141,7 +146,14 @@ export function createExtensionRoutes({
   });
 
   app.get('/available', async (c) => {
-    if (!remote) return c.json({ error: 'Remote extension sources are not configured' }, 404);
+    if (!remote)
+      return c.json(
+        {
+          error: 'Remote extension sources are not configured',
+          errorText: serverText('extension.sources'),
+        },
+        404,
+      );
     const listing = await store.list();
     const installed = new Map<
       string,
@@ -202,7 +214,11 @@ export function createExtensionRoutes({
     if (!entry || (styleOnly && entry.kind === 'code')) return null;
     const archive = await client.downloadAsset(source, entry.tag, entry.archive);
     if (entry.kind === 'code') {
-      if (!code) throw new ExtensionInstallError('Code extensions are not available here');
+      if (!code)
+        throw withServerText(
+          new ExtensionInstallError('Code extensions are not available here'),
+          serverText('extension.code'),
+        );
       const manifest = await installCodeExtensionArchive({
         archive,
         entry,
@@ -236,7 +252,14 @@ export function createExtensionRoutes({
   };
 
   app.post('/install', async (c) => {
-    if (!remote) return c.json({ error: 'Remote extension sources are not configured' }, 404);
+    if (!remote)
+      return c.json(
+        {
+          error: 'Remote extension sources are not configured',
+          errorText: serverText('extension.sources'),
+        },
+        404,
+      );
     const body = (await c.req.json().catch(() => null)) as {
       sourceId?: unknown;
       id?: unknown;
@@ -249,7 +272,13 @@ export function createExtensionRoutes({
       : [];
     const found = remoteSources().find((item) => item.source.id === body?.sourceId);
     if (!found || typeof body?.id !== 'string')
-      return c.json({ error: 'Request needs a known sourceId and an extension id' }, 400);
+      return c.json(
+        {
+          error: 'Request needs a known sourceId and an extension id',
+          errorText: serverText('extension.source'),
+        },
+        400,
+      );
     try {
       const result = await installFromSource(
         found.client,
@@ -258,14 +287,21 @@ export function createExtensionRoutes({
         body.id,
         requestedLayers,
       );
-      if (!result) return c.json({ error: `${found.label} does not publish ${body.id}` }, 404);
+      if (!result)
+        return c.json(
+          {
+            error: `${found.label} does not publish ${body.id}`,
+            errorText: serverText('extension.unpublished'),
+          },
+          404,
+        );
       return c.json<ExtensionInstallResponse>({
         extension: result.manifest,
         installedLayers: result.installedLayers,
       });
     } catch (error) {
       const status = error instanceof ExtensionInstallError ? 422 : 502;
-      return c.json({ error: errorMessage(error) }, status);
+      return c.json({ error: errorMessage(error), errorText: errorServerText(error) }, status);
     }
   });
 
@@ -353,14 +389,27 @@ export function createExtensionRoutes({
 
   app.get('/remote-preview', async (c) => {
     if (!remote || !previewCacheDir)
-      return c.json({ error: 'Remote extension sources are not configured' }, 404);
+      return c.json(
+        {
+          error: 'Remote extension sources are not configured',
+          errorText: serverText('extension.sources'),
+        },
+        404,
+      );
     const found = remoteSources().find((item) => item.source.id === c.req.query('source'));
     const id = c.req.query('id');
     if (!found || !id) return c.json({ error: 'Request needs a known source and an id' }, 400);
     const { source, client } = found;
     try {
       const entry = (await client.fetchIndex(source)).extensions.find((item) => item.id === id);
-      if (!entry?.preview) return c.json({ error: `${id} has no published preview` }, 404);
+      if (!entry?.preview)
+        return c.json(
+          {
+            error: `${id} has no published preview`,
+            errorText: serverText('extension.noPreview'),
+          },
+          404,
+        );
       const key = `${entry.id}@${entry.version}`;
       const dir = path.join(previewCacheDir, key);
       if (!existsSync(path.join(dir, 'preview.json'))) {
@@ -370,14 +419,21 @@ export function createExtensionRoutes({
       const preview = parseStylePackPreview(
         JSON.parse(await readFile(path.join(dir, 'preview.json'), 'utf8')),
       );
-      if (!preview) return c.json({ error: `${id} has an invalid preview` }, 422);
+      if (!preview)
+        return c.json(
+          {
+            error: `${id} has an invalid preview`,
+            errorText: serverText('extension.badPreview', { id }),
+          },
+          422,
+        );
       return c.json<StylePackPreviewResponse>({
         preview,
         imageBase: `/api/extensions/remote-preview-files/${key}/`,
       });
     } catch (error) {
       const status = error instanceof ExtensionInstallError ? 422 : 502;
-      return c.json({ error: errorMessage(error) }, status);
+      return c.json({ error: errorMessage(error), errorText: errorServerText(error) }, status);
     }
   });
 
@@ -419,12 +475,27 @@ export function createExtensionRoutes({
   });
 
   app.put('/hub', async (c) => {
-    if (!remote?.hub) return c.json({ error: 'Private hubs are not available here' }, 404);
+    if (!remote?.hub)
+      return c.json(
+        { error: 'Private hubs are not available here', errorText: serverText('extension.hubs') },
+        404,
+      );
     const body = (await c.req.json().catch(() => null)) as { url?: unknown; password?: unknown };
     const url = typeof body?.url === 'string' ? normalizeHubUrl(body.url) : null;
     const password = typeof body?.password === 'string' ? body.password.trim() : '';
-    if (!url) return c.json({ error: 'Enter the hub link, starting with https://' }, 400);
-    if (!password || password.length > 256) return c.json({ error: 'Enter the password' }, 400);
+    if (!url)
+      return c.json(
+        {
+          error: 'Enter the hub link, starting with https://',
+          errorText: serverText('extension.link'),
+        },
+        400,
+      );
+    if (!password || password.length > 256)
+      return c.json(
+        { error: 'Enter the password', errorText: serverText('extension.password') },
+        400,
+      );
     const hub = { url, password };
     try {
       const index = await (remote.createHubClient ?? createHubSourceClient)(hub).fetchIndex(
@@ -438,7 +509,10 @@ export function createExtensionRoutes({
       });
     } catch (error) {
       if (error instanceof ExtensionSourceError && (error.status === 401 || error.status === 403))
-        return c.json({ error: 'Wrong password for this hub' }, 401);
+        return c.json(
+          { error: 'Wrong password for this hub', errorText: serverText('extension.wrong') },
+          401,
+        );
       return c.json({ error: `Could not reach the hub: ${errorMessage(error)}` }, 502);
     }
   });
@@ -453,7 +527,13 @@ export function createExtensionRoutes({
     const extension = (await store.list()).extensions.find((item) => item.manifest.id === id);
     if (!extension) return c.json({ error: 'Not found' }, 404);
     if (!isInstalledCopy(extension.root))
-      return c.json({ error: 'Built-in and local extensions cannot be removed here' }, 409);
+      return c.json(
+        {
+          error: 'Built-in and local extensions cannot be removed here',
+          errorText: serverText('extension.remove'),
+        },
+        409,
+      );
     await rm(extension.root, { recursive: true, force: true });
     const { extensions } = await store.list({ refresh: true });
     // The default pack the page celebrates is gone: the empty state must not say otherwise.

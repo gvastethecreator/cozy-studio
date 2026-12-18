@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
   providerOperation,
@@ -407,7 +408,10 @@ export async function createGoogleInteractionsRequestBody(
     throw new Error('Nano Banana 3 SVG layering does not support previous interactions.');
   if (!isUpscale && !previousInteractionId) assertGoogleRequestBodySupportsTask(task, payload);
   if (payload.assets.length > GOOGLE_MAX_REFERENCE_IMAGES) {
-    throw new Error('Nano Banana 3 accepts at most 14 image inputs.');
+    throw withServerText(
+      new Error('Nano Banana 3 accepts at most 14 image inputs.'),
+      serverText('job.googleInputs'),
+    );
   }
   let inputBytes = 0;
   const assets = payload.assets.map((asset) => {
@@ -554,7 +558,10 @@ function materializeGoogleInteractionsFiles(
       )
         return requestBody;
       if (!requestBody.input?.some((part) => part.type === 'image'))
-        throw new Error('Nano Banana 3 request exceeds the 20 MB inline request limit.');
+        throw withServerText(
+          new Error('Nano Banana 3 request exceeds the 20 MB inline request limit.'),
+          serverText('job.googleSize'),
+        );
       const input: Array<
         InteractionInputPart | (Omit<InteractionImagePart, 'data'> & { uri: string })
       > = [];
@@ -580,7 +587,10 @@ function materializeGoogleInteractionsFiles(
       }
       const body = { ...requestBody, input };
       if (Buffer.byteLength(JSON.stringify(body)) > MAX_INTERACTIONS_INLINE_BYTES)
-        throw new Error('Nano Banana 3 request exceeds the 20 MB inline request limit.');
+        throw withServerText(
+          new Error('Nano Banana 3 request exceeds the 20 MB inline request limit.'),
+          serverText('job.googleSize'),
+        );
       return body;
     }),
   );
@@ -667,8 +677,11 @@ export function createGoogleImageExecutor({
           job.remoteExecution &&
           (job.remoteExecution.providerId !== 'google' || job.remoteExecution.phase !== 'failed')
         )
-          throw new ProviderExecutionUncertainError(
-            'An earlier Google submission is recorded for this job. Review the result before starting a new generation.',
+          throw withServerText(
+            new ProviderExecutionUncertainError(
+              'An earlier Google submission is recorded for this job. Review the result before starting a new generation.',
+            ),
+            serverText('job.googleRecorded'),
           );
         if (usesInteractions && !job.checkpointRemoteExecution)
           throw new Error('Nano Banana 3 requires durable submission storage.');
@@ -750,8 +763,14 @@ export function createGoogleImageExecutor({
           )
             job.checkpointRemoteExecution!({ providerId: 'google', phase: 'failed', startedAt });
           if (!apiKey && response.status === 401) onUnauthorized();
-          throw new Error(
-            `Google image request failed after ${requestAttempts} attempt(s): ${response.status} ${response.statusText}${safeSnippet}`,
+          const prefix = `Google image request failed after ${requestAttempts} attempt(s): `;
+          throw withServerText(
+            new Error(`${prefix}${response.status} ${response.statusText}${safeSnippet}`),
+            serverText('job.request', {
+              provider: 'Google image',
+              attempts: requestAttempts,
+              detailStart: prefix.length,
+            }),
           );
         }
 
@@ -762,7 +781,10 @@ export function createGoogleImageExecutor({
           assertCompletedInteraction(json);
           const images = findGoogleInteractionOutputImages(json);
           if (images.length === 0) {
-            throw new Error('Nano Banana 3 interaction completed without final output image data.');
+            throw withServerText(
+              new Error('Nano Banana 3 interaction completed without final output image data.'),
+              serverText('job.googleImage'),
+            );
           }
           const operation = payload.googleOptions?.operation;
           const svgCount = images.filter((image) => image.mimeType === 'image/svg+xml').length;

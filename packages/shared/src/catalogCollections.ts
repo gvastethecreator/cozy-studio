@@ -1,3 +1,4 @@
+import { serverText, withServerText } from './serverMessages';
 import {
   MAX_CATALOG_TAGS,
   normalizeImageHashtag,
@@ -82,7 +83,10 @@ const SMART_RULE_KEYS = new Set([
 /** The complete saved-filter grammar, shared by HTTP, MCP and archive import. */
 export function parseCatalogSmartRule(value: unknown): CatalogSmartRule {
   if (!isRecord(value) || Object.keys(value).some((key) => !SMART_RULE_KEYS.has(key))) {
-    throw new Error('Smart collection rules must contain only supported filter fields.');
+    throw withServerText(
+      new Error('Smart collection rules must contain only supported filter fields.'),
+      serverText('library.fields'),
+    );
   }
   const rule: CatalogSmartRule = {};
   for (const key of ['q', 'providerId', 'recipeId', 'stylePresetId'] as const) {
@@ -107,7 +111,11 @@ export function parseCatalogSmartRule(value: unknown): CatalogSmartRule {
     rule[key] = value[key];
   }
   if ('color' in value) {
-    if (!isCatalogColorName(value.color)) throw new Error('Invalid smart collection color.');
+    if (!isCatalogColorName(value.color))
+      throw withServerText(
+        new Error('Invalid smart collection color.'),
+        serverText('library.smartColor'),
+      );
     rule.color = value.color;
   }
   if ('withinDays' in value) {
@@ -117,7 +125,10 @@ export function parseCatalogSmartRule(value: unknown): CatalogSmartRule {
       value.withinDays < 1 ||
       value.withinDays > 3650
     ) {
-      throw new Error('Use a rolling window of 1 to 3650 days.');
+      throw withServerText(
+        new Error('Use a rolling window of 1 to 3650 days.'),
+        serverText('library.days'),
+      );
     }
     rule.withinDays = value.withinDays;
   }
@@ -131,15 +142,24 @@ export function parseCatalogSmartRule(value: unknown): CatalogSmartRule {
       new Date(`${item.slice(0, 10)}T00:00:00.000Z`).toISOString().slice(0, 10) !==
         item.slice(0, 10)
     ) {
-      throw new Error('Use an ISO timestamp with a timezone for smart collection dates.');
+      throw withServerText(
+        new Error('Use an ISO timestamp with a timezone for smart collection dates.'),
+        serverText('library.date'),
+      );
     }
     rule[key] = new Date(item).toISOString();
   }
   if (rule.createdFrom && rule.createdTo && rule.createdFrom >= rule.createdTo) {
-    throw new Error('The end date must be after the start date.');
+    throw withServerText(
+      new Error('The end date must be after the start date.'),
+      serverText('library.range'),
+    );
   }
   if (!Object.keys(rule).length) {
-    throw new Error('Choose at least one smart collection filter.');
+    throw withServerText(
+      new Error('Choose at least one smart collection filter.'),
+      serverText('library.filter'),
+    );
   }
   return rule;
 }
@@ -152,7 +172,7 @@ export function validateCollectionEmoji(value: unknown): string | null {
     [...emojiSegmenter.segment(value)].length !== 1 ||
     !/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(value)
   ) {
-    throw new Error('Choose one emoji.');
+    throw withServerText(new Error('Choose one emoji.'), serverText('library.emoji'));
   }
   return value;
 }
@@ -173,13 +193,20 @@ export function validateCatalogCollectionWorkspaceId(value: unknown): string {
 }
 
 export function validateCatalogCollectionName(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('Collection name is required.');
+  if (typeof value !== 'string')
+    throw withServerText(new Error('Collection name is required.'), serverText('library.name'));
   const name = value.trim().replace(/\s+/gu, ' ').normalize('NFC');
   if (!name || name.length > MAX_CATALOG_COLLECTION_NAME) {
-    throw new Error(`Use a collection name of up to ${MAX_CATALOG_COLLECTION_NAME} characters.`);
+    throw withServerText(
+      new Error(`Use a collection name of up to ${MAX_CATALOG_COLLECTION_NAME} characters.`),
+      serverText('library.length', { max: MAX_CATALOG_COLLECTION_NAME }),
+    );
   }
   if (/[\u0000-\u001f\u007f]/u.test(name)) {
-    throw new Error('Collection name cannot include control characters.');
+    throw withServerText(
+      new Error('Collection name cannot include control characters.'),
+      serverText('library.control'),
+    );
   }
   return name;
 }
@@ -210,7 +237,10 @@ export function parseLibraryOrganization(value: unknown): LibraryOrganization | 
 
 export function validateCatalogCollectionImageIds(value: unknown): string[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_CATALOG_COLLECTION_IMAGES) {
-    throw new Error(`Choose 1 to ${MAX_CATALOG_COLLECTION_IMAGES} images.`);
+    throw withServerText(
+      new Error(`Choose 1 to ${MAX_CATALOG_COLLECTION_IMAGES} images.`),
+      serverText('library.images', { max: MAX_CATALOG_COLLECTION_IMAGES }),
+    );
   }
   if (
     value.some(
@@ -268,7 +298,10 @@ export function parseCatalogMoveInput(value: unknown): CatalogMoveInput {
   )
     throw new Error('Send an object with only workspaceId, imageIds.');
   if (Array.isArray(value.imageIds) && value.imageIds.length > MAX_CATALOG_MOVE_IMAGES)
-    throw new Error(`Move 1 to ${MAX_CATALOG_MOVE_IMAGES} images per call.`);
+    throw withServerText(
+      new Error(`Move 1 to ${MAX_CATALOG_MOVE_IMAGES} images per call.`),
+      serverText('library.moves', { max: MAX_CATALOG_MOVE_IMAGES }),
+    );
   return {
     workspaceId: validateCatalogCollectionWorkspaceId(value.workspaceId),
     imageIds: validateCatalogCollectionImageIds(value.imageIds),
@@ -402,6 +435,9 @@ export function parseCatalogOrganizeInput(value: unknown): CatalogOrganizeInput 
     (input.addToCollection &&
       input.addToCollection.toLowerCase() === input.removeFromCollection?.toLowerCase())
   )
-    throw new Error('Do not add and remove the same tag or collection.');
+    throw withServerText(
+      new Error('Do not add and remove the same tag or collection.'),
+      serverText('library.overlap'),
+    );
   return input;
 }

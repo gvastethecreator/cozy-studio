@@ -1,3 +1,4 @@
+import { readableJobError } from '../lib/studioJobRetry';
 import { useCallback } from 'react';
 import { useStudioJobInspector } from './useStudioJobInspector';
 import type { ToastMessage } from './useToasts';
@@ -120,7 +121,7 @@ export function useStudioActivitySession({
           let message: string;
           switch (job.status) {
             case 'needs_review':
-              message = job.error || t('jobs.toast.reviewRemote');
+              message = (job.error && readableJobError(job)) || t('jobs.toast.reviewRemote');
               break;
             case 'cancelled':
               message = t('jobs.toast.cancelled');

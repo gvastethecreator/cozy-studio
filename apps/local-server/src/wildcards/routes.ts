@@ -33,7 +33,11 @@ function fileError(error: unknown) {
         { status: error.status },
       )
     : Response.json(
-        { error: 'Studio could not access the wildcard files.', code: 'wildcard_io' },
+        {
+          error: 'Studio could not access the wildcard files.',
+          errorText: serverText('wildcard.io'),
+          code: 'wildcard_io',
+        },
         { status: 500 },
       );
 }
@@ -211,7 +215,15 @@ export function createWildcardRoutes({
       offset: c.req.query('offset'),
       limit: c.req.query('limit'),
     });
-    if (!page) return c.json({ error: 'Unknown wildcard list.', code: 'wildcard_unknown' }, 404);
+    if (!page)
+      return c.json(
+        {
+          error: 'Unknown wildcard list.',
+          errorText: serverText('wildcard.unknown'),
+          code: 'wildcard_unknown',
+        },
+        404,
+      );
     return c.json(page);
   });
 
@@ -224,7 +236,13 @@ export function createWildcardRoutes({
       !body.prompt.trim() ||
       body.prompt.length > WILDCARD_MAX_RESOLVED_CHARS
     )
-      return c.json({ error: 'Send a prompt of 1 to 65,536 characters.' }, 400);
+      return c.json(
+        {
+          error: 'Send a prompt of 1 to 65,536 characters.',
+          errorText: serverText('wildcard.prompt'),
+        },
+        400,
+      );
     return c.json(
       await rollWildcards(index, {
         prompt: body.prompt,
@@ -333,7 +351,11 @@ export function createWildcardRoutes({
       prompt: body.prompt,
       collection: body.collection as string | null | undefined,
     });
-    if (!saved.ok) return c.json({ error: saved.error, code: saved.code }, saved.status);
+    if (!saved.ok)
+      return c.json(
+        { error: saved.error, errorText: saved.errorText, code: saved.code },
+        saved.status,
+      );
     await index.rescan();
     return c.json(saved, saved.created ? 201 : 200);
   });
@@ -354,7 +376,14 @@ export function createWildcardRoutes({
       return c.json({ error: 'Send { list, favorite }.' }, 400);
     await index.refresh();
     if (!index.getList(body.list))
-      return c.json({ error: 'Unknown wildcard list.', code: 'wildcard_unknown' }, 404);
+      return c.json(
+        {
+          error: 'Unknown wildcard list.',
+          errorText: serverText('wildcard.unknown'),
+          code: 'wildcard_unknown',
+        },
+        404,
+      );
     index.setFavorite(body.list, body.favorite);
     return c.json({ list: body.list, favorite: body.favorite });
   });

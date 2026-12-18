@@ -1,12 +1,15 @@
 import { Effect, type Scope } from 'effect';
+import { errorServerText, type ServerText } from '../../../../packages/shared/src/serverMessages';
 import { ProviderExecutionUncertainError, WorkerError } from '../workerErrors';
 import { SubscriptionHttpError } from './subscriptionHttpError';
 
 export class ProviderOperationError extends Error {
   readonly _tag = 'ProviderOperationError';
+  readonly text?: ServerText;
 
   constructor(error: unknown) {
     super(error instanceof Error ? error.message : String(error), { cause: error });
+    this.text = errorServerText(error);
     this.name = error instanceof Error ? error.name : 'ProviderOperationError';
   }
 }

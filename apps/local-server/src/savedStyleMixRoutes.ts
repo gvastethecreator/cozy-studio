@@ -1,3 +1,4 @@
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 import {
   sanitizeCreateSavedStyleMixInput,
@@ -24,6 +25,7 @@ function invalidJson(c: { json: (payload: unknown, status: 400) => Response }) {
   return c.json(
     {
       error: 'Invalid request body',
+      errorText: serverText('job.body'),
       code: 'invalid_json',
       reason: 'Request body must be valid JSON.',
     },
@@ -38,6 +40,7 @@ function invalidPayload(
   return c.json(
     {
       error: 'Invalid request body',
+      errorText: serverText('job.body'),
       code: 'invalid_request_body',
       reason: issues.join(' '),
       issues,
@@ -47,7 +50,10 @@ function invalidPayload(
 }
 
 function notFound(c: { json: (payload: unknown, status: 404) => Response }) {
-  return c.json({ error: 'Saved style mix not found', code: 'not_found' }, 404);
+  return c.json(
+    { error: 'Saved style mix not found', errorText: serverText('style.mix'), code: 'not_found' },
+    404,
+  );
 }
 
 function publishMixEvent(

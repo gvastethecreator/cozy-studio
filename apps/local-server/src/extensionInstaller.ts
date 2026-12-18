@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -37,9 +38,16 @@ function verifyArchive(
   expected: { sha256: string; bytes: number },
 ) {
   if (archive.byteLength !== expected.bytes)
-    throw new ExtensionInstallError(`${label}: expected ${expected.bytes} bytes`);
+    throw withServerText(
+      new ExtensionInstallError(`${label}: expected ${expected.bytes} bytes`),
+      serverText('extension.bytes', { id: label, bytes: expected.bytes }),
+    );
   const sha256 = createHash('sha256').update(archive).digest('hex');
-  if (sha256 !== expected.sha256) throw new ExtensionInstallError(`${label}: sha256 mismatch`);
+  if (sha256 !== expected.sha256)
+    throw withServerText(
+      new ExtensionInstallError(`${label}: sha256 mismatch`),
+      serverText('extension.checksum', { id: label }),
+    );
 }
 
 async function extractZip(zip: JSZip, targetDir: string) {
@@ -76,7 +84,10 @@ function replaceFolder(
       await mkdir(path.dirname(finalDir), { recursive: true });
       if (existsSync(finalDir)) {
         if (!replaceExisting)
-          throw new ExtensionInstallError('This extension is already installed');
+          throw withServerText(
+            new ExtensionInstallError('This extension is already installed'),
+            serverText('extension.installed'),
+          );
         await rename(finalDir, previousDir);
         movedPrevious = true;
       }
@@ -118,11 +129,18 @@ export async function installExtensionArchive({
   verifyArchive(entry.id, archive, entry);
   const zip = await JSZip.loadAsync(archive);
   const manifestFile = zip.file(EXTENSION_MANIFEST_FILE);
-  if (!manifestFile) throw new ExtensionInstallError(`${entry.id}: archive has no extension.json`);
+  if (!manifestFile)
+    throw withServerText(
+      new ExtensionInstallError(`${entry.id}: archive has no extension.json`),
+      serverText('extension.manifest', { id: entry.id }),
+    );
   const parsed = parseExtensionManifest(JSON.parse(await manifestFile.async('string')));
   if (!parsed.ok) throw new ExtensionInstallError(`${entry.id}: ${parsed.issues.join('; ')}`);
   if (parsed.manifest.id !== entry.id || parsed.manifest.version !== entry.version)
-    throw new ExtensionInstallError(`${entry.id}: archive does not match the release index`);
+    throw withServerText(
+      new ExtensionInstallError(`${entry.id}: archive does not match the release index`),
+      serverText('extension.index', { id: entry.id }),
+    );
 
   await replaceFolder(
     path.join(installDir, entry.id),
@@ -180,18 +198,31 @@ export async function installCodeExtensionArchive({
   try {
     zip = await JSZip.loadAsync(archive);
   } catch {
-    throw new ExtensionInstallError(`${entry.id}: invalid ZIP archive`);
+    throw withServerText(
+      new ExtensionInstallError(`${entry.id}: invalid ZIP archive`),
+      serverText('extension.zip', { id: entry.id }),
+    );
   }
   const entries = Object.values(zip.files);
-  if (entries.length > 10_000) throw new ExtensionInstallError(`${entry.id}: too many entries`);
+  if (entries.length > 10_000)
+    throw withServerText(
+      new ExtensionInstallError(`${entry.id}: too many entries`),
+      serverText('extension.entries', { id: entry.id }),
+    );
   const files = new Map<string, Uint8Array>();
   let expanded = 0;
   for (const file of entries) {
     const names = [file.name, file.unsafeOriginalName ?? file.name];
     if (!names.every((name) => isSafeExtensionPath(name.replace(/\/$/, ''))))
-      throw new ExtensionInstallError(`${entry.id}: archive entry escapes the extension folder`);
+      throw withServerText(
+        new ExtensionInstallError(`${entry.id}: archive entry escapes the extension folder`),
+        serverText('extension.escape', { id: entry.id }),
+      );
     if (file.unixPermissions && (Number(file.unixPermissions) & 0o170000) === 0o120000)
-      throw new ExtensionInstallError(`${entry.id}: archive cannot contain symbolic links`);
+      throw withServerText(
+        new ExtensionInstallError(`${entry.id}: archive cannot contain symbolic links`),
+        serverText('extension.links', { id: entry.id }),
+      );
     if (file.dir) continue;
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The size cap needs a running total.
     const bytes = await inflateBounded(file, MAX_CODE_EXPANDED_BYTES - expanded);
@@ -211,7 +242,10 @@ export async function installCodeExtensionArchive({
   if (!parsed.ok) throw new ExtensionInstallError(`${entry.id}: ${parsed.issues.join('; ')}`);
   const manifest = parsed.manifest;
   if (manifest.id !== entry.id || manifest.version !== entry.version)
-    throw new ExtensionInstallError(`${entry.id}: archive does not match the release index`);
+    throw withServerText(
+      new ExtensionInstallError(`${entry.id}: archive does not match the release index`),
+      serverText('extension.index', { id: entry.id }),
+    );
   const offer = entry.workflowOffer;
   if (
     offer &&
@@ -221,7 +255,10 @@ export async function installCodeExtensionArchive({
       JSON.stringify(manifest.code.contributes?.workflows?.map(({ recipeId }) => recipeId)) !==
         JSON.stringify(offer.recipeIds))
   )
-    throw new ExtensionInstallError(`${entry.id}: workflow offer does not match the archive`);
+    throw withServerText(
+      new ExtensionInstallError(`${entry.id}: workflow offer does not match the archive`),
+      serverText('extension.offer', { id: entry.id }),
+    );
   const incompatible = isCompatible(manifest);
   if (incompatible) throw new ExtensionInstallError(`${manifest.title} ${incompatible}`);
   const sums = read(CODE_EXTENSION_CHECKSUMS_FILE) as { files?: unknown } | null;
@@ -258,7 +295,11 @@ export async function installCodeExtensionArchive({
 export async function localWorkflowEntry(archive: Uint8Array): Promise<ExtensionReleaseEntry> {
   const zip = await JSZip.loadAsync(archive);
   const file = zip.file(EXTENSION_MANIFEST_FILE);
-  if (!file) throw new ExtensionInstallError('Missing extension manifest');
+  if (!file)
+    throw withServerText(
+      new ExtensionInstallError('Missing extension manifest'),
+      serverText('extension.missingManifest'),
+    );
   const parsed = parseCodeExtensionManifest(
     JSON.parse(Buffer.from(await inflateBounded(file, 1024 * 1024)).toString('utf8')),
   );

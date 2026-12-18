@@ -117,14 +117,26 @@ export function useStudioActivitySession({
         .then((go) => (go ? cancelStudioJob(jobId) : null))
         .then((job) => {
           if (!job) return;
-          addToast(
-            job.status === 'needs_review'
-              ? job.error || t('jobs.toast.reviewRemote')
-              : job.status === 'cancelled'
-                ? t('jobs.toast.cancelled')
-                : t('jobs.toast.cancelRequested'),
-            'info',
-          );
+          let message: string;
+          switch (job.status) {
+            case 'needs_review':
+              message = job.error || t('jobs.toast.reviewRemote');
+              break;
+            case 'cancelled':
+              message = t('jobs.toast.cancelled');
+              break;
+            case 'completed':
+              message = t('jobs.toast.alreadyCompleted');
+              break;
+            case 'failed':
+              message = t('jobs.toast.alreadyFailed');
+              break;
+            case 'queued':
+            case 'running':
+              message = t('jobs.toast.cancelRequested');
+              break;
+          }
+          addToast(message, 'info');
         })
         .catch((error) => {
           addToast(error instanceof Error ? error.message : t('jobs.toast.cancelFailed'), 'error');

@@ -64,6 +64,9 @@ const INSPECTOR_PANEL_CLASS =
   'custom-scrollbar min-h-0 flex-1 overflow-y-auto rounded-none p-4 focus-visible:-outline-offset-(--focus-ring-width) sm:p-6';
 
 type DateWindow = 'all' | '24h' | '7d';
+type SegmentSelection =
+  | { mode: 'auto'; workspaceId: string; segment: JobsSegment }
+  | { mode: 'manual'; segment: JobsSegment };
 
 export const JobsView: React.FC<JobsViewProps> = ({
   studioJobs,
@@ -80,13 +83,18 @@ export const JobsView: React.FC<JobsViewProps> = ({
 }) => {
   const { t } = useT();
   const { logs: clientSessionLogs } = useRuntimeLogs();
-  const [manualSegment, setSegment] = useState<JobsSegment | null>(null);
   const [workspaceFilter, setWorkspaceFilter] = useState('');
+  const [segmentSelection, setSegmentSelection] = useState<SegmentSelection>(() => ({
+    mode: 'auto',
+    workspaceId: '',
+    segment: 'active',
+  }));
   const [providerFilter, setProviderFilter] = useState('');
   const [dateWindow, setDateWindow] = useState<DateWindow>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedReviewIds, setSelectedReviewIds] = useState<Set<string>>(() => new Set());
-  const [retryingBatchId, setRetryingBatchId] = useState<string | null>(null);
+  const retryingBatchIdsRef = useRef(new Set<string>());
+  const [retryingBatchIds, setRetryingBatchIds] = useState<ReadonlySet<string>>(() => new Set());
   const [batchMessage, setBatchMessage] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   // Below the lg breakpoint the list and the inspector take turns filling the view.
@@ -113,9 +121,17 @@ export const JobsView: React.FC<JobsViewProps> = ({
     return combined.sort((a, b) => b.timestamp - a.timestamp).slice(0, 150);
   }, [logs, clientSessionLogs]);
 
+  const segment: JobsSegment =
+    segmentSelection.mode === 'manual' || segmentSelection.workspaceId === workspaceFilter
+      ? segmentSelection.segment
+      : 'active';
+  const selectSegment = useCallback((next: JobsSegment) => {
+    setSegmentSelection({ mode: 'manual', segment: next });
+  }, []);
   // Done holds completed and cancelled jobs, so it reads every finished job and filters here.
-  const historyStatusParam = manualSegment === 'failed' ? 'failed' : '';
+  const historyStatusParam = segment === 'failed' ? 'failed' : '';
   const jobHistory = useJobHistory(studioJobs, workspaceFilter, historyStatusParam);
+  const effectiveCounts = useConfirmedJobCounts(jobHistory.page, workspaceFilter);
   const worker = useWorkerDiagnostics();
   const waitReasons = useMemo(
     () => new Map(worker.status?.waiting.map((entry) => [entry.jobId, entry]) ?? []),
@@ -147,6 +163,11 @@ export const JobsView: React.FC<JobsViewProps> = ({
       jobHistory.history.filter((job) => job.status === 'completed' || job.status === 'cancelled'),
     [jobHistory.history],
   );
+  const failedTotal = Math.max(effectiveCounts?.failed ?? 0, failedJobs.length);
+  const doneTotal = Math.max(
+    (effectiveCounts?.completed ?? 0) + (effectiveCounts?.cancelled ?? 0),
+    doneJobs.length,
+  );
 
   const hasLiveDurations = activeJobs.length > 0;
   useEffect(() => {
@@ -155,20 +176,32 @@ export const JobsView: React.FC<JobsViewProps> = ({
     return () => window.clearInterval(id);
   }, [hasLiveDurations]);
 
-  // Default automatically to the first non-empty bucket on open without cascading effect state.
-  const segment: JobsSegment =
-    manualSegment ??
-    (jobHistory.loading
+  // Until the user chooses a segment, one explicit automatic selection follows the first
+  // non-empty bucket. It survives the filtered refetch it causes; an error is unknown, not empty.
+  const contentSegment: JobsSegment | null =
+    activeJobs.length > 0
       ? 'active'
-      : activeJobs.length > 0
-        ? 'active'
-        : reviewJobs.length > 0
-          ? 'review'
-          : failedJobs.length > 0
-            ? 'failed'
-            : doneJobs.length > 0
-              ? 'done'
-              : 'active');
+      : reviewJobs.length > 0
+        ? 'review'
+        : failedTotal > 0
+          ? 'failed'
+          : doneTotal > 0
+            ? 'done'
+            : null;
+  const automaticSegment = contentSegment ?? 'active';
+  if (
+    !jobHistory.loading &&
+    !jobHistory.error &&
+    segmentSelection.mode === 'auto' &&
+    (segmentSelection.workspaceId !== workspaceFilter ||
+      segmentSelection.segment !== automaticSegment)
+  ) {
+    setSegmentSelection({
+      mode: 'auto',
+      workspaceId: workspaceFilter,
+      segment: automaticSegment,
+    });
+  }
 
   const providerOptions = useMemo(() => {
     const ids = new Set<string>();
@@ -225,7 +258,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
   );
   const listLoading = jobHistory.loading;
   // The segment the user picked (not the automatic one) and the filters they set.
-  const userFilterKey = `${manualSegment ?? ''}|${workspaceFilter}|${providerFilter}|${dateWindow}|${searchQuery}`;
+  const userFilterKey = `${segmentSelection.mode === 'manual' ? segmentSelection.segment : ''}|${workspaceFilter}|${providerFilter}|${dateWindow}|${searchQuery}`;
   const userFilterKeyRef = useRef<string | null>(null);
   useEffect(() => {
     // A job opened from elsewhere stays selected on arrival. After the user changes the segment
@@ -263,7 +296,9 @@ export const JobsView: React.FC<JobsViewProps> = ({
 
   const handleRetryFailedBatch = useCallback(
     async (batchId: string) => {
-      setRetryingBatchId(batchId);
+      if (retryingBatchIdsRef.current.has(batchId)) return;
+      retryingBatchIdsRef.current.add(batchId);
+      setRetryingBatchIds(new Set(retryingBatchIdsRef.current));
       setBatchMessage(null);
       try {
         const summary = await getStudioJobBatchSummary(batchId);
@@ -283,7 +318,8 @@ export const JobsView: React.FC<JobsViewProps> = ({
       } catch (err) {
         setBatchMessage(err instanceof Error ? err.message : t('jobs.batch.retryError'));
       } finally {
-        setRetryingBatchId(null);
+        retryingBatchIdsRef.current.delete(batchId);
+        setRetryingBatchIds(new Set(retryingBatchIdsRef.current));
       }
     },
     [onInspectJob, t],
@@ -299,10 +335,6 @@ export const JobsView: React.FC<JobsViewProps> = ({
     setSelectedReviewIds(next);
   };
 
-  const effectiveCounts = useConfirmedJobCounts(jobHistory.page, workspaceFilter);
-  const failedTotal = effectiveCounts?.failed ?? failedJobs.length;
-  const doneTotal =
-    (effectiveCounts?.completed ?? 0) + (effectiveCounts?.cancelled ?? 0) || doneJobs.length;
   const segmentTabs: Array<{ id: JobsSegment; label: string; count: number }> = [
     { id: 'active', label: t('jobs.segment.active'), count: activeJobs.length },
     { id: 'review', label: t('jobs.segment.review'), count: reviewJobs.length },
@@ -362,7 +394,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
         <JobsFilterHeader
           segment={segment}
           segmentTabs={segmentTabs}
-          onSelectSegment={setSegment}
+          onSelectSegment={selectSegment}
           searchQuery={searchQuery}
           onSearchQueryChange={setSearchQuery}
           workspaceFilter={workspaceFilter}
@@ -426,7 +458,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
               segment={segment}
               hasNoJobs={hasNoJobs}
               otherSegment={otherSegment}
-              onShowSegment={setSegment}
+              onShowSegment={selectSegment}
               onClearFilters={filtersActive ? clearFilters : undefined}
             />
           ) : (
@@ -439,7 +471,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
                   showReviewCheckboxes={segment === 'review' && filteredJobs.length > 1}
                   selectedJobId={selectedJobId}
                   selectedReviewIds={selectedReviewIds}
-                  retryingBatchId={retryingBatchId}
+                  retryingBatchIds={retryingBatchIds}
                   resultsByJobId={resultsByJobId}
                   waitReasons={waitReasons}
                   nowMs={nowMs}
@@ -701,7 +733,7 @@ function JobsGroupSection({
   showReviewCheckboxes,
   selectedJobId,
   selectedReviewIds,
-  retryingBatchId,
+  retryingBatchIds,
   resultsByJobId,
   waitReasons,
   nowMs,
@@ -716,7 +748,7 @@ function JobsGroupSection({
   showReviewCheckboxes: boolean;
   selectedJobId: string | null;
   selectedReviewIds: Set<string>;
-  retryingBatchId: string | null;
+  retryingBatchIds: ReadonlySet<string>;
   resultsByJobId: Map<string, string>;
   waitReasons: Map<string, Parameters<typeof formatWaitReason>[0]>;
   nowMs: number;
@@ -759,10 +791,10 @@ function JobsGroupSection({
                   variant="secondary"
                   size="sm"
                   type="button"
-                  disabled={retryingBatchId === batchId}
+                  disabled={retryingBatchIds.has(batchId)}
                   onClick={() => onRetryFailedBatch(batchId)}
                 >
-                  {retryingBatchId === batchId
+                  {retryingBatchIds.has(batchId)
                     ? t('jobs.group.retryingBatch')
                     : t('jobs.group.retryFailed', { count: retryableFailures.length })}
                 </Button>

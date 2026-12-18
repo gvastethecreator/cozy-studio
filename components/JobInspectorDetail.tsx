@@ -6,7 +6,7 @@ import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   canMarkStudioJobFailed,
   canRetryStudioJob,
@@ -829,21 +829,27 @@ function JobAttemptHistory({ detail }: { detail: JobDetailResponse }) {
  */
 function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string }) {
   const { t } = useT();
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [phase, setPhase] = useState<'idle' | 'confirming' | 'submitting'>('idle');
+  const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const confirm = async () => {
-    setIsConfirming(false);
+    if (phase !== 'confirming' || submittingRef.current) return;
+    submittingRef.current = true;
+    setPhase('submitting');
     setError(null);
     try {
       // The job.failed event refreshes this inspector, which then offers Retry.
       await markStudioJobFailed(jobId);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('inspector.markFailed.error'));
+    } finally {
+      submittingRef.current = false;
+      setPhase('idle');
     }
   };
   return (
     <>
-      <Button variant="secondary" type="button" onClick={() => setIsConfirming(true)}>
+      <Button variant="secondary" type="button" onClick={() => setPhase('confirming')}>
         {t('inspector.markFailed.action')}
       </Button>
       {error ? (
@@ -852,7 +858,7 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
         </p>
       ) : null}
       <ConfirmationModal
-        isOpen={isConfirming}
+        isOpen={phase !== 'idle'}
         title={t('inspector.markFailed.title')}
         description={t('inspector.markFailed.description', {
           prompt: truncateHeadline(prompt, 90),
@@ -860,8 +866,10 @@ function MarkJobFailedAction({ jobId, prompt }: { jobId: string; prompt: string 
         details={[t('inspector.markFailed.detailNoImage'), t('inspector.markFailed.detailRetry')]}
         confirmLabel={t('inspector.markFailed.action')}
         cancelLabel={t('inspector.markFailed.keep')}
+        confirmStatus={phase === 'submitting' ? 'pending' : 'idle'}
+        confirmPendingLabel={t('inspector.markFailed.marking')}
         tone="warning"
-        onClose={() => setIsConfirming(false)}
+        onClose={() => setPhase('idle')}
         onConfirm={confirm}
       />
     </>

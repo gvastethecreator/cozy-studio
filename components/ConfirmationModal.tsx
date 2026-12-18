@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import React from 'react';
 import {
@@ -17,6 +17,8 @@ interface ConfirmationModalProps {
   description: string;
   confirmLabel: string;
   cancelLabel?: string;
+  confirmStatus?: ButtonProps['status'];
+  confirmPendingLabel?: React.ReactNode;
   tone?: ConfirmationTone;
   details?: string[];
   note?: string;
@@ -58,6 +60,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   description,
   confirmLabel,
   cancelLabel = t('confirm.cancel'),
+  confirmStatus,
+  confirmPendingLabel,
   tone = 'danger',
   details,
   note,
@@ -66,12 +70,13 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   onConfirm,
 }) => {
   const toneStyles = TONE_STYLES[tone];
+  const confirmBusy = confirmStatus === 'pending';
 
   return (
     <Dialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !confirmBusy) onClose();
       }}
     >
       <DialogContent
@@ -100,6 +105,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             type="button"
             aria-label={t('confirm.close')}
             data-icon-action=""
+            disabled={confirmBusy}
             onClick={onClose}
             className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
           >
@@ -135,6 +141,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           <Button
             variant="ghost"
             type="button"
+            disabled={confirmBusy}
             onClick={onClose}
             className="h-(--control-height) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
           >
@@ -143,6 +150,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           <Button
             variant="ghost"
             type="button"
+            status={confirmStatus}
+            pendingLabel={confirmPendingLabel}
             onClick={() => void onConfirm()}
             className={`h-(--control-height) rounded-[var(--wb-radius)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-[color,background-color,border-color,opacity,box-shadow,transform] cursor-pointer ${toneStyles.button}`}
           >

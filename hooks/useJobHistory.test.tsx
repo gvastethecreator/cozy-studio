@@ -141,6 +141,73 @@ it('reports only the batch jobs the retry route queued', async () => {
   expect(await screen.findByText('Queued 2 batch retry jobs.')).toBeTruthy();
   expect(inspect).toHaveBeenCalledWith('failed-one');
 });
+
+it('refetches terminal history through the failed filter when Failed is selected automatically', async () => {
+  const failed = { ...job('failed-auto'), providerId: 'google' as const };
+  const counts = { ...emptyPage.counts, failed: 1, history: 1, total: 1 };
+  api.list.mockImplementation((query) => {
+    if (query.status === 'failed') return new Promise<JobListPage>(() => {});
+    return Promise.resolve({ ...emptyPage, counts, history: [failed] });
+  });
+  render(
+    <JobsView
+      studioJobs={[]}
+      queueResults={[]}
+      selectedJobId={null}
+      selectedJobDetail={null}
+      isLoadingSelectedJob={false}
+      onInspectJob={vi.fn()}
+      onClearSelectedJob={vi.fn()}
+      onRetryJob={vi.fn()}
+      onCancelJob={vi.fn()}
+      onOpenInLibrary={vi.fn()}
+    />,
+  );
+
+  await waitFor(() => {
+    expect(api.list.mock.calls.some(([query]) => query.status === 'failed')).toBe(true);
+  });
+  const firstFailedRead = api.list.mock.calls.findIndex(([query]) => query.status === 'failed');
+  expect(
+    api.list.mock.calls.slice(firstFailedRead).every(([query]) => query.status === 'failed'),
+  ).toBe(true);
+});
+
+it('keeps every concurrent batch retry in progress instead of keeping only the latest one', async () => {
+  const batchJobs = ['batch-a', 'batch-b'].flatMap((batchId) => [
+    { ...job(`${batchId}-1`), providerId: 'google' as const, batchId, attempt: 1 },
+    { ...job(`${batchId}-2`), providerId: 'google' as const, batchId, attempt: 1 },
+  ]);
+  api.list.mockResolvedValue({ ...emptyPage, history: batchJobs });
+  api.batch.mockImplementation(() => new Promise(() => {}));
+  render(
+    <JobsView
+      studioJobs={[]}
+      queueResults={[]}
+      selectedJobId={null}
+      selectedJobDetail={null}
+      isLoadingSelectedJob={false}
+      onInspectJob={vi.fn()}
+      onClearSelectedJob={vi.fn()}
+      onRetryJob={vi.fn()}
+      onCancelJob={vi.fn()}
+      onOpenInLibrary={vi.fn()}
+    />,
+  );
+
+  expect(await screen.findAllByRole('button', { name: 'Retry 2 failed' })).toHaveLength(2);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Retry 2 failed' })[0]);
+  await waitFor(() => {
+    expect(screen.getAllByRole('button', { name: 'Retrying batch…' })).toHaveLength(1);
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Retry 2 failed' }));
+
+  await waitFor(() => {
+    expect(screen.getAllByRole('button', { name: 'Retrying batch…' })).toHaveLength(2);
+  });
+  expect(api.retry).not.toHaveBeenCalled();
+});
+
 const emptyPage: JobListPage = {
   open: [],
   history: [],

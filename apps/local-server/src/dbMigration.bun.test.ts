@@ -437,9 +437,23 @@ async function inspectJobBatches() {
       },
     });
     let cancelDuringPreflight: string | null = null;
+    let failDuringRetryPrepare: string | null = null;
+    const prepareRetry: typeof intake.prepareRetry = (jobs) => intake.prepareRetry(jobs);
     const routes = createJobBatchRoutes({
       store,
-      intake,
+      intake: {
+        ...intake,
+        prepareRetry: async (jobs) => {
+          if (failDuringRetryPrepare)
+            updateJobStatus(
+              failDuringRetryPrepare,
+              'failed',
+              'failed before the retry write',
+              batchDb,
+            );
+          return prepareRetry(jobs);
+        },
+      },
       resolveProviderExecutionBlocker: async () => {
         if (cancelDuringPreflight)
           updateJobStatus(cancelDuringPreflight, 'cancelled', null, batchDb);
@@ -531,6 +545,15 @@ async function inspectJobBatches() {
     await post('/batch-atomic/retry', { ...retry, requestId: 'retry-stale-view' });
     if (dispatchedCount() !== 3 || getJob(failure.id, batchDb)?.status !== 'failed')
       throw new Error('Stale retry dispatched a later attempt.');
+    updateJobStatus(failure.id, 'running', null, batchDb);
+    failDuringRetryPrepare = failure.id;
+    await post('/batch-atomic/retry', {
+      requestId: 'retry-running-race',
+      items: [{ jobId: failure.id, attempt: 2 }],
+    });
+    failDuringRetryPrepare = null;
+    if (dispatchedCount() !== 3 || getJob(failure.id, batchDb)?.status !== 'failed')
+      throw new Error('Retry requeued a job that was running during its provider checks.');
     cancelDuringPreflight = failure.id;
     await post('/batch-atomic/retry', {
       requestId: 'retry-cancel-race',

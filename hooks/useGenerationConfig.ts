@@ -83,8 +83,13 @@ export function prepareGenerationConfigForPersist(
 ): ImageGenerationConfig {
   return {
     ...config,
+    // A blob: URL dies with the session, so it never persists. Everything else persists even
+    // while isProcessing — a retry of a failed save must not drop the reference — but the flag
+    // itself does not: nothing would clear it after a reload, leaving the slot stuck "uploading".
     attachments: filterPersistableInlineAttachments(
-      config.attachments.filter((attachment) => !attachment.isProcessing),
+      config.attachments
+        .filter((attachment) => !attachment.dataUrl.startsWith('blob:'))
+        .map(({ isProcessing: _, ...attachment }) => attachment),
     ),
   };
 }
@@ -292,8 +297,14 @@ export const useGenerationConfig = ({
   );
 
   useEffect(() => {
+    // References are shared across the workflows of one workspace, so an upload belongs to the
+    // workspace part of its scope. Matching the exact scope skipped cleanup after a view switch,
+    // leaking the blob URL and letting the late upload write resurrect a removed reference.
+    const workspace = scopeKey.slice(0, scopeKey.lastIndexOf(':')) || scopeKey;
     for (const [id, url] of uploadPreviews.current) {
-      if (uploadScopes.current.get(id) !== scopeKey) continue;
+      const uploadScope = uploadScopes.current.get(id) ?? '';
+      const uploadWorkspace = uploadScope.slice(0, uploadScope.lastIndexOf(':')) || uploadScope;
+      if (uploadWorkspace !== workspace) continue;
       if (
         !generationConfig.attachments.some(
           (attachment) => attachment.id === id && attachment.dataUrl === url,
@@ -301,6 +312,7 @@ export const useGenerationConfig = ({
       ) {
         URL.revokeObjectURL(url);
         uploadPreviews.current.delete(id);
+        uploadScopes.current.delete(id);
       }
     }
   }, [generationConfig.attachments, scopeKey]);
@@ -370,49 +382,58 @@ export const useGenerationConfig = ({
     setGenerationConfig,
   ]);
 
-  const handleCodexModelCatalogLoaded = useCallback(
-    (catalog: CodexModelCatalogResponse) => {
-      const codexModels = catalog?.models ?? [];
-      setCodexModelCatalogState({
-        catalog,
-        error: catalog.error,
-        isLoading: false,
-      });
-      const replaced = describeReplacedCodexModel(generationConfigRef.current, catalog);
-      if (replaced) {
-        logRef.current(replaced);
-        notifyRef.current?.(replaced);
-      }
-      setGenerationConfig((prev) => normalizeGenerationConfigForCodexModels(prev, codexModels));
-    },
-    [generationConfigRef, logRef, notifyRef, setGenerationConfig],
-  );
-
-  const handleCodexModelCatalogFailed = useCallback((error: unknown) => {
-    setCodexModelCatalogState({
-      catalog: null,
-      error: error instanceof Error ? error.message : t('genConfig.codexCatalogFailed'),
-      isLoading: false,
-    });
-  }, []);
-
+  // The catalog is account data, not draft data: fetch it once on mount. Depending on the
+  // draft setter re-fetched /api/codex/models whenever its identity moved — when the draft
+  // became ready and on every scope switch. The trade-off: a failed first read or a later
+  // sign-in now needs a reload to refresh the list.
   useEffect(() => {
     let cancelled = false;
 
     void getCodexModelCatalog()
       .then((catalog) => {
         if (cancelled) return;
-        handleCodexModelCatalogLoaded(catalog);
+        setCodexModelCatalogState({
+          catalog,
+          error: catalog.error,
+          isLoading: false,
+        });
       })
       .catch((error) => {
         if (cancelled) return;
-        handleCodexModelCatalogFailed(error);
+        setCodexModelCatalogState({
+          catalog: null,
+          error: error instanceof Error ? error.message : t('genConfig.codexCatalogFailed'),
+          isLoading: false,
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [handleCodexModelCatalogFailed, handleCodexModelCatalogLoaded]);
+  }, []);
+
+  // Normalizing waits for the draft: before it loads there is nothing real to normalize, and an
+  // early write would be overwritten by the loaded draft anyway. The notify self-limits because a
+  // normalized model no longer counts as replaced.
+  const codexModelCatalog = codexModelCatalogState.catalog;
+  useEffect(() => {
+    if (!codexModelCatalog || !isDraftReady) return;
+    const replaced = describeReplacedCodexModel(generationConfigRef.current, codexModelCatalog);
+    if (replaced) {
+      logRef.current(replaced);
+      notifyRef.current?.(replaced);
+    }
+    setGenerationConfig((prev) =>
+      normalizeGenerationConfigForCodexModels(prev, codexModelCatalog.models ?? []),
+    );
+  }, [
+    codexModelCatalog,
+    isDraftReady,
+    generationConfigRef,
+    logRef,
+    notifyRef,
+    setGenerationConfig,
+  ]);
 
   const updateGenerationConfig = useCallback(
     <K extends keyof ImageGenerationConfig>(key: K, value: ImageGenerationConfig[K]) => {

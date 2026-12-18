@@ -31,6 +31,8 @@ export function ReferenceTray({
   onRetryPersistence?: (id: string) => Promise<void>;
 }) {
   const { t } = useT();
+  // Keyed by id and dataUrl together: a new source (the persisted copy replacing the blob, or a
+  // replaced file) has not failed, while one transient error used to stick to the id forever.
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const isCompact = density === 'compact';
   const isThumbs = density === 'thumbs';
@@ -40,9 +42,10 @@ export function ReferenceTray({
         {attachments.map((attachment, index) => {
           const roleLabel =
             index === 0 ? t('composer.ui.source') : t('composer.ui.detail', { index });
+          const previewKey = `${attachment.id}:${attachment.dataUrl}`;
           const statusLabel = attachment.isProcessing
             ? t('composer.ui.uploading')
-            : failed.has(attachment.id)
+            : failed.has(previewKey)
               ? t('composer.ui.noPreview')
               : roleLabel;
           return (
@@ -63,9 +66,17 @@ export function ReferenceTray({
                 <img
                   src={attachment.dataUrl}
                   alt=""
+                  onLoad={() =>
+                    setFailed((current) => {
+                      if (!current.has(previewKey)) return current;
+                      const next = new Set(current);
+                      next.delete(previewKey);
+                      return next;
+                    })
+                  }
                   onError={() =>
                     setFailed((current) =>
-                      current.has(attachment.id) ? current : new Set(current).add(attachment.id),
+                      current.has(previewKey) ? current : new Set(current).add(previewKey),
                     )
                   }
                 />

@@ -52,4 +52,45 @@ describe('ReferenceTray', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove hero.png' }));
     expect(onRemove).toHaveBeenCalledWith('ref-1');
   });
+
+  it('clears a preview failure when the same reference gets a new source', () => {
+    const view = render(
+      <ReferenceTray
+        attachments={[attachment]}
+        onEdit={vi.fn()}
+        onRemove={vi.fn()}
+        onFiles={vi.fn()}
+      />,
+    );
+    fireEvent.error(view.container.querySelector('img')!);
+    expect(screen.getByText('Preview unavailable · replace this image')).toBeTruthy();
+    // The persisted copy replaces the blob under the same id: it never failed to load.
+    view.rerender(
+      <ReferenceTray
+        attachments={[{ ...attachment, dataUrl: '/library/refs/hero.webp' }]}
+        onEdit={vi.fn()}
+        onRemove={vi.fn()}
+        onFiles={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText('Preview unavailable · replace this image')).toBeNull();
+  });
+
+  it('clears the failure when the same source later loads', () => {
+    render(
+      <ReferenceTray
+        attachments={[attachment]}
+        onEdit={vi.fn()}
+        onRemove={vi.fn()}
+        onFiles={vi.fn()}
+      />,
+    );
+    const image = document.querySelector('img')!;
+    fireEvent.error(image);
+    expect(screen.getByText('Preview unavailable · replace this image')).toBeTruthy();
+    // Removed and re-added under the same deterministic id and source: the key matches, but
+    // the new img element loads fine, so the failure must clear.
+    fireEvent.load(image);
+    expect(screen.queryByText('Preview unavailable · replace this image')).toBeNull();
+  });
 });

@@ -14,6 +14,7 @@ import { prepareStudioGenerationRequest } from '../lib/studioGenerationRequest';
 import { activateCharacterLabView, updateCharacterLabView } from '../lib/characterLabDraft';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
 import { get, set } from '../utils/idb';
+import { getCodexModelCatalog } from '../services/studio-api/codex';
 
 vi.mock('../utils/idb', () => ({
   get: vi.fn(async () => undefined),
@@ -228,6 +229,21 @@ describe('reference upload lifecycle', () => {
   });
 });
 
+describe('codex model catalog', () => {
+  it('fetches the catalog once across prompt edits', async () => {
+    vi.mocked(get).mockResolvedValue(undefined);
+    vi.mocked(getCodexModelCatalog).mockClear();
+    const { result } = renderHook(() => useGenerationConfig({ log: vi.fn() }));
+    await waitFor(() => expect(result.current.isDraftReady).toBe(true));
+    await waitFor(() => expect(getCodexModelCatalog).toHaveBeenCalledTimes(1));
+    for (const prompt of ['a', 'ab', 'abc']) {
+      act(() => result.current.updateGenerationConfig('prompt', prompt));
+    }
+    await act(async () => {});
+    expect(getCodexModelCatalog).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('buildGeneratedImageContextAttachment', () => {
   it('keeps a catalog library path so Grok can use the image as a reference', () => {
     expect(
@@ -298,6 +314,32 @@ describe('prepareGenerationConfigForPersist', () => {
         strength: 1,
       },
     ]);
+  });
+
+  it('drops blob previews and never persists the processing flag', () => {
+    const prepared = prepareGenerationConfigForPersist({
+      ...DEFAULT_GENERATION_CONFIG,
+      attachments: [
+        {
+          id: 'uploading-ref',
+          name: 'uploading.png',
+          dataUrl: 'data:image/png;base64,AAAA',
+          strength: 1,
+          isProcessing: true,
+        },
+        {
+          id: 'blob-ref',
+          name: 'blob.png',
+          dataUrl: 'blob:http://127.0.0.1/some-object-url',
+          sourceUrl: 'http://127.0.0.1:4317/library/.studio/references/handoff-2/blob.png',
+          strength: 1,
+        },
+      ],
+    });
+
+    expect(prepared.attachments).toHaveLength(1);
+    expect(prepared.attachments[0]?.id).toBe('uploading-ref');
+    expect(prepared.attachments[0]).not.toHaveProperty('isProcessing');
   });
 });
 

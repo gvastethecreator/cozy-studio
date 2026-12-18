@@ -18,7 +18,7 @@ const BATCH_STATUS_KEYS: Record<JobBatchSummary['status'], TranslationKey> = {
   cancelled: 'jobs.status.cancelled',
 };
 
-/** `pending` and `missing` show nothing; `error` keeps the last confirmed batch beside the reason. */
+/** A read error keeps the last confirmed counts. A missing batch has no reliable counts. */
 type BatchRead =
   | { phase: 'pending' | 'missing' }
   | { phase: 'ready' }
@@ -109,7 +109,7 @@ function useJobBatch(batchId: string, revision: string) {
         }
         dispatch({
           type: 'read_failed',
-          message: failure instanceof Error ? failure.message : 'Batch counts are unavailable.',
+          message: failure instanceof Error ? failure.message : t('queue.batchCard.missing'),
         });
       });
     return () => controller.abort();
@@ -133,7 +133,7 @@ function useJobBatch(batchId: string, revision: string) {
       if (batchIdRef.current === retryBatchId)
         dispatch({
           type: 'retry_failed',
-          message: failure instanceof Error ? failure.message : 'Unable to retry failed items.',
+          message: failure instanceof Error ? failure.message : t('jobs.batch.retryError'),
         });
     }
   };
@@ -165,7 +165,16 @@ export function QueueBatchCard({
     batchId,
     revision,
   );
-  if (read.phase === 'pending' || read.phase === 'missing') return null;
+  if (read.phase === 'pending' || read.phase === 'missing') {
+    return (
+      <div className="job-batch" data-framed={framed ? '' : undefined}>
+        <p role="status" className="flex items-center gap-2">
+          {read.phase === 'pending' ? <CozyLoader size={14} /> : null}
+          {read.phase === 'pending' ? t('queue.batchCard.loading') : t('queue.batchCard.missing')}
+        </p>
+      </div>
+    );
+  }
   const error = read.phase === 'error' ? read.message : null;
   return (
     <section
@@ -173,10 +182,10 @@ export function QueueBatchCard({
       className="job-batch"
       data-framed={framed ? '' : undefined}
     >
-      {framed ? (
+      {framed && batch ? (
         <div className="job-batch-head">
-          {batch ? <CozyLoader size={16} value={batchSettledPercent(batch)} /> : null}
-          {t('queue.batchCard.requested', { count: batch?.requestedCount ?? '—' })}
+          <CozyLoader size={16} value={batchSettledPercent(batch)} />
+          {t('queue.batchCard.requested', { count: batch.requestedCount })}
         </div>
       ) : null}
       {batch ? (
@@ -200,7 +209,7 @@ export function QueueBatchCard({
         </dl>
       ) : null}
       {error ? (
-        <p role="alert">
+        <p role="alert" data-tone="danger">
           {error} {batch ? t('queue.batchCard.lastConfirmed') : ''}{' '}
           <Button variant="ghost" size="sm" type="button" onClick={refetch}>
             {t('queue.batchCard.refresh')}

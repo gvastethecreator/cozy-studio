@@ -4905,6 +4905,8 @@ export const en = {
   'normalRelight.hover': 'Hover canvas to sample normal vector',
   'normalRelight.decoding': 'Decoding camera-space normals…',
   'normalRelight.readFailed': 'Could not read pixel data from this image for relighting.',
+  'queue.batchCard.loading': 'Loading batch…',
+  'queue.batchCard.missing': 'Counts are unavailable for this batch.',
   'queue.batchCard.refresh': 'Refresh batch',
   'queue.batchCard.queuingRetry': 'Queuing retry…',
   'queue.batchCard.retryRequest': 'Retry request',

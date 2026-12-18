@@ -5010,6 +5010,8 @@ export const es: Dictionary = {
   'normalRelight.hover': 'Pasa el cursor por el lienzo para leer el vector normal',
   'normalRelight.decoding': 'Decodificando las normales en espacio de cámara…',
   'normalRelight.readFailed': 'No se pudieron leer los píxeles de esta imagen para reiluminarla.',
+  'queue.batchCard.loading': 'Cargando el lote…',
+  'queue.batchCard.missing': 'No hay recuentos disponibles para este lote.',
   'queue.batchCard.refresh': 'Actualizar el lote',
   'queue.batchCard.queuingRetry': 'Poniendo el reintento en cola…',
   'queue.batchCard.retryRequest': 'Reintentar la petición',

@@ -148,6 +148,7 @@ Push the tag only to `public`.
 
 - Check that the draft has all six ZIPs and `SHA256SUMS`, plus `Cozy-Studio-Showcase.json` when the release has scenes: seven files, or eight with scenes. Each asset must show a `sha256:` digest. Portable auto-update rejects a ZIP without one, and Studio ignores a scenes file without one. A prerelease tag, a release with no scenes and a patch release that keeps the older showcase attach no scenes file, and that is correct. `SHA256SUMS` lists only the ZIPs.
 - Replace the generated notes with the changelog entry. Include the unsigned-ZIP [first-run steps](PLATFORMS.md#releases-and-updates) and which ZIPs are runtime-verified.
+- Write every link in the notes, and in the changelog entry they come from, as a full `https://github.com/gvastethecreator/cozy-studio/blob/main/...` link. Studio's update window shows only `https://` links, and GitHub resolves a relative link against the release page.
 - Approval 3: publish the draft.
 
 If the run fails for a network error, rerun the job. If the tagged commit is wrong, do not move the tag: delete the draft, fix the release branch and release the next patch version.

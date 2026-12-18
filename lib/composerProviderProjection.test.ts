@@ -276,9 +276,10 @@ describe('composerProviderProjection', () => {
       false,
     );
 
-    const unready = buildComposerProviderProjection({
+    const google = {
       providerId: 'google',
       recipeId: null,
+      googleImageModel: 'gemini-nano-banana-3',
       aspectRatio: '1:1',
       attachments: emptyAttachments,
       providerReadiness: { canExecute: false },
@@ -287,8 +288,13 @@ describe('composerProviderProjection', () => {
       executionReasoningEffort: 'low',
       executionSpeed: 'standard',
       catalogError: null,
-    });
+    } as const;
+    const unready = buildComposerProviderProjection(google);
     expect(unready.generateBlock?.code).toBe('google_not_ready');
+    expect(unready.tuningControls).toContain('outputFormat');
+    expect(
+      buildComposerProviderProjection({ ...google, recipeId: 'relight' }).tuningControls,
+    ).not.toContain('outputFormat');
   });
 
   it('projects Antigravity CLI models, reasoning effort, and quota exhaustion blocks', () => {

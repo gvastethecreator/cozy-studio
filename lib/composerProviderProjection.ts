@@ -534,7 +534,11 @@ export function buildComposerProviderProjection({
     imageSizesCount: googleImageSizes.length,
     canGenerateGif,
   });
-  const tuningControls = resolveProviderTuningControls(controls);
+  // The built-in Relight workflow always requests PNG and shows it in Advanced.
+  const fixedFormat = recipeId === 'relight' && !enabledExtensionWorkflow(recipeId);
+  const tuningControls = resolveProviderTuningControls(controls).filter(
+    (control) => !fixedFormat || control !== 'outputFormat',
+  );
 
   return {
     kind,

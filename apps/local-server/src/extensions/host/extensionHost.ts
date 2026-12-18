@@ -75,6 +75,7 @@ import type {
   HelperMatchContext,
 } from '../../../../../packages/shared/src/helpers/types';
 import { HELPER_MAX_FILE_BYTES } from '../../../../../packages/shared/src/helpers/limits';
+import { advertisedMcpSchema } from '../../../../../packages/shared/src/mcpSchemaPatterns';
 
 const semver = createRequire(import.meta.url)('semver') as {
   satisfies: (version: string, range: string, options?: { includePrerelease?: boolean }) => boolean;
@@ -434,6 +435,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
   const hashCache = new Map<string, string>();
   const schemaCache = new Map<string, Record<string, unknown>>();
+  // One warning per extension version and tool whose advertised schema lost a pattern.
+  const patternWarnings = new Set<string>();
 
   const originOf = (root: string): 'installed' | 'dev' =>
     path.resolve(path.dirname(root)) === path.resolve(options.installDir) ? 'installed' : 'dev';
@@ -1954,17 +1957,30 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       const tools: ExtensionToolListing[] = [];
       for (const item of evaluated) {
         if (item.state !== 'enabled') continue;
+        const { id, version } = item.installed.manifest;
         for (const tool of item.installed.manifest.code.tools ?? []) {
+          // Advertise only patterns Go MCP clients (RE2) can compile; the call reaches the tool unchanged.
+          const { schema: inputSchema, dropped } = advertisedMcpSchema(
+            tool.runAction
+              ? runActionSchema(tool.runAction)
+              : // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Schemas are cached after the first read.
+                await readSchema(item.installed, tool.input),
+          );
+          const warning = `${id}@${version}/${tool.name}`;
+          if (dropped.length && !patternWarnings.has(warning)) {
+            patternWarnings.add(warning);
+            options.log(
+              'warn',
+              `[${id}] tool ${tool.name}: ${dropped.length} pattern(s) left out of the schema shown to agents, because Go MCP clients (RE2) cannot compile them: ${dropped.map((entry) => `${entry.path} ${JSON.stringify(entry.pattern)}`).join('; ')}. Rewrite them without lookaround, backreferences, atomic groups or possessive quantifiers.`,
+            );
+          }
           tools.push({
-            extensionId: item.installed.manifest.id,
+            extensionId: id,
             name: tool.name,
             ...(isComfyStart(item, tool.name, tool.access) ? { comfyStart: true } : {}),
             access: tool.access,
             description: tool.description,
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Schemas are cached after the first read.
-            inputSchema: tool.runAction
-              ? runActionSchema(tool.runAction)
-              : await readSchema(item.installed, tool.input),
+            inputSchema,
           });
         }
       }

@@ -3,6 +3,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Tooltip, { ControlTooltips } from './StudioTooltip';
+import { TooltipBubble } from './ui/TooltipBubble';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -118,4 +119,34 @@ it('suppresses ControlTooltips on triggers with aria-expanded="true"', () => {
     vi.advanceTimersByTime(500);
   });
   expect(screen.queryByRole('tooltip')).toBeNull();
+});
+
+it('hides the old anchor within its exit time while the next anchor waits to open', () => {
+  const first = document.createElement('button');
+  const second = document.createElement('button');
+  document.body.append(first, second);
+  const bubble = (anchor: HTMLElement) => (
+    <TooltipBubble anchor={anchor} content="Anchor help" id="legacy-help" />
+  );
+  const { rerender } = render(bubble(first));
+  act(() => {
+    vi.advanceTimersByTime(300);
+  });
+  expect(document.querySelector('.studio-tooltip')?.textContent).toBe('Anchor help');
+
+  rerender(bubble(second));
+  act(() => {
+    vi.advanceTimersByTime(139);
+  });
+  expect(document.querySelector('.studio-tooltip')).not.toBeNull();
+  act(() => {
+    vi.advanceTimersByTime(1);
+  });
+  expect(document.querySelector('.studio-tooltip')).toBeNull();
+  act(() => {
+    vi.advanceTimersByTime(160);
+  });
+  expect(document.querySelector('.studio-tooltip')?.textContent).toBe('Anchor help');
+  first.remove();
+  second.remove();
 });

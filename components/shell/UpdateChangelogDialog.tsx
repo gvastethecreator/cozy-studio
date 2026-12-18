@@ -57,6 +57,11 @@ export function UpdateChangelogDialog({
   const loading = updateStatus.phase === 'checking';
   const offline = !loading && typeof navigator !== 'undefined' && navigator.onLine === false;
   const hasNotes = notes.some((note) => note.body.trim());
+  const emptyNotes = (
+    <p className="m-0 text-xs text-[color:var(--wb-muted)]">
+      {offline ? t('statusBar.update.offline') : t('statusBar.update.noNotes')}
+    </p>
+  );
   const releaseUrl =
     notes[0]?.url ??
     (updateStatus.source === 'release' || updateStatus.channel === 'releases'
@@ -126,14 +131,18 @@ export function UpdateChangelogDialog({
             showcase={showcase}
             index={sceneIndex}
             onIndexChange={setSceneIndex}
-            changesFallback={notes.map((note) =>
-              note.body.trim() ? (
-                <section key={note.version}>
-                  {notes.length > 1 ? <h3>{note.version}</h3> : null}
-                  <SafeMarkdown source={note.body} className={NOTES_CLASS} />
-                </section>
-              ) : null,
-            )}
+            changesFallback={
+              hasNotes
+                ? notes.map((note) =>
+                    note.body.trim() ? (
+                      <section key={note.version}>
+                        {notes.length > 1 ? <h3>{note.version}</h3> : null}
+                        <SafeMarkdown source={note.body} className={NOTES_CLASS} />
+                      </section>
+                    ) : null,
+                  )
+                : emptyNotes
+            }
           />
         ) : (
           <div
@@ -148,10 +157,6 @@ export function UpdateChangelogDialog({
                 <Skeleton className="h-3 w-full" />
                 <Skeleton className="h-3 w-5/6" />
               </div>
-            ) : offline && !hasNotes && commits.length === 0 ? (
-              <p className="m-0 text-xs text-[color:var(--wb-muted)]">
-                {t('statusBar.update.offline')}
-              </p>
             ) : hasNotes ? (
               notes.map((note, index) => (
                 <section
@@ -175,9 +180,7 @@ export function UpdateChangelogDialog({
                 ))}
               </ul>
             ) : (
-              <p className="m-0 text-xs text-[color:var(--wb-muted)]">
-                {t('statusBar.update.noNotes')}
-              </p>
+              emptyNotes
             )}
           </div>
         )}

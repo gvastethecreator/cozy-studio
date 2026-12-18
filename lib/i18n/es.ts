@@ -1727,7 +1727,7 @@ export const es: Dictionary = {
   'updates.check': 'Buscar',
   'updates.state.current': 'Al día',
   'updates.state.unchecked': 'Sin comprobar',
-  'updates.state.failed': 'No se pudo comprobar',
+  'updates.state.failed': 'Error de actualización',
   'updates.row.installed': 'Instalada',
   'updates.row.available': 'Disponible',
   'updates.row.checked': 'Comprobado',
@@ -4643,7 +4643,7 @@ export const es: Dictionary = {
   'settings.providers.key.missing': 'Falta la clave de API',
   'updates.updatingDeps': 'Actualizando Studio e instalando dependencias…',
   'updates.restarting': 'Reiniciando Studio… Esta página se reconectará sola.',
-  'updates.checking': 'Buscando actualizaciones…',
+  'updates.checking': 'Buscando…',
   'updates.confirmUpdateTitle': '¿Actualizar y reiniciar Studio?',
   'updates.confirmRestartTitle': '¿Reiniciar Studio?',
   'updates.confirmGitCommits':

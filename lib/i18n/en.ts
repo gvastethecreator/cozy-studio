@@ -1690,7 +1690,7 @@ export const en = {
   'updates.check': 'Check',
   'updates.state.current': 'Up to date',
   'updates.state.unchecked': 'Not checked yet',
-  'updates.state.failed': 'Could not check for updates',
+  'updates.state.failed': 'Update error',
   'updates.row.installed': 'Installed',
   'updates.row.available': 'Available',
   'updates.row.checked': 'Checked',

@@ -165,7 +165,9 @@ export function PromptEditor({
   const composingRef = useRef(false);
   const [history] = useState(() => createPromptHistory());
   const [menu, setMenu] = useState<MenuState | null>(null);
-  const [results, setResults] = useState<WildcardSearchResult | null>(null);
+  const [results, setResults] = useState<{ query: string; found: WildcardSearchResult } | null>(
+    null,
+  );
   const [activeIndex, setActiveIndex] = useState(0);
   const [chip, setChip] = useState<ChipTarget | null>(null);
   const chipKey = useRef(0);
@@ -214,6 +216,11 @@ export function PromptEditor({
     [listsRef],
   );
 
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+    setResults(null);
+  }, []);
+
   // An outside change (load recipe, workflow store, another writer) rebuilds the DOM.
   useLayoutEffect(() => {
     const root = editorRef.current;
@@ -221,28 +228,29 @@ export function PromptEditor({
     if (displayOverride !== null) {
       root.textContent = displayOverride;
       valueRef.current = null;
+      // Read-only text owns the editor: any open menu, chip or sheet points at stale offsets.
+      closeMenu();
+      setChip(null);
+      setBrowse(null);
       return;
     }
     if (valueRef.current === value) return;
     autoSpaceRef.current = null;
+    closeMenu();
     setChip(null);
+    setBrowse(null);
     const focused = root.ownerDocument.activeElement === root;
     valueRef.current = value;
     renderPrompt(root, value, describe);
     history.reset(value);
     caretRef.current = Math.min(caretRef.current, value.length);
     if (focused) placeCaret(root, value.length);
-  }, [value, displayOverride, describe, editorRef, history]);
+  }, [value, displayOverride, describe, editorRef, history, closeMenu]);
 
   useEffect(() => {
     const root = editorRef.current;
     if (root && displayOverride === null) refreshChips(root, describe);
   }, [lists, describe, editorRef, displayOverride]);
-
-  const closeMenu = useCallback(() => {
-    setMenu(null);
-    setResults(null);
-  }, []);
 
   const updateMenu = useCallback(
     (next: string, caret: number) => {
@@ -275,7 +283,13 @@ export function PromptEditor({
       if (kind !== 'history') history.record(next, caret, kind);
       onChangeRef.current(next);
       if (kind === 'typing') updateMenu(next, caret);
-      else closeMenu();
+      else {
+        // A programmatic insert (agent bridge, helper popover) never rebuilds through the
+        // layout effect, so the sheet and the chip popover would keep their stale offsets.
+        closeMenu();
+        setChip(null);
+        setBrowse(null);
+      }
     },
     [closeMenu, describe, editorRef, history, onChangeRef, updateMenu],
   );
@@ -344,10 +358,18 @@ export function PromptEditor({
         context: contextRef.current,
       })
         .then((found) => {
-          setResults(found);
+          setResults({ query, found });
           setActiveIndex(0);
         })
-        .catch(() => {});
+        .catch((reason: unknown) => {
+          // A failed search must not keep the stale rows: Enter and Tab stay refused while
+          // results are missing, but the menu closes instead of swallowing the keys forever.
+          if (
+            !controller.signal.aborted &&
+            !(reason instanceof DOMException && reason.name === 'AbortError')
+          )
+            setResults(null);
+        });
     }, 60);
     return () => {
       window.clearTimeout(timer);
@@ -355,24 +377,28 @@ export function PromptEditor({
     };
   }, [query]);
 
-  const items: WildcardMenuItem[] = results
+  const found = results?.found ?? null;
+  // Results only answer the menu while they were fetched for its exact query: typing `@a`,
+  // arrowing and adding `b` must never insert `@a`'s rows into `@ab`.
+  const resultsFresh = Boolean(menu && results && results.query === menu.query);
+  const items: WildcardMenuItem[] = found
     ? [
-        ...(results.forStyles ?? []).map((list) => ({
+        ...(found.forStyles ?? []).map((list) => ({
           kind: 'list' as const,
           list,
           group: 'styles' as const,
         })),
-        ...results.lists.map((list) => ({ kind: 'list' as const, list, group: 'lists' as const })),
-        ...results.keywords.map((keyword) => ({ kind: 'keyword' as const, keyword })),
+        ...found.lists.map((list) => ({ kind: 'list' as const, list, group: 'lists' as const })),
+        ...found.keywords.map((keyword) => ({ kind: 'keyword' as const, keyword })),
         { kind: 'browse' as const },
       ]
     : [];
-  const noLists = Boolean(results && results.sources.every((source) => source.listCount === 0));
-  const menuOpen = Boolean(menu && results && (items.length > 0 || noLists));
+  const noLists = Boolean(found && found.sources.every((source) => source.listCount === 0));
+  const menuOpen = Boolean(menu && found && (items.length > 0 || noLists));
 
   const pick = (index: number, plain: boolean) => {
     const item = items[index];
-    if (!menu || !item) return;
+    if (!menu || !item || !resultsFresh) return;
     if (item.kind === 'browse') {
       setBrowse({ start: menu.start, end: menu.end, focusListId: null });
       closeMenu();
@@ -445,6 +471,8 @@ export function PromptEditor({
       }
       if (event.key === 'Enter' || event.key === 'Tab') {
         event.preventDefault();
+        // The rows still answer the previous keystrokes: inserting now would pick the wrong list.
+        if (!resultsFresh) return;
         if (event.key === 'Tab' && completeCategory(activeIndex)) return;
         pick(activeIndex, event.altKey);
         return;

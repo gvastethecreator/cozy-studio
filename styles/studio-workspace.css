@@ -4367,6 +4367,25 @@ html[data-theme='paper'] .cozy-mark {
   border-radius: var(--wb-radius);
 }
 
+@media (max-width: 700px) {
+  .user-style-workspace {
+    display: block;
+    overflow: auto;
+  }
+  .user-style-navigation,
+  .user-style-form,
+  .user-style-preview {
+    padding: var(--space-3);
+    border-inline: 0;
+  }
+  .user-style-dna-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .user-style-footer {
+    flex-wrap: wrap;
+  }
+}
+
 .image-presentation-layer {
   position: absolute;
   inset: 0;

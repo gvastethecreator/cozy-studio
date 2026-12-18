@@ -244,11 +244,11 @@ export function SettingsWorkspaceStylesPanel() {
             key={workspace.id}
             className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) px-(--space-3) py-(--space-3)"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-(--space-3)">
+            <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-(--space-3)">
               <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="sm" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-(--space-2)">
-                  <span className="truncate font-medium text-[color:var(--wb-ink)]">
+                  <span className="font-medium text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
                     {displayName}
                   </span>
                   {isActive ? (

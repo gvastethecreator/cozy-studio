@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { STUDIO_RESET_CONFIRMATION } from '../../../packages/shared/src';
+import { publishEvent } from './events';
 import type { resetStudioData } from './reset';
 import { StorageMaintenanceBusyError } from './storageMaintenance';
 
@@ -28,7 +29,10 @@ export function createStudioControlRoutes({
       );
     }
     try {
-      return c.json(await resetStudioData(worker));
+      const result = await resetStudioData(worker);
+      // The wipe drops the settings with the database; open pages adopt the fresh defaults.
+      publishEvent('settings.updated', { updatedAt: null });
+      return c.json(result);
     } catch (error) {
       if (error instanceof StorageMaintenanceBusyError) {
         return c.json({ error: error.message, code: 'maintenance_busy', task: error.task }, 409);

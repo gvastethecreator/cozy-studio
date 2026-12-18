@@ -269,14 +269,15 @@ describe('remote extension install', () => {
         bytes: previewArchive.byteLength,
       },
     };
+    const downloadAsset = vi.fn(async (_source: unknown, tag: string, name?: string) => {
+      expect(tag).toBe(entry.tag);
+      if (name === entry.preview.archive) return previewArchive;
+      return name === entry.layers[0]!.archive ? cardsArchive : archive;
+    });
     const client: ExtensionSourceClient = {
       tokenConfigured: false,
       fetchIndex: async () => ({ schemaVersion: 1, extensions: [entry] }),
-      downloadAsset: async (_source, tag, name) => {
-        expect(tag).toBe(entry.tag);
-        if (name === entry.preview.archive) return previewArchive;
-        return name === entry.layers[0]!.archive ? cardsArchive : archive;
-      },
+      downloadAsset: downloadAsset as ExtensionSourceClient['downloadAsset'],
     };
     const store = createExtensionStore([installDir, builtin]);
     const hub = createExtensionHubStore(
@@ -300,7 +301,7 @@ describe('remote extension install', () => {
       },
       defaultPackId,
     });
-    return { routes, installDir, hub };
+    return { routes, installDir, hub, downloadAsset };
   }
 
   it('unlocks a private hub with its password, installs from it and forgets it', async () => {
@@ -363,8 +364,9 @@ describe('remote extension install', () => {
       const listed = await (await routes.request('/')).json();
       expect(listed.origins['example.pack-n'].from).toBe('download');
 
-      // A removed default pack stays removed.
+      // A removed default pack stays removed, and no longer reads as just installed.
       await routes.request('/example.pack-n', { method: 'DELETE' });
+      expect(await (await routes.request('/default-pack')).json()).toEqual({ state: 'skipped' });
       const again = await routes.request('/default-pack', { method: 'POST' });
       expect(await again.json()).toEqual({ state: 'skipped' });
     } finally {
@@ -390,6 +392,30 @@ describe('remote extension install', () => {
     } finally {
       await rm(installDir, { recursive: true, force: true });
       await rm(path.join(path.dirname(installDir), 'previews'), { recursive: true, force: true });
+    }
+  });
+
+  it('starts one install when two default pack requests race', async () => {
+    const { routes, installDir, downloadAsset } = await createRemoteRoutes({ localPack: false });
+    try {
+      const [first, second] = await Promise.all([
+        routes.request('/default-pack', { method: 'POST' }),
+        routes.request('/default-pack', { method: 'POST' }),
+      ]);
+      expect(await first.json()).toEqual({ state: 'installing' });
+      expect(await second.json()).toEqual({ state: 'installing' });
+      let state = { state: 'installing' };
+      for (let attempt = 0; attempt < 50 && state.state === 'installing'; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        state = await (await routes.request('/default-pack')).json();
+      }
+      expect(state).toEqual({ state: 'installed' });
+      const mainArchiveDownloads = downloadAsset.mock.calls.filter(
+        (call) => call[2] === 'example.pack-n-1.1.0.zip',
+      );
+      expect(mainArchiveDownloads).toHaveLength(1);
+    } finally {
+      await rm(installDir, { recursive: true, force: true });
     }
   });
 

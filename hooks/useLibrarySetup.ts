@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { EditableStudioSettingsPatch, OnboardingStageId } from '../packages/shared/src';
 import {
@@ -38,11 +38,22 @@ export function useLibrarySetup({
   refresh: () => Promise<void>;
 }) {
   const [run, setRun] = useState<LibrarySetupRun>(IDLE);
+  const streamRef = useRef<{ close(): void } | null>(null);
+
+  // A closed page never holds the event stream open; a run still going settles on its own.
+  useEffect(
+    () => () => {
+      streamRef.current?.close();
+      streamRef.current = null;
+    },
+    [],
+  );
 
   const create = useCallback(
     async ({ libraryPath, imagesPath, confirmCloudSync }: LibrarySetupInput) => {
       setRun({ ...IDLE, status: 'running' });
       const stream = createStudioEventStream(apiBase);
+      streamRef.current = stream;
       stream.onOnboardingStage((payload) =>
         setRun((current) => ({
           ...current,
@@ -59,8 +70,10 @@ export function useLibrarySetup({
         await runOnboardingSetup(
           buildInAppSetupRequest({ consent: true, libraryPath, confirmCloudSync }),
         );
-        if (imagesPath) await saveSettings({ outputDirectory: imagesPath });
-        await refresh();
+        // The Library exists now. Probing health and saving the images folder can fail on their
+        // own; neither un-creates the Library, so neither fails the run.
+        await refresh().catch(() => undefined);
+        if (imagesPath) await saveSettings({ outputDirectory: imagesPath }).catch(() => false);
         setRun((current) => ({ ...current, status: 'idle', stage: null }));
       } catch (cause) {
         setRun((current) => ({
@@ -69,6 +82,7 @@ export function useLibrarySetup({
           error: cause instanceof Error ? cause.message : String(cause),
         }));
       } finally {
+        if (streamRef.current === stream) streamRef.current = null;
         stream.close();
       }
     },

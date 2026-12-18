@@ -60,6 +60,26 @@ function setDismissed(dismissed: boolean) {
 const withStep = (list: OnboardingStepId[], step: OnboardingStepId) =>
   list.includes(step) ? list : [...list, step];
 
+const sameStepList = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((entry) => b.includes(entry));
+
+function requiresWorkflowReload(disabled: readonly WorkflowModuleId[]) {
+  return listVisibleWorkflowModules().some(
+    (module) => disabled.includes(module.id) === isWorkflowModuleEnabled(module.id),
+  );
+}
+
+function sameOnboardingProgress(a: OnboardingProgress, b: OnboardingProgress) {
+  return (
+    a.startedAt === b.startedAt &&
+    a.finishedAt === b.finishedAt &&
+    a.lastStep === b.lastStep &&
+    a.reminderHidden === b.reminderHidden &&
+    sameStepList(a.skipped, b.skipped) &&
+    sameStepList(a.visited, b.visited)
+  );
+}
+
 export type OnboardingReminder =
   | { kind: 'finish'; left: number }
   | { kind: 'attention'; step: 'library' | 'providers' };
@@ -98,11 +118,15 @@ export function useStudioOnboarding({
   const [step, setStep] = useState<OnboardingStepId>('welcome');
   const [direction, setDirection] = useState<1 | -1>(1);
 
-  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
+  // Local copies of what this tab writes cover the save in flight; the count says when it ends.
+  const [savesInFlight, setSavesInFlight] = useState(0);
   const save = useCallback(
     (patch: EditableStudioSettingsPatch) => {
+      setSavesInFlight((count) => count + 1);
       const saved = saveSettings(patch);
-      lastSave.current = saved;
+      const settle = () => setSavesInFlight((count) => count - 1);
+      // `finally` would create a second rejected promise when the save itself fails.
+      void saved.then(settle, settle);
       return saved;
     },
     [saveSettings],
@@ -116,6 +140,7 @@ export function useStudioOnboarding({
   );
   const progressRef = useRef(progress);
   progressRef.current = progress;
+
   const hasSettings = settings !== null;
   const updateProgress = useCallback(
     (change: (current: OnboardingProgress) => OnboardingProgress) => {
@@ -143,13 +168,17 @@ export function useStudioOnboarding({
     isChecking: boolean;
     isLoaded: boolean;
   }>({ data: null, isChecking: false, isLoaded: false });
+  const comfyRequest = useRef(0);
   const refreshComfy = useCallback(async (probeServers: boolean) => {
+    // A probe request overlaps the quiet one; only the newest answer may write the state.
+    const request = ++comfyRequest.current;
     setComfy((current) => ({ ...current, isChecking: true }));
     try {
       const data = await getExternalOutputSources({ probe: probeServers });
-      setComfy({ data, isChecking: false, isLoaded: true });
+      if (request === comfyRequest.current) setComfy({ data, isChecking: false, isLoaded: true });
     } catch {
-      setComfy((current) => ({ ...current, isChecking: false, isLoaded: true }));
+      if (request === comfyRequest.current)
+        setComfy((current) => ({ ...current, isChecking: false, isLoaded: true }));
     }
   }, []);
   useEffect(() => {
@@ -193,6 +222,19 @@ export function useStudioOnboarding({
   const librarySetup = useLibrarySetup({ apiBase, saveSettings: save, refresh: refreshHealth });
 
   const [workflowDraft, setWorkflowDraft] = useState<WorkflowModuleId[] | null>(null);
+  // Once no save is in flight the settings prop is the server truth. A progress or a workflow
+  // choice that no longer matches it was written elsewhere (a reset, another tab) or never
+  // landed: adopt the truth instead of keeping the local copy.
+  useEffect(() => {
+    if (savesInFlight !== 0 || !settings) return;
+    setLocalProgress((local) =>
+      local && !sameOnboardingProgress(local, settings.onboardingProgress) ? null : local,
+    );
+    setWorkflowDraft((draft) =>
+      draft && !sameStepList(draft, settings.disabledWorkflowModules) ? null : draft,
+    );
+  }, [savesInFlight, settings]);
+
   const disabledWorkflows = workflowDraft ?? settings?.disabledWorkflowModules ?? [];
   const setWorkflowEnabled = (id: WorkflowModuleId, enabled: boolean) => {
     const next = enabled
@@ -202,16 +244,20 @@ export function useStudioOnboarding({
     void save({ disabledWorkflowModules: next });
   };
   // Workflow modules are read once before React mounts, so a change needs a reload.
-  const needsReload =
-    workflowDraft !== null &&
-    listVisibleWorkflowModules().some(
-      (module) => workflowDraft.includes(module.id) === isWorkflowModuleEnabled(module.id),
-    );
+  const needsReload = workflowDraft !== null && requiresWorkflowReload(workflowDraft);
+  const [reloadRequested, setReloadRequested] = useState(false);
   const reloadIfNeeded = () => {
-    if (!needsReload) return;
-    addToast(t('onboarding.workflows.reloadToast'), 'info');
-    void lastSave.current.then(() => window.setTimeout(() => window.location.reload(), 600));
+    if (needsReload) setReloadRequested(true);
   };
+  // Finish may queue a progress save after the workflow change. Only the persisted modules
+  // tell us whether a reload is needed once both writes have settled.
+  useEffect(() => {
+    if (!reloadRequested || savesInFlight !== 0) return;
+    setReloadRequested(false);
+    if (!settings || !requiresWorkflowReload(settings.disabledWorkflowModules)) return;
+    addToast(t('onboarding.workflows.reloadToast'), 'info');
+    window.setTimeout(() => window.location.reload(), 600);
+  }, [addToast, reloadRequested, savesInFlight, settings]);
 
   const model: OnboardingStepsModel = deriveOnboardingSteps({
     probe,
@@ -255,7 +301,10 @@ export function useStudioOnboarding({
       ...current,
       startedAt: current.startedAt ?? new Date().toISOString(),
       lastStep: next,
-      visited: how === 'done' ? withStep(current.visited, step) : current.visited,
+      visited:
+        how === 'done'
+          ? withStep(current.visited, step)
+          : current.visited.filter((entry) => entry !== step),
       skipped:
         how === 'skip'
           ? withStep(current.skipped, step)

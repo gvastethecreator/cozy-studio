@@ -306,7 +306,11 @@ export function createExtensionRoutes({
         );
         if (!result) continue;
         await markDefaultPackOffered();
-        defaultPack = { state: 'installed' };
+        // The user can remove the newly visible pack while the marker is being written.
+        const { extensions } = await store.list();
+        defaultPack = extensions.some(({ manifest }) => manifest.id === targetId)
+          ? { state: 'installed' }
+          : { state: 'skipped' };
         return;
       }
       defaultPack = {
@@ -324,15 +328,21 @@ export function createExtensionRoutes({
 
   // Installs the default pack once when Studio has no style pack. Removing it later is respected.
   app.post('/default-pack', async (c) => {
-    if (!remote || !markerPath) return c.json({ state: 'skipped' });
+    if (!remote || !markerPath) return c.json((defaultPack = { state: 'skipped' }));
     if (defaultPack.state === 'installing') return c.json(defaultPack);
     if (existsSync(markerPath)) return c.json((defaultPack = { state: 'skipped' }));
-    const { extensions } = await store.list();
-    if (extensions.some(({ manifest }) => manifest.kind === 'style-pack')) {
-      await markDefaultPackOffered();
-      return c.json((defaultPack = { state: 'skipped' }));
-    }
+    // Reserve before the first await: a second request while the list loads must not install twice.
     defaultPack = { state: 'installing' };
+    try {
+      const { extensions } = await store.list();
+      if (extensions.some(({ manifest }) => manifest.kind === 'style-pack')) {
+        await markDefaultPackOffered();
+        return c.json((defaultPack = { state: 'skipped' }));
+      }
+    } catch (error) {
+      defaultPack = { state: 'failed', error: errorMessage(error) };
+      throw error;
+    }
     void installDefaultPack(remote, defaultPackId);
     return c.json(defaultPack);
   });
@@ -445,7 +455,13 @@ export function createExtensionRoutes({
     if (!isInstalledCopy(extension.root))
       return c.json({ error: 'Built-in and local extensions cannot be removed here' }, 409);
     await rm(extension.root, { recursive: true, force: true });
-    await store.list({ refresh: true });
+    const { extensions } = await store.list({ refresh: true });
+    // The default pack the page celebrates is gone: the empty state must not say otherwise.
+    if (
+      defaultPack.state === 'installed' &&
+      !extensions.some(({ manifest }) => manifest.kind === 'style-pack')
+    )
+      defaultPack = { state: 'skipped' };
     return c.body(null, 204);
   });
 

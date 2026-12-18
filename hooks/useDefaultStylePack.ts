@@ -14,14 +14,22 @@ export function useDefaultStylePack(enabled: boolean, attempt = 0) {
     if (!enabled) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
     const poll = () =>
-      getDefaultStylePackState()
-        .then((next) => {
+      getDefaultStylePackState().then(
+        (next) => {
           if (cancelled) return;
+          failures = 0;
           setState(next);
           if (next.state === 'installing' || next.state === 'idle') timer = setTimeout(poll, 2000);
-        })
-        .catch(() => undefined);
+        },
+        // A dropped poll is a network moment, not the end of the install: keep watching, slower.
+        () => {
+          if (cancelled) return;
+          failures += 1;
+          timer = setTimeout(poll, Math.min(2000 * 2 ** failures, 15_000));
+        },
+      );
     void poll();
     return () => {
       cancelled = true;

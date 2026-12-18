@@ -236,11 +236,15 @@ function defaultSecretsFilePath() {
 /**
  * On Linux, `Bun.secrets` loads the system GLib before it looks for libsecret. Without libsecret,
  * that GLib stays loaded and takes the GLib calls of sharp's bundled libvips, so the server
- * crashes on its first image. A child process checks for libsecret first.
+ * crashes on its first image. A child process checks for libsecret first. `bun:ffi` needs one
+ * symbol, and it runs in Bun's own folder because a failed lookup also tries the working folder.
  */
 function linuxSecretStoreLoadable() {
+  const probe =
+    'require("bun:ffi").dlopen("libsecret-1.so.0", { secret_password_lookup_sync: { args: [], returns: "ptr" } }).close()';
   return (
-    spawnSync(process.execPath, ['-e', 'require("bun:ffi").dlopen("libsecret-1.so.0", {})'], {
+    spawnSync(process.execPath, ['-e', probe], {
+      cwd: path.dirname(process.execPath),
       stdio: 'ignore',
     }).status === 0
   );

@@ -40,7 +40,7 @@ While Studio repairs paths or updates its database, the page shows the step. You
 
 Download portable ZIPs from [Releases](https://github.com/gvastethecreator/cozy-studio/releases). [Tooling](TOOLING.md) explains how to build one. Each ZIP targets one OS and CPU: `windows-x64`, `windows-arm64`, `linux-x64`, `linux-arm64`, `macos-x64` or `macos-arm64`. Read the release notes for the native verification limits of each asset.
 
-- Linux needs glibc 2.28 or newer. musl and Alpine are not supported.
+- Linux needs glibc 2.28 or newer, Bash and the `setsid` and `flock` commands from util-linux. The root launcher runs Studio in the background and reopens the running copy for that folder. [Portable start](../PORTABLE.txt) covers logs, foreground mode and the optional applications menu entry. musl and Alpine are not supported.
 - macOS needs version 13 or newer.
 - x64 builds need SSE4.2.
 

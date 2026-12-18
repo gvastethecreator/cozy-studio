@@ -15,6 +15,7 @@ import {
 import { PORTABLE_STUDIO_LIBRARY_FOLDER_NAME } from '../packages/shared/src/onboardingContracts';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
 import { showStudioTrayIcon, type StudioTrayIconOptions } from './studioTrayIcon';
+import { launchLinuxPortable, publishPortablePort } from './portableLinux';
 
 export interface PortableStartDependencies {
   env?: NodeJS.ProcessEnv;
@@ -91,8 +92,7 @@ function forwardSignalsToChild(child: ChildProcess) {
   };
 }
 
-export async function runPortableStart(dependencies: PortableStartDependencies = {}) {
-  const cwd = dependencies.cwd ?? path.resolve(import.meta.dirname, '..');
+function portableEnvironment(cwd: string, dependencies: PortableStartDependencies) {
   const envPath = path.join(cwd, '.env.local');
   const env = dependencies.env
     ? { ...dependencies.env }
@@ -106,9 +106,15 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
   env.STUDIO_LIBRARY_DIR = resolvePortableLibraryDir({
     studioLibraryDir: env.STUDIO_LIBRARY_DIR,
     portable,
-    unpackRoot: existsSync(path.join(cwd, 'portable.json')) ? path.dirname(cwd) : cwd,
+    unpackRoot: unpacked ? path.dirname(cwd) : cwd,
     homeDefault: path.join(resolveStudioDataRoot(env), 'Library'),
   });
+  return { env, unpackedPortable: portable && unpacked };
+}
+
+export async function runPortableStart(dependencies: PortableStartDependencies = {}) {
+  const cwd = dependencies.cwd ?? path.resolve(import.meta.dirname, '..');
+  const { env, unpackedPortable } = portableEnvironment(cwd, dependencies);
 
   const distDir = resolveUiDistDir(env, cwd);
   const distReady = dependencies.distReady ?? uiDistIsReady;
@@ -178,7 +184,6 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
     if (hasEnded(child)) throw new Error('local-server exited during startup.');
     // The Windows tray icon Start goes through the root launcher so updates keep applying;
     // in a repo checkout it is the plain start script.
-    const unpackedPortable = portable && unpacked;
     (dependencies.showTrayIcon ?? showStudioTrayIcon)({
       flavor: 'portable',
       url: `${url}/`,
@@ -191,7 +196,10 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
     });
 
     // The page shows the progress from here on, so it opens before Studio is ready.
-    if (env.STUDIO_PORTABLE_RESTART !== '1') {
+    if (process.platform === 'linux' && env.STUDIO_PORTABLE_BACKGROUND !== undefined && child.pid) {
+      child.once('exit', publishPortablePort(cwd, child.pid, url));
+    }
+    if (env.STUDIO_PORTABLE_BACKGROUND !== '1' && env.STUDIO_PORTABLE_RESTART !== '1') {
       (dependencies.openBrowser ?? openLocalBrowser)(url);
     }
     // No limit: a large database takes as long as it takes. An exit before this rolls an update back.
@@ -214,11 +222,21 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
 
 if (import.meta.main) {
   try {
-    const started = await runPortableStart();
-    if (!hasEnded(started.child)) {
-      await new Promise((resolve) => started.child.once('exit', resolve));
+    if (process.argv[2] === '--linux-launch') {
+      const { env } = portableEnvironment(process.cwd(), {});
+      await launchLinuxPortable(
+        process.argv[3]!,
+        process.argv.slice(4),
+        env.STUDIO_LIBRARY_DIR!,
+        openLocalBrowser,
+      );
+    } else {
+      const started = await runPortableStart();
+      if (!hasEnded(started.child)) {
+        await new Promise((resolve) => started.child.once('exit', resolve));
+      }
+      process.exitCode = started.child.exitCode ?? 1;
     }
-    process.exitCode = started.child.exitCode ?? 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

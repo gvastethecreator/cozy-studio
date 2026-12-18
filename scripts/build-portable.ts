@@ -42,14 +42,14 @@ export const PORTABLE_TARGETS = {
     arch: 'x64',
     asset: 'bun-linux-x64',
     launcher: 'Cozy Studio.sh',
-    requirements: 'Linux with glibc 2.28 or newer, x64 with SSE4.2, Bash and a browser',
+    requirements: 'Linux with glibc 2.28 or newer, x64 with SSE4.2, Bash, util-linux and a browser',
   },
   'linux-arm64': {
     platform: 'linux',
     arch: 'arm64',
     asset: 'bun-linux-aarch64',
     launcher: 'Cozy Studio.sh',
-    requirements: 'Linux with glibc 2.28 or newer, ARM64, Bash and a browser',
+    requirements: 'Linux with glibc 2.28 or newer, ARM64, Bash, util-linux and a browser',
   },
   'macos-x64': {
     platform: 'darwin',
@@ -212,6 +212,7 @@ export async function buildPortable(targetName: string) {
     ...run('git', ['ls-files', '--cached', '-z'], repoRoot).split('\0').filter(Boolean),
     'scripts/build-portable.ts',
     'scripts/portable-launch.sh',
+    'scripts/portableLinux.ts',
     'scripts/Cozy Studio.sh',
   ]);
   const launchers = [

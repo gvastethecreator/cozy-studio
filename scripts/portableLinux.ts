@@ -1,0 +1,171 @@
+import { spawn } from 'node:child_process';
+import {
+  closeSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
+import { resolveStudioDataRoot } from '../apps/local-server/src/config';
+import {
+  readStudioServerDiscovery,
+  removeStudioServerDiscovery,
+  writeStudioServerDiscovery,
+} from '../apps/local-server/src/serverDiscovery';
+import { version } from '../package.json';
+import { portableStudioUrl } from './portableLaunch';
+
+// The global discovery file can belong to a different installation. Keep this one
+// outside app/ so another click can find the current server across a swap.
+const discovery = (cwd: string) => path.join(cwd, '..', '.local', 'portable');
+
+export function publishPortablePort(cwd: string, pid: number, url: string) {
+  const dir = discovery(cwd);
+  // Only the lock owner publishes. A stale PID may have been reused after a reboot.
+  const stale = readStudioServerDiscovery(dir);
+  if (stale) removeStudioServerDiscovery(dir, stale.pid);
+  writeStudioServerDiscovery(dir, {
+    port: Number(new URL(url).port),
+    pid,
+    startedAt: new Date().toISOString(),
+    version,
+  });
+  return () => removeStudioServerDiscovery(dir, pid);
+}
+
+function desktopEntry(launcher: string, install: boolean) {
+  const dir = path.join(resolveStudioDataRoot(), '..', 'applications');
+  const file = path.join(dir, 'cozy-studio.desktop');
+  if (!install) {
+    rmSync(file, { force: true });
+    console.log(`Removed ${file}`);
+    return;
+  }
+  if (/[\r\n]/.test(launcher)) throw new Error('Move Studio to a path without line breaks.');
+  // Desktop entries decode string escapes before parsing quoted Exec arguments.
+  const exec = launcher
+    .replace(/["`$\\]/g, '\\$&')
+    .replaceAll('\\', '\\\\')
+    .replaceAll('%', '%%');
+  const icon = path.join(path.dirname(launcher), 'app/tray/icon.png').replaceAll('\\', '\\\\');
+  mkdirSync(dir, { recursive: true });
+  const temp = `${file}.${process.pid}.tmp`;
+  writeFileSync(
+    temp,
+    [
+      '[Desktop Entry]',
+      'Type=Application',
+      'Name=Cozy Studio',
+      'Terminal=false',
+      `Exec=/bin/bash "${exec}"`,
+      `Icon=${icon}`,
+      'Categories=Graphics;',
+      '',
+    ].join('\n'),
+    { flag: 'wx' },
+  );
+  renameSync(temp, file);
+  console.log(`Installed ${file}`);
+}
+
+async function answeringServer(cwd: string) {
+  const server = readStudioServerDiscovery(discovery(cwd));
+  if (!server || server.port < 1 || server.port > 65535) return;
+  const url = portableStudioUrl(server.port);
+  try {
+    const response = await fetch(`${url}/api/health`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(1000),
+    });
+    const body = (await response.json()) as {
+      ok?: boolean;
+      libraryDir?: string;
+      runtime?: { cwd?: string };
+      libraryLocation?: string;
+    };
+    if (
+      response.ok &&
+      body.ok &&
+      typeof body.libraryDir === 'string' &&
+      (body.runtime?.cwd === cwd || body.libraryLocation)
+    )
+      return url;
+  } catch {
+    // The progress page hands its port to the full server during startup.
+  }
+}
+
+export async function launchLinuxPortable(
+  launcher: string,
+  args: string[],
+  library: string,
+  open: (url: string) => void,
+) {
+  const cwd = process.cwd();
+  if (args.length === 1 && args[0] === '--stop') {
+    const url = await answeringServer(cwd);
+    if (!url) throw new Error('No Studio is answering for this folder.');
+    const response = await fetch(`${url}/api/updates/stop`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    const result = (await response.json()) as { stopping?: boolean; error?: string };
+    if (!response.ok || !result.stopping) throw new Error(result.error ?? 'Could not stop Studio.');
+    console.log('Stopping Cozy Studio.');
+    return;
+  }
+  if (
+    args.length === 1 &&
+    ['--install-desktop-entry', '--remove-desktop-entry'].includes(args[0]!)
+  ) {
+    return desktopEntry(launcher, args[0] === '--install-desktop-entry');
+  }
+  if (args.length)
+    throw new Error('Use --foreground, --stop, --install-desktop-entry or --remove-desktop-entry.');
+  if (!path.isAbsolute(library)) throw new Error('STUDIO_LIBRARY_DIR must be absolute.');
+  const log = path.join(library, 'logs', 'portable.log');
+  mkdirSync(path.dirname(log), { recursive: true });
+  const fd = openSync(log, 'a+', 0o600);
+  try {
+    const start = fstatSync(fd).size;
+    // setsid makes the root launcher the session leader. It owns the lock until
+    // Stop, including the gap between the old and new servers on exit 75.
+    const child = spawn('setsid', ['/bin/bash', launcher, '--foreground'], {
+      cwd: path.dirname(launcher),
+      env: { ...process.env, STUDIO_PORTABLE_BACKGROUND: '1', STUDIO_PORTABLE_NONINTERACTIVE: '1' },
+      stdio: ['ignore', fd, fd],
+    });
+    let failure: Error | undefined;
+    child.once('error', (error) => {
+      failure = error;
+    });
+    child.unref();
+    const deadline = Date.now() + 35_000;
+    while (Date.now() < deadline) {
+      if (failure) throw failure;
+      // 73 means the other launcher holds the folder lock. Wait for its server.
+      if (child.signalCode || (child.exitCode !== null && child.exitCode !== 73)) break;
+      const url = await answeringServer(cwd);
+      if (url) {
+        console.log(`Cozy Studio: ${url}`);
+        open(url);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const end = fstatSync(fd).size;
+    const tail = Buffer.alloc(Math.max(0, Math.min(end - start, 4096)));
+    readSync(fd, tail, 0, tail.length, end - tail.length);
+    throw new Error(`Cozy Studio did not answer.\n${tail.toString().trim()}`);
+  } catch (error) {
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nLog: ${log}`);
+  } finally {
+    closeSync(fd);
+  }
+}

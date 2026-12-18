@@ -4,6 +4,27 @@ cd -P -- "$(dirname "$0")"
 root="$PWD"
 export STUDIO_MANAGED_RESTART=1
 
+# Detach the whole update loop. Only its owner may swap app/, even on a double click.
+if [[ "$OSTYPE" == linux* ]]; then
+  if [[ ${1:-} != --foreground && -x app/runtime/bun && -f app/scripts/portable-start.ts ]]; then
+    cd app
+    STUDIO_PORTABLE=1 exec runtime/bun --no-env-file scripts/portable-start.ts --linux-launch "$root/${0##*/}" "$@"
+  fi
+  if [[ $# -gt 0 && ${1:-} != --foreground ]]; then
+    echo 'Check app/scripts/portable-start.ts and run chmod +x app/runtime/bun.' >&2
+    exit 1
+  fi
+  exec 9<"$root"
+  flock -n -E 73 9 || {
+    status=$?
+    if [[ $status == 73 && ${STUDIO_PORTABLE_BACKGROUND:-} != 1 ]]; then
+      echo 'Studio is already running. Open it without --foreground.' >&2
+    fi
+    exit "$status"
+  }
+  export STUDIO_PORTABLE_BACKGROUND=${STUDIO_PORTABLE_BACKGROUND:-0}
+fi
+
 # Renames stay between fixed siblings of this resolved portable root.
 checked() {
   if [ -L "$root/$1" ]; then
@@ -48,7 +69,7 @@ while true; do
     echo 'Close windows or terminals using the app folder; the update will retry next launch. Existing recovery folders are preserved.'
   fi
   status=0
-  /bin/bash "$root/app/scripts/portable-launch.sh" || status=$?
+  /bin/bash "$root/app/scripts/portable-launch.sh" 9<&- || status=$?
   if [ "$status" -eq 75 ]; then
     export STUDIO_PORTABLE_RESTART=1
     continue

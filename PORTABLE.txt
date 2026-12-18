@@ -3,8 +3,8 @@ Cozy Studio portable start
 
 Each ZIP targets one OS and CPU: windows-x64, windows-arm64, linux-x64,
 linux-arm64, macos-x64 or macos-arm64. macos-arm64 is for Apple Silicon;
-macos-x64 is for Intel Macs. Linux needs glibc 2.28 or newer, Bash and a
-browser (not musl/Alpine). macOS needs macOS 13 or newer.
+macos-x64 is for Intel Macs. Linux needs glibc 2.28 or newer, Bash, util-linux
+(setsid and flock) and a browser (not musl/Alpine). macOS needs macOS 13 or newer.
 
 Extract the complete ZIP. Inside "Cozy Studio", open the root launcher:
   Windows: Cozy Studio.bat
@@ -19,6 +19,23 @@ Sign in from Studio after it opens.
 On Windows a small icon appears next to the clock. Its color is the server
 state, a click opens Studio in the browser again, and its menu can start,
 restart or stop the server. It may hide behind the ^ arrow; drag it out.
+
+On Linux, Studio runs in the background. You can close the terminal. Open
+the launcher again to return to the running Studio. Closing the browser
+leaves Studio running. Restart it from Settings > Updates. To stop it,
+run this in the extracted folder:
+  ./"Cozy Studio.sh" --stop
+
+If startup fails, see "Cozy Studio Library/logs/portable.log" beside app/
+or logs/portable.log in your configured data folder. For live output, stop
+Studio first and run this in the extracted folder:
+  ./"Cozy Studio.sh" --foreground
+
+To add Studio to your Linux applications menu, run:
+  ./"Cozy Studio.sh" --install-desktop-entry
+Run it again after moving the folder to update the shortcut. To remove it:
+  ./"Cozy Studio.sh" --remove-desktop-entry
+These commands only change your menu. They do not install a login service.
 
 The ZIPs are unsigned. For a trusted download:
   Windows: before extraction, right-click the ZIP, open Properties, select

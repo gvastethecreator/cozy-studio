@@ -846,6 +846,18 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
   const menuRef = useRef<HTMLButtonElement>(null);
   const contextTriggerRef = useRef<HTMLElement>(null);
   const [menuTarget, setMenuTarget] = useState<CarouselMenuTarget | null>(null);
+  const [modesHidden, setModesHidden] = useState(false);
+  useLayoutEffect(() => {
+    if (!menuOpen || menuTarget) return;
+    // More is portalled outside the viewer. Follow its container rule, including live resizes.
+    const modes = fullscreenRef.current?.querySelector('.viewer-mode-controls');
+    if (!modes) return;
+    const sync = () => setModesHidden(getComputedStyle(modes).display === 'none');
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(modes);
+    return () => observer.disconnect();
+  }, [menuOpen, menuTarget, fullscreenRef, currentImage?.id]);
   const openImageMenu = useCallback(
     (image: GeneratedImageWithConfig, event: React.MouseEvent<HTMLElement>) => {
       event.preventDefault();
@@ -1031,6 +1043,14 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
               menuImage={menuImage}
               // The More button lists only what the panel does not already show.
               fromPanel={menuTarget === null}
+              onRelight={
+                !menuTarget && modesHidden && canRelightNormals && !isRelighting
+                  ? () => {
+                      setRelightingImageId(currentImage.id);
+                      actions.toggleDetails();
+                    }
+                  : undefined
+              }
               open={menuOpen}
               onOpenChange={(open) => {
                 setMenuOpen(open);
@@ -1518,6 +1538,7 @@ function CarouselImageMenu({
   workspaceId,
   menuImage,
   fromPanel,
+  onRelight,
   open,
   onOpenChange,
   triggerRef,
@@ -1527,6 +1548,7 @@ function CarouselImageMenu({
   workspaceId: string;
   menuImage: GeneratedImageWithConfig;
   fromPanel: boolean;
+  onRelight?: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   triggerRef: React.RefObject<HTMLElement | null>;
@@ -1556,6 +1578,7 @@ function CarouselImageMenu({
       triggerRef={triggerRef}
       anchorPoint={anchorPoint}
       showOrganize={full}
+      onRelight={onRelight}
       onReference={full ? () => actions.addToContext(menuImage) : undefined}
       onEditImage={
         full && actions.editImage && !isSvg ? () => actions.editImage?.(menuImage) : undefined

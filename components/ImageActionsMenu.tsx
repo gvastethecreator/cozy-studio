@@ -17,6 +17,7 @@ import {
   IconFolderFilled as Folder,
   IconHash as Hashtag,
   IconPhotoFilled as MediaImage,
+  IconSun as Sun,
   IconClockFilled as Clock,
   IconWandFilled as MagicWand,
   IconCursorText as RenameIcon,
@@ -66,6 +67,7 @@ export function ImageActionsMenu({
   anchorPoint,
   onReference,
   onEditImage,
+  onRelight,
   onContinueGoogle,
   onUpscaleGoogle,
   onFavorite,
@@ -89,6 +91,7 @@ export function ImageActionsMenu({
   anchorPoint?: { x: number; y: number } | null;
   onReference?: () => void;
   onEditImage?: () => void;
+  onRelight?: () => void;
   onContinueGoogle?: () => void;
   onUpscaleGoogle?: () => void;
   onFavorite?: () => void;
@@ -159,6 +162,12 @@ export function ImageActionsMenu({
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
         }}
       >
+        {onRelight ? (
+          <MenuItem disabled={!hasOriginal} onSelect={() => run(onRelight)}>
+            <Sun width={15} />
+            {t('viewer.relight')}
+          </MenuItem>
+        ) : null}
         {onReference ? (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onReference)}>
             <PlusCircle width={15} />

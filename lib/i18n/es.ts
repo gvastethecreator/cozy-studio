@@ -5101,6 +5101,7 @@ export const es: Dictionary = {
   'genConfig.codexDefaults':
     'Los ajustes de ejecución de Codex volvieron a los valores por defecto.',
   'genConfig.codexCatalogFailed': 'No se pudo leer el catálogo de modelos de Codex.',
+  'settings.err.refresh': 'No se pudieron actualizar todos los ajustes. {reason}',
   'settings.err.outputSources': 'No se pudieron cargar las fuentes de salida',
   'settings.err.save': 'No se pudieron guardar los ajustes de Studio',
   'settings.err.audit': 'No se pudo ejecutar la auditoría del almacenamiento',

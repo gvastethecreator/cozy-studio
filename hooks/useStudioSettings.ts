@@ -263,7 +263,10 @@ export function useStudioSettings({
         ]);
         if (isMountedRef.current && refreshRevision.current === revision) {
           const message = errors.filter(Boolean).join('; ');
-          setDomainError('refresh', message ? `Some settings could not refresh: ${message}` : null);
+          setDomainError(
+            'refresh',
+            message ? t('settings.err.refresh', { reason: message }) : null,
+          );
         }
       } finally {
         if (isMountedRef.current && refreshRevision.current === revision) {

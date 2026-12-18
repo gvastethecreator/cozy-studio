@@ -4992,6 +4992,7 @@ export const en = {
     'Reference is only in this tab. Save it to Studio or keep a copy before closing.',
   'genConfig.codexDefaults': 'Codex execution settings normalized to defaults.',
   'genConfig.codexCatalogFailed': 'Unable to read the Codex model catalog.',
+  'settings.err.refresh': 'Some settings could not refresh. {reason}',
   'settings.err.outputSources': 'Unable to load output sources',
   'settings.err.save': 'Unable to save Studio Settings',
   'settings.err.audit': 'Unable to run storage audit',

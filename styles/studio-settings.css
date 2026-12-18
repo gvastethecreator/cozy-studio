@@ -8,7 +8,8 @@
   width: min(100%, 1200px);
   height: min(900px, calc(100dvh - 32px));
   max-height: calc(100dvh - 32px);
-  overflow: hidden;
+  /* A focused row scrolls the content, never the header and footer. */
+  overflow: clip;
 }
 .studio-settings-dialog .studio-dialog-header .studio-ghost-control {
   width: var(--studio-action-height);
@@ -337,13 +338,11 @@
 }
 .settings-path {
   display: block;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font-family: var(--wb-mono);
   font-size: var(--type-sm);
   color: var(--wb-muted);
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .settings-row strong,
 .settings-row small {
@@ -621,6 +620,29 @@
   }
   .settings-row-control {
     justify-content: flex-start;
+  }
+  [data-settings-row='outputDirectory'] .settings-row-control {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  [data-settings-row='outputDirectory'] .settings-row-control > input {
+    flex: auto;
+  }
+  .studio-settings-content [role='combobox'],
+  :is([data-settings-row='duplicates'], [data-settings-row='workspaceFolderLayout']) button {
+    height: auto;
+    min-height: var(--control-height);
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-block: 4px;
+  }
+  .studio-settings-content [role='combobox'] > .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .settings-path {
+    text-align: start;
   }
   .settings-accent-swatches {
     justify-content: flex-start;

@@ -25,7 +25,7 @@ export function WorkflowRunAction({
   label,
   icon,
   cost,
-  costHint,
+  provider,
   need,
   state,
   onRun,
@@ -34,7 +34,7 @@ export function WorkflowRunAction({
   icon: React.ReactNode;
   /** Images this press asks for. */
   cost: number;
-  costHint: string;
+  provider: string;
   need: RunNeed | null;
   state: ReturnType<typeof useWorkflowRun>;
   /** Runs the workflow; after a failure it asks only for the images that are missing. */
@@ -113,7 +113,11 @@ export function WorkflowRunAction({
           disabled={running ? !canStop : disabled}
           data-tooltip-title={running ? undefined : label}
           data-tooltip={
-            running ? t('dock.run.stopHint') : disabled ? (line.detail ?? line.text) : costHint
+            running
+              ? t('dock.run.stopHint')
+              : disabled
+                ? (line.detail ?? line.text)
+                : t('dock.run.cost', { count: missing, provider })
           }
           onClick={execute}
         >

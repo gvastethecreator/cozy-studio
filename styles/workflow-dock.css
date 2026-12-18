@@ -547,6 +547,7 @@
 /* Main button */
 .workflow-run {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
@@ -584,12 +585,17 @@
   flex: 1 1 0%;
   min-width: 0;
 }
-/* A provider's reason can be long; two lines show it and the tooltip has the rest. */
 .workflow-run-text {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+/* These actions include the recovery step in the status itself. */
+.create-workspace .create-tool-footer .workflow-run .workflow-run-text:last-child,
+[data-character-lab-generate-button] + .create-footer-meta .workflow-run-text {
+  display: block;
+  white-space: normal;
 }
 
 /* Empty stage */

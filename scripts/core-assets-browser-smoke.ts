@@ -153,7 +153,7 @@ async function verifyLibraryUrl() {
 
   const beforeSwitch = await page.evaluate(() => history.length);
   await page.getByRole('button', { name: /^Open workspace switcher:/ }).click();
-  await page.getByRole('button', { name: 'Switch to workspace URL Beta', exact: true }).click();
+  await page.getByRole('button', { name: 'Switch to URL Beta', exact: true }).click();
   await page.waitForURL((url) => url.searchParams.get('workspace') === 'url-beta');
   await waitForLibraryCount(1);
   assert.equal(await page.evaluate(() => history.length), beforeSwitch + 1);
@@ -209,6 +209,13 @@ async function verifyLibraryUrl() {
 }
 
 try {
+  // Character Lab starts off on a new installation; turn it on as a person would in Settings.
+  const { disabledWorkflowModules } = await api<{ disabledWorkflowModules: string[] }>(
+    '/api/settings',
+  );
+  await api('/api/settings', 'PATCH', {
+    disabledWorkflowModules: disabledWorkflowModules.filter((id) => id !== 'character-lab'),
+  });
   await page.goto(`${baseUrl}/#recipes`, { waitUntil: 'domcontentloaded' });
   for (const route of routes) {
     await page.evaluate((hash) => {

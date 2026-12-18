@@ -6,6 +6,7 @@ import { collectionFolderName } from '../../../packages/shared/src/outputLayout'
 import { readCollectionFolderName, readCollectionFolderNames } from './catalogCollections';
 import { getDb } from './db/connection';
 import { freePath, isInside, type WorkspaceFolderLayout } from './workspaceFolders';
+import { serializeCatalogFileMoves } from './catalogFileMoves';
 
 /**
  * Collection folders (ADR 0018): in a workspace that turns them on, an Output Folder file lives in
@@ -302,7 +303,7 @@ export interface CollectionFolderApplyResult extends CollectionFolderSyncResult 
  * Moves every file of the plan as one undoable File Move Log operation, yielding between chunks. The
  * plan is computed again here, so a confirmation never moves a stale list.
  */
-export async function applyCollectionFolderMoves(
+async function applyCollectionFolderMovesUnlocked(
   workspaceId: string,
   {
     layout,
@@ -349,6 +350,26 @@ export async function applyCollectionFolderMoves(
   discardOperation(operationId);
   result.operationId = result.movedCount ? operationId : null;
   return result;
+}
+
+/**
+ * Applies one workspace's collection-folder moves behind the file-move queue. `readLayout` runs
+ * when the turn starts, so the plan never uses folder names from before the wait.
+ */
+export function applyCollectionFolderMoves(
+  workspaceId: string,
+  options: {
+    readLayout: () => WorkspaceFolderLayout | null;
+    moveFile: (id: string, targetPath: string, operationId: string) => CatalogImage | null;
+    createOperation: (workspaceId: string) => string;
+    discardOperation: (operationId: string) => void;
+    db?: Database;
+  },
+): Promise<CollectionFolderApplyResult | null> {
+  return serializeCatalogFileMoves(workspaceId, () => {
+    const { readLayout, ...rest } = options;
+    return applyCollectionFolderMovesUnlocked(workspaceId, { ...rest, layout: readLayout() });
+  });
 }
 
 /** A manual collection's workspace, stored folder and members, read before it is deleted. */

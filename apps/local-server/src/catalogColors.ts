@@ -266,6 +266,10 @@ export async function analyzeCatalogColorBatch(
 
 const running = new Map<string, Promise<void>>();
 
+function colorScopesOverlap(left: string, right: string) {
+  return left === right || left === '@all' || right === '@all';
+}
+
 /**
  * Starts reading the missing palettes of one workspace (null: every workspace) unless a run for it
  * is already going, and returns how many images still have none. Each finished batch publishes
@@ -286,8 +290,16 @@ export function scheduleCatalogColorAnalysis(
   const pending = countPendingCatalogColors(workspaceId, db);
   const key = workspaceId ?? '@all';
   if (pending === 0 || running.has(key)) return pending;
-  const run = (async () => {
+  const overlapping = [...running]
+    .filter(([scope]) => colorScopesOverlap(scope, key))
+    .map(([, run]) => run);
+  // `run` names itself inside `finally`: the assignment always lands before the first await ends.
+  let run!: Promise<void>;
+  run = (async () => {
     try {
+      // A Library-wide read covers every workspace. Scope reads queue behind it instead of
+      // decoding the same images twice; non-overlapping workspaces still run together.
+      if (overlapping.length) await Promise.all(overlapping);
       for (;;) {
         const read = await analyzeCatalogColorBatch(workspaceId, { db, readColors });
         if (read === 0) break;
@@ -300,7 +312,7 @@ export function scheduleCatalogColorAnalysis(
     } catch (error) {
       console.warn('[catalog-colors] palette reading stopped:', error);
     } finally {
-      running.delete(key);
+      if (running.get(key) === run) running.delete(key);
     }
   })();
   running.set(key, run);

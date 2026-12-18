@@ -18,6 +18,7 @@ import {
 } from '../../../packages/shared/src/outputLayout';
 import {
   getCatalogImage,
+  listLiveFolderImages,
   moveCatalogImageFile,
   restoreCatalogImage,
   softDeleteCatalogImage,
@@ -45,13 +46,18 @@ import {
 import {
   beginFileMove,
   createFileMoveOperation,
+  discardEmptyFileMoveOperation,
   recoverCatalogFileMoves,
   undoFileMoveOperation,
 } from './catalogFileMoves';
 import { applyCatalogRename, previewCatalogRename, undoCatalogRename } from './catalogRename';
 import { openTestDatabase } from './db/testDatabase';
 import { createWorkspaceInDb, listWorkspacesFromDb, updateWorkspaceInDb } from './db/workspaces';
-import { renameWorkspaceWithFolder, workspaceFolderTarget } from './workspaceFolders';
+import {
+  applyWorkspaceFolders,
+  renameWorkspaceWithFolder,
+  workspaceFolderTarget,
+} from './workspaceFolders';
 import { workspaceOutputSlugMap } from './outputOrganization';
 
 const testDb = vi.hoisted(() => ({ current: undefined as Database | undefined }));
@@ -109,7 +115,7 @@ describe('File Move Log', () => {
     expect(moveState()).toEqual(['rolled_back']);
   });
 
-  it('undoes a bulk move and leaves an image that moved again where it is', () => {
+  it('undoes a bulk move and leaves an image that moved again where it is', async () => {
     const a = seedImage('a', 'a.png');
     const b = seedImage('b', 'b.png');
     const operationId = createFileMoveOperation('workspace-folders', null);
@@ -118,7 +124,7 @@ describe('File Move Log', () => {
     moveCatalogImageFile('b', path.join(root, 'elsewhere', 'b.png'));
     expect(moveState()).toEqual(['done', 'done', 'done']);
 
-    const undo = undoFileMoveOperation(operationId, {
+    const undo = await undoFileMoveOperation(operationId, {
       moveFile: (id, targetPath, undoId) =>
         moveCatalogImageFile(id, targetPath, { operationId: undoId }),
     });
@@ -126,7 +132,7 @@ describe('File Move Log', () => {
     expect(getCatalogImage('a')?.filePath).toBe(a);
     expect(readFileSync(a, 'utf8')).toBe('a');
     expect(getCatalogImage('b')?.filePath).not.toBe(b);
-    expect(undoFileMoveOperation(operationId, { moveFile: () => null })).toEqual({
+    await expect(undoFileMoveOperation(operationId, { moveFile: () => null })).resolves.toEqual({
       error: 'already_undone',
     });
   });
@@ -393,7 +399,7 @@ describe('File Move Log', () => {
     const moveFile = (id: string, targetPath: string, operationId: string) =>
       moveCatalogImageFile(id, targetPath, { operationId });
     const result = await applyCollectionFolderMoves('ws', {
-      layout,
+      readLayout: () => layout,
       moveFile,
       createOperation: (id) => createFileMoveOperation('collection-folders-apply', id),
       discardOperation: () => {},
@@ -402,7 +408,7 @@ describe('File Move Log', () => {
     expect(studiesFolder()).toBe('Studies');
     expect(planCollectionFolderMoves('ws', { layout }).moves).toEqual([]);
 
-    const undo = undoFileMoveOperation(result!.operationId!, {
+    const undo = await undoFileMoveOperation(result!.operationId!, {
       moveFile,
       afterMove: (vacated) => removeEmptyCollectionFolders(vacated, layout),
     });
@@ -412,7 +418,83 @@ describe('File Move Log', () => {
     expect(existsSync(path.join(root, 'Heroes', 'Sketches', '2026-12-10', 'b.png'))).toBe(true);
   });
 
-  it('renames images from a template with titles, and one undo puts both back', () => {
+  it('serializes folder moves and undo while a workspace move is between batches', async () => {
+    const layout = {
+      libraryId: 'out',
+      rootPath: root,
+      slugs: new Map([['default', 'default']]),
+    };
+    const batch = (prefix: string) =>
+      Array.from({ length: 200 }, (_, index) => {
+        seedImage(`${prefix}-${index}`, `${prefix}-${index}.png`);
+        return getCatalogImage(`${prefix}-${index}`)!;
+      });
+    const firstImages = batch('first');
+    const secondImages = batch('second');
+    const calls: string[] = [];
+    const moveFile = (id: string) => {
+      calls.push(id);
+      return null;
+    };
+
+    const first = applyWorkspaceFolders(() => ({ layout, images: firstImages }), moveFile);
+    expect(calls).toHaveLength(199);
+    const second = applyWorkspaceFolders(() => ({ layout, images: secondImages }), moveFile);
+    expect(calls).toHaveLength(199);
+
+    seedImage('undo', 'undo.png');
+    const operationId = createFileMoveOperation('workspace-folders', null);
+    moveCatalogImageFile('undo', path.join(root, 'default', 'undo.png'), { operationId });
+    let undoSettled = false;
+    const undoOutcome = Promise.resolve(
+      undoFileMoveOperation(operationId, {
+        moveFile: (id, targetPath, undoId) =>
+          moveCatalogImageFile(id, targetPath, { operationId: undoId }),
+      }),
+    ).then((result) => {
+      undoSettled = true;
+      return result;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(undoSettled).toBe(false);
+
+    await Promise.all([first, second]);
+    await expect(undoOutcome).resolves.toMatchObject({ movedCount: 1, skipped: [] });
+    expect(calls.filter((id) => id.startsWith('first-'))).toHaveLength(200);
+    expect(calls.filter((id) => id.startsWith('second-'))).toHaveLength(200);
+  });
+
+  it('a queued workspace move reads fresh paths when its turn starts', async () => {
+    const readLayout = () => ({
+      libraryId: 'out',
+      rootPath: root,
+      slugs: new Map([['default', 'default']]),
+    });
+    // 200 fillers keep the first move between batches while the second request arrives.
+    for (let index = 0; index < 200; index += 1)
+      seedImage(`filler-${index}`, `filler-${index}.png`);
+    const realMove = (operationId: string) => (id: string, targetPath: string) =>
+      moveCatalogImageFile(id, targetPath, { operationId });
+    const readWork = () => ({ layout: readLayout(), images: listLiveFolderImages() });
+
+    const firstOperation = createFileMoveOperation('workspace-folders', null);
+    const first = applyWorkspaceFolders(readWork, realMove(firstOperation));
+    // Five more images "arrive" while the first move is between batches, like fresh generations.
+    for (let index = 0; index < 5; index += 1) seedImage(`late-${index}`, `late-${index}.png`);
+    const secondOperation = createFileMoveOperation('workspace-folders', null);
+    const second = applyWorkspaceFolders(readWork, realMove(secondOperation));
+
+    const [firstResult, secondResult] = await Promise.all([first, second]);
+    discardEmptyFileMoveOperation(firstOperation);
+    discardEmptyFileMoveOperation(secondOperation);
+    expect(firstResult).toMatchObject({ movedCount: 200, failed: [] });
+    // The second run only moves the five images the first never saw; the fillers are already in
+    // place, so a stale read would report false failures here instead.
+    expect(secondResult).toMatchObject({ movedCount: 5, failed: [] });
+    expect(readFileSync(path.join(root, 'default', 'late-0.png'), 'utf8')).toBe('late-0');
+  });
+
+  it('renames images from a template with titles, and one undo puts both back', async () => {
     const database = testDb.current!;
     createWorkspaceInDb(database, { id: 'ws', name: 'Forest Trip' });
     seedImage('a', 'a.png', 'ws');
@@ -473,17 +555,25 @@ describe('File Move Log', () => {
     expect(path.basename(getCatalogImage('c')!.filePath)).toBe('forest- dusk.png');
 
     // Two file moves: through the free name and back.
-    expect(undoCatalogRename(caseOnly.operationId!)).toEqual({
+    await expect(undoCatalogRename(caseOnly.operationId!)).resolves.toEqual({
       movedCount: 2,
       titleCount: 1,
       skipped: [],
     });
-    expect(undoCatalogRename(shout.operationId!)).toMatchObject({ movedCount: 1, titleCount: 1 });
-    expect(undoCatalogRename(result.operationId!)).toMatchObject({ movedCount: 2, titleCount: 2 });
+    await expect(undoCatalogRename(shout.operationId!)).resolves.toMatchObject({
+      movedCount: 1,
+      titleCount: 1,
+    });
+    await expect(undoCatalogRename(result.operationId!)).resolves.toMatchObject({
+      movedCount: 2,
+      titleCount: 2,
+    });
     expect(getCatalogImage('a')).toMatchObject({ filePath: path.join(root, 'a.png') });
     expect(getCatalogImage('a')?.title).toBeUndefined();
     expect(readFileSync(path.join(root, 'Forest.png'), 'utf8')).toBe('c');
-    expect(undoCatalogRename(result.operationId!)).toEqual({ error: 'already_undone' });
+    await expect(undoCatalogRename(result.operationId!)).resolves.toEqual({
+      error: 'already_undone',
+    });
   });
 
   it('moves the folder when a collection is renamed or deleted', () => {

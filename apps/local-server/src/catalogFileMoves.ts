@@ -32,6 +32,56 @@ export interface FileMoveRecoveryResult {
   unresolved: { imageId: string; fromPath: string; toPath: string }[];
 }
 
+type FileMoveScope = string;
+
+const fileMoveRunning = new Set<FileMoveScope>();
+const fileMoveWaiting: { scope: FileMoveScope; start: () => void }[] = [];
+
+function fileMoveScopesConflict(left: FileMoveScope, right: FileMoveScope) {
+  return left === right || left === '@all' || right === '@all';
+}
+
+function pumpFileMoveQueue() {
+  // FIFO also protects a waiting Library-wide move from starvation; independent workspaces may
+  // run together only when they are first in line.
+  while (fileMoveWaiting.length) {
+    const waiter = fileMoveWaiting[0]!;
+    if ([...fileMoveRunning].some((scope) => fileMoveScopesConflict(scope, waiter.scope))) break;
+    fileMoveWaiting.shift();
+    fileMoveRunning.add(waiter.scope);
+    waiter.start();
+  }
+}
+
+/**
+ * Runs overlapping file moves one at a time. `null` is the Library-wide scope: it overlaps every
+ * workspace, while operations in different workspaces can still run together.
+ */
+export function serializeCatalogFileMoves<T>(
+  workspaceId: string | null,
+  work: () => T | Promise<T>,
+): Promise<T> {
+  const scope = workspaceId ?? '@all';
+  return new Promise<T>((resolve, reject) => {
+    fileMoveWaiting.push({
+      scope,
+      start: () => {
+        void (async () => {
+          try {
+            resolve(await work());
+          } catch (error) {
+            reject(error);
+          } finally {
+            fileMoveRunning.delete(scope);
+            pumpFileMoveQueue();
+          }
+        })();
+      },
+    });
+    pumpFileMoveQueue();
+  });
+}
+
 function now() {
   return new Date().toISOString();
 }
@@ -230,7 +280,7 @@ export function recoverCatalogFileMoves(db?: Database): FileMoveRecoveryResult {
  * Moves each file of an operation back, newest move first. An image that moved again, went to the
  * Trash, or whose old path is taken stays where it is and is reported.
  */
-export function undoFileMoveOperation(
+export async function undoFileMoveOperation(
   operationId: string,
   {
     moveFile,
@@ -242,54 +292,67 @@ export function undoFileMoveOperation(
     afterMove?: (vacatedPath: string) => void;
     db?: Database;
   },
-): FileMoveUndoResult | { error: 'unknown_operation' | 'already_undone' | 'not_undoable' } {
+): Promise<
+  FileMoveUndoResult | { error: 'unknown_operation' | 'already_undone' | 'not_undoable' }
+> {
   const database = getDb(db);
-  const operation = database
-    .query('SELECT kind, workspace_id, undone_at FROM catalog_file_move_operations WHERE id = ?')
-    .get(operationId) as {
-    kind: string;
-    workspace_id: string | null;
-    undone_at: string | null;
-  } | null;
-  if (!operation) return { error: 'unknown_operation' };
-  if (operation.undone_at) return { error: 'already_undone' };
-  // A workspace or collection rename is undone by renaming again, which also restores the folder
-  // name. Moves that follow an organize are undone with that organize change. An image rename
-  // puts back its file names and titles.
-  if (!['workspace-folders', 'collection-folders-apply', 'rename'].includes(operation.kind))
-    return { error: 'not_undoable' };
-  const moves = database
-    .query(
-      `SELECT image_id, from_path, to_path FROM catalog_file_moves
-       WHERE operation_id = ? AND state = 'done' ORDER BY id DESC`,
-    )
-    .all(operationId) as { image_id: string; from_path: string; to_path: string }[];
-  const readImage = database.query('SELECT file_path, is_deleted FROM catalog_images WHERE id = ?');
-  const undoId = createFileMoveOperation('undo', operation.workspace_id, database);
-  const result: FileMoveUndoResult = { operationId: undoId, movedCount: 0, skipped: [] };
-  for (const move of moves) {
-    const skip = (reason: FileMoveUndoResult['skipped'][number]['reason']) =>
-      result.skipped.push({ id: move.image_id, reason });
-    // Read after each move: one image can move twice in an operation, such as a case-only rename.
-    const image = readImage.get(move.image_id) as { file_path: string; is_deleted: number } | null;
-    if (!image) skip('gone');
-    else if (image.is_deleted) skip('trashed');
-    else if (image.file_path !== move.to_path) skip('moved_since');
-    else if (existsSync(move.from_path)) skip('path_taken');
-    else {
-      try {
-        moveFile(move.image_id, move.from_path, undoId);
-        result.movedCount += 1;
-        afterMove?.(move.to_path);
-      } catch {
-        skip('failed');
+  const readOperation = () =>
+    database
+      .query('SELECT kind, workspace_id, undone_at FROM catalog_file_move_operations WHERE id = ?')
+      .get(operationId) as {
+      kind: string;
+      workspace_id: string | null;
+      undone_at: string | null;
+    } | null;
+  const firstRead = readOperation();
+  if (!firstRead) return { error: 'unknown_operation' };
+  return serializeCatalogFileMoves(firstRead.workspace_id, () => {
+    const operation = readOperation();
+    if (!operation) return { error: 'unknown_operation' } as const;
+    if (operation.undone_at) return { error: 'already_undone' } as const;
+    // A workspace or collection rename is undone by renaming again, which also restores the folder
+    // name. Moves that follow an organize are undone with that organize change. An image rename
+    // puts back its file names and titles.
+    if (!['workspace-folders', 'collection-folders-apply', 'rename'].includes(operation.kind))
+      return { error: 'not_undoable' } as const;
+    const moves = database
+      .query(
+        `SELECT image_id, from_path, to_path FROM catalog_file_moves
+         WHERE operation_id = ? AND state = 'done' ORDER BY id DESC`,
+      )
+      .all(operationId) as { image_id: string; from_path: string; to_path: string }[];
+    const readImage = database.query(
+      'SELECT file_path, is_deleted FROM catalog_images WHERE id = ?',
+    );
+    const undoId = createFileMoveOperation('undo', operation.workspace_id, database);
+    const result: FileMoveUndoResult = { operationId: undoId, movedCount: 0, skipped: [] };
+    for (const move of moves) {
+      const skip = (reason: FileMoveUndoResult['skipped'][number]['reason']) =>
+        result.skipped.push({ id: move.image_id, reason });
+      // Read after each move: one image can move twice in an operation, such as a case-only rename.
+      const image = readImage.get(move.image_id) as {
+        file_path: string;
+        is_deleted: number;
+      } | null;
+      if (!image) skip('gone');
+      else if (image.is_deleted) skip('trashed');
+      else if (image.file_path !== move.to_path) skip('moved_since');
+      else if (existsSync(move.from_path)) skip('path_taken');
+      else {
+        try {
+          moveFile(move.image_id, move.from_path, undoId);
+          result.movedCount += 1;
+          afterMove?.(move.to_path);
+        } catch {
+          skip('failed');
+        }
       }
     }
-  }
-  if (operation.kind === 'rename') result.titleCount = restoreTitles(operationId, database);
-  database
-    .query('UPDATE catalog_file_move_operations SET undone_at = ? WHERE id = ?')
-    .run(now(), operationId);
-  discardEmptyFileMoveOperation(undoId, database);
-  return result;
+    if (operation.kind === 'rename') result.titleCount = restoreTitles(operationId, database);
+    database
+      .query('UPDATE catalog_file_move_operations SET undone_at = ? WHERE id = ?')
+      .run(now(), operationId);
+    discardEmptyFileMoveOperation(undoId, database);
+    return result;
+  });
 }

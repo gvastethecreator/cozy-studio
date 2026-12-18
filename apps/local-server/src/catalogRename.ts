@@ -288,17 +288,17 @@ export function applyCatalogRename(
 }
 
 /** Puts back the file names and titles of one rename. */
-export function undoCatalogRename(
+export async function undoCatalogRename(
   operationId: string,
   options: { db?: Database; moveFile?: typeof moveCatalogImageFile } = {},
-): CatalogRenameUndoResult | { error: 'unknown_operation' | 'already_undone' } {
+): Promise<CatalogRenameUndoResult | { error: 'unknown_operation' | 'already_undone' }> {
   const database = getDb(options.db);
   const moveFile = options.moveFile ?? moveCatalogImageFile;
   const operation = database
     .query('SELECT kind FROM catalog_file_move_operations WHERE id = ?')
     .get(operationId) as { kind: string } | null;
   if (operation?.kind !== 'rename') return { error: 'unknown_operation' };
-  const result = undoFileMoveOperation(operationId, {
+  const result = await undoFileMoveOperation(operationId, {
     moveFile: (id, targetPath, undoId) =>
       moveFile(id, targetPath, { db: database, operationId: undoId }),
     db: database,

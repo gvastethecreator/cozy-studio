@@ -30,6 +30,44 @@ const ULTRAWIDE_WORKSPACE_WIDTH = 2280;
 // column, so that the Styles column or a workflow's own editor keeps a usable width.
 const WIDE_WORKSPACE_WIDTH = { styles: 1520, editor: 1380, default: 1120 };
 type CreatePane = 'prompt' | 'workflow' | 'styles';
+/** The side panel as one union: expansion and the return pane only exist while styles is open. */
+type CreatePaneState =
+  | { kind: 'prompt' }
+  | { kind: 'workflow' }
+  | { kind: 'styles'; expanded: boolean; autoOpened: boolean; returnTo: 'prompt' | 'workflow' };
+type CreatePaneAction =
+  | { type: 'select'; pane: CreatePane }
+  | { type: 'openStyles'; expanded: boolean }
+  | { type: 'closeStyles' }
+  | { type: 'autoOpenStyles' }
+  | { type: 'autoCloseStyles' }
+  | { type: 'reset'; state: CreatePaneState };
+
+function createPaneReducer(state: CreatePaneState, action: CreatePaneAction): CreatePaneState {
+  switch (action.type) {
+    case 'select':
+      if (action.pane !== 'styles') return { kind: action.pane };
+      // Every manual visit owns the pane: only a fresh ultrawide crossing may close it.
+      if (state.kind === 'styles') return { ...state, expanded: false, autoOpened: false };
+      return { kind: 'styles', expanded: false, autoOpened: false, returnTo: state.kind };
+    case 'openStyles':
+      // The return pane is captured when styles opens, never while already inside it.
+      if (state.kind === 'styles')
+        return { ...state, expanded: action.expanded, autoOpened: false };
+      return { kind: 'styles', expanded: action.expanded, autoOpened: false, returnTo: state.kind };
+    case 'closeStyles':
+      return state.kind === 'styles' ? { kind: state.returnTo } : state;
+    case 'autoOpenStyles':
+      if (state.kind !== 'prompt') return state;
+      return { kind: 'styles', expanded: false, autoOpened: true, returnTo: 'prompt' };
+    case 'autoCloseStyles':
+      if (state.kind !== 'styles' || !state.autoOpened || state.expanded) return state;
+      return { kind: state.returnTo };
+    case 'reset':
+      return action.state;
+  }
+}
+
 const WORKFLOW_PANES: readonly CreatePane[] = ['prompt', 'workflow', 'styles'];
 const DOCK_PANES: readonly CreatePane[] = ['prompt', 'styles'];
 let lastMeasuredWorkspaceWidth: number | null = null;
@@ -101,14 +139,19 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const [workspaceWidth, setWorkspaceWidth] = useState(readInitialWorkspaceWidth);
   const context = useContext(RecipeWorkbenchContext);
   const firstPane = workflowName && !workflowDock ? 'workflow' : 'prompt';
-  const routeDefaultPane = (width: number): CreatePane =>
+  const routeDefaultPaneState = (width: number): CreatePaneState =>
     !workflowDock && firstPane === 'prompt' && width >= ULTRAWIDE_WORKSPACE_WIDTH
-      ? 'styles'
-      : firstPane;
+      ? { kind: 'styles', expanded: false, autoOpened: true, returnTo: 'prompt' }
+      : { kind: firstPane };
   const startsUltrawide =
     !workflowDock && firstPane === 'prompt' && workspaceWidth >= ULTRAWIDE_WORKSPACE_WIDTH;
-  const [pane, setPane] = useState<CreatePane>(() => routeDefaultPane(workspaceWidth));
-  const [panelExpanded, setPanelExpanded] = useState(false);
+  const [paneState, dispatchPane] = React.useReducer(
+    createPaneReducer,
+    workspaceWidth,
+    routeDefaultPaneState,
+  );
+  const pane = paneState.kind;
+  const panelExpanded = paneState.kind === 'styles' && paneState.expanded;
   const [editors, setEditors] = useState(0);
   const claimEditorRoom = React.useCallback(() => {
     setEditors((count) => count + 1);
@@ -117,16 +160,8 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   const [syncedRouteKey, setSyncedRouteKey] = useState(routeKey);
   if (syncedRouteKey !== routeKey) {
     setSyncedRouteKey(routeKey);
-    setPane(routeDefaultPane(workspaceWidth));
-    setPanelExpanded(false);
+    dispatchPane({ type: 'reset', state: routeDefaultPaneState(workspaceWidth) });
   }
-  const paneRef = useRef(pane);
-  const panelExpandedRef = useRef(panelExpanded);
-  useLayoutEffect(() => {
-    paneRef.current = pane;
-    panelExpandedRef.current = panelExpanded;
-  }, [pane, panelExpanded]);
-  const previousPane = useRef(pane);
   const catalogTrigger = useRef<HTMLElement | null>(null);
   const restoreControlsFocus = React.useCallback(
     (preferred?: HTMLElement | null, fromStyles = false) => {
@@ -151,15 +186,12 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
     [],
   );
   const openStyles = React.useCallback((expanded = false) => {
-    if (expanded) previousPane.current = paneRef.current;
     catalogTrigger.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setPane('styles');
-    setPanelExpanded(expanded);
+    dispatchPane({ type: 'openStyles', expanded });
   }, []);
   const closeStyles = React.useCallback(() => {
-    setPane(panelExpandedRef.current ? previousPane.current : 'prompt');
-    setPanelExpanded(false);
+    dispatchPane({ type: 'closeStyles' });
     restoreControlsFocus(catalogTrigger.current, true);
   }, [restoreControlsFocus]);
   // With a dock, Prompt and Styles are always two tabs of one column: the picture keeps its room.
@@ -175,15 +207,13 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
   // in empty space. It opens once per crossing; the person can close it, and leaving ultrawide
   // closes it again only if it opened on its own.
   const ultrawide = layout === 'wide' && workspaceWidth >= ULTRAWIDE_WORKSPACE_WIDTH;
-  const autoOpenedStyles = useRef(startsUltrawide);
   const wasUltrawide = useRef(startsUltrawide);
   const promptHidden = panelExpanded || (layout !== 'wide' && pane !== 'prompt');
   // With a dock the picture and the composer share one narrow page, without Configure and Preview.
   const singlePane = layout === 'single' && !workflowDock ? workspaceTab : null;
   const tabs = workflowDock ? DOCK_PANES : WORKFLOW_PANES;
   const selectPane = (next: typeof pane) => {
-    setPane(next);
-    setPanelExpanded(false);
+    dispatchPane({ type: 'select', pane: next });
   };
   const selectTab = (event: React.KeyboardEvent, tab: typeof pane) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -238,16 +268,10 @@ export const CreateWorkspace: React.FC<CreateWorkspaceProps> = ({
       const isUltrawideNow = width >= ULTRAWIDE_WORKSPACE_WIDTH;
       if (isUltrawideNow && !wasUltrawide.current) {
         wasUltrawide.current = true;
-        if (!workflowDock && paneRef.current === 'prompt' && !panelExpandedRef.current) {
-          autoOpenedStyles.current = true;
-          setPane('styles');
-        }
+        if (!workflowDock) dispatchPane({ type: 'autoOpenStyles' });
       } else if (!isUltrawideNow && wasUltrawide.current) {
         wasUltrawide.current = false;
-        if (autoOpenedStyles.current) {
-          autoOpenedStyles.current = false;
-          if (paneRef.current === 'styles' && !panelExpandedRef.current) setPane('prompt');
-        }
+        dispatchPane({ type: 'autoCloseStyles' });
       }
     };
     resize();

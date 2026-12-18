@@ -2870,6 +2870,9 @@ export const es: Dictionary = {
   'settings.packs.source': 'Fuente {name}',
   'settings.packs.nonePublished': 'Esta fuente aún no publicó packs.',
   'settings.packs.noneMatch': 'Ningún pack coincide con tu búsqueda.',
+  'settings.packs.noSources': 'No hay fuentes de packs configuradas.',
+  'settings.packs.removeDetail':
+    'Studio quitará los archivos del pack. Podrás reinstalarlo si sigue disponible en su fuente.',
   'settings.packs.noneHere': 'Esta fuente no tiene packs en esta sección.',
   'settings.packs.installAll': 'Instalar los {count} packs ({size})',
   'settings.packs.includeCards': 'Incluir tarjetas en calidad completa',

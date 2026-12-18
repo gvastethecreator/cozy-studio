@@ -2809,6 +2809,9 @@ export const en = {
   'settings.packs.source': 'Source {name}',
   'settings.packs.nonePublished': 'This source has not published any packs yet.',
   'settings.packs.noneMatch': 'No packs match your search.',
+  'settings.packs.noSources': 'No pack sources are configured.',
+  'settings.packs.removeDetail':
+    'Studio will remove the pack files. You can reinstall the pack if its source still offers it.',
   'settings.packs.noneHere': 'No packs in this section from this source.',
   'settings.packs.installAll': 'Install all {count} ({size})',
   'settings.packs.includeCards': 'Include full-quality cards',

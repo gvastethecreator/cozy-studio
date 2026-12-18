@@ -112,7 +112,7 @@ function PackCover({
       onClick={onOpen}
       aria-label={t('settings.packs.open', { name: pack.title })}
       data-pack-cover={compact ? 'compact' : 'grid'}
-      className={`studio-list-row group grid min-w-0 h-auto overflow-hidden text-left ${compact ? 'grid-cols-[56px_minmax(0,1fr)] items-center gap-(--space-2) p-(--space-2)' : 'p-0'}`}
+      className={`studio-list-row group grid w-full min-w-0 h-auto overflow-hidden text-left ${compact ? 'grid-cols-[56px_minmax(0,1fr)] items-center gap-(--space-2) p-(--space-2)' : 'grid-cols-1 content-start p-0'}`}
     >
       <span
         className={`relative block overflow-hidden bg-[color:var(--wb-well)] ${compact ? 'size-14 rounded-[var(--wb-radius)]' : 'aspect-[4/3]'}`}
@@ -139,8 +139,10 @@ function PackCover({
           )}
         </span>
         <span className="grid min-w-0 gap-0.5">
-          <span className="line-clamp-2 text-sm font-semibold">{pack.title}</span>
-          <span className="whitespace-normal break-words text-xs studio-muted">
+          <span className="whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">
+            {pack.title}
+          </span>
+          <span className="whitespace-normal [overflow-wrap:anywhere] text-xs studio-muted">
             {pack.subtitle}
           </span>
         </span>
@@ -161,7 +163,9 @@ export function PackCoverGrid({
   return (
     <div
       className={
-        compact ? 'grid gap-(--space-2)' : 'grid grid-cols-2 gap-(--space-2) sm:grid-cols-3'
+        compact
+          ? 'grid gap-(--space-2)'
+          : 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-(--space-2)'
       }
     >
       {packs.map((pack) => (
@@ -186,7 +190,7 @@ export function PackDetail({
   const preview = state.status === 'ready' ? state.value.preview : null;
   return (
     <section
-      className="grid gap-(--space-3)"
+      className="grid gap-(--space-3) [overflow-wrap:anywhere]"
       aria-label={t('settings.packs.preview', { name: pack.title })}
     >
       <div className="flex flex-wrap items-center justify-between gap-(--space-3)">
@@ -266,9 +270,7 @@ export function PackDetail({
                   loading="lazy"
                   className="aspect-[3/4] w-full rounded-[var(--wb-radius)] object-cover"
                 />
-                <span className="line-clamp-2 text-[11px] leading-tight studio-muted">
-                  {sample.name}
-                </span>
+                <span className="text-[11px] leading-tight studio-muted">{sample.name}</span>
               </li>
             ))}
           </ul>

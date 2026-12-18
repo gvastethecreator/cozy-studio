@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatBytes, t, useT } from '../../lib/i18n';
 import { AnimatePresence, MotionDiv } from '../../lib/gsapMotion';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
+import { ConfirmationModal } from '../ConfirmationModal';
 import { SettingsInfo } from './SettingsLayout';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
 import { PackCoverGrid, PackDetail, type BrowsablePack } from './StylePackBrowser';
@@ -95,7 +96,7 @@ function InstalledPacksSection({
         </>
       )}
       {invalid.length > 0 ? (
-        <details className="text-xs">
+        <details className="text-xs [overflow-wrap:anywhere]">
           <summary className="cursor-pointer text-[color:var(--wb-warning)]">
             {t('settings.packs.invalid', { count: invalid.length })}
           </summary>
@@ -148,7 +149,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
         <SettingsInfo text={t('settings.packs.privateHint')} label={t('settings.packs.private')} />
       </summary>
       {hub?.configured ? (
-        <div className="studio-list-row flex items-center justify-between gap-(--space-3) p-(--space-3)">
+        <div className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) p-(--space-3)">
           <span className="min-w-0 text-xs">
             {t('settings.packs.unlocked')}{' '}
             {hub.url && <strong className="break-all">{hub.url}</strong>}
@@ -360,7 +361,7 @@ function BulkInstallControl({
             type="button"
             disabled={busyId !== null}
             onClick={() => void installAll()}
-            className="px-(--space-3)"
+            className="max-w-full px-(--space-3) whitespace-normal"
           >
             {t('settings.packs.installAll', { count, size: formatBytes(bulkBytes) })}
           </Button>
@@ -498,6 +499,7 @@ export function SettingsExtensionsPanel() {
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<ExtensionManifest | null>(null);
   const [needsReload, setNeedsReload] = useState(false);
   const [withCards, setWithCards] = useState<Record<string, boolean>>({});
   const [bulkWithCards, setBulkWithCards] = useState(false);
@@ -587,9 +589,11 @@ export function SettingsExtensionsPanel() {
     setBulkProgress(null);
     setBusyId(null);
     if (failures.length < installable.length) setNeedsReload(true);
-    if (failures.length > 0)
-      setError(t('settings.packs.failures', { failures: failures.join(' · ') }));
     await refresh();
+    if (failures.length > 0) {
+      const message = t('settings.packs.failures', { failures: failures.join(' · ') });
+      setError((refreshError) => (refreshError ? `${message} · ${refreshError}` : message));
+    }
   };
 
   const openInstalled = installed?.extensions.find(
@@ -607,7 +611,7 @@ export function SettingsExtensionsPanel() {
         variant="secondary"
         type="button"
         disabled={busyId !== null}
-        onClick={() => void run(openInstalled.id, () => removeExtension(openInstalled.id))}
+        onClick={() => setRemoving(openInstalled)}
         className="px-(--space-3)"
       >
         {busyId === openInstalled.id ? t('settings.packs.removing') : t('extensions.action.remove')}
@@ -631,6 +635,18 @@ export function SettingsExtensionsPanel() {
 
   return (
     <div className="grid gap-(--space-4)">
+      <ConfirmationModal
+        isOpen={removing !== null}
+        title={t('extensions.confirm.removeTitle', { name: removing?.title ?? '' })}
+        description={t('settings.packs.removeDetail')}
+        confirmLabel={t('extensions.action.remove')}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (!removing) return;
+          setRemoving(null);
+          return run(removing.id, () => removeExtension(removing.id));
+        }}
+      />
       <ExtensionsHeaderBar
         installed={installed}
         installedStyleCount={installedStyleCount}
@@ -736,7 +752,7 @@ function ExtensionsHeaderBar({
           className="flex items-center gap-(--space-2) px-(--space-3)"
         >
           {loading ? (
-            <LoaderCircle size={13} className="animate-spin" />
+            <LoaderCircle size={13} className="animate-spin motion-reduce:animate-none" />
           ) : (
             <RefreshCw width={13} height={13} />
           )}
@@ -747,7 +763,7 @@ function ExtensionsHeaderBar({
       {needsReload ? (
         <div
           role="status"
-          className="studio-list-row flex items-center justify-between gap-(--space-3) p-(--space-3)"
+          className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) p-(--space-3)"
         >
           <span className="text-xs">{t('settings.packs.reload')}</span>
           <Button
@@ -849,7 +865,8 @@ function ExtensionsPackListSection({
           <Input
             type="search"
             aria-label={t('settings.packs.search')}
-            placeholder={t('settings.packs.searchHint')}
+            placeholder={t('settings.packs.search')}
+            data-tooltip={t('settings.packs.searchHint')}
             leading={<Search width={16} height={16} aria-hidden="true" />}
             containerClassName="styles-catalog-search-well"
             value={query}
@@ -858,7 +875,7 @@ function ExtensionsPackListSection({
           />
         </div>
       </div>
-      {section === 'installed' && (
+      {section === 'installed' && (installed || !error) && (
         <InstalledPacksSection
           listing={installed}
           packs={installedPacks}
@@ -898,6 +915,11 @@ function ExtensionsPackListSection({
             bulkProgress={bulkProgress}
           />
 
+          {sources?.length === 0 && !error ? (
+            <p role="status" className="text-xs studio-muted">
+              {t('settings.packs.noSources')}
+            </p>
+          ) : null}
           {sources === null && !error ? (
             <p className="text-xs studio-muted">{t('settings.packs.checking')}</p>
           ) : null}

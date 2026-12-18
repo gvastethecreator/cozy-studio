@@ -1560,6 +1560,13 @@ ul.settings-comfy-models-list {
 
 /* Narrow: the name takes its own line or two; the state and the actions go below it. */
 @media (max-width: 640px) {
+  .settings-notice {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .settings-notice-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
   .settings-provider-option,
   .settings-provider-row-line {
     flex-wrap: wrap;

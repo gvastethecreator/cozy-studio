@@ -320,10 +320,10 @@ function HealthTile({
       data-status={status}
       aria-label={title}
     >
-      <header className="flex min-w-0 items-start justify-between gap-(--space-2)">
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-(--space-2)">
         <span className="flex min-w-0 items-center gap-(--space-2) text-xs font-semibold text-[color:var(--wb-ink)]">
           <span className="shrink-0 text-[color:var(--wb-muted)]">{icon}</span>
-          <span className="truncate">{title}</span>
+          <span className="[overflow-wrap:anywhere]">{title}</span>
         </span>
         <span className={`settings-health-chip ${presentation.className}`}>
           <StatusIcon width={13} height={13} aria-hidden="true" />

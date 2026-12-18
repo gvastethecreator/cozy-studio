@@ -561,6 +561,24 @@ describe('portable release updates', () => {
     rmSync(marker);
     expect(boot.status()).toMatchObject({ currentVersion: '0.1.2', installedOnStartup: true });
     expect(f.updates.status().installedOnStartup).toBe(false);
+    // An installed prerelease is offered its stable version; the listed prerelease stays hidden.
+    writeFileSync(
+      join(f.appRoot, 'portable.json'),
+      JSON.stringify({ version: '0.1.2-beta.1', target: 'windows-x64' }),
+    );
+    const beta = createReleaseUpdates({
+      appRoot: f.appRoot,
+      getProtectedRoots: () => [f.libraryDir],
+      restart: vi.fn(),
+      activeWork: () => ({ operations: 0, jobs: 0 }),
+      fetchImpl: f.fetchImpl,
+    });
+    expect(await beta.check()).toMatchObject({
+      currentVersion: '0.1.2-beta.1',
+      latestVersion: '0.1.2',
+      canUpdate: true,
+      releaseNotes: [{ version: '0.1.2' }],
+    });
   });
 
   it('requires the asset digest, detects mismatches and rejects releases changed after checking', async () => {

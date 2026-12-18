@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { IconTags, IconX } from '@tabler/icons-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -41,7 +42,10 @@ export function ImageOrganizationDialog({
       >
         <header className="mb-5 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold">{t('library.picker.heading')}</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <IconTags aria-hidden="true" className="size-5" />
+              {t('library.picker.heading')}
+            </h2>
             <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
               {images.length === 1
                 ? t('library.picker.organizeOne')
@@ -52,11 +56,12 @@ export function ImageOrganizationDialog({
             variant="secondary"
             type="button"
             aria-label={t('library.picker.close')}
+            data-tooltip={t('library.picker.close')}
             data-icon-action=""
             onClick={onClose}
             size="icon"
           >
-            ×
+            <IconX aria-hidden="true" className="size-4" />
           </Button>
         </header>
         <div className="space-y-5">
@@ -74,7 +79,7 @@ export function ImageOrganizationDialog({
           )}
         </div>
         <Button
-          variant="secondary"
+          variant="default"
           type="button"
           onClick={onClose}
           size="lg"

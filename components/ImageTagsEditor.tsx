@@ -159,6 +159,7 @@ export function ImageTagsEditor({
                 variant="secondary"
                 type="button"
                 aria-label={t('library.picker.addTagToAll', { tag })}
+                data-tooltip={t('library.picker.addTagToAll', { tag })}
                 disabled={saving}
                 onClick={() => void save({ addTags: [tag] })}
                 className=" rounded px-1"
@@ -170,6 +171,7 @@ export function ImageTagsEditor({
               variant="secondary"
               type="button"
               aria-label={t('library.picker.removeTag', { tag })}
+              data-tooltip={t('library.picker.removeTag', { tag })}
               disabled={saving}
               onClick={() => void save({ removeTags: [tag] })}
               className=" rounded px-1"

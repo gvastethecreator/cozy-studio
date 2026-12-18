@@ -73,7 +73,7 @@ In VS Code, **Test file** runs the active `.test.ts` or `.test.tsx` file. **Test
 
 ## Workflows that are not published
 
-Three built-in workflows are not offered in 1.0.0: Parallax 2.5D, Layers and New view. Settings, the workflow picker, onboarding, command search, `studio_recipes`, `studio_generate` and the settings API treat them as off for everyone. Jobs and images made with them stay readable in the Library.
+Some built-in workflows are unpublished: 1.0.0 does not offer them. Settings, the workflow picker, onboarding, command search, `studio_recipes`, `studio_generate` and the settings API treat them as off for everyone. Jobs and images made with them stay readable in the Library.
 
 To work on them, start the server with `STUDIO_UNPUBLISHED_WORKFLOWS=1` (`1` or `true`). The switch is read by the server only and applies to a Studio started from your checkout; never set it in a Studio that holds real work. Unpublished modules are the ones marked `unpublished` in `packages/shared/src/workflowModules.ts`.
 

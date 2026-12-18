@@ -316,8 +316,8 @@ export function SettingsWildcardsPanel() {
                     <span className="settings-wildcard-source-meta">
                       {t(SOURCE_KIND_KEYS[source.kind])} ·{' '}
                       {t('settings.wildcards.counts', {
-                        lists: String(source.listCount),
-                        entries: String(source.entryCount),
+                        lists: t('wildcards.browser.count', { count: source.listCount }),
+                        entries: t('wildcards.chip.entries', { count: source.entryCount }),
                       })}
                     </span>
                     {skipped ? (

@@ -546,6 +546,7 @@
 }
 .settings-wildcard-sources {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .settings-wildcard-source {
@@ -562,9 +563,7 @@
   flex: none;
   max-width: 50%;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-weight: 500;
 }
 .settings-wildcard-source-meta {
@@ -697,6 +696,7 @@
 }
 .settings-helper-sources {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .settings-helper-source-head {
@@ -709,6 +709,34 @@
 }
 .settings-helper-row {
   padding-inline-start: 26px;
+}
+.settings-helper-source-head,
+.settings-wildcard-source {
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .settings-wildcard-source {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .settings-wildcard-source-name {
+    max-width: none;
+  }
+  .settings-wildcard-source:not(.settings-helper-row) .settings-wildcard-source-meta {
+    grid-column: 2;
+  }
+  .settings-wildcard-source:not(.settings-helper-row) [role='switch'] {
+    grid-area: 1 / 3;
+  }
+  .settings-helper-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-inline-start: 4px;
+  }
+  .settings-helper-row .settings-wildcard-source-name,
+  .settings-helper-badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }
 
 /* The wildcard picks control: a compact select beside the batch count, shown with wildcard syntax. */

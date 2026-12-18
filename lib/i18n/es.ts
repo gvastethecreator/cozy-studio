@@ -3799,7 +3799,7 @@ export const es: Dictionary = {
   'settings.wildcards.kindUser': 'Tu colección',
   'settings.wildcards.kindPack': 'Pack de estilos',
   'settings.wildcards.kindExtension': 'Extensión',
-  'settings.wildcards.counts': '{lists} listas, {entries} entradas',
+  'settings.wildcards.counts': '{lists}, {entries}',
   'settings.wildcards.sourceSwitch': 'Usar listas de {name}',
   'wildcards.pasteConverted': {
     one: '1 comodín se convirtió en ficha.',
@@ -3856,6 +3856,9 @@ export const es: Dictionary = {
     'Esta guía no tiene sección Brief. Los modelos pequeños usan su descripción.',
   'settings.helpers.tokens': '~{count} tokens',
   'settings.helpers.helperSwitch': 'Usar {name}',
+  'settings.helpers.coreDescription':
+    'Consejos para escribir un prompt de imagen. Úsalos cuando no haya una guía para el estilo, el pack o el flujo.',
+  'settings.helpers.loading': 'Cargando guías…',
   'settings.helpers.onlyCore':
     'Solo está la guía incluida. Abre la carpeta Helpers para agregar las tuyas, o instala un pack con guías.',
   'imageRecipe.newPicks':

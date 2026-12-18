@@ -55,13 +55,15 @@ export function SettingsHelpersPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = () =>
-    listHelpers()
+  const load = () => {
+    setError(null);
+    return listHelpers()
       .then((result) => {
         setSources(result.sources);
         setHelpers(result.helpers);
       })
       .catch((reason: unknown) => setError(errorText(reason)));
+  };
 
   useEffect(() => {
     void load();
@@ -116,7 +118,13 @@ export function SettingsHelpersPanel() {
         }
       >
         <SettingsRow id="helperList" layout="stack">
-          {sources === null ? null : (
+          {sources === null ? (
+            error ? null : (
+              <p className="text-sm text-muted-foreground" role="status">
+                {t('settings.helpers.loading')}
+              </p>
+            )
+          ) : (
             <div className="settings-helper-sources">
               {sources
                 .filter((source) => source.helperCount > 0 || source.skipped.length > 0)
@@ -161,7 +169,11 @@ export function SettingsHelpersPanel() {
                             <span
                               className="settings-wildcard-source-name"
                               data-tooltip-title={titleOf(helper)}
-                              data-tooltip={helper.description}
+                              data-tooltip={
+                                helper.id === CORE_HELPER_ID
+                                  ? t('settings.helpers.coreDescription')
+                                  : helper.description
+                              }
                             >
                               {titleOf(helper)}
                             </span>
@@ -216,8 +228,22 @@ export function SettingsHelpersPanel() {
         </SettingsRow>
       </SettingsGroup>
       {error ? (
-        <p className="text-sm text-[color:var(--wb-danger)]" role="alert">
+        <p
+          className="flex flex-wrap items-center gap-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
+          role="alert"
+        >
           {error}
+          {sources === null && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void load()}
+            >
+              {t('settings.retry')}
+            </Button>
+          )}
         </p>
       ) : null}
     </div>

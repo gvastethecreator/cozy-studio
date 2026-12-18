@@ -3722,7 +3722,7 @@ export const en = {
   'settings.wildcards.kindUser': 'Your collection',
   'settings.wildcards.kindPack': 'Style pack',
   'settings.wildcards.kindExtension': 'Extension',
-  'settings.wildcards.counts': '{lists} lists, {entries} entries',
+  'settings.wildcards.counts': '{lists}, {entries}',
   'settings.wildcards.sourceSwitch': 'Use lists from {name}',
   'wildcards.pasteConverted': {
     one: '1 wildcard token became a chip.',
@@ -3772,6 +3772,9 @@ export const en = {
     'This helper has no Brief section. Small models use its description.',
   'settings.helpers.tokens': '~{count} tokens',
   'settings.helpers.helperSwitch': 'Use {name}',
+  'settings.helpers.coreDescription':
+    'General tips for writing an image prompt. Use them when no style, pack or workflow helper applies.',
+  'settings.helpers.loading': 'Loading helpers…',
   'settings.helpers.onlyCore':
     'Only the built-in helper is here. Open the Helpers folder to add your own, or install a pack with helpers.',
   'imageRecipe.newPicks': 'Setup restored. Wildcards pick new values on Generate.',

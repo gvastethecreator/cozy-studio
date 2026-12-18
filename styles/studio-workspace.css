@@ -2417,6 +2417,20 @@
 .styles-catalog-panel .style-folder-heading p {
   display: none;
 }
+@container style-catalog (max-width: 500px) {
+  .create-workspace .styles-catalog-panel .styles-catalog-tab-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1;
+  }
+  .create-workspace .styles-catalog-panel .styles-catalog-tab-group .styles-catalog-tab {
+    min-width: 0;
+    height: auto;
+    padding-inline: var(--space-1);
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
 @container style-catalog (max-width: 410px) {
   .styles-catalog-tab {
     padding-inline: 5px;

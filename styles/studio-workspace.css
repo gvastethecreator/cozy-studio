@@ -580,6 +580,13 @@
   overflow-x: auto;
   max-width: 100%;
 }
+/* A save-failure notice takes its own row wherever the tray is embedded, after the tiles that
+   share the tray's first row (the Add tile is a later sibling outside the component). */
+.reference-save-error {
+  flex: 1 1 100%;
+  min-width: 0;
+  order: 1;
+}
 .reference-item {
   position: relative;
   display: flex;

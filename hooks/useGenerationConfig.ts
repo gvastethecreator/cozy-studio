@@ -5,7 +5,6 @@ import type {
   Attachment,
   GeneratedImageWithConfig,
   AspectRatio,
-  GenerationModel,
 } from '../types';
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { useScopedGenerationDraft } from './useScopedGenerationDraft';
@@ -48,6 +47,14 @@ interface CodexModelCatalogState {
 }
 
 const LEGACY_DEFAULT_CODEX_EXECUTION_MODEL = 'gpt-5.4-mini';
+
+/** The save-failure sentence adds its own period after the error, so a server error that already
+ * ends with one must not carry it into the join. */
+function formatReferenceSaveFailure(failure: unknown): string {
+  return t('reference.saveFailed', {
+    error: formatErrorMessage(failure).replace(/\.+$/u, ''),
+  });
+}
 
 export function buildGeneratedImageContextAttachment(
   image: Pick<
@@ -289,7 +296,7 @@ export const useGenerationConfig = ({
         }));
         setReferenceSaveFailures((current) => ({
           ...current,
-          [id]: t('reference.saveFailed', { error: formatErrorMessage(failure) }),
+          [id]: formatReferenceSaveFailure(failure),
         }));
       }
     },
@@ -545,9 +552,7 @@ export const useGenerationConfig = ({
                 } catch (err) {
                   setReferenceSaveFailures((current) => ({
                     ...current,
-                    [browserAttachment.id]: t('reference.saveFailed', {
-                      error: formatErrorMessage(err),
-                    }),
+                    [browserAttachment.id]: formatReferenceSaveFailure(err),
                   }));
                   log(
                     `Reference handoff failed for "${file.name}": ${formatErrorMessage(err)}. The WebP image will remain browser-only until generation starts.`,

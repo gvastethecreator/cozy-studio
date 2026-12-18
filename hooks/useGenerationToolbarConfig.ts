@@ -82,29 +82,21 @@ export function buildGenerationToolbarProps({
     provider.activeProviderId,
     config.generationConfig.googleImageModel ?? provider.providerDefaultImageModel,
   );
+  const maxAttachments = Math.min(config.maxAttachments, providerMaxAttachments);
   return {
-    generationConfig: config.generationConfig,
-    updateConfig: config.updateConfig,
-    updateAttachment: config.updateAttachment,
-    onGenerate: actions.onGenerate,
-    isGenerating: actions.isGenerating,
-    generationStartTime: actions.generationStartTime,
-    generationFailure: actions.generationFailure,
-    onFileSelect: config.onFileSelect,
+    ...config,
+    ...actions,
+    ...provider,
+    maxAttachments,
     onFilesDrop: (files, replaceId) => {
-      const cap = Math.min(config.maxAttachments, providerMaxAttachments);
       if (replaceId) {
         config.onFilesDrop(files.slice(0, 1), replaceId);
         return;
       }
-      const remaining = Math.max(0, cap - config.generationConfig.attachments.length);
+      const remaining = Math.max(0, maxAttachments - config.generationConfig.attachments.length);
       if (remaining === 0) return;
       config.onFilesDrop(files.slice(0, remaining));
     },
-    onRemoveAttachment: config.onRemoveAttachment,
-    codexModelCatalog: config.codexModelCatalog,
-    isLoadingCodexModelCatalog: config.isLoadingCodexModelCatalog,
-    codexModelCatalogError: config.codexModelCatalogError,
     setPreviewRatio: ui.setPreviewRatio,
     setIsInteracting: ui.setIsInteracting,
     onOpenEditor: (attachment) => editor.openEditor(attachment, editor.openEditorRoute),
@@ -114,18 +106,6 @@ export function buildGenerationToolbarProps({
       await sync.verifyCodexSession();
       startTransition(() => ui.setIsKeyPopoverOpen(false));
     },
-    maxAttachments: Math.min(config.maxAttachments, providerMaxAttachments),
-    activeProviderId: provider.activeProviderId,
-    providerDefaultImageModel: provider.providerDefaultImageModel,
-    antigravityModels: provider.antigravityModels,
-    antigravityDefaultModel: provider.antigravityDefaultModel,
-    commandCenter: provider.commandCenter,
-    onSelectProvider: provider.onSelectProvider,
-    isProviderSaving: provider.isProviderSaving,
-    onOpenSettings: provider.onOpenSettings,
-    codexTransport: provider.codexTransport,
-    codexAvailableTransports: provider.codexAvailableTransports,
-    activeProviderReadiness: provider.activeProviderReadiness,
   };
 }
 

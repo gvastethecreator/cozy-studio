@@ -53,12 +53,19 @@ export function onOwnTrashWrite(listener: () => void): () => void {
 
 function acceptEventRevision(revision: number): void {
   if (!Number.isSafeInteger(revision) || revision < 0) return;
+  if (seenRevision !== null && revision < seenRevision) {
+    // Inside one library revisions never fall, so a lower one means another tab erased or
+    // replaced the library and the numbering started again. It is never the echo of an own
+    // write, so it reaches the tab even while a write is in flight.
+    seenRevision = revision;
+    announceChange();
+    return;
+  }
   if (writesInFlight > 0) {
     // The reply of the write in flight decides whether this event was our own.
     deferredRevision = Math.max(deferredRevision ?? revision, revision);
     return;
   }
-  // A lower revision means another tab erased or replaced the library: it starts again at 0.
   if (seenRevision !== null && revision === seenRevision) return;
   seenRevision = revision;
   announceChange();
@@ -78,9 +85,17 @@ function settleWrites(): void {
   }
 }
 
-function noteReplyRevision(operation: string, revision: number): void {
+function noteReplyRevision(operation: string, revision: number, floor: number | null): void {
   if (seenRevision === null) {
     seenRevision = revision;
+    return;
+  }
+  if (floor !== null && revision < floor) {
+    // A reply below what this tab had seen when it sent the request answers from a replaced
+    // library: an erase or an import restarted the numbering. Replies carry no event, so the
+    // tab learns it here.
+    seenRevision = revision;
+    announceChange();
     return;
   }
   if (READ_OPERATIONS.has(operation)) return;
@@ -96,6 +111,7 @@ export async function callLibrary<T>(
   const write = !READ_OPERATIONS.has(operation);
   if (write) writesInFlight += 1;
   try {
+    const floor = seenRevision;
     const body = await wizardRequest('/v1/library', {
       body: { operation, input },
       signal,
@@ -108,7 +124,7 @@ export async function callLibrary<T>(
     ) {
       throw new Error(t('promptWizard.client.invalid'));
     }
-    noteReplyRevision(operation, body.revision);
+    noteReplyRevision(operation, body.revision, floor);
     if (TRASH_WRITES.has(operation)) for (const listener of trashListeners) listener();
     return body.result as T;
   } finally {

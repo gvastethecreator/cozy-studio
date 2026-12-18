@@ -55,7 +55,9 @@ export function StudioHelpGuide() {
         {t('settings.guide.filesLink')}
       </button>
       <section className="studio-help-shortcuts" aria-labelledby="studio-help-shortcuts-title">
-        <h3 id="studio-help-shortcuts-title">{t('settings.guide.shortcutsTitle')}</h3>
+        <h3 id="studio-help-shortcuts-title" tabIndex={-1}>
+          {t('settings.guide.shortcutsTitle')}
+        </h3>
         <dl>
           {SHORTCUTS.map(([label, combos]) => (
             <div key={label}>

@@ -20,7 +20,10 @@ function showShortcuts() {
     const heading = document.getElementById('studio-help-shortcuts-title');
     if (heading) {
       requestAnimationFrame(() =>
-        requestAnimationFrame(() => heading.scrollIntoView({ block: 'start' })),
+        requestAnimationFrame(() => {
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: 'start' });
+        }),
       );
       return;
     }

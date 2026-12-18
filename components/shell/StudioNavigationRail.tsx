@@ -48,6 +48,11 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
   }, [expanded, railMoved]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey) return;
+      const modifier = event.ctrlKey || event.metaKey;
+      const help = event.key === '?' && !modifier;
+      const sidebar = modifier && !event.shiftKey && event.key.toLowerCase() === 'b';
+      if (!help && !sidebar) return;
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -58,18 +63,10 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
       ) {
         return;
       }
-      // "?" opens the getting started guide and its shortcut list, unless a dialog is open.
-      if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        if (event.defaultPrevented || document.querySelector('[aria-modal="true"], dialog[open]'))
-          return;
-        event.preventDefault();
-        openStudioSettings('help', 'gettingStarted');
-        return;
-      }
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
-      if (event.key.toLowerCase() !== 'b') return;
+      if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
       event.preventDefault();
-      toggle();
+      if (help) openStudioSettings('help', 'gettingStarted');
+      else toggle();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

@@ -735,10 +735,12 @@
   outline-offset: 2px;
 }
 .studio-help-shortcuts {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-3);
 }
 .studio-help-shortcuts h3 {
+  scroll-margin-top: var(--space-2);
   font-size: var(--type-ui);
   font-weight: 600;
 }
@@ -754,6 +756,13 @@
   gap: var(--space-3);
   min-height: var(--control-height);
   border-bottom: var(--wb-border-width) solid var(--wb-line);
+}
+@container (width < 300px) {
+  .studio-help-shortcuts dl > div {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
 }
 .studio-help-shortcuts dt {
   color: var(--wb-muted);

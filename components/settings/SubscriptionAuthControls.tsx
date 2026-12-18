@@ -6,7 +6,7 @@ import {
   IconCopyFilled as CopyIcon,
   IconExternalLink as OpenNewWindow,
 } from '@tabler/icons-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type {
   SubscriptionAuthPublicStatus,
@@ -59,12 +59,18 @@ export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
     return () => controller.abort();
   }, [loadStatus]);
 
+  // User actions invalidate every read in flight: a slow poll or SSE refetch that started before
+  // the click must not resurrect the state the action just left (Cancel resurrects "pending").
+  const actionSeq = useRef(0);
+
   useEffect(() => {
     const stream = createStudioEventStream();
     const unsubscribe = stream.onAuthUpdated((payload) => {
       if (payload.providerId !== providerId) return;
+      const seq = actionSeq.current;
       void getSubscriptionAuthStatus(providerId)
         .then((next) => {
+          if (seq !== actionSeq.current) return;
           setStatus(next);
           setError(null);
         })
@@ -83,8 +89,10 @@ export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
       tickController?.abort();
       tickController = new AbortController();
       const signal = tickController.signal;
+      const seq = actionSeq.current;
       void getSubscriptionAuthStatus(providerId, { signal })
         .then((next) => {
+          if (signal.aborted || seq !== actionSeq.current) return;
           setStatus(next);
           setError(null);
         })
@@ -101,10 +109,14 @@ export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
   const signInDisabled = busy || isLoadingStatus || status?.status === 'pending';
 
   const run = async (work: () => Promise<SubscriptionAuthPublicStatus>) => {
+    actionSeq.current += 1;
     setBusy(true);
     setError(null);
     try {
       const next = await work();
+      // The action settled: reads that started while it travelled still carry the pre-action
+      // state, so they become stale now even though they began after the first bump.
+      actionSeq.current += 1;
       setStatus(next);
     } catch (actionError) {
       setError(

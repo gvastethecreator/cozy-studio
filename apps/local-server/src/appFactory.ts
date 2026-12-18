@@ -341,6 +341,8 @@ export interface CreateStudioAppOptions {
     extensionHubStore?: ExtensionHubStore;
     extensionTrustStore?: ExtensionTrustStore;
     settingsStorage?: StudioSettingsStorage;
+    /** Semantic search construction, for composition tests; the app owns its close lifecycle. */
+    semanticSearch?: () => SemanticSearch;
     worker?: Pick<
       WorkerController,
       | 'cancelQueuedOrRunningJob'
@@ -820,49 +822,81 @@ export async function createStudioApp(
     await trackMutation(next);
   });
   // Prompt Wizard's server loads on its first request or wizard_ tool call, only while its module
-  // is on. One instance owns the library for the UI routes and the MCP tools.
-  let promptWizardServer: Promise<PromptWizardServer> | undefined;
-  let promptWizardClosing: Promise<void> | undefined;
+  // is on. One explicit lifecycle keeps a close from overtaking the start it is meant to end.
+  type PromptWizardLifecycle =
+    | { state: 'stopped' }
+    | { state: 'starting' }
+    | { state: 'running'; server: PromptWizardServer }
+    | { state: 'closing' };
+  let promptWizardLifecycle: PromptWizardLifecycle = { state: 'stopped' };
+  let promptWizardLifecycleTail: Promise<void> = Promise.resolve();
+  const serializePromptWizardLifecycle = <T>(operation: () => Promise<T>): Promise<T> => {
+    const pending = promptWizardLifecycleTail.then(operation);
+    promptWizardLifecycleTail = pending.then(
+      () => undefined,
+      () => undefined,
+    );
+    return pending;
+  };
+  const createPromptWizardServerInstance = async (): Promise<PromptWizardServer> => {
+    const { createPromptWizardServer } =
+      await import('../../../packages/prompt-wizard/server/index');
+    return createPromptWizardServer({
+      codexExecutable: resolveCodexExecutable(),
+      publishEvent: (event) => publishEvent(event.type, event.payload),
+      log: (level, message) => appLogger(level, 'prompt-wizard', message),
+      catalog: createPromptWizardCatalog({
+        getCatalogImage: (id) => catalogStore.getCatalogImage(id),
+      }),
+      protectedRoots: libraryRoots,
+      // The Wizard's local engine never loads next to a running ComfyUI job (plan 6.4).
+      cozyGpuJobs: runningGpuJobs,
+      // Chat turns on ChatGPT, with a fresh usage read before each turn.
+      chatgpt: createPromptWizardChatgptAccess({
+        readSettings: () => readEditableStudioSettings(settingsStorage),
+        readUsageStatus: readChatgptUsageStatus,
+      }),
+    });
+  };
   const loadPromptWizardServer = () =>
-    (promptWizardServer ??= (promptWizardClosing ?? Promise.resolve())
-      .catch(() => undefined)
-      .then(() => import('../../../packages/prompt-wizard/server/index'))
-      .then(({ createPromptWizardServer }) =>
-        createPromptWizardServer({
-          codexExecutable: resolveCodexExecutable(),
-          publishEvent: (event) => publishEvent(event.type, event.payload),
-          log: (level, message) => appLogger(level, 'prompt-wizard', message),
-          catalog: createPromptWizardCatalog({
-            getCatalogImage: (id) => catalogStore.getCatalogImage(id),
-          }),
-          protectedRoots: libraryRoots,
-          // The Wizard's local engine never loads next to a running ComfyUI job (plan 6.4).
-          cozyGpuJobs: runningGpuJobs,
-          // Chat turns on ChatGPT, with a fresh usage read before each turn.
-          chatgpt: createPromptWizardChatgptAccess({
-            readSettings: () => readEditableStudioSettings(settingsStorage),
-            readUsageStatus: readChatgptUsageStatus,
-          }),
-        }),
-      )
-      .catch((error: unknown) => {
-        promptWizardServer = undefined;
+    serializePromptWizardLifecycle(async () => {
+      if (promptWizardLifecycle.state === 'running') return promptWizardLifecycle.server;
+      promptWizardLifecycle = { state: 'starting' };
+      try {
+        const server = await createPromptWizardServerInstance();
+        promptWizardLifecycle = { state: 'running', server };
+        return server;
+      } catch (error) {
+        promptWizardLifecycle = { state: 'stopped' };
         throw error;
-      }));
+      }
+    });
   // V11: turning the module off closes its server (library, analysis, downloads, the local engine
   // process). The next request after turning it on again loads a fresh one.
-  const closePromptWizardServer = () => {
-    const server = promptWizardServer;
-    if (!server) return promptWizardClosing ?? Promise.resolve();
-    promptWizardServer = undefined;
-    const closing = server
-      .then((loaded) => loaded.close())
-      .finally(() => {
-        if (promptWizardClosing === closing) promptWizardClosing = undefined;
-      });
-    promptWizardClosing = closing;
-    return closing;
-  };
+  const closePromptWizardServer = () =>
+    serializePromptWizardLifecycle(async () => {
+      if (promptWizardLifecycle.state !== 'running') return;
+      const { server } = promptWizardLifecycle;
+      promptWizardLifecycle = { state: 'closing' };
+      try {
+        await server.close();
+      } finally {
+        promptWizardLifecycle = { state: 'stopped' };
+      }
+    });
+  // Erasing is allowed while the module is off. A stopped lifecycle uses a temporary server and
+  // closes it in the same serialized operation, so the erase never leaves a live server behind.
+  const erasePromptWizardLibrary = () =>
+    serializePromptWizardLifecycle(async () => {
+      if (promptWizardLifecycle.state === 'running')
+        return promptWizardLifecycle.server.eraseLibrary();
+      const server = await createPromptWizardServerInstance();
+      try {
+        return await server.eraseLibrary();
+      } finally {
+        await server.close();
+      }
+    });
   app.route('/api/updates', createRepositoryUpdateRoutes(updates, options.stop));
 
   app.route(
@@ -1043,12 +1077,29 @@ export async function createStudioApp(
   );
 
   let semantic: SemanticSearch | undefined;
+  let semanticLifecycle: 'open' | 'resetting' | 'shutdown' = 'open';
+  const createSemantic = () => createSemanticSearch({ db: getDb(), publishEvent });
+  const openSemanticSearch = options.dependencies?.semanticSearch ?? createSemantic;
+  const closeSemanticSearch = async () => {
+    const closing = semantic;
+    semantic = undefined;
+    await closing?.close();
+  };
+  const readSemanticSearch = () => {
+    if (semanticLifecycle !== 'open') return undefined;
+    return (semantic ??= openSemanticSearch());
+  };
   app.route(
     '/api/studio',
     createStudioControlRoutes({
-      // The closed search refuses calls until the reset ends; the next one opens the new Library.
-      resetStudioData: (worker) =>
-        resetStudioData(worker, () => semantic?.close()).finally(() => (semantic = undefined)),
+      // While reset owns the lifecycle, an in-flight read cannot build an index on the closing DB.
+      resetStudioData: (worker) => {
+        const ownsSemanticReset = semanticLifecycle === 'open';
+        if (ownsSemanticReset) semanticLifecycle = 'resetting';
+        return resetStudioData(worker, closeSemanticSearch).finally(() => {
+          if (ownsSemanticReset && semanticLifecycle === 'resetting') semanticLifecycle = 'open';
+        });
+      },
       worker: workerController,
     }),
   );
@@ -1164,7 +1215,7 @@ export async function createStudioApp(
   );
   app.post('/api/workflow-modules/prompt-wizard/data/erase', async (c) => {
     try {
-      return c.json(await (await loadPromptWizardServer()).eraseLibrary());
+      return c.json(await erasePromptWizardLibrary());
     } catch (error) {
       appLogger('warn', 'prompt-wizard', 'library erase failed');
       // A LibraryError carries `reason` and `params`; the UI translates by `reason`.
@@ -1411,7 +1462,7 @@ export async function createStudioApp(
   app.route(
     '/api/catalog',
     createCatalogRoutes({
-      semanticSearch: () => (semantic ??= createSemanticSearch({ db: getDb(), publishEvent })),
+      semanticSearch: readSemanticSearch,
       catalogStore,
       catalogCommands,
       checkRestoreDuplicates,
@@ -1613,13 +1664,16 @@ export async function createStudioApp(
           extensionProviders.close();
           readiness.dispose();
           unsubscribeWorkflowRuns();
+          semanticLifecycle = 'shutdown';
+          const closingSemantic = semantic;
+          semantic = undefined;
           const results = await Promise.allSettled([
             Promise.resolve()
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
             closePromptWizardServer(),
-            semantic?.close(),
+            closingSemantic?.close(),
             extensionHost.shutdown(),
           ]);
           const failures = results.flatMap((result) =>

@@ -83,7 +83,7 @@ interface CatalogCommandsBoundary {
 }
 
 export interface CreateCatalogRoutesDependencies {
-  semanticSearch?: () => Pick<SemanticSearch, 'status' | 'act' | 'rank' | 'groups'>;
+  semanticSearch?: () => Pick<SemanticSearch, 'status' | 'act' | 'rank' | 'groups'> | undefined;
   catalogStore: StudioCatalogStore;
   catalogCommands: CatalogCommandsBoundary;
   checkRestoreDuplicates?: () => boolean;
@@ -341,8 +341,9 @@ export function createCatalogRoutes({
   routes.get('/semantic', (c) => {
     const workspace = c.req.query('workspace_id');
     if (!workspace || !getWorkspace(workspace)) return c.json({ error: 'Unknown workspace.' }, 400);
-    if (!semanticSearch) return c.json({ error: 'Semantic search unavailable.' }, 409);
-    return c.json(semanticSearch().status(workspace));
+    const search = semanticSearch?.();
+    if (!search) return c.json({ error: 'Semantic search unavailable.' }, 409);
+    return c.json(search.status(workspace));
   });
 
   routes.post('/semantic/action', async (c) => {
@@ -359,9 +360,10 @@ export function createCatalogRoutes({
         400,
       );
     }
-    if (!semanticSearch) return c.json({ error: 'Semantic search unavailable.' }, 409);
     try {
-      return c.json(await semanticSearch().act(workspace, action));
+      const search = semanticSearch?.();
+      if (!search) return c.json({ error: 'Semantic search unavailable.' }, 409);
+      return c.json(await search.act(workspace, action));
     } catch {
       return c.json({ error: 'Semantic search action unavailable.' }, 409);
     }
@@ -390,12 +392,13 @@ export function createCatalogRoutes({
     ) {
       return c.json({ error: 'Invalid workspace, filters or semantic query.' }, 400);
     }
-    if (!semanticSearch) return c.json({ error: 'Semantic search unavailable.' }, 409);
     try {
+      const search = semanticSearch?.();
+      if (!search) return c.json({ error: 'Semantic search unavailable.' }, 409);
       const page = await catalogStore.querySemanticCatalog(
         { ...filters, workspaceId },
         query.data,
-        semanticSearch(),
+        search,
       );
       if (catalogStore.queryUsesColor?.(filters))
         return c.json({ ...page, colorPending: scheduleColorAnalysis(workspaceId) });

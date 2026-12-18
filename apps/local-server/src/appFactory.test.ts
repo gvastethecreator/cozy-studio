@@ -12,6 +12,7 @@ import {
   type LocalCodexSessionResponse,
 } from '../../../packages/shared/src';
 import type { StudioCatalogStore } from './catalogStore';
+import type { SemanticSearch } from './semantic';
 import { createAnimationSequenceService } from './animationSequenceService';
 import { createAnimationSequenceRunParticipant } from './animationSequenceRunReconciler';
 import { publishEvent } from './events';
@@ -26,6 +27,24 @@ import {
   type StudioLogStore,
 } from './appFactory';
 import type { WorkerController } from './worker';
+
+const promptWizardServerFactory = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock('../../../packages/prompt-wizard/server/index', () => ({
+  createPromptWizardServer: promptWizardServerFactory.create,
+}));
+
+const resetStudioDataOverride = vi.hoisted(() => ({
+  implementation: undefined as typeof import('./reset').resetStudioData | undefined,
+}));
+vi.mock('./reset', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./reset')>();
+  return {
+    ...actual,
+    resetStudioData: vi.fn((...args: Parameters<typeof actual.resetStudioData>) =>
+      (resetStudioDataOverride.implementation ?? actual.resetStudioData)(...args),
+    ),
+  };
+});
 
 const emptyJobPage = {
   open: [],
@@ -51,16 +70,20 @@ vi.mock('./db/settings', () => ({
   setSettingValue: vi.fn(() => null),
 }));
 
-vi.mock('./db/workspaces', () => ({
-  ensureDefaultWorkspace: vi.fn(() => ({
+vi.mock('./db/workspaces', () => {
+  const workspace = {
     id: 'default',
     name: 'Default',
     filter: {},
     sortOrder: 'newest',
     createdAt: '2026-05-31T00:00:00.000Z',
     updatedAt: '2026-05-31T00:00:00.000Z',
-  })),
-}));
+  };
+  return {
+    ensureDefaultWorkspace: vi.fn(() => workspace),
+    getWorkspace: vi.fn((id: string) => (id === workspace.id ? workspace : null)),
+  };
+});
 
 vi.mock('./logger', () => ({
   log: vi.fn(),
@@ -306,6 +329,45 @@ function createWorkerDependency(): Pick<
   };
 }
 
+function createFakePromptWizardServer() {
+  return {
+    routes: {
+      fetch: vi.fn(async () =>
+        Response.json(
+          {},
+          {
+            status: 200,
+          },
+        ),
+      ),
+    },
+    toolNames: [],
+    runTool: vi.fn(async () => ({ status: 200, body: {} })),
+    eraseLibrary: vi.fn(async () => ({ erased: true, backupPath: 'library-backup' })),
+    close: vi.fn(async () => {}),
+  };
+}
+
+function createFakeSemanticSearch(close?: ReturnType<typeof vi.fn>): SemanticSearch {
+  return {
+    status: vi.fn(() => ({
+      supported: false,
+      phase: 'unavailable',
+      downloadBytes: 0,
+      downloadedBytes: 0,
+      installedBytes: 0,
+      total: 0,
+      indexed: 0,
+      failed: 0,
+      error: null,
+    })),
+    act: vi.fn(),
+    rank: vi.fn(),
+    groups: vi.fn(),
+    close: close ?? vi.fn(async () => {}),
+  } as unknown as SemanticSearch;
+}
+
 function createCodexRuntimeReport(
   overrides: Partial<CodexRuntimeDoctorReport> = {},
 ): CodexRuntimeDoctorReport {
@@ -325,7 +387,10 @@ function createCodexRuntimeReport(
   };
 }
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetStudioDataOverride.implementation = undefined;
+});
 
 describe('createStudioApp', () => {
   it('wires injected codex and project adapters through mounted routes', async () => {
@@ -503,6 +568,175 @@ describe('createStudioApp', () => {
       moduleId: 'sprite-atlas',
     });
     expect((await studio.app.request('/api/health')).status).toBe(200);
+  });
+
+  it('closes the temporary Prompt Wizard server used by each library erase', async () => {
+    promptWizardServerFactory.create.mockReset();
+    const servers: ReturnType<typeof createFakePromptWizardServer>[] = [];
+    promptWizardServerFactory.create.mockImplementation(() => {
+      const server = createFakePromptWizardServer();
+      servers.push(server);
+      return server;
+    });
+    const settings = new Map<string, string>();
+    const studio = await createStudioApp({
+      runInit: false,
+      dependencies: {
+        ...createFakeStores(),
+        catalogStore: createFakeCatalogStore(),
+        worker: createWorkerDependency(),
+        settingsStorage: {
+          getSetting: (key) => settings.get(key) ?? null,
+          setSetting: (key, value) => void settings.set(key, value),
+        },
+      },
+    });
+    await studio.app.request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ disabledWorkflowModules: ['prompt-wizard'] }),
+    });
+
+    const erase = () =>
+      studio.app.request('/api/workflow-modules/prompt-wizard/data/erase', { method: 'POST' });
+    const first = await erase();
+    expect(first.status).toBe(200);
+    await expect(first.json()).resolves.toEqual({ erased: true, backupPath: 'library-backup' });
+    const second = await erase();
+    expect(second.status).toBe(200);
+
+    expect(promptWizardServerFactory.create).toHaveBeenCalledTimes(2);
+    expect(servers).toHaveLength(2);
+    for (const server of servers) {
+      expect(server.eraseLibrary).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+    }
+    await studio.shutdown();
+    for (const server of servers) expect(server.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not fail shutdown when a Prompt Wizard start rejects while close waits', async () => {
+    promptWizardServerFactory.create.mockReset();
+    const start = Promise.withResolvers<unknown>();
+    promptWizardServerFactory.create.mockImplementation(() => start.promise);
+    const settings = new Map<string, string>();
+    const studio = await createStudioApp({
+      runInit: false,
+      dependencies: {
+        ...createFakeStores(),
+        catalogStore: createFakeCatalogStore(),
+        worker: createWorkerDependency(),
+        settingsStorage: {
+          getSetting: (key) => settings.get(key) ?? null,
+          setSetting: (key, value) => void settings.set(key, value),
+        },
+      },
+    });
+    await studio.app.request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ disabledWorkflowModules: [] }),
+    });
+
+    const request = studio.app.request('/api/prompt-wizard/v1/library/revision');
+    await vi.waitFor(() => expect(promptWizardServerFactory.create).toHaveBeenCalledTimes(1));
+    const shutdown = studio.shutdown();
+    start.reject(new Error('wizard start failed'));
+
+    const response = await request;
+    expect(response.status).toBe(500);
+    await expect(shutdown).resolves.toBeUndefined();
+  });
+
+  it('drops semantic search before closing it so shutdown cannot reuse the closing instance', async () => {
+    let studio!: Awaited<ReturnType<typeof createStudioApp>>;
+    const firstClose = vi.fn(async () => {
+      const duringClose = await studio.app.request('/api/catalog/semantic?workspace_id=default');
+      expect(duringClose.status).toBe(409);
+    });
+    const createSemantic = vi.fn(() => createFakeSemanticSearch(firstClose));
+
+    studio = await createStudioApp({
+      runInit: false,
+      dependencies: {
+        ...createFakeStores(),
+        catalogStore: createFakeCatalogStore(),
+        worker: createWorkerDependency(),
+        semanticSearch: createSemantic,
+      },
+    });
+    const initial = await studio.app.request('/api/catalog/semantic?workspace_id=default');
+    expect(initial.status).toBe(200);
+    expect(createSemantic).toHaveBeenCalledTimes(1);
+
+    await studio.shutdown();
+
+    expect(firstClose).toHaveBeenCalledTimes(1);
+    expect(createSemantic).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cache a semantic replacement built while reset closes the old index', async () => {
+    let studio!: Awaited<ReturnType<typeof createStudioApp>>;
+    const closeStarted = Promise.withResolvers<void>();
+    const closeGate = Promise.withResolvers<void>();
+    const firstClose = vi.fn(async () => {
+      closeStarted.resolve();
+      await closeGate.promise;
+    });
+    const createSemantic = vi.fn(() => createFakeSemanticSearch(firstClose));
+    resetStudioDataOverride.implementation = async (_worker, closeSemanticSearch) => {
+      await closeSemanticSearch();
+      return {
+        ok: true,
+        resetAt: '2026-12-18T00:00:00.000Z',
+        libraryDir: 'D:/reset-test',
+        defaultWorkspaceId: 'default',
+      };
+    };
+
+    studio = await createStudioApp({
+      runInit: false,
+      dependencies: {
+        ...createFakeStores(),
+        catalogStore: createFakeCatalogStore(),
+        worker: createWorkerDependency(),
+        semanticSearch: createSemantic,
+      },
+    });
+    const initial = await studio.app.request('/api/catalog/semantic?workspace_id=default');
+    expect(initial.status).toBe(200);
+    expect(createSemantic).toHaveBeenCalledTimes(1);
+
+    const body = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = body.writable.getWriter();
+    const inFlight = studio.app.request(
+      new Request('http://localhost/api/catalog/semantic?workspace_id=default', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body.readable,
+        // A request already admitted before reset can still be reading its body.
+        duplex: 'half',
+      } as RequestInit & { duplex: 'half' }),
+    );
+    const reset = studio.app.request('/api/studio/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'reset-studio' }),
+    });
+    await closeStarted.promise;
+
+    await writer.write(new TextEncoder().encode(JSON.stringify({ text: 'cup' })));
+    await writer.close();
+    const duringClose = await inFlight;
+    expect(duringClose.status).toBe(409);
+    closeGate.resolve();
+    expect((await reset).status).toBe(200);
+    expect(firstClose).toHaveBeenCalledTimes(1);
+    expect(createSemantic).toHaveBeenCalledTimes(1);
+
+    const afterReset = await studio.app.request('/api/catalog/semantic?workspace_id=default');
+    expect(afterReset.status).toBe(200);
+    expect(createSemantic).toHaveBeenCalledTimes(2);
   });
 
   it('rejects browser requests from foreign origins before mounted routes run', async () => {

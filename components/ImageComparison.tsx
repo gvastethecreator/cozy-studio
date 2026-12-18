@@ -140,10 +140,10 @@ const CompareCell = React.memo(function CompareCell({
       </div>
       {/* Stop the viewport drag here so the caption text and Pick get normal pointer input. */}
       <figcaption
-        className="flex min-w-0 items-start gap-2"
+        className="flex min-w-0 flex-wrap items-start gap-2"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <dl className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs">
+        <dl className="grid min-w-0 grow basis-48 grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs">
           {caption.map(([field, value]) => (
             <React.Fragment key={field}>
               <dt className="text-[color:var(--wb-muted)]">{t(FIELD_LABEL_KEYS[field])}</dt>

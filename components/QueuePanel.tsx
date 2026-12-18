@@ -25,6 +25,7 @@ import { cn } from '../lib/utils';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useJobHistory } from '../hooks/useJobHistory';
+import { useConfirmedJobCounts } from '../hooks/useConfirmedJobCounts';
 import { useStudioJobsListClearedAt } from '../hooks/useStudioJobsListClearedAt';
 import { useWorkerDiagnostics } from '../hooks/useWorkerDiagnostics';
 import {
@@ -359,20 +360,7 @@ function useQueuePanelData(
       isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
   );
   // Failed counts come from the history counts; the last 20 jobs undercount older failures.
-  const [confirmedCounts, setConfirmedCounts] = useState<{
-    workspace: string;
-    counts: NonNullable<typeof jobHistory.page>['counts'];
-  } | null>(null);
-  if (
-    jobHistory.page?.counts &&
-    (confirmedCounts?.workspace !== workspaceFilter ||
-      confirmedCounts.counts !== jobHistory.page.counts)
-  ) {
-    setConfirmedCounts({ workspace: workspaceFilter, counts: jobHistory.page.counts });
-  }
-  const effectiveCounts =
-    jobHistory.page?.counts ??
-    (confirmedCounts?.workspace === workspaceFilter ? confirmedCounts.counts : null);
+  const effectiveCounts = useConfirmedJobCounts(jobHistory.page, workspaceFilter);
   // After a deliberate Clear only newer failures count, read from the recent jobs: exact
   // failures-since-a-time would need a server parameter this batch does not add, so more than
   // a page of post-clear failures can still undercount until the next Clear. Without a Clear,

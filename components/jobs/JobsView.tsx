@@ -15,12 +15,14 @@ import {
   IconSearchFilled as SearchIcon,
   IconX as Xmark,
   IconStack2Filled as Layers,
+  IconListDetailsFilled as JobDetailsIcon,
 } from '@tabler/icons-react';
 
 import type { JobDetailResponse } from '../../packages/shared/src';
 import { getProviderFacts } from '../../packages/shared/src/providerCapabilities';
 import { useRuntimeLogs } from '../../contexts/GlobalContext';
 import { useJobHistory } from '../../hooks/useJobHistory';
+import { useConfirmedJobCounts } from '../../hooks/useConfirmedJobCounts';
 import { useWorkerDiagnostics } from '../../hooks/useWorkerDiagnostics';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import { canRetryStudioJob } from '../../lib/studioJobRetry';
@@ -276,8 +278,8 @@ export const JobsView: React.FC<JobsViewProps> = ({
             ...(confirmCreditSpend ? { confirmCreditSpend } : {}),
           }),
         );
-        setBatchMessage(t('jobs.batch.queuedRetries', { count: result.jobs.length }));
-        if (result.jobs[0]) onInspectJob(result.jobs[0].id);
+        setBatchMessage(t('jobs.batch.queuedRetries', { count: result.queuedJobIds.length }));
+        if (result.queuedJobIds[0]) onInspectJob(result.queuedJobIds[0]);
       } catch (err) {
         setBatchMessage(err instanceof Error ? err.message : t('jobs.batch.retryError'));
       } finally {
@@ -297,19 +299,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
     setSelectedReviewIds(next);
   };
 
-  const [cachedCounts, setCachedCounts] = useState<{
-    workspace: string;
-    counts: NonNullable<typeof jobHistory.page>['counts'];
-  } | null>(null);
-  if (
-    jobHistory.page?.counts &&
-    (cachedCounts?.workspace !== workspaceFilter || cachedCounts.counts !== jobHistory.page.counts)
-  ) {
-    setCachedCounts({ workspace: workspaceFilter, counts: jobHistory.page.counts });
-  }
-  const effectiveCounts =
-    jobHistory.page?.counts ??
-    (cachedCounts?.workspace === workspaceFilter ? cachedCounts.counts : null);
+  const effectiveCounts = useConfirmedJobCounts(jobHistory.page, workspaceFilter);
   const failedTotal = effectiveCounts?.failed ?? failedJobs.length;
   const doneTotal =
     (effectiveCounts?.completed ?? 0) + (effectiveCounts?.cancelled ?? 0) || doneJobs.length;
@@ -982,15 +972,22 @@ function JobsInspectorPane({
             onOpenInLibrary={onOpenInLibrary}
           />
         ) : selectedJobId ? (
-          <div
+          <EmptyState
+            size="compact"
+            tone="error"
             role="alert"
-            className="flex min-h-64 flex-col items-center justify-center gap-3 text-center text-sm"
-          >
-            <p className="text-[color:var(--wb-danger)]">{t('jobs.detailLoadFailed')}</p>
-            <Button type="button" variant="secondary" onClick={() => onInspectJob(selectedJobId)}>
-              {t('queue.retry')}
-            </Button>
-          </div>
+            className="min-h-[max(16rem,100%)] rounded-[var(--wb-radius)]"
+            icon={<JobDetailsIcon />}
+            title={t('jobs.detailErrorTitle')}
+            detail={t('jobs.detailLoadFailed')}
+            actions={[
+              {
+                label: t('queue.retry'),
+                variant: 'default',
+                onClick: () => onInspectJob(selectedJobId),
+              },
+            ]}
+          />
         ) : (
           <EmptyState
             className="min-h-[max(16rem,100%)] rounded-[var(--wb-radius)]"

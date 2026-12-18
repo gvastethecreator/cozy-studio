@@ -3764,7 +3764,8 @@ export const en = {
   'settings.helpers.kindCore': 'Built in',
   'settings.helpers.skipped': '{count} skipped',
   'settings.helpers.noBrief': 'No Brief',
-  'settings.helpers.noBriefTooltip': 'This helper has no Brief section. Small models use its description.',
+  'settings.helpers.noBriefTooltip':
+    'This helper has no Brief section. Small models use its description.',
   'settings.helpers.tokens': '~{count} tokens',
   'settings.helpers.helperSwitch': 'Use {name}',
   'settings.helpers.onlyCore':

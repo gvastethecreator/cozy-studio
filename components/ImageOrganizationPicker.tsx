@@ -14,6 +14,27 @@ import {
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
 import { OrganizationItemLabel } from './OrganizationItemLabel';
 
+// The viewer and comparison render a standalone menu. Submenus use the SDK's navigation.
+function navigatePicker(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.defaultPrevented || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
+    return;
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role^="menuitem"]:enabled'),
+  );
+  const index = items.findIndex((item) => item === event.target);
+  if (index < 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  const next =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? items.length - 1
+        : (index + step + items.length) % items.length;
+  items[next]?.focus();
+}
+
 export function ImageOrganizationPicker({
   kind,
   workspaceId,
@@ -140,7 +161,7 @@ export function ImageOrganizationPicker({
           count: collection.selectedImageCount,
         }));
   return (
-    <div className="organization-picker">
+    <div className="organization-picker" onKeyDown={inMenu ? undefined : navigatePicker}>
       <OrganizationCreatePopover
         inMenu={inMenu}
         kind={kind}

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SubscriptionAuthPublicStatus } from '../../packages/shared/src/subscriptionAuth';
@@ -18,9 +18,15 @@ vi.mock('../../services/studio-api/auth', () => ({
   startSubscriptionAuth: vi.fn(),
 }));
 
+const streamMock = vi.hoisted(() => ({
+  handler: null as null | ((payload: { providerId: string }) => void),
+}));
 vi.mock('../../services/studioEventSource', () => ({
   createStudioEventStream: () => ({
-    onAuthUpdated: () => () => undefined,
+    onAuthUpdated: (callback: (payload: { providerId: string }) => void) => {
+      streamMock.handler = callback;
+      return () => undefined;
+    },
     close: () => undefined,
   }),
 }));
@@ -84,6 +90,77 @@ describe('SubscriptionAuthControls', () => {
       'Unable to copy. Copy the code manually.',
     );
   });
+
+  it('does not resurrect a cancelled sign-in from a late poll answer', async () => {
+    const deferred = <T,>() => {
+      let resolve!: (value: T) => void;
+      const promise = new Promise<T>((res) => {
+        resolve = res;
+      });
+      return { promise, resolve };
+    };
+    const pending: SubscriptionAuthPublicStatus = {
+      ...loggedOutStatus,
+      status: 'pending',
+      verificationUrl: 'https://example.com/device',
+      userCode: 'ABCD-1234',
+    };
+    const pollAnswer = deferred<SubscriptionAuthPublicStatus>();
+    vi.mocked(getSubscriptionAuthStatus)
+      .mockResolvedValueOnce(pending)
+      .mockImplementationOnce(() => pollAnswer.promise);
+    const cancelDone = deferred<SubscriptionAuthPublicStatus>();
+    vi.mocked(cancelSubscriptionAuth).mockImplementation(() => cancelDone.promise);
+
+    render(<SubscriptionAuthControls providerId="codex" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    // The 1500ms poll fires while the cancel request is still travelling.
+    await waitFor(() => expect(getSubscriptionAuthStatus).toHaveBeenCalledTimes(2), {
+      timeout: 3000,
+    });
+    cancelDone.resolve(loggedOutStatus);
+    await waitFor(() => expect(screen.queryByText('ABCD-1234')).toBeNull());
+    // The poll answer predates the cancel: it must not bring the pending state back.
+    pollAnswer.resolve(pending);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(screen.queryByText('ABCD-1234')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+  }, 10000);
+
+  it('does not resurrect a cancelled sign-in from an event refetch started mid-cancel', async () => {
+    const deferred = <T,>() => {
+      let resolve!: (value: T) => void;
+      const promise = new Promise<T>((res) => {
+        resolve = res;
+      });
+      return { promise, resolve };
+    };
+    const pending: SubscriptionAuthPublicStatus = {
+      ...loggedOutStatus,
+      status: 'pending',
+      verificationUrl: 'https://example.com/device',
+      userCode: 'ABCD-1234',
+    };
+    const eventAnswer = deferred<SubscriptionAuthPublicStatus>();
+    vi.mocked(getSubscriptionAuthStatus)
+      .mockResolvedValueOnce(pending)
+      .mockImplementationOnce(() => eventAnswer.promise);
+    const cancelDone = deferred<SubscriptionAuthPublicStatus>();
+    vi.mocked(cancelSubscriptionAuth).mockImplementation(() => cancelDone.promise);
+
+    render(<SubscriptionAuthControls providerId="codex" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    // An auth event lands while the cancel request travels: its refetch starts now but the
+    // server has not applied the cancel yet, so it can still answer with the pending state.
+    act(() => streamMock.handler?.({ providerId: 'codex' }));
+    await waitFor(() => expect(getSubscriptionAuthStatus).toHaveBeenCalledTimes(2));
+    await act(async () => cancelDone.resolve(loggedOutStatus));
+    await waitFor(() => expect(screen.queryByText('ABCD-1234')).toBeNull());
+    await act(async () => eventAnswer.resolve(pending));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(screen.queryByText('ABCD-1234')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+  }, 10000);
 
   it('opens Google authorization without showing a device code', async () => {
     vi.mocked(getSubscriptionAuthStatus).mockResolvedValueOnce({

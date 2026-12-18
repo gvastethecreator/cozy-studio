@@ -5476,6 +5476,7 @@ export const en = {
     'Edited image is ready, but batch status needs reconciliation. Open Queue.',
   'generation.editComplete': 'Image edit complete',
   'jobs.detailLoadFailed': 'Unable to load the selected job detail',
+  'jobs.detailErrorTitle': 'Job details',
   'maintenance.compactDone': 'Storage compaction completed',
   'maintenance.compactPlanned': 'Storage compaction planned',
   'maintenance.thumbnailsBackfilled': {

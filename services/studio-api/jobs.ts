@@ -11,6 +11,7 @@ import type {
   JobBatchDetail,
   JobBatchSummary,
   RetryJobBatchRequest,
+  RetryJobBatchResponse,
 } from '../../packages/shared/src';
 import { request, StudioApiError } from './http';
 
@@ -97,7 +98,7 @@ export async function getStudioJobBatchSummary(batchId: string, signal?: AbortSi
   });
 }
 export async function retryStudioJobBatch(batchId: string, body: RetryJobBatchRequest) {
-  return request<JobBatchDetail>(`/api/jobs/batches/${encodeURIComponent(batchId)}/retry`, {
+  return request<RetryJobBatchResponse>(`/api/jobs/batches/${encodeURIComponent(batchId)}/retry`, {
     method: 'POST',
     body: JSON.stringify(body),
   });

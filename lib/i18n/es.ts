@@ -5603,6 +5603,7 @@ export const es: Dictionary = {
     'La imagen editada está lista, pero hay que revisar el estado del lote. Abre la Cola.',
   'generation.editComplete': 'Edición de imagen completa',
   'jobs.detailLoadFailed': 'No se pudo cargar el detalle del trabajo elegido',
+  'jobs.detailErrorTitle': 'Detalles del trabajo',
   'maintenance.compactDone': 'Compactación del almacenamiento completada',
   'maintenance.compactPlanned': 'Compactación del almacenamiento planificada',
   'maintenance.thumbnailsBackfilled': {

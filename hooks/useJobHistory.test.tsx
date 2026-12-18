@@ -13,6 +13,7 @@ import type { JobListPage, JobSummary } from '../packages/shared/src';
 import { toShellActivityJob, type ShellActivityJob } from '../lib/shellActivityJob';
 import { mergeJobHistory, useJobHistory } from './useJobHistory';
 import { QueueBatchCard } from '../components/QueueBatchCard';
+import { JobsView } from '../components/jobs/JobsView';
 
 const api = vi.hoisted(() => ({ list: vi.fn(), batch: vi.fn(), retry: vi.fn() }));
 const stream = vi.hoisted(() => ({ gaps: new Set<() => void>(), close: vi.fn() }));
@@ -29,6 +30,10 @@ vi.mock('../services/studio-api/jobs', () => ({
   listStudioJobs: api.list,
   getStudioJobBatchSummary: api.batch,
   retryStudioJobBatch: api.retry,
+}));
+vi.mock('../contexts/GlobalContext', () => ({ useRuntimeLogs: () => ({ logs: [] }) }));
+vi.mock('./useWorkerDiagnostics', () => ({
+  useWorkerDiagnostics: () => ({ status: null, error: false }),
 }));
 afterEach(() => {
   cleanup();
@@ -62,6 +67,79 @@ it('reconciles a fast terminal retry instead of applying a delayed queued acknow
   expect(screen.getByRole('button', { name: 'Retry failed (1)' })).toBeTruthy();
   expect(screen.getByText('Completed').nextElementSibling?.textContent).toBe('1 / 2');
   expect(screen.getByText('Failed').nextElementSibling?.textContent).toBe('1');
+});
+
+it('reports only the batch jobs the retry route queued', async () => {
+  const failedOne: JobSummary = {
+    ...job('failed-one'),
+    providerId: 'google',
+    batchId: 'batch-one',
+    attempt: 1,
+  };
+  const failedTwo: JobSummary = {
+    ...job('failed-two'),
+    providerId: 'google',
+    batchId: 'batch-one',
+    attempt: 1,
+  };
+  const completed: JobSummary = {
+    ...job('completed-one', 'completed'),
+    providerId: 'google',
+    batchId: 'batch-one',
+    attempt: 1,
+  };
+  const counts = {
+    completed: 1,
+    failed: 2,
+    queued: 0,
+    running: 0,
+    cancelled: 0,
+    needs_review: 0,
+  };
+  api.list.mockResolvedValue({ ...emptyPage, history: [failedOne, failedTwo] });
+  api.batch.mockResolvedValueOnce({
+    id: 'batch-one',
+    workspaceId: 'a',
+    requestedCount: 3,
+    createdAt: '2026-09-01T00:00:00.000Z',
+    status: 'partial',
+    counts,
+    retryable: [
+      { jobId: 'failed-one', attempt: 1 },
+      { jobId: 'failed-two', attempt: 1 },
+    ],
+  });
+  api.retry.mockResolvedValueOnce({
+    id: 'batch-one',
+    workspaceId: 'a',
+    requestedCount: 3,
+    createdAt: '2026-09-01T00:00:00.000Z',
+    status: 'queued',
+    counts,
+    retryable: [],
+    jobs: [completed, failedOne, failedTwo],
+    queuedJobIds: ['failed-one', 'failed-two'],
+  });
+  const inspect = vi.fn();
+  render(
+    <JobsView
+      studioJobs={[]}
+      queueResults={[]}
+      selectedJobId={null}
+      selectedJobDetail={null}
+      isLoadingSelectedJob={false}
+      onInspectJob={inspect}
+      onClearSelectedJob={vi.fn()}
+      onRetryJob={vi.fn()}
+      onCancelJob={vi.fn()}
+      onOpenInLibrary={vi.fn()}
+    />,
+  );
+  const retryButton = await screen.findByRole('button', { name: 'Retry 2 failed' });
+  inspect.mockClear();
+  fireEvent.click(retryButton);
+  expect(await screen.findByText('Queued 2 batch retry jobs.')).toBeTruthy();
+  expect(inspect).toHaveBeenCalledWith('failed-one');
 });
 const emptyPage: JobListPage = {
   open: [],
@@ -179,10 +257,10 @@ it('keeps the older position only while the head overlaps and replays a failed l
   // loaded, so the position resets and Load older can walk forward through the missing rows.
   rerender({ jobs: updated.map((row) => ({ ...row, updatedAt: '2026-09-07' })) });
   await waitFor(() => {
-    expect(result.current.loading).toBe(false);
     expect(api.list).toHaveBeenCalledTimes(5);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.nextCursor).toBe('crowd-2');
   });
-  expect(result.current.nextCursor).toBe('crowd-2');
   expect(result.current.history.map((row) => row.id)).toContain('older');
 });
 

@@ -5421,6 +5421,7 @@ export const en = {
   'updates.restartStudio': 'Restart Studio',
   'updates.sectionLabel': 'Studio updates',
   'updates.checkNow': 'Check for updates',
+  'updates.retry': 'Try again',
   'updates.saveFirst': 'Save your settings before updating or restarting.',
   'settings.library.loadingDataFolder': 'Loading data folder…',
   'settings.library.discoverExternal': 'Discover external images',
@@ -6232,6 +6233,8 @@ export const en = {
   'server.update.dataFolder':
     'Move Studio data, output folders and user extension folders outside the app folder before updating.',
   'server.update.noGit': 'Updates require a Git checkout with an origin remote.',
+  'server.update.offline':
+    'Studio could not reach GitHub. Check your internet connection and try again.',
   'server.comfyLaunch.noAnswer': 'ComfyUI did not answer within {seconds} s. Try again.',
   'server.comfyLaunch.exited': 'ComfyUI closed while starting.',
   'server.comfyLaunch.noPython': 'The install has no Python of its own.',

@@ -5548,6 +5548,7 @@ export const es: Dictionary = {
   'updates.restartStudio': 'Reiniciar Studio',
   'updates.sectionLabel': 'Actualizaciones de Studio',
   'updates.checkNow': 'Buscar actualizaciones',
+  'updates.retry': 'Reintentar',
   'updates.saveFirst': 'Guarda tus ajustes antes de actualizar o reiniciar.',
   'settings.library.loadingDataFolder': 'Cargando la carpeta de datos…',
   'settings.library.discoverExternal': 'Detectar imágenes externas',
@@ -6385,6 +6386,8 @@ export const es: Dictionary = {
     'Antes de actualizar, mueve fuera de la carpeta de la aplicación los datos de Studio, las carpetas de salida y las carpetas de extensiones de usuario.',
   'server.update.noGit':
     'Para recibir actualizaciones, Studio necesita una copia de Git con un remoto origin.',
+  'server.update.offline':
+    'Studio no pudo conectar con GitHub. Revisa tu conexión a internet y vuelve a intentarlo.',
   'server.comfyLaunch.noAnswer': 'ComfyUI no respondió en {seconds} s. Inténtalo de nuevo.',
   'server.comfyLaunch.exited': 'ComfyUI se cerró al arrancar.',
   'server.comfyLaunch.noPython': 'La instalación no tiene su propio Python.',

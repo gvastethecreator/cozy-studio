@@ -168,7 +168,7 @@ If the run fails for a network error, rerun the job. If the tagged commit is wro
 
 The update showcase is the set of animated scenes that Studio shows with the release notes before an update, and in the update guide after it. Its source is `release/showcase/`: `manifest.json` and one SVG file for each scene. `bun run release:showcase` builds `showcase.json` from it, and `release.yml` attaches that file as `Cozy-Studio-Showcase.json`.
 
-A small release may have no scenes. For a fix release (same major and minor version as the manifest) the manifest may keep its older version; the workflow then attaches nothing and the guide does not open. A minor or major release needs a manifest for its own version, with scenes or an explicit `"scenes": []`. A prerelease tag never gets the asset, because Studio only offers stable versions.
+A small release may have no scenes. For a fix release (same major and minor version as the manifest) the manifest may keep its older version; the workflow then attaches nothing and the guide does not open. A minor or major release needs a manifest for its own version, with scenes or an explicit `"scenes": []`. A prerelease tag never gets the asset, because Studio only offers stable versions, so its manifest may keep an older version or name the stable version that the prerelease leads to.
 
 To create the scenes, after the changelog entry is final:
 

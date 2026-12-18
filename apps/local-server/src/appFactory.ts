@@ -1420,15 +1420,17 @@ export async function createStudioApp(
       updateCatalogImageFileSize,
       publishEvent,
       applyWorkspaceFolders: async () => {
-        const layout = readWorkspaceFolderLayout();
-        if (!layout) return null;
-        const images = catalogStore.listLiveFolderImages();
         const operationId = createFileMoveOperation('workspace-folders', null);
-        const result = await applyWorkspaceFolders(layout, images, (id, targetPath) =>
-          moveCatalogImageFile(id, targetPath, { operationId }),
+        // Layout and image list read when the queued turn starts, not while the request waits.
+        const result = await applyWorkspaceFolders(
+          () => {
+            const layout = readWorkspaceFolderLayout();
+            return layout ? { layout, images: catalogStore.listLiveFolderImages() } : null;
+          },
+          (id, targetPath) => moveCatalogImageFile(id, targetPath, { operationId }),
         );
         discardEmptyFileMoveOperation(operationId);
-        return { ...result, operationId: result.movedCount ? operationId : null };
+        return result && { ...result, operationId: result.movedCount ? operationId : null };
       },
       syncCollectionFolders,
       chooseFolderCollection,
@@ -1443,17 +1445,18 @@ export async function createStudioApp(
         }),
       readCollectionFolderMembers: (collectionId) => readCollectionFolderMembers(collectionId),
       undoFileMoves: (operationId) => {
-        const layout = readWorkspaceFolderLayout();
+        // The layout read belongs to the queued undo run, not to the waiting request: a workspace
+        // rename in between would leave the slugs stale otherwise.
+        let layout: WorkspaceFolderLayout | null | undefined;
         return undoFileMoveOperation(operationId, {
           moveFile: (id, targetPath, undoId) =>
             moveCatalogImageFile(id, targetPath, { operationId: undoId }),
           // A folder that the undo emptied goes away; the Workspace Folder stays.
-          ...(layout && {
-            afterMove: (vacatedPath: string) => {
-              if (relative(layout.rootPath, vacatedPath).startsWith('..')) return;
-              removeEmptyCollectionFolders(vacatedPath, layout);
-            },
-          }),
+          afterMove: (vacatedPath: string) => {
+            if (layout === undefined) layout = readWorkspaceFolderLayout();
+            if (!layout || relative(layout.rootPath, vacatedPath).startsWith('..')) return;
+            removeEmptyCollectionFolders(vacatedPath, layout);
+          },
         });
       },
       suggestImageNames: (imageIds) => suggestCatalogImageNames(extensionHost, imageIds),
@@ -1461,7 +1464,7 @@ export async function createStudioApp(
         planCollectionFolderMoves(workspaceId, { layout: readWorkspaceFolderLayout() }),
       applyCollectionFolders: (workspaceId) =>
         applyCollectionFolderMoves(workspaceId, {
-          layout: readWorkspaceFolderLayout(),
+          readLayout: readWorkspaceFolderLayout,
           moveFile: collectionFolderMoves.moveFile,
           createOperation: (id) => createFileMoveOperation('collection-folders-apply', id),
           discardOperation: discardEmptyFileMoveOperation,

@@ -4,6 +4,7 @@ import type { StudioWorkspace } from '../../../packages/shared/src/workspaceCont
 import { isDefaultWorkspaceId } from '../../../packages/shared/src/workspaceContracts';
 import type { CatalogImage, FolderImage } from './catalog';
 import { workspaceOutputSlug, workspaceOutputSlugMap } from './outputOrganization';
+import { serializeCatalogFileMoves } from './catalogFileMoves';
 
 /** The Output Folder and workspace slugs while workspace is the first folder level. */
 export interface WorkspaceFolderLayout {
@@ -124,7 +125,7 @@ export function moveImageToWorkspace(
 }
 
 /** Moves every live Output Folder image into its workspace folder, yielding between chunks. */
-export async function applyWorkspaceFolders(
+async function applyWorkspaceFoldersUnlocked(
   layout: WorkspaceFolderLayout,
   images: FolderImage[],
   moveFile: (id: string, targetPath: string) => CatalogImage | null,
@@ -151,6 +152,22 @@ export async function applyWorkspaceFolders(
     }
   }
   return result;
+}
+
+/**
+ * Moves images behind the file-move queue so Library-wide moves cannot overlap undo or folder
+ * moves. The layout and the image list are read inside the queue, when the turn starts: a move
+ * that waited behind another never works on paths the first one already moved away.
+ */
+export function applyWorkspaceFolders(
+  readWork: () => { layout: WorkspaceFolderLayout; images: FolderImage[] } | null,
+  moveFile: (id: string, targetPath: string) => CatalogImage | null,
+): Promise<WorkspaceFoldersResult | null> {
+  return serializeCatalogFileMoves(null, () => {
+    const work = readWork();
+    if (!work) return null;
+    return applyWorkspaceFoldersUnlocked(work.layout, work.images, moveFile);
+  });
 }
 
 /**

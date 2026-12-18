@@ -619,7 +619,7 @@ export function createCatalogRoutes({
     const operationId = (body as { operationId?: unknown } | null)?.operationId;
     if (typeof operationId !== 'string' || !operationId.trim() || !undoFileMoves)
       return c.json({ error: 'Send the operationId of a file move.' }, 400);
-    const result = undoFileMoves(operationId.trim());
+    const result = await undoFileMoves(operationId.trim());
     if ('error' in result) {
       const messages = {
         unknown_operation: ['No file move has that operationId.', 404],
@@ -678,8 +678,8 @@ export function createCatalogRoutes({
     return c.json(result);
   });
 
-  routes.post('/commands/rename/:operationId/undo', (c) => {
-    const result = undoCatalogRename(c.req.param('operationId'));
+  routes.post('/commands/rename/:operationId/undo', async (c) => {
+    const result = await undoCatalogRename(c.req.param('operationId'));
     if ('error' in result)
       return result.error === 'already_undone'
         ? c.json({ error: 'That rename was already undone.', code: result.error }, 409)

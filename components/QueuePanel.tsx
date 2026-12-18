@@ -12,6 +12,7 @@ import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
   IconStack2Filled as Layers,
+  IconListDetailsFilled as JobsIcon,
   IconArrowsMaximize as Maximize2,
   IconCircleXFilled as XCircle,
   IconX as X,
@@ -751,6 +752,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
         className="studio-panel jobs-rail-panel h-full w-full sm:w-[304px]"
       >
         <header className="studio-panel-header">
+          <JobsIcon size={16} aria-hidden="true" className="mr-1 shrink-0" />
           <h3 className="studio-panel-title">{t('activityPanel.title')}</h3>
           <div className="studio-panel-tools">
             {onOpenJobsView ? (

@@ -6,7 +6,13 @@ import { formatDateTime, useT } from '../../lib/i18n';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import { canResumeStudioJob, canRetryStudioJob, readableJobError } from '../../lib/studioJobRetry';
 import { JobStatusBadge } from './JobStatusBadge';
-import { jobNameForLabel, jobTimeLabel, resolveQueueRecipeLabel, toEpochMs } from './jobListModel';
+import {
+  formatJobStatusLabel,
+  jobNameForLabel,
+  jobTimeLabel,
+  resolveQueueRecipeLabel,
+  toEpochMs,
+} from './jobListModel';
 
 type JobActionProps = Omit<ComponentProps<typeof Button>, 'children' | 'onClick'> & {
   job: Pick<StudioJob, 'originalPrompt'>;
@@ -140,7 +146,9 @@ export function JobCard({
         className="job-card-open"
         aria-label={t('queue.inspectJob', { prompt })}
         aria-current={isSelected ? 'true' : undefined}
-        data-tooltip-title={errorText ? t('jobs.status.failed') : t('viewer.details.prompt')}
+        data-tooltip-title={
+          errorText ? formatJobStatusLabel(job.status) : t('viewer.details.prompt')
+        }
         data-tooltip={errorText ?? fullPrompt}
         onClick={onInspect}
       />

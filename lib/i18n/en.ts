@@ -1080,7 +1080,10 @@ export const en = {
   'comfyWidget.back': 'Back',
   'comfyWidget.loading': 'Loading ComfyUI…',
   'comfyWidget.frameFailed': 'ComfyUI did not load here.',
-  'comfyWidget.notRunning': 'ComfyUI is not running.',
+  'comfyWidget.missing': 'ComfyUI not found',
+  'comfyWidget.missingHint': 'Install ComfyUI or enter its folder or server URL in Settings.',
+  'comfyWidget.launchOutside': 'Open ComfyUI yourself or use the extension to start it here.',
+  'comfyWidget.wait': 'The first start can take a few minutes.',
   'comfyLaunch.section.title': 'ComfyUI launcher',
   'comfyLaunch.section.info':
     'This extension can ask Studio to start the ComfyUI installs you allow. Studio runs them on this computer only and stops only what it started.',

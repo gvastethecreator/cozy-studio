@@ -12,7 +12,7 @@ const CHECK_MS = 20_000;
 
 let state: ComfyServerState | null = null;
 const listeners = new Set<() => void>();
-let reading = false;
+let reading: Promise<void> | null = null;
 /** Reads asked for while one runs; `detect` when they must detect installs again. */
 let queued: { detect: boolean; reads: number } | null = null;
 let disconnect: (() => void) | null = null;
@@ -27,17 +27,25 @@ export function preloadComfyServer() {
 }
 
 export function refreshComfyServer(detect = false, reads = 1) {
+  void readComfyServer(detect, reads);
+}
+
+/** The manual check stays busy through any detection queued behind an earlier read. */
+export function detectComfyServer() {
+  return readComfyServer(true, 1);
+}
+
+function readComfyServer(detect: boolean, reads: number): Promise<void> {
   if (reading) {
     queued = {
       detect: detect || queued?.detect === true,
       reads: Math.max(reads, queued?.reads ?? 0),
     };
-    return;
+    return reading;
   }
-  reading = true;
   // Reads after this one run one after the other: they are not merged into one.
   if (reads > 1) queued = { detect: false, reads: reads - 1 };
-  getComfyServer(detect)
+  reading = getComfyServer(detect)
     .then(
       (next) => {
         state = next;
@@ -47,11 +55,12 @@ export function refreshComfyServer(detect = false, reads = 1) {
       () => undefined,
     )
     .finally(() => {
-      reading = false;
+      reading = null;
       const next = queued;
       queued = null;
-      if (next) refreshComfyServer(next.detect, next.reads);
+      if (next) return readComfyServer(next.detect, next.reads);
     });
+  return reading;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconExternalLink, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react';
+import { IconExternalLink } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -12,7 +12,6 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useComfyServer, useComfyServerRefresh } from '../../hooks/useComfyServer';
 import { useComfyStart } from '../../hooks/useComfyStart';
-import { useCodeExtensions } from '../../lib/codeExtensionState';
 import {
   comfyFrameUrl,
   comfyStatus,
@@ -22,7 +21,7 @@ import {
 } from '../../lib/comfyView';
 import { useT } from '../../lib/i18n';
 import { localizedServerText } from '../../lib/serverText';
-import { openStudioSettings, openStudioSettingsExtension } from '../../lib/studioSettingsDomains';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { holdComfyServer } from '../../services/studio-api/comfyLauncher';
 import {
   COMFY_STATUS_LABELS,
@@ -33,10 +32,8 @@ import {
   ComfyStopControl,
   SoftHeight,
 } from '../comfy/comfyParts';
+import { ComfyLaunchActions } from '../comfy/ComfyLaunchActions';
 import { ComfyLaunchGrantCard } from '../extensions/ComfyLaunchGrantCard';
-
-/** The extension Studio's sources publish to start ComfyUI. */
-const COMFY_EXTENSION_ID = 'cozy.comfyui';
 
 /**
  * ComfyUI in the status bar: off, starting, running (by Studio or not) or failed, with the actions
@@ -50,8 +47,6 @@ export function ComfyStatusPill() {
   const state = useComfyServer();
   useComfyServerRefresh(open);
   const start = useComfyStart();
-  // An installed extension that is off needs turning on, not adding.
-  const installed = useCodeExtensions().some((item) => item.id === COMFY_EXTENSION_ID);
   if (!state || (!state.detected && !state.launcher)) return null;
 
   const { launcher, server } = state;
@@ -69,7 +64,6 @@ export function ComfyStatusPill() {
   const starting = status === 'starting';
   const failure = status === 'failed' ? launcher?.failure : null;
   const running = server && !starting ? server : null;
-  const canAdd = !launcher && !(state.desktop && !server);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -211,45 +205,11 @@ export function ComfyStatusPill() {
                   {t('comfyWidget.open')}
                 </Button>
               ) : null}
-              {starting ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  className="flex-1"
-                  onClick={start.stopStart}
-                >
-                  <IconPlayerStop aria-hidden="true" />
-                  {t('comfyLaunch.stopStart')}
-                </Button>
-              ) : null}
-              {launcher && !server && !starting ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="flex-1"
-                  data-tooltip={t('create.comfyStartNote', { extension: launcher.title })}
-                  onClick={() => void start.start()}
-                >
-                  <IconPlayerPlay aria-hidden="true" />
-                  {t(failure ? 'comfyWidget.startAgain' : 'create.comfyStart')}
-                </Button>
-              ) : null}
-              {canAdd ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={server ? 'secondary' : 'default'}
-                  className="flex-1"
-                  data-tooltip={t('comfyWidget.addExtensionNote')}
-                  onClick={() => {
-                    setOpen(false);
-                    openStudioSettingsExtension(COMFY_EXTENSION_ID);
-                  }}
-                >
-                  {t(installed ? 'comfyWidget.enableExtension' : 'comfyWidget.addExtension')}
-                </Button>
-              ) : null}
+              <ComfyLaunchActions
+                state={state}
+                start={start}
+                onOpenSettings={() => setOpen(false)}
+              />
             </div>
           )}
         </SoftHeight>

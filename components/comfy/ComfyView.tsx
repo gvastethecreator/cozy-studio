@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react';
-import { IconArrowLeft, IconExternalLink } from '@tabler/icons-react';
+import { IconArrowLeft, IconExternalLink, IconRefresh } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
-import { refreshComfyServer, useComfyServer } from '../../hooks/useComfyServer';
+import { detectComfyServer, refreshComfyServer, useComfyServer } from '../../hooks/useComfyServer';
+import { useComfyStart } from '../../hooks/useComfyStart';
+import { localizedServerText } from '../../lib/serverText';
+import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import { ComfyLaunchGrantCard } from '../extensions/ComfyLaunchGrantCard';
+import { WidgetHeader, WidgetNotice, WidgetSettingsButton } from '../shell/widgetParts';
+import { ComfyLaunchActions } from './ComfyLaunchActions';
+import type { ComfyServerState } from '../../packages/shared/src/comfyServer';
 import { comfyFrameUrl, comfyStatus, comfyTabUrl, leaveComfyView } from '../../lib/comfyView';
 import { useT } from '../../lib/i18n';
 import { holdComfyServer } from '../../services/studio-api/comfyLauncher';
-import { COMFY_STATUS_LABELS, ComfyDot, ComfyIcon, ComfyStopControl } from './comfyParts';
+import {
+  COMFY_STATUS_LABELS,
+  ComfyDot,
+  ComfyElapsed,
+  ComfyIcon,
+  ComfyOpenLogButton,
+  ComfyStopControl,
+  SoftHeight,
+} from './comfyParts';
 
 /** After this long without a load, the view says so instead of staying blank. */
 const LOAD_TIMEOUT_MS = 15_000;
@@ -50,17 +65,15 @@ export function ComfyView({ active }: { active: boolean }) {
 
   const status = state ? comfyStatus(state) : 'off';
   const openTab = tabUrl ? () => window.open(tabUrl, '_blank', 'noopener,noreferrer') : undefined;
-  const message = !state
+  const message = !server
     ? null
-    : !server
-      ? t(state.launcher?.starting ? 'comfyWidget.starting' : 'comfyWidget.notRunning')
-      : !url
-        ? t('comfyWidget.tabOnly')
-        : !frame || load === 'slow'
-          ? t('comfyWidget.frameFailed')
-          : load === 'loading'
-            ? t('comfyWidget.loading')
-            : null;
+    : !url
+      ? t('comfyWidget.tabOnly')
+      : !frame || load === 'slow'
+        ? t('comfyWidget.frameFailed')
+        : load === 'loading'
+          ? t('comfyWidget.loading')
+          : null;
 
   return (
     <div
@@ -72,7 +85,7 @@ export function ComfyView({ active }: { active: boolean }) {
       inert={!active}
       data-comfy-view=""
     >
-      <div className="studio-bar relative z-10 flex min-h-10 shrink-0 items-center gap-3 px-3 py-1.5">
+      <div className="studio-bar relative z-10 flex min-h-10 shrink-0 items-center flex-wrap gap-3 px-3 py-1.5">
         <Button
           data-tooltip={t('comfyWidget.back')}
           type="button"
@@ -87,13 +100,15 @@ export function ComfyView({ active }: { active: boolean }) {
           <ComfyIcon size={18} />
           ComfyUI
         </h1>
-        <span
-          role="status"
-          className="flex min-w-0 items-center gap-1.5 text-xs text-[color:var(--wb-muted)]"
-        >
-          <ComfyDot status={status} />
-          <span className="truncate">{t(COMFY_STATUS_LABELS[status])}</span>
-        </span>
+        {server ? (
+          <span
+            role="status"
+            className="flex min-w-0 items-center gap-1.5 text-xs text-[color:var(--wb-muted)]"
+          >
+            <ComfyDot status={status} />
+            <span>{t(COMFY_STATUS_LABELS[status])}</span>
+          </span>
+        ) : null}
         <span className="ml-auto flex min-w-0 items-center justify-end gap-2">
           {openTab ? (
             <Button
@@ -111,6 +126,7 @@ export function ComfyView({ active }: { active: boolean }) {
         </span>
       </div>
       <div className="relative min-h-0 flex-1">
+        {active && !server ? <ComfySetup state={state} /> : null}
         {mounted ? (
           <iframe
             key={mounted}
@@ -138,6 +154,104 @@ export function ComfyView({ active }: { active: boolean }) {
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function ComfySetup({ state }: { state: ComfyServerState | null }) {
+  const { t } = useT();
+  const start = useComfyStart();
+  const [checking, setChecking] = useState(false);
+  const status = state ? comfyStatus(state, start.busy) : 'off';
+  const starting = status === 'starting';
+  const failure = status === 'failed' ? state?.launcher?.failure : null;
+  const missing = !state?.detected && !starting && !failure;
+  const desktop = state?.desktop && !starting && !failure;
+  const showSettings = () => openStudioSettings('library', 'importSources');
+  const hint = starting
+    ? t('comfyWidget.wait')
+    : missing
+      ? t('comfyWidget.missingHint')
+      : desktop
+        ? t('create.comfyStartDesktop')
+        : state?.launcher
+          ? t('settings.comfy.status.foundNotRunning', { name: 'ComfyUI' })
+          : t('comfyWidget.launchOutside');
+
+  return (
+    <div
+      data-comfy-view-message=""
+      className="absolute inset-0 flex overflow-auto bg-[color:var(--wb-panel)] p-4"
+    >
+      <section className="studio-list-row comfy-fade m-auto w-full min-w-0 max-w-lg p-4 text-xs">
+        <SoftHeight>
+          <WidgetHeader
+            icon={<ComfyIcon size={20} />}
+            title="ComfyUI"
+            action={
+              <WidgetSettingsButton label={t('comfyWidget.settings')} onClick={showSettings} />
+            }
+          >
+            <ComfyDot status={status} />
+            {!state || checking
+              ? t('settings.comfy.status.checking')
+              : missing
+                ? t('comfyWidget.missing')
+                : t(COMFY_STATUS_LABELS[status])}
+            {starting && state?.launcher?.startingSince ? (
+              <ComfyElapsed since={state.launcher.startingSince} />
+            ) : null}
+          </WidgetHeader>
+          {starting || checking || !state ? (
+            <div aria-hidden="true" className="comfy-progress" />
+          ) : null}
+          {start.request ? (
+            <ComfyLaunchGrantCard
+              request={start.request}
+              busy={start.busy}
+              onAnswer={(card, allow) => void start.answer(card, allow)}
+            />
+          ) : state ? (
+            <>
+              {failure || start.note ? (
+                <WidgetNotice tone="danger" alert>
+                  {failure ? localizedServerText(failure.text, failure.message) : start.note}
+                </WidgetNotice>
+              ) : !checking ? (
+                <p className="m-0 text-sm text-[color:var(--wb-muted)]">{hint}</p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {failure?.log ? <ComfyOpenLogButton /> : null}
+                {missing || desktop ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={checking}
+                    aria-busy={checking}
+                    onClick={() => {
+                      setChecking(true);
+                      void detectComfyServer().finally(() => setChecking(false));
+                    }}
+                  >
+                    <IconRefresh
+                      aria-hidden="true"
+                      className={checking ? 'animate-spin motion-reduce:animate-none' : undefined}
+                    />
+                    {t('settings.comfy.detectAgain')}
+                  </Button>
+                ) : null}
+                {missing ? (
+                  <Button type="button" size="sm" variant="secondary" onClick={showSettings}>
+                    {t('settings.comfy.manual.title')}
+                  </Button>
+                ) : desktop ? null : (
+                  <ComfyLaunchActions state={state} start={start} />
+                )}
+              </div>
+            </>
+          ) : null}
+        </SoftHeight>
+      </section>
     </div>
   );
 }

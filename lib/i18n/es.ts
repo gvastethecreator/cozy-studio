@@ -1102,7 +1102,11 @@ export const es: Dictionary = {
   'comfyWidget.back': 'Volver',
   'comfyWidget.loading': 'Cargando ComfyUI…',
   'comfyWidget.frameFailed': 'ComfyUI no cargó aquí.',
-  'comfyWidget.notRunning': 'ComfyUI no está en marcha.',
+  'comfyWidget.missing': 'No encontramos ComfyUI',
+  'comfyWidget.missingHint':
+    'Instala ComfyUI o indica su carpeta o la URL del servidor en Ajustes.',
+  'comfyWidget.launchOutside': 'Abre ComfyUI o usa la extensión para iniciarlo desde aquí.',
+  'comfyWidget.wait': 'El primer inicio puede tardar unos minutos.',
   'comfyLaunch.section.title': 'Iniciador de ComfyUI',
   'comfyLaunch.section.info':
     'Esta extensión puede pedirle a Studio que inicie las instalaciones de ComfyUI que permitas. Studio las ejecuta solo en este equipo y detiene solo lo que inició.',

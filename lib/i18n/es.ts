@@ -4487,6 +4487,7 @@ export const es: Dictionary = {
   'settings.google.pasteKey': 'Pega una clave de API de Gemini de Google AI Studio.',
   'settings.google.invalidKey': 'Esa no parece una clave de API de Gemini válida.',
   'settings.google.loadFailed': 'No se pudo cargar el estado de las credenciales de Google.',
+  'settings.retry': 'Reintentar',
   'settings.google.enterClientId': 'Escribe un ID de cliente de escritorio de Google OAuth.',
   'settings.google.enterProjectId': 'Escribe un ID de proyecto de Google Cloud.',
   'settings.google.keySaved': 'Clave de API de Gemini verificada y guardada.',

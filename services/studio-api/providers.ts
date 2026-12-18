@@ -116,10 +116,12 @@ export function saveProviderSecret(
   { providerId, slot, approvalId }: ProviderSecretStatus,
   value: string,
 ) {
+  // Reads that started before this mutation must not be joined after it.
+  invalidateGenerationProviderReads();
   return request<ProviderSecretStatusResponse>(
     `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}`,
     { method: 'PUT', headers: secretHeaders(approvalId), body: JSON.stringify({ value }) },
-  );
+  ).finally(invalidateGenerationProviderReads);
 }
 
 export function removeProviderSecret({
@@ -128,10 +130,11 @@ export function removeProviderSecret({
   approvalId,
   retired,
 }: ProviderSecretStatus) {
+  invalidateGenerationProviderReads();
   return request<ProviderSecretStatusResponse>(
     `/api/providers/${encodeURIComponent(providerId)}/secrets/${encodeURIComponent(slot)}${retired ? '?retired=true' : ''}`,
     { method: 'DELETE', headers: secretHeaders(approvalId) },
-  );
+  ).finally(invalidateGenerationProviderReads);
 }
 
 export type CustomProviderView = CustomProviderRecord & { manifest: ProviderManifest };

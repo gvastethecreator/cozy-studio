@@ -30,6 +30,12 @@ vi.mock('../services/studio-api/outputSources', () => ({
 vi.mock('../services/studioEventSource', () => ({
   createStudioEventStream: () => ({ onAuthUpdated: () => () => {}, close: () => {} }),
 }));
+vi.mock('../services/studio-api/maintenance', () => ({
+  getStorageMaintenanceAudit: vi.fn(async () => ({ checkedAt: 'now' })),
+  pruneToolingLogsMaintenance: vi.fn(async () => ({ pruned: 0, retainPerTask: 20 })),
+  runStorageCompactMaintenance: vi.fn(),
+  runThumbnailBackfillMaintenance: vi.fn(),
+}));
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
@@ -78,4 +84,85 @@ it('does not let an older settings read replace a confirmed save', async () => {
     resolveOld(settings);
   });
   expect(result.current.data.settingsDomain.settings).toEqual(saved);
+});
+
+it('serializes a full save and a patch instead of overwriting settings concurrently', async () => {
+  const settings = createDefaultEditableStudioSettings();
+  api.settings.mockResolvedValue(settings);
+  api.capabilities.mockResolvedValue({ providers: [] });
+  api.preflight.mockResolvedValue({ providers: [] });
+  api.sources.mockResolvedValue({ registry: { sources: [] }, candidates: [] });
+  let concurrent = 0;
+  let maxConcurrent = 0;
+  api.update.mockImplementation(async () => {
+    concurrent += 1;
+    maxConcurrent = Math.max(maxConcurrent, concurrent);
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    concurrent -= 1;
+    return settings;
+  });
+  const { result } = renderHook(() => useStudioSettings());
+  await waitFor(() => expect(result.current.data.settingsDomain.isLoading).toBe(false));
+  await act(async () => {
+    const patched = result.current.data.settingsDomain.patch({ commandCenterCompactMode: true });
+    const saved = result.current.data.settingsDomain.update({ notifyOnUpdates: true });
+    await Promise.all([patched, saved]);
+  });
+  expect(maxConcurrent).toBe(1);
+});
+
+it('keeps a settings save error when a maintenance refresh finishes', async () => {
+  const settings = createDefaultEditableStudioSettings();
+  api.settings.mockResolvedValue(settings);
+  api.capabilities.mockResolvedValue({ providers: [] });
+  api.preflight.mockResolvedValue({ providers: [] });
+  api.sources.mockResolvedValue({ registry: { sources: [] }, candidates: [] });
+  api.update.mockRejectedValue(new Error('Save refused'));
+  const { result } = renderHook(() => useStudioSettings());
+  await waitFor(() => expect(result.current.data.settingsDomain.isLoading).toBe(false));
+  await act(async () => {
+    await result.current.data.settingsDomain.update({ notifyOnUpdates: true });
+  });
+  expect(result.current.data.settingsDomain.error).toContain('Save refused');
+  await act(async () => {
+    await result.current.data.maintenanceDomain.refreshAudit();
+  });
+  expect(result.current.data.settingsDomain.error).toContain('Save refused');
+  await act(async () => {
+    await result.current.data.settingsDomain.refresh();
+  });
+  expect(result.current.data.settingsDomain.error).toContain('Save refused');
+  api.update.mockResolvedValueOnce({ ...settings, notifyOnUpdates: true });
+  await act(async () => {
+    await result.current.data.settingsDomain.patch({ notifyOnUpdates: true });
+  });
+  expect(result.current.data.settingsDomain.error).toBeNull();
+});
+
+it('ignores a second maintenance action while one is running', async () => {
+  const settings = createDefaultEditableStudioSettings();
+  api.settings.mockResolvedValue(settings);
+  api.capabilities.mockResolvedValue({ providers: [] });
+  api.preflight.mockResolvedValue({ providers: [] });
+  api.sources.mockResolvedValue({ registry: { sources: [] }, candidates: [] });
+  const maintenance = await import('../services/studio-api/maintenance');
+  const compact = vi.mocked(maintenance.runStorageCompactMaintenance);
+  const prune = vi.mocked(maintenance.pruneToolingLogsMaintenance);
+  let release!: () => void;
+  compact.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        release = () => resolve({ mode: 'dry-run' } as never);
+      }),
+  );
+  const { result } = renderHook(() => useStudioSettings());
+  await waitFor(() => expect(result.current.data.settingsDomain.isLoading).toBe(false));
+  await act(async () => {
+    const running = result.current.data.maintenanceDomain.compactStorage();
+    const overlapping = result.current.data.maintenanceDomain.pruneToolingLogs({});
+    release();
+    await Promise.all([running, overlapping]);
+  });
+  expect(compact).toHaveBeenCalledTimes(1);
+  expect(prune).not.toHaveBeenCalled();
 });

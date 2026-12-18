@@ -4392,6 +4392,7 @@ export const en = {
   'settings.google.pasteKey': 'Paste a Gemini API key from Google AI Studio.',
   'settings.google.invalidKey': 'That does not look like a valid Gemini API key.',
   'settings.google.loadFailed': 'Unable to load Google credential status.',
+  'settings.retry': 'Retry',
   'settings.google.enterClientId': 'Enter a Google OAuth Desktop Client ID.',
   'settings.google.enterProjectId': 'Enter a Google Cloud Project ID.',
   'settings.google.keySaved': 'Gemini API key verified and saved.',

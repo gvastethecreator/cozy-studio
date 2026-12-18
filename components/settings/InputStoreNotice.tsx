@@ -69,6 +69,8 @@ export function InputStoreNotice({
   moving,
   result,
   error,
+  disabled,
+  onRetry,
   onMove,
   onDismissResult,
 }: {
@@ -76,6 +78,8 @@ export function InputStoreNotice({
   moving: boolean;
   result: InputStoreMoveResult | null;
   error: string | null;
+  disabled: boolean;
+  onRetry: () => void;
   onMove: () => void;
   onDismissResult: () => void;
 }) {
@@ -145,6 +149,7 @@ export function InputStoreNotice({
             type="button"
             size="sm"
             title={t('settings.inputNotice.moveHint')}
+            disabled={disabled}
             onClick={onMove}
           >
             {t('settings.inputNotice.move', { count: legacyFiles })}
@@ -229,5 +234,27 @@ export function InputStoreNotice({
     );
   }
 
-  return <Collapse open={view !== null}>{body}</Collapse>;
+  // A failed status read has no files to offer: still say why nothing showed.
+  if (body === null && error) {
+    body = (
+      <section className="settings-notice" aria-label={t('settings.inputNotice.label')}>
+        <span className="settings-notice-icon">
+          <Inbox width={18} height={18} aria-hidden="true" />
+        </span>
+        <div className="grid min-w-0 gap-1">
+          <div className="text-sm font-semibold">{t('settings.inputNotice.label')}</div>
+          <p role="alert" className="text-xs wrap-anywhere text-[color:var(--wb-danger)]">
+            {error}
+          </p>
+        </div>
+        <div className="settings-notice-actions">
+          <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onRetry}>
+            {t('settings.retry')}
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  return <Collapse open={body !== null}>{body}</Collapse>;
 }

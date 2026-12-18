@@ -164,7 +164,25 @@ export function useStudioSettings({
   const [runningMaintenanceAction, setRunningMaintenanceAction] = useState<
     'compact' | 'thumbnails' | 'tooling-logs' | null
   >(null);
-  const [error, setError] = useState<string | null>(null);
+  // One error slot per domain: a background refresh must not erase the save
+  // failure the user has not read yet.
+  type SettingsErrorDomain = 'refresh' | 'settings' | 'outputSources' | 'maintenance';
+  const [domainErrors, setDomainErrors] = useState<Record<SettingsErrorDomain, string | null>>({
+    refresh: null,
+    settings: null,
+    outputSources: null,
+    maintenance: null,
+  });
+  const setDomainError = useCallback((domain: SettingsErrorDomain, message: string | null) => {
+    setDomainErrors((current) =>
+      current[domain] === message ? current : { ...current, [domain]: message },
+    );
+  }, []);
+  const error =
+    domainErrors.settings ??
+    domainErrors.refresh ??
+    domainErrors.outputSources ??
+    domainErrors.maintenance;
   const isMountedRef = useRef(true);
 
   const revisions = useRef({ settings: 0, outputSources: 0, capabilities: 0, preflight: 0 });
@@ -232,7 +250,7 @@ export function useStudioSettings({
     async (includeOutputSources: boolean, includeSettings = true) => {
       const revision = ++refreshRevision.current;
       setIsLoading(true);
-      setError(null);
+      setDomainError('refresh', null);
       try {
         const errors = await Promise.all([
           ...(includeSettings
@@ -245,7 +263,7 @@ export function useStudioSettings({
         ]);
         if (isMountedRef.current && refreshRevision.current === revision) {
           const message = errors.filter(Boolean).join('; ');
-          setError(message ? `Some settings could not refresh: ${message}` : null);
+          setDomainError('refresh', message ? `Some settings could not refresh: ${message}` : null);
         }
       } finally {
         if (isMountedRef.current && refreshRevision.current === revision) {
@@ -254,7 +272,7 @@ export function useStudioSettings({
         }
       }
     },
-    [readResource, refreshProviders],
+    [readResource, refreshProviders, setDomainError],
   );
 
   useEffect(() => {
@@ -270,70 +288,86 @@ export function useStudioSettings({
 
   const refreshSettingsSummary = useCallback(() => refreshDomains(false), [refreshDomains]);
 
-  const refreshOutputSources = useCallback(async (options?: { probe?: boolean }) => {
-    setIsLoadingOutputSources(true);
-    setError(null);
+  const refreshOutputSources = useCallback(
+    async (options?: { probe?: boolean }) => {
+      setIsLoadingOutputSources(true);
+      setDomainError('outputSources', null);
 
-    try {
-      const nextOutputSources = await getExternalOutputSources(options);
-      if (isMountedRef.current) {
-        setOutputSources(nextOutputSources);
+      try {
+        const nextOutputSources = await getExternalOutputSources(options);
+        if (isMountedRef.current) {
+          setOutputSources(nextOutputSources);
+        }
+      } catch (refreshError) {
+        const message =
+          refreshError instanceof Error ? refreshError.message : t('settings.err.outputSources');
+        if (isMountedRef.current) {
+          setDomainError('outputSources', message);
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setIsLoadingOutputSources(false);
+        }
       }
-    } catch (refreshError) {
-      const message =
-        refreshError instanceof Error ? refreshError.message : t('settings.err.outputSources');
-      if (isMountedRef.current) {
-        setError(message);
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsLoadingOutputSources(false);
-      }
-    }
-  }, []);
+    },
+    [setDomainError],
+  );
 
   const refreshSettings = useCallback(() => refreshDomains(true), [refreshDomains]);
 
+  // Full saves and small patches write the same document: one queue owns the
+  // order, so a save never overwrites another save still in flight.
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueueSettingsSave = useCallback(<T>(task: () => Promise<T>): Promise<T> => {
+    const run = saveQueue.current.then(task, task);
+    saveQueue.current = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }, []);
+
   const updateSettings = useCallback(
-    async (patch: EditableStudioSettingsPatch) => {
-      if (savingRef.current) return false;
-      savingRef.current = true;
-      revisions.current.settings += 1;
-      setIsSaving(true);
-      setError(null);
-      try {
-        const nextSettings = await updateEditableStudioSettings(patch);
+    (patch: EditableStudioSettingsPatch) =>
+      enqueueSettingsSave(async () => {
+        savingRef.current = true;
         revisions.current.settings += 1;
-        if (!isMountedRef.current) return false;
-        setSettings(nextSettings);
-        setLanguage(nextSettings.language);
-        addToast?.(t('settings.saved'), 'success');
-        invalidateGenerationProviderReads();
-        await refreshDomains(true, false);
-        return true;
-      } catch (cause) {
-        if (!isMountedRef.current) return false;
-        const message = cause instanceof Error ? cause.message : t('settings.err.save');
-        setError(message);
-        addToast?.(message, 'error');
-        return false;
-      } finally {
-        savingRef.current = false;
-        if (isMountedRef.current) setIsSaving(false);
-      }
-    },
-    [addToast, refreshDomains],
+        setIsSaving(true);
+        try {
+          const nextSettings = await updateEditableStudioSettings(patch);
+          revisions.current.settings += 1;
+          if (!isMountedRef.current) return false;
+          setDomainError('settings', null);
+          setSettings(nextSettings);
+          setLanguage(nextSettings.language);
+          addToast?.(t('settings.saved'), 'success');
+          invalidateGenerationProviderReads();
+          await refreshDomains(true, false);
+          return true;
+        } catch (cause) {
+          if (!isMountedRef.current) return false;
+          const message = cause instanceof Error ? cause.message : t('settings.err.save');
+          setDomainError('settings', message);
+          addToast?.(message, 'error');
+          return false;
+        } finally {
+          savingRef.current = false;
+          if (isMountedRef.current) setIsSaving(false);
+        }
+      }),
+    [addToast, refreshDomains, enqueueSettingsSave, setDomainError],
   );
 
-  const patchQueue = useRef<Promise<unknown>>(Promise.resolve());
   const patchSettings = useCallback(
-    (patch: EditableStudioSettingsPatch) => {
-      const save = patchQueue.current.then(async () => {
+    (patch: EditableStudioSettingsPatch) =>
+      enqueueSettingsSave(async () => {
+        savingRef.current = true;
         revisions.current.settings += 1;
         try {
           const nextSettings = await updateEditableStudioSettings(patch);
           revisions.current.settings += 1;
           if (!isMountedRef.current) return true;
+          setDomainError('settings', null);
           setSettings(nextSettings);
           setLanguage(nextSettings.language);
           if (patch.defaultProviderId) {
@@ -344,21 +378,20 @@ export function useStudioSettings({
         } catch (cause) {
           if (!isMountedRef.current) return false;
           const message = cause instanceof Error ? cause.message : t('settings.err.save');
-          setError(message);
+          setDomainError('settings', message);
           addToast?.(message, 'error');
           return false;
+        } finally {
+          savingRef.current = false;
         }
-      });
-      patchQueue.current = save;
-      return save;
-    },
-    [addToast, refreshProviders],
+      }),
+    [addToast, refreshProviders, enqueueSettingsSave, setDomainError],
   );
 
   const registerOutputSource = useCallback(
     async (input: RegisterExternalOutputSourceInput) => {
       setIsRegisteringOutputSource(true);
-      setError(null);
+      setDomainError('outputSources', null);
 
       try {
         await registerExternalOutputSource(input);
@@ -373,7 +406,7 @@ export function useStudioSettings({
             ? registerError.message
             : t('settings.importSources.registerFailed');
         if (isMountedRef.current) {
-          setError(message);
+          setDomainError('outputSources', message);
           addToast?.(message, 'error');
         }
       } finally {
@@ -382,13 +415,13 @@ export function useStudioSettings({
         }
       }
     },
-    [addToast],
+    [addToast, setDomainError],
   );
 
   const loadOutputSourceFiles = useCallback(
     async (sourceId: string) => {
       setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: true }));
-      setError(null);
+      setDomainError('outputSources', null);
 
       try {
         const response = await listExternalOutputSourceFiles(sourceId, 100);
@@ -399,7 +432,7 @@ export function useStudioSettings({
         const message =
           loadError instanceof Error ? loadError.message : t('settings.importSources.loadFailed');
         if (isMountedRef.current) {
-          setError(message);
+          setDomainError('outputSources', message);
           addToast?.(message, 'error');
         }
       } finally {
@@ -408,14 +441,14 @@ export function useStudioSettings({
         }
       }
     },
-    [addToast],
+    [addToast, setDomainError],
   );
 
   const importOutputSourceFiles = useCallback(
     async (sourceId: string, files: string[], workspaceId?: string | null) => {
       if (files.length === 0) return;
       setImportingOutputSources((current) => ({ ...current, [sourceId]: true }));
-      setError(null);
+      setDomainError('outputSources', null);
 
       try {
         const result = await importExternalOutputSourceFiles(sourceId, { files, workspaceId });
@@ -433,7 +466,7 @@ export function useStudioSettings({
               .filter(({ reason }) => reason !== ALREADY_IN_LIBRARY)
               .map(({ sourceFile, reason }) => `${sourceFile}: ${describeImportSkipReason(reason)}`)
               .join('; ');
-            setError(`${message} ${details}`);
+            setDomainError('outputSources', `${message} ${details}`);
             addToast?.(`${message} ${t('settings.importSources.seeDetails')}`, summary.toast.type);
           } else {
             addToast?.(summary.toast.message, summary.toast.type);
@@ -445,7 +478,7 @@ export function useStudioSettings({
             ? importError.message
             : t('settings.importSources.importFailed');
         if (isMountedRef.current) {
-          setError(message);
+          setDomainError('outputSources', message);
           addToast?.(message, 'error');
         }
       } finally {
@@ -454,13 +487,13 @@ export function useStudioSettings({
         }
       }
     },
-    [addToast],
+    [addToast, setDomainError],
   );
 
   const importAllNewOutputSourceFiles = useCallback(
     async (sourceId: string, workspaceId?: string | null) => {
       setImportingOutputSources((current) => ({ ...current, [sourceId]: true }));
-      setError(null);
+      setDomainError('outputSources', null);
 
       try {
         // Each request imports one capped batch; continue while new files remain and a batch
@@ -512,7 +545,7 @@ export function useStudioSettings({
             ? importError.message
             : t('settings.importSources.importNewFailed');
         if (isMountedRef.current) {
-          setError(message);
+          setDomainError('outputSources', message);
           addToast?.(message, 'error');
         }
       } finally {
@@ -521,12 +554,12 @@ export function useStudioSettings({
         }
       }
     },
-    [addToast],
+    [addToast, setDomainError],
   );
 
   const refreshMaintenanceAudit = useCallback(async () => {
     setIsLoadingMaintenanceAudit(true);
-    setError(null);
+    setDomainError('maintenance', null);
 
     try {
       const nextAudit = await getStorageMaintenanceAudit();
@@ -536,7 +569,7 @@ export function useStudioSettings({
     } catch (auditError) {
       const message = auditError instanceof Error ? auditError.message : t('settings.err.audit');
       if (isMountedRef.current) {
-        setError(message);
+        setDomainError('maintenance', message);
         addToast?.(message, 'error');
       }
     } finally {
@@ -544,12 +577,17 @@ export function useStudioSettings({
         setIsLoadingMaintenanceAudit(false);
       }
     }
-  }, [addToast]);
+  }, [addToast, setDomainError]);
+
+  // One maintenance action at a time: they share the audit they rewrite.
+  const maintenanceRunningRef = useRef(false);
 
   const compactStorage = useCallback(
     async (input: { write?: boolean; vacuum?: boolean; confirm?: string | null } = {}) => {
+      if (maintenanceRunningRef.current) return;
+      maintenanceRunningRef.current = true;
       setRunningMaintenanceAction('compact');
-      setError(null);
+      setDomainError('maintenance', null);
 
       try {
         const result = await runStorageCompactMaintenance(input);
@@ -567,22 +605,25 @@ export function useStudioSettings({
         const message =
           compactError instanceof Error ? compactError.message : t('settings.err.compact');
         if (isMountedRef.current) {
-          setError(message);
+          setDomainError('maintenance', message);
           addToast?.(message, 'error');
         }
       } finally {
+        maintenanceRunningRef.current = false;
         if (isMountedRef.current) {
           setRunningMaintenanceAction(null);
         }
       }
     },
-    [addToast, refreshMaintenanceAudit],
+    [addToast, refreshMaintenanceAudit, setDomainError],
   );
 
   const backfillThumbnails = useCallback(
     async (input: { write?: boolean; confirm?: string | null; limit?: number } = {}) => {
+      if (maintenanceRunningRef.current) return;
+      maintenanceRunningRef.current = true;
       setRunningMaintenanceAction('thumbnails');
-      setError(null);
+      setDomainError('maintenance', null);
 
       try {
         const result = await runThumbnailBackfillMaintenance(input);
@@ -600,22 +641,25 @@ export function useStudioSettings({
         const message =
           thumbnailError instanceof Error ? thumbnailError.message : t('settings.err.backfill');
         if (isMountedRef.current) {
-          setError(message);
+          setDomainError('maintenance', message);
           addToast?.(message, 'error');
         }
       } finally {
+        maintenanceRunningRef.current = false;
         if (isMountedRef.current) {
           setRunningMaintenanceAction(null);
         }
       }
     },
-    [addToast, refreshMaintenanceAudit],
+    [addToast, refreshMaintenanceAudit, setDomainError],
   );
 
   const pruneToolingLogs = useCallback(
     async (input: { retainPerTask?: number } = {}) => {
+      if (maintenanceRunningRef.current) return;
+      maintenanceRunningRef.current = true;
       setRunningMaintenanceAction('tooling-logs');
-      setError(null);
+      setDomainError('maintenance', null);
 
       try {
         const result = await pruneToolingLogsMaintenance(input);
@@ -627,16 +671,17 @@ export function useStudioSettings({
       } catch (pruneError) {
         const message = pruneError instanceof Error ? pruneError.message : t('settings.err.prune');
         if (isMountedRef.current) {
-          setError(message);
+          setDomainError('maintenance', message);
           addToast?.(message, 'error');
         }
       } finally {
+        maintenanceRunningRef.current = false;
         if (isMountedRef.current) {
           setRunningMaintenanceAction(null);
         }
       }
     },
-    [addToast, refreshMaintenanceAudit],
+    [addToast, refreshMaintenanceAudit, setDomainError],
   );
 
   useEffect(() => {

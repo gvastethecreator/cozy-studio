@@ -408,13 +408,18 @@ export function SettingsMaintenancePanel({
   const [inputMove, setInputMove] = useState<InputStoreMoveResult | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [movingInputs, setMovingInputs] = useState(false);
+  const [readingInputs, setReadingInputs] = useState(false);
+  const maintenanceBusy = runningAction !== null || movingInputs;
   const loadInputStore = useCallback(async () => {
+    setReadingInputs(true);
     try {
       setInputStore(await getInputStoreStatus());
       setInputsAt(Date.now());
       setInputError(null);
     } catch (error) {
       setInputError(formatErrorMessage(error));
+    } finally {
+      setReadingInputs(false);
     }
   }, []);
   useEffect(() => {
@@ -440,7 +445,7 @@ export function SettingsMaintenancePanel({
     void health.reload();
     void loadInputStore();
   };
-  const checking = isLoadingAudit || health.loading;
+  const checking = isLoadingAudit || health.loading || readingInputs;
   const lastFullCheck = auditAt && health.checkedAt ? Math.min(auditAt, health.checkedAt) : null;
 
   const workspaceNames = useMemo(
@@ -579,7 +584,7 @@ export function SettingsMaintenancePanel({
           variant="secondary"
           type="button"
           onClick={checkAll}
-          disabled={checking}
+          disabled={checking || maintenanceBusy}
           className="w-auto shrink-0 gap-(--space-2) px-(--space-4)"
         >
           {checking ? (
@@ -596,6 +601,8 @@ export function SettingsMaintenancePanel({
         moving={movingInputs}
         result={inputMove}
         error={inputError}
+        disabled={maintenanceBusy || readingInputs}
+        onRetry={() => void loadInputStore()}
         onMove={() => void moveInputs()}
         onDismissResult={() => setInputMove(null)}
       />
@@ -647,7 +654,7 @@ export function SettingsMaintenancePanel({
                 type="button"
                 aria-label={t('settings.maintenance.planCleanup')}
                 onClick={() => void compactStorage()}
-                disabled={isCompactRunning}
+                disabled={maintenanceBusy}
               >
                 {isCompactRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
                 {t('settings.maintenance.previewCleanup')}
@@ -657,9 +664,7 @@ export function SettingsMaintenancePanel({
                 size="sm"
                 type="button"
                 onClick={handleWriteCompact}
-                disabled={
-                  isCompactRunning || compactResult?.mode !== 'dry-run' || compactRows === 0
-                }
+                disabled={maintenanceBusy || compactResult?.mode !== 'dry-run' || compactRows === 0}
                 className="text-[color:var(--wb-warning)]"
               >
                 {t('settings.maintenance.applyPlan')}
@@ -709,7 +714,7 @@ export function SettingsMaintenancePanel({
                 type="button"
                 aria-label={t('settings.maintenance.planThumbnails')}
                 onClick={() => void backfillThumbnails({ limit: 1000 })}
-                disabled={isThumbnailRunning}
+                disabled={maintenanceBusy}
               >
                 {isThumbnailRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
                 {t('settings.maintenance.previewRepair')}
@@ -720,7 +725,7 @@ export function SettingsMaintenancePanel({
                 type="button"
                 onClick={handleWriteThumbnails}
                 disabled={
-                  isThumbnailRunning ||
+                  maintenanceBusy ||
                   thumbnailBackfillResult?.mode !== 'dry-run' ||
                   thumbnailBackfillResult.plannedRows === 0
                 }
@@ -903,7 +908,7 @@ export function SettingsMaintenancePanel({
                   })
                 }
                 aria-label={t('settings.maintenance.pruneLogs')}
-                disabled={isPruneRunning}
+                disabled={maintenanceBusy}
               >
                 {isPruneRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
                 {t('settings.maintenance.removeOldLogs')}

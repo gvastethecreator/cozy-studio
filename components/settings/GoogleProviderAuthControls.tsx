@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconExternalLink as OpenNewWindow } from '@tabler/icons-react';
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import type { GoogleCredentialsPublicStatus } from '../../packages/shared/src/subscriptionAuth';
 import {
@@ -39,8 +39,19 @@ export function GoogleProviderAuthControls({
   const cloudProjectErrorId = useId();
   const oauthSecretInputId = useId();
 
-  const [credentials, setCredentials] = useState<GoogleCredentialsPublicStatus | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // The initial read decides what may render: a failure is not an empty keychain.
+  type CredentialsLoad =
+    | { status: 'loading' }
+    | { status: 'ready'; credentials: GoogleCredentialsPublicStatus }
+    | { status: 'error'; message: string };
+  const [load, setLoad] = useState<CredentialsLoad>({ status: 'loading' });
+  const credentials = load.status === 'ready' ? load.credentials : null;
+  const isLoading = load.status === 'loading';
+  const currentRead = useRef<AbortController | null>(null);
+  const setCredentials = (next: GoogleCredentialsPublicStatus) => {
+    currentRead.current?.abort();
+    setLoad({ status: 'ready', credentials: next });
+  };
   const [busyAction, setBusyAction] = useState<
     'save-key' | 'clear-key' | 'save-oauth' | 'clear-oauth' | null
   >(null);
@@ -59,43 +70,37 @@ export function GoogleProviderAuthControls({
   const [oauthSecretInput, setOAuthSecretInput] = useState('');
   const [oauthSubmitted, setOAuthSubmitted] = useState(false);
 
-  const loadCredentials = useCallback(async (signal?: AbortSignal) => {
-    setIsLoading(true);
+  const loadCredentials = useCallback(async (background = false) => {
+    currentRead.current?.abort();
+    const controller = new AbortController();
+    currentRead.current = controller;
+    const { signal } = controller;
+    if (!background) setLoad({ status: 'loading' });
     try {
       const next = await getGoogleCredentialsStatus({ signal });
-      if (signal?.aborted) return;
-      setCredentials(next);
-      setServerError(null);
+      if (!signal.aborted) setLoad({ status: 'ready', credentials: next });
     } catch (loadError) {
-      if (signal?.aborted) return;
-      setServerError(
-        loadError instanceof Error ? loadError.message : t('settings.google.loadFailed'),
+      if (signal.aborted) return;
+      const message =
+        loadError instanceof Error ? loadError.message : t('settings.google.loadFailed');
+      setLoad((previous) =>
+        background && previous.status === 'ready' ? previous : { status: 'error', message },
       );
-    } finally {
-      // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- aborted superseded requests must not clear active load
-      if (!signal?.aborted) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void loadCredentials(controller.signal);
-    return () => controller.abort();
-  }, [loadCredentials]);
-
-  useEffect(() => {
+    void loadCredentials();
     const stream = createStudioEventStream();
     const unsubscribe = stream.onAuthUpdated((payload) => {
-      if (payload.providerId !== 'google') return;
-      void getGoogleCredentialsStatus()
-        .then((next) => setCredentials(next))
-        .catch(() => undefined);
+      if (payload.providerId === 'google') void loadCredentials(true);
     });
     return () => {
+      currentRead.current?.abort();
       unsubscribe();
       stream.close();
     };
-  }, []);
+  }, [loadCredentials]);
 
   const apiKeyValidationError =
     apiKeyTouched || apiKeySubmitted ? validateApiKeyInput(apiKeyInput) : null;
@@ -105,9 +110,10 @@ export function GoogleProviderAuthControls({
     oauthSubmitted && !cloudProjectInput.trim() ? t('settings.google.enterProjectId') : null;
 
   const isBusy = busyAction !== null;
-  const showApiKeyForm = !isLoading && (!credentials?.apiKeyConfigured || editingApiKey);
+  const showApiKeyForm =
+    load.status === 'ready' && (!credentials?.apiKeyConfigured || editingApiKey);
   const showOAuthForm =
-    !isLoading &&
+    load.status === 'ready' &&
     credentials?.oauthSource !== 'env' &&
     (!credentials?.oauthConfigured || editingOAuth);
 
@@ -221,7 +227,9 @@ export function GoogleProviderAuthControls({
               />
             ) : null}
           </span>
-          <GoogleApiKeyMeta isLoading={isLoading} credentials={credentials} />
+          {load.status === 'error' ? null : (
+            <GoogleApiKeyMeta isLoading={isLoading} credentials={credentials} />
+          )}
         </div>
         {!isLoading && credentials?.apiKeySource === 'store' && !editingApiKey ? (
           <div className="settings-google-actions">
@@ -255,6 +263,24 @@ export function GoogleProviderAuthControls({
           </div>
         ) : null}
       </div>
+
+      {load.status === 'error' ? (
+        <div className="grid gap-2">
+          <p role="alert" className="text-[12px] leading-relaxed text-[color:var(--wb-danger)]">
+            {load.message}
+          </p>
+          <div>
+            <Button
+              variant="outline"
+              type="button"
+              size="sm"
+              onClick={() => void loadCredentials()}
+            >
+              {t('settings.retry')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {showApiKeyForm ? (
         <GoogleApiKeyForm

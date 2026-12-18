@@ -3,6 +3,8 @@ import {
   getGenerationProviderCapabilities,
   getGenerationProviderRuntimePreflight,
   invalidateGenerationProviderReads,
+  removeProviderSecret,
+  saveProviderSecret,
 } from './providers';
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,4 +35,35 @@ it('shares concurrent diagnostics, releases failures, and invalidates reads afte
   expect(getGenerationProviderRuntimePreflight()).toBe(afterAuth);
   pending[3](Response.json({ providers: [] }));
   await afterAuth;
+});
+
+it('drops in-flight provider reads when a secret is saved or removed', async () => {
+  const pendingGets: Array<(response: Response) => void> = [];
+  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PUT' || init?.method === 'DELETE') {
+      return Promise.resolve(Response.json({ secrets: [] }));
+    }
+    return new Promise<Response>((resolve) => pendingGets.push(resolve));
+  });
+  vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
+
+  const preSaveRead = getGenerationProviderCapabilities();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  const secret = { providerId: 'chatgpt', slot: 'api_key' } as never;
+  await saveProviderSecret(secret, 'sk-test');
+  const afterSave = getGenerationProviderCapabilities();
+  expect(
+    fetchMock.mock.calls.filter(([, init]) => !init?.method || init.method === 'GET'),
+  ).toHaveLength(2);
+
+  await removeProviderSecret(secret);
+  void getGenerationProviderCapabilities();
+  expect(
+    fetchMock.mock.calls.filter(([, init]) => !init?.method || init.method === 'GET'),
+  ).toHaveLength(3);
+
+  for (const settle of pendingGets) settle(Response.json({ providers: [] }));
+  await preSaveRead;
+  await afterSave;
 });

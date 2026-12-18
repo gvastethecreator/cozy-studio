@@ -1753,6 +1753,8 @@ function useImageGrid(props: ImageGridProps) {
       const scroller = scrollContainerRef.current;
       if (!scroller || scroller.offsetParent === null) return;
       if (
+        event.defaultPrevented ||
+        (event.target instanceof Element && event.target.closest('[role="menu"]')) ||
         activeModalImageId ||
         organizationImages ||
         moveWorkspace ||

@@ -197,6 +197,19 @@ function useMenuHover(api: MenuPrimitive.MenuController, submenu: boolean, nativ
   };
 }
 
+function enabledMenuItems(node: HTMLElement) {
+  return [
+    ...node.querySelectorAll<HTMLElement>(
+      '[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]',
+    ),
+  ].filter(
+    (row) =>
+      row.closest('[data-slot=menu-content]') === node &&
+      row.getAttribute('aria-disabled') !== 'true' &&
+      !row.hasAttribute('data-disabled'),
+  );
+}
+
 function useMenuContentBehavior() {
   const behavior = React.useContext(MenuBehaviorContext);
   const latest = React.useRef(behavior);
@@ -271,16 +284,7 @@ function useMenuContentBehavior() {
       !target.closest('input,textarea,[contenteditable=true]') &&
       node.querySelector('[data-name=menu-sub-trigger][data-menu-item-label]')
     ) {
-      const rows = [
-        ...node.querySelectorAll<HTMLElement>(
-          '[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]',
-        ),
-      ].filter(
-        (row) =>
-          row.closest('[data-slot=menu-content]') === node &&
-          row.getAttribute('aria-disabled') !== 'true' &&
-          !row.hasAttribute('data-disabled'),
-      );
+      const rows = enabledMenuItems(node);
       const now = performance.now();
       const letter = event.key.toLocaleLowerCase();
       const text = (now - typing.current.at < 500 ? typing.current.text : '') + letter;
@@ -369,6 +373,7 @@ function useMenuContentBehavior() {
 }
 type InteractionType = 'mouse' | 'touch' | 'pen' | 'keyboard' | '';
 type MenuInitialFocus =
+  | 'first-item'
   | boolean
   | HTMLElement
   | React.RefObject<HTMLElement | null>
@@ -658,11 +663,13 @@ function MenuContent({
       const previous = focusContext?.current.previous ?? node.ownerDocument.activeElement;
       frame = requestAnimationFrame(() => {
         const target =
-          typeof initialFocus === 'function'
-            ? initialFocus(focusContext?.current.interaction ?? '')
-            : typeof initialFocus === 'object' && 'current' in initialFocus
-              ? initialFocus.current
-              : initialFocus;
+          initialFocus === 'first-item'
+            ? enabledMenuItems(node)[0]
+            : typeof initialFocus === 'function'
+              ? initialFocus(focusContext?.current.interaction ?? '')
+              : typeof initialFocus === 'object' && 'current' in initialFocus
+                ? initialFocus.current
+                : initialFocus;
         if (target instanceof HTMLElement) target.focus({ preventScroll: true });
         else if (
           (target === false || target === undefined) &&

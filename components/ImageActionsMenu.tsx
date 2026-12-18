@@ -144,6 +144,7 @@ export function ImageActionsMenu({
             ? { getBoundingClientRect: () => new DOMRect(anchorPoint.x, anchorPoint.y, 0, 0) }
             : (triggerRef.current ?? undefined)
         }
+        initialFocus="first-item"
         finalFocus={() => triggerRef.current}
         sideOffset={anchorPoint ? 0 : 6}
         side="bottom"

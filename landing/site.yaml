@@ -15,7 +15,7 @@ project:
     type: image/png
     width: 1200
     height: 630
-    alt: "Cozy Studio, your local AI image studio. Three overlapping prints show a city and a giant black cat in different styles."
+    alt: "Cozy Studio, your local AI image studio. Three overlapping city prints, with a black cat towering over the skyline in the front poster."
 
 brand:
   initials: CS
@@ -45,7 +45,7 @@ hero:
       caption: Art Deco Poster
     - src: assets/deck/henri-matisse.webp
       small: assets/deck/henri-matisse-640.webp
-      alt: "Blue swimmers, coral shapes and yellow stars as paper cut-outs on white in the manner of Henri Matisse"
+      alt: "A blue swimmer, coral shapes and yellow stars as paper cut-outs on white in the manner of Henri Matisse"
       caption: Henri Matisse
     - src: assets/deck/vincent-van-gogh.webp
       small: assets/deck/vincent-van-gogh-640.webp

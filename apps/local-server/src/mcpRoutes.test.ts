@@ -230,6 +230,7 @@ describe('Studio MCP boundary', () => {
         expect.objectContaining({
           id: 'gemini-nano-banana-3',
           supportsHardMask: true,
+          supportsPerceptionMaps: true,
           supportsUpscale: true,
           supportsSvgLayering: true,
         }),

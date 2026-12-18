@@ -13,13 +13,15 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
 1. Find candidates.
    - Call `studio_recipes` with `q` set to the user's words, for example `{q: "storyboard"}`.
    - Each summary has `id`, `title`, `description`, `targetRecipeId`, `category` (the picker group, such as `character`), `supportedTasks`, `supportedProviders`, `requiredParameterIds`. UI-only workflows add `uiOnly: true`. A workflow whose module is turned off adds `enabled: false`; studio_generate refuses it until the user turns the module on. Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation, so expect `enabled: false` for them; only the user turns them on, in Settings > Extensions.
-   - A workflow from a code extension adds `extensionId`, `version`, `enabled` and `mcp`. `mcp: "ui-only"` runs only in the Studio UI. `enabled: false` means the extension is off: only the user enables it, in Settings > Extensions. It has no `supportedProviders`: the user's provider choice applies.
+   - A workflow from a code extension adds `extensionId`, `version`, `enabled` and `mcp`. `mcp: "ui-only"` runs only in the Studio UI. `enabled: false` means the extension is off: only the user enables it, in Settings > Extensions. When it declares `requires`, check its `supportedProviders`. Otherwise the user's provider choice applies.
    - For a plain image, leave `recipeId` out. For styles only, use `styles` instead of `recipeId` ([styles-and-packs.md](styles-and-packs.md)).
    - Done when you have one to three candidates that are not `uiOnly` and not `enabled: false`, or you know the request is UI-only (see the table below).
 
 2. Read one workflow.
    - Call `studio_recipes` with `{id}`. The result adds `parameters` (schemas with options) and `defaultParams`. For an extension workflow, `parameters` is one JSON Schema and `maxReferences` caps `referenceIds`; `helpers` lists the helpers it uses by default, which you read with `studio_helpers` (see [wildcards-and-helpers.md](wildcards-and-helpers.md#helpers)).
    - Check that the provider is in `supportedProviders` and the task is in `supportedTasks`. For a custom provider, check that it is `tested` and its `features` in `studio_providers` include every feature in the workflow's `requires`.
+   - For Google, check `studio_providers.googleModels` for sizes, aspect ratios and reference limits. Use Nano Banana 3 for pixel-aligned maps (`supportsPerceptionMaps`), hard masks or transparency. Omit direct upscaling when using a workflow.
+   - Google supports `character-lab`, its aliases and `spritesheet`. A sheet needs a reference or explicit view and style, for example `recipeParams: {view: "Side Scroll", style: "Vector Flat"}`. Sprite Atlas and Animation Sequence run in Create only.
    - Done when you know a value for every id in `requiredParameterIds`.
 
 3. Offer options.

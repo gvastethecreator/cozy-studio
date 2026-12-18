@@ -1973,6 +1973,7 @@ export function createMcpRoutes({
         const response = await post('/api/jobs/batches/plan', { items: planItems });
         const body = (await response.json().catch(() => null)) as {
           error?: string;
+          reason?: string;
           code?: string;
           missing?: string[];
           usage?: unknown;
@@ -1997,7 +1998,7 @@ export function createMcpRoutes({
           return c.json({
             ready: false,
             blocker: {
-              error: body?.error ?? `Studio answered HTTP ${response.status}.`,
+              error: body?.reason ?? body?.error ?? `Studio answered HTTP ${response.status}.`,
               code: body?.code ?? null,
               ...(body?.missing && { missing: body.missing }),
               ...(body?.usage !== undefined && { chatgptUsage: body.usage }),

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { runWorkspaceDeleteLifecycle } from '../lib/workspaceLifecycle';
 import { queryCatalog } from '../services/studio-api/catalog';
 import { t } from '../lib/i18n';
@@ -41,12 +41,18 @@ export function useStudioActionConfirmations({
   emptyTrash,
 }: UseStudioActionConfirmationsProps) {
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null);
+  // Mirrors the state synchronously: updaters must stay pure, and a replace or confirm in the
+  // same batch has to see the modal it follows without waiting for a render.
+  const pending = useRef<PendingConfirmation | null>(null);
+  // Bumps on every open, close and confirm so a count that resolves late can tell it is stale.
+  const sequence = useRef(0);
 
   const closeConfirmation = useCallback(() => {
-    setPendingConfirmation((current) => {
-      current?.onCancel?.();
-      return null;
-    });
+    sequence.current += 1;
+    const current = pending.current;
+    pending.current = null;
+    setPendingConfirmation(null);
+    current?.onCancel?.();
   }, []);
 
   const requestConfirmation = useCallback(
@@ -55,29 +61,34 @@ export function useStudioActionConfirmations({
       onConfirm: () => void | Promise<void>,
       onCancel?: () => void,
     ) => {
-      setPendingConfirmation((current) => {
-        current?.onCancel?.();
-        return { ...request, onConfirm, onCancel };
-      });
+      sequence.current += 1;
+      const current = pending.current;
+      const next = { ...request, onConfirm, onCancel };
+      pending.current = next;
+      setPendingConfirmation(next);
+      current?.onCancel?.();
     },
     [],
   );
 
   const confirmPendingAction = useCallback(async () => {
-    if (!pendingConfirmation) return;
-
-    const { onConfirm } = pendingConfirmation;
+    // Clearing the ref before the await blocks the second click of a double-click.
+    const current = pending.current;
+    if (!current) return;
+    sequence.current += 1;
+    pending.current = null;
     setPendingConfirmation(null);
 
     try {
-      await onConfirm();
+      await current.onConfirm();
     } catch {
       // Callers already own their error reporting.
     }
-  }, [pendingConfirmation]);
+  }, []);
 
   const requestClearWorkspace = useCallback(
     async (workspaceId: string) => {
+      const ticket = ++sequence.current;
       let imageCount: number;
       try {
         const page = await queryCatalog({ workspaceId, deleted: false, limit: 1 });
@@ -86,6 +97,8 @@ export function useStudioActionConfirmations({
         addToast(error instanceof Error ? error.message : t('library.trash.countFailed'), 'error');
         return;
       }
+      // A newer confirmation, close or confirm while counting wins: this count is stale.
+      if (ticket !== sequence.current) return;
       requestConfirmation(
         {
           title: t('library.trash.confirm.clearTitle'),

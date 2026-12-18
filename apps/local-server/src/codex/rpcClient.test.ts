@@ -47,6 +47,7 @@ describe('CodexRpcClient', () => {
 
   it('resolves waitForNotification when a matching message arrives later', async () => {
     const client = new CodexRpcClient({ ensureAppServer: () => {} });
+    attachOpenSocket(client);
     const waiting = Effect.runPromise(
       Effect.scoped(
         client.waitForNotification((message) => message.method === 'job.progress', 500),
@@ -62,8 +63,35 @@ describe('CodexRpcClient', () => {
     await expect(waiting).resolves.toMatchObject({ method: 'job.progress' });
   });
 
+  it('ignores notifications buffered before sinceIndex', async () => {
+    const client = new CodexRpcClient({ ensureAppServer: () => {} });
+    (client as any).handleMessage(
+      JSON.stringify({ method: 'turn/completed', params: { turn: { id: 'turn-old' } } }),
+    );
+    const sinceIndex = client.getNotificationCount();
+    (client as any).handleMessage(
+      JSON.stringify({ method: 'turn/completed', params: { turn: { id: 'turn-new' } } }),
+    );
+
+    const notification = await Effect.runPromise(
+      Effect.scoped(
+        client.waitForNotification(
+          (message) => message.method === 'turn/completed',
+          100,
+          sinceIndex,
+        ),
+      ),
+    );
+
+    expect(notification.params?.turn?.id).toBe('turn-new');
+    await expect(
+      Effect.runPromise(client.waitForNotification(() => true, 100, client.getNotificationCount())),
+    ).rejects.toThrow('socket closed');
+  });
+
   it('rejects waitForNotification on timeout', async () => {
     const client = new CodexRpcClient({ ensureAppServer: () => {} });
+    attachOpenSocket(client);
     const waiting = Effect.runPromise(
       Effect.scoped(client.waitForNotification((message) => message.method === 'never', 20)),
     );
@@ -72,6 +100,7 @@ describe('CodexRpcClient', () => {
 
   it('rejects waiters when client closes', async () => {
     const client = new CodexRpcClient({ ensureAppServer: () => {} });
+    attachOpenSocket(client);
     const waiting = Effect.runPromise(
       Effect.scoped(client.waitForNotification((message) => message.method === 'never', 2000)),
     );

@@ -30,6 +30,7 @@ export class AppServerStartError extends Error {
 }
 
 let appServerProcess: ReturnType<typeof Bun.spawn> | null = null;
+let stopping: Promise<void> | null = null;
 const diagnostics: Omit<ProcessInfo, 'status'> = {
   pid: null,
   lastExitCode: null,
@@ -52,7 +53,8 @@ export function getAppServerDiagnostics() {
   };
 }
 
-export function ensureAppServer(reason: AppServerEnsureReason = 'session') {
+export async function ensureAppServer(reason: AppServerEnsureReason = 'session') {
+  while (stopping) await stopping;
   diagnostics.lastEnsureAt = new Date().toISOString();
   diagnostics.lastEnsureReason = reason;
 
@@ -122,28 +124,33 @@ export function ensureAppServer(reason: AppServerEnsureReason = 'session') {
     `Started codex app-server on ${getCodexWsUrl()} with ${invocation.join(' ')} (pid ${processHandle.pid})`,
   );
   void processHandle.exited.then((code) => {
-    diagnostics.pid = null;
-    diagnostics.lastExitCode = code;
-    diagnostics.lastExitAt = new Date().toISOString();
     log('warn', 'app-server', `codex app-server exited with code ${code}`);
+    // Only the live supervised process owns the diagnostics: the late exit of
+    // a replaced process must not wipe the pid of its successor.
     if (appServerProcess === processHandle) {
       appServerProcess = null;
+      diagnostics.pid = null;
+      diagnostics.lastExitCode = code;
+      diagnostics.lastExitAt = new Date().toISOString();
     }
   });
 }
 
 export async function stopAppServer() {
+  if (stopping) return stopping;
   if (!appServerProcess) return;
-
   const currentProcess = appServerProcess;
   appServerProcess = null;
   diagnostics.pid = null;
 
-  void terminateOwnedProcessTree(currentProcess);
-
-  try {
-    await currentProcess.exited;
-  } catch {
-    // Ignore exit await failures; diagnostics are updated best-effort.
-  }
+  // Do not reuse the port until both tree termination and child exit have settled.
+  stopping = Promise.all([terminateOwnedProcessTree(currentProcess), currentProcess.exited])
+    .then(([, code]) => {
+      diagnostics.lastExitCode = code;
+      diagnostics.lastExitAt = new Date().toISOString();
+    })
+    .finally(() => {
+      stopping = null;
+    });
+  return stopping;
 }

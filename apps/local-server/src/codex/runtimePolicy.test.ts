@@ -20,6 +20,8 @@ describe('runtimePolicy', () => {
       true,
     );
     expect(isTransientCodexRuntimeErrorMessage('socket is not open')).toBe(true);
+    expect(isTransientCodexRuntimeErrorMessage('Codex RPC client is not connected')).toBe(true);
+    expect(isTransientCodexRuntimeErrorMessage('Account not connected')).toBe(false);
     expect(isTransientCodexRuntimeErrorMessage('validation failed')).toBe(false);
   });
 });

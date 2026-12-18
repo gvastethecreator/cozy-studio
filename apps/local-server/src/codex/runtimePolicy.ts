@@ -22,7 +22,7 @@ export function normalizeCodexRetryPolicy(policy: Partial<CodexRetryPolicy>): Co
 }
 
 export function isTransientCodexRuntimeErrorMessage(message: string) {
-  return /stream disconnected|Timed out waiting for Codex notification|thread.+not found|unknown thread|invalid thread|socket is not open|socket closed|websocket/i.test(
+  return /stream disconnected|Timed out waiting for Codex notification|thread.+not found|unknown thread|invalid thread|socket is not open|socket closed|websocket|Codex RPC client is not connected/i.test(
     message,
   );
 }

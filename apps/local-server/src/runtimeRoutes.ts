@@ -45,7 +45,7 @@ interface RuntimeRoutesDependencies {
   getCodexWsUrl: () => string;
   getEnvLocalPath: () => string;
   hasEnvLocalFile: () => boolean;
-  ensureAppServer: (reason?: AppServerEnsureReason) => void;
+  ensureAppServer: (reason?: AppServerEnsureReason) => void | Promise<void>;
   readAppServerDiagnostics: typeof getAppServerDiagnostics;
   isAppServerRunning: () => boolean;
   readWorkerStatus: () => WorkerStatus;
@@ -378,7 +378,7 @@ export function createRuntimeRoutes({
       });
     }
 
-    ensureAppServer('user');
+    await ensureAppServer('user');
     // The first answer was read before the start; read again so health and readiness catch up.
     void readiness?.refresh({ reason: 'app_server_change', force: true }).catch(() => undefined);
     const diagnostics = readAppServerDiagnostics();

@@ -28,7 +28,10 @@ export interface SessionPool {
     sessionKey: string,
     execution?: JobExecutionOptions | null,
   ): ProviderEffect<SessionHandle>;
-  closeSession(sessionKey: string, options?: { invalidatePersistedThread?: boolean }): void;
+  closeSession(
+    sessionKey: string,
+    options?: { invalidatePersistedThread?: boolean; owner?: SessionHandle },
+  ): void;
   getSessionKey(prompt: string): string;
 }
 
@@ -191,9 +194,12 @@ export function createSessionPool({
     });
   }
 
-  function closeSession(sessionKey: string, options?: { invalidatePersistedThread?: boolean }) {
+  function closeSession(
+    sessionKey: string,
+    options?: { invalidatePersistedThread?: boolean; owner?: SessionHandle },
+  ) {
     const session = imagegenSessions.get(sessionKey);
-    if (!session) return;
+    if (!session || (options?.owner && session !== options.owner)) return;
     session.client.close();
     imagegenSessions.delete(sessionKey);
     if (options?.invalidatePersistedThread) {
@@ -216,7 +222,18 @@ export function createSessionPool({
         entry.lock.withPermits(1)(
           Effect.suspend(() => {
             const existing = imagegenSessions.get(sessionKey);
-            return existing ? Effect.succeed(existing) : createSession(sessionKey, execution);
+            if (existing) {
+              if (existing.client.isConnected()) return Effect.succeed(existing);
+              // A closed socket never comes back: drop the dead handle so the
+              // next job opens a fresh session instead of failing on reuse.
+              logger(
+                'warn',
+                'codex-session',
+                `Dropping disconnected imagegen session for ${sessionKey}`,
+              );
+              closeSession(sessionKey);
+            }
+            return createSession(sessionKey, execution);
           }),
         ),
       (entry) =>
@@ -264,7 +281,7 @@ function createImagegenSession(
 
 export function closeImagegenSession(
   sessionKey: string,
-  options?: { invalidatePersistedThread?: boolean },
+  options?: { invalidatePersistedThread?: boolean; owner?: SessionHandle },
 ) {
   defaultSessionPool.closeSession(sessionKey, options);
 }

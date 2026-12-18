@@ -182,9 +182,7 @@ function runCodexImagegenTurn(
       let turnId: string | null = null;
 
       const invalidateSession = () =>
-        dependencies.closeSession(sessionKey, {
-          invalidatePersistedThread: true,
-        });
+        dependencies.closeSession(sessionKey, { owner: session, invalidatePersistedThread: true });
 
       let turn;
       try {
@@ -227,17 +225,30 @@ function runCodexImagegenTurn(
       }
       turnId = turn?.turn?.id ?? null;
 
+      const matchesThread = (message: JsonRpcMessage) =>
+        !session.threadId ||
+        !message.params?.threadId ||
+        message.params.threadId === session.threadId;
       const completion = yield* session.client
         .waitForNotification(
           (message) =>
-            message.method === 'turn/completed' && (!turnId || message.params?.turn?.id === turnId),
+            message.method === 'turn/completed' &&
+            matchesThread(message) &&
+            (!turnId || message.params?.turn?.id === turnId),
           dependencies.turnCompletionTimeoutMs,
+          notificationStart,
         )
         .pipe(Effect.onInterrupt(() => Effect.sync(invalidateSession)));
 
       throwIfAborted(signal);
 
-      const notifications = session.client.getNotificationsSince(notificationStart);
+      turnId ??= completion.params?.turn?.id ?? null;
+      const notifications = session.client
+        .getNotificationsSince(notificationStart)
+        .filter((message) => {
+          const id = message.params?.turnId ?? message.params?.turn?.id;
+          return matchesThread(message) && (!turnId || !id || id === turnId);
+        });
       for (const notification of notifications) {
         writeFileSync(transcriptPath, `${JSON.stringify(notification)}\n`, {
           flag: 'a',
@@ -362,10 +373,13 @@ function runImagegenJob(
             throwIfAborted(job.signal);
             const session = yield* Effect.acquireRelease(
               dependencies.getSession(sessionKey, job.execution),
-              () =>
+              (session) =>
                 Effect.sync(() => {
                   if (!reusableSession)
-                    dependencies.closeSession(sessionKey, { invalidatePersistedThread: true });
+                    dependencies.closeSession(sessionKey, {
+                      owner: session,
+                      invalidatePersistedThread: true,
+                    });
                 }),
               { interruptible: true },
             );
@@ -387,6 +401,7 @@ function runImagegenJob(
                   Effect.sync(() => {
                     if (!isAbortError(error))
                       dependencies.closeSession(sessionKey, {
+                        owner: session,
                         invalidatePersistedThread: shouldInvalidatePersistedThread(error.message),
                       });
                   }),

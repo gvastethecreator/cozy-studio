@@ -1,6 +1,7 @@
 import { Effect, Schedule } from 'effect';
 import {
   providerFailure,
+  providerPromise,
   providerOperation,
   type ProviderFailure,
 } from '../providers/providerEffect';
@@ -18,7 +19,7 @@ export interface JsonRpcMessage {
 }
 
 export interface RpcClientDependencies {
-  ensureAppServer?: (reason?: AppServerEnsureReason) => void;
+  ensureAppServer?: (reason?: AppServerEnsureReason) => void | Promise<void>;
   wsUrl?: string;
   ensureReason?: AppServerEnsureReason;
   retryDelayMs?: number;
@@ -36,7 +37,7 @@ export class CodexRpcClient {
 
   private socket: WebSocket | null = null;
   private nextId = 1;
-  private readonly ensureAppServerFn: (reason?: AppServerEnsureReason) => void;
+  private readonly ensureAppServerFn: (reason?: AppServerEnsureReason) => void | Promise<void>;
   private readonly wsUrl: string;
   private readonly ensureReason: AppServerEnsureReason;
   private readonly retryDelayMs: number;
@@ -70,18 +71,20 @@ export class CodexRpcClient {
   }
 
   connect() {
-    return Effect.suspend(() => {
-      this.ensureAppServerFn(this.ensureReason);
-      if (this.maxConnectAttempts <= 0)
-        return Effect.fail(providerFailure(new Error(`Unable to connect to ${this.wsUrl}`)));
-      return this.tryConnect().pipe(
-        Effect.retry({
-          times: this.maxConnectAttempts - 1,
-          schedule: Schedule.spaced(this.retryDelayMs),
-        }),
-        Effect.mapError(() => providerFailure(new Error(`Unable to connect to ${this.wsUrl}`))),
-      );
-    }).pipe(providerOperation);
+    return providerPromise(async () => this.ensureAppServerFn(this.ensureReason)).pipe(
+      Effect.flatMap(() => {
+        if (this.maxConnectAttempts <= 0)
+          return Effect.fail(providerFailure(new Error(`Unable to connect to ${this.wsUrl}`)));
+        return this.tryConnect().pipe(
+          Effect.retry({
+            times: this.maxConnectAttempts - 1,
+            schedule: Schedule.spaced(this.retryDelayMs),
+          }),
+          Effect.mapError(() => providerFailure(new Error(`Unable to connect to ${this.wsUrl}`))),
+        );
+      }),
+      providerOperation,
+    );
   }
 
   private tryConnect() {
@@ -160,10 +163,18 @@ export class CodexRpcClient {
     this.socket.send(JSON.stringify({ jsonrpc: '2.0', method, params }));
   }
 
-  waitForNotification(predicate: (message: JsonRpcMessage) => boolean, timeoutMs: number) {
+  waitForNotification(
+    predicate: (message: JsonRpcMessage) => boolean,
+    timeoutMs: number,
+    sinceIndex = 0,
+  ) {
     return Effect.suspend(() => {
-      const existing = this.notifications.find(predicate);
-      if (existing) return Effect.succeed(existing);
+      for (let i = sinceIndex; i < this.notifications.length; i++) {
+        const message = this.notifications[i]!;
+        if (predicate(message)) return Effect.succeed(message);
+      }
+      if (!this.isConnected())
+        return Effect.fail(providerFailure(new Error('Codex app-server socket closed')));
       return Effect.callback<JsonRpcMessage, ProviderFailure>((resume) => {
         const listener = {
           predicate,
@@ -188,6 +199,10 @@ export class CodexRpcClient {
         }),
       );
     });
+  }
+
+  isConnected() {
+    return this.socket !== null && this.socket.readyState === WebSocket.OPEN;
   }
 
   getNotificationCount() {

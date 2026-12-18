@@ -86,9 +86,11 @@ describe('createCodexTurn', () => {
     expect(getSession).toHaveBeenCalledTimes(2);
     expect(closeSession).toHaveBeenCalledTimes(2);
     expect(closeSession).toHaveBeenNthCalledWith(1, 'fixture_n', {
+      owner: expect.objectContaining({ threadId: expect.any(String) }),
       invalidatePersistedThread: true,
     });
     expect(closeSession).toHaveBeenNthCalledWith(2, 'fixture_n', {
+      owner: expect.objectContaining({ threadId: expect.any(String) }),
       invalidatePersistedThread: true,
     });
   });
@@ -144,6 +146,7 @@ describe('createCodexTurn', () => {
 
     expect(closeSession).toHaveBeenCalledTimes(1);
     expect(closeSession).toHaveBeenCalledWith('fixture_h', {
+      owner: expect.objectContaining({ threadId: expect.any(String) }),
       invalidatePersistedThread: true,
     });
   });
@@ -239,9 +242,21 @@ describe('createCodexTurn', () => {
         Effect.succeed({
           client: {
             getNotificationCount: () => 0,
-            request: vi.fn().mockReturnValue(Effect.succeed({ turn: { id: 'turn-failed' } })),
-            waitForNotification: vi.fn().mockReturnValue(Effect.succeed(failed)),
-            getNotificationsSince: () => [failed],
+            request: vi.fn().mockReturnValue(Effect.succeed({ turn: {} })),
+            waitForNotification: (matches: (message: unknown) => boolean) => {
+              expect(matches({ ...failed, params: { ...failed.params, threadId: 'other' } })).toBe(
+                false,
+              );
+              expect(matches(failed)).toBe(true);
+              return Effect.succeed(failed);
+            },
+            getNotificationsSince: () => [
+              {
+                method: 'turn/completed',
+                params: { turn: { id: 'older', error: { codexErrorInfo: 'usageLimitExceeded' } } },
+              },
+              failed,
+            ],
           },
           codexHome: null,
           threadId: 'thread-failed',

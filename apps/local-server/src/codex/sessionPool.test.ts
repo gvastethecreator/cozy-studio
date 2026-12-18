@@ -69,6 +69,7 @@ function createTestClient(connect: () => Promise<void>) {
     ),
     notify: vi.fn(),
     close: vi.fn(),
+    isConnected: vi.fn(() => true),
   };
 }
 
@@ -121,5 +122,34 @@ describe('createSessionPool concurrency', () => {
 
     expect(createClient).toHaveBeenCalledTimes(2);
     expect(firstClient.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces a pooled session whose socket is no longer connected', async () => {
+    const firstClient = createTestClient(async () => {});
+    const secondClient = createTestClient(async () => {});
+    const createClient = vi
+      .fn()
+      .mockReturnValueOnce(firstClient as never)
+      .mockReturnValueOnce(secondClient as never);
+    const registryRoot = createRegistryRoot();
+    const pool = createSessionPool({
+      createClient,
+      resolveLibraryPath: (...parts) => `${registryRoot}/${parts.join('/')}`,
+    });
+
+    const first = await Effect.runPromise(Effect.scoped(pool.getOrCreateSession('droppable')));
+    firstClient.isConnected.mockReturnValue(false);
+
+    const second = await Effect.runPromise(Effect.scoped(pool.getOrCreateSession('droppable')));
+
+    expect(second).not.toBe(first);
+    expect(second.client).toBe(secondClient);
+    pool.closeSession('droppable', { owner: first, invalidatePersistedThread: true });
+    expect(await Effect.runPromise(Effect.scoped(pool.getOrCreateSession('droppable')))).toBe(
+      second,
+    );
+    expect(secondClient.close).not.toHaveBeenCalled();
+    expect(firstClient.close).toHaveBeenCalledTimes(1);
+    expect(createClient).toHaveBeenCalledTimes(2);
   });
 });

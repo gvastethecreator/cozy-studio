@@ -9,7 +9,7 @@ import {
   type AgentConnectResponse,
 } from '../../../packages/shared/src/systemContracts';
 import { getAgentConnect } from '../../../services/studio-api/system';
-import { Note, Pill, StepFrame } from '../ui';
+import { Note, Pill, Spinner, StepFrame } from '../ui';
 
 const CLIENT_NAMES: Record<AgentClientId, string> = {
   claude: 'Claude Code',
@@ -22,8 +22,13 @@ function ConnectAgent() {
   const { t } = useT();
   const [connect, setConnect] = useState<AgentConnectResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [client, setClient] = useState<AgentClientId>('claude');
-  const [copied, setCopied] = useState<AgentClientId | null>(null);
+  const [copyResult, setCopyResult] = useState<{
+    client: AgentClientId;
+    state: 'copied' | 'failed';
+  } | null>(null);
+  const copyState = copyResult?.client === client ? copyResult.state : null;
   useEffect(() => {
     const controller = new AbortController();
     getAgentConnect(controller.signal)
@@ -32,15 +37,15 @@ function ConnectAgent() {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
   const snippet = connect?.snippets[client] ?? '';
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(snippet);
-      setCopied(client);
+      setCopyResult({ client, state: 'copied' });
     } catch {
-      setCopied(null);
+      setCopyResult({ client, state: 'failed' });
     }
   };
 
@@ -50,7 +55,23 @@ function ConnectAgent() {
         {t('onboarding.agents.connect')}
       </h3>
       {failed ? (
-        <Note tone="warn">{t('onboarding.agents.connectFailed')}</Note>
+        <Note tone="warn" role="alert">
+          {t('onboarding.agents.connectFailed')}{' '}
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => {
+              setFailed(false);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            {t('onboarding.agents.retry')}
+          </Button>
+        </Note>
+      ) : !connect ? (
+        <p className="ob-sub" role="status">
+          <Spinner /> {t('onboarding.agents.loading')}
+        </p>
       ) : (
         <div className="ob-card">
           <div className="ob-segments" role="group" aria-labelledby="ob-connect">
@@ -59,7 +80,10 @@ function ConnectAgent() {
                 key={id}
                 type="button"
                 aria-pressed={client === id}
-                onClick={() => setClient(id)}
+                onClick={() => {
+                  setClient(id);
+                  setCopyResult(null);
+                }}
               >
                 {CLIENT_NAMES[id]}
               </button>
@@ -75,9 +99,14 @@ function ConnectAgent() {
               disabled={!snippet}
               onClick={() => void copy()}
             >
-              {copied === client ? t('onboarding.agents.copied') : t('onboarding.agents.copy')}
+              {copyState === 'copied' ? t('onboarding.agents.copied') : t('onboarding.agents.copy')}
             </Button>
           </div>
+          {copyState === 'failed' ? (
+            <Note tone="warn" role="alert">
+              {t('onboarding.agents.copyFailed')}
+            </Note>
+          ) : null}
         </div>
       )}
     </section>

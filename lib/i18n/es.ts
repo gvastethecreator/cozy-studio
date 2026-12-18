@@ -2178,6 +2178,10 @@ export const es: Dictionary = {
     'Ejecuta o pega esto una vez. Luego pide a tu agente que llame a studio_status.',
   'onboarding.agents.copy': 'Copiar',
   'onboarding.agents.copied': 'Copiado',
+  'onboarding.agents.copyFailed':
+    'No se pudo copiar. Selecciona el comando de arriba y cópialo a mano.',
+  'onboarding.agents.loading': 'Cargando comandos de conexión…',
+  'onboarding.agents.retry': 'Reintentar',
   'onboarding.agents.connectFailed': 'Studio no pudo leer los comandos de conexión.',
   'onboarding.done.title': 'Tu estudio está listo.',
   'onboarding.done.partial': 'Ya casi está.',

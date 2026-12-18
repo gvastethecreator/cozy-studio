@@ -38,7 +38,11 @@ export function useHelperSettings(): HelperSettings {
       .then((settings) => {
         if (settings.helpers) publishHelperSettings(settings.helpers);
       })
-      .catch(() => {});
+      .catch(() => {
+        // A transient read failure (the server still booting) must not hold the defaults forever:
+        // the next mount reads again.
+        settingsRead = null;
+      });
   }, []);
   return value;
 }

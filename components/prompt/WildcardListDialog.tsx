@@ -34,6 +34,12 @@ export type WildcardListAction =
   | { kind: 'edit'; list: WildcardListIndexEntry }
   | { kind: 'import' };
 
+type WildcardListDialogPhase =
+  | { kind: 'editing' }
+  | { kind: 'saving' }
+  | { kind: 'conflict' }
+  | { kind: 'discard_confirm'; resume: 'editing' | 'conflict' };
+
 /** The collection name a folder or file suggests, in the characters a collection allows. */
 function suggestedName(selection: WildcardSelection | null) {
   const name = selection?.name ?? '';
@@ -65,13 +71,18 @@ export function WildcardListDialog({
   const listId = action.kind === 'edit' ? action.list.id : null;
   const [text, setText] = useState('');
   const [copy, setCopy] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [discard, setDiscard] = useState(false);
-  const [conflict, setConflict] = useState(false);
+  const [phase, setPhase] = useState<WildcardListDialogPhase>({ kind: 'editing' });
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<WildcardSelection | null>(null);
   const [dragging, setDragging] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
+  // Reading dropped files is async and can take seconds. Only the latest drop may land, and none
+  // once a save or a close has started: an answer arriving then would rewrite the form under the
+  // person's hands or pull focus into a closing dialog.
+  const dropGeneration = useRef(0);
+  const busy = phase.kind === 'saving';
+  const conflict = phase.kind === 'conflict';
+  const discardResume = phase.kind === 'discard_confirm' ? phase.resume : 'editing';
   const edit = action.kind === 'edit' && !copy;
   const importing = action.kind === 'import';
   const dirty = edit
@@ -96,14 +107,24 @@ export function WildcardListDialog({
 
   const close = () => {
     if (busy) return;
-    if (dirty) setDiscard(true);
+    dropGeneration.current += 1;
+    if (dirty)
+      setPhase((current) =>
+        current.kind === 'discard_confirm'
+          ? current
+          : {
+              kind: 'discard_confirm',
+              resume: current.kind === 'conflict' ? 'conflict' : 'editing',
+            },
+      );
     else setOpen(false);
   };
 
   const save = async () => {
     if (!open || busy || (edit && (!file || conflict))) return;
     setError(null);
-    setBusy(true);
+    dropGeneration.current += 1;
+    setPhase({ kind: 'saving' });
     try {
       // Studio reads a plain name as a new collection, so the visible name of an existing one
       // goes as its id. An import always makes a new collection.
@@ -135,7 +156,7 @@ export function WildcardListDialog({
       setOpen(false);
     } catch (reason) {
       if (reason instanceof StudioApiError && reason.code === 'wildcard_revision_conflict') {
-        if (edit) setConflict(true);
+        if (edit) setPhase({ kind: 'conflict' });
         setError(t(edit ? 'wildcards.manage.conflict' : 'wildcards.manage.exists'));
       } else if (
         reason instanceof StudioApiError &&
@@ -153,7 +174,7 @@ export function WildcardListDialog({
         );
       }
     } finally {
-      setBusy(false);
+      setPhase((current) => (current.kind === 'saving' ? { kind: 'editing' } : current));
     }
   };
 
@@ -174,14 +195,26 @@ export function WildcardListDialog({
     if (next) nameInput.current?.focus();
   };
 
+  const pick = (next: WildcardSelection | null) => {
+    dropGeneration.current += 1;
+    select(next);
+  };
+
   const drop = (event: React.DragEvent) => {
     event.preventDefault();
     event.stopPropagation();
     setDragging(false);
-    if (busy) return;
+    if (!open || busy || phase.kind === 'discard_confirm') return;
+    const generation = ++dropGeneration.current;
     void selectionFromDrop(event.dataTransfer)
-      .then((next) => (next ? select(next) : setError(t('wildcards.manage.importOne'))))
-      .catch(() => setError(t('wildcards.manage.importUnreadable')));
+      .then((next) => {
+        if (generation !== dropGeneration.current) return;
+        if (next) select(next);
+        else setError(t('wildcards.manage.importOne'));
+      })
+      .catch(() => {
+        if (generation === dropGeneration.current) setError(t('wildcards.manage.importUnreadable'));
+      });
   };
 
   return (
@@ -234,7 +267,7 @@ export function WildcardListDialog({
               picked={picked}
               dragging={dragging}
               disabled={busy}
-              onPick={select}
+              onPick={pick}
             />
             <label className="grid gap-1">
               {t('wildcards.manage.newCollection')}
@@ -309,16 +342,27 @@ export function WildcardListDialog({
             {error}
           </p>
         )}
-        {discard ? (
+        {phase.kind === 'discard_confirm' ? (
           <>
             <p role="alert" className="text-sm">
               {t('wildcards.manage.discard')}
             </p>
             <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setDiscard(false)}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setPhase({ kind: discardResume })}
+              >
                 {t('settings.chrome.keepEditing')}
               </Button>
-              <Button type="button" variant="destructive" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  dropGeneration.current += 1;
+                  setOpen(false);
+                }}
+              >
                 {t('settings.chrome.discardChanges')}
               </Button>
             </DialogFooter>
@@ -335,7 +379,7 @@ export function WildcardListDialog({
                   setCopy(true);
                   setCollection(file.source);
                   setPath(file.path + '-copy');
-                  setConflict(false);
+                  setPhase({ kind: 'editing' });
                   setError(null);
                 }}
               >

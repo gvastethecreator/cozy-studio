@@ -160,7 +160,11 @@ export function useWildcardSettings(): WildcardSettings {
       .then((settings) => {
         if (settings.wildcards) publishWildcardSettings(settings.wildcards);
       })
-      .catch(() => {});
+      .catch(() => {
+        // A transient read failure (the server still booting) must not hold the defaults forever:
+        // the next mount reads again.
+        settingsRead = null;
+      });
   }, []);
   return value;
 }

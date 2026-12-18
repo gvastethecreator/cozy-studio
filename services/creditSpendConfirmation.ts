@@ -28,6 +28,23 @@ export function registerCreditSpendConfirmer(next: CreditSpendConfirmer) {
   };
 }
 
+// One dialog at a time, in the order the batches asked. Concurrent callers (a batch click starts
+// several jobs at once) used to overwrite the open dialog and silently cancel every earlier one.
+let confirmationQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueConfirmation(request: {
+  usage: ChatgptUsageStatus | null;
+  message: string;
+  batch?: CreditSpendBatch;
+}): Promise<boolean> {
+  const ask = confirmationQueue.then(() => (confirmer ? confirmer(request) : false));
+  confirmationQueue = ask.then(
+    () => undefined,
+    () => false,
+  );
+  return ask;
+}
+
 export class CreditSpendDeclinedError extends Error {
   constructor() {
     super(t('credits.confirm.declined'));
@@ -57,7 +74,7 @@ export async function withCreditSpendConfirmation<T>(
       !confirmer
     )
       throw error;
-    const confirmed = await confirmer({
+    const confirmed = await enqueueConfirmation({
       usage: readUsage(error.payload),
       message: error.message,
       batch,

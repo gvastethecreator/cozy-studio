@@ -31,12 +31,26 @@ export class WildcardCombinationsDeclinedError extends Error {
   }
 }
 
+// One dialog at a time, in the order the batches asked. Concurrent callers used to overwrite the
+// open dialog and silently cancel every earlier one.
+let confirmationQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueConfirmation(plan: WildcardCombinationRequest): Promise<boolean> {
+  const ask = confirmationQueue.then(() => (confirmer ? confirmer(plan) : false));
+  confirmationQueue = ask.then(
+    () => undefined,
+    () => false,
+  );
+  return ask;
+}
+
 /** A list can change while the dialog is open. Ask again before sending a resized batch. */
 export async function withWildcardConfirmation<T>(
   plan: WildcardCombinationRequest,
   send: (jobs: number) => Promise<T>,
 ): Promise<T> {
-  if (!confirmer || !(await confirmer(plan))) throw new WildcardCombinationsDeclinedError();
+  if (!confirmer || !(await enqueueConfirmation(plan)))
+    throw new WildcardCombinationsDeclinedError();
   try {
     return await send(plan.jobs);
   } catch (error) {
@@ -51,7 +65,7 @@ export async function withWildcardConfirmation<T>(
       jobs > WILDCARD_COMBINATION_JOB_LIMIT
     )
       throw error;
-    if (!confirmer || !(await confirmer({ ...plan, jobs })))
+    if (!confirmer || !(await enqueueConfirmation({ ...plan, jobs })))
       throw new WildcardCombinationsDeclinedError();
     return send(jobs);
   }

@@ -46,15 +46,24 @@ function createPreloadableRecipe<TProps>(
 ) {
   let loadedComponent: React.FunctionComponent<TProps> | null = null;
   let loadingPromise: Promise<{ default: React.FunctionComponent<TProps> }> | null = null;
+  let view: React.FunctionComponent<TProps> | null = null;
   const load = () => {
     if (loadedComponent) return Promise.resolve({ default: loadedComponent });
-    loadingPromise ??= loader().then((module) => {
-      loadedComponent = module.default;
-      return module;
-    });
+    loadingPromise ??= loader().then(
+      (module) => {
+        loadedComponent = module.default;
+        return module;
+      },
+      (error) => {
+        // A failed first load (offline, a deploy mid-refresh) must not poison every retry: the
+        // next attempt loads again, with a fresh lazy boundary answer.
+        loadingPromise = null;
+        view = null;
+        throw error;
+      },
+    );
     return loadingPromise;
   };
-  let view: React.FunctionComponent<TProps> | null = null;
   return {
     load,
     isLoaded: () => loadedComponent !== null,

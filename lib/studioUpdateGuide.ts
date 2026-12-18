@@ -1,7 +1,7 @@
 import { version } from '../package.json';
 import {
   compareStudioVersions,
-  isStableStudioVersion,
+  isStudioVersion,
   type RepositoryUpdateStatus,
 } from '../packages/shared/src/repositoryUpdates';
 import type { TranslationKey } from './i18n';
@@ -42,7 +42,7 @@ export function claimStudioUpdateGuide(status: RepositoryUpdateStatus) {
   // A failed remote check can coexist with a healthy new installation.
   if (
     (status.phase !== 'idle' && status.phase !== 'error') ||
-    !isStableStudioVersion(current) ||
+    !isStudioVersion(current) ||
     current !== studioUpdateGuide.version
   )
     return false;
@@ -50,7 +50,7 @@ export function claimStudioUpdateGuide(status: RepositoryUpdateStatus) {
   const edition = `${current}/${studioUpdateGuide.edition}`;
   try {
     const previous = JSON.parse(localStorage.getItem(key) ?? 'null');
-    const existing = isStableStudioVersion(previous?.version);
+    const existing = isStudioVersion(previous?.version);
     const delta = existing ? compareStudioVersions(current, previous.version) : 0;
     // A restored copy never lowers the high-water mark.
     if (delta < 0) return false;

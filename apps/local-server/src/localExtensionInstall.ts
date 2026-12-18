@@ -33,7 +33,7 @@ import {
 import type { ExtensionStore } from './extensionStore';
 
 const { satisfies } = createRequire(import.meta.url)('semver') as {
-  satisfies: (version: string, range: string) => boolean;
+  satisfies: (version: string, range: string, options: { includePrerelease: boolean }) => boolean;
 };
 const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024;
 export const LOCAL_EXTENSION_BODY_LIMIT = Math.ceil((MAX_ARCHIVE_BYTES * 4) / 3) + 64 * 1024;
@@ -99,7 +99,8 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
     manifest.version !== entry.version
   )
     reject('Archive does not match the style-pack entry');
-  if (!satisfies(studioPackage.version, manifest.studio))
+  // A prerelease Studio, such as 1.0.0-beta.1, meets the ranges of its stable version.
+  if (!satisfies(studioPackage.version, manifest.studio, { includePrerelease: true }))
     reject(
       `Style pack requires Studio ${manifest.studio}; current version is ${studioPackage.version}`,
     );

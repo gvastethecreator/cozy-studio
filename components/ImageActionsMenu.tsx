@@ -217,7 +217,7 @@ export function ImageActionsMenu({
             </MenuSubContent>
           </MenuSub>
         ))}
-        <MenuSeparator />
+        <MenuSeparator className="first:hidden" />
         {onCopyPrompt ? (
           <MenuItem onSelect={() => run(onCopyPrompt)}>
             <CopyText width={15} />

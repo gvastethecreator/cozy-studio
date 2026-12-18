@@ -68,6 +68,29 @@ function defaultSpawnServer(argv: string[], options: { cwd: string; env: NodeJS.
 /** A process that a signal ended has no exit code. */
 const hasEnded = (child: ChildProcess) => child.exitCode !== null || child.signalCode != null;
 
+/** The launcher owns its one server until the child exits. */
+function forwardSignalsToChild(child: ChildProcess) {
+  if (typeof child.kill !== 'function') return () => {};
+  let stopping = false;
+  const stop = (signal: NodeJS.Signals) => {
+    if (stopping || hasEnded(child)) return;
+    stopping = child.kill(signal);
+  };
+  const interrupt = () => stop('SIGINT');
+  const terminate = () => stop('SIGTERM');
+  const onExit = () => {
+    if (!hasEnded(child)) child.kill('SIGKILL');
+  };
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', terminate);
+  process.on('exit', onExit);
+  return () => {
+    process.off('SIGINT', interrupt);
+    process.off('SIGTERM', terminate);
+    process.off('exit', onExit);
+  };
+}
+
 export async function runPortableStart(dependencies: PortableStartDependencies = {}) {
   const cwd = dependencies.cwd ?? path.resolve(import.meta.dirname, '..');
   const envPath = path.join(cwd, '.env.local');
@@ -103,68 +126,90 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
   child.once('error', (error) => {
     spawnError = error;
   });
+  const stopForwardingSignals = forwardSignalsToChild(child);
+  child.once('exit', stopForwardingSignals);
 
-  let combined = '';
+  const startup: { url: string | null; ready: boolean } = { url: null, ready: false };
   const forward =
     dependencies.forwardOutput ??
     ((chunk: string) => {
       process.stdout.write(chunk);
     });
+  // Latch complete stdout lines before a burst of unrelated logs can displace them.
+  // A null fragment skips the rest of a line too long to be a startup message.
+  let fragment: string | null = '';
   child.stdout?.on('data', (chunk) => {
     const text = String(chunk);
-    combined += text;
     forward(text);
-  });
-  child.stderr?.on('data', (chunk) => {
-    const text = String(chunk);
-    combined += text;
-    forward(text);
-  });
-
-  const waitMs =
-    dependencies.waitMs ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
-  const now = dependencies.now ?? Date.now;
-  const deadline = now() + (dependencies.listenDeadlineMs ?? 30_000);
-  let url: string | null = null;
-  while (now() < deadline) {
-    if (spawnError) throw spawnError;
-    url = parseListeningUrl(combined);
-    if (url) break;
-    if (hasEnded(child)) {
-      throw new Error('local-server exited before it started listening.');
+    if (startup.ready) return;
+    const lines = text.split('\n');
+    const tail = lines.pop()!;
+    for (const line of lines) {
+      if (fragment !== null) {
+        const complete = fragment + line;
+        if (!startup.url) startup.url = parseListeningUrl(complete);
+        else if (isStudioReadyOutput(complete)) {
+          startup.ready = true;
+          fragment = null;
+          return;
+        }
+      }
+      fragment = '';
     }
-    await waitMs(100);
-  }
-  if (!url) {
-    child.kill();
-    throw new Error('local-server did not report a listening URL before the deadline.');
-  }
-
-  // The Windows tray icon Start goes through the root launcher so updates keep applying;
-  // in a repo checkout it is the plain start script.
-  const unpackedPortable = portable && unpacked;
-  (dependencies.showTrayIcon ?? showStudioTrayIcon)({
-    flavor: 'portable',
-    url: `${url}/`,
-    healthUrl: `${url}/api/health`,
-    cwd,
-    start: unpackedPortable ? ['cmd.exe', '/d', '/c', 'Cozy Studio.bat'] : ['bun', 'run', 'start'],
-    startCwd: unpackedPortable ? path.dirname(cwd) : cwd,
+    fragment = fragment !== null && fragment.length + tail.length <= 4096 ? fragment + tail : null;
   });
+  child.stderr?.on('data', (chunk) => forward(String(chunk)));
 
-  // The page shows the progress from here on, so it opens before Studio is ready.
-  if (env.STUDIO_PORTABLE_RESTART !== '1') {
-    (dependencies.openBrowser ?? openLocalBrowser)(url);
-  }
-  // No limit: a large database takes as long as it takes. An exit before this rolls an update back.
-  while (!isStudioReadyOutput(combined)) {
+  try {
+    const waitMs =
+      dependencies.waitMs ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+    const now = dependencies.now ?? Date.now;
+    const deadline = now() + (dependencies.listenDeadlineMs ?? 30_000);
+    while (!startup.url && now() < deadline) {
+      if (spawnError) throw spawnError;
+      if (hasEnded(child)) throw new Error('local-server exited before it started listening.');
+      await waitMs(100);
+    }
+    const { url } = startup;
+    if (!url) {
+      throw new Error('local-server did not report a listening URL before the deadline.');
+    }
+
+    if (hasEnded(child)) throw new Error('local-server exited during startup.');
+    // The Windows tray icon Start goes through the root launcher so updates keep applying;
+    // in a repo checkout it is the plain start script.
+    const unpackedPortable = portable && unpacked;
+    (dependencies.showTrayIcon ?? showStudioTrayIcon)({
+      flavor: 'portable',
+      url: `${url}/`,
+      healthUrl: `${url}/api/health`,
+      cwd,
+      start: unpackedPortable
+        ? ['cmd.exe', '/d', '/c', 'Cozy Studio.bat']
+        : ['bun', 'run', 'start'],
+      startCwd: unpackedPortable ? path.dirname(cwd) : cwd,
+    });
+
+    // The page shows the progress from here on, so it opens before Studio is ready.
+    if (env.STUDIO_PORTABLE_RESTART !== '1') {
+      (dependencies.openBrowser ?? openLocalBrowser)(url);
+    }
+    // No limit: a large database takes as long as it takes. An exit before this rolls an update back.
+    while (!startup.ready) {
+      if (spawnError) throw spawnError;
+      if (hasEnded(child)) throw new Error('local-server exited before it was ready.');
+      await waitMs(100);
+    }
     if (spawnError) throw spawnError;
-    if (hasEnded(child)) throw new Error('local-server exited before it was ready.');
-    await waitMs(100);
+    if (hasEnded(child)) throw new Error('local-server exited during startup.');
+    const pendingUpdate = path.join(cwd, '.update-pending');
+    if (existsSync(pendingUpdate)) unlinkSync(pendingUpdate);
+    return { url, libraryDir: env.STUDIO_LIBRARY_DIR, child };
+  } catch (error) {
+    stopForwardingSignals();
+    if (!hasEnded(child) && typeof child.kill === 'function') child.kill();
+    throw error;
   }
-  const pendingUpdate = path.join(cwd, '.update-pending');
-  if (existsSync(pendingUpdate)) unlinkSync(pendingUpdate);
-  return { url, libraryDir: env.STUDIO_LIBRARY_DIR, child };
 }
 
 if (import.meta.main) {

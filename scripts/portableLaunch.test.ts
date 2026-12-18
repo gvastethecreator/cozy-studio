@@ -100,9 +100,8 @@ describe('portable launchers', () => {
         return {
           stdout: {
             on(_event: string, callback: (chunk: string) => void) {
-              callback(
-                'Cozy Studio local-server listening on http://127.0.0.1:17229\nCozy Studio local-server ready\n',
-              );
+              callback('Cozy Studio local-server listening on http://127.0.0.1:17');
+              callback('229\r\nCozy Studio local-server ready\n' + 'x'.repeat(5000));
             },
           },
           stderr: { on() {} },
@@ -123,9 +122,95 @@ describe('portable launchers', () => {
       start: ['bun', 'run', 'start'],
       startCwd: 'D:/unzipped/cozy-studio',
     });
-    expect(parseListeningUrl('ready on http://127.0.0.1:17223 today')).toBe(
-      portableStudioUrl(17223),
-    );
+    expect(parseListeningUrl('ready on http://127.0.0.1:17223 today')).toBeNull();
+  });
+
+  it('only reads the listening URL from the server listening line', () => {
+    expect(parseListeningUrl('a library log mentions http://127.0.0.1:39999 first')).toBeNull();
+    expect(
+      parseListeningUrl('Cozy Studio local-server listening on http://127.0.0.1:17223\r'),
+    ).toBe(portableStudioUrl(17223));
+  });
+
+  it('kills the spawned server when confirming the update fails', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'cozy-portable-pending-'));
+    const app = path.join(root, 'app');
+    mkdirSync(app);
+    // A directory at the marker path makes unlinkSync fail on every platform.
+    mkdirSync(path.join(app, '.update-pending'));
+    const kill = vi.fn();
+    try {
+      await expect(
+        runPortableStart({
+          env: { STUDIO_PORTABLE: '1' },
+          cwd: app,
+          distReady: () => true,
+          waitMs: async () => undefined,
+          openBrowser: () => undefined,
+          showTrayIcon: () => undefined,
+          forwardOutput: () => undefined,
+          spawnServer: () =>
+            ({
+              once() {},
+              stdout: {
+                on(_event: string, receive: (chunk: string) => void) {
+                  receive(
+                    'Cozy Studio local-server listening on http://127.0.0.1:17229\nCozy Studio local-server ready\n',
+                  );
+                },
+              },
+              stderr: { on() {} },
+              exitCode: null,
+              kill,
+            }) as never,
+        }),
+      ).rejects.toThrow();
+      expect(kill).toHaveBeenCalledTimes(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('forwards a termination signal to the spawned server', async () => {
+    const kill = vi.fn(() => true);
+    let exited!: () => void;
+    const before = new Set(process.listeners('SIGTERM'));
+    const started = await runPortableStart({
+      env: { STUDIO_PORTABLE: '1' },
+      cwd: 'D:/unzipped/cozy-studio',
+      distReady: () => true,
+      waitMs: async () => undefined,
+      forwardOutput: () => undefined,
+      openBrowser: () => undefined,
+      showTrayIcon: () => undefined,
+      spawnServer: () =>
+        ({
+          once(event: string, callback: () => void) {
+            if (event === 'exit') exited = callback;
+          },
+          stdout: {
+            on(_event: string, receive: (chunk: string) => void) {
+              receive(
+                'Cozy Studio local-server listening on http://127.0.0.1:17229\nCozy Studio local-server ready\n',
+              );
+            },
+          },
+          stderr: { on() {} },
+          exitCode: null,
+          kill,
+        }) as never,
+    });
+    expect(started.url).toBe(portableStudioUrl(17229));
+    const added = process.listeners('SIGTERM').find((listener) => !before.has(listener));
+    try {
+      expect(added).toBeTypeOf('function');
+      added?.('SIGTERM');
+      added?.('SIGTERM');
+      expect(kill).toHaveBeenCalledWith('SIGTERM');
+      expect(kill).toHaveBeenCalledTimes(1);
+    } finally {
+      exited();
+    }
   });
 
   it('refuses to start when the production UI dist is missing', async () => {
@@ -290,13 +375,16 @@ describe('portable launchers', () => {
         distReady: () => true,
         forwardOutput: () => undefined,
         openBrowser: () => undefined,
+        showTrayIcon: () => undefined,
         spawnServer: (_argv, options) => {
           expect(options.env.STUDIO_LIBRARY_DIR).toBe(library);
           return {
             once() {},
             stdout: {
               on: (_event: string, receive: (chunk: string) => void) =>
-                receive('http://127.0.0.1:17229\nCozy Studio local-server ready\n'),
+                receive(
+                  'Cozy Studio local-server listening on http://127.0.0.1:17229\nCozy Studio local-server ready\n',
+                ),
             },
             stderr: { on() {} },
             exitCode: null,

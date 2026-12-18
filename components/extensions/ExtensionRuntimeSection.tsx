@@ -96,6 +96,7 @@ const BADGE_TONES = {
   'extensions.runtime.badge.request': TONE.accent,
   'extensions.runtime.badge.downloading': TONE.accent,
   'extensions.runtime.badge.failed': TONE.warning,
+  'extensions.process.failed': TONE.warning,
   'extensions.runtime.badge.ready': TONE.success,
   'extensions.runtime.badge.notSetUp': TONE.muted,
 } as const;
@@ -104,6 +105,7 @@ function runtimeBadge(status: ExtensionRuntimeStatus): keyof typeof BADGE_TONES 
   if (!status.available) return 'extensions.runtime.badge.unavailable';
   if (status.request) return 'extensions.runtime.badge.request';
   if (status.job?.state === 'running') return 'extensions.runtime.badge.downloading';
+  if (status.process.state === 'failed') return 'extensions.process.failed';
   if (status.models.some((model) => model.installed)) return 'extensions.runtime.badge.ready';
   return status.job?.state === 'failed'
     ? 'extensions.runtime.badge.failed'
@@ -214,7 +216,8 @@ export function ExtensionRuntimeSection({
 
   const badge = status ? runtimeBadge(status) : null;
   const asks = badge === 'extensions.runtime.badge.request';
-  const warns = asks || badge === 'extensions.runtime.badge.failed';
+  const warns =
+    asks || badge === 'extensions.runtime.badge.failed' || badge === 'extensions.process.failed';
   const notice =
     !status || !badge || badge === 'extensions.runtime.badge.ready'
       ? null
@@ -354,7 +357,7 @@ export function ExtensionRuntimeSection({
               .filter(Boolean)
               .join(' ')}
           />
-          <span className="ml-auto flex gap-(--space-1)">
+          <span className="ml-auto flex min-w-0 flex-wrap justify-end gap-(--space-1)">
             <Button
               type="button"
               size="xs"

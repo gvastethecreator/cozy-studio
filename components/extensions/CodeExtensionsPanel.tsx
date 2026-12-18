@@ -20,6 +20,7 @@ import { invalidateGenerationProviderReads } from '../../services/studio-api/pro
 import {
   refreshCodeExtensions,
   useCodeExtensionKeptData,
+  useInvalidExtensionFolders,
   useCodeExtensions,
 } from '../../lib/codeExtensionState';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
@@ -29,7 +30,7 @@ import {
 } from '../../packages/shared/src/extensionApi/manifest';
 import type { AvailableExtension } from '../../packages/shared/src/extensions';
 import type { WORKFLOW_MODULES } from '../../packages/shared/src/workflowModules';
-import { listVisibleWorkflowModules } from '../../lib/workflowModuleState';
+import { isWorkflowModuleEnabled, listVisibleWorkflowModules } from '../../lib/workflowModuleState';
 import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
 import {
   disableCodeExtension,
@@ -166,7 +167,7 @@ function ListRow({
       {...data}
     >
       {/* Narrow: the icon and the controls take the first line, so the name is never squeezed. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-(--space-3) gap-y-1 @min-[26rem]:grid-cols-[auto_minmax(0,1fr)_auto] @min-[26rem]:gap-y-0">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-(--space-3) gap-y-1 @min-[26rem]:grid-cols-[auto_minmax(0,1fr)_auto] @min-[26rem]:gap-y-0">
         <span
           aria-hidden="true"
           className={cn(
@@ -179,12 +180,15 @@ function ListRow({
           {icon}
         </span>
         <div className="col-span-full row-start-2 flex min-w-0 items-center gap-x-1.5 @min-[26rem]:col-span-1 @min-[26rem]:col-start-2 @min-[26rem]:row-start-1">
-          <h4 id={nameId} className="min-w-0 text-sm font-medium text-[color:var(--wb-ink)]">
+          <h4
+            id={nameId}
+            className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[color:var(--wb-ink)]"
+          >
             {name}
           </h4>
           {mark}
         </div>
-        <div className="col-start-2 row-start-1 flex min-h-7 shrink-0 items-center gap-(--space-2) @min-[26rem]:col-start-3">
+        <div className="col-start-2 row-start-1 flex min-h-7 flex-wrap justify-end items-center gap-(--space-2) @min-[26rem]:col-start-3">
           {controls}
           {onOpenChange ? (
             <Button
@@ -194,6 +198,7 @@ function ListRow({
               aria-expanded={open}
               aria-controls={detailsId}
               aria-label={t('extensions.row.details', { name })}
+              data-tooltip={t('extensions.row.details', { name })}
               onClick={() => onOpenChange(!open)}
             >
               <Chevron
@@ -207,9 +212,13 @@ function ListRow({
           ) : null}
         </div>
         <div className="col-span-full grid gap-1 text-xs @min-[26rem]:col-start-2 leading-relaxed text-[color:var(--wb-muted)]">
-          {description ? <p>{description}</p> : null}
+          {description ? <p className="[overflow-wrap:anywhere]">{description}</p> : null}
           {notices.map((notice) => (
-            <p key={notice.text} className="flex items-start gap-2 text-[color:var(--wb-ink)]">
+            <p
+              key={notice.text}
+              role={notice.tone === 'danger' ? 'alert' : 'status'}
+              className="flex items-start gap-2 text-[color:var(--wb-ink)]"
+            >
               <span
                 aria-hidden="true"
                 className={cn('mt-1.5 size-2 shrink-0 rounded-full', NOTICE_DOTS[notice.tone])}
@@ -345,6 +354,7 @@ function ExtensionRow({
   const [confirm, setConfirm] = useState<'erase' | 'remove' | null>(null);
   const [open, setOpen] = useState(requested);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [runtimeNotice, setRuntimeNotice] = useState<ExtensionNotice | null>(null);
   const [comfyNotice, setComfyNotice] = useState<ExtensionNotice | null>(null);
   // An agent's question is answered in the details, so they open by themselves.
@@ -354,12 +364,14 @@ function ExtensionRow({
   }, [requested, asked]);
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
+    setActionError(null);
     try {
       await action();
       forgetExtensionUi(extension.id);
       await onChanged();
     } catch (reason) {
-      await onChanged(errorText(reason));
+      setActionError(errorText(reason));
+      await onChanged();
     } finally {
       setBusy(false);
     }
@@ -397,12 +409,30 @@ function ExtensionRow({
     usesBuiltIn: Boolean(!enabled && module && modules.isOn(module.id)),
     t,
   });
+  if (busy) notices.push({ text: t('extensions.action.working'), tone: 'muted' });
+  if (module && modules.failed === module.id && modules.error)
+    notices.push({ text: modules.error, tone: 'danger' });
+  if (actionError) notices.push({ text: actionError, tone: 'danger' });
   if (enabled) {
     if (runtimeNotice) notices.push(runtimeNotice);
     if (comfyNotice) notices.push(comfyNotice);
   }
   const hasSettings = Boolean(extension.settingsPanel && extension.ui);
 
+  const reload =
+    enabled && extension.hasServer ? (
+      <Button
+        type="button"
+        variant="secondary"
+        size="xs"
+        disabled={busy}
+        data-tooltip={t('extensions.action.reloadNote')}
+        onClick={() => void run(() => reloadCodeExtension(extension.id))}
+      >
+        {t('extensions.action.reload')}
+      </Button>
+    ) : null;
+  const stopped = extension.process === 'failed';
   const details = (
     <>
       {enabled && extension.hasRuntime ? (
@@ -455,18 +485,7 @@ function ExtensionRow({
         </div>
       ) : null}
       <div className="flex flex-wrap gap-(--space-2) empty:hidden">
-        {enabled && extension.hasServer ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            disabled={busy}
-            data-tooltip={t('extensions.action.reloadNote')}
-            onClick={() => void run(() => reloadCodeExtension(extension.id))}
-          >
-            {t('extensions.action.reload')}
-          </Button>
-        ) : null}
+        {!stopped ? reload : null}
         {extension.dataBytes > 0 ? (
           <Button
             type="button"
@@ -537,6 +556,7 @@ function ExtensionRow({
         details={details}
         controls={
           <>
+            {stopped ? reload : null}
             {update}
             {inlineSwitch ? (
               <Switch
@@ -619,9 +639,16 @@ type InstallableCode = { sourceId: string; extension: AvailableExtension };
 function useInstallableCodeExtensions(onChanged: (error?: string) => void | Promise<void>) {
   const [items, setItems] = useState<InstallableCode[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [failure, setFailure] = useState<string | null>(null);
   const load = useCallback(async () => {
+    setChecking(true);
+    setFailure(null);
     try {
       const { sources } = await listAvailableExtensions();
+      const errors = sources.filter((source) => source.error);
+      if (errors.length)
+        setFailure(errors.map((source) => source.label + ' · ' + source.error).join(' · '));
       setItems(
         sources.flatMap((source) =>
           source.extensions
@@ -633,9 +660,11 @@ function useInstallableCodeExtensions(onChanged: (error?: string) => void | Prom
             .map((extension) => ({ sourceId: source.id, extension })),
         ),
       );
-    } catch {
-      // No remote sources configured, or offline: nothing to offer.
+    } catch (reason) {
+      setFailure(errorText(reason));
       setItems([]);
+    } finally {
+      setChecking(false);
     }
   }, []);
   useEffect(() => {
@@ -654,7 +683,7 @@ function useInstallableCodeExtensions(onChanged: (error?: string) => void | Prom
       void load();
     }
   };
-  return { items, busy, install };
+  return { items, busy, install, checking, failure, load };
 }
 
 function InstallButton({
@@ -670,7 +699,8 @@ function InstallButton({
     <Button
       type="button"
       size="xs"
-      disabled={offers.busy !== null}
+      variant={item.extension.updateAvailable ? 'secondary' : 'default'}
+      disabled={offers.busy !== null || offers.checking}
       onClick={() => void offers.install(item)}
     >
       {installing
@@ -722,6 +752,7 @@ export function CodeExtensionsPanel({
   const { t, language } = useT();
   const extensions = useCodeExtensions();
   const keptData = useCodeExtensionKeptData();
+  const invalid = useInvalidExtensionFolders();
   const modules = useWorkflowModules();
   const [filter, setFilter] = useState<ListFilter>('all');
   const [erasing, setErasing] = useState<string | null>(null);
@@ -849,7 +880,23 @@ export function CodeExtensionsPanel({
         ))}
       </div>
       {modules.needsReload ? <ModulesReloadNotice /> : null}
-      {[error, modules.error].map((message) =>
+      {invalid.length ? (
+        <WidgetNotice tone="warning">
+          <details className="text-xs">
+            <summary className="cursor-pointer font-medium">
+              {t('extensions.invalidFolders', { count: invalid.length })}
+            </summary>
+            <ul className="mt-2 grid gap-1">
+              {invalid.map(({ folder, issues }) => (
+                <li key={folder}>
+                  <code>{folder}</code> · {issues.join(' · ')}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </WidgetNotice>
+      ) : null}
+      {[error, modules.failed ? null : modules.error].map((message) =>
         message ? (
           <WidgetNotice key={message} tone="danger" alert>
             <span className="text-xs">{message}</span>
@@ -868,6 +915,28 @@ export function CodeExtensionsPanel({
         </p>
       )}
       <RetiredExtensionKeys state={keys} />
+      {offers.checking ? (
+        <p role="status" className="text-xs studio-muted">
+          {t('settings.packs.checking')}
+        </p>
+      ) : offers.failure ? (
+        <WidgetNotice tone="danger" alert>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span>
+              {t('extensions.available.title')} · {offers.failure}
+            </span>
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              disabled={offers.busy !== null}
+              onClick={() => void offers.load()}
+            >
+              {t('viewer.retry')}
+            </Button>
+          </div>
+        </WidgetNotice>
+      ) : null}
       {available.length ? (
         <div
           className="grid gap-(--space-1) border-t border-[color:var(--wb-line)] pt-(--space-4)"

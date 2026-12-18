@@ -1313,6 +1313,11 @@ export const en = {
   'extensions.confirm.eraseTitle': 'Erase data of {name}?',
   'extensions.confirm.eraseDetail':
     'Studio backs up the data folder first, then removes the data and settings of this extension.',
+  'extensions.action.working': 'Applying changes…',
+  'extensions.invalidFolders': {
+    one: 'Could not load {count} extension folder',
+    other: 'Could not load {count} extension folders',
+  },
   'extensions.available.title': 'Available from your sources',
   'extensions.available.install': 'Install',
   'extensions.available.update': 'Update to {version}',

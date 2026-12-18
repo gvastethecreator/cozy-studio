@@ -22,6 +22,7 @@ import { getExtensionRecipe, setExtensionRecipes } from './recipeIds';
 // Settings → Extensions. It loads once on first use and again after each change.
 
 let extensions: readonly CodeExtensionListItem[] = [];
+let invalid: CodeExtensionsResponse['invalid'] = [];
 let keptData: CodeExtensionsResponse['keptData'] = [];
 let workflowLabels: WorkflowLabels = {};
 let loading: Promise<void> | null = null;
@@ -36,6 +37,7 @@ export function refreshCodeExtensions() {
       if (sequence !== requestSequence) return;
       extensions = response.extensions;
       keptData = response.keptData;
+      invalid = response.invalid;
       workflowLabels = response.workflowLabels ?? {};
       loadedOnce = true;
       setExtensionRecipes(extensions);
@@ -102,6 +104,10 @@ export function extensionWorkflowTitle(recipeId: unknown): string | null {
 /** The last label Studio saw for a workflow id, also after its extension was removed. */
 export function cachedWorkflowLabel(recipeId: unknown): WorkflowLabel | null {
   return typeof recipeId === 'string' ? findWorkflowLabel(workflowLabels, recipeId) : null;
+}
+
+export function useInvalidExtensionFolders() {
+  return useSyncExternalStore(subscribe, () => invalid);
 }
 
 /** Data folders of code extensions that are no longer installed. */

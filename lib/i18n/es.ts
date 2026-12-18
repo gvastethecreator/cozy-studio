@@ -1338,6 +1338,11 @@ export const es: Dictionary = {
   'extensions.confirm.eraseTitle': '¿Borrar los datos de {name}?',
   'extensions.confirm.eraseDetail':
     'Studio primero hace una copia de la carpeta de datos y luego quita los datos y ajustes de esta extensión.',
+  'extensions.action.working': 'Aplicando cambios…',
+  'extensions.invalidFolders': {
+    one: 'No se pudo cargar {count} carpeta de extensiones',
+    other: 'No se pudieron cargar {count} carpetas de extensiones',
+  },
   'extensions.available.title': 'Disponibles en tus fuentes',
   'extensions.available.install': 'Instalar',
   'extensions.available.update': 'Actualizar a {version}',

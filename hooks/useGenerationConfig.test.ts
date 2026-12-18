@@ -39,7 +39,9 @@ afterEach(() => vi.unstubAllGlobals());
 describe('reference upload lifecycle', () => {
   it('keeps a browser-only reference and its error until a successful handoff retry', async () => {
     vi.mocked(get).mockResolvedValue(undefined);
-    vi.mocked(createReferenceHandoff).mockReset().mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(createReferenceHandoff)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('The local Studio server is not responding.'));
     const { result } = renderHook(() => useGenerationConfig({ log: vi.fn() }));
     await waitFor(() => expect(result.current.isDraftReady).toBe(true));
     const reference = {
@@ -50,7 +52,11 @@ describe('reference upload lifecycle', () => {
     };
     act(() => result.current.updateGenerationConfig('attachments', [reference]));
     await act(async () => result.current.retryReferencePersistence(reference.id));
-    expect(result.current.referencePersistenceErrors[reference.id]).toContain('offline');
+    expect(result.current.referencePersistenceErrors[reference.id]).toContain(
+      'The local Studio server is not responding',
+    );
+    // The server error already ends with a period: the joined sentence must not double it.
+    expect(result.current.referencePersistenceErrors[reference.id]).not.toContain('..');
     expect(result.current.generationConfig.attachments[0]?.dataUrl).toBe(reference.dataUrl);
     expect(prepareGenerationConfigForPersist(result.current.generationConfig).attachments).toEqual(
       [],

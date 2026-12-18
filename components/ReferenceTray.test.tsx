@@ -32,6 +32,13 @@ describe('ReferenceTray', () => {
     expect(screen.getByRole('link', { name: 'Save a copy' }).getAttribute('download')).toBe(
       'hero.png',
     );
+    // The block reads like the other failed states: the name is the title and the full reason
+    // survives in the tooltip of the clamped body.
+    const alert = screen.getByRole('alert');
+    expect(alert.querySelector('[data-tooltip="hero.png"]')?.textContent).toBe('hero.png');
+    expect(alert.querySelector('[data-tooltip="Save failed. Keep a copy."]')?.className).toContain(
+      'line-clamp-2',
+    );
   });
   it('removes a thumbnail from the Create references panel', () => {
     const onRemove = vi.fn();

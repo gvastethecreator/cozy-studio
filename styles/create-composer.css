@@ -76,12 +76,17 @@
   min-width: 0;
   min-height: 68px;
   gap: var(--space-2);
-  flex-wrap: nowrap;
+  /* Save-failure notices are siblings of the tray and wrap onto their own full-width row. */
+  flex-wrap: wrap;
 }
 .create-workspace .create-reference-list > div {
   flex: 0 1 auto;
   min-width: 0;
   max-width: calc(100% - 76px);
+}
+.create-workspace .create-reference-list > .reference-save-error {
+  flex: 1 1 100%;
+  max-width: 100%;
 }
 /* Without the Add tile, the tray has the whole row. */
 .create-workspace .create-reference-list > div:only-child {

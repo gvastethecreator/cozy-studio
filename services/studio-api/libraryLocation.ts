@@ -8,9 +8,10 @@ export function getLibraryLocation(signal?: AbortSignal) {
   return request<LibraryLocationStatus>('/api/library-location', { signal });
 }
 
-export function answerLibraryLocation(choice: LibraryChoice) {
+export function answerLibraryLocation(choice: LibraryChoice, signal: AbortSignal) {
   return request<LibraryLocationStatus>('/api/library-location', {
     method: 'POST',
+    signal,
     headers: { 'X-Requested-With': 'CozyStudio' },
     body: JSON.stringify({ choice }),
   });

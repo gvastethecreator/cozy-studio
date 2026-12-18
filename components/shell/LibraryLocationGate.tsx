@@ -81,32 +81,47 @@ export function LibraryLocationGate({
   useT();
   const [status, setStatus] = useState(initial);
   const [chosen, setChosen] = useState<LibraryChoice | null>(null);
+  // The answer is on its way: a read sent before the server takes it would undo the choice.
+  const [answering, setAnswering] = useState(false);
   const [silence, setSilence] = useState<{ long: boolean } | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
   const busy = chosen !== null || status.state === 'working' || status.busy || silence !== null;
+  const stopped = silence?.long === true;
+  const polling = busy && !answering && !stopped;
 
   useEffect(() => {
-    if (!busy) return;
+    if (!polling) return;
+    let live = true;
+    let timer = 0;
     let silentSince: number | null = null;
-    const timer = window.setInterval(() => {
+    // One read at a time: the next waits for the last to answer or time out.
+    const poll = () => {
       // The server restarts into Studio when the folder is ready, so some reads fail.
       void getLibraryLocation(AbortSignal.timeout(3000)).then(
         (next) => {
+          if (!live) return;
           silentSince = null;
           if (next.state === 'ready') return onReady();
           setSilence(null);
           setStatus(next);
           if (next.state !== 'working' && !next.busy) setChosen(null);
+          timer = window.setTimeout(poll, 700);
         },
         () => {
+          if (!live) return;
           silentSince ??= Date.now();
           setSilence({ long: Date.now() - silentSince > START_PATIENCE_MS });
+          timer = window.setTimeout(poll, 700);
         },
       );
-    }, 700);
-    return () => window.clearInterval(timer);
-  }, [busy, onReady]);
+    };
+    timer = window.setTimeout(poll, 700);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [polling, onReady]);
 
   const lookAgain = () => {
     setLooking(true);
@@ -125,11 +140,24 @@ export function LibraryLocationGate({
   const choose = (choice: LibraryChoice) => {
     if (busy) return;
     setChosen(choice);
+    setAnswering(true);
     setRequestError(null);
-    answerLibraryLocation(choice).catch((error: unknown) => {
-      setChosen(null);
-      setRequestError(error instanceof Error ? error.message : String(error));
-    });
+    // The hold returns 202 before doing the work. A lost acknowledgement needs a status read.
+    const signal = AbortSignal.timeout(10_000);
+    answerLibraryLocation(choice, signal)
+      .then(
+        (next) => {
+          if (next.state === 'ready') return onReady();
+          setStatus(next);
+          if (next.state !== 'working' && !next.busy) setChosen(null);
+        },
+        (error: unknown) => {
+          setChosen(null);
+          if (signal.aborted) setSilence({ long: false });
+          else setRequestError(error instanceof Error ? error.message : String(error));
+        },
+      )
+      .finally(() => setAnswering(false));
   };
 
   const action: ChoiceButton = (choice, label, help, primary) => (
@@ -147,7 +175,6 @@ export function LibraryLocationGate({
     </Tooltip>
   );
 
-  const stopped = silence?.long === true;
   let step: TranslationKey | null = null;
   if (silence) step = 'libraryLocation.opening';
   else if (status.state === 'working') step = STEPS[status.step];
@@ -209,7 +236,7 @@ export function LibraryLocationGate({
           <Question
             status={status}
             action={action}
-            error={busy ? null : (requestError ?? status.error)}
+            error={requestError ?? (busy ? null : status.error)}
           />
         )}
 

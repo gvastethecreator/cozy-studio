@@ -131,6 +131,34 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
+  const dataRoot = resolveStudioDataRoot();
+  let shutdownPromise: Promise<void> | null = null;
+  // Also covers a failed boot or portable rollback before the full server takes over.
+  process.once('exit', () => {
+    if (!isStudioServerDiscoveryEnabled(process.env)) return;
+    try {
+      removeStudioServerDiscovery(dataRoot);
+    } catch {}
+  });
+  let shutdownTask: () => Promise<void> = async () => {};
+  const shutdown = () => {
+    if (!shutdownPromise) shutdownPromise = shutdownTask();
+    return shutdownPromise;
+  };
+  const stopProcess = () => {
+    void beginSignalShutdown({
+      shutdown,
+      exit: (code) => process.exit(code),
+      reportError: (error) => {
+        console.error(
+          `Cozy Studio shutdown failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      },
+    });
+  };
+  // Signals arrive during data-folder work too, long before the full server can shut down.
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, stopProcess);
+
   // Saved Provider Secrets load once, so readiness checks can read them synchronously.
   await getProviderSecretStore()
     .load(listProviderSecretNames())
@@ -141,32 +169,35 @@ if (import.meta.main) {
   const prepared = readyFolder === null ? await prepareLibrary(opened) : null;
   const folder = prepared?.folder ?? readyFolder!;
   if (folder !== opened) process.env.STUDIO_LIBRARY_DIR = folder;
-  retireStaleLine(folder);
-  const studio = await createStudioApp({
-    checkUpdatesOnStart: true,
-    offerDefaultWorkflows: true,
-    restart:
-      process.env.STUDIO_MANAGED_RESTART === '1'
-        ? () => {
-            // Restart even when shutdown fails or times out: after an update the old code must not
-            // keep running, and the next start recovers any job still marked running.
-            void beginSignalShutdown({
-              shutdown,
-              exit: () => process.exit(STUDIO_RESTART_EXIT_CODE),
-              reportError: (error) =>
-                console.error('Studio restart did not shut down cleanly:', error),
-            });
-          }
-        : undefined,
-    stop: () => stopProcess(),
-    readStorage: () => readStudioStorage(getSettings().libraryDir, getDb()),
-  });
-  // Custom providers load with the database, so their saved keys load after it.
-  await getProviderSecretStore()
-    .load(listCustomProviderSecretNames())
-    .catch(() => log('warn', 'server', 'Saved custom provider keys could not be read.'));
-  // The page that waited is still open, so keep its port.
-  await prepared?.release();
+  let studio: Awaited<ReturnType<typeof createStudioApp>>;
+  try {
+    retireStaleLine(folder);
+    studio = await createStudioApp({
+      checkUpdatesOnStart: true,
+      offerDefaultWorkflows: true,
+      restart:
+        process.env.STUDIO_MANAGED_RESTART === '1'
+          ? () => {
+              // Restart even when shutdown fails or times out: after an update the old code must not
+              // keep running, and the next start recovers any job still marked running.
+              void beginSignalShutdown({
+                shutdown,
+                exit: () => process.exit(STUDIO_RESTART_EXIT_CODE),
+                reportError: (error) =>
+                  console.error('Studio restart did not shut down cleanly:', error),
+              });
+            }
+          : undefined,
+      stop: () => stopProcess(),
+      readStorage: () => readStudioStorage(getSettings().libraryDir, getDb()),
+    });
+    // Custom providers load with the database, so their saved keys load after it.
+    await getProviderSecretStore()
+      .load(listCustomProviderSecretNames())
+      .catch(() => log('warn', 'server', 'Saved custom provider keys could not be read.'));
+  } finally {
+    await prepared?.release();
+  }
   const configuredPort = prepared?.port ?? getSettings().serverPort;
   const hostname = '127.0.0.1';
 
@@ -209,7 +240,6 @@ if (import.meta.main) {
 
   console.log(`Cozy Studio local-server listening on http://${hostname}:${boundPort}`);
   console.log('Cozy Studio local-server ready');
-  const dataRoot = resolveStudioDataRoot();
   const marker = path.join(dataRoot, `stall-${boundPort}.txt`);
   try {
     const labels = readFileSync(marker, 'utf8').split('\n');
@@ -259,35 +289,19 @@ if (import.meta.main) {
     }
   }
 
-  let shutdownPromise: Promise<void> | null = null;
-  const shutdown = () => {
-    if (!shutdownPromise) {
-      // A file left behind names an ended process, which readers skip.
-      try {
-        removeStudioServerDiscovery(dataRoot);
-      } catch {}
-      monitor.stop();
-      shutdownPromise = shutdownStudioServer({
-        stopHttpServer: () => server.stop(true),
-        stopStudio: () => studio.shutdown(),
-      });
-    }
-    return shutdownPromise;
-  };
-
-  // SIGINT, SIGTERM and POST /api/updates/stop. Exit code 0 also ends the dev launcher.
-  const stopProcess = () => {
-    void beginSignalShutdown({
-      shutdown,
-      exit: (code) => process.exit(code),
-      reportError: (error) => {
-        console.error(
-          `Cozy Studio shutdown failed: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      },
+  // The signal handlers were installed before the data-folder work. Now that the full server
+  // exists, the same handlers shut it down through this replacement task.
+  shutdownTask = async () => {
+    // A file left behind names an ended process, which readers skip.
+    try {
+      removeStudioServerDiscovery(dataRoot);
+    } catch {}
+    monitor.stop();
+    await shutdownStudioServer({
+      stopHttpServer: () => server.stop(true),
+      stopStudio: () => studio.shutdown(),
     });
   };
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, stopProcess);
 
   const recoverableJobs = listRecoverableJobs();
   // Runs repair from durable job state before any recovered job can settle.

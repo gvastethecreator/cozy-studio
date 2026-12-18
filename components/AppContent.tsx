@@ -471,6 +471,10 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
 
               {shell.headerToolbar.isVisible ? (
                 <StudioStatusBar
+                  notifyOnUpdates={
+                    shell.overlays.systemOverlays.settingsModule.settingsDomain.settings
+                      ?.notifyOnUpdates
+                  }
                   providerUsage={shell.headerToolbar.providerUsage}
                   commandCenter={shell.headerToolbar.props.commandCenter}
                   currentView={shell.headerToolbar.props.currentView}

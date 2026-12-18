@@ -1322,7 +1322,7 @@ export const en = {
   'settings.row.storage': 'Storage maintenance',
   'settings.tip.storage': 'Inspect storage before planning repairs.',
   'settings.row.notifyUpdates': 'Notify me about updates',
-  'settings.tip.notifyUpdates': 'Studio checks when it starts; this adds an hourly check.',
+  'settings.tip.notifyUpdates': 'Show updates in the status bar and check every hour.',
   'settings.tip.studioUpdates':
     'See the installed version, check for a new one and restart to install it.',
   'settings.row.gettingStarted': 'Getting started',

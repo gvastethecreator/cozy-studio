@@ -21,39 +21,35 @@ export function UpdateChangelogDialog({
   open,
   onClose,
   title,
-  error,
   updateStatus,
-  currentVersionLabel,
-  targetVersion,
-  busy,
-  inProgress,
-  failed,
-  confirmInstall,
-  onInstallClick,
-  onRetryCheck,
-  onSkipVersion,
-  onOpenUpdates,
+  actions,
   showcase,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
-  /** The failed check or apply request. */
-  error: string | null;
   updateStatus: RepositoryUpdateStatus;
-  currentVersionLabel: string;
-  targetVersion: string | null;
-  busy: boolean;
-  inProgress: boolean;
-  failed: boolean;
-  confirmInstall: boolean;
-  onInstallClick: () => void;
-  onRetryCheck: () => void;
-  onSkipVersion: () => void;
-  onOpenUpdates: () => void;
+  /** Settings already owns its update actions. Its notes are read-only. */
+  actions?: {
+    error: string | null;
+    busy: boolean;
+    confirmInstall: boolean;
+    onInstallClick: () => void;
+    onRetryCheck: () => void;
+    onSkipVersion: () => void;
+    onOpenUpdates: () => void;
+  };
   /** The animated scenes of this release, once they are downloaded and checked. */
   showcase?: UpdateShowcase | null;
 }) {
+  const currentVersionLabel =
+    updateStatus.currentVersion ??
+    updateStatus.currentCommit?.slice(0, 7) ??
+    t('statusBar.update.current');
+  const targetVersion =
+    updateStatus.behind > 0 ? (updateStatus.latestVersion ?? updateStatus.latestCommit) : null;
+  const inProgress = updateStatus.phase === 'updating' || updateStatus.phase === 'restarting';
+  const failed = updateStatus.phase === 'error';
   const notes = updateStatus.releaseNotes ?? [];
   const wide = Boolean(showcase?.scenes.length);
   const [sceneIndex, setSceneIndex] = React.useState(0);
@@ -69,8 +65,10 @@ export function UpdateChangelogDialog({
         : null
       : null);
   const blockedReason =
-    updateStatus.blocker && localizedServerText(updateStatus.blockerText, updateStatus.blocker);
-  const canInstall = Boolean(updateStatus.latestCommit);
+    actions &&
+    updateStatus.blocker &&
+    localizedServerText(updateStatus.blockerText, updateStatus.blocker);
+  const canInstall = Boolean(targetVersion && updateStatus.latestCommit);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -99,7 +97,11 @@ export function UpdateChangelogDialog({
               render={<div />}
               className="mt-1 text-xs text-[color:var(--wb-muted)]"
             >
-              <Tooltip content={t('statusBar.update.versionsHint')} position="bottom">
+              <Tooltip
+                content={targetVersion ? t('statusBar.update.versionsHint') : undefined}
+                hidden={!targetVersion}
+                position="bottom"
+              >
                 <span>
                   {currentVersionLabel}
                   {targetVersion ? ` → ${targetVersion}` : ''}
@@ -180,12 +182,12 @@ export function UpdateChangelogDialog({
           </div>
         )}
 
-        {error || updateStatus.error ? (
+        {actions && (actions.error || updateStatus.error) ? (
           <p
             role="alert"
             className="m-0 border-t border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-5 py-2 text-2xs text-[color:var(--wb-danger)]"
           >
-            {error ?? localizedServerText(updateStatus.errorText, updateStatus.error ?? '')}
+            {actions.error ?? localizedServerText(updateStatus.errorText, updateStatus.error ?? '')}
           </p>
         ) : null}
         {blockedReason ? (
@@ -194,77 +196,81 @@ export function UpdateChangelogDialog({
           </p>
         ) : null}
 
-        <div className="flex flex-col gap-2 border-t border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-1">
-            {releaseUrl ? (
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="h-8 px-2 text-xs text-[color:var(--wb-muted)]"
-              >
-                <a href={releaseUrl} target="_blank" rel="noreferrer">
-                  {t('statusBar.update.fullRelease')}
-                </a>
-              </Button>
-            ) : null}
-            {!inProgress && targetVersion ? (
-              <Tooltip content={t('statusBar.update.skipHint')} position="top">
+        {actions || releaseUrl ? (
+          <div className="flex flex-col gap-2 border-t border-[color:var(--wb-line)] bg-[color:var(--wb-well)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-1">
+              {releaseUrl ? (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-xs text-[color:var(--wb-muted)]"
+                >
+                  <a href={releaseUrl} target="_blank" rel="noreferrer">
+                    {t('statusBar.update.fullRelease')}
+                  </a>
+                </Button>
+              ) : null}
+              {actions && !inProgress && targetVersion ? (
+                <Tooltip content={t('statusBar.update.skipHint')} position="top">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    disabled={actions.busy}
+                    className="h-8 px-2 text-xs text-[color:var(--wb-muted)]"
+                    onClick={actions.onSkipVersion}
+                  >
+                    {t('statusBar.update.skipVersion')}
+                  </Button>
+                </Tooltip>
+              ) : null}
+              {actions ? (
                 <Button
                   variant="ghost"
                   size="sm"
                   type="button"
-                  disabled={busy}
                   className="h-8 px-2 text-xs text-[color:var(--wb-muted)]"
-                  onClick={onSkipVersion}
+                  onClick={actions.onOpenUpdates}
                 >
-                  {t('statusBar.update.skipVersion')}
+                  {t('statusBar.update.openUpdates')}
+                </Button>
+              ) : null}
+            </div>
+            {!actions ? null : failed ? (
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                disabled={actions.busy}
+                className="h-8 px-3 text-xs"
+                onClick={actions.onRetryCheck}
+              >
+                {t('statusBar.update.retryCheck')}
+              </Button>
+            ) : canInstall ? (
+              <Tooltip
+                content={blockedReason ?? undefined}
+                position="top"
+                hidden={!blockedReason}
+                className="max-sm:w-full"
+              >
+                <Button
+                  variant="default"
+                  size="sm"
+                  type="button"
+                  disabled={actions.busy || inProgress || !updateStatus.canUpdate}
+                  className="h-8 px-3 text-xs max-sm:w-full"
+                  onClick={actions.onInstallClick}
+                >
+                  {actions.confirmInstall
+                    ? t('statusBar.update.confirmInstall')
+                    : t('statusBar.update.install')}
                 </Button>
               </Tooltip>
             ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              className="h-8 px-2 text-xs text-[color:var(--wb-muted)]"
-              onClick={onOpenUpdates}
-            >
-              {t('statusBar.update.openUpdates')}
-            </Button>
           </div>
-          {failed ? (
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              disabled={busy}
-              className="h-8 px-3 text-xs"
-              onClick={onRetryCheck}
-            >
-              {t('statusBar.update.retryCheck')}
-            </Button>
-          ) : canInstall ? (
-            <Tooltip
-              content={blockedReason ?? undefined}
-              position="top"
-              hidden={!blockedReason}
-              className="max-sm:w-full"
-            >
-              <Button
-                variant="default"
-                size="sm"
-                type="button"
-                disabled={busy || inProgress || !updateStatus.canUpdate}
-                className="h-8 px-3 text-xs max-sm:w-full"
-                onClick={onInstallClick}
-              >
-                {confirmInstall
-                  ? t('statusBar.update.confirmInstall')
-                  : t('statusBar.update.install')}
-              </Button>
-            </Tooltip>
-          ) : null}
-        </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

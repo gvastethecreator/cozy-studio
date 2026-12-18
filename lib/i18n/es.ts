@@ -1347,7 +1347,7 @@ export const es: Dictionary = {
   'settings.row.storage': 'Mantenimiento del almacenamiento',
   'settings.tip.storage': 'Revisa el almacenamiento antes de planear reparaciones.',
   'settings.row.notifyUpdates': 'Avisarme de actualizaciones',
-  'settings.tip.notifyUpdates': 'Studio revisa al iniciar; esto añade una revisión cada hora.',
+  'settings.tip.notifyUpdates': 'Mostrar avisos en la barra de estado y comprobar cada hora.',
   'settings.tip.studioUpdates':
     'Mira la versión instalada, busca una nueva y reinicia para instalarla.',
   'settings.row.gettingStarted': 'Primeros pasos',

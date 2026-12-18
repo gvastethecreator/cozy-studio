@@ -1,4 +1,3 @@
-import { localizedServerText } from '../../lib/serverText';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { useRef, useState } from 'react';
@@ -77,6 +76,7 @@ export interface StudioStatusBarProps {
   setupReminder?: SetupReminderChipProps | null;
   onOpenSettings?: () => void;
   runtimeDetails?: RuntimeStatusDetails;
+  notifyOnUpdates?: boolean;
   mcpStatus?: StudioMcpHealthStatus | null;
   updateState?: {
     status: RepositoryUpdateStatus | null;
@@ -140,7 +140,10 @@ function UpdateStatusNotice({
   const [open, setOpen] = useState(false);
   // The update that the first click confirmed: a newer check makes the second click ask again.
   const [confirmedTarget, setConfirmedTarget] = useState<string | null>(null);
-  const showcase = useUpdateShowcase(updateStatus?.showcase, updateStatus?.latestVersion ?? null);
+  const showcase = useUpdateShowcase(
+    summary.visible ? updateStatus?.showcase : undefined,
+    updateStatus?.latestVersion ?? null,
+  );
   // The dialog keeps what it had when it opened, so its size never changes while it is open. The
   // update it was taken for is kept too: a newer check drops it instead of mixing two updates.
   const [shown, setShown] = useState<{
@@ -160,14 +163,6 @@ function UpdateStatusNotice({
   const targetVersion = updateStatus.latestVersion ?? updateStatus.latestCommit;
   const targetCommit = updateStatus.latestCommit;
   const confirmInstall = confirmedTarget === `${targetVersion}|${targetCommit}`;
-  const blockedReason =
-    updateStatus.blocker && localizedServerText(updateStatus.blockerText, updateStatus.blocker);
-  const currentVersionLabel =
-    updateStatus.currentVersion ??
-    (updateStatus.currentCommit
-      ? updateStatus.currentCommit.slice(0, 7)
-      : t('statusBar.update.current'));
-  const inProgress = updateStatus.phase === 'updating' || updateStatus.phase === 'restarting';
   const failed = updateStatus.phase === 'error';
 
   return (
@@ -207,38 +202,36 @@ function UpdateStatusNotice({
           setConfirmedTarget(null);
         }}
         title={summary.label}
-        error={error}
         updateStatus={updateStatus}
-        currentVersionLabel={currentVersionLabel}
-        targetVersion={targetVersion}
-        busy={busy}
-        inProgress={inProgress}
-        failed={failed}
-        confirmInstall={confirmInstall}
         showcase={
           shown?.version === updateStatus.latestVersion &&
           shown?.commit === updateStatus.latestCommit
             ? shown.showcase
             : null
         }
-        onRetryCheck={() => void onCheck().catch(() => undefined)}
-        onInstallClick={() => {
-          if (!confirmInstall) {
-            setConfirmedTarget(`${targetVersion}|${targetCommit}`);
-            return;
-          }
-          setConfirmedTarget(null);
-          setOpen(false);
-          if (targetCommit) void onApply(targetCommit).catch(() => undefined);
-        }}
-        onSkipVersion={() => {
-          if (!targetVersion) return;
-          onSkipVersion(targetVersion);
-          setOpen(false);
-        }}
-        onOpenUpdates={() => {
-          setOpen(false);
-          openStudioSettings('updates', 'studioUpdates');
+        actions={{
+          error,
+          busy,
+          confirmInstall,
+          onRetryCheck: () => void onCheck().catch(() => undefined),
+          onInstallClick: () => {
+            if (!confirmInstall) {
+              setConfirmedTarget(`${targetVersion}|${targetCommit}`);
+              return;
+            }
+            setConfirmedTarget(null);
+            setOpen(false);
+            if (targetCommit) void onApply(targetCommit).catch(() => undefined);
+          },
+          onSkipVersion: () => {
+            if (!targetVersion) return;
+            onSkipVersion(targetVersion);
+            setOpen(false);
+          },
+          onOpenUpdates: () => {
+            setOpen(false);
+            openStudioSettings('updates', 'studioUpdates');
+          },
         }}
       />
     </>
@@ -328,6 +321,7 @@ export function StudioStatusBar({
   setupReminder,
   onOpenSettings,
   runtimeDetails = NO_RUNTIME_DETAILS,
+  notifyOnUpdates = false,
   mcpStatus: mcpStatusProp,
   updateState: updateStateProp,
 }: StudioStatusBarProps) {
@@ -369,7 +363,10 @@ export function StudioStatusBar({
     commandCenter,
     providerUsage,
     mcpStatus,
-    updateStatus,
+    updateStatus:
+      notifyOnUpdates || updateStatus?.phase === 'updating' || updateStatus?.phase === 'restarting'
+        ? updateStatus
+        : null,
     skippedVersion,
   });
 

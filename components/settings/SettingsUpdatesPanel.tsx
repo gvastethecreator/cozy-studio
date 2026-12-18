@@ -8,7 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useId, useState } from 'react';
-import { IconCoffee, IconRefresh } from '@tabler/icons-react';
+import { IconCoffee, IconFileText, IconRefresh } from '@tabler/icons-react';
 import type {
   RepositoryUpdateChannel,
   RepositoryUpdateStatus,
@@ -21,6 +21,8 @@ import {
   type RepositoryUpdateAction,
 } from '../../hooks/useRepositoryUpdateStatus';
 import { WidgetHeader, WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
+import { UpdateChangelogDialog } from '../shell/UpdateChangelogDialog';
+import { useUpdateShowcase } from '../../hooks/useUpdateShowcase';
 import { SettingsRow } from './SettingsLayout';
 
 function useRepositoryUpdates() {
@@ -161,6 +163,19 @@ export function SettingsUpdatesPanel({
     confirm,
   } = useRepositoryUpdates();
   const noLauncherId = useId();
+  const showcase = useUpdateShowcase(status?.showcase, status?.latestVersion ?? null);
+  const [notes, setNotes] = useState<{
+    open: boolean;
+    status: RepositoryUpdateStatus;
+    showcase: typeof showcase;
+  } | null>(null);
+  const hasNotes =
+    status &&
+    status.phase !== 'checking' &&
+    (status.behind > 0 ||
+      (status.currentVersion &&
+        status.currentVersion === status.latestVersion &&
+        (status.releaseNotes?.length || showcase)));
 
   const controlsDisabled = busy || updating || hasUnsavedChanges;
   const portable = status?.source === 'release';
@@ -275,6 +290,18 @@ export function SettingsUpdatesPanel({
                 {t('statusBar.restart.noLauncher')}
               </span>
             ) : null}
+            {hasNotes ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                aria-haspopup="dialog"
+                onClick={() => setNotes({ open: true, status, showcase })}
+              >
+                <IconFileText aria-hidden="true" />
+                {t('statusBar.update.notes')}
+              </Button>
+            ) : null}
             {onOpenNews ? (
               <Button
                 type="button"
@@ -287,6 +314,15 @@ export function SettingsUpdatesPanel({
               </Button>
             ) : null}
           </div>
+          {notes ? (
+            <UpdateChangelogDialog
+              open={notes.open}
+              onClose={() => setNotes({ ...notes, open: false })}
+              title={t('statusBar.update.notes')}
+              updateStatus={notes.status}
+              showcase={notes.showcase}
+            />
+          ) : null}
           <UpdateConfirmation
             confirmation={confirmation}
             setConfirmation={setConfirmation}

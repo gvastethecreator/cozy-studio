@@ -250,6 +250,7 @@ describe('StudioStatusBar', () => {
       <StudioStatusBar
         currentView="studio"
         selectedCount={3}
+        notifyOnUpdates
         onClearSelection={onClearSelection}
         providerUsage={{ codex: usage }}
         commandCenter={commandCenter}

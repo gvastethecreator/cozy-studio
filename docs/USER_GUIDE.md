@@ -376,7 +376,7 @@ The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CO
 
 ## Updates and restart
 
-Studio checks its selected update channel when it starts and shows a notice when an update is available. Connected agents see the same source, channel and status through `studio_status`. In **Settings → Updates**, turn on **Notify me about updates** to also check every hour while Studio is visible. You can also check by hand.
+Studio checks its selected update channel when it starts. In **Settings → Updates**, choose **Release notes** to read about the available update or, after updating, the installed release. You can also check by hand. Turn on **Notify me about updates** for a status bar notice and hourly checks while Studio is visible. Connected agents see the same source, channel and status through `studio_status`.
 
 Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions.
 

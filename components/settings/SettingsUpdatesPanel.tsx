@@ -239,7 +239,22 @@ export function SettingsUpdatesPanel({
           ) : null}
           {!updating && problem ? (
             <WidgetNotice tone="danger" alert>
-              {problem}
+              <div className="flex flex-wrap items-center justify-between gap-x-(--space-3) gap-y-(--space-2)">
+                <span className="min-w-0">{problem}</span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={controlsDisabled || status?.phase === 'checking'}
+                  onClick={() => void check()}
+                >
+                  <IconRefresh
+                    aria-hidden="true"
+                    className={cn(working && 'animate-spin motion-reduce:animate-none')}
+                  />
+                  {t('updates.retry')}
+                </Button>
+              </div>
             </WidgetNotice>
           ) : null}
           {reason ? <WidgetNotice tone="warning">{reason}</WidgetNotice> : null}

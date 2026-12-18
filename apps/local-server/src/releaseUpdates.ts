@@ -57,6 +57,12 @@ export function updateBusyReason({ operations, jobs }: UpdateWork, force = false
 const launcherMessage = 'Start Studio with the launcher in the main Cozy Studio folder to update.';
 const dataMessage =
   'Move Studio data, output folders and user extension folders outside the app folder before updating.';
+const offlineMessage =
+  'Studio could not reach GitHub. Check your internet connection and try again.';
+/** fetch rejects only when it cannot connect or runs out of time; an HTTP error still resolves. */
+function unreachable(error: unknown): never {
+  throw withServerText(new Error(offlineMessage, { cause: error }), serverText('update.offline'));
+}
 const blockerTexts: Record<string, ServerText> = {
   [busyMessage]: serverText('update.busy'),
   [launcherMessage]: serverText('update.launcher'),
@@ -179,7 +185,7 @@ export async function readPublishedStudioRelease(
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cozy-Studio' },
       signal: AbortSignal.timeout(30_000),
     },
-  );
+  ).catch(unreachable);
   const value = JSON.parse((await readResponse(response, 1024 * 1024)).toString('utf8'));
   const version = typeof value.tag_name === 'string' ? value.tag_name.replace(/^v/, '') : null;
   if (
@@ -503,6 +509,7 @@ export function createReleaseUpdates({
       .catch((error: Error) => {
         state.phase = 'error';
         state.error = error.message;
+        state.errorText = errorServerText(error);
         state.canUpdate = false;
         dropTargetDetails();
       });
@@ -539,7 +546,7 @@ export function createReleaseUpdates({
       if (!state.canUpdate) throw new Error('Studio is already up to date.');
       assertUnblocked(force);
       const bytes = await readResponse(
-        await fetchImpl(assetUrl!, { signal: AbortSignal.timeout(300_000) }),
+        await fetchImpl(assetUrl!, { signal: AbortSignal.timeout(300_000) }).catch(unreachable),
         MAX_DOWNLOAD_BYTES,
       );
       if (createHash('sha256').update(bytes).digest('hex') !== token)

@@ -630,6 +630,7 @@ describe('portable release updates', () => {
     gate.reject(new Error('offline'));
     await vi.waitFor(() => expect(f.updates.status().phase).toBe('error'));
     const failed = f.updates.status();
+    expect(failed.errorText).toEqual({ code: 'update.offline' });
     expect(failed.releaseNotes).toBeUndefined();
     expect(failed.showcase).toBeUndefined();
     // Restarting is a new state: the old error does not travel with it.

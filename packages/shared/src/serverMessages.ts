@@ -255,6 +255,7 @@ export type ServerMessageCode =
   | 'update.launcher'
   | 'update.dataFolder'
   | 'update.noGit'
+  | 'update.offline'
   // The ComfyUI launcher: a start that did not work, and a stop that needs a yes
   | 'comfyLaunch.noAnswer'
   | 'comfyLaunch.exited'

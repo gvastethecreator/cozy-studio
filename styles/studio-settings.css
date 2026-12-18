@@ -629,7 +629,8 @@
     flex: auto;
   }
   .studio-settings-content [role='combobox'],
-  :is([data-settings-row='duplicates'], [data-settings-row='workspaceFolderLayout']) button {
+  :is([data-settings-row='duplicates'], [data-settings-row='workspaceFolderLayout']) button,
+  .studio-settings-dialog .settings-google-actions button {
     height: auto;
     min-height: var(--control-height);
     max-width: 100%;
@@ -816,10 +817,8 @@
 .settings-provider-option-meta {
   min-width: 0;
   flex: 1;
-  overflow: hidden;
   color: var(--wb-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 /* Runtime state sits with its text, not on the logo, so it never reads as a second radio. */
 .settings-provider-status-dot {
@@ -1385,10 +1384,8 @@
 .settings-provider-presets-server {
   min-width: 0;
   margin-inline-start: auto;
-  overflow: hidden;
   color: var(--wb-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 ul.settings-provider-preset-grid {
   display: grid;
@@ -1563,21 +1560,42 @@ ul.settings-comfy-models-list {
 
 /* Narrow: the name takes its own line or two; the state and the actions go below it. */
 @media (max-width: 640px) {
-  .settings-provider-option {
+  .settings-provider-option,
+  .settings-provider-row-line {
     flex-wrap: wrap;
-    row-gap: 0;
+    row-gap: var(--space-2);
     padding-block: var(--space-2);
   }
   .settings-provider-option-name {
-    flex: 1 1 calc(100% - 96px);
+    flex: 1 1 6rem;
     flex-wrap: wrap;
     min-width: 0;
   }
-  .settings-provider-option-name ~ * {
-    margin-inline-start: 70px;
-  }
   .settings-provider-option-meta {
-    flex-basis: calc(100% - 70px);
+    flex-basis: 100%;
+  }
+  .settings-provider-option-meta:empty {
+    display: none;
+  }
+  .settings-custom-providers-header,
+  .settings-custom-providers-actions,
+  .settings-provider-presets-header,
+  .studio-settings-dialog .settings-account-auth-row {
+    flex-wrap: wrap;
+  }
+  .settings-provider-presets-server {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .settings-provider-presets-header button {
+    margin-inline-start: auto;
+  }
+  .settings-custom-providers-actions {
+    margin-inline-start: 0;
+  }
+  .studio-settings-dialog .settings-google-input-row,
+  .studio-settings-dialog .settings-google-form {
+    grid-template-columns: minmax(0, 1fr);
   }
   .settings-custom-provider-item-line {
     grid-template-columns: auto minmax(0, 1fr);

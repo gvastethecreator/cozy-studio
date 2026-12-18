@@ -175,7 +175,7 @@ function PendingSubscriptionAuth({
   const statusLabel = subscriptionAuthStatusLabel(status.status);
   return (
     <div className="grid gap-(--space-3) rounded-[var(--wb-radius)] bg-accent-tint p-(--space-3)">
-      <div className="flex items-start justify-between gap-(--space-2)">
+      <div className="flex flex-wrap items-start justify-between gap-(--space-2)">
         <p className="text-xs leading-relaxed text-[color:var(--wb-ink)]">
           {status.userCode
             ? t('settings.account.confirmCode')
@@ -199,8 +199,8 @@ function PendingSubscriptionAuth({
           </Button>
         </div>
       ) : null}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-(--space-2)">
-        <Button size="sm" asChild>
+      <div className="flex flex-wrap gap-(--space-2)">
+        <Button size="sm" className="grow" asChild>
           <a href={browserUrl} target="_blank" rel="noreferrer">
             <OpenNewWindow width={14} height={14} />
             {subscriptionAuthOpenLabel(providerId)}

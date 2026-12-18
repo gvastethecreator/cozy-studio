@@ -2418,12 +2418,20 @@
   display: none;
 }
 @container style-catalog (max-width: 500px) {
-  .create-workspace .styles-catalog-panel .styles-catalog-tab-group {
+  .styles-catalog-panel[data-workspace-expanded='true']
+    .styles-catalog-header:not([data-search-inline]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .styles-catalog-panel[data-workspace-expanded='true'] .styles-catalog-actions {
+    flex-wrap: wrap;
+  }
+  .styles-catalog-panel .styles-catalog-tab-group {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     flex: 1;
   }
-  .create-workspace .styles-catalog-panel .styles-catalog-tab-group .styles-catalog-tab {
+  .styles-catalog-panel .styles-catalog-tab-group .styles-catalog-tab {
     min-width: 0;
     height: auto;
     padding-inline: var(--space-1);
@@ -4184,13 +4192,10 @@ html[data-theme='paper'] .cozy-mark {
   justify-content: space-between;
   color: var(--wb-muted);
 }
-.style-display-field :is(select, input) {
+.style-display-field [role='combobox'],
+.style-display-favorites {
   width: 100%;
   min-width: 0;
-}
-.style-display-field select {
-  height: var(--control-height);
-  padding-inline: var(--space-2) var(--space-8);
 }
 .style-display-layout {
   display: flex;

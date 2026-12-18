@@ -410,7 +410,7 @@
   gap: 3px;
 }
 
-.studio-experience .styles-catalog-panel .styles-catalog-actions :is(button, [data-slot='button']) {
+.studio-experience .styles-catalog-panel .styles-catalog-actions .style-catalog-icon {
   width: var(--studio-toolbar-control-height, 30px);
   min-width: var(--studio-toolbar-control-height, 30px);
   height: var(--studio-toolbar-control-height, 30px);

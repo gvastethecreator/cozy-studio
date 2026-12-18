@@ -217,7 +217,7 @@ export const StylePresetCard = React.memo(function StylePresetCard({
           aria-label={t(favorite ? 'styleCatalog.unfavorite' : 'styleCatalog.favorite', {
             name: presetDisplayName,
           })}
-          data-tooltip={favorite ? t('imageMenu.removeFavorite') : t('viewer.favorite')}
+          data-tooltip={favorite ? t('imageMenu.removeFavorite') : t('imageMenu.addFavorite')}
           aria-pressed={favorite}
           onClick={(event) => {
             event.stopPropagation();
@@ -391,7 +391,7 @@ function StylePresetCardContextMenu({
               ) : (
                 <Heart width={14} height={14} />
               )}
-              <span>{favorite ? t('imageMenu.removeFavorite') : t('viewer.favorite')}</span>
+              <span>{favorite ? t('imageMenu.removeFavorite') : t('imageMenu.addFavorite')}</span>
             </MenuItem>
           </MenuContent>
         </Menu>

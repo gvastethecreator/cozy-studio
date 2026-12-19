@@ -33,6 +33,7 @@ export interface GenerationOptions extends GenerationProviderSelection {
   preventModal?: boolean;
   workspaceId?: string;
   signal?: AbortSignal;
+  workflowPanel?: string;
   onJobCreated?: (job: StudioJob) => void;
 }
 
@@ -198,6 +199,23 @@ export const useGenerationPipeline = ({
   const [failure, setFailure] = useState<
     (GenerationFailure & { config: ImageGenerationConfig }) | null
   >(null);
+  // Dispatch order owns the notice, even if an older batch is accepted or finishes later.
+  const [panelRuns, setPanelRuns] = useState<
+    Record<
+      string,
+      {
+        runId: number;
+        failure?: { batchId: string; message: string };
+      }
+    >
+  >({});
+  const dismissPanelFailure = useCallback((panel: string) => {
+    setPanelRuns((runs) => {
+      const next = { ...runs };
+      delete next[panel];
+      return next;
+    });
+  }, []);
   const nextRunIdRef = useRef(0);
   const generationConfigRef = useLatestRef(generationConfig);
   const activeWorkspaceIdRef = useLatestRef(activeWorkspaceId);
@@ -238,9 +256,23 @@ export const useGenerationPipeline = ({
       );
       const runDraft = generationConfigRef.current;
       const runId = beginRun(configToUse);
+      const panel = options.workflowPanel;
+      if (panel) setPanelRuns((runs) => ({ ...runs, [panel]: { runId } }));
+      const recordPanelFailure = (batchId: string, message: string) => {
+        if (!panel) return;
+        setPanelRuns((runs) =>
+          runs[panel]?.runId === runId
+            ? { ...runs, [panel]: { runId, failure: { batchId, message } } }
+            : runs,
+        );
+      };
       // A failure belongs to the draft and the run it came from: a stale run
       // finishing after a newer one started must not overwrite Create's notice.
       const recordFailure = (message: string) => {
+        if (panel) {
+          if (runBatchId) recordPanelFailure(runBatchId, message);
+          return;
+        }
         if (runId !== nextRunIdRef.current) return;
         setFailure({ message, batchId: runBatchId, config: runDraft });
       };
@@ -298,6 +330,12 @@ export const useGenerationPipeline = ({
         const result = outcome.result;
         const { batchId, generatedCount, images } = result;
 
+        if (outcome.status === 'partial' && result.batch?.counts.failed) {
+          recordPanelFailure(
+            batchId,
+            t('library.batch.failedCount', { count: result.batch.counts.failed }),
+          );
+        }
         appendLocalGenerationResultRef.current?.(result);
 
         if (images.length > 0 && !options.preventModal) {
@@ -433,6 +471,8 @@ export const useGenerationPipeline = ({
 
   return {
     isGenerating,
+    panelRuns,
+    dismissPanelFailure,
     generationFailure: failure?.config === generationConfig ? failure : null,
     activeGenerationConfig,
     generationStartTime,

@@ -58,6 +58,8 @@ interface GenerationContextType {
     generationStartTime: number | null;
     /** Why the last run failed, until the draft changes. */
     generationFailure: GenerationFailure | null;
+    panelRuns: ReturnType<typeof useGenerationPipeline>['panelRuns'];
+    dismissPanelFailure: (panel: string) => void;
     executeGeneration: (
       configOverrides: Partial<ImageGenerationConfig>,
       options: GenerationOptions,
@@ -212,6 +214,8 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
       isGenerating: pipelineHook.isGenerating,
       generationStartTime: pipelineHook.generationStartTime,
       generationFailure: pipelineHook.generationFailure,
+      panelRuns: pipelineHook.panelRuns,
+      dismissPanelFailure: pipelineHook.dismissPanelFailure,
       executeGeneration: pipelineHook.executeGeneration,
       executeEdit: pipelineHook.executeEdit,
       activeGenerationConfig: pipelineHook.activeGenerationConfig,
@@ -220,6 +224,8 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
       pipelineHook.isGenerating,
       pipelineHook.generationStartTime,
       pipelineHook.generationFailure,
+      pipelineHook.panelRuns,
+      pipelineHook.dismissPanelFailure,
       pipelineHook.executeGeneration,
       pipelineHook.executeEdit,
       pipelineHook.activeGenerationConfig,

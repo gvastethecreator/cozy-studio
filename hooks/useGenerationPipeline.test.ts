@@ -15,7 +15,19 @@ import {
 
 const runs = vi.hoisted(() => [] as Array<(outcome: unknown) => void>);
 vi.mock('../services/localGenerationRun', () => ({
-  runLocalGenerationWithLifecycle: () => new Promise((resolve) => runs.push(resolve)),
+  runLocalGenerationWithLifecycle: ({
+    onJobCreated,
+  }: {
+    onJobCreated: (job: { batchId: string }) => void;
+  }) => {
+    const batchId = 'batch-' + runs.length;
+    return new Promise((resolve) =>
+      runs.push((outcome) => {
+        onJobCreated({ batchId });
+        resolve(outcome);
+      }),
+    );
+  },
 }));
 
 describe('resolveGenerationWorkspaceId', () => {
@@ -144,10 +156,10 @@ describe('generation failure ownership', () => {
         }),
       { initialProps: { generationConfig: draft } },
     );
-    const start = () => {
+    const start = (workflowPanel?: string) => {
       let run!: Promise<unknown>;
       act(() => {
-        run = result.current.executeGeneration({}, { providerId: 'codex' });
+        run = result.current.executeGeneration({}, { providerId: 'codex', workflowPanel });
       });
       return run;
     };
@@ -171,5 +183,29 @@ describe('generation failure ownership', () => {
     expect(result.current.generationFailure).toBeNull();
     rerender({ generationConfig: draft });
     expect(result.current.generationFailure).toMatchObject({ message: 'Provider failed' });
+
+    const first = start('lab');
+    const latest = start('lab');
+    const other = start('view');
+    await vi.waitFor(() => expect(runs).toHaveLength(5));
+    await act(async () => {
+      runs[3]!(failed);
+      runs[4]!(failed);
+      runs[2]!(failed);
+      await Promise.all([first, latest, other]);
+    });
+    rerender({ generationConfig: edited });
+    expect(result.current.panelRuns.lab?.failure?.batchId).toBe('batch-3');
+    expect(result.current.panelRuns.view?.failure?.batchId).toBe('batch-4');
+    act(() => result.current.dismissPanelFailure('view'));
+    expect(result.current.panelRuns.view).toBeUndefined();
+    expect(result.current.panelRuns.lab?.failure?.batchId).toBe('batch-3');
+    const next = start('lab');
+    expect(result.current.panelRuns.lab?.failure).toBeUndefined();
+    await vi.waitFor(() => expect(runs).toHaveLength(6));
+    await act(async () => {
+      runs[5]!({ status: 'cancelled', message: 'Cancelled' });
+      await next;
+    });
   });
 });

@@ -304,6 +304,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Keep Details above the button, clear of the transient error toast on a narrow screen. */
+.recipe-primary-action:has(> .workflow-batch-failure) {
+  display: flex;
+  flex-direction: column;
+}
+.workflow-batch-failure {
+  order: -1;
+}
 /* Workflow actions share their column with the options button. Give the reason room to wrap. */
 .create-workspace .recipe-primary-action > .create-footer-meta {
   margin-top: var(--space-2);

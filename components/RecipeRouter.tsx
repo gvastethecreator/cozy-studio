@@ -1,4 +1,10 @@
-import React from 'react';
+import React, { useCallback, useContext } from 'react';
+import { createPortal } from 'react-dom';
+import { IconAlertTriangleFilled, IconX } from '@tabler/icons-react';
+import { useGenerationRun } from '../contexts/GenerationContext';
+import { requestStudioOpen } from '../hooks/useStudioOpenRequest';
+import { RecipeWorkbenchContext } from './recipes/recipeWorkbenchContextState';
+import { Button } from './ui/button';
 import { ErrorBoundary } from './ErrorBoundary';
 import type {
   ImageGenerationConfig,
@@ -49,6 +55,7 @@ interface RecipeRouterProps {
     configOverrides?: Partial<ImageGenerationConfig>,
     options?: {
       preventModal?: boolean;
+      workflowPanel?: string;
       useCurrentAttachments?: boolean;
       onJobCreated?: (job: import('../packages/shared/src/types').Job) => void;
     },
@@ -74,6 +81,52 @@ function WorkflowStatus({ title, hint }: { title: string; hint?: string }) {
         {hint ? <span className="text-xs">{hint}</span> : null}
       </div>
     </div>
+  );
+}
+
+function WorkflowFailure({ panel }: { panel: string }) {
+  const { t } = useT();
+  const { action } = useContext(RecipeWorkbenchContext);
+  const { panelRuns, dismissPanelFailure } = useGenerationRun();
+  const failure = panelRuns[panel]?.failure;
+  if (!action || !failure) return null;
+
+  return createPortal(
+    <div className="workflow-batch-failure mb-2 grid min-w-0 gap-1 text-xs">
+      <div className="flex items-center gap-2">
+        <IconAlertTriangleFilled
+          size={15}
+          aria-hidden="true"
+          className="shrink-0 text-[color:var(--wb-danger)]"
+        />
+        <strong className="min-w-0 flex-1">{t('create.live.lastFailed')}</strong>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => requestStudioOpen({ kind: 'batch', batchId: failure.batchId })}
+        >
+          {t('create.live.failedDetails')}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t('jobs.batch.dismiss')}
+          data-tooltip={t('jobs.batch.dismiss')}
+          onClick={() => dismissPanelFailure(panel)}
+        >
+          <IconX size={14} aria-hidden="true" />
+        </Button>
+      </div>
+      <p
+        role="status"
+        className="max-h-20 overflow-y-auto leading-relaxed [overflow-wrap:anywhere]"
+      >
+        {failure.message}
+      </p>
+    </div>,
+    action,
   );
 }
 
@@ -114,6 +167,15 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   const extensions = useCodeExtensions();
   const { t, language } = useT();
   const claim = findExtensionWorkflow(extensions, activeRecipe);
+  // Built-in Relight already owns its batch status, stop and retry controls.
+  const panel =
+      ? JSON.stringify([workspaceId, activeRecipe, activeRecipeAliasId, claim?.extension.id])
+      : undefined;
+  const generateFromPanel = useCallback<WorkflowViewProps['onGenerate']>(
+    (prompt, config, options) =>
+      handleGenerate(prompt, config, { ...options, workflowPanel: panel }),
+    [handleGenerate, panel],
+  );
   // An extension workflow without an enabled owner has no view; say what is missing.
   if (!claim && activeRecipe && !isRegisteredRecipeId(activeRecipe)) {
     const installed = findInstalledExtensionWorkflow(extensions, activeRecipe);
@@ -183,12 +245,13 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
           setConfig={setGenerationConfig}
           updateAttachment={updateAttachment}
           onFileSelect={handlePastedFiles}
-          onGenerate={handleGenerate}
+          onGenerate={generateFromPanel}
           isGenerating={isGenerating}
           images={imagesWithConfig}
           onSelectImage={openModal}
           activeProviderId={activeProviderId}
         />
+        {panel ? <WorkflowFailure panel={panel} /> : null}
       </React.Suspense>
     </ErrorBoundary>
   );

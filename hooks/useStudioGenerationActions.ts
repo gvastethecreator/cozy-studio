@@ -22,6 +22,7 @@ import { t } from '../lib/i18n';
 type GenerateOptions = {
   preventModal?: boolean;
   useCurrentAttachments?: boolean;
+  workflowPanel?: string;
   onJobCreated?: (job: StudioJob) => void;
 };
 
@@ -163,6 +164,7 @@ export function useStudioGenerationActions({
         preventModal: options?.preventModal,
         workspaceId: activeWorkspaceId,
         onJobCreated: options?.onJobCreated,
+        workflowPanel: options?.workflowPanel,
       });
 
       if (request.shouldClearComposerAttachments) {

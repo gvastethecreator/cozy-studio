@@ -542,6 +542,21 @@ export function createPersistentJobIntake({
           },
         },
       };
+    if (
+      sourceSpec?.task === 'model_generate' &&
+      !adapter?.manifest.facts.features.includes('model_output')
+    )
+      return {
+        ok: false,
+        error: {
+          status: 400,
+          body: {
+            code: 'provider_task_unsupported',
+            error: 'This provider cannot make 3D models.',
+            errorText: serverText('job.modelTask'),
+          },
+        },
+      };
     // The getter hands each hook the task spec as it stands at that step (hydrated after references).
     const preparedInputHashes = new Map<string, string>();
     const intakeInput = {

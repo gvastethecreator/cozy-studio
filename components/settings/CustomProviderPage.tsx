@@ -23,6 +23,7 @@ import {
   COMFY_MAX_CONTROLS,
   COMFY_NODE_MAP_FIELDS,
   CUSTOM_PROVIDER_ASPECT_RATIOS,
+  CUSTOM_PROVIDER_FEATURES,
   CUSTOM_PROVIDER_IMAGE_SIZES,
   checkComfyWorkflow,
   comfyControlFromRef,
@@ -35,6 +36,7 @@ import {
   type ComfyNodeMapField,
   type ComfyWorkflowControl,
   type CustomProviderDescriptor,
+  type CustomProviderFeature,
   type CustomProviderIssue,
   type CustomProviderKind,
 } from '../../packages/shared/src/customProviders';
@@ -46,10 +48,7 @@ import type {
   ProviderSecretStatus,
   ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
-import {
-  PROVIDER_FEATURES,
-  type ProviderFeature,
-} from '../../packages/shared/src/providers/manifest';
+import type { ProviderFeature } from '../../packages/shared/src/providers/manifest';
 import { providerReadyLabel } from '../../lib/subscriptionAuthUi';
 import { providerReadyPillClass } from '../../lib/providerBrand';
 import { StudioApiError } from '../../services/studio-api/http';
@@ -164,7 +163,10 @@ const CONTROL_TYPE_LABELS: Record<ComfyWorkflowControl['type'], TranslationKey> 
   boolean: 'settings.customProviders.form.controlType.boolean',
 };
 
-const FEATURE_LABELS: Record<ProviderFeature, { label: TranslationKey; info: TranslationKey }> = {
+const FEATURE_LABELS: Record<
+  CustomProviderFeature,
+  { label: TranslationKey; info: TranslationKey }
+> = {
   multi_reference: {
     label: 'settings.customProviders.feature.multiReference',
     info: 'settings.customProviders.feature.multiReferenceInfo',
@@ -246,7 +248,7 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
         maxOutputCount: Number(form.maxOutputCount),
         imageSizes: form.imageSizes,
         aspectRatios: form.aspectRatios,
-        features: PROVIDER_FEATURES.filter((feature) => form.features.includes(feature)),
+        features: CUSTOM_PROVIDER_FEATURES.filter((feature) => form.features.includes(feature)),
       },
       ...cost,
       limits: { concurrency: Number(form.concurrency) },
@@ -286,7 +288,7 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
       aspectRatios: form.aspectRatios,
       negativePrompt: false,
       transparentBackground: false,
-      features: PROVIDER_FEATURES.filter((feature) => form.features.includes(feature)),
+      features: CUSTOM_PROVIDER_FEATURES.filter((feature) => form.features.includes(feature)),
     },
     request: { sizeMode: form.sizeMode, responseFormat: form.responseFormat, extraInput },
     ...cost,
@@ -1221,7 +1223,7 @@ export function CustomProviderPage({
             role="group"
             aria-label={t('settings.customProviders.form.features')}
           >
-            {PROVIDER_FEATURES.map((feature) => (
+            {CUSTOM_PROVIDER_FEATURES.map((feature) => (
               <button
                 key={feature}
                 type="button"

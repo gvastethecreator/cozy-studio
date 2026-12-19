@@ -9,6 +9,7 @@ const GENERATION_TASK_KINDS = [
   'style_preset_card',
   'sprite_sheet',
   'texture_generate',
+  'model_generate',
 ] as const;
 
 export type GenerationTaskKind = (typeof GENERATION_TASK_KINDS)[number];
@@ -63,6 +64,8 @@ export function resolveQualityPresetId(
   if (task === 'image_edit') return 'image_edit';
   if (task === 'sprite_sheet') return 'sprite_sheet';
   if (task === 'texture_generate') return 'texture';
+  // A 3D provider wants one centered object on a clean background (ADR 0023).
+  if (task === 'model_generate') return 'product_or_ui_asset';
   if (recipePreset) return recipePreset;
   if (task === 'style_preset_card') return 'product_or_ui_asset';
   return 'image_general';
@@ -105,6 +108,16 @@ export interface GenerationQualityIntent {
  */
 export type GenerationOutputFidelity = 'standard' | 'source' | 'registered';
 
+/** The 3D model a `model_generate` result carries beside its preview picture (ADR 0023). */
+export interface GenerationModelOutput {
+  format: 'glb';
+}
+
+/** `model_generate` makes a 3D model from one image; its prompt may be empty (ADR 0023). */
+export function isPromptOptionalTask(task: GenerationTaskKind) {
+  return task === 'model_generate';
+}
+
 export interface GenerationOutputContract {
   background: 'auto' | 'opaque' | 'transparent';
   count: number;
@@ -116,6 +129,8 @@ export interface GenerationOutputContract {
   requiresExactPath: boolean;
   /** Set by the workflow on new specs. Read it through `resolveOutputFidelity`. */
   fidelity?: GenerationOutputFidelity;
+  /** Set only for `model_generate`: the result is a preview picture plus this model. */
+  model?: GenerationModelOutput;
 }
 
 // Specs written before `output.fidelity` existed carry only the workflow id. These are the
@@ -369,9 +384,10 @@ export function createGenerationTaskSpec({
   metadata = {},
 }: CreateGenerationTaskSpecInput): GenerationTaskSpec {
   const cleanedPrompt = prompt.trim();
-  if (!cleanedPrompt) {
+  if (!cleanedPrompt && !isPromptOptionalTask(task)) {
     throw new Error('Generation Task Spec requires a prompt.');
   }
+  const { model: _model, ...imageOutput } = output;
 
   return {
     id,
@@ -387,7 +403,8 @@ export function createGenerationTaskSpec({
     quality: normalizeQualityIntent(quality),
     output: {
       ...DEFAULT_OUTPUT_CONTRACT,
-      ...output,
+      ...imageOutput,
+      ...(task === 'model_generate' ? { model: { format: 'glb' as const } } : {}),
       background: output.background ?? DEFAULT_OUTPUT_CONTRACT.background,
       count: output.count ?? DEFAULT_OUTPUT_CONTRACT.count,
       aspectRatio: output.aspectRatio ?? DEFAULT_OUTPUT_CONTRACT.aspectRatio,
@@ -520,7 +537,10 @@ export function validateGenerationTaskSpec(
     });
   }
 
-  if (typeof spec.prompt !== 'string' || !spec.prompt.trim()) {
+  if (
+    typeof spec.prompt !== 'string' ||
+    (!spec.prompt.trim() && !(isGenerationTaskKind(spec.task) && isPromptOptionalTask(spec.task)))
+  ) {
     issues.push({
       code: 'invalid_prompt',
       message: 'Generation Task Spec prompt is required.',
@@ -637,6 +657,30 @@ export function validateGenerationTaskSpec(
       });
     }
   });
+
+  if (spec.task === 'model_generate') {
+    const inputs = spec.assets.filter((asset) => isRecord(asset) && asset.role === 'input');
+    if (inputs.length !== 1 || spec.assets.length !== 1) {
+      issues.push({
+        code: 'invalid_asset',
+        message: 'A 3D model task takes exactly one input image and no other image.',
+        field: 'sourceSpec.assets',
+      });
+    }
+    if (spec.output.model?.format !== 'glb') {
+      issues.push({
+        code: 'invalid_task_spec',
+        message: 'A 3D model task needs output.model with format glb.',
+        field: 'sourceSpec.output.model',
+      });
+    }
+  } else if (spec.output.model !== undefined) {
+    issues.push({
+      code: 'invalid_task_spec',
+      message: 'Only a 3D model task can ask for output.model.',
+      field: 'sourceSpec.output.model',
+    });
+  }
 
   return issues;
 }

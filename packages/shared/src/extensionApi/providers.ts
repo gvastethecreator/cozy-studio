@@ -141,7 +141,8 @@ const descriptor = z.strictObject({
       .min(1)
       .refine(unique),
     controls: z.array(z.enum(['ratio', 'count', 'background', 'size', 'negative'])).refine(unique),
-    features: z.array(z.enum(PROVIDER_FEATURES)).refine(unique),
+    // `model_output` needs the host to accept a model result (ADR 0023, S6), not yet.
+    features: z.array(z.enum(PROVIDER_FEATURES).exclude(['model_output'])).refine(unique),
   }),
 });
 

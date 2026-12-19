@@ -39,12 +39,14 @@ export interface ProviderManifestFacts {
  * `multi_reference`: keeps one identity across several reference images. `precise_edit`: changes
  * one part of a source image and keeps the rest. `exact_layout`: follows exact grids, panels and
  * sheet layouts. `perception_maps`: draws pixel-aligned depth, normal and mask maps.
+ * `model_output`: runs `model_generate` and returns a preview picture plus a GLB (ADR 0023).
  */
 export const PROVIDER_FEATURES = [
   'multi_reference',
   'precise_edit',
   'exact_layout',
   'perception_maps',
+  'model_output',
 ] as const;
 export type ProviderFeature = (typeof PROVIDER_FEATURES)[number];
 

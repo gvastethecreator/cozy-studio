@@ -304,6 +304,7 @@ export type ServerMessageCode =
   | 'job.interrupted'
   | 'job.limit'
   | 'job.missing'
+  | 'job.modelTask'
   | 'job.noCredits'
   | 'job.noImage'
   | 'job.onlyReview'

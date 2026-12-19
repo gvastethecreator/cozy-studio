@@ -6135,6 +6135,8 @@ export const es: Dictionary = {
     'Se detuvo el seguimiento local tras el envío HTTP. El proveedor no confirmó la cancelación.',
   'server.job.submission':
     'No se pudo confirmar el envío HTTP a ChatGPT. Revisa el trabajo antes de enviar otra solicitud. {detail}',
+  'server.job.modelTask':
+    'Este proveedor no puede crear modelos 3D. Elige un proveedor que devuelva un modelo 3D.',
   'server.job.transparent':
     'Para generar con transparencia nativa, usa ChatGPT o Google Nano Banana 3.',
   'server.job.unique': 'No repitas elementos al reintentar.',

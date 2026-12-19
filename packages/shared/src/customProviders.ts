@@ -16,6 +16,13 @@ import {
 } from './providers/manifest';
 import { serverText } from './serverMessages';
 
+export type CustomProviderFeature = Exclude<ProviderFeature, 'model_output'>;
+
+/** A custom provider returns images only; a model output needs an ADR 0017 amendment (ADR 0023). */
+export const CUSTOM_PROVIDER_FEATURES = PROVIDER_FEATURES.filter(
+  (feature): feature is CustomProviderFeature => feature !== 'model_output',
+);
+
 export const CUSTOM_PROVIDER_SCHEMA_VERSION = 1;
 export const CUSTOM_PROVIDER_ID_PREFIX = 'custom.';
 export const CUSTOM_PROVIDER_KINDS = ['openai-images', 'comfy-workflow'] as const;
@@ -930,11 +937,11 @@ export function validateCustomProviderDescriptor(
   if (aspectRatios.length === 0 || aspectRatios.length !== new Set(rawRatios).size)
     issue('capabilities.aspectRatios', 'Choose supported aspect ratios.');
   const rawFeatures = caps.features ?? [];
-  const features = PROVIDER_FEATURES.filter(
+  const features = CUSTOM_PROVIDER_FEATURES.filter(
     (feature) => Array.isArray(rawFeatures) && rawFeatures.includes(feature),
   );
   if (!Array.isArray(rawFeatures) || features.length !== new Set(rawFeatures).size)
-    issue('capabilities.features', `Choose features from ${PROVIDER_FEATURES.join(', ')}.`);
+    issue('capabilities.features', `Choose features from ${CUSTOM_PROVIDER_FEATURES.join(', ')}.`);
 
   const request = isRecord(input.request) ? input.request : {};
   const sizeMode = request.sizeMode ?? 'pixels';

@@ -148,8 +148,38 @@ describe('generationContracts', () => {
     expect(isGenerationTaskKind('style_preset_card')).toBe(true);
     expect(isGenerationTaskKind('sprite_sheet')).toBe(true);
     expect(isGenerationTaskKind('texture_generate')).toBe(true);
+    expect(isGenerationTaskKind('model_generate')).toBe(true);
     expect(isGenerationTaskKind('codex_imagegen')).toBe(false);
     expect(isGenerationTaskKind('future_vendor_task')).toBe(false);
+
+    // A 3D model task takes one input image, may have no prompt and asks for a GLB (ADR 0023).
+    const input = {
+      role: 'input' as const,
+      name: 'chair.png',
+      catalogId: 'img-1',
+      localPath: 'C:/i.png',
+    };
+    const model = createGenerationTaskSpec({
+      id: 's',
+      task: 'model_generate',
+      prompt: ' ',
+      assets: [input],
+    });
+    expect(model.output.model).toEqual({ format: 'glb' });
+    expect(validateGenerationTaskSpec(model)).toEqual([]);
+    expect(
+      validateGenerationTaskSpec({
+        ...model,
+        assets: [input, { ...input, role: 'reference' }],
+      }).map((issue) => issue.code),
+    ).toEqual(['invalid_asset']);
+    const image = createGenerationTaskSpec({
+      id: 's',
+      task: 'image_generate',
+      prompt: 'a chair',
+      output: { model: { format: 'glb' } },
+    });
+    expect(image.output.model).toBeUndefined();
   });
 
   it('validates local queued Generation Task Spec ids and hydrated assets', () => {

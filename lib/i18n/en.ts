@@ -5958,6 +5958,8 @@ export const en = {
     'Local observation stopped after HTTP submission. Remote cancellation is not confirmed.',
   'server.job.submission':
     'ChatGPT HTTP submission could not be confirmed. Review this job before sending another request. {detail}',
+  'server.job.modelTask':
+    'This provider cannot make 3D models. Choose a provider that returns a 3D model.',
   'server.job.transparent': 'Native transparent output requires ChatGPT or Google Nano Banana 3.',
   'server.job.unique': 'Retry items must be unique.',
   'server.job.window':

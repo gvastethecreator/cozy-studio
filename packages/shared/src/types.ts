@@ -121,6 +121,10 @@ interface JobFinalizationBase {
   /** Present only for provider results with more than one output, in provider order. */
   outputIndex?: number;
   pendingSourcePaths?: string[];
+  /** The 3D models of a `model_generate` result, each with its preview's output index (ADR 0023). */
+  models?: { previewIndex: number; sourcePath: string }[];
+  /** The current output's model once it is in the Model Store. */
+  modelSha256?: string;
 }
 
 export type JobFinalization =

@@ -2744,6 +2744,7 @@ export const en = {
   'composer.notice.options': '{choices} or {last}',
   'composer.notice.unsupported':
     '{recipe} does not run on {provider}. Switch provider to {choices}.',
+  'composer.require.addSource': 'Add an image',
   'composer.require.preserve': 'Add an image to preserve.',
   'composer.require.styles': 'Choose a style before generating.',
   'composer.require.checkSource': 'Check the image',

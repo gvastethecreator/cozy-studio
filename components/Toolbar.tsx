@@ -1452,7 +1452,8 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
               id: 'generation-requirement',
               tone: 'is-waiting',
               text:
-                requirement.message === translate('composer.ui.addPrompt')
+                requirement.short ??
+                (requirement.message === translate('composer.ui.addPrompt')
                   ? requirement.message.replace(/\.$/, '')
                   : translate(
                       requirement.field === 'source'
@@ -1460,7 +1461,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
                         : requirement.field === 'styles'
                           ? 'composer.require.checkStyles'
                           : 'composer.require.checkPrompt',
-                    ),
+                    )),
               detail: requirementDetail(model),
             }
         : generationFailure

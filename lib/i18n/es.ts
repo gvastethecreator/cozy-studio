@@ -2801,6 +2801,7 @@ export const es: Dictionary = {
   'composer.notice.chain': 'Cadena',
   'composer.notice.options': '{choices} o {last}',
   'composer.notice.unsupported': '{provider} no admite el flujo «{recipe}». Cambia a {choices}.',
+  'composer.require.addSource': 'Añade una imagen',
   'composer.require.preserve': 'Añade una imagen para conservarla.',
   'composer.require.styles': 'Elige un estilo antes de generar.',
   'composer.require.stylesCompiling': 'Espera mientras se preparan los estilos seleccionados.',

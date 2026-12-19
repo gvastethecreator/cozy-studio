@@ -11,6 +11,7 @@ import {
   RecipeWorkbenchContext,
   RecipeWorkbenchResultsContext,
 } from '../recipeWorkbenchContextState';
+import { focusFramePrompt } from '../useFrameSequence';
 import { IconChoice } from './dockControls';
 
 export function WorkflowDockLayout({
@@ -162,13 +163,12 @@ export function StageEmpty({
   workflow,
   title,
   onFiles,
-  action,
+  allowPrompt = false,
 }: {
   workflow: React.ComponentProps<typeof WorkflowCardArt>['id'];
   title: string;
   onFiles: (files: File[]) => void;
-  /** Another way to start, beside the Library. */
-  action?: { label: string; onClick: () => void };
+  allowPrompt?: boolean;
 }) {
   const { t } = useT();
   return (
@@ -176,27 +176,11 @@ export function StageEmpty({
       <div className="workflow-empty-art">
         <WorkflowCardArt id={workflow} />
       </div>
-      <FileUpload
-        className="workflow-empty-drop"
-        value={[]}
-        multiple={false}
-        maxFiles={1}
-        accept="image/*"
-        emptyTitle={title}
-        emptyDescription={t('dock.empty.drop')}
-        hint={null}
-        dropzoneLabel={t('dock.empty.upload')}
-        onValueChange={(files) => {
-          if (files.length) onFiles(files);
-        }}
-        // This area takes the file, so the drop area of the whole page must not take it too.
-        onDragOver={(event) => event.stopPropagation()}
-        onDrop={(event) => event.stopPropagation()}
-      />
+      <StageUpload title={title} onFiles={onFiles} />
       <div className="workflow-empty-actions">
-        {action ? (
-          <button type="button" className="workflow-empty-action" onClick={action.onClick}>
-            {action.label}
+        {allowPrompt ? (
+          <button type="button" className="workflow-empty-action" onClick={focusFramePrompt}>
+            {t('dock.empty.prompt')}
           </button>
         ) : null}
         <button
@@ -213,41 +197,86 @@ export function StageEmpty({
   );
 }
 
+function StageUpload({
+  title,
+  onFiles,
+  replace = false,
+}: {
+  title: string;
+  replace?: boolean;
+  onFiles: (files: File[]) => void;
+}) {
+  const { t } = useT();
+  return (
+    <FileUpload
+      className="workflow-empty-drop"
+      value={[]}
+      multiple={false}
+      maxFiles={1}
+      accept="image/*"
+      emptyTitle={title}
+      emptyDescription={t('dock.empty.drop')}
+      hint={null}
+      dropzoneLabel={replace ? title : t('dock.empty.upload')}
+      onValueChange={(files) => {
+        if (files.length) onFiles(files);
+      }}
+      // This area takes the file, so the drop area of the whole page must not take it too.
+      onDragOver={(event) => event.stopPropagation()}
+      onDrop={(event) => event.stopPropagation()}
+    />
+  );
+}
+
+interface ImageReplacement {
+  onReplace: (files: File[]) => void;
+  replaceLabel?: string;
+}
+
+export function StageImageError({ onReplace, replaceLabel }: ImageReplacement) {
+  const { t } = useT();
+  return (
+    <div className="workflow-empty">
+      <p role="status">{t('dock.picture.error')}</p>
+      <StageUpload replace title={replaceLabel ?? t('dock.picture.replace')} onFiles={onReplace} />
+    </div>
+  );
+}
+
 /** The person's own picture, as large as the stage allows. `children` lie exactly over it. */
 export function StagePicture({
   src,
   label,
+  onReplace,
+  replaceLabel,
   children,
-}: {
+}: ImageReplacement & {
   src: string;
   label: string;
   children?: React.ReactNode;
 }) {
-  const { t } = useT();
   const [failed, setFailed] = useState<string | null>(null);
   // The picture fills the stage in its own shape; the shape is known when it loads.
   const [ratio, setRatio] = useState(1);
+  if (failed === src) return <StageImageError onReplace={onReplace} replaceLabel={replaceLabel} />;
   return (
     <div className="workflow-picture">
-      {failed === src ? (
-        <p role="status">{t('dock.picture.error')}</p>
-      ) : (
-        <div
-          className="workflow-picture-frame"
-          style={{ '--picture-ratio': ratio } as React.CSSProperties}
-        >
-          <img
-            src={src}
-            alt={label}
-            draggable={false}
-            onLoad={({ currentTarget: image }) =>
-              setRatio(image.naturalWidth / image.naturalHeight || 1)
-            }
-            onError={() => setFailed(src)}
-          />
-          {children}
-        </div>
-      )}
+      <div
+        className="workflow-picture-frame"
+        style={{ '--picture-ratio': ratio } as React.CSSProperties}
+      >
+        <img
+          src={src}
+          alt={label}
+          draggable={false}
+          onLoad={({ currentTarget: image }) => {
+            setFailed(null);
+            setRatio(image.naturalWidth / image.naturalHeight || 1);
+          }}
+          onError={() => setFailed(src)}
+        />
+        {children}
+      </div>
     </div>
   );
 }

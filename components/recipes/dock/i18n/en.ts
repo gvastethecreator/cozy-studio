@@ -48,9 +48,11 @@ export const dockEn = {
     one: '{count} image with {provider}',
     other: '{count} images with {provider}',
   },
+  'dock.empty.prompt': 'Create from prompt',
+  'dock.picture.replace': 'Replace image',
   'dock.empty.upload': 'Add a picture',
-  'dock.empty.drop': 'Drop a picture here, or press to choose one',
-  'dock.empty.library': 'Choose from the Library',
+  'dock.empty.drop': 'Drop an image or click here',
+  'dock.empty.library': 'Open Library',
   'dock.picture.error': 'This picture did not open',
 } as const;
 

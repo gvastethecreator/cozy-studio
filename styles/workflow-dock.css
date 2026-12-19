@@ -69,10 +69,6 @@
   min-width: 0;
   padding: 2px;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-.workflow-dock-scroll::-webkit-scrollbar {
-  display: none;
 }
 /* A cut control fades at the edge that hides it. */
 .workflow-dock-scroll:is([data-more-before], [data-more-after]) {
@@ -515,10 +511,6 @@
   color: var(--wb-muted);
   text-align: end;
 }
-/* The state of a local model stays on one line beside its folder and removal. */
-.dock-row > .grid span {
-  white-space: nowrap;
-}
 .dock-row[data-off] :is(.dock-row-label, .dock-row-value) {
   color: var(--wb-muted);
 }
@@ -608,7 +600,8 @@
 .workflow-empty {
   display: grid;
   height: 100%;
-  align-content: center;
+  align-content: safe center;
+  overflow-y: auto;
   justify-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -665,7 +658,7 @@
   width: 100%;
   border-radius: 12px;
 }
-.workflow-picture p {
+.workflow-empty p[role='status'] {
   color: var(--wb-muted);
   font-size: var(--type-sm);
 }
@@ -736,6 +729,11 @@
     width: 32px;
     height: 32px;
   }
+  .workflow-dock-main[data-advanced] .workflow-empty-drop :has(> [data-slot='file-upload-key']) {
+    flex-direction: row;
+    justify-content: center;
+    padding: var(--space-2);
+  }
   .dock-icon-choice button {
     min-width: 28px;
   }
@@ -773,7 +771,11 @@
       width 220ms var(--motion-ease-out),
       max-height 220ms var(--motion-ease-out),
       opacity 180ms var(--motion-ease-out),
-      visibility 220ms;
+      visibility 0s linear 220ms;
+  }
+  /* The panel must be visible when it takes focus, before its opening transition. */
+  :root:not([data-motion='reduced']) .dock-advanced[data-open] {
+    transition-delay: 0s;
   }
   :root:not([data-motion='reduced']) :is(.workflow-run-fill, .relight-chip-fill) {
     transition: transform 400ms var(--motion-ease-out);

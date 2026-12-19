@@ -51,8 +51,10 @@ export const dockEs: {
     one: '{count} imagen con {provider}',
     other: '{count} imágenes con {provider}',
   },
+  'dock.empty.prompt': 'Crear con un prompt',
+  'dock.picture.replace': 'Sustituir imagen',
   'dock.empty.upload': 'Añadir una imagen',
-  'dock.empty.drop': 'Suelta una imagen aquí o pulsa para elegirla',
-  'dock.empty.library': 'Elegir de la Biblioteca',
+  'dock.empty.drop': 'Suelta una imagen o haz clic',
+  'dock.empty.library': 'Abrir Biblioteca',
   'dock.picture.error': 'Esta imagen no se abrió',
 };

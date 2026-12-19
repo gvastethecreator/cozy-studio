@@ -2,6 +2,7 @@ import { t, type TranslationKey } from './i18n';
 import { enabledExtensionWorkflow } from './recipeIds';
 import {
   getGenerationRequirement,
+  type GenerationRequirement,
   type GenerationRequirementInput,
 } from '../packages/shared/src/generationRequirements';
 
@@ -32,7 +33,9 @@ export function outputFormatLabel(
 }
 
 /** Localize fixed built-in requirements only. Extensions and compilation errors supply their own text. */
-export function composerRequirement(input: GenerationRequirementInput) {
+export function composerRequirement(
+  input: GenerationRequirementInput,
+): (GenerationRequirement & { short?: string }) | null {
   const issue = getGenerationRequirement(input);
   const { recipeId } = input;
   if (!issue || enabledExtensionWorkflow(recipeId)) return issue;
@@ -40,11 +43,17 @@ export function composerRequirement(input: GenerationRequirementInput) {
   if (issue.field === 'source') {
     switch (recipeId) {
       case 'remaster':
-        key = 'composer.require.remaster';
-        break;
+        return {
+          ...issue,
+          message: t('composer.require.remaster'),
+          short: t('composer.require.addSource'),
+        };
       case 'spritesheet':
-        key = 'composer.require.spritesheet';
-        break;
+        return {
+          ...issue,
+          message: t('composer.require.spritesheet'),
+          short: t('composer.require.chooseLook'),
+        };
       case 'character-lab':
         key = 'composer.require.characterLab';
         break;
@@ -58,12 +67,13 @@ export function composerRequirement(input: GenerationRequirementInput) {
   } else if (issue.field === 'styles' && recipeId === 'styles') {
     if (!input.recipeParams?.intentionalCompileError) key = 'composer.require.styles';
   } else if (issue.field === 'prompt' && !input.unknownWildcards?.length) {
-    key =
-      recipeId === 'camera'
-        ? 'composer.require.camera'
-        : recipeId === 'animation-sequence'
-          ? 'composer.require.motion'
-          : 'composer.ui.addPrompt';
+    if (recipeId === 'camera')
+      return {
+        ...issue,
+        message: t('composer.require.camera'),
+        short: t('composer.require.describeSubject'),
+      };
+    key = recipeId === 'animation-sequence' ? 'composer.require.motion' : 'composer.ui.addPrompt';
   }
   return key ? { ...issue, message: t(key) } : issue;
 }

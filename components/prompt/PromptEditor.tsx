@@ -381,24 +381,31 @@ export function PromptEditor({
   // Results only answer the menu while they were fetched for its exact query: typing `@a`,
   // arrowing and adding `b` must never insert `@a`'s rows into `@ab`.
   const resultsFresh = Boolean(menu && results && results.query === menu.query);
-  const items: WildcardMenuItem[] = found
-    ? [
-        ...(found.forStyles ?? []).map((list) => ({
-          kind: 'list' as const,
-          list,
-          group: 'styles' as const,
-        })),
-        ...found.lists.map((list) => ({ kind: 'list' as const, list, group: 'lists' as const })),
-        ...found.keywords.map((keyword) => ({ kind: 'keyword' as const, keyword })),
-        { kind: 'browse' as const },
-      ]
-    : [];
   const noLists = Boolean(found && found.sources.every((source) => source.listCount === 0));
-  const menuOpen = Boolean(menu && found && (items.length > 0 || noLists));
+  const items: WildcardMenuItem[] = noLists
+    ? [{ kind: 'browse' }, { kind: 'folder' }]
+    : found
+      ? [
+          ...(found.forStyles ?? []).map((list) => ({
+            kind: 'list' as const,
+            list,
+            group: 'styles' as const,
+          })),
+          ...found.lists.map((list) => ({ kind: 'list' as const, list, group: 'lists' as const })),
+          ...found.keywords.map((keyword) => ({ kind: 'keyword' as const, keyword })),
+          { kind: 'browse' as const },
+        ]
+      : [];
+  const menuOpen = Boolean(menu && items.length);
 
   const pick = (index: number, plain: boolean) => {
     const item = items[index];
     if (!menu || !item || !resultsFresh) return;
+    if (item.kind === 'folder') {
+      closeMenu();
+      void revealWildcardsFolder().catch(() => {});
+      return;
+    }
     if (item.kind === 'browse') {
       setBrowse({ start: menu.start, end: menu.end, focusListId: null });
       closeMenu();
@@ -462,7 +469,7 @@ export function PromptEditor({
       openChip(event.target);
       return;
     }
-    if (menuOpen && !noLists) {
+    if (menuOpen) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         const step = event.key === 'ArrowDown' ? 1 : -1;
@@ -620,8 +627,7 @@ export function PromptEditor({
     replaceRange(chip.start, chip.end, text);
     setChip(null);
   };
-  const listboxOpen = menuOpen && !noLists;
-  const activeId = listboxOpen && items.length ? wildcardOptionId(menuId, activeIndex) : undefined;
+  const activeId = menuOpen ? wildcardOptionId(menuId, activeIndex) : undefined;
 
   return (
     <>
@@ -633,8 +639,8 @@ export function PromptEditor({
         aria-label={label}
         data-prompt-input={primary ? '' : undefined}
         aria-haspopup="listbox"
-        aria-expanded={listboxOpen}
-        aria-controls={listboxOpen ? menuId : undefined}
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? menuId : undefined}
         aria-activedescendant={activeId}
         aria-readonly={displayOverride !== null || undefined}
         contentEditable={displayOverride === null ? 'true' : 'false'}
@@ -685,10 +691,6 @@ export function PromptEditor({
                   empty={noLists}
                   onPick={pick}
                   onHover={setActiveIndex}
-                  onOpenFolder={() => {
-                    closeMenu();
-                    void revealWildcardsFolder().catch(() => {});
-                  }}
                 />
               </React.Suspense>
             ) : null}

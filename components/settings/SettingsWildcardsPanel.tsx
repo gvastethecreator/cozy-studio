@@ -257,6 +257,9 @@ export function SettingsWildcardsPanel() {
         }
       >
         <SettingsRow id="wildcardSources" layout="stack">
+          {sources?.length ? (
+            <p className="text-xs text-muted-foreground">{t('wildcards.browser.starterCopy')}</p>
+          ) : null}
           {sources === null ? (
             problem?.kind === 'load' ? (
               <EmptyState
@@ -284,6 +287,7 @@ export function SettingsWildcardsPanel() {
               icon={<List />}
               title={t('settings.wildcards.noSources')}
               info={t('settings.wildcards.noSourcesTip')}
+              detail={t('wildcards.browser.starterCopy')}
               actions={[
                 {
                   label: t('settings.wildcards.addStarter'),

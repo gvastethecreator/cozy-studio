@@ -3532,7 +3532,7 @@ export const en = {
   'wildcards.menu.label': 'Wildcards',
   'wildcards.menu.lists': 'Lists',
   'wildcards.menu.keywords': 'Keywords',
-  'wildcards.menu.openFolder': 'No wildcard lists yet. Open the Wildcards folder',
+  'wildcards.menu.firstList': 'Browse lists…',
   'wildcards.chip.aria': 'Wildcard {list}',
   'wildcards.chip.ariaPinned': 'Wildcard {list}, pinned to {value}',
   'wildcards.chip.unknown':
@@ -3633,6 +3633,9 @@ export const en = {
   'wildcards.browser.noMatch': 'No list matches',
   'wildcards.browser.clearSearch': 'Clear search',
   'wildcards.browser.none': 'No wildcard lists yet',
+  'wildcards.browser.starterCopy': 'Copy starter lists to your lists.',
+  'wildcards.browser.addingStarter': 'Adding lists…',
+  'wildcards.browser.starterFailed': 'Could not add the starter lists. Try again.',
   'wildcards.browser.noneInfo':
     'A wildcard list is a set of words. In a prompt, each image picks one of them.',
   'wildcards.browser.noneHere': 'No lists here',

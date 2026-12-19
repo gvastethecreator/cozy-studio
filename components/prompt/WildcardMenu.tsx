@@ -16,7 +16,8 @@ import { wildcardPopupPosition } from './wildcardPopupPosition';
 export type WildcardMenuItem =
   | { kind: 'list'; list: WildcardListSummary; group: 'styles' | 'lists' }
   | { kind: 'keyword'; keyword: WildcardKeyword }
-  | { kind: 'browse' };
+  | { kind: 'browse' }
+  | { kind: 'folder' };
 
 const GROUP_LABEL = {
   styles: 'wildcards.menu.forStyles',
@@ -33,7 +34,7 @@ function itemKey(item: WildcardMenuItem) {
     ? item.list.id
     : item.kind === 'keyword'
       ? `${item.keyword.list}=${item.keyword.value}`
-      : 'browse';
+      : item.kind;
 }
 
 /** Lists of a pack or an extension carry a small mark; the tooltip names the source. */
@@ -57,17 +58,14 @@ export function WildcardMenu({
   empty,
   onPick,
   onHover,
-  onOpenFolder,
 }: {
   id: string;
   rect: DOMRect;
   items: WildcardMenuItem[];
   activeIndex: number;
-  /** No list exists yet: the menu offers the folder instead of results. */
   empty: boolean;
   onPick: (index: number, plain: boolean) => void;
   onHover: (index: number) => void;
-  onOpenFolder: () => void;
 }) {
   const selected = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -82,77 +80,83 @@ export function WildcardMenu({
       data-wildcard-menu
     >
       {empty ? (
-        <button type="button" className="wildcard-menu-empty" onClick={onOpenFolder}>
-          <FolderOpen width={14} height={14} aria-hidden="true" />
-          <span role="status">{t('wildcards.menu.openFolder')}</span>
-        </button>
-      ) : (
-        <div role="listbox" id={id} aria-label={t('wildcards.menu.label')}>
-          {items.map((item, index) => {
-            const group = groupOf(item);
-            const showGroup =
-              group !== null && (index === 0 || groupOf(items[index - 1]!) !== group);
-            return (
-              <div key={itemKey(item)}>
-                {showGroup ? (
-                  <div className="wildcard-menu-group" aria-hidden="true">
-                    {t(GROUP_LABEL[group])}
-                  </div>
-                ) : null}
-                <div
-                  role="option"
-                  ref={index === activeIndex ? selected : null}
-                  id={wildcardOptionId(id, index)}
-                  aria-selected={index === activeIndex}
-                  className={`wildcard-menu-option${item.kind === 'browse' ? ' is-browse' : ''}`}
-                  data-tooltip-title={
-                    item.kind === 'keyword'
-                      ? item.keyword.value
-                      : item.kind === 'list'
-                        ? item.list.path
-                        : undefined
-                  }
-                  data-tooltip={
-                    item.kind === 'list'
-                      ? t('wildcards.menu.from', { source: item.list.source })
-                      : item.kind === 'keyword'
-                        ? item.keyword.template
-                          ? t('wildcards.menu.templateTooltip')
-                          : item.keyword.path
-                        : undefined
-                  }
-                  onMouseMove={() => onHover(index)}
-                  onClick={(event) => onPick(index, event.altKey)}
-                >
-                  {item.kind === 'list' ? (
-                    <>
-                      {item.list.kind === 'template' ? (
-                        <LayoutTemplate width={13} height={13} aria-hidden="true" />
-                      ) : null}
-                      <span className="wildcard-menu-main">{item.list.path}</span>
-                      <SourceMark list={item.list} />
-                      <span className="wildcard-menu-meta">{item.list.entryCount}</span>
-                    </>
-                  ) : item.kind === 'keyword' ? (
-                    <>
-                      {item.keyword.template ? (
-                        <LayoutTemplate width={13} height={13} aria-hidden="true" />
-                      ) : null}
-                      <span className="wildcard-menu-main">{item.keyword.value}</span>
-                      <span className="wildcard-menu-meta">{item.keyword.path}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Browse width={13} height={13} aria-hidden="true" />
-                      <span className="wildcard-menu-main">{t('wildcards.menu.browse')}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+        <div role="status" className="wildcard-menu-group">
+          {t('wildcards.browser.none')}
         </div>
-      )}
+      ) : null}
+      <div role="listbox" id={id} aria-label={t('wildcards.menu.label')}>
+        {items.map((item, index) => {
+          const group = groupOf(item);
+          const showGroup = group !== null && (index === 0 || groupOf(items[index - 1]!) !== group);
+          return (
+            <div key={itemKey(item)}>
+              {showGroup ? (
+                <div className="wildcard-menu-group" aria-hidden="true">
+                  {t(GROUP_LABEL[group])}
+                </div>
+              ) : null}
+              <div
+                role="option"
+                ref={index === activeIndex ? selected : null}
+                id={wildcardOptionId(id, index)}
+                aria-selected={index === activeIndex}
+                className={`wildcard-menu-option${item.kind === 'folder' || (item.kind === 'browse' && !empty) ? ' is-secondary' : ''}`}
+                data-tooltip-title={
+                  item.kind === 'keyword'
+                    ? item.keyword.value
+                    : item.kind === 'list'
+                      ? item.list.path
+                      : undefined
+                }
+                data-tooltip={
+                  item.kind === 'list'
+                    ? t('wildcards.menu.from', { source: item.list.source })
+                    : item.kind === 'keyword'
+                      ? item.keyword.template
+                        ? t('wildcards.menu.templateTooltip')
+                        : item.keyword.path
+                      : item.kind === 'folder'
+                        ? t('wildcards.browser.openFolderTooltip')
+                        : undefined
+                }
+                onMouseMove={() => onHover(index)}
+                onClick={(event) => onPick(index, event.altKey)}
+              >
+                {item.kind === 'list' ? (
+                  <>
+                    {item.list.kind === 'template' ? (
+                      <LayoutTemplate width={13} height={13} aria-hidden="true" />
+                    ) : null}
+                    <span className="wildcard-menu-main">{item.list.path}</span>
+                    <SourceMark list={item.list} />
+                    <span className="wildcard-menu-meta">{item.list.entryCount}</span>
+                  </>
+                ) : item.kind === 'keyword' ? (
+                  <>
+                    {item.keyword.template ? (
+                      <LayoutTemplate width={13} height={13} aria-hidden="true" />
+                    ) : null}
+                    <span className="wildcard-menu-main">{item.keyword.value}</span>
+                    <span className="wildcard-menu-meta">{item.keyword.path}</span>
+                  </>
+                ) : item.kind === 'folder' ? (
+                  <>
+                    <FolderOpen width={14} height={14} aria-hidden="true" />
+                    <span className="wildcard-menu-main">{t('wildcards.browser.openFolder')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Browse width={13} height={13} aria-hidden="true" />
+                    <span className="wildcard-menu-main">
+                      {t(empty ? 'wildcards.menu.firstList' : 'wildcards.menu.browse')}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

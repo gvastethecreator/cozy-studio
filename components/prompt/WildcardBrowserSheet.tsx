@@ -12,6 +12,7 @@ import {
   IconLayoutListFilled as ListIcon,
   IconPaletteFilled as Palette,
   IconPencil as Pencil,
+  IconPlaylistAdd as AddLists,
   IconPlus as Plus,
   IconPuzzleFilled as Puzzle,
   IconRefresh as Refresh,
@@ -46,6 +47,7 @@ import type {
 import { useToastUi } from '../../contexts/GlobalContext';
 import { refreshWildcardLists, useWildcardLists } from '../../hooks/useWildcardLists';
 import {
+  addStarterWildcards,
   exportWildcardCollection,
   getWildcardList,
   revealWildcardsFolder,
@@ -109,6 +111,7 @@ export function WildcardBrowserSheet({
   const [pageTry, setPageTry] = useState(0);
   const indexedId = selectedId && lists?.byId.has(selectedId) ? selectedId : null;
   const [busy, setBusy] = useState(false);
+  const [starter, setStarter] = useState<'idle' | 'adding' | 'failed'>('idle');
   const [action, setAction] = useState<WildcardListAction | null>(null);
 
   const infoRequest = useRef(0);
@@ -130,6 +133,7 @@ export function WildcardBrowserSheet({
     void refreshWildcardLists(true);
     void loadInfo();
     setQuery('');
+    setStarter('idle');
     if (focusListId) {
       const focused = lists?.byId.get(focusListId);
       setSelectedId(focusListId);
@@ -274,6 +278,26 @@ export function WildcardBrowserSheet({
       setBusy(false);
     }
   };
+  const addStarter = async () => {
+    setBusy(true);
+    setStarter('adding');
+    try {
+      const { added } = await addStarterWildcards();
+      setNav({ type: 'all' });
+      await Promise.all([refreshWildcardLists(true), loadInfo()]);
+      setStarter('idle');
+      addToast(
+        added
+          ? t('settings.wildcards.starterAdded', { added: String(added) })
+          : t('settings.wildcards.starterNothing'),
+        added ? 'success' : 'info',
+      );
+    } catch {
+      setStarter('failed');
+    } finally {
+      setBusy(false);
+    }
+  };
   const create = () => {
     const source = nav.type === 'source' ? sourceById.get(nav.id) : undefined;
     setAction({ kind: 'create', collection: source?.kind === 'user' ? source.id : '' });
@@ -300,6 +324,34 @@ export function WildcardBrowserSheet({
       </button>
     );
   };
+
+  // Skipped files keep the source columns visible even when there is no list yet.
+  const starterAction =
+    !all.length && sources.every((source) => source.listCount === 0) ? (
+      <div className="flex flex-col items-center gap-1 pt-2">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          aria-busy={starter === 'adding'}
+          data-tooltip={t('settings.wildcards.addStarterTip')}
+          onClick={() => void addStarter()}
+        >
+          <AddLists aria-hidden="true" />
+          {t(
+            starter === 'adding'
+              ? 'wildcards.browser.addingStarter'
+              : 'settings.wildcards.addStarter',
+          )}
+        </Button>
+        <p className="text-xs text-muted-foreground">{t('wildcards.browser.starterCopy')}</p>
+        {starter === 'failed' ? (
+          <p role="alert" className="text-sm text-[color:var(--wb-danger)]">
+            {t('wildcards.browser.starterFailed')}
+          </p>
+        ) : null}
+      </div>
+    ) : null;
 
   const state = all.length
     ? 'ready'
@@ -435,15 +487,19 @@ export function WildcardBrowserSheet({
                 label: t('wildcards.manage.new'),
                 variant: 'default',
                 icon: <Plus aria-hidden="true" />,
+                disabled: busy,
                 onClick: create,
               },
               {
                 label: t('wildcards.manage.importShort'),
                 tooltip: t('wildcards.manage.importTooltip'),
+                disabled: busy,
                 onClick: () => setAction({ kind: 'import' }),
               },
             ]}
-          />
+          >
+            {starterAction}
+          </EmptyState>
         ) : (
           <div className="wildcard-browser-body" data-detail={selected ? '' : undefined}>
             <nav className="wildcard-browser-sources" aria-label={t('wildcards.browser.sources')}>
@@ -584,7 +640,9 @@ export function WildcardBrowserSheet({
                     backdrop={false}
                     icon={<ListIcon />}
                     title={t('wildcards.browser.noneHere')}
-                  />
+                  >
+                    {starterAction}
+                  </EmptyState>
                 )}
               </div>
             )}

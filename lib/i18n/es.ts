@@ -3607,7 +3607,7 @@ export const es: Dictionary = {
   'wildcards.menu.label': 'Comodines',
   'wildcards.menu.lists': 'Listas',
   'wildcards.menu.keywords': 'Palabras',
-  'wildcards.menu.openFolder': 'Aún no hay listas de comodines. Abrir la carpeta Wildcards',
+  'wildcards.menu.firstList': 'Explorar listas…',
   'wildcards.chip.aria': 'Comodín {list}',
   'wildcards.chip.ariaPinned': 'Comodín {list}, fijado en {value}',
   'wildcards.chip.unknown':
@@ -3710,6 +3710,10 @@ export const es: Dictionary = {
   'wildcards.browser.noMatch': 'Ninguna lista coincide',
   'wildcards.browser.clearSearch': 'Borrar búsqueda',
   'wildcards.browser.none': 'Aún no hay listas de comodines',
+  'wildcards.browser.starterCopy': 'Copia las iniciales a tus listas.',
+  'wildcards.browser.addingStarter': 'Añadiendo listas…',
+  'wildcards.browser.starterFailed':
+    'No se pudieron añadir las listas iniciales. Vuelve a intentarlo.',
   'wildcards.browser.noneInfo':
     'Una lista de comodines es un conjunto de palabras. En un prompt, cada imagen elige una.',
   'wildcards.browser.noneHere': 'Aquí no hay listas',

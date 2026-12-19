@@ -159,14 +159,14 @@ function wrapPromptLines(text: string, width: number) {
   return lines.slice(0, 5);
 }
 
-function svgForPrompt(prompt: string) {
+function svgForPrompt(prompt: string, width: number, height: number) {
   const safePrompt = prompt
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .slice(0, 180);
   const promptLines = wrapPromptLines(safePrompt, 52);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1200 800">
   <rect width="1200" height="800" fill="#101113"/>
   <rect x="48" y="48" width="1104" height="704" rx="24" fill="#181b20" stroke="#3b3f46" stroke-width="2"/>
   <text x="88" y="130" fill="#f4f4f5" font-family="Arial, sans-serif" font-size="44" font-weight="700">Cozy Studio Dry Run</text>
@@ -377,7 +377,11 @@ export function createWorkerController({
 
         const filePath = assetPathing.resolveGeneratedAssetTargetPath(job, 'dry_run', '.svg');
         mkdirSync(path.dirname(filePath), { recursive: true });
-        writeFileSync(filePath, svgForPrompt(job.finalPromptUsed), 'utf8');
+        // A sequence validates frame geometry before allowing the next handoff.
+        const { width, height } =
+          job.sourceSpec?.recipeId === 'animation-sequence'
+            : { width: 1200, height: 800 };
+        writeFileSync(filePath, svgForPrompt(job.finalPromptUsed, width, height), 'utf8');
         const checkpoint = {
           state: 'moving_asset' as const,
           sourcePath: filePath,
@@ -391,7 +395,7 @@ export function createWorkerController({
           catalogContext: resolveJobCatalogContextFn(job),
           discoveredImagePath: filePath,
           providerId: 'dry_run',
-          options: { logPrefix: 'Dry run', width: 1200, height: 800 },
+          options: { logPrefix: 'Dry run', width, height },
         });
         recordJobEvent(job.id, 'dry_run.completed', 'Dry run asset creation completed.', {
           durationMs: Date.now() - startedAt,

@@ -620,7 +620,8 @@ export function PromptEditor({
     replaceRange(chip.start, chip.end, text);
     setChip(null);
   };
-  const activeId = menuOpen && items.length ? wildcardOptionId(menuId, activeIndex) : undefined;
+  const listboxOpen = menuOpen && !noLists;
+  const activeId = listboxOpen && items.length ? wildcardOptionId(menuId, activeIndex) : undefined;
 
   return (
     <>
@@ -632,8 +633,8 @@ export function PromptEditor({
         aria-label={label}
         data-prompt-input={primary ? '' : undefined}
         aria-haspopup="listbox"
-        aria-expanded={menuOpen}
-        aria-controls={menuOpen ? menuId : undefined}
+        aria-expanded={listboxOpen}
+        aria-controls={listboxOpen ? menuId : undefined}
         aria-activedescendant={activeId}
         aria-readonly={displayOverride !== null || undefined}
         contentEditable={displayOverride === null ? 'true' : 'false'}

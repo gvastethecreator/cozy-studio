@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import {
   IconFolderOpen as FolderOpen,
   IconLayoutList as Browse,
@@ -68,6 +69,10 @@ export function WildcardMenu({
   onHover: (index: number) => void;
   onOpenFolder: () => void;
 }) {
+  const selected = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    selected.current?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, empty]);
   const keep = (event: React.MouseEvent) => event.preventDefault();
   return (
     <div
@@ -79,7 +84,7 @@ export function WildcardMenu({
       {empty ? (
         <button type="button" className="wildcard-menu-empty" onClick={onOpenFolder}>
           <FolderOpen width={14} height={14} aria-hidden="true" />
-          <span>{t('wildcards.menu.openFolder')}</span>
+          <span role="status">{t('wildcards.menu.openFolder')}</span>
         </button>
       ) : (
         <div role="listbox" id={id} aria-label={t('wildcards.menu.label')}>
@@ -96,17 +101,27 @@ export function WildcardMenu({
                 ) : null}
                 <div
                   role="option"
+                  ref={index === activeIndex ? selected : null}
                   id={wildcardOptionId(id, index)}
                   aria-selected={index === activeIndex}
                   className={`wildcard-menu-option${item.kind === 'browse' ? ' is-browse' : ''}`}
+                  data-tooltip-title={
+                    item.kind === 'keyword'
+                      ? item.keyword.value
+                      : item.kind === 'list'
+                        ? item.list.path
+                        : undefined
+                  }
                   data-tooltip={
                     item.kind === 'list'
                       ? t('wildcards.menu.from', { source: item.list.source })
-                      : item.kind === 'keyword' && item.keyword.template
-                        ? t('wildcards.menu.templateTooltip')
+                      : item.kind === 'keyword'
+                        ? item.keyword.template
+                          ? t('wildcards.menu.templateTooltip')
+                          : item.keyword.path
                         : undefined
                   }
-                  onMouseEnter={() => onHover(index)}
+                  onMouseMove={() => onHover(index)}
                   onClick={(event) => onPick(index, event.altKey)}
                 >
                   {item.kind === 'list' ? (

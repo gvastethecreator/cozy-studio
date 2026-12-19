@@ -396,7 +396,8 @@ function CustomProviderRow({
     : null;
   const summary = [run, estimate].filter(Boolean).join(' ');
   const showsModelStatus =
-    descriptor.kind === 'comfy-workflow' && Boolean(descriptor.modelFiles?.length);
+    descriptor.kind === 'comfy-workflow' &&
+    Boolean(descriptor.modelFiles?.length || descriptor.requires?.files?.length);
   return (
     <li
       className="settings-custom-provider-item"

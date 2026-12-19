@@ -270,6 +270,15 @@ describe('custom providers', () => {
           submitted = JSON.parse(init?.body as string).prompt;
           return Response.json({ prompt_id: 'prompt-1' });
         }
+        if (url.endsWith('/api/history/prompt-1'))
+          return Response.json({
+            'prompt-1': {
+              outputs: {
+                '9': { images: [{ filename: 'front.png', type: 'output' }] },
+                '10': { '3d': [{ filename: 'fixture.glb', subfolder: 'models', type: 'output' }] },
+              },
+            },
+          });
         if (url.endsWith('/api/jobs/prompt-1'))
           return Response.json({
             status: 'completed',
@@ -344,5 +353,37 @@ describe('custom providers', () => {
     temporaryImage = null;
     await expect(run()).rejects.toThrow('Checkpoint is unavailable');
     expect(uploads).toHaveLength(2);
+
+    // A bad GLB keeps the mapped preview. No prompt input or loader choice is needed.
+    const mesh = validateCustomProviderDescriptor(
+      {
+        ...result.descriptor,
+        nodeMap: { inputImage: '7.image' },
+        modelOutputNode: '10',
+        controls: [],
+        modelFiles: [],
+        requires: { files: ['weights/example.safetensors'] },
+      },
+      { workflow },
+    );
+    if (!mesh.ok) throw new Error(JSON.stringify(mesh.issues));
+    job.execution.providerOptions.custom = mesh.descriptor;
+    job.execution.providerOptions.workflowControls = {};
+    job.sourceSpec = createGenerationTaskSpec({
+      id: 'spec-model',
+      task: 'model_generate',
+      providerId: 'custom.comfy',
+      prompt: '',
+      assets: job.sourceSpec.assets,
+    });
+    await expect(run()).rejects.toThrow('example.safetensors');
+    expect(uploads).toHaveLength(2);
+    if (mesh.descriptor.kind !== 'comfy-workflow') throw new Error('Expected ComfyUI');
+    delete mesh.descriptor.requires;
+    const preview = await run();
+    expect(preview.modelRejection).toBe('not_glb');
+    expect(preview.assets[0]?.mimeType).toBe('image/png');
+    expect(viewed.slice(-2)).toEqual(['front.png', 'fixture.glb']);
+    expect(submitted['6']!.inputs.text).toBe('saved text');
   });
 });

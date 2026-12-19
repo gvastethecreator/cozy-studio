@@ -386,5 +386,5 @@ export function describeMissingComfyModels(entries: readonly ComfyModelCheckEntr
   const missing = entries.filter((entry) => entry.state === 'missing');
   if (missing.length === 0) return null;
   const list = missing.map((entry) => `${entry.file.name} (${entry.directory})`).join(', ');
-  return `${missing.length} model ${missing.length === 1 ? 'file' : 'files'} missing on ComfyUI: ${list}.`;
+  return `${missing.length} model ${missing.length === 1 ? 'file' : 'files'} missing on ComfyUI: ${list}. Install the files in the listed folders and restart ComfyUI.`;
 }

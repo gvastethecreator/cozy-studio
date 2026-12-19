@@ -5892,7 +5892,8 @@ export const es: Dictionary = {
   'server.custom.comfyNotRunning':
     'ComfyUI no responde en {url}. Abre ComfyUI y vuelve a intentarlo.',
   'server.custom.comfyReady': 'ComfyUI tiene todos los archivos de modelo y nodos.',
-  'server.custom.comfyMissingModels': 'Faltan archivos de modelo en ComfyUI: {files}.',
+  'server.custom.comfyMissingModels':
+    'Faltan archivos de modelo en ComfyUI: {files}. Instala los archivos en las carpetas indicadas y reinicia ComfyUI.',
   'server.custom.workflowNotExport':
     'Elige un archivo de workflow exportado desde ComfyUI con Export (API).',
   'server.custom.workflowEditorFile':

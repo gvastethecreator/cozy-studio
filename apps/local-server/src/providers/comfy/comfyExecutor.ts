@@ -1,6 +1,8 @@
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect, Exit, Result } from 'effect';
-import { providerOperation } from '../providerEffect';
+import { checkGlb, MODEL_MAX_BYTES } from '../../models/glbCheck';
+import { stageModelResult } from '../../models/modelStore';
+import { providerOperation, providerFetch } from '../providerEffect';
 import { readFileSync } from 'node:fs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -16,6 +18,7 @@ import type { ComfyWorkflowCompiledInput } from '../externalProviderInputs';
 import {
   isRecord,
   storeHostedImageResult,
+  readBodyBytes,
   type ExternalProviderFetch,
   type ExternalProviderFileDependencies,
 } from '../externalProviderResults';
@@ -49,6 +52,7 @@ export interface ComfyExecutionTarget {
   model: string;
   /** The node whose first image the job keeps; without it, the first image of any node. */
   outputNode?: string;
+  modelOutputNode?: string;
   /** Builds the API workflow for a new submission. A resumed job never calls it. */
   prepareWorkflow: (signal?: AbortSignal) => ProviderEffect<unknown>;
   diagnostics?: Record<string, unknown>;
@@ -125,10 +129,11 @@ function getPromptId(responseJson: unknown) {
   return responseJson.prompt_id;
 }
 
-function findFirstComfyImageRef(
+function findFirstComfyFile(
   historyJson: unknown,
   promptId: string,
   outputNode?: string,
+  field: 'images' | '3d' = 'images',
 ): ComfyImageRef | null {
   if (!isRecord(historyJson)) return null;
   const promptHistory = isRecord(historyJson[promptId]) ? historyJson[promptId] : historyJson;
@@ -137,9 +142,11 @@ function findFirstComfyImageRef(
 
   const candidates = outputNode ? [outputs[outputNode]] : Object.values(outputs);
   for (const output of candidates) {
-    if (!isRecord(output) || !Array.isArray(output.images)) continue;
+    if (!isRecord(output)) continue;
+    const entries = output[field];
+    if (!Array.isArray(entries)) continue;
     let image: Record<string, unknown> | undefined;
-    for (const candidate of output.images) {
+    for (const candidate of entries) {
       if (isRecord(candidate)) {
         image = candidate;
         break;
@@ -454,7 +461,14 @@ export function createComfyWorkflowExecutor({
                         }
                         if (historyJson.status === 'completed') {
                           save({ ...remote, phase: 'completed' });
-                          image = findFirstComfyImageRef(historyJson, promptId, runtime.outputNode);
+                          if (runtime.modelOutputNode) {
+                            historyJson = yield* readComfyJson(
+                              fetch,
+                              comfyEndpoint(apiBase, 'history/' + encodeURIComponent(promptId)),
+                              job.signal,
+                            );
+                          }
+                          image = findFirstComfyFile(historyJson, promptId, runtime.outputNode);
                           if (!image && runtime.outputNode)
                             throw new Error(
                               `ComfyUI finished, but output node ${runtime.outputNode} returned no image. Choose another output node in Settings.`,
@@ -488,8 +502,21 @@ export function createComfyWorkflowExecutor({
                       throw error;
                     }
 
+                    const model = runtime.modelOutputNode
+                      ? findFirstComfyFile(historyJson, promptId, runtime.modelOutputNode, '3d')
+                      : null;
+                    if (
+                      runtime.modelOutputNode &&
+                      (!model ||
+                        model.type !== 'output' ||
+                        !/^[^/\\]+\.glb$/i.test(model.filename) ||
+                        model.subfolder?.split(/[/\\]/).includes('..'))
+                    )
+                      throw new Error(
+                        'model_missing: Choose a ComfyUI export node that saves a GLB in output.',
+                      );
                     try {
-                      return Result.getOrThrowWith(
+                      const result = Result.getOrThrowWith(
                         yield* Effect.result(
                           storeHostedImageResult({
                             providerId: runtime.providerId,
@@ -518,6 +545,34 @@ export function createComfyWorkflowExecutor({
                         ),
                         (error) => error,
                       );
+                      if (model) {
+                        const response = yield* providerFetch(
+                          fetch,
+                          createComfyViewUrl(apiBase, model),
+                          { signal: job.signal, redirect: 'error' },
+                        );
+                        if (!response.ok || !response.body) throw new Error('GLB download failed.');
+                        const limit = new Error('GLB exceeds 256 MiB');
+                        const bytes = yield* readBodyBytes(
+                          response.body,
+                          MODEL_MAX_BYTES,
+                          () => limit,
+                        ).pipe(
+                          Effect.catch((error) =>
+                            error.cause === limit ? Effect.succeed(null) : Effect.fail(error),
+                          ),
+                        );
+                        if (!bytes) result.modelRejection = 'too_large';
+                        else {
+                          const checked = checkGlb(bytes);
+                          if (checked.ok)
+                            result.models = [
+                              stageModelResult(files.resolveLibraryPath(), job.id, bytes),
+                            ];
+                          else result.modelRejection = checked.reason;
+                        }
+                      }
+                      return result;
                     } catch {
                       throw withServerText(
                         new ProviderExecutionUncertainError(

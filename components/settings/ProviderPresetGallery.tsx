@@ -125,9 +125,11 @@ export function ProviderPresetGallery({
                 {meta ? (
                   <ul className="settings-provider-preset-facts">
                     <li>
-                      {meta.task === 'image_edit'
-                        ? t('settings.providerPresets.taskEdit')
-                        : t('settings.providerPresets.taskGenerate')}
+                      {meta.task === 'model_generate'
+                        ? t('jobs.task.model_generate')
+                        : meta.task === 'image_edit'
+                          ? t('settings.providerPresets.taskEdit')
+                          : t('settings.providerPresets.taskGenerate')}
                     </li>
                     {meta.minVramGb > 0 ? (
                       <li data-tooltip={t('settings.providerPresets.vramNote')}>
@@ -263,12 +265,13 @@ export function ComfyModelStatus({
   const bytes = missing.every((entry) => entry.file.size)
     ? missing.reduce((sum, entry) => sum + (entry.file.size ?? 0), 0)
     : null;
+  const manual = missing.some((entry) => entry.ref.includes('/'));
   const links = missing.flatMap((entry) => (entry.file.url ? [entry.file.url] : []));
   return (
     <div className="settings-comfy-models" role="status" data-code={check.code}>
       <div className="settings-comfy-models-line flex-wrap">
         <span className="settings-comfy-models-title grow basis-32">
-          {check.code === 'comfy_models_missing'
+          {check.code === 'comfy_models_missing' && !manual
             ? [
                 t('settings.comfyModels.missing', { count: missing.length }),
                 bytes ? formatBytes(bytes) : null,
@@ -277,7 +280,7 @@ export function ComfyModelStatus({
                 .join(' · ')
             : check.message}
         </span>
-        {check.code === 'comfy_models_missing' ? (
+        {check.code === 'comfy_models_missing' && !manual ? (
           <Button
             type="button"
             variant="secondary"

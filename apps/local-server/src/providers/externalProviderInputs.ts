@@ -240,7 +240,10 @@ export function compileComfyWorkflowInput(
   // A workflow's text encoder reads the prompt as image text, so what is written for chat image
   // models stays out: a model would paint "checkerboard" or "variation 2 of 4" literally. Each
   // ComfyUI run gets its own seed, which is what makes siblings and retries differ.
-  const prompt = buildProviderPrompt(sourceSpec, { quality: false, variation: false });
+  const prompt =
+    sourceSpec.task === 'model_generate'
+      ? sourceSpec.prompt
+      : buildProviderPrompt(sourceSpec, { quality: false, variation: false });
   const payload: ComfyWorkflowCompiledPayload = {
     workflowPreset: sourceSpec.task,
     model: job.execution?.model ?? null,

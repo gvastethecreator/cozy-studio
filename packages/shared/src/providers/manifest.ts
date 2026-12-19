@@ -70,7 +70,7 @@ export function providerMeetsRequirements(
 ) {
   return (
     (manifest.tested ||
-      (manifest.origin === 'extension' &&
+      ((manifest.origin === 'extension' || manifest.origin === 'custom') &&
         requires.features?.includes('model_output') === true &&
         manifest.facts.maxInputImages >= 1)) &&
     (requires.features ?? []).every((feature) => manifest.facts.features.includes(feature)) &&

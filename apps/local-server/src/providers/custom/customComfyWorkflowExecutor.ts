@@ -174,6 +174,8 @@ export function createCustomComfyWorkflowExecutor({
     if (snapshot.kind !== 'comfy-workflow')
       throw new Error(`${snapshot.label} is not a ComfyUI workflow provider.`);
     const descriptor: ComfyWorkflowProviderDescriptor = snapshot;
+    if ((compiledInput.task === 'model_generate') !== Boolean(descriptor.modelOutputNode))
+      throw new Error('Choose a ComfyUI workflow matching this output type.');
     // The provider reads only its own key, at run time.
     let apiKey: string | null = null;
     if (descriptor.auth.type === 'bearer') {
@@ -201,6 +203,7 @@ export function createCustomComfyWorkflowExecutor({
       fetch: serverFetch,
       model: descriptor.model,
       ...(descriptor.outputNode ? { outputNode: descriptor.outputNode } : {}),
+      ...(descriptor.modelOutputNode ? { modelOutputNode: descriptor.modelOutputNode } : {}),
       diagnostics: {
         mappedInputs: Object.keys(descriptor.nodeMap).sort(),
         seed,

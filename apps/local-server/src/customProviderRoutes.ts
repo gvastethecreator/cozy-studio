@@ -36,7 +36,7 @@ export type ProviderPresetSource = Pick<
 >;
 
 /** Fields a preset-made provider keeps when the provider page saves without a new workflow file. */
-const PRESET_FIELDS = ['modelFiles', 'requires', 'origin'] as const;
+const PRESET_FIELDS = ['modelFiles', 'requires', 'origin', 'modelOutputNode'] as const;
 
 const MAX_UNIQUE_ID_TRIES = 50;
 

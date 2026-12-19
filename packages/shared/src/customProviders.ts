@@ -18,7 +18,7 @@ import { serverText } from './serverMessages';
 
 export type CustomProviderFeature = Exclude<ProviderFeature, 'model_output'>;
 
-/** A custom provider returns images only; a model output needs an ADR 0017 amendment (ADR 0023). */
+/** Model output is derived from the graph, never a user-selectable feature. */
 export const CUSTOM_PROVIDER_FEATURES = PROVIDER_FEATURES.filter(
   (feature): feature is CustomProviderFeature => feature !== 'model_output',
 );
@@ -28,7 +28,7 @@ export const CUSTOM_PROVIDER_ID_PREFIX = 'custom.';
 export const CUSTOM_PROVIDER_KINDS = ['openai-images', 'comfy-workflow'] as const;
 export type CustomProviderKind = (typeof CUSTOM_PROVIDER_KINDS)[number];
 
-export const CUSTOM_PROVIDER_TASKS = ['image_generation', 'image_edit'] as const;
+export const CUSTOM_PROVIDER_TASKS = ['image_generation', 'image_edit', 'model_generate'] as const;
 export type CustomProviderTask = (typeof CUSTOM_PROVIDER_TASKS)[number];
 
 export const CUSTOM_PROVIDER_IMAGE_SIZES: readonly StudioImageSize[] = ['512px', '1K', '2K', '4K'];
@@ -100,7 +100,7 @@ export const COMFY_NODE_MAP_FIELDS = [
   'inputImage',
 ] as const;
 export type ComfyNodeMapField = (typeof COMFY_NODE_MAP_FIELDS)[number];
-export type ComfyNodeMap = { prompt: string } & Partial<Record<ComfyNodeMapField, string>>;
+export type ComfyNodeMap = Partial<Record<ComfyNodeMapField, string>>;
 
 const COMFY_NUMBER_FIELDS = new Set<ComfyNodeMapField>(['seed', 'width', 'height', 'batchSize']);
 
@@ -192,6 +192,7 @@ export interface ComfyWorkflowProviderDescriptor extends CustomProviderDescripto
   nodeMap: ComfyNodeMap;
   /** The node whose first image Studio keeps; without it, the first image of any node. */
   outputNode?: string;
+  modelOutputNode?: string;
   /** Inputs Create shows for each run, besides the node map. */
   controls?: ComfyWorkflowControl[];
   /**
@@ -209,6 +210,8 @@ export interface ComfyWorkflowProviderDescriptor extends CustomProviderDescripto
 export interface ComfyWorkflowRequirements {
   /** Node classes from custom node packs; Studio checks them in `/object_info`. */
   customNodes?: string[];
+  /** Fixed files in registered Comfy folders. */
+  files?: string[];
   /** The oldest ComfyUI version that runs the workflow. */
   comfyMin?: string;
 }
@@ -242,6 +245,23 @@ function readRequirements(
     )
       issue('requires.customNodes', 'List up to 16 node class names.');
     else if (raw.customNodes.length) requirements.customNodes = [...new Set(raw.customNodes)];
+  }
+  if (raw.files !== undefined) {
+    if (
+      !Array.isArray(raw.files) ||
+      raw.files.length > 64 ||
+      !raw.files.every(
+        (path) =>
+          typeof path === 'string' &&
+          path.length <= 256 &&
+          /^[\w-]+(?:\/[\w-][\w.-]*)+$/.test(path),
+      )
+    )
+      issue(
+        'requires.files',
+        'List up to 64 relative model paths starting with a ComfyUI folder name.',
+      );
+    else requirements.files = [...new Set<string>(raw.files)];
   }
   if (raw.comfyMin !== undefined) {
     if (typeof raw.comfyMin !== 'string' || !/^\d+\.\d+\.\d+$/.test(raw.comfyMin))
@@ -797,7 +817,7 @@ function readNodeMap(raw: unknown, issue: (field: string, message: string) => vo
       issue(`nodeMap.${field}`, 'Use node.input, such as 6.text.');
     else nodeMap[field as ComfyNodeMapField] = ref;
   }
-  if (!nodeMap.prompt) issue('nodeMap.prompt', 'Choose the input that gets the prompt.');
+
   if (Boolean(nodeMap.width) !== Boolean(nodeMap.height))
     issue('nodeMap.height', 'Choose both width and height, or neither.');
   return nodeMap;
@@ -888,6 +908,23 @@ export function validateCustomProviderDescriptor(
       issue('outputNode', `The workflow has no node ${raw}.`);
     else outputNode = raw;
   }
+  const modelOutputNode = input.modelOutputNode;
+  if (modelOutputNode !== undefined) {
+    if (
+      !comfy ||
+      typeof modelOutputNode !== 'string' ||
+      !/^[A-Za-z0-9:_-]{1,64}$/.test(modelOutputNode) ||
+      !outputNode ||
+      modelOutputNode === outputNode ||
+      (workflowOk && !isRecord((options.workflow as Record<string, unknown>)[modelOutputNode]))
+    )
+      issue(
+        'modelOutputNode',
+        'Choose distinct preview and GLB output nodes in the ComfyUI workflow.',
+      );
+    if (!nodeMap.inputImage) issue('nodeMap.inputImage', 'Map one image to generate a model.');
+  } else if (comfy && isRecord(input.nodeMap) && !nodeMap.prompt)
+    issue('nodeMap.prompt', 'Choose the input that gets the prompt.');
   const controls = comfy
     ? readControls(input.controls, workflowOk ? options.workflow : undefined, nodeMap, issue)
     : [];
@@ -906,18 +943,24 @@ export function validateCustomProviderDescriptor(
   const origin = comfy ? readOrigin(input.origin, issue) : undefined;
   const sized = !comfy || Boolean(nodeMap.width && nodeMap.height);
 
-  // A workflow with a mapped input image edits; one without generates.
+  // The GLB mapping selects model generation. Other image inputs select editing.
   const rawTasks = comfy
-    ? [nodeMap.inputImage ? 'image_edit' : 'image_generation']
+    ? [modelOutputNode ? 'model_generate' : nodeMap.inputImage ? 'image_edit' : 'image_generation']
     : Array.isArray(input.tasks)
       ? input.tasks
       : [];
   const tasks = CUSTOM_PROVIDER_TASKS.filter((task) => rawTasks.includes(task));
-  if (tasks.length === 0 || tasks.length !== new Set(rawTasks).size)
+  if (
+    (!comfy && tasks.includes('model_generate')) ||
+    tasks.length === 0 ||
+    tasks.length !== new Set(rawTasks).size
+  )
     issue('tasks', 'Choose image generation, image editing or both.');
 
   const caps = isRecord(input.capabilities) ? input.capabilities : {};
   const maxOutputCount = intIn(caps.maxOutputCount ?? 1, 1, 10);
+  if (modelOutputNode && maxOutputCount !== 1)
+    issue('capabilities.maxOutputCount', 'A model has one preview.');
   if (maxOutputCount === null) issue('capabilities.maxOutputCount', 'Use 1 to 10 images.');
   const maxInputImages = comfy
     ? nodeMap.inputImage
@@ -1017,6 +1060,7 @@ export function validateCustomProviderDescriptor(
           kind: 'comfy-workflow',
           nodeMap: nodeMap as ComfyNodeMap,
           ...(outputNode ? { outputNode } : {}),
+          ...(typeof modelOutputNode === 'string' ? { modelOutputNode } : {}),
           ...(controls.length ? { controls } : {}),
           ...(modelFiles.requirements.length ? { modelFiles: modelFiles.requirements } : {}),
           ...(requires ? { requires } : {}),
@@ -1078,12 +1122,17 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
     requiresSecret,
     requiresLocalRuntime: false,
     facts: {
-      maxInputImages: descriptor.tasks.includes('image_edit') ? capabilities.maxInputImages : 0,
+      maxInputImages:
+        descriptor.tasks.includes('image_edit') || descriptor.tasks.includes('model_generate')
+          ? capabilities.maxInputImages
+          : 0,
       maxOutputCount: capabilities.maxOutputCount,
       supportsTransparentBackground: capabilities.transparentBackground,
       imageSizes: capabilities.imageSizes,
       controls,
-      features: capabilities.features ?? [],
+      features: descriptor.tasks.includes('model_generate')
+        ? [...(capabilities.features ?? []), 'model_output']
+        : (capabilities.features ?? []),
     },
     readiness: {
       activeDetail: comfy ? `ComfyUI workflow at ${host}.` : `Custom provider at ${host}.`,

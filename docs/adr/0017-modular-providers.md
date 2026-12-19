@@ -386,3 +386,11 @@ These are outside this ADR. Each one needs its own change or ADR when it is take
 - Moving the subscription auth store, `google-credentials.json` and `extension-hub.json` into the Provider Secret store, after the OS credential store has run on all three OS.
 - OAuth for provider extensions (a VS Code-style `getSession`). Broker v1 injects static keys in headers only.
 - Third-party provider extensions, which need a real process boundary and publisher signing first.
+
+## ComfyUI model output
+
+Amendment to ADR 0017 and [ADR 0023](0023-3d-model-attachments.md), 2026-12-19.
+
+A ComfyUI descriptor with `modelOutputNode` must map one `nodeMap.inputImage` and a distinct preview `outputNode`. Studio derives `model_generate` and `model_output` from this mapping. Only these graphs can omit `nodeMap.prompt`. They can run their first model workflow before a successful job. Ordinary image workflows still require a prompt mapping.
+
+Before upload, check `requires.customNodes` and fixed `requires.files` paths against the server's node definitions and registered model folders. These dependencies keep their exact subfolders and are never written into loader inputs. After completion, read the same job's history and fetch the first mapped image and first output GLB through the configured server. A missing GLB fails the job. A rejected GLB keeps the preview and records the reason. The Model Store owns accepted bytes.

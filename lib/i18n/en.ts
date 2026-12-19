@@ -5722,7 +5722,8 @@ export const en = {
   'server.custom.comfyNotRunning':
     'ComfyUI does not answer at {url}. Open ComfyUI, then try again.',
   'server.custom.comfyReady': 'ComfyUI has every model file and node.',
-  'server.custom.comfyMissingModels': 'Model files missing on ComfyUI: {files}.',
+  'server.custom.comfyMissingModels':
+    'Model files missing on ComfyUI: {files}. Install the files in the listed folders and restart ComfyUI.',
   'server.custom.workflowNotExport':
     'Choose a workflow file exported from ComfyUI with Export (API).',
   'server.custom.workflowEditorFile':

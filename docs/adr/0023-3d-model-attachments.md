@@ -130,7 +130,7 @@ What a workflow extension (ADR 0019) needs to return a model, and nothing more:
 - Extension provider results as in D2.
 - Not added: `ctx.outputs.capture`, `library.saveResult` and `ctx.images` stay image-only. No extension writes to the Model Store.
 
-The ComfyUI route that a TRELLIS pilot needs (a custom provider that maps a second output node to a GLB, and image-only graphs without a prompt) is an ADR 0017 amendment for later work. It reuses D1 to D3 unchanged.
+The [ComfyUI amendment to ADR 0017](0017-modular-providers.md#comfyui-model-output) applies D1 to D3 unchanged to a graph with a preview and a GLB.
 
 ## Platforms
 

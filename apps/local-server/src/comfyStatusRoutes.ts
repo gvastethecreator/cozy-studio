@@ -225,12 +225,19 @@ export function createComfyStatusRoutes({
         minVramGb: listing.meta?.minVramGb ?? null,
         license: listing.meta?.license ?? null,
         commercial: listing.meta?.commercial ?? null,
-        files: (listing.descriptor?.modelFiles ?? []).map((requirement) => {
-          const file =
-            requirement.files.find((entry) => entry.name === requirement.offer) ??
-            requirement.files[0]!;
-          return { name: file.name, directory: requirement.directory, size: file.size ?? null };
-        }),
+        files: [
+          ...(listing.descriptor?.modelFiles ?? []).map((requirement) => {
+            const file =
+              requirement.files.find((entry) => entry.name === requirement.offer) ??
+              requirement.files[0]!;
+            return { name: file.name, directory: requirement.directory, size: file.size ?? null };
+          }),
+          ...(listing.descriptor?.requires?.files ?? []).map((path) => ({
+            name: path.slice(path.indexOf('/') + 1),
+            directory: path.slice(0, path.indexOf('/')),
+            size: null,
+          })),
+        ],
         issues: listing.issues,
       })),
       providers,

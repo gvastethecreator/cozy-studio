@@ -251,7 +251,10 @@ function descriptorFromForm(form: FormState): Record<string, unknown> | CustomPr
         features: CUSTOM_PROVIDER_FEATURES.filter((feature) => form.features.includes(feature)),
       },
       ...cost,
-      limits: { concurrency: Number(form.concurrency) },
+      limits: {
+        concurrency: Number(form.concurrency),
+        timeoutSeconds: Number(form.timeoutSeconds),
+      },
       ...(form.workflow !== undefined ? { workflow: form.workflow } : {}),
     };
   }

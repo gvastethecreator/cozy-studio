@@ -112,7 +112,11 @@ export function responseSnippet(value: string, secrets: readonly string[] = []) 
     .slice(0, 500);
 }
 
-function readBodyBytes(body: ReadableStream<Uint8Array>, maxBytes: number, tooLarge: () => Error) {
+export function readBodyBytes(
+  body: ReadableStream<Uint8Array>,
+  maxBytes: number,
+  tooLarge: () => Error,
+) {
   return providerOperation(
     Effect.gen(function* () {
       const reader = yield* Effect.acquireRelease(

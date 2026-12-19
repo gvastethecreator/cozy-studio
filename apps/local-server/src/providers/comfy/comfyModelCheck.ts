@@ -152,6 +152,27 @@ export async function checkComfyProvider(
       if (choice) model.choiceKey = choice.key;
     }
 
+    // Fixed dependencies are not dropdown choices. Keep the full relative name.
+    for (const path of descriptor.requires?.files ?? []) {
+      const directory = path.slice(0, path.indexOf('/'));
+      const name = path.slice(directory.length + 1);
+      if (!folders.has(directory)) {
+        const { body } = await getJson(
+          fetch,
+          comfyEndpoint(base, 'models/' + encodeURIComponent(directory)),
+          signal,
+        );
+        folders.set(directory, Array.isArray(body) ? body.filter(isComfyChoice) : []);
+      }
+      const present = folders.get(directory)?.some((file) => file.replaceAll('\\', '/') === name);
+      models.push({
+        ref: path,
+        directory,
+        state: present ? 'present' : 'missing',
+        listedName: present ? name : null,
+        file: { name },
+      });
+    }
     const missingNodes: string[] = [];
     for (const name of descriptor.requires?.customNodes ?? []) {
       const body = await definitionFor(name);

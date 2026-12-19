@@ -114,3 +114,9 @@ Agents cannot do these. Tell the user where to do them.
 | Ports, Studio data folder, pack sources, worker limits              | `.env.local`, then restart Studio                                                         |
 
 Removing a style pack and applying an app update are agent tools, but they need the user's agreement first: see [SKILL.md](../SKILL.md).
+
+### ComfyUI model workflows
+
+Use `studio_comfy` to check the preset and provider. For missing nodes, install the pack version in the preset guide and restart ComfyUI. For fixed model files, register the listed folders and place the files at the exact relative paths. Gated files require the user's own access. Check again before submitting.
+
+Choose a provider with `model_output` and the enabled workflow in `studio_generate`. Use `model_generate` with one Library image in `referenceIds`. The prompt may be empty. Check `studio_job` with detail for the preview and model or rejection reason. Read the attachment with `studio_image`.

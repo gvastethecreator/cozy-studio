@@ -52,23 +52,24 @@ export function WildcardChipPopover({
   const preview = parts.length === 1 && parts[0]?.type === 'token' ? parts[0].token : null;
   const plain = isPlainToken(token);
   const template = list?.kind === 'template';
-  const [samples, setSamples] = useState<string[] | null>(null);
+  const [samples, setSamples] = useState<string[] | 'failed' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const listId = list?.id ?? null;
   useEffect(() => {
     if (!listId) return;
     let live = true;
     getWildcardList(listId, { limit: SAMPLE_COUNT })
       .then((page) => live && setSamples(page.entries.map((entry) => entry.text)))
-      .catch(() => live && setSamples([]));
+      .catch(() => live && setSamples('failed'));
     return () => {
       live = false;
     };
-  }, [listId]);
+  }, [listId, attempt]);
   const words = plain && list !== null;
   const pinned = token.value;
   // A pinned word stays in sight when it is not among the first ones.
   const choices =
-    words && samples
+    words && Array.isArray(samples)
       ? pinned !== null && !template && !samples.includes(pinned)
         ? [pinned, ...samples.slice(0, SAMPLE_COUNT - 1)]
         : samples
@@ -96,7 +97,9 @@ export function WildcardChipPopover({
     >
       <div className="wildcard-chip-head">
         <At width={16} height={16} aria-hidden="true" />
-        <span className="wildcard-chip-title">{title}</span>
+        <span className="wildcard-chip-title" data-tooltip={title}>
+          {title}
+        </span>
         {plain && list ? (
           <span className="wildcard-menu-meta">
             {t('wildcards.chip.entries', { count: list.entryCount })}
@@ -121,9 +124,33 @@ export function WildcardChipPopover({
             <span className="wildcard-menu-main">{t('wildcards.chip.random')}</span>
             <span className="wildcard-menu-meta">{t('wildcards.chip.randomNote')}</span>
           </button>
-          <div className="wildcard-menu-group">
-            {t(template ? 'wildcards.browser.editTemplate' : 'wildcards.chip.pin')}
-          </div>
+          {samples === null ? (
+            <p role="status" className="wildcard-menu-group">
+              {t('wildcards.manage.loading')}
+            </p>
+          ) : samples === 'failed' ? (
+            <div
+              role="alert"
+              className="flex items-center gap-2 px-2 py-1 text-xs text-[color:var(--wb-danger)]"
+            >
+              <span>{t('wildcards.browser.entriesFailed')}</span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => {
+                  setSamples(null);
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                {t('wildcards.browser.retry')}
+              </Button>
+            </div>
+          ) : (
+            <div className="wildcard-menu-group">
+              {t(template ? 'wildcards.browser.editTemplate' : 'wildcards.chip.pin')}
+            </div>
+          )}
           {choices.map((sample) => (
             <button
               key={sample}

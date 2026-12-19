@@ -81,6 +81,21 @@ export default function defineFixtureWorkflowServer(ctx) {
       },
     },
     workflows: {
+      'example.fixture-workflow/model': {
+        buildSpec(input) {
+          return {
+            task: 'model_generate',
+            prompt: input.prompt,
+            references: [{ role: 'input', instruction: 'Use this picture as the model source.' }],
+            directives: {
+              protocol: 'recipe-provider-directives/v1',
+              recipeId: input.recipeId,
+              title: 'Fixture Model',
+              sections: [{ title: 'Geometry', directives: [{ label: 'Shape', value: 'Cube' }] }],
+            },
+          };
+        },
+      },
       'example.fixture-workflow/poster': { buildSpec: buildPosterSpec, runs },
     },
   };

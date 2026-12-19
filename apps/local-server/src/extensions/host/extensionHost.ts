@@ -56,7 +56,7 @@ import { createExtensionImageProcessor } from './imageProcessor';
 import { readProviderPolicy } from './providerPolicy';
 import type { ExtensionProviderReview } from '../../../../../packages/shared/src/extensionApi/providers';
 import type { ProviderExecution } from './credentialBroker';
-import type { ProviderInvocation } from './providerExecution';
+import type { ProviderInvocation, ProviderResult } from './providerExecution';
 import {
   COMFY_START_TIMEOUT_SECONDS,
   type ComfyLauncherSummary,
@@ -264,7 +264,7 @@ export interface ExtensionHost {
       Pick<ProviderExecution, 'job' | 'signal' | 'isCurrent' | 'beforeRequest'> & {
         approvalId: string;
       },
-  ): Promise<Buffer>;
+  ): Promise<ProviderResult>;
   enable(
     id: string,
     approval: {

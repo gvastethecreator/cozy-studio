@@ -4,6 +4,8 @@
 
 Accepted (2026-12-10). Amends [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) and [ADR 0007](0007-single-package-until-real-packages.md). Amended by [ADR 0019](0019-workflow-extensions.md): every named Create workflow becomes a code extension, which replaces the built-in modules rule in Three kinds of features. Amended 2026-12-11: provider presets and manifest-only code extensions, Extension API 1.4.0 (see [Amendment: provider presets](#amendment-provider-presets-extension-api-140)).
 
+[ADR 0023](0023-3d-model-attachments.md) amendment (2026-12-19). In Extension API 1.28.0 an approved provider declaring `model_output` can return a static image plus a self-contained GLB for `model_generate`. The host validates both before writing. With `catalog.read`, `host.catalog.detail(id)` exposes the format, byte size and statistics of a model, or a null model. Extensions have no Model Store write API.
+
 ## Context
 
 ADR 0011 says a Cozy Extension holds data only, and that every optional workflow is a built-in Workflow Module that ships inside Studio. Two things now push against that rule:

@@ -31,7 +31,7 @@ import type {
 } from '../../../packages/shared/src/providerUsage';
 import {
   BUILT_IN_PROVIDER_MANIFESTS,
-  builtInProvidersFor,
+  workflowProvidersFor,
   getProviderManifest,
   isExtensionProviderId,
 } from '../../../packages/shared/src/providers/registry';
@@ -384,6 +384,8 @@ async function buildGenerationRequest(
   const maskedApi =
     ['openai', 'replicate', 'fal'].includes(workflowProviderId) ||
     getCustomProviderRecord(workflowProviderId)?.descriptor.kind === 'openai-images';
+  const modelTask = (input.task ?? workflow?.workflow.tasks.default) === 'model_generate';
+  const modelWorkflow = modelTask && workflow?.workflow.tasks.supported.includes('model_generate');
   const extension = workflowProvider?.origin === 'extension' ? workflowProvider : null;
   if (!extension && input.expectedProviderApprovalId !== undefined)
     return { error: 'Provider approval applies only to the planned extension provider.' };
@@ -403,12 +405,12 @@ async function buildGenerationRequest(
       (input.negativePrompt && !controls.includes('negative')) ||
       (Object.hasOwn(explicit ?? {}, 'aspectRatio') && !controls.includes('ratio')) ||
       (Object.hasOwn(explicit ?? {}, 'imageSize') && !controls.includes('size')) ||
-      (input.recipeId && input.recipeId !== 'default') ||
+      (input.recipeId && input.recipeId !== 'default' && !modelWorkflow) ||
       input.styles
     )
       return {
         error:
-          'Unsupported extension provider controls. Check studio_providers and use the default workflow.',
+          'Unsupported extension provider controls. Check studio_providers and studio_recipes.',
       };
   }
   if (
@@ -552,17 +554,17 @@ async function buildGenerationRequest(
       error: 'Camera View composes a subject from the prompt and takes no images.',
     };
   // A 3D model comes from one picture; its prompt is optional (ADR 0023).
-  if (input.task === 'model_generate') {
+  if (modelTask) {
     if (
       input.referenceIds.length !== 1 ||
       input.maskReferenceId ||
-      input.recipeId ||
+      (input.recipeId && !modelWorkflow) ||
       input.styles ||
       input.count > 1
     )
       return {
         error:
-          'model_generate takes exactly one referenceId, count 1 and no mask, workflow or styles.',
+          'model_generate takes exactly one referenceId, count 1, no mask or styles, and only a compatible 3D workflow.',
       };
     if (!workflowProvider?.facts.features.includes('model_output'))
       return {
@@ -639,6 +641,8 @@ async function buildGenerationRequest(
   if (workflow && workflows) {
     const built = await buildExtensionContribution(workflows, workflow, input, attachments);
     if ('error' in built) return built;
+    if (modelTask !== (built.value.task === 'model_generate'))
+      return { error: 'The workflow changed the requested model output.' };
     contribution = built;
   }
   let sourceSpec: FiledSourceSpec;
@@ -1330,7 +1334,7 @@ export function createMcpRoutes({
           mcp: listing.workflow.mcp,
           ...(listing.workflow.requires && {
             requires: listing.workflow.requires,
-            supportedProviders: builtInProvidersFor(listing.workflow.requires),
+            supportedProviders: workflowProvidersFor(listing.workflow.requires),
           }),
           ...(listing.workflow.helpers?.length && { helpers: listing.workflow.helpers }),
           ...(!listing.enabled && {

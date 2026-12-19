@@ -36,7 +36,10 @@ import {
   type ExtensionDockOwner,
 } from '../../packages/shared/src/extensionApi/manifest';
 import { toStudioAssetUrl } from '../../services/studio-api/assetUrls';
-import { notifyCatalogOrganizationChanged } from '../../services/studio-api/catalog';
+import {
+  getCatalogImageDetail,
+  notifyCatalogOrganizationChanged,
+} from '../../services/studio-api/catalog';
 import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
 import { requestLibrarySave } from './LibrarySaveDialog';
 import { createStudioEventStream } from '../../services/studioEventSource';
@@ -316,6 +319,20 @@ async function createUiHost(extension: CodeExtensionListItem): Promise<Extension
         return () => {
           off?.();
           stream.close();
+        };
+      },
+    },
+    catalog: {
+      async detail(id) {
+        if (!extension.permissions.includes('catalog.read'))
+          throw new Error('Needs the catalog.read permission.');
+        const image = await getCatalogImageDetail(id);
+        const { model } = image;
+        return {
+          id: image.id,
+          model: model
+            ? { format: model.format, sizeBytes: model.sizeBytes, stats: model.stats }
+            : null,
         };
       },
     },

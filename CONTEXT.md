@@ -61,8 +61,16 @@ SQLite-backed index of all Catalog Entries of the install and their searchable m
 _Avoid_: asset table, gallery cache
 
 **Catalog Entry**:
-One image record inside the Image Catalog.
+One image record inside the Image Catalog. Its picture may serve as the preview for one Model Attachment.
 _Avoid_: asset row, generated image record
+
+**Model Attachment**:
+A self-contained GLB belonging to a single Catalog Entry. The entry owns the link, statistics and source information. Its preview remains the image used in the Library.
+_Avoid_: model entry, image attachment
+
+**Model Store**:
+The managed folder in the Studio Data Folder that holds GLB files by SHA-256. Multiple Model Attachments can share one file. Purging the last owner removes the file.
+_Avoid_: model output folder, input store
 
 **Catalog Entry Origin**:
 Where a Catalog Entry came from: `generated` (produced by a Persistent Job or converted from one), `input` (reference image uploaded or imported for Studio to work from), or `imported` (brought in from an External Output Source, Library Archive, or other external folder).
@@ -153,7 +161,7 @@ SQLite-backed backend job that survives UI reloads and tracks local execution st
 _Avoid_: visual job, queue row
 
 **Generation Task**:
-Provider-independent user intent executed by a Persistent Job, such as image generation, image editing, sprite sheets, or texture generation.
+Provider-independent user intent executed by a Persistent Job, such as image generation, image editing, sprite sheets, texture generation, or making a 3D model from one image.
 _Avoid_: provider job kind, vendor-specific job type
 
 **Generation Provider**:

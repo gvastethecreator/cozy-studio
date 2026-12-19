@@ -122,6 +122,11 @@ describe('parseCodeExtensionManifest', () => {
       withCode({ permissions: ['providers.contribute'] }, withProvider({})),
       'credentials.broker',
     ],
+    [
+      'model task without its feature',
+      withWorkflow({ tasks: { default: 'model_generate', supported: ['model_generate'] } }),
+      'model_output',
+    ],
     ['aliases of another workflow', withWorkflow({ aliases: ['character-scenes'] }), 'aliases'],
     [
       'saving to the Library without a source to read',

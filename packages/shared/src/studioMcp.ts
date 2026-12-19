@@ -149,7 +149,7 @@ const generationInput = z.strictObject({
     ])
     .optional()
     .describe(
-      'model_generate makes a 3D model (GLB) from exactly one referenceId, prompt optional, count 1, on a provider whose studio_providers features list model_output.',
+      'model_generate makes a 3D model (GLB) from exactly one referenceId, prompt optional, count 1, on a provider whose studio_providers features list model_output. Optional recipeId must support model_generate.',
     ),
   outputFormat: z
     .enum(['png', 'jpeg', 'gif'])
@@ -368,7 +368,7 @@ export const studioMcpTools = {
   studio_providers: {
     access: 'read',
     description:
-      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Approved extensions carry origin extension, tested false and facts. They support the Default workflow. Only the user can approve destinations or manage keys. Custom providers the user added carry origin custom, kind (openai-images or comfy-workflow), models, tested, the server host and costEstimate (the price per image the user declared, or null); a comfy-workflow provider also lists workflowInputs, the inputs Studio sets (prompt, negativePrompt, seed, width, height, batchSize, inputImage), and workflowControls, the extra inputs the user shows in Create (key, label, type number, text, boolean or choice, default), which studio_generate takes as workflowControls. Status off means the provider is set up but its ComfyUI does not answer: jobs on it fail until the user starts ComfyUI. Status incomplete means its ComfyUI lacks a model file, a node or a newer version the workflow needs: the user sets it up in Create. No secret values, workflows or full URLs are returned. Agents cannot add, edit or remove custom providers. features lists the workflow features of each provider; model_output means it makes 3D models (studio_generate task model_generate).',
+      'List configured provider capabilities, readiness, available models, default models, Google Nano Banana model capabilities (googleModels), and live usage (usage, the studio_status shape) on each ready provider that reports it. Approved extensions carry origin extension, tested false and facts. They support Default and, with model_output, compatible 3D workflows. Only the user can approve destinations or manage keys. Custom providers the user added carry origin custom, kind (openai-images or comfy-workflow), models, tested, the server host and costEstimate (the price per image the user declared, or null); a comfy-workflow provider also lists workflowInputs, the inputs Studio sets (prompt, negativePrompt, seed, width, height, batchSize, inputImage), and workflowControls, the extra inputs the user shows in Create (key, label, type number, text, boolean or choice, default), which studio_generate takes as workflowControls. Status off means the provider is set up but its ComfyUI does not answer: jobs on it fail until the user starts ComfyUI. Status incomplete means its ComfyUI lacks a model file, a node or a newer version the workflow needs: the user sets it up in Create. No secret values, workflows or full URLs are returned. Agents cannot add, edit or remove custom providers. features lists the workflow features of each provider; model_output means it makes 3D models (studio_generate task model_generate).',
     schema: empty,
   },
   studio_comfy: {

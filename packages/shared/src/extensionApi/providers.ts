@@ -77,9 +77,18 @@ export interface ExtensionProviderSignal {
   removeEventListener(type: 'abort', listener: () => void): void;
 }
 
+/** API 1.28.0. Only model_generate with model_output can attach one self-contained GLB. */
+export interface ExtensionProviderResult {
+  image: Uint8Array;
+  model?: { format: 'glb'; bytes: Uint8Array };
+}
+
 export interface ExtensionProviderDefinition {
-  /** Return exactly one static PNG, JPEG or WebP. Use the broker for any download. */
-  execute(input: ExtensionProviderInput, signal: ExtensionProviderSignal): Promise<Uint8Array>;
+  /** Return one static PNG, JPEG or WebP. Use the broker for any download. */
+  execute(
+    input: ExtensionProviderInput,
+    signal: ExtensionProviderSignal,
+  ): Promise<Uint8Array | ExtensionProviderResult>;
 }
 
 export interface ExtensionCredentialsApi {
@@ -141,8 +150,7 @@ const descriptor = z.strictObject({
       .min(1)
       .refine(unique),
     controls: z.array(z.enum(['ratio', 'count', 'background', 'size', 'negative'])).refine(unique),
-    // `model_output` needs the host to accept a model result (ADR 0023, S6), not yet.
-    features: z.array(z.enum(PROVIDER_FEATURES).exclude(['model_output'])).refine(unique),
+    features: z.array(z.enum(PROVIDER_FEATURES)).refine(unique),
   }),
 });
 

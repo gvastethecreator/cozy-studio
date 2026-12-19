@@ -28,7 +28,9 @@ import {
 import { getSettingValue, setSettingValue } from './db/settings';
 import { getWorkspace, listWorkspaces } from './db/workspaces';
 import { publishEvent, subscribeEvents } from './events';
-import { resolveLibraryPath, resolveLibraryPathFromRoot, toPublicAssetUrl } from './library';
+import { resolveLibraryPath, toPublicAssetUrl } from './library';
+import { stageModelResult } from './models/modelStore';
+import type { TurnResult } from './codex/turn';
 import { buildFixtureCubeGlb } from './models/fixtureGlb';
 import { ensureThumbnailVariant as ensureThumbnailVariantDefault } from './libraryAssetVariants';
 import { log } from './logger';
@@ -383,24 +385,17 @@ export function createWorkerController({
         const { width, height } = isOutputDimensions(size) ? size : { width: 1200, height: 800 };
         writeFileSync(filePath, svgForPrompt(job.finalPromptUsed, width, height), 'utf8');
         // `model_generate`: a small cube beside the preview, so the 3D path runs without a GPU.
-        const modelPath =
+        const model =
           job.sourceSpec?.task === 'model_generate' && job.libraryContext
-            ? path.join(
-                resolveLibraryPathFromRoot(job.libraryContext.rootPath, 'state', 'model-results'),
-                `${job.id}.glb`,
-              )
+            ? stageModelResult(job.libraryContext.rootPath, job.id, buildFixtureCubeGlb())
             : null;
-        if (modelPath) {
-          mkdirSync(path.dirname(modelPath), { recursive: true });
-          writeFileSync(modelPath, buildFixtureCubeGlb());
-        }
         const checkpoint = {
           state: 'moving_asset' as const,
           sourcePath: filePath,
           filePath,
           assetId: null,
           catalogId: null,
-          ...(modelPath ? { models: [{ previewIndex: 0, sourcePath: modelPath }] } : {}),
+          ...(model ? { models: [model] } : {}),
         };
         updateJobFinalizationFn(job.id, checkpoint);
         yield* assetFinalizer.finalizeJobAsset({
@@ -435,9 +430,13 @@ export function createWorkerController({
   function captureFinalizationOutputs(
     job: Job,
     sourcePaths: string[],
-    models: NonNullable<Job['finalization']>['models'] = [],
+    { models = [], modelRejection }: Pick<TurnResult, 'models' | 'modelRejection'>,
   ): Job {
-    if (job.sourceSpec?.task === 'model_generate' && !models.length)
+    if (modelRejection) {
+      const message = `3D model not saved: ${modelRejection}`;
+      recordJobEvent(job.id, 'asset.model.rejected', message, { reason: modelRejection });
+      logger('warn', 'worker', message, job.id);
+    } else if (job.sourceSpec?.task === 'model_generate' && !models.length)
       throw new Error('model_missing: The provider returned no 3D model.');
     // Save the complete list before importing the first result. Only the next local asset
     // is processed on recovery, so the provider is never asked to generate it again.
@@ -533,7 +532,7 @@ export function createWorkerController({
           job: captureFinalizationOutputs(
             job,
             result.assets.map((asset) => asset.sourcePath),
-            result.models,
+            result,
           ),
           catalogContext,
           discoveredImagePath,
@@ -595,7 +594,7 @@ export function createWorkerController({
           job: captureFinalizationOutputs(
             job,
             result.assets.map((asset) => asset.sourcePath),
-            result.models,
+            result,
           ),
           catalogContext,
           discoveredImagePath,
@@ -704,7 +703,7 @@ export function createWorkerController({
     }
     if (
       error instanceof ProviderExecutionUncertainError ||
-      isExtensionProviderId(job.remoteExecution?.providerId) ||
+      (isExtensionProviderId(remote?.providerId) && remote?.phase !== 'failed') ||
       (!isAbortError(error) && hasUncertainRemoteExecution(job.remoteExecution))
     ) {
       const message =

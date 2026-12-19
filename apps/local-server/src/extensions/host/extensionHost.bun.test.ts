@@ -39,9 +39,11 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  applyWorkflowContribution,
   checkWorkflowContribution,
   checkWorkflowParams,
 } from '../../../../../packages/shared/src/extensionApi/workflows';
+import { buildFixtureCubeGlb } from '../../models/fixtureGlb';
 import { createGenerationTaskSpec } from '../../../../../packages/shared/src/generationContracts';
 import { createExtensionStore } from '../../extensionStore';
 import { createHelperIndex } from '../../helpers/index';
@@ -341,16 +343,16 @@ describe('extension host', () => {
       shortLabel: 'Fixture',
       compactLabel: 'Fx',
       facts: {
-        maxInputImages: 0,
+        maxInputImages: 1,
         maxOutputCount: 1,
         supportsTransparentBackground: false,
         imageSizes: ['1K'],
-        controls: ['ratio'],
-        features: [],
+        controls: ['ratio', 'size'],
+        features: ['model_output'],
       },
     };
     const metadata = JSON.parse(readFileSync(path.join(FIXTURE, 'extension.json'), 'utf8'));
-    const policy = (hosts: string[], studioApi = '^1.18.0') =>
+    const policy = (hosts: string[], studioApi = '^1.28.0') =>
       writeFileSync(
         path.join(folder, 'extension.json'),
         JSON.stringify({
@@ -513,17 +515,35 @@ describe('extension host', () => {
     };
     try {
       const run = () => supervisor.executeProvider(invocation);
+      const reference = { mimeType: 'image/png' as const, bytes: png };
+      const modelInput = { task: 'model_generate' as const, prompt: '', references: [reference] };
+      const { facts } = invocation.descriptor;
+      expect(
+        await errorCode(
+          supervisor.executeProvider({
+            ...invocation,
+            descriptor: { ...invocation.descriptor, facts: { ...facts, features: [] } },
+            input: modelInput,
+          }),
+        ),
+      ).toBe('Error: Provider execution refused.');
       const refused = 'Error: Provider execution refused.';
       expect(
         await errorCode(
           supervisor.executeProvider({
             ...invocation,
-            input: { ...invocation.input, references: [{ mimeType: 'image/png', bytes: png }] },
+            input: { ...invocation.input, references: [reference, reference] },
           }),
         ),
       ).toBe(refused);
       expect(supervisor.pid()).toBeNull();
-      expect(await run()).toEqual(png);
+      expect(await run()).toEqual({ image: png });
+      const model = () => supervisor.executeProvider({ ...invocation, input: modelInput });
+      const cube = new Uint8Array(buildFixtureCubeGlb());
+      respond = async () => new Response(cube);
+      expect(await model()).toEqual({ image: png, model: cube });
+      respond = async () => new Response('invalid GLB');
+      expect(await model()).toEqual({ image: png, modelRejection: 'not_glb' });
       expect(logs).toEqual([]);
       respond = async () => new Response('not an image');
       expect(await errorCode(run())).toBe(refused);
@@ -555,7 +575,7 @@ describe('extension host', () => {
       isCurrent: () => true,
     };
     respond = async () => new Response(new Uint8Array(png));
-    expect(await providers.executeProvider(request)).toEqual(png);
+    expect(await providers.executeProvider(request)).toEqual({ image: png });
     policy(['changed.fixture.example']);
     await providers.repinAfterInstall(ID, official);
     expect(trust.get(ID)?.enabled).toBe(false);
@@ -703,6 +723,7 @@ describe('workflow extensions', () => {
     ).toEqual([
       [POSTER, false],
       [`${WORKFLOW_ID}/sketch`, false],
+      [`${WORKFLOW_ID}/model`, false],
     ]);
     // Create reads each workflow's parameter schema from the extension list.
     expect((await host.list()).extensions[0]?.workflows[0]?.schema).toMatchObject({
@@ -741,6 +762,42 @@ describe('workflow extensions', () => {
       task: 'image_generate',
       directives: { recipeId: POSTER },
     });
+    const recipeId = `${WORKFLOW_ID}/model`;
+    const modelWorkflow = (await host.findWorkflow(recipeId))!.workflow;
+    const modelInput = {
+      ...input,
+      recipeId,
+      prompt: '',
+      params: {},
+      references: [{ id: 'picture' }],
+    };
+    const answer = await host.buildWorkflowSpec(recipeId, modelInput);
+    const model = checkWorkflowContribution(modelWorkflow, modelInput, answer);
+    if (!model.ok) throw new Error(model.message);
+    const source = applyWorkflowContribution(
+      createGenerationTaskSpec({
+        id: 'model',
+        task: 'image_generate',
+        providerId: 'dry_run',
+        prompt: 'Generate from the provided reference image.',
+        assets: [{ role: 'reference', name: 'picture', catalogId: 'picture' }],
+      }),
+      modelWorkflow,
+      {},
+      model.value,
+    );
+    expect(source).toMatchObject({
+      task: 'model_generate',
+      prompt: '',
+      output: { model: { format: 'glb' } },
+    });
+    expect(await checkExtensionWorkflowIntake(host, source)).toEqual({ issue: null });
+    expect(
+      await checkExtensionWorkflowIntake(host, { ...source, providerId: 'chatgpt' }),
+    ).toMatchObject({ issue: { code: 'workflow_spec_invalid' } });
+    expect(
+      checkWorkflowContribution(modelWorkflow, { ...modelInput, references: [] }, answer).ok,
+    ).toBe(false);
     // A provider field is refused, not dropped; a thrown error stays a tool failure.
     const overreach = { ...input, params: { ...input.params, fixtureAnswer: 'overreach' } };
     expect(

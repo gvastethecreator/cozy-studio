@@ -23,6 +23,9 @@ import {
   type StudioEventForExtension,
 } from '../../../../../packages/shared/src/extensionApi/protocol';
 
+import { MODEL_MAX_BYTES } from '../../models/glbCheck';
+import type { ExtensionProviderResult } from '../../../../../packages/shared/src/extensionApi/providers';
+
 const env = (key: keyof typeof EXTENSION_CHILD_ENV) => process.env[EXTENSION_CHILD_ENV[key]] ?? '';
 const id = env('id');
 const token = env('token');
@@ -218,15 +221,34 @@ process.on('message', (raw: unknown) => {
       const controller = new AbortController();
       executions.set(callId, controller);
       void providerAction.run(callId, async () => {
-        let bytes: Uint8Array | null = null;
+        let result: ExtensionProviderResult | null = null;
         try {
           const output = await parts.providers?.[providerId]?.execute(input, controller.signal);
-          if (output instanceof Uint8Array && output.length <= EXTENSION_PROVIDER_IMAGE_BYTES)
-            bytes = new Uint8Array(output);
+          // Copy only bounded views. Never serialize a handler's extra fields or backing buffers.
+          if (!output) return;
+          const { image, model } =
+            output instanceof Uint8Array ? { image: output, model: undefined } : output;
+          if (!(image instanceof Uint8Array) || image.byteLength > EXTENSION_PROVIDER_IMAGE_BYTES)
+            return;
+          if (model === undefined) result = { image: new Uint8Array(image) };
+          else {
+            const { format, bytes } = model;
+            if (
+              input.task !== 'model_generate' ||
+              format !== 'glb' ||
+              !(bytes instanceof Uint8Array) ||
+              bytes.byteLength > MODEL_MAX_BYTES
+            )
+              return;
+            result = {
+              image: new Uint8Array(image),
+              model: { format, bytes: new Uint8Array(bytes) },
+            };
+          }
         } catch {
           // Vendor errors may contain credentials, prompts or URLs. Never forward them.
         } finally {
-          if (executions.delete(callId)) send({ type: 'provider.result', callId, bytes });
+          if (executions.delete(callId)) send({ type: 'provider.result', callId, result });
         }
       });
       return;

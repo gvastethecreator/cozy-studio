@@ -57,18 +57,22 @@ export interface WorkflowProviderRequirements {
 }
 
 /**
- * Whether a provider can run a workflow: it is tested, has every feature the workflow names and
- * takes enough input images. An untested adapter runs only Default.
+ * Approved extension providers can serve model workflows. Other workflows require a tested provider.
+ * Every provider must have all requested features and accept enough input images.
  */
 export function providerMeetsRequirements(
   manifest: {
     tested: boolean;
+    origin?: ProviderManifest['origin'];
     facts: Pick<ProviderManifestFacts, 'features' | 'maxInputImages'>;
   },
   requires: WorkflowProviderRequirements = {},
 ) {
   return (
-    manifest.tested &&
+    (manifest.tested ||
+      (manifest.origin === 'extension' &&
+        requires.features?.includes('model_output') === true &&
+        manifest.facts.maxInputImages >= 1)) &&
     (requires.features ?? []).every((feature) => manifest.facts.features.includes(feature)) &&
     manifest.facts.maxInputImages >= (requires.minInputImages ?? 0)
   );

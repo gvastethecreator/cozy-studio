@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.28.0
+
+- Workflows can declare `model_generate` with `requires.features: ['model_output']`. Give one input image and an optional prompt.
+- Providers with `model_output` can return `{ image, model: { format: 'glb', bytes } }` for that task. The static preview limit stays 16 MiB. The self-contained GLB limit is 256 MiB.
+- With `catalog.read`, `host.catalog.detail(id)` exposes the model's format, byte size and statistics, or a null model.
+
 ## 1.27.0
 
 - Run workflows with a workflow dock can declare `runs.queue` to review an ordered list once with `reviewRun`. Studio checks usage before each item and stops on a change of workspace, provider or run. The view owns progress, stop and retry.

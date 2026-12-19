@@ -187,7 +187,11 @@ export function compileExtensionProviderInput(
       id: 'extension-image-v1',
       providerId,
       stableInstructions: ['Only use the approved provider and its credential broker.'],
-      outputRules: ['Return one static image to Studio.'],
+      outputRules: [
+        job.sourceSpec?.task === 'model_generate'
+          ? 'Return one static preview and its self-contained GLB to Studio.'
+          : 'Return one static image to Studio.',
+      ],
     }),
   });
 }
@@ -269,7 +273,8 @@ function compileHostedImageApiInput({
   contract: typeof GOOGLE_IMAGE_API_SESSION_CONTRACT;
 }): HostedImageApiCompiledInput {
   const sourceSpec = resolveSourceSpec(job, providerId);
-  const prompt = buildProviderPrompt(sourceSpec);
+  const prompt =
+    sourceSpec.task === 'model_generate' ? sourceSpec.prompt : buildProviderPrompt(sourceSpec);
   const payload: HostedImageApiCompiledPayload = {
     apiFamily,
     model: job.execution?.model ?? null,

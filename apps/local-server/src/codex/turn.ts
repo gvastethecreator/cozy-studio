@@ -44,6 +44,8 @@ export interface TurnResult {
   assets: { type: 'file'; sourcePath: string; mimeType: string }[];
   /** GLB files of a `model_generate` result; `previewIndex` names the asset of its picture (ADR 0023). */
   models?: { sourcePath: string; previewIndex: number }[];
+  /** A rejected attachment leaves a usable preview. Never retain its bytes. */
+  modelRejection?: import('../models/glbCheck').GlbRejection;
   transcript: string;
   turnId: string | null;
   threadId: string | null;

@@ -43,6 +43,15 @@ export function builtInProvidersFor(requires?: WorkflowProviderRequirements) {
   ).map((manifest) => manifest.id);
 }
 
+export function workflowProvidersFor(requires?: WorkflowProviderRequirements) {
+  return [
+    ...builtInProvidersFor(requires),
+    ...listExtensionProviderManifests()
+      .filter((manifest) => providerMeetsRequirements(manifest, requires))
+      .map((manifest) => manifest.id),
+  ];
+}
+
 let customManifests: ReadonlyMap<string, ProviderManifest> = new Map();
 
 /**

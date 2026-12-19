@@ -7,7 +7,7 @@
   "title": "Fixture Workflow",
   "description": "A synthetic workflow extension that exercises workflow contributions in tests and demos.",
   "code": {
-    "studioApi": "^1.3.0",
+    "studioApi": "^1.28.0",
     "server": "server/index.js",
     "permissions": ["workflows.contribute"],
     "contributes": {
@@ -42,6 +42,22 @@
           "tasks": { "default": "image_generate", "supported": ["image_generate"] },
           "parameters": "schemas/sketch.params.json",
           "mcp": "ui-only"
+        },
+        {
+          "recipeId": "example.fixture-workflow/model",
+          "labels": {
+            "en": { "title": "Fixture Model", "description": "Make a cube from one image." },
+            "es": {
+              "title": "Modelo de prueba",
+              "description": "Crea un cubo a partir de una imagen."
+            }
+          },
+          "paramsVersion": 1,
+          "tasks": { "default": "model_generate", "supported": ["model_generate"] },
+          "requires": { "features": ["model_output"], "minInputImages": 1 },
+          "parameters": "schemas/sketch.params.json",
+          "references": { "max": 1 },
+          "mcp": "generate"
         }
       ]
     }

@@ -453,7 +453,10 @@ async function buildLocalJobRequest({
   };
   if (claim)
     await applyExtensionWorkflowSpec(requestSpec, claim, {
-      prompt: taskPrompt,
+      prompt:
+        claim.workflow.tasks.default === 'model_generate'
+          ? (requestConfig.prompt?.trim() ?? '')
+          : taskPrompt,
       params: requestConfig.recipeParams,
       attachments: config.attachments,
     });

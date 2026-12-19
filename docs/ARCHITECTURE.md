@@ -119,6 +119,14 @@ All paths are under `apps/local-server/src/`. `appFactory.ts` composes the route
 5. Completed jobs write Local Assets to the output folder, and Catalog Entries, transcripts and logs to the Studio data folder. HTTP results keep their original pixels. A different returned aspect ratio is an `asset.dimensions.info` event, not a reason for review.
 6. The UI refreshes `/api/catalog` by job ID and shows catalog-derived images.
 
+### 3D model results
+
+A `model_generate` job takes one input image and an optional prompt. Workflows require `model_output`. An approved Extension API 1.28.0 provider can return one static preview and one GLB. The child bounds the IPC payload before sending it. The host checks the preview (16 MiB limit) and the self-contained GLB (256 MiB limit) before writing either. A missing model fails the job. A GLB that fails validation leaves the preview and an `asset.model.rejected` warning.
+
+The worker checkpoints the staged file alongside its preview. The finalizer checks the file and stores it by SHA-256 in `.studio/models/`. A single transaction registers the Catalog Entry and its Model Attachment. The Library uses the preview and loads the model on demand. With `catalog.read`, an extension view can read model statistics through `host.catalog.detail(id)`. Only Studio manages files in the Model Store.
+
+Library Archives with models use version 4 and include each distinct GLB once. Archives without models stay at version 3. See [ADR 0023](adr/0023-3d-model-attachments.md) for recovery, purge and import rules.
+
 ## Jobs and batches
 
 - `/api/jobs/batches` takes a client request identity. The same payload with the same identity returns the same accepted batch. The same identity with different content is a conflict. A lost acknowledgement triggers reconciliation, not a new generation.

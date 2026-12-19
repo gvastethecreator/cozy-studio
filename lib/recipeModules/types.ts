@@ -10,7 +10,7 @@ import type { WorkflowProviderRequirements } from '../../packages/shared/src/pro
 import type { Dispatch, SetStateAction } from 'react';
 import type { Job } from '../../packages/shared/src/types';
 import type { Attachment, GeneratedImageWithConfig, ImageGenerationConfig } from '../../types';
-import type { TranslationKey } from '../i18n';
+import type { MessageKey } from '../i18n/en';
 import type { RecipeAliasId } from '../recipeAliases';
 import type { GenerationVariationScope } from '../generationVariation';
 import type { RegisteredRecipeId } from '../recipeIds';
@@ -75,10 +75,10 @@ export interface RecipeComposerLayout {
   ownsReferences?: boolean;
   /** Studio tracks the composer's batch and offers stop and retry. */
   trackedAction?: {
-    title: TranslationKey;
-    single: TranslationKey;
-    many: TranslationKey;
-    edit: TranslationKey;
+    title: MessageKey;
+    single: MessageKey;
+    many: MessageKey;
+    edit: MessageKey;
   };
 }
 

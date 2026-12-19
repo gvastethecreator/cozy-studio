@@ -15,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.27.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.28.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -433,6 +433,15 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       !(tasks.supported as unknown[]).includes(tasks.default)
     )
       issues.push(`${at}.tasks needs supported task kinds and a default among them`);
+    else if (
+      tasks.supported.includes('model_generate') &&
+      !(
+        isRecord(requires) &&
+        Array.isArray(requires.features) &&
+        requires.features.includes('model_output')
+      )
+    )
+      issues.push(`${at}.requires.features must include model_output for model_generate`);
     if (!isSafeExtensionPath(parameters) || !parameters.endsWith('.json'))
       issues.push(`${at}.parameters must be a relative .json schema path`);
     if (

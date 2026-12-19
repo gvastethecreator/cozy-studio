@@ -18,7 +18,11 @@ import {
 import { ComfyLaunchError } from './comfyLauncher';
 import { COMFY_START_TIMEOUT_SECONDS } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
 import { RuntimeError } from './runtime/errors';
-import { createProviderChannel, type ProviderInvocation } from './providerExecution';
+import {
+  createProviderChannel,
+  type ProviderInvocation,
+  type ProviderResult,
+} from './providerExecution';
 
 // One code extension's child process (ADR 0016 → Isolation): lazy start, idle stop, a restart
 // budget, deadlines on every call and a process-tree stop on every OS.
@@ -95,7 +99,7 @@ export interface ExtensionSupervisor {
   /** Runs `comfyLauncher.start` in the child (API 1.6.0); it may wait for ComfyUI's first answer. */
   callLauncher(input: { installId?: string }, timeoutMs?: number): Promise<unknown>;
   /** Only the worker may bind a verified provider and approved job to this process. */
-  executeProvider(invocation: ProviderInvocation): Promise<Buffer>;
+  executeProvider(invocation: ProviderInvocation): Promise<ProviderResult>;
   /** Marks a crash seen by the proxy, such as a refused connection. */
   stop(): Promise<void>;
   /** Clears the failed state so the next request may start the child again. */
@@ -303,7 +307,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
               if (!dedicatedProvider) options.log(message.level, message.message);
               return;
             case 'provider.result':
-              providers.result(message.callId, message.bytes);
+              providers.result(message.callId, message.result);
               return;
             case 'tool-result': {
               const pending = pendingTools.get(message.callId);

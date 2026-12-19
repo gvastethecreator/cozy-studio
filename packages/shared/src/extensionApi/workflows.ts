@@ -7,7 +7,7 @@ import {
   type GenerationOutputContract,
   type GenerationTaskSpec,
 } from '../generationContracts';
-import { builtInProvidersFor, getProviderManifest } from '../providers/registry';
+import { workflowProvidersFor, getProviderManifest } from '../providers/registry';
 import { providerMeetsRequirements } from '../providers/manifest';
 import {
   createRecipeProviderDirectives,
@@ -150,7 +150,10 @@ export function checkWorkflowContribution(
     return fail('Invalid output dimensions');
   if (typeof task !== 'string' || !(workflow.tasks.supported as string[]).includes(task))
     return fail(`task must be one of ${workflow.tasks.supported.join(', ')}`);
-  if (!isText(prompt, MAX_WORKFLOW_PROMPT_CHARS) || prompt.trim() === '')
+  if (
+    !isText(prompt, MAX_WORKFLOW_PROMPT_CHARS) ||
+    (task !== 'model_generate' && prompt.trim() === '')
+  )
     return fail(`prompt must be text of 1 to ${MAX_WORKFLOW_PROMPT_CHARS} characters`);
   if (negativePrompt != null && !isText(negativePrompt, MAX_WORKFLOW_PROMPT_CHARS))
     return fail('negativePrompt must be text');
@@ -186,6 +189,8 @@ export function checkWorkflowContribution(
     return fail(
       `references must give a role (input or reference) and an instruction for each of the ${input.references.length} references`,
     );
+  if (task === 'model_generate' && (roles.length !== 1 || roles[0].role !== 'input'))
+    return fail('model_generate needs exactly one input image');
   const qualityValue = quality as WorkflowSpecContribution['quality'];
   return {
     ok: true,
@@ -232,6 +237,8 @@ export function applyWorkflowContribution(
   if (contribution.dimensions) spec.output.dimensions = contribution.dimensions;
   else delete spec.output.dimensions;
   spec.task = contribution.task;
+  if (spec.task === 'model_generate') spec.output.model = { format: 'glb' };
+  else delete spec.output.model;
   spec.prompt = contribution.prompt;
   spec.negativePrompt = contribution.negativePrompt ?? spec.negativePrompt;
   spec.recipeId = workflow.recipeId;
@@ -271,7 +278,7 @@ export function applyWorkflowContribution(
       title: workflow.labels.en.title,
       defaultTask: workflow.tasks.default,
       supportedTasks: workflow.tasks.supported,
-      supportedProviders: builtInProvidersFor(workflow.requires),
+      supportedProviders: workflowProvidersFor(workflow.requires),
     },
   };
   return spec;
@@ -299,9 +306,22 @@ export function checkExtensionWorkflowSpec(
       (spec.output.mimeType != null && spec.output.mimeType !== 'image/png')
     )
       return `${workflow.labels.en.title} requires a registered, lossless PNG output.`;
+  }
+  if (
+    spec.task === 'model_generate' &&
+    (!workflow.requires?.features?.includes('model_output') ||
+      spec.assets.length !== 1 ||
+      spec.assets[0]?.role !== 'input' ||
+      spec.output.model?.format !== 'glb' ||
+      spec.output.count !== 1)
+  )
+    return 'model_generate needs model_output, one input image and one GLB result.';
+  if (workflow.requires || workflow.output?.fidelity === 'registered') {
     const provider = getProviderManifest(spec.providerId);
     if (!provider || !providerMeetsRequirements(provider, workflow.requires))
-      return `${workflow.labels.en.title} requires a compatible map provider.`;
+      return workflow.output?.fidelity === 'registered'
+        ? `${workflow.labels.en.title} requires a compatible map provider.`
+        : `${workflow.labels.en.title} requires a compatible provider.`;
   }
   const params = checkWorkflowParams(schema, spec.recipeParams ?? {});
   if (!params.ok) return params.message;

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../library';
 import { placeManagedFile } from '../managedFile';
@@ -11,6 +12,15 @@ export function modelStoreDir(libraryDir: string) {
 export function modelStorePath(libraryDir: string, sha256: string) {
   if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error('A Model Store file needs a SHA-256 name.');
   return path.join(modelStoreDir(libraryDir), `${sha256}.glb`);
+}
+
+/** Keep a provider result until the worker finalizes its preview, including after a restart. */
+export function stageModelResult(libraryDir: string, jobId: string, bytes: Uint8Array) {
+  const dir = resolveLibraryPathFromRoot(libraryDir, 'state', 'model-results');
+  mkdirSync(dir, { recursive: true });
+  const sourcePath = path.join(dir, `${jobId}.glb`);
+  writeFileSync(sourcePath, bytes);
+  return { previewIndex: 0, sourcePath };
 }
 
 /** Write checked GLB bytes into the store, or find the same bytes already there. */

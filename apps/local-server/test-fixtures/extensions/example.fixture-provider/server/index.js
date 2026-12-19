@@ -19,6 +19,12 @@ export default async function defineServer(ctx) {
             body: JSON.stringify({ prompt: input.prompt }),
           });
           if (signal.aborted || response.status !== 200) throw new Error('Invalid response.');
+          // The synthetic broker supplies the same cube as dry_run.
+          if (input.task === 'model_generate')
+            return {
+              image: input.references[0].bytes,
+              model: { format: 'glb', bytes: response.body },
+            };
           return response.body;
         },
       },

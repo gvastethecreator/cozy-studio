@@ -26,7 +26,7 @@ import {
   normalizeImageGenRatio,
 } from '../utils/imageGenSizing';
 import { providerBrandChipLabel } from './providerBrand';
-import { builtInProvidersFor, getRecipeModule, getRecipeOutputFidelity } from './recipeModules';
+import { getRecipeModule, getRecipeOutputFidelity } from './recipeModules';
 import { enabledExtensionWorkflow } from './recipeIds';
 import { providerMeetsRequirements } from '../packages/shared/src/providers/manifest';
 import {
@@ -65,7 +65,10 @@ import {
 } from '../packages/shared/src/providerCapabilities';
 import { resolveExtensionProviderBlock, type ProviderReadiness } from './providerReadiness';
 import type { ProviderComposerKind } from '../packages/shared/src/providers/manifest';
-import { getProviderManifest } from '../packages/shared/src/providers/registry';
+import {
+  getProviderManifest,
+  workflowProvidersFor,
+} from '../packages/shared/src/providers/registry';
 import { localizedDiagnostics } from './serverText';
 
 const EMPTY_CODEX_MODELS: CodexModel[] = [];
@@ -175,7 +178,7 @@ export function resolveRecipeProviderBlock(
   if (!requirement) return null;
   const manifest = getProviderManifest(providerId);
   if (manifest && providerMeetsRequirements(manifest, requirement.requires)) return null;
-  const choices = builtInProvidersFor(requirement.requires)
+  const choices = workflowProvidersFor(requirement.requires)
     .filter((id) => id !== 'dry_run')
     .map(providerBrandChipLabel);
   const choiceList =

@@ -57,6 +57,10 @@ function openTestDatabase() {
       tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated',
       folder_collection_id TEXT, title TEXT
     );
+    CREATE TABLE catalog_attachments (
+      catalog_id TEXT NOT NULL REFERENCES catalog_images(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL, sha256 TEXT NOT NULL, PRIMARY KEY (catalog_id, kind)
+    );
     CREATE TABLE workspaces (id TEXT PRIMARY KEY, collection_folders INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE catalog_collections (
       id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, name TEXT NOT NULL,

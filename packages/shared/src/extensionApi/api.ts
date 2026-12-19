@@ -1,3 +1,4 @@
+import type { CatalogImageModel } from '../types';
 import type { ServerText } from '../serverMessages';
 import type { GenerationOutputContract, GenerationTaskKind } from '../generationContracts';
 import type {
@@ -637,6 +638,13 @@ export interface ExtensionUiHost {
   };
   readonly events: {
     subscribe(type: string, listener: (event: StudioEventForExtension) => void): () => void;
+  };
+  /** API 1.28.0. Needs catalog.read. No model path or file access. */
+  readonly catalog: {
+    detail(id: string): Promise<{
+      id: string;
+      model: Pick<CatalogImageModel, 'format' | 'sizeBytes' | 'stats'> | null;
+    }>;
   };
   readonly library: {
     /** Tells Studio's open Library views that tags or collections changed, so they reload. */

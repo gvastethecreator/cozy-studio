@@ -1,6 +1,6 @@
 import type { CodeExtensionPermission } from './manifest';
 import type { GenerationTaskKind } from '../generationContracts';
-import type { ExtensionProviderInput } from './providers';
+import type { ExtensionProviderInput, ExtensionProviderResult } from './providers';
 
 export interface ExtensionRunScope {
   recipeId: string;
@@ -136,7 +136,7 @@ export type HostToChildMessage =
   | { type: 'stop' };
 
 export type ChildToHostMessage =
-  | { type: 'provider.result'; callId: string; bytes: Uint8Array | null }
+  | { type: 'provider.result'; callId: string; result: ExtensionProviderResult | null }
   /** The child's loopback HTTP server listens; Studio proxies `/api/ext/<id>/*` to this port. */
   | { type: 'ready'; port: number }
   | { type: 'tool-result'; callId: string; ok: true; value: unknown }

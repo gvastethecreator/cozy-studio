@@ -4,6 +4,8 @@
 
 Accepted (2026-12-19). The owner approved the five product choices below on the same day. Touches [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe), [ADR 0016](0016-code-extensions.md) (Extension API), [ADR 0017](0017-modular-providers.md) (provider extensions), [ADR 0019](0019-workflow-extensions.md) (workflow extensions) and [ADR 0022](0022-content-addressed-input-store.md) (Content Identity).
 
+Implemented in Studio through Extension API 1.28.0. The diagnostic provider and synthetic extension fixtures exercise this path. Production 3D providers and the ComfyUI amendment remain separate work.
+
 ## Context
 
 Image-to-3D models (TRELLIS, TRELLIS.2 and hosted services) take one picture and return a textured mesh, usually as a GLB file. Studio can only keep images today:
@@ -40,7 +42,7 @@ A model always arrives with a preview picture. A result with a model and no prev
 
 - **Built-in adapters.** `TurnResult` gains `models?: { sourcePath: string; previewIndex: number }[]`. Each model names the index in `assets` of its preview picture. One preview has at most one model. A `model_generate` job whose result has no model fails as `model_missing`.
 - **Extension providers (Extension API 1.28.0).** `execute` may return `{ image: Uint8Array; model?: { format: 'glb'; bytes: Uint8Array } }` as well as the plain `Uint8Array`. A model is accepted only when the provider's descriptor lists `model_output` in `facts.features` and the job's task is `model_generate`. The host checks the GLB (D3) before it writes anything. Studio still fetches nothing for the extension; downloads go through the Credential Broker as before.
-- **Finalization.** The finalizer stores the preview exactly as today. Before `catalog_recorded` it checks the model and copies it into the Model Store (D3), and the checkpoint records `{ modelSourcePath, modelSha256 }`, so a restart resumes without a second provider request. `registerCatalogImage` writes the Catalog Entry and its Model Attachment row in one transaction.
+- **Finalization.** The finalizer stores the preview exactly as today. Before `catalog_recorded` it checks the model and copies it into the Model Store (D3), and the checkpoint records `{ models: [{ sourcePath, previewIndex }], modelSha256 }`, so a restart resumes without a second provider request. `registerCatalogImage` writes the Catalog Entry and its Model Attachment row in one transaction.
 - **A model that fails the check.** Studio keeps the preview, saves the entry without a model, records `asset.model.rejected` with the reason, and completes the job with that warning. The provider already ran, so the picture is not thrown away. The rejected file is deleted.
 
 ### D3. The Model Attachment
@@ -110,7 +112,7 @@ External Output Source imports, `ctx.outputs.capture` and `library.saveResult` s
 ### D6. Agents
 
 - `studio_catalog` rows add `hasModel: true` when the entry has a model, and the tool takes a `has_model` filter.
-- `studio_image {imageId}` returns `model: {format, sizeBytes, sha256, filePath, stats, sourceImageId, jobId, recipeId}` or null. `filePath` is the Model Store file, read-only, like an image's `filePath`. This is how an agent opens or exports a model: no MCP tool writes the model to another path.
+- `studio_image {imageId}` returns `model: {format, sizeBytes, sha256, filePath, stats, sourceCatalogId, jobId, recipeId}` or null. `filePath` is the Model Store file, read-only, like an image's `filePath`. This is how an agent opens or exports a model: no MCP tool writes the model to another path.
 - `studio_job` with `detail: true` names the model of each output and `modelRejected` with its reason.
 - `studio_generate` and `studio_plan_generation` accept `task: "model_generate"` with exactly one `referenceIds` entry and an optional prompt. The provider must have `model_output`. Plan before you spend still applies.
 - `studio_providers` lists `model_output` in each provider's features. `studio_library_health` adds the Model Store counts.
@@ -138,7 +140,7 @@ The GLB check is plain TypeScript. The viewer uses WebGL through `three` in the 
 
 - `CONTEXT.md` gains **Model Attachment** and **Model Store**. **Catalog Entry** stays one image record that may own one Model Attachment. "attachment" in **Local Asset** and **Inputs** keeps its _Avoid_ meaning for images.
 - `docs/ARCHITECTURE.md` notes the Model Store, the finalizer step and the archive version 4.
-- ADR 0015 notes the optional `model` field. ADR 0016 and ADR 0019 note Extension API 1.28.0.
+- ADR 0015 notes the optional `modelFile` field. ADR 0016 and ADR 0019 note Extension API 1.28.0.
 - The Library Archive gets a version 4 that older Studios refuse; Studio writes it only when a model is in it.
 - The Model Store can grow; it is counted in the storage audit, and purge is its only delete.
 - Users find the GLB through Export model, not in their Pictures folder.

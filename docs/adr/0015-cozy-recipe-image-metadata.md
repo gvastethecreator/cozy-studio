@@ -4,6 +4,8 @@
 
 Accepted (2026-12-09). Amended by [ADR 0019](0019-workflow-extensions.md) → D-e: Studio writes `version: 2`.
 
+[ADR 0023](0023-3d-model-attachments.md) amendment (2026-12-19). The optional `modelFile: { format: 'glb', sha256 }` in a version 2 preview recipe identifies its Model Attachment. The existing `model` field still identifies the generation model. The GLB itself stays unchanged.
+
 **Version 2.** `CozyRecipeV2` is v1 plus three fields, each null when unused: `workflow` (`extensionId`, `version`, `paramsVersion` of the workflow extension that made the image), `resolvedPrompt` (the text after wildcards and before styles; `prompt` keeps the template) and `wildcards` (`seed`, `mode`: `perImage`, `perBatch` or `everyCombination`, `index`, and `picks` of `token`, `list`, `sourceVersion`, `listHash`, `value`). Studio writes v2 for new images only and never rewrites old files. Readers take v1 and v2 and return v2; a v1 record reads with the three fields null. [ADR 0021](0021-wildcards-and-helpers.md) fills `resolvedPrompt` and `wildcards` and adds an optional `depth` to each pick (0 for a token written in the prompt, read as 0 when absent); the version stays 2.
 
 ## Context

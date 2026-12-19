@@ -7,6 +7,7 @@ import type {
   ExtensionProviderDescriptor,
   ExtensionProviderInput,
 } from '../../../../../packages/shared/src/extensionApi/providers';
+import { checkGlb, MODEL_MAX_BYTES, type GlbRejection } from '../../models/glbCheck';
 import { sniffImageExtension } from '../../metadataEmbedder';
 import { authoringSharp } from '../../sharpAuthoringAdapter';
 import type { createCredentialBroker, ProviderExecution } from './credentialBroker';
@@ -31,6 +32,8 @@ function project({ input, descriptor, scope }: ProviderInvocation): ExtensionPro
   if (
     descriptor.id !== scope.provider.id ||
     input.references.length > facts.maxInputImages ||
+    (input.task === 'model_generate' &&
+      (!facts.features.includes('model_output') || input.references.length !== 1)) ||
     (input.imageSize && !facts.imageSizes.some((size) => size === input.imageSize)) ||
     (input.background === 'transparent' && !facts.supportsTransparentBackground)
   )
@@ -63,7 +66,7 @@ function project({ input, descriptor, scope }: ProviderInvocation): ExtensionPro
   };
 }
 
-async function validate(bytes: unknown) {
+async function validateImage(bytes: unknown) {
   if (!(bytes instanceof Uint8Array) || bytes.length > EXTENSION_PROVIDER_IMAGE_BYTES)
     return refused();
   const buffer = Buffer.from(bytes);
@@ -82,6 +85,36 @@ async function validate(bytes: unknown) {
   if ((meta.pages ?? 1) !== 1 || meta.width > 8192 || meta.height > 8192) return refused();
   await image.resize(1, 1).raw().toBuffer();
   return buffer;
+}
+
+export interface ProviderResult {
+  image: Buffer;
+  model?: Uint8Array;
+  modelRejection?: GlbRejection;
+}
+
+async function validate(
+  value: unknown,
+  task: ExtensionProviderInput['task'],
+): Promise<ProviderResult> {
+  if (!value || typeof value !== 'object' || !('image' in value)) return refused();
+  const image = await validateImage(value.image);
+  if (!('model' in value)) return { image };
+  const model = value.model;
+  if (
+    task !== 'model_generate' ||
+    !model ||
+    typeof model !== 'object' ||
+    !('format' in model) ||
+    model.format !== 'glb' ||
+    !('bytes' in model) ||
+    !(model.bytes instanceof Uint8Array) ||
+    model.bytes.byteLength > MODEL_MAX_BYTES
+  )
+    return refused();
+  const checked = checkGlb(model.bytes);
+  // Only the bounded reason crosses into the job log. No rejected bytes reach disk.
+  return checked.ok ? { image, model: model.bytes } : { image, modelRejection: checked.reason };
 }
 
 /** A child can serve several jobs. Only its current, unguessable call id grants broker access. */
@@ -105,8 +138,8 @@ export function createProviderChannel(host: {
     stop() {
       for (const execution of active.values()) execution.cancel();
     },
-    result(callId: string, bytes: unknown) {
-      active.get(callId)?.complete?.(bytes);
+    result(callId: string, value: unknown) {
+      active.get(callId)?.complete?.(value);
     },
     async credential(method: 'credentials.status' | 'credentials.fetch', args: unknown[]) {
       const [callId, slot, request] = args;
@@ -169,10 +202,10 @@ export function createProviderChannel(host: {
           dispatched = true;
           host.send({ type: 'provider.execute', callId, providerId: scope.provider.id, input });
         });
-        const bytes = await Promise.race([reply, interrupted]);
+        const value = await Promise.race([reply, interrupted]);
         dispatched = false;
         if (!current()) return refused();
-        const result = await Promise.race([validate(bytes), interrupted]);
+        const result = await Promise.race([validate(value, input.task), interrupted]);
         if (!current()) return refused();
         return result;
       } catch {

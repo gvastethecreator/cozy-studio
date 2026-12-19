@@ -16,6 +16,7 @@ import type { ExtensionProviderSecrets } from '../extensions/host/providerSecret
 import type { createCredentialBroker } from '../extensions/host/credentialBroker';
 import { readImageFile } from '../extensions/host/imageFiles';
 import { resolveLibraryPathFromRoot } from '../library';
+import { stageModelResult } from '../models/modelStore';
 import { sniffImageExtension } from '../metadataEmbedder';
 import type { ProviderAdapter, ProviderIntakeError } from './adapter';
 import {
@@ -58,8 +59,13 @@ function supportsExtensionInput(
 ) {
   const { output, assets } = spec;
   return (
-    (!spec.recipeId || spec.recipeId === 'default') &&
-    (spec.task === 'image_generate' || spec.task === 'image_edit') &&
+    (spec.task === 'model_generate'
+      ? facts.features.includes('model_output') &&
+        output.model?.format === 'glb' &&
+        assets.length === 1 &&
+        assets[0]?.role === 'input'
+      : (!spec.recipeId || spec.recipeId === 'default') &&
+        (spec.task === 'image_generate' || spec.task === 'image_edit')) &&
     (!output.mimeType || output.mimeType === 'image/png') &&
     (spec.task !== 'image_edit' || assets.length > 0) &&
     assets.length <= facts.maxInputImages &&
@@ -302,40 +308,47 @@ export function createExtensionProviderRegistry({
                 );
               };
               let submitted = false;
-              const image = yield* providerPromise(async (effectSignal) => {
-                const signal = combineProviderSignals(effectSignal, job.signal);
-                if (!isCurrent() || signal.aborted) return refused();
-                const references = await projectReferences(
-                  catalog,
-                  job.workspaceId,
-                  root,
-                  payload.assets,
-                  snapshot.inputHashes,
-                );
-                return host.executeProvider({
-                  approvalId: policyId,
-                  broker,
-                  job: { id: job.id, providerId, attempt },
-                  signal,
-                  isCurrent,
-                  beforeRequest() {
-                    if (submitted) return;
-                    checkpoint({ providerId, phase: 'submitting', startedAt });
-                    submitted = true;
-                  },
-                  input: {
-                    task: compiledInput.task,
-                    prompt: payload.prompt,
-                    model: 'default',
-                    references,
-                    negativePrompt: payload.negativePrompt ?? undefined,
-                    background: payload.output.background,
-                    imageSize: payload.output.imageSize ?? undefined,
-                    aspectRatio: payload.output.aspectRatio ?? undefined,
-                  },
-                });
-              });
+              const { image, model, modelRejection } = yield* providerPromise(
+                async (effectSignal) => {
+                  const signal = combineProviderSignals(effectSignal, job.signal);
+                  if (!isCurrent() || signal.aborted) return refused();
+                  const references = await projectReferences(
+                    catalog,
+                    job.workspaceId,
+                    root,
+                    payload.assets,
+                    snapshot.inputHashes,
+                  );
+                  return host.executeProvider({
+                    approvalId: policyId,
+                    broker,
+                    job: { id: job.id, providerId, attempt },
+                    signal,
+                    isCurrent,
+                    beforeRequest() {
+                      if (submitted) return;
+                      checkpoint({ providerId, phase: 'submitting', startedAt });
+                      submitted = true;
+                    },
+                    input: {
+                      task: compiledInput.task,
+                      prompt: payload.prompt,
+                      model: 'default',
+                      references,
+                      negativePrompt: payload.negativePrompt ?? undefined,
+                      background: payload.output.background,
+                      imageSize: payload.output.imageSize ?? undefined,
+                      aspectRatio: payload.output.aspectRatio ?? undefined,
+                    },
+                  });
+                },
+              );
               if (!isCurrent()) return refused();
+              if (compiledInput.task === 'model_generate' && !model && !modelRejection) {
+                // The provider answered definitively. Never resubmit this call on recovery.
+                checkpoint({ providerId, phase: 'failed', startedAt });
+                throw new Error('model_missing: The provider returned no 3D model.');
+              }
               const result = yield* storeInlineImageResult({
                 providerId,
                 providerSlug: id.replace('/', '-'),
@@ -355,6 +368,8 @@ export function createExtensionProviderRegistry({
                   now: Date.now,
                 },
               });
+              if (model) result.models = [stageModelResult(root, job.id, model)];
+              if (modelRejection) result.modelRejection = modelRejection;
               checkpoint({ providerId, phase: 'completed', startedAt });
               return result;
             }),

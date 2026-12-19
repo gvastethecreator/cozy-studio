@@ -115,7 +115,7 @@ export async function applyExtensionWorkflowSpec(
   const input: WorkflowBuildInput = {
     recipeId: workflow.recipeId,
     // A direct upscale already requires an edit. Otherwise the workflow chooses its task.
-    task: spec.task === 'image_edit' ? spec.task : null,
+    task: spec.task === 'image_edit' || spec.task === 'model_generate' ? spec.task : null,
     prompt,
     negativePrompt: spec.negativePrompt ?? null,
     outputBackground: workflowOutputBackground(workflow, spec.output.background),

@@ -40,7 +40,7 @@ import {
   getCatalogImageDetail,
   notifyCatalogOrganizationChanged,
 } from '../../services/studio-api/catalog';
-import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
+import { authorizeAnalysis, codeExtensionUrl } from '../../services/studio-api/codeExtensions';
 import { requestLibrarySave } from './LibrarySaveDialog';
 import { createStudioEventStream } from '../../services/studioEventSource';
 import { t } from '../../lib/i18n';
@@ -277,6 +277,7 @@ function uiHelpers(extension: CodeExtensionListItem): ExtensionUiHost['helpers']
   };
 }
 
+const usedActions = new WeakSet<Event>();
 async function createUiHost(extension: CodeExtensionListItem): Promise<ExtensionUiHost> {
   const dock = extension.workflows.some((workflow) => workflow.composer?.dock)
     ? (await import('./workflowDockKit')).workflowDockKit
@@ -287,6 +288,22 @@ async function createUiHost(extension: CodeExtensionListItem): Promise<Extension
   return {
     apiVersion: STUDIO_EXTENSION_API_VERSION,
     extensionId: extension.id,
+    analysis: {
+      async authorize(event, input) {
+        if (
+          !extension.permissions.includes('analysis.run') ||
+          !(event instanceof Event) ||
+          !event.isTrusted ||
+          !['click', 'keydown'].includes(event.type) ||
+          !event.currentTarget ||
+          usedActions.has(event) ||
+          !navigator.userActivation.isActive
+        )
+          throw new Error('Analysis needs a new user action.');
+        usedActions.add(event);
+        return authorizeAnalysis(extension.id, input);
+      },
+    },
     language: getLanguage,
     t: (key, params) =>
       interpolate(messages[getLanguage()][key] ?? messages.en[key] ?? key, params),

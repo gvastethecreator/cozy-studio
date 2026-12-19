@@ -172,6 +172,8 @@ Library Archives with models use version 4 and include each distinct GLB once. A
 
 ### Extensions and style authoring
 
+- [Analysis jobs](adr/0024-analysis-jobs.md) use a one-use grant in `analysisJobIntake.ts`. Studio owns the clients in `packages/analysis/`. Only the caller knows the task and validates its result.
+
 - Style packs are Cozy Extensions ([ADR 0011](adr/0011-declarative-extensions-and-style-pack-sources.md)). `extensionRoutes.ts` installs and updates them from local build folders or GitHub release indexes. Style pack content stays data only.
 - On a new installation, `init.ts` marks the first run before creating the Library database. `workflowOffers.ts` installs verified default workflows once, disabled. Onboarding and Create share the permission review in `WorkflowOfferDialog.tsx`. The host checks the reviewed archive, version and permissions per extension before enabling it ([ADR 0019](adr/0019-workflow-extensions.md#d-a-first-run-experience)).
 - Cozy Studio is strictly catalog-agnostic: no concrete style pack IDs, editorial collections, category display names, pack icons/themes, ordering, component atlases, or private project names live in Studio. All pack presentation (`icon`, `accent`, `displayOrder`, `displayTitle`, `categoryDisplayNames`, `categoryIcons`, `presetThumbnailPrefixes`, `collectionFamilies`, `collections`), optional `files.components`, `files.wildcards` and `files.helpers`, and onboarding default selection (`default: true` in `index.json`, or `STUDIO_DEFAULT_STYLE_PACK`) travel declaratively inside extensions and are merged at runtime.

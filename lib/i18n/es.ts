@@ -1045,6 +1045,8 @@ export const es: Dictionary = {
     'Leer tu Biblioteca: imágenes, etiquetas, colecciones y espacios',
   'extensions.permission.catalogOrganize':
     'Cambiar etiquetas y colecciones de tu Biblioteca (se puede deshacer)',
+  'extensions.permission.analysisRun':
+    'Ejecutar un análisis con el agente que elijas cuando lo pidas. Puede consumir tu cuota o créditos.',
   'extensions.permission.jobsRead': 'Ver tus trabajos y su progreso',
   'extensions.permission.jobsSubmit':
     'Repetir una prueba local (dry_run) sin gastar uso del proveedor a pedido de un agente autorizado',

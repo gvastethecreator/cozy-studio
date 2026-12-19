@@ -364,6 +364,10 @@ Provider settings (`defaultProviderId`, `providerDefaults`), the output folder (
 
 `studio_apply_update` takes the exact `latestCommit` returned by `studio_updates` with `check: true`. It is a Git commit hash for a checkout and the ZIP SHA-256 for a portable release. The checked channel must still be current and `canUpdate` must be true. Both sources require a managed launcher and no write in progress, such as an import. Queued or running jobs block the update too, unless the call passes `force: true`; `canForceUpdate` is true when jobs are the only blocker. With `force`, the restart stops each running job and requeues it with a `job.interrupted` event, queued jobs stay queued, and the next start resumes all of them. A ChatGPT job that already sent its request is not sent again: it ends in `needs_review`. Ask the user before `force`, and say how many jobs are running and queued. Git also requires clean `main` with no local commits ahead of the checked target. A portable update requires a matching release asset and a verified digest. The Library, registered image destinations and configured extension roots must stay outside the app and recovery folders that an update would replace. Git fast-forwards and installs dependencies; the portable stages a replacement app. Both restart through their launcher.
 
+### Code extension analysis
+
+Only a user action in Studio can authorize one analysis job or confirm credit use. MCP and WebMCP tools cannot grant either action. See [ADR 0024](../adr/0024-analysis-jobs.md).
+
 ### Code extension runtimes
 
 A code extension with a model runtime (for example the Cozy Organizer's local tagger) lists its models in `studio_extension_runtime`. The models, the engine build and every file are pinned by the extension's catalog with size and SHA-256.

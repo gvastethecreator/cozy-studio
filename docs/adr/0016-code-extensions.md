@@ -6,6 +6,8 @@ Accepted (2026-12-10). Amends [ADR 0011](0011-declarative-extensions-and-style-p
 
 [ADR 0023](0023-3d-model-attachments.md) amendment (2026-12-19). In Extension API 1.28.0 an approved provider declaring `model_output` can return a static image plus a self-contained GLB for `model_generate`. The host validates both before writing. With `catalog.read`, `host.catalog.detail(id)` exposes the format, byte size and statistics of a model, or a null model. Extensions have no Model Store write API.
 
+[ADR 0024](0024-analysis-jobs.md) resolves migration item 3 with a host service. The runtime restrictions still apply.
+
 ## Context
 
 ADR 0011 says a Cozy Extension holds data only, and that every optional workflow is a built-in Workflow Module that ships inside Studio. Two things now push against that rule:

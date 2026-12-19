@@ -1020,6 +1020,8 @@ export const en = {
   'extensions.permission.catalogRead':
     'Read your Library: images, tags, collections and workspaces',
   'extensions.permission.catalogOrganize': 'Change tags and collections in your Library (undoable)',
+  'extensions.permission.analysisRun':
+    'Run an analysis with your chosen agent when you ask. It may use your plan or credits.',
   'extensions.permission.jobsRead': 'See your jobs and their progress',
   'extensions.permission.jobsSubmit':
     'Repeat a local test (dry_run) without provider usage at an authorized agent’s request',

@@ -4,6 +4,7 @@ export const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = 
   storage: 'extensions.permission.storage',
   'catalog.read': 'extensions.permission.catalogRead',
   'catalog.organize': 'extensions.permission.catalogOrganize',
+  'analysis.run': 'extensions.permission.analysisRun',
   'jobs.read': 'extensions.permission.jobsRead',
   'jobs.submit': 'extensions.permission.jobsSubmit',
   runtime: 'extensions.permission.runtime',

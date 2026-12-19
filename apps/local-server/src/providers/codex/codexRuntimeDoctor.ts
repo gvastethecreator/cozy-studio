@@ -377,6 +377,12 @@ export async function inspectCodexRuntime({
   return buildDoctorReport({ initialExecutable, rawCandidates, probes, exists, now });
 }
 
+// Analysis uses only exec. Reuse the doctor's legacy check without probing app-server.
+export function resolveAnalysisCodexExecutable() {
+  const executable = resolveCodexExecutable();
+  return readKnownLegacyNpmShimIssue(executable) ? undefined : executable;
+}
+
 /** The report that stands in for the Codex CLI until its first probe finishes. */
 export function createCheckingCodexRuntimeReport(): CodexRuntimeDoctorReport {
   return {

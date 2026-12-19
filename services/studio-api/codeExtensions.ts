@@ -13,6 +13,18 @@ import { getStudioApiBase, request } from './http';
 const hostPath = (id: string, action = '') =>
   `/api/ext-host/extensions/${encodeURIComponent(id)}${action ? `/${action}` : ''}`;
 
+export function authorizeAnalysis(
+  id: string,
+  input:
+    | import('../../packages/shared/src/extensionApi/analysis').AnalysisInput
+    | { confirmationId: string },
+) {
+  return request<{ id: string }>(hostPath(id, 'analysis/authorize'), {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
 export function listCodeExtensions() {
   return request<CodeExtensionsResponse>('/api/ext-host/extensions');
 }

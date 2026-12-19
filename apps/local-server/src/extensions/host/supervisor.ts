@@ -72,6 +72,8 @@ export interface SupervisorOptions {
   beforeStart?(): Promise<void>;
   /** Runs after each stop of the child, such as stopping its model engine. */
   afterStop?(): Promise<void>;
+  /** Revoke process-bound grants on crashes as well as clean exits. */
+  onExit?(): void;
   /** Runs when crashes used up the restart budget, such as stopping the ComfyUI it started. */
   onFailed?(): void;
   idleMs?: number;
@@ -164,12 +166,13 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
     send: sendToChild,
   });
 
+  let activeAnalysisCalls = 0;
   const touch = () => {
     if (idleTimer) clearTimeout(idleTimer);
     if (activeRunJobs.size) return;
     idleTimer = setTimeout(() => {
       if (processState === 'running') {
-        if (pendingTools.size || providers.busy()) return touch();
+        if (pendingTools.size || providers.busy() || activeAnalysisCalls) return touch();
         options.log('info', 'idle; stopping');
         void stop();
       }
@@ -228,6 +231,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
     pendingTools.clear();
     child = null;
     ready = null;
+    options.onExit?.();
   }
 
   async function killTree(target: Subprocess) {
@@ -343,6 +347,13 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
                         message.args ?? [],
                         () => child === proc && !stopping,
                       );
+              if (message.method === 'analysis.run') {
+                activeAnalysisCalls++;
+                const finished = () => {
+                  activeAnalysisCalls--;
+                };
+                void operation.then(finished, finished);
+              }
               operation.then(
                 (value) => reply({ type: 'ctx-result', callId: message.callId, ok: true, value }),
                 (error: unknown) =>

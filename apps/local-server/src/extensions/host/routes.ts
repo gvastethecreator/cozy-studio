@@ -1,4 +1,5 @@
 import { errorServerText } from '../../../../../packages/shared/src/serverMessages';
+import { bodyLimit } from 'hono/body-limit';
 import { Hono, type Context } from 'hono';
 import type { CodeExtensionsResponse } from '../../../../../packages/shared/src/extensionApi/api';
 import { COMFY_INSTALL_ID_PATTERN } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
@@ -218,12 +219,31 @@ export function createExtensionHostRoutes(
       return answerError(c, error);
     }
   });
-  // API 1.20.0: save one PNG a view made. Studio's dialog calls these two routes; a review id
-  // never goes to the extension, and every answer is bound to the review it came from.
   const fromStudioPage = (c: Context) => {
     const site = c.req.header('sec-fetch-site');
     return site === 'same-origin' || site === 'same-site';
   };
+  app.post(
+    '/extensions/:id/analysis/authorize',
+    bodyLimit({ maxSize: 24 * 1024 * 1024 }),
+    async (c) => {
+      const id = c.req.param('id');
+      if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);
+      c.header('Cache-Control', 'no-store');
+      try {
+        if (!fromStudioPage(c))
+          throw new ExtensionHostError('permission_denied', "Use Studio's page.", 403);
+        if (c.req.header('content-type')?.split(';')[0]?.trim() !== 'application/json')
+          throw new ExtensionHostError('invalid_arguments', 'Send a JSON analysis request.', 400);
+        const input = await c.req.json().catch(() => null);
+        return c.json(await host.authorizeAnalysis(id, input));
+      } catch (error) {
+        return answerError(c, error);
+      }
+    },
+  );
+  // API 1.20.0: save one PNG a view made. Studio's dialog calls these two routes; a review id
+  // never goes to the extension, and every answer is bound to the review it came from.
   app.post('/extensions/:id/library-save/review', async (c) => {
     const id = c.req.param('id');
     if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);

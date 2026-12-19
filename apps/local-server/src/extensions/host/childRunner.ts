@@ -103,6 +103,13 @@ const ctx: ExtensionServerContext = {
   images: {
     process: (input) => callHost('images.process', input) as never,
   },
+  analysis: {
+    list: () => callHost('analysis.list') as never,
+    run: (id) => callHost('analysis.run', id) as never,
+    cancel: async (id) => {
+      await callHost('analysis.cancel', id);
+    },
+  },
   jobs: {
     list: (query) => callHost('jobs.list', query) as never,
     submit: () => callHost('jobs.submit', toolAction.getStore()) as never,

@@ -173,7 +173,10 @@ export interface ExtensionHelpersApi {
   context(request: HelperContextRequest): Promise<HelperContextBlock>;
 }
 
+export type { AnalysisInput, AnalysisClient, AnalysisOutcome } from './analysis';
 export interface ExtensionServerContext {
+  /** API 1.29.0. Needs analysis.run and a user grant for each new job. */
+  readonly analysis: import('./analysis').ExtensionAnalysis;
   readonly id: string;
   readonly version: string;
   readonly apiVersion: string;
@@ -624,6 +627,7 @@ export const EXTENSION_HOST_ICONS = [
 export type ExtensionHostIcon = (typeof EXTENSION_HOST_ICONS)[number];
 
 export interface ExtensionUiHost {
+  readonly analysis: import('./analysis').ExtensionAnalysisUi;
   readonly apiVersion: string;
   readonly extensionId: string;
   language(): 'en' | 'es';

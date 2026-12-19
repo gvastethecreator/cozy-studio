@@ -217,6 +217,9 @@ import { createExtensionTrustStore, type ExtensionTrustStore } from './extension
 import { createExtensionProviderSecrets } from './extensions/host/providerSecrets';
 import { getProviderSecretStore } from './providers/secretStore';
 import { createStyleAuthoringRoutes } from './styleAuthoringRoutes';
+import { createAnalysisChatgptAccess } from './analysisChatgpt';
+import { createAnalysisJobIntake } from './analysisJobIntake';
+import { createAnalysisClients } from './analysisClients';
 import {
   createGitHubExtensionSourceClient,
   OFFICIAL_CODE_EXTENSIONS,
@@ -455,7 +458,14 @@ export async function createStudioApp(
     // Defined below with the folder layout; called only after startup.
     syncCollectionFolders: (imageIds) => syncCollectionFolders(imageIds),
   });
+  const analysisChat = createAnalysisChatgptAccess({
+    readSettings: () => readEditableStudioSettings(settingsStorage),
+    readUsageStatus: readChatgptUsageStatus,
+  });
   const extensionHost = createExtensionHost({
+    analysis: createAnalysisJobIntake(
+      createAnalysisClients(resolve(extensionDataRoot, 'agents.json'), analysisChat),
+    ),
     store: extensionStore,
     installDir: resolveExtensionInstallDir(),
     dataDir: resolve(extensionDataRoot, 'ExtensionData'),

@@ -2,6 +2,10 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.29.0
+
+- With `analysis.run`, call `host.analysis.authorize(event, input)` on a user action. Pass only the returned id to `ctx.analysis.run(id)`. Use `ctx.analysis.list()` for capabilities and `ctx.analysis.cancel(id)` to stop. A credit challenge requires another user action with `{confirmationId}`.
+
 ## 1.28.0
 
 - Workflows can declare `model_generate` with `requires.features: ['model_output']`. Give one input image and an optional prompt.

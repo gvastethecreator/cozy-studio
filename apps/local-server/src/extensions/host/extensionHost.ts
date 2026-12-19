@@ -64,6 +64,7 @@ import {
 import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
 import { folderBytes, hashExtensionFiles, insideRoot, listFiles } from './files';
 import { RuntimeError } from './runtime/errors';
+import type { AnalysisJobIntake } from '../../analysisJobIntake';
 import type { LibrarySave, LibrarySaveInput } from './librarySave';
 import type { ExtensionRuntimeManager, RuntimeExtension } from './runtime/manager';
 import {
@@ -150,6 +151,7 @@ export interface ExtensionHostOptions {
   runActions?: () => RunActionServices;
   /** `host.library.saveResult` (API 1.20.0): the review and the write behind Studio's dialog. */
   librarySave?: LibrarySave;
+  analysis?: AnalysisJobIntake;
   runMigration?: {
     library: () => { id: string; path: string };
     busy: (recipeId: MigratedWorkflowId) => boolean;
@@ -249,6 +251,7 @@ function isComfyStart(item: Evaluated, name: string, access: CodeExtensionToolAc
 export interface ExtensionHost {
   builtinRunGuard(recipeId: MigratedWorkflowId): Promise<() => boolean>;
   reviewOutput(id: string, input: unknown): Promise<unknown>;
+  authorizeAnalysis(id: string, input: unknown): Promise<{ id: string }>;
   /** API 1.20.0. Studio's own dialog calls these two; an extension never receives a review id. */
   reviewLibrarySave(id: string, input: LibrarySaveInput): Promise<unknown>;
   answerLibrarySave(
@@ -865,6 +868,18 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       );
     const { catalog } = options;
     switch (method) {
+      case 'analysis.list':
+      case 'analysis.run':
+      case 'analysis.cancel': {
+        if (!options.analysis || !isCurrent())
+          throw new ExtensionHostError('extension_unavailable', 'Analysis unavailable.', 503);
+        if (method === 'analysis.list') return options.analysis.list();
+        const jobId = asString(args[0], 'jobId');
+        if (method === 'analysis.cancel') return options.analysis.cancel(id, jobId);
+        return options.analysis.run(id, jobId, (phase) =>
+          options.publishEvent(`ext.${id}.analysis_progress`, { jobId, phase }),
+        );
+      }
       case 'jobs.submit':
       case 'outputs.capture':
         if (!isCurrent())
@@ -1143,6 +1158,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           );
         }
       },
+      onExit: () => {
+        if (supervisors.get(manifest.id)?.supervisor === supervisor)
+          void options.analysis?.cancel(manifest.id);
+      },
       // The engine never outlives the extension's process: idle, disable, remove and exit.
       ...(options.runtime && manifest.code.runtime
         ? { afterStop: () => options.runtime!.stop(manifest.id) }
@@ -1183,7 +1202,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   async function stopSupervisor(id: string) {
     const entry = supervisors.get(id);
     supervisors.delete(id);
-    await entry?.supervisor.stop();
+    await Promise.all([entry?.supervisor.stop(), options.analysis?.cancel(id)]);
   }
 
   async function toListItem(evaluated: Evaluated): Promise<CodeExtensionListItem> {
@@ -1471,6 +1490,22 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   return {
     runs,
     builtinRunGuard,
+    async authorizeAnalysis(id, input) {
+      const item = await resolveActive(id);
+      if (!options.analysis || !item.granted.includes('analysis.run'))
+        throw new ExtensionHostError('permission_denied', 'Needs analysis.run.', 403);
+      const supervisor = supervisorFor(item);
+      await supervisor.ensureReady();
+      const current = supervisor.currentProcess();
+      return options.analysis.authorize(
+        id,
+        () =>
+          supervisors.get(id)?.supervisor === supervisor &&
+          current() &&
+          options.trust.get(id)?.enabled === true,
+        input,
+      );
+    },
     async reviewLibrarySave(id, input) {
       await libraryAccess(id);
       return options.librarySave!.review(id, input);

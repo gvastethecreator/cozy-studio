@@ -9,6 +9,9 @@
 // when the extension is turned off.
 import { afterAll, beforeAll, describe, expect, test, setSystemTime } from 'bun:test';
 import { Database } from 'bun:sqlite';
+import { createAnalysisJobIntake } from '../../analysisJobIntake';
+import { executeChatgptAnalysis } from '../../../../../packages/analysis/chatgptVisual';
+import { UNKNOWN_CHATGPT_USAGE } from '../../../../../packages/shared/src/chatgptUsage';
 import { migrateDatabase } from '../../db/migrations';
 import {
   createJob,
@@ -117,6 +120,7 @@ function makeHost(
   db?: Database,
   runActions?: () => RunActionServices,
   runMigration?: ExtensionHostOptions['runMigration'],
+  analysis?: ExtensionHostOptions['analysis'],
 ) {
   const host = createExtensionHost({
     store: createExtensionStore([path.join(root, name, 'installed'), path.join(root, name, 'dev')]),
@@ -129,6 +133,7 @@ function makeHost(
     catalog,
     runActions,
     runMigration,
+    analysis,
     ...(db && { listRunJobs: (owner, after) => listRunJobs(owner, after, db) }),
     studioVersion: '0.3.0',
     publishEvent: () => undefined,
@@ -176,6 +181,108 @@ afterAll(async () => {
 });
 
 describe('extension host', () => {
+  test('analysis consumes one approved request, gates credits and cancels the running client', async () => {
+    const dir = path.join(root, 'analysis', 'dev', ID);
+    cpSync(FIXTURE, dir, { recursive: true });
+    const file = path.join(dir, 'extension.json');
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    manifest.code.permissions = ['analysis.run'];
+    writeFileSync(file, JSON.stringify(manifest));
+    writeFileSync(
+      path.join(dir, 'server', 'index.js'),
+      `
+      export default ctx=>({routes:{async fetch(req){
+        const {pathname}=new URL(req.url);
+        const id=await req.text();
+        try{
+          if(pathname==='/list')return Response.json(await ctx.analysis.list());
+          if(pathname==='/cancel'){await ctx.analysis.cancel(id);return Response.json(true);}
+          return Response.json(await ctx.analysis.run(id));
+        }catch(error){return Response.json({code:error.code});}
+      }}});
+    `,
+    );
+    const calls: string[] = [];
+    let reads = 0;
+    const started = Promise.withResolvers<void>();
+    const intake = createAnalysisJobIntake({
+      list: async () => [],
+      async execute(request, signal) {
+        calls.push(request.providerId);
+        if (request.providerId === 'chatgpt')
+          return executeChatgptAnalysis(request, {
+            signal,
+            timeoutMs: 1000,
+            access: {
+              signedIn: async () => true,
+              usage: async () => {
+                reads++;
+                return { usage: UNKNOWN_CHATGPT_USAGE, policy: 'ask' };
+              },
+              respond: async (turn) =>
+                JSON.stringify({ original: turn.prompt.includes('original') }),
+            },
+          });
+        started.resolve();
+        return new Promise((_, reject) =>
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+        );
+      },
+    });
+    const host = makeHost(
+      'analysis',
+      3,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      intake,
+    );
+    await host.enable(ID, { ...APPROVAL, permissions: ['analysis.run'] });
+    const input = {
+      kind: 'chat',
+      providerId: 'chatgpt',
+      systemInstruction: 'original',
+      outputSchema: { type: 'object' },
+    };
+    const post = async (action: string, id: string) =>
+      (await call(host, action, { method: 'POST', body: id })).json();
+    expect(await (await call(host, 'list')).json()).toEqual([]);
+    for (const extra of [
+      { confirmCredits: true },
+      { executable: 'other' },
+      { kind: 'analysis' },
+      { providerId: 'manual' },
+      { timeoutMs: 700000 },
+    ]) {
+      expect(await errorCode(host.authorizeAnalysis(ID, { ...input, ...extra }))).toBe(
+        'invalid_arguments',
+      );
+    }
+    const first = await host.authorizeAnalysis(ID, input);
+    input.systemInstruction = 'changed';
+    expect(await errorCode(intake.run('example.other', first.id, () => {}))).toBe(
+      'permission_denied',
+    );
+    const blocked = (await post('run', first.id)) as { code: string; confirmationId: string };
+    expect(blocked.code).toBe('chatgpt_credits_confirmation_required');
+    expect(await post('run', first.id)).toEqual({ code: 'permission_denied' });
+    expect(await post('run', blocked.confirmationId)).toEqual({ code: 'permission_denied' });
+    const confirmed = await host.authorizeAnalysis(ID, { confirmationId: blocked.confirmationId });
+    expect(await post('run', confirmed.id)).toEqual({ ok: true, value: { original: true } });
+    expect(reads).toBe(2);
+    const next = await host.authorizeAnalysis(ID, { ...input, providerId: 'claude-code' });
+    const running = post('run', next.id);
+    await started.promise;
+    expect(await post('cancel', next.id)).toBe(true);
+    expect(await running).toEqual({ ok: false, code: 'cancelled' });
+    const unused = await host.authorizeAnalysis(ID, input);
+    await host.reload(ID);
+    expect(await post('run', unused.id)).toEqual({ code: 'permission_denied' });
+    expect(calls).toEqual(['chatgpt', 'chatgpt', 'claude-code']);
+  });
+
   test('a dev-source extension stays off until enabled, then proxies and refuses ungranted ctx', async () => {
     const host = makeHost('dev', 3, 3_000);
     const listed = (await host.list()).extensions.find((item) => item.id === ID);
@@ -184,6 +291,7 @@ describe('extension host', () => {
     expect(await host.listTools()).toEqual([]);
 
     await host.enable(ID, APPROVAL);
+    expect(await errorCode(host.authorizeAnalysis(ID, {}))).toBe('permission_denied');
     const hello = await (await call(host, 'hello')).json();
     expect(hello).toMatchObject({ id: ID, base: `/api/ext/${ID}` });
 

@@ -19,6 +19,7 @@ import JSZip from 'jszip';
 import {
   compareStudioVersions,
   isStableStudioVersion,
+  isStudioVersion,
   type ReleaseNote,
   type RepositoryUpdateStatus,
 } from '../../../packages/shared/src/repositoryUpdates';
@@ -56,6 +57,12 @@ export function updateBusyReason({ operations, jobs }: UpdateWork, force = false
 const launcherMessage = 'Start Studio with the launcher in the main Cozy Studio folder to update.';
 const dataMessage =
   'Move Studio data, output folders and user extension folders outside the app folder before updating.';
+const offlineMessage =
+  'Studio could not reach GitHub. Check your internet connection and try again.';
+/** fetch rejects only when it cannot connect or runs out of time; an HTTP error still resolves. */
+function unreachable(error: unknown): never {
+  throw withServerText(new Error(offlineMessage, { cause: error }), serverText('update.offline'));
+}
 const blockerTexts: Record<string, ServerText> = {
   [busyMessage]: serverText('update.busy'),
   [launcherMessage]: serverText('update.launcher'),
@@ -134,12 +141,10 @@ async function readSkippedNotes(
   }
 }
 
+/** An installed app may be a prerelease; the release it updates to is checked as stable. */
 function parseManifest(contents: string): PortableManifest {
   const value = JSON.parse(contents) as PortableManifest;
-  if (
-    !isStableStudioVersion(value.version) ||
-    !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target)
-  )
+  if (!isStudioVersion(value.version) || !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target))
     throw withServerText(
       new Error('The portable version or target is invalid.'),
       serverText('update.invalidPortable'),
@@ -182,11 +187,6 @@ async function readResponse(response: Response, limit: number) {
   return Buffer.concat(chunks, bytes);
 }
 
-function releaseNetworkFailure(error: unknown): never {
-  if (error instanceof Error) throw withServerText(error, serverText('update.releaseDownload'));
-  throw error;
-}
-
 export async function readPublishedStudioRelease(
   fetchImpl: FetchRelease = fetch,
   sinceVersion?: string | null,
@@ -198,7 +198,7 @@ export async function readPublishedStudioRelease(
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cozy-Studio' },
       signal: AbortSignal.timeout(30_000),
     },
-  ).catch(releaseNetworkFailure);
+  ).catch(unreachable);
   const value = JSON.parse((await readResponse(response, 1024 * 1024)).toString('utf8'));
   const version = typeof value.tag_name === 'string' ? value.tag_name.replace(/^v/, '') : null;
   if (
@@ -213,7 +213,7 @@ export async function readPublishedStudioRelease(
     );
   const notes = [toNote(value, version)];
   const showcaseSources = [{ version, assets: toReleaseAssets(value.assets) }];
-  if (sinceVersion && isStableStudioVersion(sinceVersion)) {
+  if (sinceVersion && isStudioVersion(sinceVersion)) {
     const skipped = await readSkippedNotes(base, fetchImpl, sinceVersion, version);
     notes.push(...skipped.notes);
     showcaseSources.push(...skipped.sources);
@@ -632,9 +632,7 @@ export function createReleaseUpdates({
         );
       assertUnblocked(force);
       const bytes = await readResponse(
-        await fetchImpl(assetUrl!, { signal: AbortSignal.timeout(300_000) }).catch(
-          releaseNetworkFailure,
-        ),
+        await fetchImpl(assetUrl!, { signal: AbortSignal.timeout(300_000) }).catch(unreachable),
         MAX_DOWNLOAD_BYTES,
       );
       if (createHash('sha256').update(bytes).digest('hex') !== token)

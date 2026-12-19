@@ -104,6 +104,19 @@ async function waitForPreview(url: string, child: ChildProcessWithoutNullStreams
   throw new Error(`Preview readiness timed out: ${lastError}`);
 }
 
+/** Windows can keep the stopped preview's files locked for a few seconds after taskkill. */
+async function removeTempRoot() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await rm(tempRoot, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EBUSY' || attempt >= 40) throw error;
+      await Bun.sleep(500);
+    }
+  }
+}
+
 async function stopPreview(child: ChildProcessWithoutNullStreams) {
   if (child.exitCode !== null) return;
   if (process.platform === 'win32' && child.pid) {
@@ -301,5 +314,5 @@ try {
   }
 } finally {
   if (preview) await stopPreview(preview);
-  await rm(tempRoot, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  await removeTempRoot();
 }

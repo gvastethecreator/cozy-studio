@@ -2,17 +2,21 @@
 
 What changed in Cozy Studio, for people who use it. The text in parentheses says where to find it in the app.
 
-## [1.0.0] - Unreleased
+## [1.0.0-beta.1] - 2026-12-18
 
-Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git checkout cannot update itself this time, and you should back up first.
+A beta of 1.0.0, published as a GitHub prerelease. Studio 0.3.0 does not offer it, so you install it by hand. From the beta, Studio offers 1.0.0 and later stable releases in **Settings → Updates**, like any update.
+
+Read the [upgrade guide](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md) before you update from 0.3.0. Back up first. A Git checkout cannot update itself this time.
+
 
 ### Highlights
 
-- **Extensions.** Add views, workflows and agent tools to Studio; the first official one, Cozy Organizer, plans tags and collections for you to review (Settings → Extensions).
+- **Extensions.** Add views, workflows and agent tools to Studio. The first official one, Cozy Organizer (beta), plans tags and collections for you to review; install it when you want it (Settings → Extensions).
 - **Wildcards and helpers.** Type `@` in a prompt to vary it from your own lists, and apply short prompt guides (Create; Settings → Wildcards and Helpers).
 - **Starter wildcard lists.** Add ready lists of common prompt terms and edit them as your own (Settings → Wildcards → Add starter lists).
 - **A new Library.** Select with a click, read details in a side panel, and search by color or by similarity (Library).
 - **Your own providers.** Add an OpenAI-compatible image server or a ComfyUI workflow and use it like any other provider (Settings → Providers).
+- **Workflow dock.** Seven workflows keep their controls in a dock under the picture, and the main button shows progress, stops the run and names what is missing (Create).
 
 ### Library
 
@@ -38,6 +42,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 ### Create and workflows
 
 - New workflows: Visual Perception and Relight (workflow picker).
+- Remaster, Character Sheet, Camera View, Sprite Sheet, Timeline Frame, Visual Perception and Relight use the new workflow dock, with one advanced panel beside it (Create).
 - Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation. They stay on if you used them before; turn them on in Settings → Extensions.
 - Camera View has a new 3D studio stage (Create → Camera View).
 - Wildcards: chips, a list browser, your own lists, imports, favorites, variables, preview, prompt templates and combination batches (Create; Settings → Wildcards).
@@ -73,7 +78,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 
 ### Agents
 
-- The MCP server has 66 tools instead of 30; the [upgrade guide](docs/UPGRADING.md#mcp-changes-since-030) lists the changes.
+- The MCP server has 66 tools instead of 30; the [upgrade guide](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#mcp-changes-since-030) lists the changes.
 - Agents can organize, rename, move, restore and import images, within the access level you choose (Settings → Maintenance).
 - A browser agent can use the same tools from the open Studio page.
 - Cozy Studio is registered for Grok Build in the checkout.
@@ -82,10 +87,13 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 
 - Jobs is a full view with Active, Review, Failed and Done, job details and a log (navigation rail → Jobs).
 - The status bar shows providers and usage, agent activity, ComfyUI and Restart Studio.
+- On Windows, a tray icon shows the server state; a click opens Studio, and its menu starts, restarts or stops the server.
+- New typefaces for the interface, titles and code.
 - A guided setup covers the Library, making images, styles, workflows and agents (Help).
 - Eight surface themes, light, dark or system mode, spacing, motion and sounds (Settings → Appearance).
 - Much more of the interface is in Spanish (Settings → General).
-- An available update shows its release notes before you install it (Settings → About & updates).
+- An available update shows its release notes before you install it (Settings → Updates).
+- An installed prerelease is offered the next stable release. A stable installation never sees a prerelease.
 - After an update, a short tour introduces the new features.
 - New: a Help menu, a clear offline screen, a skip link and `Ctrl+B` for the sidebar.
 
@@ -101,7 +109,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 
 ### Breaking changes
 
-- The public repository history was replaced once, so a 0.3.0 Git checkout cannot fast-forward. Follow [Git checkout](docs/UPGRADING.md#update-a-git-checkout).
+- The public repository history was replaced once, so a 0.3.0 Git checkout cannot fast-forward. Follow [Git checkout](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-git-checkout).
 - Camera View no longer uses reference images.
 - A single click selects an image instead of opening it.
 - Tagging new images automatically is on.
@@ -114,7 +122,7 @@ Read the [upgrade guide](docs/UPGRADING.md) before you update from 0.3.0. A Git 
 
 ### Database migrations
 
-Studio updates the database on the first start, from schema version 25 to 46. It saves a copy of the old database in `.studio/state/pre-migration/` first. See [the list](docs/UPGRADING.md#database-changes).
+Studio updates the database on the first start, from schema version 25 to 47. It saves a copy of the old database in `.studio/state/pre-migration/` first. See [the list](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#database-changes).
 
 Do not open the same data with 0.3.0 after the update. Restore your backup instead.
 
@@ -126,7 +134,19 @@ Do not open the same data with 0.3.0 after the update. Restore your backup inste
 - Relight is experimental with ChatGPT.
 - Code extensions are not sandboxed; turn on only extensions that you trust.
 - Some server messages are still in English.
-- Portable ZIPs are unsigned.
+- Portable ZIPs are unsigned. Only the Windows x64 ZIP is runtime-verified; the others are cross-built.
+
+### Upgrade
+
+For people:
+
+- Back up first, then follow [Update a portable ZIP](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-portable-zip) by hand: 0.3.0 does not offer a prerelease in Settings.
+- From 1.0.0-beta.1, **Settings → Updates** offers 1.0.0 when it is out. Keep your backup until then.
+
+For agents that update a setup:
+
+- Follow the [agent checklist](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#for-agents). After the first start, `GET /api/health` reports `storage.schemaVersion: 47`.
+- Data: input images move to `.studio/inputs/` only when the user selects **Move images**; the database backup is in `.studio/state/pre-migration/`. Do not move, delete or restore Library data on your own.
 
 ## [0.3.0] - 2026-11-23
 

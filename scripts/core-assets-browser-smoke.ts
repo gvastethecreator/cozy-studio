@@ -153,7 +153,7 @@ async function verifyLibraryUrl() {
 
   const beforeSwitch = await page.evaluate(() => history.length);
   await page.getByRole('button', { name: /^Open workspace switcher:/ }).click();
-  await page.getByRole('button', { name: 'Switch to workspace URL Beta', exact: true }).click();
+  await page.getByRole('button', { name: 'Switch to URL Beta', exact: true }).click();
   await page.waitForURL((url) => url.searchParams.get('workspace') === 'url-beta');
   await waitForLibraryCount(1);
   assert.equal(await page.evaluate(() => history.length), beforeSwitch + 1);

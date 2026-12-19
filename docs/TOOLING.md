@@ -72,6 +72,7 @@ In VS Code, **Test file** runs the active `.test.ts` or `.test.tsx` file. **Test
 
 ## Workflows that are not published
 
+Some built-in workflows are unpublished: 1.0.0 does not offer them. Settings, the workflow picker, onboarding, command search, `studio_recipes`, `studio_generate` and the settings API treat them as off for everyone. Jobs and images made with them stay readable in the Library.
 
 To work on them, start the server with `STUDIO_UNPUBLISHED_WORKFLOWS=1` (`1` or `true`). The switch is read by the server only and applies to a Studio started from your checkout; never set it in a Studio that holds real work. Unpublished modules are the ones marked `unpublished` in `packages/shared/src/workflowModules.ts`.
 
@@ -122,7 +123,7 @@ The **Validate** job runs `validate:release` and the secret scan. The scan uses 
 
 ## Releases
 
-Releases use SemVer. The `version` field in `package.json` is the version, and the tag is `v` plus that version, for example `v0.1.0`. A tag with a `-` suffix, for example `v0.2.0-rc.1`, makes a prerelease. Before 1.0, increase the patch number for fixes and the minor number for features or database migrations. Each portable ZIP records the version in its `portable.json`.
+Releases use SemVer. The `version` field in `package.json` is the version, and the tag is `v` plus that version, for example `v0.1.0`. A tag with a `-` suffix, for example `v0.2.0-rc.1`, makes a prerelease. Studio never offers a prerelease as an update, but an installed prerelease is offered the next stable release. Before 1.0, increase the patch number for fixes and the minor number for features or database migrations. Each portable ZIP records the version in its `portable.json`.
 
 To make a release, follow [Releasing](RELEASING.md). It covers the private and public repositories, the pre-publish audit and each approval. In short:
 

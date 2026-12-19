@@ -2,18 +2,33 @@ import type { ServerText } from './serverMessages';
 export const STUDIO_RESTART_EXIT_CODE = 75;
 export type RepositoryUpdateChannel = 'commits' | 'releases';
 
-export function isStableStudioVersion(value: unknown): value is string {
+/**
+ * A version that Studio can run: `X.Y.Z`, or a prerelease such as `1.0.0-beta.1`. An installed
+ * prerelease still updates to later stable versions; Studio only ever offers stable ones.
+ */
+export function isStudioVersion(value: unknown): value is string {
   return (
     typeof value === 'string' &&
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value) &&
-    value.split('.').every((part) => Number.isSafeInteger(Number(part)))
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$/.test(value) &&
+    value
+      .split('-')[0]
+      .split('.')
+      .every((part) => Number.isSafeInteger(Number(part)))
   );
 }
 
+export function isStableStudioVersion(value: unknown): value is string {
+  return isStudioVersion(value) && !value.includes('-');
+}
+
+/** A stable version follows its own prereleases: 1.0.0-beta.1 < 1.0.0 < 1.0.1. */
 export function compareStudioVersions(left: string, right: string) {
-  const a = left.split('.').map(Number);
-  const b = right.split('.').map(Number);
-  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  const [aCore, aPre] = left.split('-');
+  const [bCore, bPre] = right.split('-');
+  const a = aCore.split('.').map(Number);
+  const b = bCore.split('.').map(Number);
+  // Two prereleases of one version compare equal: Studio never offers a prerelease.
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || Number(!aPre) - Number(!bPre);
 }
 
 /** One published release's notes, as GitHub holds them. `body` is Markdown. */

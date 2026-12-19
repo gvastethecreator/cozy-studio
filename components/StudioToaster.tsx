@@ -15,6 +15,35 @@ export function toastDuration({ type, duration = 4000 }: Pick<ToastMessage, 'typ
   return type === 'error' ? Math.max(duration, MIN_ERROR_TOAST_MS) : duration;
 }
 
+/** The rows that hold a dialog's actions, such as Close and Save. */
+const DIALOG_ACTIONS = '.studio-dialog-actions, [data-slot$="-footer"], footer';
+
+/**
+ * How far above the viewport's bottom edge the stack sits so it clears the dialog's action row, or
+ * null when there is no such row. It is measured again when the messages or the window change.
+ */
+function useActionsClearance(overlay: Element | null, messages: unknown) {
+  const [bottom, setBottom] = useState<number | null>(null);
+  useEffect(() => {
+    if (!overlay) {
+      setBottom(null);
+      return;
+    }
+    const measure = () => {
+      const actions = Array.from(overlay.querySelectorAll<HTMLElement>(DIALOG_ACTIONS))
+        .filter((row) => row.getClientRects().length > 0)
+        .at(-1);
+      setBottom(
+        actions ? Math.max(16, window.innerHeight - actions.getBoundingClientRect().top + 8) : null,
+      );
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [overlay, messages]);
+  return bottom;
+}
+
 function subscribeFullscreen(listener: () => void) {
   document.addEventListener('fullscreenchange', listener);
   return () => document.removeEventListener('fullscreenchange', listener);
@@ -38,6 +67,7 @@ const StudioToaster: React.FC = () => {
   // The viewer enters fullscreen inside its dialog; another modal may open above it. Inside the
   // active dialog the message stays reachable while the dialog makes the page inert.
   const overlay = dialog && !dialog.contains(fullscreen) ? dialog : (fullscreen ?? dialog);
+  const clearance = useActionsClearance(overlay, toasts);
 
   useEffect(() => {
     const visible = toasts.filter((toast) => toast.placement !== 'status');
@@ -73,6 +103,7 @@ const StudioToaster: React.FC = () => {
       closeLabel={t('settings.inputNotice.dismiss')}
       pendingAnnouncement={t('library.loading')}
       className={overlay ? 'bottom-4' : 'bottom-16'}
+      style={clearance === null ? undefined : { bottom: clearance }}
     />
   );
 };

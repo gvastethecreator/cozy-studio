@@ -134,12 +134,23 @@ export function assembleShowcase(
   };
 }
 
-/** The version rule: a fix release may keep an older manifest; a minor or major needs its own. */
+/**
+ * The version rule: a fix release or a prerelease may keep an older manifest; a minor or major
+ * release needs its own.
+ */
 export function versionProblem(manifestVersion: string, packageVer: string): string | null {
   if (!isStableStudioVersion(manifestVersion)) {
     return `manifest version "${String(manifestVersion).slice(0, 20)}" is not a stable x.y.z version`;
   }
   if (manifestVersion === packageVer) return null;
+  // A prerelease attaches no scenes (release.yml), so its manifest may stay older or be for the
+  // stable version it leads to.
+  const [packageCore, prerelease] = packageVer.split('-');
+  if (prerelease !== undefined) {
+    return compareStudioVersions(manifestVersion, packageCore) > 0
+      ? `manifest is for ${manifestVersion}, newer than ${packageCore}`
+      : null;
+  }
   if (compareStudioVersions(manifestVersion, packageVer) > 0) {
     return `manifest is for ${manifestVersion}, newer than package ${packageVer}`;
   }

@@ -378,7 +378,7 @@ The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CO
 
 Studio checks its selected update channel when it starts. In **Settings → Updates**, choose **Release notes** to read about the available update or, after updating, the installed release. You can also check by hand. Turn on **Notify me about updates** for a status bar notice and hourly checks while Studio is visible. Connected agents see the same source, channel and status through `studio_status`.
 
-Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions.
+Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions. **Releases** offers only stable releases: a beta that you installed by hand is offered the next stable release, and a stable installation never sees a beta.
 
 **Update and restart** requires a managed launcher and no queued or running jobs. A Git checkout must be on clean `main`, without local commits ahead of the checked target. A portable install must keep its Library outside `app/` and start from the launcher in the main Cozy Studio folder.
 

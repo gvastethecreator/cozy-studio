@@ -7,6 +7,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { ExtensionRuntimeFolderOption } from '../../../../../../packages/shared/src/extensionApi/runtime';
+import { isPathInside } from '../../../pathContainment';
 import { RuntimeError } from './errors';
 
 /** Free space a folder must keep after the download. */
@@ -39,10 +40,6 @@ export function diskSpace(folder: string): DiskSpace | null {
   }
 }
 
-const sameOrInside = (child: string, parent: string) => {
-  const relative = path.relative(path.resolve(parent), path.resolve(child));
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
-};
 const folderKey = (value: string) =>
   process.platform === 'win32' ? path.resolve(value).toLowerCase() : path.resolve(value);
 
@@ -61,7 +58,10 @@ export function checkFolder(folder: string, filesDir: string, protectedRoots: re
   )
     throw new RuntimeError('folder_invalid');
   for (const root of protectedRoots.filter(Boolean))
-    if (sameOrInside(filesDir, root) || sameOrInside(root, filesDir))
+    if (
+      isPathInside(root, filesDir, { allowRoot: true, eitherView: true }) ||
+      isPathInside(filesDir, root, { allowRoot: true, eitherView: true })
+    )
       throw new RuntimeError('folder_in_library');
 }
 

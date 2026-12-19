@@ -3,7 +3,7 @@
 // process. A download or a removal runs only from the user's click in Settings, or from an agent
 // request the user confirms there. The extension only asks to start or stop the engine.
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   modelBytes,
@@ -28,9 +28,11 @@ import {
   checkEngineVersion,
   downloadVerifiedFile,
   extractArchive,
+  hashPrefix,
   readGraphicsMemory,
   runCommand,
 } from './download';
+import { isPathInside } from '../../../pathContainment';
 import { EngineProcess, stopStaleEngine } from './engine';
 import { RuntimeError } from './errors';
 import {
@@ -83,6 +85,8 @@ interface RuntimeState {
   folder: string | null;
   /** Verified files by name, so a start checks size and time instead of hashing gigabytes. */
   receipts: Record<string, Receipt>;
+  /** Complete GGUF sets in the selected folder are read-only, separate from downloads. */
+  local: Record<string, Record<string, Receipt>>;
   /** The engine build that was extracted and checked. */
   engine: { id: string; executable: string } | null;
   request: ExtensionRuntimeRequest | null;
@@ -115,6 +119,7 @@ export function recommendedModelId(
 const emptyState = (): RuntimeState => ({
   folder: null,
   receipts: {},
+  local: {},
   engine: null,
   request: null,
 });
@@ -151,7 +156,11 @@ export interface ExtensionRuntimeManager {
   confirmRequest(ext: RuntimeExtension, requestId: string): Promise<ExtensionRuntimeStatus>;
   dismissRequest(ext: RuntimeExtension, requestId: string): Promise<ExtensionRuntimeStatus>;
   summary(ext: RuntimeExtension): Promise<ExtensionRuntimeSummary>;
-  start(ext: RuntimeExtension, modelId?: string): Promise<ExtensionRuntimeConnection>;
+  start(
+    ext: RuntimeExtension,
+    modelId?: string,
+    cpuExperts?: boolean,
+  ): Promise<ExtensionRuntimeConnection>;
   stop(extensionId: string): Promise<void>;
   shutdown(): Promise<void>;
 }
@@ -240,21 +249,81 @@ export function createExtensionRuntimeManager(
     return model;
   };
 
+  // Only catalog names in the folder the user chose. Never accept a path from the child.
+  async function localInfo(folder: string, file: RuntimeCatalogFile) {
+    const target = path.join(folder, file.fileName);
+    if (
+      !/\.gguf$/i.test(file.fileName) ||
+      !isPathInside(folder, target) ||
+      options
+        .protectedRoots()
+        .some((root) => root && isPathInside(root, target, { eitherView: true, allowRoot: true }))
+    )
+      throw new RuntimeError('folder_invalid');
+    const info = await lstat(target);
+    if (!info.isFile() || info.nlink !== 1 || info.size !== file.size)
+      throw new RuntimeError('mismatch');
+    return { size: info.size, mtimeMs: info.mtimeMs, sha256: file.sha256 };
+  }
+
+  function localSet(state: RuntimeState, model: ManagedModel) {
+    if (!state.folder || 'files' in model) return false;
+    const folder = state.folder;
+    return runtimeModelFiles(model).every(
+      (file) => /\.gguf$/i.test(file.fileName) && existsSync(path.join(folder, file.fileName)),
+    );
+  }
+
+  async function verifyLocal(
+    folder: string,
+    model: ManagedModel,
+    signal: AbortSignal,
+    checking: (name: string) => void,
+  ) {
+    const receipts: Record<string, Receipt> = {};
+    for (const file of runtimeModelFiles(model)) {
+      checking(file.fileName);
+      const before = await localInfo(folder, file);
+      const hash = await hashPrefix(path.join(folder, file.fileName), file.size, signal);
+      const after = await localInfo(folder, file);
+      if (before.mtimeMs !== after.mtimeMs || hash.digest('hex') !== file.sha256)
+        throw new RuntimeError('mismatch');
+      receipts[file.fileName] = after;
+    }
+    return receipts;
+  }
+
   /** A file counts as installed while its size and time match the receipt of its verified download. */
   async function hasFile(id: string, state: RuntimeState, file: RuntimeCatalogFile) {
     const receipt = state.receipts[file.fileName];
     if (!receipt || receipt.sha256 !== file.sha256) return false;
     try {
-      const info = await stat(modelPath(id, state, file));
-      return info.size === receipt.size && Math.trunc(info.mtimeMs) === receipt.mtimeMs;
+      const info = await lstat(modelPath(id, state, file));
+      return (
+        info.isFile() &&
+        info.size === file.size &&
+        info.size === receipt.size &&
+        Math.trunc(info.mtimeMs) === receipt.mtimeMs
+      );
     } catch {
       return false;
     }
   }
-  const modelInstalled = async (id: string, state: RuntimeState, model: ManagedModel) =>
-    (await Promise.all(runtimeModelFiles(model).map((file) => hasFile(id, state, file)))).every(
-      Boolean,
-    );
+  async function modelInstalled(id: string, state: RuntimeState, model: ManagedModel) {
+    const local =
+      !('files' in model) && Object.hasOwn(state.local, model.id) ? state.local[model.id] : null;
+    const folder = state.folder;
+    return (
+      await Promise.all(
+        runtimeModelFiles(model).map(async (file) => {
+          if (!local || !folder) return hasFile(id, state, file);
+          const receipt = local[file.fileName];
+          const info = await localInfo(folder, file).catch(() => null);
+          return !!info && receipt?.sha256 === file.sha256 && receipt.mtimeMs === info.mtimeMs;
+        }),
+      )
+    ).every(Boolean);
+  }
   const engineInstalled = (state: RuntimeState, engine: RuntimeEngine | null) =>
     Boolean(engine && state.engine?.id === engine.id && existsSync(state.engine.executable));
 
@@ -265,7 +334,9 @@ export function createExtensionRuntimeManager(
     const executable = state.engine!.executable;
     let reading = graphicsMemory.get(executable);
     if (!reading) {
-      reading = readGraphicsMemory(executable).catch(() => null);
+      reading = readGraphicsMemory(executable)
+        .then((device) => device?.totalMiB ?? null)
+        .catch(() => null);
       graphicsMemory.set(executable, reading);
     }
     return reading;
@@ -339,6 +410,7 @@ export function createExtensionRuntimeManager(
       job: jobs.get(ext.id)?.job ?? null,
       process: {
         state: running?.state ?? 'stopped',
+        ...(running?.wait && { wait: running.wait }),
         modelId: running?.modelId ?? null,
         error: running?.error ?? null,
       },
@@ -355,6 +427,7 @@ export function createExtensionRuntimeManager(
   ) {
     const engine = engineFor(catalog);
     let bytes = engine && !engineInstalled(state, engine) ? engine.size : 0;
+    if (localSet(state, model)) return bytes;
     for (const file of runtimeModelFiles(model))
       if (!(await hasFile(ext.id, state, file))) bytes += file.size;
     return bytes;
@@ -364,6 +437,7 @@ export function createExtensionRuntimeManager(
     return (
       Boolean(state.engine) ||
       Object.keys(state.receipts).length > 0 ||
+      Object.keys(state.local).length > 0 ||
       existsSync(filesDirOf(id, state))
     );
   }
@@ -466,12 +540,24 @@ export function createExtensionRuntimeManager(
         job.bytesPerSecond = 0;
         publish(ext.id);
       };
+      const local =
+        state.folder && localSet(state, model)
+          ? await verifyLocal(state.folder, model, abort.signal, (name) =>
+              progress(name, 0, 'checking'),
+            )
+          : null;
+      if (abort.signal.aborted) throw new RuntimeError('cancelled');
       if (engine && !engineInstalled(state, engine)) {
         await installEngine(ext, state, engine, abort.signal, progress, unpacking);
         await record((next) => (next.engine = state.engine));
         base += engine.size;
       }
-      for (const file of runtimeModelFiles(model)) {
+      if (local) await record((next) => (next.local[model.id] = local));
+      else if (Object.hasOwn(state.local, model.id))
+        await record((next) => {
+          delete next.local[model.id];
+        });
+      for (const file of local ? [] : runtimeModelFiles(model)) {
         // react-doctor-disable-next-line react-doctor/async-await-in-loop -- One file at a time keeps the disk and the network steady.
         if (!(await hasFile(ext.id, state, file))) {
           const target = modelPath(ext.id, state, file);
@@ -492,8 +578,8 @@ export function createExtensionRuntimeManager(
             sha256: file.sha256,
           };
           await record((next) => (next.receipts[file.fileName] = receipt));
+          base += file.size;
         }
-        base += file.size;
       }
       job.state = 'done';
       job.bytesDone = job.totalBytes;
@@ -571,19 +657,29 @@ export function createExtensionRuntimeManager(
     if (engines.get(ext.id)?.modelId === modelId) await engines.get(ext.id)!.stop();
     await updateState(ext.id, async (state) => {
       const dir = filesDirOf(ext.id, state);
-      // Only the catalog's own file names: nothing else in the folder is touched.
-      for (const file of runtimeModelFiles(model)) {
+      // Forget local receipts without ever removing the user's originals. A downloaded
+      // projector can serve several variants, so keep it while another installed model uses it.
+      const local = Object.hasOwn(state.local, modelId);
+      delete state.local[modelId];
+      const others = catalog.models.filter((other) => other.id !== modelId);
+      const installed = await Promise.all(
+        others.map((other) => modelInstalled(ext.id, state, other)),
+      );
+      const shared = new Set(
+        others.flatMap((other, index) =>
+          installed[index] && !Object.hasOwn(state.local, other.id)
+            ? runtimeModelFiles(other).map((file) => file.fileName)
+            : [],
+        ),
+      );
+      for (const file of local ? [] : runtimeModelFiles(model)) {
+        if (shared.has(file.fileName)) continue;
         // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A few files.
         await rm(modelPath(ext.id, state, file), { force: true });
         await rm(`${modelPath(ext.id, state, file)}.part`, { force: true });
         delete state.receipts[file.fileName];
       }
-      const others = await Promise.all(
-        catalog.models
-          .filter((entry) => entry.id !== modelId)
-          .map((entry) => modelInstalled(ext.id, state, entry)),
-      );
-      if (!others.some(Boolean)) {
+      if (!installed.some(Boolean)) {
         await engines.get(ext.id)?.stop();
         const engine = engineFor(catalog);
         if (engine) {
@@ -592,6 +688,7 @@ export function createExtensionRuntimeManager(
         }
         state.engine = null;
         state.receipts = {};
+        state.local = {};
         for (const sub of ['models', 'engines', ''])
           // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Empty folders only, innermost first.
           await rmdir(path.join(dir, sub)).catch(() => undefined);
@@ -712,7 +809,7 @@ export function createExtensionRuntimeManager(
         process: full.process,
       };
     },
-    async start(ext, modelId) {
+    async start(ext, modelId, cpuExperts = false) {
       const catalog = await catalogOf(ext);
       const engine = engineFor(catalog);
       // A `files` runtime has no engine, so there is nothing to start.
@@ -734,10 +831,22 @@ export function createExtensionRuntimeManager(
         !(await modelInstalled(ext.id, state, model))
       )
         throw new RuntimeError('not_installed');
+      if (cpuExperts && !model.cpuExpertsMinMiB) throw new RuntimeError('runtime_unavailable');
+      const location = (file: RuntimeCatalogFile) =>
+        state.folder && Object.hasOwn(state.local, model.id)
+          ? path.join(state.folder, file.fileName)
+          : modelPath(ext.id, state, file);
       return engineProcess(ext.id).start({
+        cpuExperts,
+        requiredMiB:
+          engine.accelerator !== 'cpu' && model.cpuExpertsMinMiB
+            ? cpuExperts
+              ? model.cpuExpertsMinMiB
+              : model.vramMiB
+            : undefined,
         executable: state.engine!.executable,
-        modelPath: modelPath(ext.id, state, model.model),
-        mmprojPath: modelPath(ext.id, state, model.mmproj),
+        modelPath: location(model.model),
+        mmprojPath: location(model.mmproj),
         modelId: model.id,
       });
     },

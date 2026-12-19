@@ -956,6 +956,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           ...(typeof query?.limit === 'number' ? { limit: query.limit } : {}),
         });
       }
+      case 'catalog.source':
+        return catalog.source(asString(args[0], 'imageId'));
       case 'catalog.image':
         return catalog.image(asString(args[0], 'imageId'));
       case 'catalog.imageBytes': {
@@ -1009,9 +1011,12 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       case 'runtime.status':
         return runtimeManager().summary(runtimeOf(evaluated));
       case 'runtime.start':
+        if (args[1] !== undefined && typeof args[1] !== 'boolean')
+          throw invalidArgs('cpuExperts must be a boolean');
         return runtimeManager().start(
           runtimeOf(evaluated),
           args[0] === undefined || args[0] === null ? undefined : asString(args[0], 'modelId'),
+          args[1] === true,
         );
       case 'runtime.stop':
         await runtimeManager().stop(id);

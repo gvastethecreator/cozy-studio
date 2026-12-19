@@ -16,6 +16,11 @@ const layer = z.strictObject({ source, left: offset, top: offset });
 const raw = z.strictObject({ ...size, rgba: z.instanceof(Uint8Array) });
 
 export const extensionImageRequest = z.union([
+  z.strictObject({
+    op: z.literal('analysisCopy'),
+    source: z.union([source, z.strictObject({ bytes: z.instanceof(Uint8Array) })]),
+    maxEdge: z.int().min(64).max(2048),
+  }),
   z.strictObject({ op: z.literal('copy'), source: catalog }),
   z.strictObject({ op: z.literal('crop'), source, region }),
   z.strictObject({
@@ -72,17 +77,21 @@ export interface ExtensionImageCopy extends Omit<ExtensionImageFile, 'mimeType'>
 
 export type ExtensionImageResult<T extends ExtensionImageRequest> = T extends { op: 'copy' }
   ? ExtensionImageCopy
-  : T extends { op: 'readRgba' }
-    ? ExtensionImagePixels
-    : T extends { op: 'trim' }
-      ? ExtensionImageFile & { bounds: z.infer<typeof region> }
-      : T extends { op: 'quantize' }
-        ? ExtensionImageFile & { palette: string[] }
-        : ExtensionImageFile;
+  : T extends { op: 'analysisCopy' }
+    ? { width: number; height: number; bytes: Uint8Array; mimeType: 'image/webp' }
+    : T extends { op: 'readRgba' }
+      ? ExtensionImagePixels
+      : T extends { op: 'trim' }
+        ? ExtensionImageFile & { bounds: z.infer<typeof region> }
+        : T extends { op: 'quantize' }
+          ? ExtensionImageFile & { palette: string[] }
+          : ExtensionImageFile;
 
 export interface ExtensionImagesApi {
   /** Requires images.process and storage, plus catalog.read for any catalog source.
    * Inputs are static PNG, JPEG or WebP. Transforms emit PNG. RGBA is interleaved, 8 bits/channel.
+   * API 1.30 analysisCopy fits a static source or encoded bytes inside maxEdge (64–2048)
+   * without enlargement. Returns WebP bytes in memory, never a file or capturable output.
    * API 1.15 copy preserves catalog bytes and metadata. The copy cannot be captured as output.
    * The host accepts at most 16 Mi pixels per image, 4 Mi pixels per RGBA transfer and
    * 32 MiB per file. GIFs share 8 Mi pixels across up to 120 frames (4 Mi before API 1.14).

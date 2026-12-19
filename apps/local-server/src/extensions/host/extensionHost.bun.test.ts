@@ -93,6 +93,13 @@ const APPROVAL = { version: '1.0.0', permissions: ['storage', 'catalog.read'] };
 
 let catalogReads = 0;
 const catalog = {
+  source: (id: string) => ({
+    catalogImageId: id,
+    prompt: 'A lake',
+    recipeId: 'example',
+    aspectRatio: '1:1',
+    styleNames: ['Example'],
+  }),
   workspaces: () => {
     catalogReads += 1;
     return [{ id: 'default', name: 'Default' }];
@@ -345,7 +352,7 @@ describe('extension host', () => {
     expect(await roundTrip()).toMatchObject({ refused: true, code: 'permission_denied' });
     const file = path.join(root, 'dev', 'dev', ID, 'extension.json');
     const manifest = JSON.parse(readFileSync(file, 'utf8'));
-    manifest.code.studioApi = '^1.11.0';
+    manifest.code.studioApi = '^1.30.0';
     manifest.code.permissions.push('images.process');
     writeFileSync(file, JSON.stringify(manifest));
     await host.reload(ID);
@@ -359,6 +366,14 @@ describe('extension host', () => {
       height: 1,
       mimeType: 'image/png',
       rgba: [255, 0, 0, 255],
+      analysis: 'image/webp',
+      source: {
+        catalogImageId: 'sample',
+        prompt: 'A lake',
+        recipeId: 'example',
+        aspectRatio: '1:1',
+        styleNames: ['Example'],
+      },
     });
 
     // A reload lets `stop()` finish its work; turning the extension off ends its access at once.

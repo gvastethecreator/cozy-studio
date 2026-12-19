@@ -16,6 +16,7 @@ import {
   collectionFolderName,
   formatOutputRelativePath,
 } from '../../../packages/shared/src/outputLayout';
+import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
 import {
   getCatalogImage,
   listLiveFolderImages,
@@ -320,14 +321,28 @@ describe('File Move Log', () => {
 
     organize({ addToCollection: 'Characters/Heroes' });
     expect(where()).toEqual(['Heroes', 'Characters-Heroes', '2026-12-10', 'a.png']);
-    organize({ addToCollection: 'Sketches' });
+    const catalog = createExtensionCatalogBackend({ getCatalogImage });
+    expect(catalog.source('a')).toEqual({
+      catalogImageId: 'a',
+      prompt: getCatalogImage('a')!.prompt || null,
+      recipeId: null,
+      aspectRatio: null,
+      styleNames: [],
+    });
+    expect(catalog.source('missing')).toBeNull();
+    const earlier = organize({ addToCollection: 'Sketches' });
     expect(where()).toEqual(['Heroes', 'Characters-Heroes', '2026-12-10', 'a.png']);
 
     // Leaving the folder's collection moves the file to the next one; the undo moves it back.
     const removal = organize({ removeFromCollection: 'Characters/Heroes' });
     expect(where()).toEqual(['Heroes', 'Sketches', '2026-12-10', 'a.png']);
     expect(existsSync(path.join(root, 'Heroes', 'Characters-Heroes'))).toBe(false);
+    expect(catalog.checkUndo([earlier, 'missing'])).toEqual({
+      blockingOperationId: removal,
+      missingOperationIds: ['missing'],
+    });
     sync(collectionChangedImageIds(undoCatalogOrganize(removal)!));
+    expect(catalog.checkUndo([earlier]).blockingOperationId).toBeNull();
     expect(where()).toEqual(['Heroes', 'Characters-Heroes', '2026-12-10', 'a.png']);
 
     // Use as folder: only a manual collection the image is in.

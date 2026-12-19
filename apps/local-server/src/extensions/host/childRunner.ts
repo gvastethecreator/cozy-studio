@@ -127,6 +127,7 @@ const ctx: ExtensionServerContext = {
     workspaces: () => callHost('catalog.workspaces') as never,
     page: (query) => callHost('catalog.page', query) as never,
     image: (imageId) => callHost('catalog.image', imageId) as never,
+    source: (imageId) => callHost('catalog.source', imageId) as never,
     imageBytes: (imageId, options) =>
       callHost('catalog.imageBytes', imageId, ...(options ? [options] : [])) as never,
     tags: (workspaceId) => callHost('catalog.tags', workspaceId) as never,
@@ -151,7 +152,8 @@ const ctx: ExtensionServerContext = {
   },
   runtime: {
     status: () => callHost('runtime.status') as never,
-    start: (modelId) => callHost('runtime.start', modelId ?? null) as never,
+    start: (modelId, options) =>
+      callHost('runtime.start', modelId ?? null, options?.cpuExperts ?? false) as never,
     stop: async () => {
       await callHost('runtime.stop');
     },

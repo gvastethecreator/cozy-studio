@@ -13,14 +13,18 @@ import type {
   ExtensionRuntimeConnection,
   ExtensionRuntimeErrorCode,
   ExtensionRuntimeProcessState,
+  ExtensionRuntimeStatus,
 } from '../../../../../../packages/shared/src/extensionApi/runtime';
 import { processMark } from '../processMark';
+import { engineEnvironment, readGraphicsMemory } from './download';
 import { RuntimeError } from './errors';
 
 export interface EngineLaunch {
   executable: string;
   modelPath: string;
   mmprojPath: string;
+  cpuExperts?: boolean;
+  requiredMiB?: number;
   modelId: string;
 }
 
@@ -29,6 +33,7 @@ export interface EngineOptions {
   pidFile: string;
   /** Running ComfyUI jobs (read only); the engine never loads next to one. */
   gpuJobs: () => number;
+  readMemory?: typeof readGraphicsMemory;
   log: (level: 'info' | 'warn', message: string) => void;
   onChange: () => void;
   idleSeconds?: number;
@@ -123,6 +128,7 @@ type EnginePhase =
   | { state: 'stopped' }
   | {
       state: 'waiting_gpu';
+      wait: NonNullable<ExtensionRuntimeStatus['process']['wait']>;
       modelId: string;
       launchKey: string;
       abort: AbortController;
@@ -155,6 +161,10 @@ export class EngineProcess {
     return this.phase.state === 'stopping' ? 'stopped' : this.phase.state;
   }
 
+  get wait() {
+    return this.phase.state === 'waiting_gpu' ? this.phase.wait : undefined;
+  }
+
   get modelId(): string | null {
     return 'modelId' in this.phase ? this.phase.modelId : null;
   }
@@ -169,7 +179,7 @@ export class EngineProcess {
   }
 
   async start(launch: EngineLaunch): Promise<ExtensionRuntimeConnection> {
-    const key = `${launch.executable}\n${launch.modelPath}\n${launch.mmprojPath}`;
+    const key = `${launch.executable}\n${launch.modelPath}\n${launch.mmprojPath}\n${Boolean(launch.cpuExperts)}`;
     while (this.phase.state !== 'stopped' && this.phase.state !== 'failed') {
       if (
         (this.phase.state === 'waiting_gpu' || this.phase.state === 'loading') &&
@@ -183,11 +193,23 @@ export class EngineProcess {
       await this.stop();
     }
     const abort = new AbortController();
-    const waitForGpu = this.options.gpuJobs() > 0;
+    const comfy = this.options.gpuJobs() > 0;
+    const waitForGpu = comfy || launch.requiredMiB !== undefined;
     const promise = this.launch(launch, key, abort, waitForGpu);
     this.setPhase(
       waitForGpu
-        ? { state: 'waiting_gpu', modelId: launch.modelId, launchKey: key, abort, promise }
+        ? {
+            state: 'waiting_gpu',
+            modelId: launch.modelId,
+            launchKey: key,
+            abort,
+            promise,
+            wait: {
+              reason: comfy ? 'comfy' : 'vram',
+              requiredMiB: launch.requiredMiB ?? null,
+              freeMiB: null,
+            },
+          }
         : {
             state: 'loading',
             modelId: launch.modelId,
@@ -210,8 +232,26 @@ export class EngineProcess {
       if (waitForGpu) {
         const waitUntil = Date.now() + (this.options.gpuWaitMs ?? 15 * 60_000);
         const pollMs = this.options.pollMs ?? POLL_MS;
-        while (this.options.gpuJobs() > 0) {
+        while (true) {
           if (abort.signal.aborted) throw new RuntimeError('cancelled');
+          const requiredMiB = launch.requiredMiB ?? null;
+          const memory =
+            requiredMiB && !this.options.gpuJobs()
+              ? await (this.options.readMemory ?? readGraphicsMemory)(
+                  launch.executable,
+                  abort.signal,
+                )
+              : null;
+          if (abort.signal.aborted) throw new RuntimeError('cancelled');
+          const comfy = this.options.gpuJobs() > 0;
+          const freeMiB = memory?.freeMiB ?? null;
+          if (!comfy && (requiredMiB === null || (freeMiB !== null && freeMiB >= requiredMiB)))
+            break;
+          if (this.phase.state === 'waiting_gpu' && this.phase.abort === abort) {
+            const reason = comfy ? 'comfy' : 'vram';
+            if (this.phase.wait.freeMiB !== freeMiB || this.phase.wait.reason !== reason)
+              this.setPhase({ ...this.phase, wait: { reason, freeMiB, requiredMiB } });
+          }
           if (Date.now() > waitUntil) {
             this.setPhase({ state: 'failed', modelId: launch.modelId, error: 'gpu_busy' });
             throw new RuntimeError('gpu_busy');
@@ -233,20 +273,13 @@ export class EngineProcess {
       const port = await freePort();
       if (abort.signal.aborted) throw new RuntimeError('cancelled');
       const apiKey = randomBytes(24).toString('base64url');
-      const engineDir = path.dirname(launch.executable);
-      const env: Record<string, string> = {
-        PATH: engineDir,
-        TEMP: os.tmpdir(),
-        TMP: os.tmpdir(),
-        TMPDIR: os.tmpdir(),
-      };
-      if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
-      if (process.platform === 'linux') env.LD_LIBRARY_PATH = engineDir;
+      const env = engineEnvironment(launch.executable);
       const args = [
         '-m',
         launch.modelPath,
         '--mmproj',
         launch.mmprojPath,
+        ...(launch.cpuExperts ? ['--cpu-moe'] : []),
         '-ngl',
         '999',
         '-c',

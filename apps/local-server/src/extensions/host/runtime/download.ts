@@ -1,10 +1,11 @@
 // Verified download of one runtime catalog file (ADR 0016 → `ctx.runtime`): HTTPS to the catalog
 // hosts only, every redirect checked, `<name>.part` with Range to resume, SHA-256 while it streams,
-// owned by the host so code extensions never download anything themselves.
+// and a rename only when size and hash match. Only the host downloads files.
 import { spawn } from 'node:child_process';
 import { createHash, type Hash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { link, mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { RuntimeError } from './errors';
 
@@ -56,7 +57,7 @@ async function fileSize(file: string) {
   }
 }
 
-async function hashPrefix(file: string, limit: number, signal: AbortSignal): Promise<Hash> {
+export async function hashPrefix(file: string, limit: number, signal: AbortSignal): Promise<Hash> {
   const hash = createHash('sha256');
   if (limit === 0) return hash;
   const stream = createReadStream(file, { end: limit - 1, highWaterMark: 4 * 1024 * 1024 });
@@ -195,9 +196,31 @@ export async function downloadVerifiedFile(options: DownloadFileOptions): Promis
   await finish(part, options.target, options.exclusive ?? false);
 }
 
-export function runCommand(file: string, args: string[], timeoutMs: number) {
+export function engineEnvironment(executable: string) {
+  const engineDir = path.dirname(executable);
+  const env: Record<string, string> = {
+    PATH: engineDir,
+    TEMP: os.tmpdir(),
+    TMP: os.tmpdir(),
+    TMPDIR: os.tmpdir(),
+  };
+  if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+  if (process.platform === 'linux') env.LD_LIBRARY_PATH = engineDir;
+  return env;
+}
+
+export function runCommand(
+  file: string,
+  args: string[],
+  timeoutMs: number,
+  options?: { signal?: AbortSignal; env: Record<string, string> },
+) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => {
-    const child = spawn(file, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(file, args, {
+      ...options,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on(
@@ -247,20 +270,29 @@ export async function extractArchive(archive: string, targetDir: string): Promis
 }
 
 /**
- * Total graphics memory, in MiB, of the largest device `llama-server --list-devices` reports
- * (`Vulkan0: <name> (24540 MiB, 23558 MiB free)`). Null when it lists none, as a CPU build does.
+ * Read the largest device's total and free memory together. A CPU build lists none.
  */
-export async function readGraphicsMemory(executable: string): Promise<number | null> {
-  const { stdout, stderr } = await runCommand(executable, ['--list-devices'], 30_000);
-  const sizes = [
-    ...`${stdout}\n${stderr}`.matchAll(/^\s*\S+:.*\((\d+) MiB, \d+ MiB free\)\s*$/gm),
-  ].map((match) => Number(match[1]));
-  return sizes.length > 0 ? Math.max(...sizes) : null;
+export async function readGraphicsMemory(executable: string, signal?: AbortSignal) {
+  const { stdout, stderr } = await runCommand(executable, ['--list-devices'], 30_000, {
+    signal,
+    env: engineEnvironment(executable),
+  });
+  let largest: { totalMiB: number; freeMiB: number } | null = null;
+  for (const match of `${stdout}\n${stderr}`.matchAll(
+    /^\s*\S+:.*\((\d+) MiB, (\d+) MiB free\)\s*$/gm,
+  )) {
+    const totalMiB = Number(match[1]);
+    const freeMiB = Number(match[2]);
+    if (!largest || totalMiB > largest.totalMiB) largest = { totalMiB, freeMiB };
+  }
+  return largest;
 }
 
 /** `llama-server --version` must name the catalog build (`build 13007` for `b13007`). */
 export async function checkEngineVersion(executable: string, build: string): Promise<void> {
-  const { stdout, stderr } = await runCommand(executable, ['--version'], 30_000);
+  const { stdout, stderr } = await runCommand(executable, ['--version'], 30_000, {
+    env: engineEnvironment(executable),
+  });
   const number = build.replace(/^b/, '');
   if (!new RegExp(`\\bbuild\\s+${number}\\b`).test(`${stderr}\n${stdout}`))
     throw new RuntimeError('engine_version');

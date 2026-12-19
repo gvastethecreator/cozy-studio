@@ -416,7 +416,7 @@ export async function createStudioApp(
   const extensionRuntime = createExtensionRuntimeManager({
     defaultFolder: resolve(extensionDataRoot, 'ExtensionRuntime'),
     stateDir: resolve(extensionDataRoot, 'ExtensionSettings'),
-    protectedRoots: libraryRoots,
+    protectedRoots: () => [...libraryRoots(), resolve(extensionDataRoot, 'ExtensionData')],
     gpuJobs: runningGpuJobs,
     publishEvent,
     log: (level, message) => appLogger(level, 'extensions', message),

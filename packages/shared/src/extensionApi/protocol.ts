@@ -43,6 +43,7 @@ export const EXTENSION_CTX_METHODS = {
   'outputs.capture': 'outputs.capture',
   'catalog.workspaces': 'catalog.read',
   'catalog.page': 'catalog.read',
+  'catalog.source': 'catalog.read',
   'catalog.image': 'catalog.read',
   'catalog.imageBytes': 'catalog.read',
   'catalog.tags': 'catalog.read',

@@ -70,6 +70,15 @@ export interface ExtensionCatalogImage {
   name: string;
 }
 
+/** API 1.30.0. Generation details only, without file paths or raw settings. */
+export interface ExtensionCatalogSource {
+  catalogImageId: string;
+  prompt: string | null;
+  aspectRatio: string | null;
+  recipeId: string | null;
+  styleNames: string[];
+}
+
 export interface ExtensionCatalogPage {
   images: ExtensionCatalogImage[];
   nextCursor: string | null;
@@ -213,6 +222,8 @@ export interface ExtensionServerContext {
     workspaces(): Promise<{ id: string; name: string }[]>;
     page(query: ExtensionCatalogPageQuery): Promise<ExtensionCatalogPage>;
     image(id: string): Promise<ExtensionCatalogImage | null>;
+    /** API 1.30.0. An imported input has no generation prompt. */
+    source(id: string): Promise<ExtensionCatalogSource | null>;
     /**
      * The image file. With `maxEdge` (64 to 2048, API 1.1.0): a JPEG fitted inside that many
      * pixels, upright, with transparency on white, for tools such as a local vision model.
@@ -249,7 +260,11 @@ export interface ExtensionServerContext {
   readonly runtime: {
     status(): Promise<ExtensionRuntimeSummary>;
     /** Without `modelId`: the recommended installed model, else the first installed one. */
-    start(modelId?: string): Promise<ExtensionRuntimeConnection>;
+    /** API 1.30.0. Set cpuExperts only when the user chooses CPU offload. */
+    start(
+      modelId?: string,
+      options?: { cpuExperts?: boolean },
+    ): Promise<ExtensionRuntimeConnection>;
     stop(): Promise<void>;
   };
   /** API 1.5.0. Needs `wildcards.read`. Lists of every enabled source, read only. */

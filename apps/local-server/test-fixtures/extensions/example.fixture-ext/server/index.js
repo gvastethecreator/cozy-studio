@@ -63,7 +63,19 @@ export default function defineFixtureServer(ctx) {
               op: 'readRgba',
               source: { file: png.file },
             });
-            return json({ width, height, mimeType: png.mimeType, rgba: Array.from(rgba) });
+            const copy = await ctx.images.process({
+              op: 'analysisCopy',
+              source: { file: png.file },
+              maxEdge: 64,
+            });
+            return json({
+              width,
+              height,
+              mimeType: png.mimeType,
+              rgba: Array.from(rgba),
+              analysis: copy.bytes instanceof Uint8Array && copy.mimeType,
+              source: await ctx.catalog.source('sample'),
+            });
           } catch (error) {
             return json({ refused: true, code: error.code, message: error.message });
           }

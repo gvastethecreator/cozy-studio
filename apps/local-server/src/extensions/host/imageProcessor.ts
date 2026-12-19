@@ -114,7 +114,7 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
     return (await load(source)).pixels;
   }
 
-  async function load(source: ExtensionImageSource) {
+  async function readSource(source: ExtensionImageSource) {
     let root = dataDir;
     let file: string;
     if ('imageId' in source) {
@@ -142,7 +142,17 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
       if (scope === undefined) canCapture = false;
       else if (scope !== null) includeWorkspace(scope);
     }
-    remainingBytes -= bytes.length;
+    return bytes;
+  }
+
+  async function load(source: ExtensionImageSource | { bytes: Uint8Array }) {
+    const bytes =
+      'bytes' in source
+        ? Buffer.from(source.bytes.buffer, source.bytes.byteOffset, source.bytes.byteLength)
+        : await readSource(source);
+    if (!bytes.byteLength || bytes.byteLength > Math.min(MAX_IMAGE_BYTES, remainingBytes))
+      invalid('Image exceeds the byte limit.');
+    remainingBytes -= bytes.byteLength;
     if (!sniffImageExtension(bytes)) invalid('Use a static PNG, JPEG or WebP.');
     const decoder = authoringSharp(bytes, { limitInputPixels: MAX_PIXELS });
     const meta = await decoder.metadata();
@@ -161,6 +171,21 @@ async function run(catalog: Catalog, access: Access, request: ExtensionImageRequ
     if (info.channels !== 4 || rgba.length !== info.width * info.height * 4)
       invalid('Invalid RGBA image.');
     return { pixels: { width: info.width, height: info.height, rgba }, bytes, format } as const;
+  }
+
+  if (request.op === 'analysisCopy') {
+    checkGrant();
+    const { pixels } = await load(request.source);
+    const { data, info } = await image(pixels)
+      .resize(request.maxEdge, request.maxEdge, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 85, alphaQuality: 100 })
+      .toBuffer({ resolveWithObject: true });
+    return {
+      mimeType: 'image/webp' as const,
+      width: info.width,
+      height: info.height,
+      bytes: new Uint8Array(data),
+    };
   }
 
   if (request.op === 'copy') {

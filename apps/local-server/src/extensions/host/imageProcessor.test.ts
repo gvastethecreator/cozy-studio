@@ -23,6 +23,27 @@ it('processes registered pixels in order, keeping alpha, geometry and original f
   expect(original.file).toMatch(/^image-[\da-f-]+\.png$/);
   const source = { file: original.file };
   const bytes = await readFile(path.join(dataDir, source.file));
+  const wide = await authoringSharp(bytes).resize(300, 100, { fit: 'fill' }).png().toBuffer();
+  const copy = await run(access, {
+    op: 'analysisCopy',
+    source: { bytes: new Uint8Array(wide) },
+    maxEdge: 120,
+  });
+  if (!('bytes' in copy) || typeof copy.bytes === 'number')
+    throw new Error('Missing analysis bytes.');
+  expect(await authoringSharp(copy.bytes).metadata()).toMatchObject({
+    format: 'webp',
+    width: 120,
+    height: 40,
+    hasAlpha: true,
+  });
+  expect(await run(access, { op: 'analysisCopy', source, maxEdge: 120 })).toMatchObject({
+    width: 3,
+    height: 1,
+  });
+  await expect(run(access, { op: 'analysisCopy', source, maxEdge: 2049 })).rejects.toMatchObject({
+    code: 'invalid_arguments',
+  });
   const keyed = await run(access, { op: 'chromaKey', source, color: '#00ff00', tolerance: 0 });
   if (!('file' in keyed)) throw new Error('Missing keyed image.');
   const quantized = await run(access, { op: 'quantize', source: { file: keyed.file }, colors: 2 });

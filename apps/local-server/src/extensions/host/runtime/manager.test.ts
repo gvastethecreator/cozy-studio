@@ -8,6 +8,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createExtensionProxyRoutes } from '../proxyRoutes';
 import type { ExtensionHost } from '../extensionHost';
+import { parseRuntimeCatalog } from '../../../../../../packages/shared/src/extensionApi/runtime';
 import { EngineProcess, stopStaleEngine } from './engine';
 import { createExtensionRuntimeManager, recommendedModelId } from './manager';
 import { processMark } from '../processMark';
@@ -271,6 +272,63 @@ describe('extension runtime manager', () => {
     await manager.shutdown();
   });
 
+  it('verifies a selected split model as one set and leaves the originals on removal', async () => {
+    const { manager, ext, fetchImpl } = await setup();
+    const folder = path.join(root, 'existing');
+    const bytes = Buffer.alloc(1024, 7);
+    const pinned = (name: string) => ({
+      ...file(name),
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+    const model = {
+      ...catalog.models[0]!,
+      model: pinned('weights-00001-of-00002.gguf'),
+      shards: [pinned('weights-00002-of-00002.gguf')],
+      mmproj: pinned('projector.gguf'),
+      vramMiB: 8192,
+      cpuExpertsMinMiB: 4096,
+    };
+    expect(parseRuntimeCatalog({ ...catalog, models: [{ ...model, shards: [] }] }).ok).toBe(false);
+    expect(
+      parseRuntimeCatalog({ ...catalog, models: [{ ...model, shards: [model.model] }] }).ok,
+    ).toBe(false);
+    await writeFile(
+      path.join(ext.root, ext.catalog),
+      JSON.stringify({ ...catalog, models: [model] }),
+    );
+    await mkdir(folder);
+    const names = [model.model, ...model.shards, model.mmproj].map((f) =>
+      path.join(folder, f.fileName),
+    );
+    await Promise.all(names.map((name) => writeFile(name, bytes)));
+    await writeFile(names[1]!, Buffer.alloc(1024));
+    await manager.setFolder(ext, folder);
+    await manager.download(ext, model.id);
+    await vi.waitFor(async () => expect((await manager.status(ext)).job?.error).toBe('mismatch'));
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect((await manager.status(ext)).models[0]?.installed).toBe(false);
+    await writeFile(names[1]!, bytes);
+    // Stand in for a previously verified engine. No network, GPU or model process.
+    const state = path.join(root, 'state', ext.id + '.runtime.json');
+    await writeFile(
+      state,
+      JSON.stringify({ folder, engine: { id: 'engine-a', executable: process.execPath } }),
+    );
+    await manager.download(ext, model.id);
+    await vi.waitFor(async () => expect((await manager.status(ext)).job?.state).toBe('done'));
+    expect((await manager.status(ext)).models[0]).toMatchObject({ installed: true, bytes: 3072 });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await writeFile(names[1]!, bytes.subarray(1));
+    await expect(manager.start(ext, model.id)).rejects.toMatchObject({ code: 'not_installed' });
+    await manager.remove(ext, model.id);
+    expect(await Promise.all(names.map((name) => readFile(name)))).toEqual([
+      bytes,
+      bytes.subarray(1),
+      bytes,
+    ]);
+    await manager.shutdown();
+  });
+
   it('recommends a lighter model when the graphics memory is too small', () => {
     const models = [
       { id: 'large', recommended: true, vramMiB: 3900 },
@@ -306,14 +364,18 @@ describe('extension runtime manager', () => {
     );
     let gpuJobs = 1;
     let spawns = 0;
+    let flags: readonly string[] = [];
+    const readMemory = vi.fn(async () => ({ totalMiB: 12288, freeMiB: 6144 }));
     const children: ReturnType<typeof spawn>[] = [];
     const engine = new EngineProcess({
       pidFile: path.join(dir, 'ext.engine.pid'),
       gpuJobs: () => gpuJobs,
+      readMemory,
       log: () => undefined,
       onChange: () => undefined,
       pollMs: 20,
       spawnProcess: (_exe, args, env) => {
+        flags = args;
         spawns += 1;
         const child = spawn(process.execPath, [script, ...args], { env, stdio: 'ignore' });
         children.push(child);
@@ -329,6 +391,7 @@ describe('extension runtime manager', () => {
     try {
       const pending = expect(engine.start(launch)).rejects.toMatchObject({ code: 'cancelled' });
       expect(engine.state).toBe('waiting_gpu');
+      expect(engine.wait?.reason).toBe('comfy');
       expect(engine.modelId).toBe('model-a');
 
       await engine.stop();
@@ -341,10 +404,23 @@ describe('extension runtime manager', () => {
       await new Promise((resolve) => setTimeout(resolve, 60));
       expect(spawns).toBe(0);
 
+      const waiting = expect(engine.start({ ...launch, requiredMiB: 8192 })).rejects.toMatchObject({
+        code: 'cancelled',
+      });
+      await vi.waitFor(() =>
+        expect(engine.wait).toEqual({ reason: 'vram', freeMiB: 6144, requiredMiB: 8192 }),
+      );
+      expect(spawns).toBe(0);
+      // Choosing CPU experts supersedes the waiting start without releasing a Studio job.
       // Stopping during loading kills the process and never transitions to ready.
       process.env.FAKE_READY_DELAY_MS = '5000';
-      const loading = expect(engine.start(launch)).rejects.toMatchObject({ code: 'cancelled' });
+      const loading = expect(
+        engine.start({ ...launch, cpuExperts: true, requiredMiB: 4096 }),
+      ).rejects.toMatchObject({ code: 'cancelled' });
+      await waiting;
       await vi.waitFor(() => expect(spawns).toBe(1));
+      expect(flags).toContain('--cpu-moe');
+      expect(engine.wait).toBeUndefined();
       expect(engine.state).toBe('loading');
       await engine.stop();
       await loading;

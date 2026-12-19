@@ -2,6 +2,13 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.30.0
+
+- For split GGUF weights, list part 1 as `model`, then put parts 2 to 16 in `shards` in order. Pin every file. On a confirmed download, Studio checks a complete set of weights and projector in the selected folder and uses matching files in place. Removing the model leaves those originals alone. Studio still manages the engine.
+- Set `vramMiB` and a lower `cpuExpertsMinMiB` for models that support CPU experts. On GPU builds Studio checks free memory. Only when the user chooses offload, call `ctx.runtime.start(id, {cpuExperts: true})`. Both modes wait for running ComfyUI jobs. While waiting, `ctx.runtime.status().process.wait` reports `reason` (`comfy` or `vram`), `freeMiB` and `requiredMiB`. Unknown values are null.
+- With `catalog.read`, `ctx.catalog.source(id)` returns the image id, prompt, aspect ratio, recipe id and style names, or null for a missing or deleted image. Imported inputs have no prompt.
+- With `images.process` and `storage`, call `ctx.images.process({op: 'analysisCopy', source, maxEdge})` for upright WebP bytes in memory. Pass a file, a catalog source with `catalog.read`, or `{bytes}` from `ctx.catalog.imageBytes(id)`. Static input limits still apply. The long edge fits within 64–2048 pixels without enlargement. The copy stays out of the Library.
+
 ## 1.29.0
 
 - With `analysis.run`, call `host.analysis.authorize(event, input)` on a user action. Pass only the returned id to `ctx.analysis.run(id)`. Use `ctx.analysis.list()` for capabilities and `ctx.analysis.cancel(id)` to stop. A credit challenge requires another user action with `{confirmationId}`.

@@ -51,6 +51,10 @@ export interface RuntimeModel {
   label: string;
   license: string;
   model: RuntimeCatalogFile;
+  /** API 1.30.0. Split GGUF weights after part 1, in order. */
+  shards?: RuntimeCatalogFile[];
+  /** Opt into live VRAM checks and allow explicit CPU expert placement. */
+  cpuExpertsMinMiB?: number;
   /** The vision projector the model needs to read images. */
   mmproj: RuntimeCatalogFile;
   /** Measured or estimated memory while loaded, shown before the download. */
@@ -257,7 +261,43 @@ export function parseRuntimeCatalog(value: unknown): RuntimeCatalogParseResult {
         issues.push(`${label}.label is required`);
       if (typeof model.license !== 'string' || !model.license)
         issues.push(`${label}.license is required`);
-      checkFile(model.model, `${label}.model`, issues);
+      // A llama catalog must never bypass the pinned weights via the files-only variant.
+      if ('files' in model) issues.push(`${label}.files is only valid for a files runtime`);
+      if (checkFile(model.model, `${label}.model`, issues)) {
+        const first = model.model.fileName;
+        const split = /^(.+)-(\d{5})-of-(\d{5})\.gguf$/i.exec(first);
+        if (model.shards !== undefined || split) {
+          const shards = model.shards;
+          if (
+            !split ||
+            split[2] !== '00001' ||
+            !Array.isArray(shards) ||
+            shards.length < 1 ||
+            shards.length > 15 ||
+            Number(split[3]) !== shards.length + 1
+          )
+            issues.push(`${label} needs all GGUF shards in order, starting at part 1`);
+          else
+            shards.forEach((shard: unknown, part) => {
+              const name = `${split[1]}-${String(part + 2).padStart(5, '0')}-of-${split[3]}.gguf`;
+              if (
+                checkFile(shard, `${label}.shards[${part}]`, issues) &&
+                (shard.fileName !== name ||
+                  (isRecord(model.mmproj) &&
+                    String(model.mmproj.fileName).toLowerCase() === name.toLowerCase()))
+              )
+                issues.push(`${label} needs a separate projector and consecutive GGUF shards`);
+            });
+        }
+      }
+      if (
+        model.cpuExpertsMinMiB !== undefined &&
+        (!Number.isSafeInteger(model.cpuExpertsMinMiB) ||
+          (model.cpuExpertsMinMiB as number) < 1 ||
+          typeof model.vramMiB !== 'number' ||
+          (model.cpuExpertsMinMiB as number) >= model.vramMiB)
+      )
+        issues.push(`${label}.cpuExpertsMinMiB must be a positive integer below vramMiB`);
       checkFile(model.mmproj, `${label}.mmproj`, issues);
       for (const key of ['vramMiB', 'ramMiB'] as const)
         if (
@@ -271,7 +311,7 @@ export function parseRuntimeCatalog(value: unknown): RuntimeCatalogParseResult {
       if (
         isRecord(model.model) &&
         isRecord(model.mmproj) &&
-        model.model.fileName === model.mmproj.fileName
+        String(model.model.fileName).toLowerCase() === String(model.mmproj.fileName).toLowerCase()
       )
         issues.push(`${label} needs different file names for the model and its projector`);
     });
@@ -281,7 +321,7 @@ export function parseRuntimeCatalog(value: unknown): RuntimeCatalogParseResult {
 
 /** The files of a model in download order: the weights and the projector, or the listed files. */
 export const runtimeModelFiles = (model: RuntimeModel | RuntimeFilesModel): RuntimeCatalogFile[] =>
-  'files' in model ? model.files : [model.model, model.mmproj];
+  'files' in model ? model.files : [model.model, ...(model.shards ?? []), model.mmproj];
 
 export const modelBytes = (model: RuntimeModel | RuntimeFilesModel) =>
   runtimeModelFiles(model).reduce((sum, file) => sum + file.size, 0);
@@ -290,7 +330,7 @@ export const modelBytes = (model: RuntimeModel | RuntimeFilesModel) =>
 
 export type ExtensionRuntimeProcessState =
   | 'stopped'
-  /** A ComfyUI job holds the GPU; the engine starts when it finishes. */
+  /** Waiting for Studio jobs to finish or for enough free graphics memory. */
   | 'waiting_gpu'
   | 'loading'
   | 'ready'
@@ -373,6 +413,8 @@ export interface ExtensionRuntimeStatus {
   job: ExtensionRuntimeJob | null;
   process: {
     state: ExtensionRuntimeProcessState;
+    /** API 1.30.0. Live progress while waiting_gpu. */
+    wait?: { reason: 'comfy' | 'vram'; freeMiB: number | null; requiredMiB: number | null };
     modelId: string | null;
     error: ExtensionRuntimeErrorCode | null;
   };

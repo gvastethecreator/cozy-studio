@@ -1,6 +1,9 @@
+import { readFile } from 'node:fs/promises';
+import { STUDIO_REFERENCE_IMPORT_MAX_PIXELS } from '../../../../../packages/shared/src/studioMcp';
 import type { CatalogImage } from '../../../../../packages/shared/src';
 import type {
   ExtensionCatalogImage,
+  ExtensionCatalogSource,
   ExtensionCatalogPage,
   ExtensionCatalogPageQuery,
   ExtensionContactSheet,
@@ -18,18 +21,17 @@ import {
 import { serializeCatalogFileMoves } from '../../catalogFileMoves';
 import { organizeUndoScope } from '../../collectionFolders';
 import { listCatalogTags } from '../../catalogTags';
+import { getDb } from '../../db/connection';
 import { listWorkspaces } from '../../db/workspaces';
 import { getLibrary } from '../../libraries';
 import { isPathInside } from '../../pathContainment';
-import {
-  composeContactSheet,
-  fitImage,
-import { readImageSize } from '../../sharpAuthoringAdapter';
+import { authoringSharp, type OverlayOptions, readImageSize } from '../../sharpAuthoringAdapter';
 
 /** What `ctx.catalog` may do in Studio. Every Library change goes through organize and undo. */
 export interface ExtensionCatalogBackend {
   workspaces(): { id: string; name: string }[];
   page(query: ExtensionCatalogPageQuery): Promise<ExtensionCatalogPage>;
+  source(id: string): ExtensionCatalogSource | null;
   image(id: string): Promise<ExtensionCatalogImage | null>;
   /** Host-only. Resolve before bounded image processing, never project these paths over IPC. */
   imageSource(id: string, workspaceId: string): { root: string; filePath: string } | null;
@@ -76,8 +78,159 @@ export function toExtensionCatalogImage(image: CatalogImage): ExtensionCatalogIm
 }
 
 /**
- * The Studio catalog behind `ctx.catalog`. It reuses the catalog access in
+ * A JPEG copy fitted inside `maxEdge` pixels, upright, with transparency on white: what
+ * `ctx.catalog.imageBytes(id, { maxEdge })` returns. Null when sharp cannot read the image.
  */
+async function fitImage(bytes: Uint8Array, maxEdge: number): Promise<Buffer | null> {
+  try {
+    return await authoringSharp(bytes, { limitInputPixels: STUDIO_REFERENCE_IMPORT_MAX_PIXELS })
+      .autoOrient()
+      .resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The contact sheet behind `ctx.catalog.contactSheet`: each image fitted into a numbered cell (1 at
+ * the top-left, reading order) on a dark canvas, as WebP. An image sharp cannot read is left out of
+ * `placed`.
+ */
+async function composeContactSheet(
+  sources: { id: string; bytes: Uint8Array }[],
+  { columns, cell }: { columns: number; cell: number },
+) {
+  const placed: string[] = [];
+  const tiles: OverlayOptions[] = [];
+  const label = (index: number) =>
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="30"><rect width="44" height="30" rx="6" fill="#000" fill-opacity="0.78"/><text x="22" y="21" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">${index}</text></svg>`,
+    );
+  for (const source of sources) {
+    let tile: Buffer;
+    try {
+      tile = await authoringSharp(source.bytes, {
+        limitInputPixels: STUDIO_REFERENCE_IMPORT_MAX_PIXELS,
+      })
+        .autoOrient()
+        .resize(cell - 8, cell - 8, { fit: 'contain', background: '#1b1b1f' })
+        .png()
+        .toBuffer();
+    } catch {
+      continue;
+    }
+    const slot = placed.length;
+    placed.push(source.id);
+    const left = (slot % columns) * cell;
+    const top = Math.floor(slot / columns) * cell;
+    tiles.push({ input: tile, left: left + 4, top: top + 4 });
+    tiles.push({ input: label(slot + 1), left: left + 8, top: top + 8 });
+  }
+  const width = columns * cell;
+  const height = Math.max(1, Math.ceil(placed.length / columns)) * cell;
+  const bytes = await authoringSharp({
+    create: { width, height, channels: 3, background: '#0e0e10' },
+  })
+    .composite(tiles)
+    .webp({ quality: 82 })
+    .toBuffer();
+  return { mimeType: 'image/webp', bytes, width, height, placed };
+}
+
+/** The display names of the styles an image was made with: its enabled style slots, else its one style. */
+function appliedStyleNames(image: CatalogImage): string[] {
+  const params = image.generationConfig?.recipeParams;
+  const slots =
+    params && typeof params === 'object' && !Array.isArray(params)
+      ? (params as { selectedStyles?: unknown }).selectedStyles
+      : undefined;
+  const names = Array.isArray(slots)
+    ? slots.flatMap((slot) =>
+        slot &&
+        typeof slot === 'object' &&
+        (slot as { enabled?: unknown }).enabled !== false &&
+        typeof (slot as { presetName?: unknown }).presetName === 'string'
+          ? [(slot as { presetName: string }).presetName.trim()]
+          : [],
+      )
+    : [];
+  const named = names.filter(Boolean);
+  return named.length ? named : image.styleName ? [image.styleName] : [];
+}
+
+export function createCatalogReads(getCatalogImage: (id: string) => CatalogImage | null) {
+  return {
+    async readImage(catalogImageId: string) {
+      const image = getCatalogImage(catalogImageId);
+      if (!image || image.isDeleted) return null;
+      const library = getLibrary(image.libraryId);
+      if (!library || !isPathInside(library.path, image.filePath)) return null;
+      try {
+        const bytes = await readFile(image.filePath);
+        return {
+          mimeType: image.mimeType,
+          ...(image.width && image.height ? { width: image.width, height: image.height } : {}),
+          bytes,
+        };
+      } catch {
+        return null;
+      }
+    },
+    readImageSource(catalogImageId: string): ExtensionCatalogSource | null {
+      const image = getCatalogImage(catalogImageId);
+      if (!image || image.isDeleted) return null;
+      return {
+        catalogImageId: image.id,
+        // An imported input keeps its file name in `prompt`; it was not made with a prompt.
+        prompt: image.origin === 'input' ? null : image.prompt?.trim() || null,
+        aspectRatio: image.aspectRatio,
+        recipeId: image.recipeId,
+        styleNames: appliedStyleNames(image),
+      };
+    },
+    checkOrganizeUndo(operationIds: string[]): ExtensionUndoCheck {
+      const database = getDb();
+      const wanted = new Set(operationIds);
+      const rows = operationIds.length
+        ? (database
+            .query(
+              `SELECT rowid AS seq, id, workspace_id FROM catalog_organize_history
+               WHERE id IN (${operationIds.map(() => '?').join(', ')})`,
+            )
+            .all(...operationIds) as { seq: number; id: string; workspace_id: string }[])
+        : [];
+      const found = new Set(rows.map((row) => row.id));
+      const oldestByWorkspace = new Map<string, number>();
+      for (const row of rows) {
+        const oldest = oldestByWorkspace.get(row.workspace_id);
+        if (oldest === undefined || row.seq < oldest)
+          oldestByWorkspace.set(row.workspace_id, row.seq);
+      }
+      let blockingOperationId: string | null = null;
+      for (const [workspaceId, oldest] of oldestByWorkspace) {
+        const newer = database
+          .query(
+            `SELECT id FROM catalog_organize_history
+             WHERE workspace_id = ? AND undone_at IS NULL AND rowid > ? ORDER BY rowid DESC`,
+          )
+          .all(workspaceId, oldest) as { id: string }[];
+        const blocker = newer.find((row) => !wanted.has(row.id));
+        if (blocker) {
+          blockingOperationId = blocker.id;
+          break;
+        }
+      }
+      return {
+        blockingOperationId,
+        missingOperationIds: operationIds.filter((id) => !found.has(id)),
+      };
+    },
+  };
+}
+
 export function createExtensionCatalogBackend({
   getCatalogImage,
   syncCollectionFolders,
@@ -86,6 +239,7 @@ export function createExtensionCatalogBackend({
   /** Files follow their Folder Collection, as after an organize in the UI (ADR 0018). */
   syncCollectionFolders?: (imageIds: readonly string[]) => void;
 }): ExtensionCatalogBackend {
+  const access = createCatalogReads(getCatalogImage);
   const live = (id: string) => {
     const image = getCatalogImage(id);
     return image && !image.isDeleted ? image : null;
@@ -116,6 +270,7 @@ export function createExtensionCatalogBackend({
         nextCursor: page.hasMore ? (page.nextCursor ?? null) : null,
       };
     },
+    source: (id) => access.readImageSource(id),
     image: async (id) => {
       const image = live(id);
       return image ? sized(image) : null;
@@ -184,6 +339,6 @@ export function createExtensionCatalogBackend({
           : null;
       });
     },
-    checkUndo: (operationIds) => access.checkOrganizeUndo!(operationIds),
+    checkUndo: (ids) => access.checkOrganizeUndo(ids),
   };
 }

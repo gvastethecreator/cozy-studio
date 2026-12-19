@@ -67,6 +67,7 @@ import type {
   CodexModelCatalogResponse,
   CodexServiceTier,
   GenerationProviderId,
+  Job,
 } from '../packages/shared/src';
 import type {
   CodexExecutionTransport,
@@ -141,7 +142,11 @@ export interface ToolbarProps {
   onGenerate: (
     prompt?: string,
     configOverrides?: Partial<ImageGenerationConfig>,
-    options?: { preventModal?: boolean; useCurrentAttachments?: boolean },
+    options?: {
+      preventModal?: boolean;
+      useCurrentAttachments?: boolean;
+      onJobCreated?: (job: Job) => void;
+    },
   ) => void;
   isGenerating: boolean;
   generationStartTime: number | null;
@@ -514,97 +519,103 @@ function useToolbarController(props: ToolbarProps) {
     (maxAttachments > 0 || generationConfig.attachments.length > 0) &&
     (!activeRecipe || getRecipeReferenceRules(activeRecipe)?.maxReferences !== 0);
 
-  const handleTriggerGenerate = useCallback(() => {
-    if (generateBlock) return;
-    if (requirement) {
-      setQuickStartErrorScope(interactionScope);
-      setQuickStartError(requirement.field === 'prompt');
-      setRequirementNotice(requirement.message);
-      const target =
-        requirement.field === 'source'
-          ? '[data-add-reference]'
-          : requirement.field === 'styles'
-            ? '[data-open-style-catalog]:not([hidden])'
-            : '[data-prompt-editor]';
-      containerRef.current?.querySelector<HTMLElement>(target)?.focus();
-      return;
-    }
-    const trimmedPrompt = resolveEffectivePrompt({
-      ...generationConfig,
-      recipeId: activeRecipe,
-      prompt: localPrompt,
-      referenceCount: generationConfig.attachments.length,
-    });
-    // Force sync immediately before generating
-    commitPrompt();
-    onGenerate(
-      trimmedPrompt,
-      {
+  // The storyboard tracks its batch, but still uses the composer's live prompt, output and provider options.
+  const storyboard = layout === 'rail' && activeRecipe === 'cinematic';
+  const generateBatch = useCallback(
+    (run?: { count: number; onJobCreated: (job: Job) => void }) => {
+      if (generateBlock) return;
+      if (requirement) {
+        setQuickStartErrorScope(interactionScope);
+        setQuickStartError(requirement.field === 'prompt');
+        setRequirementNotice(requirement.message);
+        const target =
+          requirement.field === 'source'
+            ? '[data-add-reference]'
+            : requirement.field === 'styles'
+              ? '[data-open-style-catalog]:not([hidden])'
+              : '[data-prompt-editor]';
+        containerRef.current?.querySelector<HTMLElement>(target)?.focus();
+        return;
+      }
+      const trimmedPrompt = resolveEffectivePrompt({
+        ...generationConfig,
         recipeId: activeRecipe,
-        codexTransport: selectedCodexTransport,
-        imageSize:
-          composerKind === 'google'
-            ? (selectedGoogleImageSize ?? '1K')
-            : resolveProviderImageSize(activeProviderId, generationConfig.imageSize),
-        batchCount: Math.min(generationConfig.batchCount || 1, maxOutputCount),
-        ...(hasWildcardTokens && wildcardMode && { wildcardMode }),
-        outputMimeType,
-        ...(composerKind === 'chatgpt'
-          ? {
-              codexImageModel: resolveCodexHttpImageModel(
-                generationConfig.codexImageModel ?? props.providerDefaultImageModel,
-              ),
-            }
-          : {}),
-        ...(composerKind === 'google'
-          ? {
-              googleImageModel: resolveGoogleImageModel(
-                generationConfig.googleImageModel ?? props.providerDefaultImageModel,
-              ),
-              ...(selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL
-                ? { googleImageOptions: generationConfig.googleImageOptions }
-                : {}),
-            }
-          : {}),
-        ...(composerKind === 'antigravity'
-          ? {
-              antigravityModel: generationConfig.antigravityModel,
-              antigravityReasoningEffort: generationConfig.antigravityReasoningEffort,
-            }
-          : {}),
-      },
-      { preventModal: true },
-    );
+        prompt: localPrompt,
+        referenceCount: generationConfig.attachments.length,
+      });
+      // Force sync immediately before generating
+      commitPrompt();
+      onGenerate(
+        trimmedPrompt,
+        {
+          recipeId: activeRecipe,
+          codexTransport: selectedCodexTransport,
+          imageSize:
+            composerKind === 'google'
+              ? (selectedGoogleImageSize ?? '1K')
+              : resolveProviderImageSize(activeProviderId, generationConfig.imageSize),
+          batchCount: Math.min(run?.count ?? (generationConfig.batchCount || 1), maxOutputCount),
+          ...(hasWildcardTokens && wildcardMode && { wildcardMode }),
+          outputMimeType,
+          ...(composerKind === 'chatgpt'
+            ? {
+                codexImageModel: resolveCodexHttpImageModel(
+                  generationConfig.codexImageModel ?? props.providerDefaultImageModel,
+                ),
+              }
+            : {}),
+          ...(composerKind === 'google'
+            ? {
+                googleImageModel: resolveGoogleImageModel(
+                  generationConfig.googleImageModel ?? props.providerDefaultImageModel,
+                ),
+                ...(selectedGoogleImageModel?.id === GOOGLE_NANO_BANANA_3_MODEL
+                  ? { googleImageOptions: generationConfig.googleImageOptions }
+                  : {}),
+              }
+            : {}),
+          ...(composerKind === 'antigravity'
+            ? {
+                antigravityModel: generationConfig.antigravityModel,
+                antigravityReasoningEffort: generationConfig.antigravityReasoningEffort,
+              }
+            : {}),
+        },
+        { preventModal: true, ...(run && { onJobCreated: run.onJobCreated }) },
+      );
 
-    closeAllMenus();
-    setIsNegativeOpen(false);
-    setIsMobileControlsOpen(false);
-  }, [
-    localPrompt,
-    commitPrompt,
-    requirement,
-    activeRecipe,
-    activeProviderId,
-    generationConfig.imageSize,
-    generationConfig.batchCount,
-    outputMimeType,
-    generationConfig.codexImageModel,
-    generationConfig.googleImageModel,
-    generationConfig.googleImageOptions,
-    generationConfig.antigravityModel,
-    generationConfig.antigravityReasoningEffort,
-    selectedGoogleImageModel?.id,
-    selectedGoogleImageSize,
-    props.providerDefaultImageModel,
-    maxOutputCount,
-    generationConfig.recipeParams,
-    onGenerate,
-    selectedCodexTransport,
-    closeAllMenus,
-    interactionScope,
-    generateBlock,
-  ]);
+      closeAllMenus();
+      setIsNegativeOpen(false);
+      setIsMobileControlsOpen(false);
+    },
+    [
+      localPrompt,
+      commitPrompt,
+      requirement,
+      activeRecipe,
+      activeProviderId,
+      generationConfig.imageSize,
+      generationConfig.batchCount,
+      outputMimeType,
+      generationConfig.codexImageModel,
+      generationConfig.googleImageModel,
+      generationConfig.googleImageOptions,
+      generationConfig.antigravityModel,
+      generationConfig.antigravityReasoningEffort,
+      selectedGoogleImageModel?.id,
+      selectedGoogleImageSize,
+      props.providerDefaultImageModel,
+      maxOutputCount,
+      generationConfig.recipeParams,
+      onGenerate,
+      selectedCodexTransport,
+      closeAllMenus,
+      interactionScope,
+      generateBlock,
+    ],
+  );
 
+  const handleTriggerGenerate = () => generateBatch();
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (layout === 'rail') return;
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -614,7 +625,7 @@ function useToolbarController(props: ToolbarProps) {
   };
 
   const generateFromShortcut = useEffectEvent(() => {
-    if (mode === 'context-only') {
+    if (mode === 'context-only' || storyboard) {
       if (workbench.primaryAction && !workbench.primaryAction.disabled)
         workbench.primaryAction.execute();
     } else {
@@ -640,7 +651,8 @@ function useToolbarController(props: ToolbarProps) {
   const currentSizes = executionImageSizeOptions;
 
   // Context-only workflows render their own Generate button; hand them the provider block.
-  const generateBlockMessage = mode === 'context-only' ? (generateBlock?.message ?? null) : null;
+  const generateBlockMessage =
+    mode === 'context-only' || storyboard ? (generateBlock?.message ?? null) : null;
   const generateBlockShort = generateBlock?.short ?? generateBlockMessage;
   const generateBlockAction = generateBlock?.action ?? null;
   const { setGenerateBlock } = workbench;
@@ -997,6 +1009,8 @@ function useToolbarController(props: ToolbarProps) {
     comfySetupFor,
     setComfySetupFor,
     handleTriggerGenerate,
+    generateBatch,
+    storyboard,
     isGenerating,
     generationStartTime,
     generationFailure,
@@ -1693,10 +1707,34 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
         </p>
       ) : null}
       {isRail ? (
-        isContextOnly ? (
+        isContextOnly || model.storyboard ? (
           <div className={showTuningPicker ? 'create-tool-action-row' : 'contents'}>
             {showTuningPicker ? <ToolbarTuningPicker model={model} /> : null}
             {railAction}
+            {model.storyboard ? (
+              <React.Suspense fallback={null}>
+                <StoryboardAction
+                  count={model.currentBatch}
+                  provider={providerBrandChipLabel(model.activeProviderId)}
+                  need={
+                    requirement
+                      ? {
+                          text: requirement.short ?? requirement.message,
+                          detail: requirementDetail(model),
+                        }
+                      : null
+                  }
+                  onGenerate={model.generateBatch}
+                  draftKey={JSON.stringify([
+                    model.localPrompt,
+                    model.generationConfig.recipeParams,
+                    model.generationConfig.attachments.map((item) => item.id),
+                    model.activeProviderId,
+                    model.currentBatch,
+                  ])}
+                />
+              </React.Suspense>
+            ) : null}
           </div>
         ) : (
           <>
@@ -1714,6 +1752,8 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
     </div>
   );
 }
+
+const StoryboardAction = React.lazy(() => import('./recipes/cinematic/StoryboardAction'));
 
 function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
   const {

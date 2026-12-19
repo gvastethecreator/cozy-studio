@@ -83,7 +83,11 @@ export function AdvancedPanel({
               variant="ghost"
               aria-label={resetLabel}
               disabled={!changed}
-              onClick={onReset}
+              onClick={() => {
+                // Reset disables this button. Keep Escape and Tab inside the open panel.
+                panelRef.current?.focus({ preventScroll: true });
+                onReset();
+              }}
             >
               <Restore aria-hidden="true" />
             </Button>

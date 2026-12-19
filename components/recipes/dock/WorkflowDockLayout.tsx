@@ -197,7 +197,7 @@ export function StageEmpty({
   );
 }
 
-function StageUpload({
+export function StageUpload({
   title,
   onFiles,
   replace = false,

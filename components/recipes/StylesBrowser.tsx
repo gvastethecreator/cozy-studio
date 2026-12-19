@@ -116,6 +116,8 @@ import { FAVORITES_PACK_ID, ALL_STYLE_CARDS_TAB_ID } from './styleTabRouting';
 import { useT } from '../../lib/i18n';
 import type { WorkspaceStyleRef } from '../../packages/shared/src/workspaceContracts';
 import { WorkspaceStyleScopeDialog } from './WorkspaceStyleScopeDialog';
+import { changeRecentStyles } from '../../services/studio-api/workspaces';
+import { useRecentStyles } from './useRecentStyles';
 import { useWorkspaceStyleCount } from './useWorkspaceStyleCount';
 import {
   WORKSPACE_STYLE_COLLECTION_ID,
@@ -849,6 +851,7 @@ function useStylesBrowserController({
     byId: userStylePresetById,
     refresh: refreshUserStyles,
   } = userStyles;
+  const recentStyles = useRecentStyles(activeWorkspaceId, explorerOpen, userStylePresetById);
   const userSearchIndex = useMemo(
     () =>
       userStylePack.presets.length > 0
@@ -934,6 +937,7 @@ function useStylesBrowserController({
   const activeStyleCollectionId = getStyleCollectionIdFromTabId(currentPackId);
   const activeStyleCollection = useMemo(() => {
     if (!activeStyleCollectionId || !styleCollectionsModule) return null;
+    if (activeStyleCollectionId === 'recent') return recentStyles.collection;
     const collection =
       activeStyleCollectionId === WORKSPACE_STYLE_COLLECTION_ID
         ? projectStyles.collection
@@ -950,7 +954,12 @@ function useStylesBrowserController({
           ],
         }
       : null;
-  }, [activeStyleCollectionId, projectStyles.collection, styleCollectionsModule]);
+  }, [
+    activeStyleCollectionId,
+    projectStyles.collection,
+    recentStyles.collection,
+    styleCollectionsModule,
+  ]);
 
   const styleRuntimePackLoadRequest = useMemo(
     () =>
@@ -1428,23 +1437,36 @@ function useStylesBrowserController({
       const workflowPrompt = workbench.promptStore.get();
       const current = workflowPrompt?.value ?? config.prompt ?? '';
       const next = appendWorkflowStyleToPrompt(current, style);
-      if (next === current) return;
+      if (next === current) return false;
       if (workflowPrompt) workbench.promptStore.change(next);
       else updateConfig('prompt', next);
       addToast(t('styleBrowser.addedToPrompt'), 'success');
+      return true;
     },
     [addToast, config.prompt, updateConfig, workbench.promptStore],
   );
   const applyWorkflowStyle = useCallback(
-    (preset: StyleRuntimePreset) => {
+    (preset: StyleRuntimePreset, packId = getPackIdForPreset(preset)) => {
       const style = serializeWorkflowStyle(preset);
       if (!style) return catalogOnly;
-      if (onApplyWorkflowStyle?.(style)) return true;
-      if (!catalogOnly) return false;
-      appendToActiveWorkflow(style);
+      if (!onApplyWorkflowStyle?.(style)) {
+        if (!catalogOnly) return false;
+        if (!appendToActiveWorkflow(style)) return true;
+      }
+      void changeRecentStyles(activeWorkspaceId, [{ packId, presetId: preset.id }]).catch(() =>
+        addToast(t('recentStyles.saveError'), 'error'),
+      );
       return true;
     },
-    [appendToActiveWorkflow, catalogOnly, onApplyWorkflowStyle],
+    [
+      activeWorkspaceId,
+      addToast,
+      appendToActiveWorkflow,
+      catalogOnly,
+      getPackIdForPreset,
+      onApplyWorkflowStyle,
+      t,
+    ],
   );
   useEffect(() => {
     if (!catalogOnly || standaloneCatalog) return;
@@ -1452,7 +1474,7 @@ function useStylesBrowserController({
     if (pendingStyle) appendToActiveWorkflow(pendingStyle);
   }, [appendToActiveWorkflow, catalogOnly, consumePendingWorkflowStyle, standaloneCatalog]);
   const handleApplyStyleRef = useLatestRef<typeof handleSelectStyle>((preset, packId, packName) => {
-    if (workflowPromptOnly && applyWorkflowStyle(preset)) return;
+    if (workflowPromptOnly && applyWorkflowStyle(preset, packId)) return;
     handleSelectStyle(preset, packId, packName);
   });
 
@@ -1779,6 +1801,15 @@ function useStylesBrowserController({
         theme: PERSONAL_PACK_THEMES[FAVORITES_PACK_ID],
         icon: <HeartSolid width={14} height={14} />,
       },
+      {
+        id: 'personal:recent',
+        label: recentStyles.collection.title,
+        caption: t('styleBrowser.landing.personal'),
+        countLabel: recentStyles.count,
+        tabId: getStyleCollectionTabId('recent'),
+        theme: getStyleCollectionTheme(recentStyles.collection),
+        icon: getStyleCollectionIcon('clock', 14),
+      },
     ];
 
     const collectionSections =
@@ -1829,6 +1860,8 @@ function useStylesBrowserController({
     ];
   }, [
     favorites.length,
+    recentStyles.collection,
+    recentStyles.count,
     globalStyleCategoryCount,
     globalStylePresetCount,
     projectStyles.collection,
@@ -1901,6 +1934,7 @@ function useStylesBrowserController({
     standaloneCatalog,
     workflowPromptOnly,
     onReturnToCreate,
+    recentStyles,
     projectStyles,
     isProjectStylesDialogOpen,
     closeProjectStylesDialog: () => setIsProjectStylesDialogOpen(false),

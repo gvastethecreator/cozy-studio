@@ -55,6 +55,8 @@ describe('WebMCP page tools', () => {
 
     const read = new AbortController();
     await registerStudioWebMcp(modelContext, 'read', () => fakePage(true), read.signal);
+    expect(modelContext.tools.has('studio_recent_styles')).toBe(true);
+    expect(modelContext.tools.has('studio_clear_recent_styles')).toBe(false);
     expect(modelContext.tools.has('studio_catalog')).toBe(true);
     expect(modelContext.tools.has('studio_library_health')).toBe(true);
     expect(modelContext.tools.get('studio_find_duplicates')?.annotations).toMatchObject({
@@ -89,6 +91,10 @@ describe('WebMCP page tools', () => {
     organize.abort();
     page = fakePage(false);
     await registerStudioWebMcp(modelContext, 'write', () => page, new AbortController().signal);
+    const clearRecent = modelContext.tools.get('studio_clear_recent_styles')!;
+    expect(await clearRecent.execute({ workspaceId: 'default' })).toEqual({ cancelled: true });
+    expect(callStudioMcpTool).not.toHaveBeenCalled();
+    page = fakePage(false);
     const generate = modelContext.tools.get('studio_generate')!;
     expect(generate.annotations).toMatchObject({ readOnlyHint: false, consequentialHint: true });
 

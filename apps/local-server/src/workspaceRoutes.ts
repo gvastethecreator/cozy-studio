@@ -9,6 +9,7 @@ import {
 import type { CatalogBatchCommandResult } from '../../../packages/shared/src/types';
 import { validateCatalogTags, validateTagColor } from '../../../packages/shared/src/catalogTags';
 import {
+  normalizeWorkspaceStyleScope,
   normalizeWorkspaceAccent,
   validateWorkspaceEmoji,
   type WorkspaceAccent,
@@ -20,6 +21,8 @@ import {
   deleteWorkspaceFromDb,
   getWorkspaceFromDb,
   listWorkspacesFromDb,
+  readRecentStyles,
+  updateRecentStyles,
   reorderWorkspacesInDb,
   setWorkspaceAppearanceInDb,
   updateWorkspaceInDb,
@@ -187,6 +190,29 @@ export function createWorkspaceRoutes(
       201,
     );
   });
+  routes.get('/:id/recent-styles', (c) => {
+    const styles = readRecentStyles(getDb(), c.req.param('id'));
+    return styles ? c.json({ styles }) : c.json({ error: 'Workspace not found' }, 404);
+  });
+  routes.post('/:id/recent-styles', async (c) => {
+    const input = await c.req.json().catch(() => null);
+    const refs = normalizeWorkspaceStyleScope(input);
+    if (
+      !Array.isArray(input) ||
+      !refs.length ||
+      input.length > 20 ||
+      refs.length !== input.length ||
+      refs.some((ref) => !ref.presetId || ref.packId.length > 200 || ref.presetId.length > 200)
+    )
+      return invalidWorkspaceBody(c);
+    const styles = updateRecentStyles(getDb(), c.req.param('id'), refs);
+    return styles ? c.json({ styles }) : c.json({ error: 'Workspace not found' }, 404);
+  });
+  routes.delete('/:id/recent-styles', (c) => {
+    const styles = updateRecentStyles(getDb(), c.req.param('id'), 'clear');
+    return styles ? c.json({ styles }) : c.json({ error: 'Workspace not found' }, 404);
+  });
+
   routes.get('/:id', (c) => {
     const workspace = readWorkspace(c.req.param('id'));
     return workspace ? c.json(workspace) : c.json({ error: 'Workspace not found' }, 404);

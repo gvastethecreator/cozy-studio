@@ -51,11 +51,9 @@ export function useStyleBrowserNavigation({
   const isAllStyleCategoriesTab = currentPackId === allCategoriesTabId;
   const isAllStyleCardsTab = currentPackId === allCardsTabId;
   const isGlobalStyleBrowseTab = isAllStyleCategoriesTab || isAllStyleCardsTab;
-  const activeStyleViewMode: StyleBrowserViewMode = isAllStyleCardsTab
-    ? 'flat'
-    : isAllStyleCategoriesTab
-      ? 'grouped'
-      : viewMode;
+  const isRecent = currentPackId === 'collection/recent';
+  const activeStyleViewMode: StyleBrowserViewMode =
+    isAllStyleCardsTab || isRecent ? 'flat' : isAllStyleCategoriesTab ? 'grouped' : viewMode;
   const [favorites, setFavorites] = useLocalStorage<string[]>('style-favorites', []);
   const writeStyleTabHash = useCallback(
     (tabId: StyleTabId, mode: 'push' | 'replace' = 'push') => {
@@ -83,7 +81,7 @@ export function useStyleBrowserNavigation({
     ) => {
       const normalizedTabId = normalizeStyleTabRouteId(tabId, routeOptions);
       const tabBrowserStatePatch =
-        normalizedTabId === allCardsTabId
+        normalizedTabId === allCardsTabId || normalizedTabId === 'collection/recent'
           ? ({
               showFavoritesOnly: false,
               sortOrder: 'source',
@@ -172,7 +170,7 @@ export function useStyleBrowserNavigation({
     currentPackId,
     isPackLandingOpen,
     searchQuery,
-    sortOrder,
+    sortOrder: isRecent ? ('source' as const) : sortOrder,
     viewMode,
     showFavoritesOnly,
     isCatalogSearchOpen,

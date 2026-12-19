@@ -20,6 +20,8 @@ Studio compiles `styles` on the server with the same functions and Settings as t
 
 ## Link styles to a workspace
 
+Read `studio_recent_styles` with `workspaceId` for available `{packId, presetId}` pairs among the last 20 distinct styles, newest first. Applying a style in Create or queuing a generation counts. Previewing and planning do not. Only on request, call `studio_clear_recent_styles` with the same `workspaceId` to forget this history, including missing presets. This keeps favorites, links and drafts.
+
 1. Call `studio_set_workspace_styles` with `workspaceId` and `styles`: each item is a whole pack `{packId}`, one category `{packId, category}` (the `category` from `studio_find_styles`) or one preset `{packId, presetId}`. `[]` unlinks all. It replaces the list and needs Full control.
 2. The user usually sets these links in Studio. Ask before you change links they made.
 3. Done when `studio_workspaces` returns the new `styleScope`.

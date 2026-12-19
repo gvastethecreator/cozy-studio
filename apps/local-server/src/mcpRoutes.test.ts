@@ -447,6 +447,16 @@ describe('Studio MCP boundary', () => {
               : Response.json(workspacesDown ? { error: 'Unavailable' } : workspaces, {
                   status: workspacesDown ? 500 : 200,
                 });
+          if (path === '/api/workspaces/default/recent-styles')
+            return Response.json({
+              styles:
+                init?.method === 'DELETE'
+                  ? []
+                  : [
+                      { packId: 'example.missing', presetId: 'missing' },
+                      { packId: headshot.packId, presetId: headshot.id },
+                    ],
+            });
           if (path.startsWith('/api/workspaces/')) {
             const workspace = workspaces.find(({ id }) => path.endsWith(`/${id}`));
             return Response.json(workspace ?? { error: 'Workspace not found' }, {
@@ -773,6 +783,16 @@ describe('Studio MCP boundary', () => {
         },
       ],
     });
+    const history = { workspaceId: 'default' };
+    expect(await (await call('studio_recent_styles', history)).json()).toEqual({
+      styles: [{ packId: headshot.packId, presetId: headshot.id }],
+    });
+    expect((await call('studio_clear_recent_styles', history)).status).toBe(403);
+    settings.mcpAccess = 'write';
+    expect(await (await call('studio_clear_recent_styles', history)).json()).toEqual({
+      styles: [],
+    });
+    settings.mcpAccess = 'read';
     Object.assign(workspaces[0], { styleScope: [{ packId: headshot.packId }] });
     expect(
       (await (await call('studio_find_styles', { q: 'portrait', workspaceId: 'default' })).json())

@@ -17,7 +17,7 @@ import {
   IconAdjustmentsHorizontalFilled as SlidersHorizontal,
   IconMoodSmileFilled as SmilePlus,
   IconSparklesFilled as Sparkles,
-  IconStarFilled as Star,
+  IconClockFilled as Clock,
   IconShieldFilled as Sword,
   IconDeviceTvFilled as Tv,
   IconWandFilled as Wand2,
@@ -141,7 +141,7 @@ export function getStyleCollectionIcon(icon: string, size = 18): React.ReactNode
     case 'heart':
       return <HeartSolid width={size} height={size} />;
     case 'clock':
-      return <Star width={size} height={size} />;
+      return <Clock width={size} height={size} />;
     case 'camera':
       return <Camera width={size} height={size} />;
     case 'film':

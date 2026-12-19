@@ -34,7 +34,8 @@ import { canResumeStudioJob } from '../../../../packages/shared/src/jobRecovery'
 import { getDb } from './connection';
 import { addJobEvent } from './events';
 import { getOutputGeneration } from './outputGenerations';
-import { ensureDefaultWorkspaceRow } from './workspaces';
+import { recipeStyles } from '../cozyRecipeBuilder';
+import { ensureDefaultWorkspaceRow, updateRecentStyles } from './workspaces';
 import { forwardMovedInputs, recordJobInputs } from '../inputStore';
 
 function now() {
@@ -262,6 +263,10 @@ export function createJob(
           job.completedAt,
           timestamp,
         );
+      const used = recipeStyles(job.sourceSpec?.recipeParams, null, {}).flatMap(
+        ({ enabled, packId, presetId }) => (enabled && packId ? [{ packId, presetId }] : []),
+      );
+      if (used.length) updateRecentStyles(database, workspaceId, used.reverse());
       recordJobInputs(database, job.id, job.sourceSpec, job.libraryContext?.rootPath);
       getOutputGeneration(`job:${job.id}`, database);
     })

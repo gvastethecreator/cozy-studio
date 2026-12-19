@@ -190,6 +190,7 @@ export const useGenerationConfig = ({
       scopeKey,
       prepareGenerationConfigForPersist,
       resolveRecipeAlias(recipeAliasId)?.view,
+      notify,
     );
   const [codexModelCatalogState, setCodexModelCatalogState] = useState<CodexModelCatalogState>({
     catalog: null,

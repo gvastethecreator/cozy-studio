@@ -22,6 +22,7 @@ import {
   refreshWildcardLists,
 } from '../hooks/useWildcardLists';
 import { callStudioMcpTool } from '../services/studio-api/mcp';
+import { RECENT_STYLES_CHANGED } from '../services/studio-api/workspaces';
 import { t } from './i18n';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
 
@@ -77,6 +78,8 @@ const PAGE_NOTE = " This runs in the user's open Studio page.";
 /** Studio tools mirrored in the page. untrusted: results carry prompts or other user text. */
 const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_status' },
+  { name: 'studio_recent_styles', untrusted: true },
+  { name: 'studio_clear_recent_styles' },
   { name: 'studio_workspaces' },
   // Includes workspace similarity status and queries. Only the local Library manages the index.
   { name: 'studio_catalog', untrusted: true },
@@ -457,6 +460,22 @@ export async function registerStudioWebMcp(
       },
       execute: (input, client) => {
         const callSignal = (client as { signal?: AbortSignal } | undefined)?.signal;
+        if (name === 'studio_clear_recent_styles') {
+          const args = studioMcpTools.studio_clear_recent_styles.schema.parse(input);
+          return readPage()
+            .confirm({
+              title: t('recentStyles.confirm', { workspace: args.workspaceId }),
+              description: t('recentStyles.body'),
+              confirmLabel: t('recentStyles.clear'),
+              details: [],
+            })
+            .then(async (confirmed) => {
+              if (!confirmed || callSignal?.aborted) return { cancelled: true };
+              const result = await callStudioMcpTool(name, args, callSignal);
+              window.dispatchEvent(new Event(RECENT_STYLES_CHANGED));
+              return result;
+            });
+        }
         if (name === 'studio_generate')
           return generateWithConfirmation(input, readPage(), callSignal);
         if (renames) return renameWithConfirmation(input, readPage(), callSignal);

@@ -51,6 +51,7 @@ const NO_PROJECT_PACKS: WorkspaceProjectStyles['projectPacks'] = [];
 const STYLE_NAVIGATION_PREVIEW_DELAY_MS = 150;
 
 interface StyleCollectionsLandingSurfaceProps {
+  recentStyles: { collection: StyleCollection; count: string };
   favoritesCount: number;
   userStyleCount: number;
   isNavigationPanelOpen: boolean;
@@ -678,6 +679,7 @@ function buildStyleLandingNavigationSections({
   projectStyles,
   projectPacks,
   favoritesCount,
+  recentCount,
   userStyleCount,
   workspaceStyleCountLabel,
   workspaceStyleTabId,
@@ -685,6 +687,7 @@ function buildStyleLandingNavigationSections({
   getCollectionTabId,
   t,
 }: {
+  recentCount: string;
   personalStyleCollections: typeof STYLE_COLLECTIONS;
   styleCollectionFamilySections: Array<{
     family: (typeof STYLE_COLLECTION_FAMILIES)[number];
@@ -702,13 +705,21 @@ function buildStyleLandingNavigationSections({
 }): StyleNavigationSection[] {
   const personalItems = personalStyleCollections.map((collection) => {
     const isUserStyles = collection.id === 'my_styles';
-    const tabId = isUserStyles ? USER_STYLE_PACK_ID : FAVORITES_PACK_ID;
+    const tabId =
+      collection.id === 'recent'
+        ? getStyleCollectionTabId('recent')
+        : isUserStyles
+          ? USER_STYLE_PACK_ID
+          : FAVORITES_PACK_ID;
     return {
       id: `collection:${collection.id}`,
       targetId: `collection:${collection.id}`,
       label: personalCollectionTitle(collection),
       caption: t('styleBrowser.landing.personal'),
-      countLabel: `${isUserStyles ? userStyleCount : favoritesCount}`,
+      countLabel:
+        collection.id === 'recent'
+          ? recentCount
+          : `${isUserStyles ? userStyleCount : favoritesCount}`,
       tabId,
       icon: getStyleCollectionIcon(collection.icon, 14),
       kind: 'collection',
@@ -791,6 +802,7 @@ function buildStyleLandingNavigationSections({
 }
 
 export function StyleCollectionsLandingSurface({
+  recentStyles,
   favoritesCount,
   userStyleCount,
   isNavigationPanelOpen,
@@ -814,8 +826,8 @@ export function StyleCollectionsLandingSurface({
     () =>
       STYLE_COLLECTIONS.filter(
         (collection) => collection.id === 'my_styles' || collection.id === 'favorites',
-      ),
-    [],
+      ).concat([recentStyles.collection]),
+    [recentStyles.collection],
   );
   const styleCollectionFamilySections = useMemo(() => {
     const navigationCollections = STYLE_COLLECTIONS.filter(
@@ -835,6 +847,7 @@ export function StyleCollectionsLandingSurface({
   const navigationSections = useMemo(
     () =>
       buildStyleLandingNavigationSections({
+        recentCount: recentStyles.count,
         personalStyleCollections,
         styleCollectionFamilySections,
         projectStyles,
@@ -848,6 +861,7 @@ export function StyleCollectionsLandingSurface({
         t,
       }),
     [
+      recentStyles.count,
       favoritesCount,
       getCollectionTabId,
       personalStyleCollections,
@@ -873,6 +887,7 @@ export function StyleCollectionsLandingSurface({
   const personalStyles = (
     <PersonalStyleCollectionsSection
       projectStyles={projectStyles}
+      recentCount={recentStyles.count}
       personalStyleCollections={personalStyleCollections}
       workspaceStyleCountLabel={workspaceStyleCountLabel}
       workspaceStyleTargetId={workspaceStyleTargetId}
@@ -888,22 +903,15 @@ export function StyleCollectionsLandingSurface({
 
   // Without packs there is nothing to browse or map: one notice, then the person's own styles.
   if (STYLE_RUNTIME_PACK_SUMMARIES.length === 0) {
-    const hasOwnStyles = userStyleCount + favoritesCount > 0 || Boolean(projectStyles?.collection);
     return (
       <div
         data-style-landing-without-packs
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-4 py-3 custom-scrollbar sm:px-5 2xl:px-6"
       >
-        {hasOwnStyles ? (
-          <>
-            <div className="shrink-0">
-              <NoStylePacksNotice compact />
-            </div>
-            {personalStyles}
-          </>
-        ) : (
-          <NoStylePacksNotice />
-        )}
+        <div className="shrink-0">
+          <NoStylePacksNotice compact />
+        </div>
+        {personalStyles}
       </div>
     );
   }
@@ -1018,6 +1026,7 @@ export function StyleCollectionsLandingSurface({
 
 function PersonalStyleCollectionsSection({
   projectStyles,
+  recentCount,
   personalStyleCollections,
   workspaceStyleCountLabel,
   workspaceStyleTargetId,
@@ -1030,6 +1039,7 @@ function PersonalStyleCollectionsSection({
   thumbnailRevision,
 }: {
   projectStyles: StyleCollectionsLandingSurfaceProps['projectStyles'];
+  recentCount: string;
   personalStyleCollections: typeof STYLE_COLLECTIONS;
   workspaceStyleCountLabel: string;
   workspaceStyleTargetId: string;
@@ -1080,9 +1090,19 @@ function PersonalStyleCollectionsSection({
         ) : null}
         {personalStyleCollections.map((collection) => {
           const isUserStyles = collection.id === 'my_styles';
-          const count = isUserStyles ? userStyleCount : favoritesCount;
+          const count =
+            collection.id === 'recent'
+              ? recentCount
+              : isUserStyles
+                ? userStyleCount
+                : favoritesCount;
           if (count === 0) return null;
-          const tabId = isUserStyles ? USER_STYLE_PACK_ID : FAVORITES_PACK_ID;
+          const tabId =
+            collection.id === 'recent'
+              ? getStyleCollectionTabId('recent')
+              : isUserStyles
+                ? USER_STYLE_PACK_ID
+                : FAVORITES_PACK_ID;
           const targetId = `collection:${collection.id}`;
           return (
             <StyleCollectionCard

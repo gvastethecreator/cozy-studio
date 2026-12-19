@@ -829,6 +829,19 @@ const DATABASE_MIGRATIONS = [
         is_deleted, COALESCE(workspace_id, 'default'), created_at DESC, id DESC, origin, tags, recipe_id)`);
     },
   },
+  {
+    version: 48,
+    name: 'workspace-recent-styles',
+    migrate(database: Database) {
+      if (
+        database
+          .query("SELECT 1 FROM pragma_table_info('workspaces') WHERE name = 'recent_styles_json'")
+          .get()
+      )
+        return;
+      database.run('ALTER TABLE workspaces ADD COLUMN recent_styles_json TEXT');
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

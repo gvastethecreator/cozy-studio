@@ -54,6 +54,7 @@ import {
   restoreCatalogImage,
   softDeleteCatalogImage,
 } from './catalog';
+import { readRecentStyles, updateRecentStyles } from './db/workspaces';
 import { LATEST_DATABASE_SCHEMA_VERSION, migrateDatabase } from './db/migrations';
 import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import { inferCatalogOrigin } from '../../../packages/shared/src/catalogOrigin';
@@ -637,6 +638,36 @@ function inspectPreBaselineRefusal() {
 }
 
 describe('database migrations', () => {
+  it('keeps the last twenty distinct applications and queued styles in each workspace', () => {
+    const db = new Database(':memory:');
+    try {
+      migrateDatabase(db);
+      db.run("INSERT INTO workspaces (id,name,created_at) VALUES ('other','Other','2026-01-01')");
+      const refs = Array.from({ length: 21 }, (_, i) => ({
+        packId: 'example.pack-a',
+        presetId: `style-${i}`,
+      }));
+      for (const ref of refs) updateRecentStyles(db, 'default', [ref]);
+      expect(readRecentStyles(db, 'default')).toEqual(refs.slice(1).reverse());
+      const spec = createGenerationTaskSpec({
+        id: 'recent',
+        task: 'image_generate',
+        providerId: 'dry_run',
+        prompt: 'paper',
+        recipeId: 'styles',
+        recipeParams: { selectedStyles: [refs[2], { ...refs[1], enabled: false }] },
+      });
+      createJob({ kind: 'image_generate', prompt: 'paper', sourceSpec: spec }, db);
+      const reordered = [refs[2], ...refs.slice(3).reverse(), refs[1]];
+      expect(readRecentStyles(db, 'default')).toEqual(reordered);
+      updateRecentStyles(db, 'other', [refs[0]]);
+      updateRecentStyles(db, 'default', 'clear');
+      expect(readRecentStyles(db, 'default')).toEqual([]);
+      expect(readRecentStyles(db, 'other')).toEqual([refs[0]]);
+    } finally {
+      db.close();
+    }
+  });
   it('builds the schema idempotently and atomically and keeps job, batch and backup behavior', async () => {
     const database = createSeededDatabase();
     try {
@@ -1062,7 +1093,8 @@ describe('catalog image origin migration', () => {
       ).map((row) => row.name);
       expect(wsCols).toEqual(expect.arrayContaining(['accent', 'emoji']));
       expect(cols).toContain('deleted_workspace_name');
-      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(47);
+      expect(LATEST_DATABASE_SCHEMA_VERSION).toBe(48);
+      expect(wsCols).toContain('recent_styles_json');
       expect(database.query("PRAGMA table_info('workflow_output_captures')").all()).toMatchObject([
         { name: 'identity_sha256', notnull: 1, pk: 1 },
         { name: 'catalog_id', notnull: 1, pk: 0 },

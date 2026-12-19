@@ -18,6 +18,28 @@ import {
   request,
 } from './http';
 
+export const RECENT_STYLES_CHANGED = 'studio:recent-styles';
+
+export function readRecentStyles(workspaceId: string) {
+  return request<{ styles: WorkspaceStyleRef[] }>(
+    `/api/workspaces/${encodeURIComponent(workspaceId)}/recent-styles`,
+  );
+}
+
+// Serialize selections and clears so a slow earlier request cannot undo the latest action.
+let pending = Promise.resolve();
+export function changeRecentStyles(workspaceId: string, use: WorkspaceStyleRef[] | 'clear') {
+  const write = pending.then(async () => {
+    await request(
+      `/api/workspaces/${encodeURIComponent(workspaceId)}/recent-styles`,
+      use === 'clear' ? { method: 'DELETE' } : { method: 'POST', body: JSON.stringify(use) },
+    );
+    window.dispatchEvent(new Event(RECENT_STYLES_CHANGED));
+  });
+  pending = write.catch(() => {});
+  return write;
+}
+
 export async function listWorkspaces() {
   return request<StudioWorkspace[]>('/api/workspaces');
 }

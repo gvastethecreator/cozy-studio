@@ -470,6 +470,18 @@ export const studioMcpTools = {
       "List Studio workspaces. With workspaceId, also return that workspace's tags and collections with image counts and its unorganized count. Reuse these names when you generate or organize.",
     schema: z.strictObject({ workspaceId: id.optional() }),
   },
+  studio_recent_styles: {
+    access: 'read',
+    description:
+      'List available styles recently applied in this workspace, newest first. Up to 20 distinct styles.',
+    schema: z.strictObject({ workspaceId: id }),
+  },
+  studio_clear_recent_styles: {
+    access: 'write',
+    description:
+      'Clear recent styles for one workspace, including unavailable styles. Only when the user asks. Keeps styles, favorites and drafts.',
+    schema: z.strictObject({ workspaceId: id }),
+  },
   studio_set_workspace_styles: {
     access: 'write',
     description:

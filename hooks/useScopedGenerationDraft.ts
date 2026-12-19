@@ -1,9 +1,15 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { AspectRatio, ImageGenerationConfig } from '../types';
 import { DEFAULT_GENERATION_CONFIG, RATIO_MAP } from '../constants';
 import useIndexedDBStorage from './useIndexedDBStorage';
 import { useDraftInputRegistration } from './useDraftInputRegistration';
-import { projectStyleCompositionDraft } from '../components/recipes/styleCompositionDraft';
+import { t } from '../lib/i18n';
+import { changeRecentStyles } from '../services/studio-api/workspaces';
+import { workspaceStyleRefKey } from '../packages/shared/src/workspaceContracts';
+import {
+  projectStyleCompositionDraft,
+  readSelectedStyleDraft,
+} from '../components/recipes/styleCompositionDraft';
 import { getRecipeBehavior, getRecipeComposerLayout } from '../lib/recipeModules';
 
 const EMPTY_DRAFTS: Record<string, ImageGenerationConfig> = {};
@@ -90,6 +96,7 @@ export function useScopedGenerationDraft(
   prepare: (config: ImageGenerationConfig) => ImageGenerationConfig,
   /** The workflow view to open, such as the one an alias names. */
   draftView?: string,
+  notify?: (message: string) => void,
 ) {
   const prepareDrafts = useCallback(
     (drafts: Record<string, ImageGenerationConfig>) =>
@@ -107,6 +114,24 @@ export function useScopedGenerationDraft(
     },
   );
   const workspace = useMemo(() => getWorkspaceScope(scope), [scope]);
+  // Compare committed drafts, not renders of the picker. Hydrating or switching workspaces
+  // establishes a baseline without recording the existing selection.
+  const studioDraft = drafts[`${workspace}:studio`];
+  const previous = useRef<{ workspace: string; keys: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!draftsReady) return;
+    const styles = readSelectedStyleDraft(studioDraft?.recipeParams)
+      .filter((slot) => slot.enabled !== false)
+      .map((slot) => ({ packId: slot.packId, presetId: slot.preset.id }));
+    const prior = previous.current;
+    previous.current = { workspace, keys: new Set(styles.map(workspaceStyleRefKey)) };
+    if (prior?.workspace !== workspace) return;
+    const added = styles.filter((ref) => !prior.keys.has(workspaceStyleRefKey(ref)));
+    if (added.length)
+      void changeRecentStyles(workspace, added.reverse()).catch(() => {
+        notify?.(t('recentStyles.saveError'));
+      });
+  }, [draftsReady, studioDraft, workspace, notify]);
   const scopeDraft = getRecipeBehavior(getScopeRecipe(scope))?.draft;
   const config = useMemo(() => {
     const active = drafts[scope] ?? DEFAULT_GENERATION_CONFIG;

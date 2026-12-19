@@ -53,6 +53,31 @@ function writeStyleScope(scope: readonly WorkspaceStyleRef[]) {
   return scope.length > 0 ? JSON.stringify(scope) : null;
 }
 
+export function readRecentStyles(database: Database, id: string) {
+  const row = database.query('SELECT recent_styles_json FROM workspaces WHERE id = ?').get(id) as {
+    recent_styles_json: string | null;
+  } | null;
+  return row ? readStyleScope(row.recent_styles_json) : null;
+}
+
+/** Newest first. Only an explicit clear forgets unavailable presets before they age out. */
+export function updateRecentStyles(
+  database: Database,
+  id: string,
+  use: readonly WorkspaceStyleRef[] | 'clear',
+) {
+  return database.transaction(() => {
+    const current = readRecentStyles(database, id);
+    if (!current) return null;
+    const next =
+      use === 'clear' ? [] : normalizeWorkspaceStyleScope([...use, ...current]).slice(0, 20);
+    database
+      .query('UPDATE workspaces SET recent_styles_json = ? WHERE id = ?')
+      .run(writeStyleScope(next), id);
+    return next;
+  })();
+}
+
 function readSortOrder(value: unknown): StudioWorkspaceSortOrder {
   return value === 'oldest' || value === 'favorite' ? value : 'newest';
 }

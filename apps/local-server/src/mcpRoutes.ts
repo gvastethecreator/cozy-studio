@@ -1440,6 +1440,37 @@ export function createMcpRoutes({
           recentChanges: recentChanges.slice(0, 5),
         });
       }
+      case 'studio_clear_recent_styles':
+        return send(
+          'DELETE',
+          `/api/workspaces/${encodeURIComponent(String(args.workspaceId))}/recent-styles`,
+        );
+      case 'studio_recent_styles': {
+        const response = await get(
+          `/api/workspaces/${encodeURIComponent(String(args.workspaceId))}/recent-styles`,
+        );
+        if (!response.ok) return response;
+        const refs = normalizeWorkspaceStyleScope(
+          ((await response.json()) as { styles: unknown }).styles,
+        );
+        const ids = new Set(refs.map((ref) => ref.packId));
+        const userStyles = ids.delete('user_styles') ? await get('/api/styles/user') : null;
+        if (userStyles && !userStyles.ok) return userStyles;
+        const personal = userStyles
+          ? ((await userStyles.json()) as { styles: { id: string }[] }).styles
+          : [];
+        const packs = ids.size ? await loadInstalledStylePacks(get, ids) : [];
+        if (!Array.isArray(packs)) return c.json(packs, 400);
+        return c.json({
+          styles: refs.filter((ref) => {
+            const presets =
+              ref.packId === 'user_styles'
+                ? personal
+                : packs.find((pack) => pack.id === ref.packId)?.presets;
+            return presets?.some((preset) => preset.id === ref.presetId);
+          }),
+        });
+      }
       case 'studio_set_workspace_styles':
         return send('PATCH', `/api/workspaces/${String(args.workspaceId)}`, {
           styleScope: args.styles,

@@ -65,6 +65,7 @@ import {
 } from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 import { FAVORITES_PACK_ID, ALL_STYLE_CARDS_TAB_ID } from './styleTabRouting';
+import { getStyleCollectionIcon } from './styleNavigationPresentation';
 import type { StylesBrowserViewModel } from './StylesBrowser';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
@@ -432,42 +433,47 @@ function StyleCatalogDisplayOptions({
           aria-label={t('styleBrowser.display.options')}
           className="style-display-options"
         >
-          <Field className="style-display-field">
-            <FieldLabel aria-label={t('styleBrowser.display.sortLabel')} className="block min-w-0">
-              {t('styleBrowser.display.sort')}
-            </FieldLabel>
-            <Select<string>
-              modal={false}
-              value={String(sortOrder)}
-              onValueChange={(nextValue: string | null) =>
-                updateFilters({
-                  sortOrder: (nextValue ?? '') as StyleBrowserSortOrder,
-                })
-              }
-              items={[
-                ...[
-                  STYLE_BROWSER_SORT_OPTIONS.map((option) => ({
-                    value: String(option.value),
-                    label: t(option.labelKey),
-                  })),
-                ]
-                  .flat()
-                  .filter((item) => item != null && typeof item === 'object'),
-              ]}
-            >
-              <SelectTrigger aria-label={t('styleBrowser.display.sortLabel')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {STYLE_BROWSER_SORT_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={String(option.value)}>
-                    {t(option.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          {!isGlobalStyleBrowseTab && (
+          {currentPackId !== 'collection/recent' && (
+            <Field className="style-display-field">
+              <FieldLabel
+                aria-label={t('styleBrowser.display.sortLabel')}
+                className="block min-w-0"
+              >
+                {t('styleBrowser.display.sort')}
+              </FieldLabel>
+              <Select<string>
+                modal={false}
+                value={String(sortOrder)}
+                onValueChange={(nextValue: string | null) =>
+                  updateFilters({
+                    sortOrder: (nextValue ?? '') as StyleBrowserSortOrder,
+                  })
+                }
+                items={[
+                  ...[
+                    STYLE_BROWSER_SORT_OPTIONS.map((option) => ({
+                      value: String(option.value),
+                      label: t(option.labelKey),
+                    })),
+                  ]
+                    .flat()
+                    .filter((item) => item != null && typeof item === 'object'),
+                ]}
+              >
+                <SelectTrigger aria-label={t('styleBrowser.display.sortLabel')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STYLE_BROWSER_SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={String(option.value)}>
+                      {t(option.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          {!isGlobalStyleBrowseTab && currentPackId !== 'collection/recent' && (
             <div className="style-display-field">
               <span>{t('styleBrowser.display.layout')}</span>
               <div
@@ -911,7 +917,9 @@ function StyleCatalogEmptyState({
     | 'styleRuntimeError'
     | 'retryStylePacks'
     | 'styleCollectionsLoadError'
+    | 'recentStyles'
     | 'retryStyleCollections'
+    | 'showFavoritesOnly'
     | 'userStyleError'
     | 'refreshUserStyles'
     | 'isLoadingUserStyles'
@@ -981,6 +989,35 @@ function StyleCatalogEmptyState({
         <p role="status">{t('settings.styles.loading')}</p>
       </div>
     );
+  if (currentPackId === 'collection/recent') {
+    const recent = model.recentStyles;
+    if (recent.failed)
+      return (
+        <EmptyState
+          className={pageClass}
+          tone="error"
+          icon={<IconAlertTriangle />}
+          title={t('recentStyles.loadError')}
+          actions={[{ label: t('library.retry'), onClick: recent.retry }]}
+        />
+      );
+    if (recent.loading) return <LazySurfaceFallback label={t('styleBrowser.loading.styles')} />;
+    if (!normalizedStyleSearchQuery && !model.showFavoritesOnly)
+      return (
+        <EmptyState
+          className={pageClass}
+          icon={getStyleCollectionIcon('clock', 24)}
+          title={recent.hasHistory ? t('recentStyles.unavailable') : t('recentStyles.title')}
+          detail={t('recentStyles.empty')}
+          actions={[
+            {
+              label: t('emptyState.styles.showAll'),
+              onClick: () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID),
+            },
+          ]}
+        />
+      );
+  }
   if (isMine && normalizedStyleSearchQuery.length === 0)
     return (
       <EmptyState
@@ -1072,7 +1109,9 @@ function StyleCatalogGroups({
     | 'styleRuntimeError'
     | 'retryStylePacks'
     | 'styleCollectionsLoadError'
+    | 'recentStyles'
     | 'retryStyleCollections'
+    | 'showFavoritesOnly'
     | 'userStyleError'
     | 'refreshUserStyles'
     | 'isLoadingUserStyles'
@@ -1301,6 +1340,7 @@ export function StyleCatalogPanel({
     | 'styleRuntimeError'
     | 'retryStylePacks'
     | 'styleCollectionsLoadError'
+    | 'recentStyles'
     | 'retryStyleCollections'
     | 'isLoadingUserStyles'
     | 'normalizedStyleSearchQuery'
@@ -1417,6 +1457,7 @@ export function StyleCatalogPanel({
                 onNavigateToStyleTab={navigateFromLanding}
                 onPrefetchStyleTab={prefetchStyleTab}
                 onToggleNavigationPanel={() => toggleStylePanel('navigation')}
+                recentStyles={model.recentStyles}
                 projectStyles={projectStyles}
               />
             </React.Suspense>
@@ -1463,6 +1504,59 @@ export function StyleCatalogPanel({
         )}
         {showDetail && <div className="style-explorer-detail">{styleDetail}</div>}
       </Root>
+    </div>
+  );
+}
+
+function RecentStylesActions({
+  recent,
+  workspace,
+}: {
+  recent: StylesBrowserViewModel['recentStyles'];
+  workspace: string;
+}) {
+  const { t } = useT();
+  const [confirming, setConfirming] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function clear() {
+    setClearing(true);
+    setFailed(false);
+    try {
+      await recent.clear();
+    } catch {
+      setFailed(true);
+    } finally {
+      setClearing(false);
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-2 text-xs">
+      <span className="flex min-w-0 flex-1 items-center gap-2 [overflow-wrap:anywhere]">
+        {getStyleCollectionIcon('clock', 16)}
+        {confirming ? t('recentStyles.confirm', { workspace }) : workspace}
+      </span>
+      {failed && (
+        <span className="order-last basis-full text-[color:var(--wb-warning)]" role="alert">
+          {t('recentStyles.clearError')}
+        </span>
+      )}
+      {confirming && (
+        <Button variant="secondary" size="sm" disabled={clearing} onClick={() => void clear()}>
+          {clearing ? t('workspaces.info.loading') : t('recentStyles.clear')}
+        </Button>
+      )}
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={clearing}
+        onClick={() => {
+          setFailed(false);
+          setConfirming(!confirming);
+        }}
+      >
+        {confirming ? t('confirm.cancel') : t('recentStyles.clear')}
+      </Button>
     </div>
   );
 }
@@ -1541,6 +1635,13 @@ function StyleCatalogFolder({
           </Button>
         </div>
       ) : null}
+      {currentPackId === 'collection/recent' && model.recentStyles.hasHistory && (
+        <RecentStylesActions
+          key={model.recentStyles.workspaceId}
+          recent={model.recentStyles}
+          workspace={model.projectStyles.workspaceName}
+        />
+      )}
       {/* Pack Header Info + Category Filter */}
       {!model.isGlobalStyleBrowseTab || model.activeCategory ? (
         <div

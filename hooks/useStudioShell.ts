@@ -328,6 +328,7 @@ export function useStudioShell(): StudioShellController {
           semantic,
           favorites: libraryFilters.favorites,
           unorganized: libraryFilters.unorganized,
+          models: libraryFilters.models,
           color: libraryFilters.color,
           collectionId: libraryFilters.collection || undefined,
           sort: libraryFilters.sort,
@@ -1253,6 +1254,7 @@ export function useStudioShell(): StudioShellController {
       trashWorkspace: null,
       collection: null,
       unorganized: false,
+      models: false,
       color: null,
       sort: 'deleted_desc',
     });
@@ -1402,6 +1404,7 @@ export function useStudioShell(): StudioShellController {
         origin: libraryFilters.origin ?? 'outputs',
         favorites: libraryFilters.favorites,
         unorganized: libraryFilters.unorganized ?? false,
+        models: libraryFilters.models ?? false,
         color: libraryFilters.color ?? null,
         loadedImageCount: imagesWithConfig.length,
       },

@@ -38,7 +38,9 @@ function ActiveWorkspace() {
       <div data-testid="active-workspace" data-explicit={hasInitialLibraryLink}>
         {activeWorkspaceId}
       </div>
-      <div data-testid="collection">{libraryFilters.collection}</div>
+      <div data-testid="collection" data-models={libraryFilters.models}>
+        {libraryFilters.collection}
+      </div>
       <button onClick={() => createWorkspace({ id: 'created', createdAt: 3 })}>
         Create workspace
       </button>
@@ -72,7 +74,7 @@ describe('workspace startup', () => {
       });
       render(
         <NuqsTestingAdapter
-          searchParams={'?workspace=current&collection=album'}
+          searchParams={'?workspace=current&collection=album&models=true'}
           onUrlUpdate={onUrlUpdate}
           hasMemory
         >
@@ -87,9 +89,10 @@ describe('workspace startup', () => {
         expect(screen.getByTestId('active-workspace').textContent).toBe('current'),
       );
       expect(screen.getByTestId('collection').textContent).toBe('album');
+      expect(screen.getByTestId('collection').dataset.models).toBe('true');
       await waitFor(() =>
         expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe(
-          '?workspace=current&collection=album',
+          '?workspace=current&collection=album&models=true',
         ),
       );
       fireEvent.click(screen.getByRole('button', { name: action }));

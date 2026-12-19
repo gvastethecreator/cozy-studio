@@ -82,6 +82,8 @@ export interface UseStudioCatalogControllerOptions {
   query?: string;
   favorites?: boolean;
   unorganized?: boolean;
+  /** Only images that keep a 3D model. */
+  models?: boolean;
   color?: CatalogColorName | null;
   collectionId?: string;
   sort?: CatalogSortOption;
@@ -136,6 +138,7 @@ export function useStudioCatalogController({
   query = '',
   favorites = false,
   unorganized = false,
+  models = false,
   color = null,
   collectionId,
   sort = 'desc',
@@ -156,6 +159,7 @@ export function useStudioCatalogController({
     q: query,
     favorite: favorites ? true : undefined,
     unorganized: isTrashScope || !unorganized ? undefined : true,
+    hasModel: isTrashScope || !models ? undefined : true,
     color: isTrashScope || !color ? undefined : color,
     sort: semantic ? undefined : sort,
     scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
@@ -176,6 +180,7 @@ export function useStudioCatalogController({
     Boolean(query) ||
     favorites ||
     unorganized ||
+    models ||
     Boolean(color) ||
     sort !== 'desc' ||
     Boolean(collectionId) ||

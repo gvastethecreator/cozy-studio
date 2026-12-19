@@ -15,6 +15,7 @@ export const libraryQueryParsers = {
   collection: parseAsString,
   favorites: parseAsBoolean.withDefault(false),
   unorganized: parseAsBoolean.withDefault(false),
+  models: parseAsBoolean.withDefault(false),
   color: parseAsStringLiteral(CATALOG_COLORS),
   sort: parseAsStringLiteral([
     'desc',
@@ -36,6 +37,8 @@ export interface LibraryFilters {
   favorites: boolean;
   /** Only images with no tags and no collection, the same filter agents page with. */
   unorganized?: boolean;
+  /** Only images that keep a 3D model. */
+  models?: boolean;
   sort: ImageGridSortOption;
   collection?: string | null;
   /** Named color filter read from each image's palette. */

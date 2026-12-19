@@ -420,6 +420,29 @@
   right: 12px;
   bottom: 12px;
 }
+/* A kept 3D model: a round cube mark in the free bottom-left corner, with its name as tooltip. */
+.library-card-model-badge {
+  cursor: pointer;
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 16;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--wb-panel) 88%, transparent);
+  color: var(--wb-ink);
+  box-shadow: var(--shadow-sm);
+}
+.library-card-model-badge + .library-card-overlay-caption {
+  padding-left: 40px;
+}
+.library-card[data-selected='true'] .library-card-model-badge {
+  bottom: 12px;
+  left: 12px;
+}
 /* Three groups with one look: find, filter, view. What acts on the whole view closes the row. */
 .library-toolbar {
   --library-tools-surface: color-mix(in srgb, var(--wb-ink) 6%, transparent);

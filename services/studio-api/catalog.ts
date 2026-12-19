@@ -30,7 +30,7 @@ import type {
   CatalogRenameUndoResult,
   StudioLibrary,
 } from '../../packages/shared/src';
-import { request } from './http';
+import { getStudioApiBase, request } from './http';
 import type {
   SemanticAction,
   SemanticQuery,
@@ -55,6 +55,8 @@ export interface CatalogQueryParams {
   collectionId?: string;
   /** Only images with no tags and no collection in their workspace. */
   unorganized?: boolean;
+  /** Only images that keep a 3D model (ADR 0023). */
+  hasModel?: boolean;
   /** Only images where this named color covers a real share of the picture. */
   color?: CatalogColorName;
   deleted?: boolean;
@@ -73,6 +75,7 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
   if (params.origin) search.set('origin', params.origin);
   if (params.collectionId) search.set('collection_id', params.collectionId);
   if (params.unorganized) search.set('unorganized', 'true');
+  if (params.hasModel) search.set('has_model', 'true');
   if (params.color) search.set('color', params.color);
   if (params.recipeId !== undefined) search.set('recipe_id', params.recipeId ?? 'default');
   if (params.libraryId) search.set('library_id', params.libraryId);
@@ -126,6 +129,19 @@ export async function queryCatalogIds(
 
 export async function getCatalogImageDetail(imageId: string) {
   return request<CatalogImage>(`/api/catalog/${encodeURIComponent(imageId)}`);
+}
+
+export async function fetchCatalogModel(
+  imageId: string,
+  options: { signal?: AbortSignal; download?: boolean } = {},
+) {
+  const response = await fetch(
+    `${getStudioApiBase()}/api/catalog/${encodeURIComponent(imageId)}/model${options.download ? '?download=1' : ''}`,
+    { signal: options.signal },
+  );
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Model request failed (${response.status}).`);
+  return response;
 }
 
 export async function openCatalogImageFolder(imageId: string): Promise<void> {

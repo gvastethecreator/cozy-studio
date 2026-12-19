@@ -38,12 +38,16 @@ import {
   IconPhotoOff as PhotoOff,
   IconSparkles as Sparks,
   IconSun as Sun,
+  IconCube as Cube,
+  IconViewfinder as ResetView,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { CarouselImageDetails } from './CarouselImageDetails';
 import { formatRelativeDeletedLabel } from './ImageGrid';
 import { NormalMapRelightInspector } from './NormalMapRelightInspector';
+import { ModelViewer } from './model/ModelViewer';
+import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { ViewerPicture } from './ViewerPicture';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import { buildCarouselThumbnailWindow } from '../lib/imageCarouselThumbnails';
@@ -845,6 +849,11 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
   const [controlsTarget, setControlsTarget] = useState<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   useIdleControls(fullscreenRef, dialogOpen);
+  const [modelViewImageId, setModelViewImageId] = useState<string | null>(null);
+  const [resetModelView, setResetModelView] = useState<(() => void) | null>(null);
+  const onResetViewChange = useCallback((reset: (() => void) | null) => {
+    setResetModelView(() => reset);
+  }, []);
   const [relightingImageId, setRelightingImageId] = useState<string | null>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const contextTriggerRef = useRef<HTMLElement>(null);
@@ -912,7 +921,10 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
   );
   if (!currentImage || !detailsImage || !originalSrc) return null;
 
-  const canRelightNormals = currentImage.mimeType !== 'image/svg+xml';
+  const isModelView = Boolean(
+    dialogOpen && currentImage.hasModel && modelViewImageId === currentImage.id,
+  );
+  const canRelightNormals = !isModelView && currentImage.mimeType !== 'image/svg+xml';
   const isRelighting = canRelightNormals && relightingImageId === currentImage.id;
   const menuImage =
     allImages.find((image) => image.id === menuTarget?.image.id) ??
@@ -975,7 +987,14 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
                 {allImages.length > 1 && (
                   <ViewerSteps onPrevious={model.handlePrev} onNext={model.handleNext} />
                 )}
-                {isRelighting ? (
+                {isModelView ? (
+                  <ModelViewer
+                    imageId={currentImage.id}
+                    model={currentImage.model}
+                    preview={originalSrc}
+                    onResetViewChange={onResetViewChange}
+                  />
+                ) : isRelighting ? (
                   <NormalMapRelightInspector
                     src={originalSrc}
                     onClose={() => setRelightingImageId(null)}
@@ -998,7 +1017,14 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
                 >
                   <ViewModeButtons
                     actions={actions}
-                    hasReference={Boolean(referenceSrc) && !isRelighting}
+                    hasModel={Boolean(currentImage.hasModel)}
+                    isModelView={isModelView}
+                    resetModelView={resetModelView}
+                    onModelViewChange={(active) => {
+                      setRelightingImageId(null);
+                      setModelViewImageId(active ? currentImage.id : null);
+                    }}
+                    hasReference={Boolean(referenceSrc) && !isRelighting && !isModelView}
                     isComparing={model.isComparing}
                     canRelightNormals={canRelightNormals}
                     isRelighting={isRelighting}
@@ -1184,6 +1210,10 @@ const ViewerInspector = React.memo(function ViewerInspector({
 });
 
 function ViewModeButtons({
+  hasModel,
+  isModelView,
+  onModelViewChange,
+  resetModelView,
   actions,
   hasReference,
   isComparing,
@@ -1192,6 +1222,10 @@ function ViewModeButtons({
   onToggleRelight,
 }: {
   actions: ViewerActions;
+  hasModel: boolean;
+  isModelView: boolean;
+  onModelViewChange: (active: boolean) => void;
+  resetModelView: (() => void) | null;
   hasReference: boolean;
   isComparing: boolean;
   canRelightNormals: boolean;
@@ -1199,13 +1233,42 @@ function ViewModeButtons({
   onToggleRelight: () => void;
 }) {
   const { compare } = actions;
-  if (!hasReference && !canRelightNormals) return null;
+  if (!hasModel && !hasReference && !canRelightNormals) return null;
   return (
     <div
       className="viewer-mode-controls"
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
     >
+      {hasModel && (
+        <ToggleGroup
+          className="viewer-model-switch"
+          aria-label={t('model.view')}
+          size="sm"
+          required
+          value={[isModelView ? 'model' : 'picture']}
+          onValueChange={(next: string[]) => onModelViewChange(next[0] === 'model')}
+        >
+          <Toggle value="picture">{t('model.picture')}</Toggle>
+          <Toggle value="model">
+            <Cube aria-hidden="true" />
+            {t('model.view3d')}
+          </Toggle>
+        </ToggleGroup>
+      )}
+      {isModelView && resetModelView && (
+        <Tooltip content={t('model.reset')} position="top">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={t('model.reset')}
+            onClick={resetModelView}
+          >
+            <ResetView width={16} height={16} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+      )}
       {hasReference && (
         <Tooltip content={t('viewer.compareHint')} position="top">
           <Button

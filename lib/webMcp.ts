@@ -66,6 +66,7 @@ export interface StudioWebMcpPage {
     origin?: 'outputs' | 'input' | 'all';
     favorites?: boolean;
     unorganized?: boolean;
+    models?: boolean;
     color?: CatalogColorName | null;
   }) => string | null;
   selectImages: (mode: 'replace' | 'add' | 'clear', imageIds: string[]) => void;
@@ -131,7 +132,7 @@ export const PAGE_TOOLS = [
   {
     name: 'page_show_library',
     description:
-      'Show a workspace in the Library with a literal search (text or #tag), a collection id, an origin (outputs, input or all), the favorites and unorganized filters, and a named color (null clears it). This exits similarity results. Use studio_catalog with semantic to read status or search by concept or example. Fields left out keep their value, except that another workspaceId resets the origin to outputs and the collection to none.',
+      'Show a workspace in the Library with a literal search (text or #tag), a collection id, an origin (outputs, input or all), the favorites, unorganized and 3D models (models: images that keep a 3D model) filters, and a named color (null clears it). This exits similarity results. Use studio_catalog with semantic to read status or search by concept or example. Fields left out keep their value, except that another workspaceId resets the origin to outputs and the collection to none.',
     schema: z.strictObject({
       workspaceId: z.string().trim().min(1).max(200).optional(),
       q: z.string().max(2000).optional(),
@@ -139,6 +140,7 @@ export const PAGE_TOOLS = [
       origin: z.enum(['outputs', 'input', 'all']).optional(),
       favorites: z.boolean().optional(),
       unorganized: z.boolean().optional(),
+      models: z.boolean().optional(),
       color: z.enum(CATALOG_COLORS).nullable().optional(),
     }),
     run: (page: StudioWebMcpPage, input: Parameters<StudioWebMcpPage['showLibrary']>[0]) => {

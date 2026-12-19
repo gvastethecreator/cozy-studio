@@ -137,6 +137,8 @@ export function materializeCatalogEntryImage(
     workspaceId: entry.workspaceId ?? undefined,
     ...(entry.deletedAt ? { deletedAt: entry.deletedAt } : {}),
     ...(entry.deletedWorkspaceName ? { deletedWorkspaceName: entry.deletedWorkspaceName } : {}),
+    ...(entry.hasModel ? { hasModel: true as const } : {}),
+    ...(entry.model ? { model: entry.model } : {}),
   };
 }
 

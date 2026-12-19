@@ -63,6 +63,12 @@ export default defineConfig({
               name: 'react-runtime',
               test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
             },
+            // These viewer controls also appear on other surfaces. Share one file across them.
+            {
+              name: 'viewer-icons',
+              includeDependenciesRecursively: false,
+              test: /[\\/]@tabler[\\/]icons-react[\\/]dist[\\/]esm[\\/]icons[\\/]Icon(?:Cube|Viewfinder|DownloadFilled)\.mjs$/,
+            },
             // Each language's messages in its own chunk. Shell modules use t(), so without these
             // groups shell-shared takes both dictionaries in with them.
             { name: 'i18n-en', test: /[\\/]lib[\\/]i18n[\\/]en\.ts(?:\?.*)?$/, priority: 1 },
@@ -246,6 +252,8 @@ export default defineConfig({
           'components/Toolbar.tsx',
           'components/HeaderToolbar.tsx',
           'components/ImageGrid.tsx',
+          'components/ImageCarousel.tsx',
+          'components/model/ModelViewer.tsx',
           'components/header/WorkspaceStrip.tsx',
           'components/studio/StudioOperationsRail.tsx',
         ],

@@ -1,6 +1,7 @@
 import React from 'react';
 import type {
   CatalogImage,
+  CatalogImageModel,
   CatalogImportSource,
   CatalogOrigin,
   CodexHttpImageModel,
@@ -124,6 +125,10 @@ export interface GeneratedImage {
   workspaceId?: string;
   deletedAt?: string | null;
   deletedWorkspaceName?: string | null;
+  /** A 3D model is kept with the image (ADR 0023). */
+  hasModel?: true;
+  /** The kept model's facts; only an entry read in detail carries them. */
+  model?: CatalogImageModel;
 }
 
 export interface GeneratedImageWithConfig extends GeneratedImage {

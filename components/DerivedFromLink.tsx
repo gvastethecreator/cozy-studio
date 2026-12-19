@@ -15,7 +15,7 @@ export function readDerivedFrom(generationConfig: Record<string, unknown> | null
 }
 
 /** One small link to the image an entry was made from; nothing when that image is gone. */
-export function DerivedFromLink({ imageId }: { imageId: string }) {
+export function DerivedFromLink({ imageId, sourceId }: { imageId: string; sourceId?: string }) {
   const { t } = useT();
   const [state, setState] = useState<{
     id: string;
@@ -27,7 +27,9 @@ export function DerivedFromLink({ imageId }: { imageId: string }) {
     setState(null);
     void (async () => {
       try {
-        const derived = readDerivedFrom((await getCatalogImageDetail(imageId)).generationConfig);
+        const derived = sourceId
+          ? { catalogId: sourceId, relation: null }
+          : readDerivedFrom((await getCatalogImageDetail(imageId)).generationConfig);
         if (!derived) return;
         const source = await getCatalogImageDetail(derived.catalogId);
         if (!live || source.isDeleted || source.sourceExists === false) return;
@@ -44,7 +46,7 @@ export function DerivedFromLink({ imageId }: { imageId: string }) {
     return () => {
       live = false;
     };
-  }, [imageId]);
+  }, [imageId, sourceId]);
   if (state?.id !== imageId) return null;
   const { relation, source } = state;
   return (

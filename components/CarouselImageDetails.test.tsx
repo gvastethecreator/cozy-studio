@@ -189,7 +189,11 @@ it('keeps a lost organize response uncertain instead of retrying it as a no-op a
   expect(undoCatalogOrganize).toHaveBeenLastCalledWith(organized().operationId);
   expect(screen.queryByText(/^Organization undone\./)).toBeNull();
   expect(notice.isConnected).toBe(true);
-  expect(screen.getByText(/Close this dialog, then open Recent changes/)).toBeDefined();
+  expect(
+    screen.getByText(
+      'Only confirmed groups can be undone here. Before retrying, check Recent changes in Tags or Collections and undo there.',
+    ),
+  ).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Close to review changes' }));
   expect(onClose).toHaveBeenCalledOnce();
 });

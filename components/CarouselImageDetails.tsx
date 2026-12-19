@@ -27,6 +27,7 @@ import { tagChipProps } from '../lib/tagColor';
 import { formatBytes, formatDateTime, useT } from '../lib/i18n';
 import { readAppliedStyles } from '../utils/catalogImageGenerationConfig';
 import { DerivedFromLink } from './DerivedFromLink';
+import { ModelDetailsSection } from './model/ModelDetailsSection';
 import { isPromptPending } from '../hooks/usePromptImage';
 
 /** A prompt longer than this starts folded, with a button to show the rest. */
@@ -471,6 +472,7 @@ export function CarouselImageDetails({
             ) : null}
           </div>
         </section>
+        {!hidden ? <ModelDetailsSection key={image.id} image={image} idPrefix={idPrefix} /> : null}
         {exportActions ? (
           <section className="viewer-section" aria-labelledby={`${idPrefix}-export-heading`}>
             <h3 id={`${idPrefix}-export-heading`}>{t('viewer.section.export')}</h3>

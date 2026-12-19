@@ -218,6 +218,118 @@
   min-height: 0;
   overflow: hidden;
 }
+
+.model-viewer,
+.model-viewer-host {
+  position: absolute;
+  inset: 0;
+}
+.model-viewer {
+  background: var(--wb-panel);
+  color: var(--wb-ink);
+}
+.model-viewer[data-state='ready'] {
+  background: radial-gradient(ellipse at center, var(--wb-panel), var(--wb-bg));
+}
+.model-viewer[data-state='ready'] .model-viewer-host {
+  inset: 58px 0 54px;
+  cursor: grab;
+}
+.model-viewer-host:active {
+  cursor: grabbing;
+}
+.model-viewer-canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-ui);
+}
+.model-viewer[data-state='ready'] .model-viewer-canvas {
+  opacity: 1;
+}
+.model-viewer-card,
+.viewer-model-title,
+.model-viewer-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.model-viewer-card {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  max-width: calc(100% - 28px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--wb-line);
+  background: color-mix(in oklab, var(--wb-panel) 94%, transparent);
+  padding: 6px 8px 6px 12px;
+  box-shadow: var(--shadow-sm);
+}
+.model-viewer-card-text {
+  display: grid;
+  gap: 2px;
+}
+.model-viewer-card-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.model-viewer-card-facts {
+  font-family: var(--app-font-mono);
+  font-size: 12px;
+  color: var(--wb-muted);
+}
+.model-viewer-status {
+  position: absolute;
+  inset: 8px 54px 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: auto;
+  text-align: center;
+  max-width: 360px;
+  overflow: auto;
+}
+.model-viewer-status > * {
+  flex-shrink: 0;
+}
+.model-viewer-status > :first-child {
+  margin-top: auto;
+}
+.model-viewer-status > :last-child {
+  margin-bottom: auto;
+}
+.model-viewer-preview {
+  width: clamp(48px, 10cqh, 96px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+}
+.model-viewer-status-title {
+  font-family: var(--app-heading-font-family);
+  font-size: 18px;
+  font-weight: 600;
+}
+.model-viewer-status-detail {
+  color: var(--wb-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.model-viewer-status-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 4px;
+}
+.model-viewer-alert {
+  color: var(--warning);
+}
+.viewer-model-export {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.viewer-model-facts dd {
+  font-family: var(--app-font-mono);
+}
 .viewer-canvas {
   position: relative;
   width: 100%;
@@ -348,6 +460,17 @@
   color: #eee;
   background: #161618e6;
 }
+.viewer-view-tools:has(.viewer-model-switch) {
+  width: max-content;
+  max-width: calc(100% - 16px);
+  justify-content: center;
+  flex-wrap: wrap;
+  border-radius: var(--radius-xl);
+}
+.viewer-model-switch,
+.viewer-view-tools:has(.viewer-model-switch) > .viewer-mode-controls {
+  flex: none;
+}
 .viewer-view-tools:not(:has(button)) {
   display: none;
 }
@@ -382,15 +505,16 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-.viewer-view-tools button {
+.viewer-view-tools button:not(.viewer-model-switch button) {
   color: #eee;
 }
-.viewer-view-tools button:not([data-viewer-swatch]):hover {
+.viewer-view-tools button:not([data-viewer-swatch], .viewer-model-switch button):hover {
   color: #fff;
   background: #ffffff1f;
 }
 /* On the dark tool pill the accent tint is a translucent accent, so it reads apart from hover. */
-.viewer-view-tools button[aria-pressed='true']:not([data-viewer-swatch]) {
+.viewer-view-tools
+  button[aria-pressed='true']:not([data-viewer-swatch], .viewer-model-switch button) {
   color: #fff;
   background: color-mix(in oklab, var(--signal) 45%, transparent);
 }
@@ -976,12 +1100,20 @@
   .viewer-view-tools {
     bottom: 8px;
   }
+  .viewer-view-tools:has(.viewer-model-switch) {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .viewer-view-tools:has(.viewer-model-switch) .viewer-mode-controls {
+    padding-right: 0;
+    border-right: 0;
+  }
   .viewer-view-tools .viewer-compare {
     width: 44px;
     height: 44px;
     border-radius: 50%;
   }
-  .viewer-mode-controls:not(:has(.viewer-compare)),
+  .viewer-mode-controls:not(:has(.viewer-compare, .viewer-model-switch)),
   .viewer-background-controls {
     display: none;
   }

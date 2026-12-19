@@ -2106,13 +2106,16 @@ export function createMcpRoutes({
                 ]
               : [],
         );
-        const helpers = await helperHints(
-          helperQuery({
-            presetIds: input.styles?.map(({ packId, presetId }) => `${packId}/${presetId}`),
-            recipeId: plan.recipeId,
-            lists: [...new Set(tokenLists)].slice(0, 50),
-          }),
-        );
+        const helpers =
+          plan.kind === 'model_generate'
+            ? undefined
+            : await helperHints(
+                helperQuery({
+                  presetIds: input.styles?.map(({ packId, presetId }) => `${packId}/${presetId}`),
+                  recipeId: plan.recipeId,
+                  lists: [...new Set(tokenLists)].slice(0, 50),
+                }),
+              );
         return c.json({
           ready: true,
           jobCount,

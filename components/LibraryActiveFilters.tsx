@@ -71,6 +71,8 @@ export function libraryFilterChips(
       label: t('library.unorganized'),
       remove: { unorganized: false },
     });
+  if (!isTrash && filters.models)
+    chips.push({ id: 'models', label: t('library.models'), remove: { models: false } });
   if (!isTrash && filters.color)
     chips.push({
       id: 'color',
@@ -105,6 +107,7 @@ export function clearedLibraryFilters(
     q: '',
     favorites: false,
     unorganized: false,
+    models: false,
     collection: null,
     color: null,
     // A workspace that holds only inputs would look empty again under Outputs.

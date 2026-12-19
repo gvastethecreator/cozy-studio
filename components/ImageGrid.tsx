@@ -36,6 +36,7 @@ import {
   IconTagFilled as Label,
   IconPhotoOff as ImageOff,
   IconPhotoFilled as Photo,
+  IconCube as Cube,
   IconArrowsSort as ArrowUpDown,
   IconLayoutGridFilled as LayoutGrid,
   IconColumns3 as LayoutCollage,
@@ -154,6 +155,7 @@ interface ImageCardStaticLabels {
   badgeFavorite: string;
   badgeAnalyzed: string;
   badgeAnalyzedTip: string;
+  badgeModel: string;
   cardSelected: string;
   originOutputs: string;
   rowPlainCreate: string;
@@ -858,6 +860,12 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                     {labels.badgeAnalyzed}
                   </Badge>
                 ) : null}
+                {image.hasModel ? (
+                  <Badge className="library-chip">
+                    <Cube width={12} height={12} aria-hidden="true" />
+                    {labels.badgeModel}
+                  </Badge>
+                ) : null}
               </span>
               {showPrompt ? <span className="library-row-prompt">{promptText}</span> : null}
               <span className="library-row-folded">
@@ -1004,6 +1012,18 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             data-tooltip={labels.badgeAnalyzedTip}
           >
             {labels.badgeAnalyzed}
+          </span>
+        ) : null}
+        {image.hasModel ? (
+          <span
+            className="library-card-model-badge"
+            role="img"
+            aria-label={labels.badgeModel}
+            data-tooltip={labels.badgeModel}
+            onClick={handleImageClick}
+            onDoubleClick={handleImageOpen}
+          >
+            <Cube width={14} height={14} aria-hidden="true" />
           </span>
         ) : null}
         {captionKind === 'overlay' ? (
@@ -1295,6 +1315,7 @@ function useImageGrid(props: ImageGridProps) {
       sort: sortOrder,
       favorites: showFavoritesOnly,
       unorganized: showUnorganizedOnly = false,
+      models: showModelsOnly = false,
       collection: collectionId = null,
       origin: originFilter = 'outputs',
       color: colorFilter = null,
@@ -1367,6 +1388,7 @@ function useImageGrid(props: ImageGridProps) {
       badgeFavorite: t('library.favorites'),
       badgeAnalyzed: t('library.badge.analyzed'),
       badgeAnalyzedTip: t('library.badge.analyzedTip'),
+      badgeModel: t('library.badge.model'),
       cardSelected: t('library.card.selected'),
       originOutputs: t('library.origin.outputs'),
       rowPlainCreate: t('library.row.plainCreate'),
@@ -1438,6 +1460,7 @@ function useImageGrid(props: ImageGridProps) {
     sortOrder,
     showFavoritesOnly,
     showUnorganizedOnly,
+    showModelsOnly,
     collectionId,
     colorFilter,
     viewMode,
@@ -1592,6 +1615,7 @@ function useImageGrid(props: ImageGridProps) {
               sort: sortOrder,
               favorite: showFavoritesOnly || undefined,
               unorganized: showUnorganizedOnly || undefined,
+              hasModel: showModelsOnly || undefined,
               color: colorFilter || undefined,
               collectionId: isAllWorkspaces ? undefined : collectionId || undefined,
             },
@@ -1629,6 +1653,7 @@ function useImageGrid(props: ImageGridProps) {
     searchQuery,
     showFavoritesOnly,
     showUnorganizedOnly,
+    showModelsOnly,
     sortOrder,
     t,
     trashWorkspace,
@@ -2277,6 +2302,7 @@ function useImageGrid(props: ImageGridProps) {
     searchQuery,
     showFavoritesOnly,
     showUnorganizedOnly,
+    showModelsOnly,
     collectionId,
     colorFilter,
     catalogColorPending,
@@ -2930,6 +2956,16 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
               collapses
               pressed={model.showUnorganizedOnly}
               onPress={() => onLibraryFiltersChange({ unorganized: !model.showUnorganizedOnly })}
+            />
+          )}
+          {!model.isTrash && (
+            <ToolbarToggle
+              label={t('library.models')}
+              tip={t('library.modelsHint')}
+              icon={<Cube width={16} height={16} />}
+              collapses
+              pressed={model.showModelsOnly}
+              onPress={() => onLibraryFiltersChange({ models: !model.showModelsOnly })}
             />
           )}
         </div>
@@ -3970,6 +4006,7 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
     searchQuery,
     showFavoritesOnly,
     showUnorganizedOnly,
+    showModelsOnly,
     collectionId,
     onLibraryFiltersChange,
     onCreate,
@@ -4143,12 +4180,18 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
                 ? t('library.noFavoritesView')
                 : showUnorganizedOnly
                   ? t('library.allOrganized')
-                  : undefined
+                  : showModelsOnly
+                    ? t('library.noModels')
+                    : undefined
       }
       actions={[
         {
           label:
-            collectionId && !searchQuery && !showFavoritesOnly && !showUnorganizedOnly
+            collectionId &&
+            !searchQuery &&
+            !showFavoritesOnly &&
+            !showUnorganizedOnly &&
+            !showModelsOnly
               ? t('library.showAll')
               : t('library.clearFilters'),
           variant: 'default',

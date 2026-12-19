@@ -7,6 +7,7 @@ import {
   IconFolderOpenFilled as FolderOpen,
   IconPencilFilled as Brush,
   IconDownloadFilled as Download,
+  IconCube as Cube,
   IconArrowsMaximize as Expand,
   IconArrowsMinimize as Minimize,
   IconHeart as Heart,
@@ -35,6 +36,7 @@ import {
 } from './ui/menu';
 import { ImageOrganizationPicker } from './ImageOrganizationPicker';
 import { useToastUi } from '../contexts/GlobalContext';
+import { exportCatalogModel } from './model/exportModel';
 import { useT } from '../lib/i18n';
 import { openCatalogImageFolder } from '../services/studio-api/catalog';
 import { useImageRename } from '../contexts/ImageRenameContext';
@@ -310,6 +312,20 @@ export function ImageActionsMenu({
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onDownloadWithoutMetadata)}>
             <Download width={15} />
             {t('imageMenu.downloadWithoutMetadata')}
+          </MenuItem>
+        ) : null}
+        {image.hasModel ? (
+          <MenuItem
+            onSelect={() =>
+              run(() => {
+                void exportCatalogModel(image.id).catch(() =>
+                  addToast(t('model.exportFailed'), 'error'),
+                );
+              })
+            }
+          >
+            <Cube width={15} />
+            {t('model.export')}
           </MenuItem>
         ) : null}
         {onConvert && (

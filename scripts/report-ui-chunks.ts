@@ -96,11 +96,18 @@ export const uiChunkBudgets: UiChunkBudget[] = [
     note: 'Camera UI should not statically import Three.js.',
   },
   {
+    id: 'model-scene-demand-chunk',
+    pattern: /^modelScene-[\w-]+\.js$/,
+    maxBytes: 80 * KIB,
+    required: true,
+    note: 'Load the model scene and GLB loader only when the 3D view opens.',
+  },
+  {
     id: 'three-demand-chunk',
     pattern: /^three\.module-[\w-]+\.js$/,
     maxBytes: 800 * KIB,
     required: true,
-    note: 'Three.js is allowed only as a demand-loaded Camera viewport chunk.',
+    note: 'Only the Camera viewport and 3D model viewer load Three.js on demand.',
   },
   {
     id: 'zip-export-demand-chunk',

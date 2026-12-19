@@ -67,7 +67,9 @@
 .workflow-dock-scroll {
   flex: 0 1 auto;
   min-width: 0;
-  padding: 2px;
+  /* Keep the focus outline inside the scrollport without moving the controls. */
+  margin: calc(-1 * var(--focus-ring-offset));
+  padding: calc(var(--focus-ring-width) + var(--focus-ring-offset));
   overflow-x: auto;
 }
 /* A cut control fades at the edge that hides it. */

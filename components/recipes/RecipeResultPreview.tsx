@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import {
+  IconChevronDown as ChevronDown,
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
   IconCopyFilled as Copy,
@@ -630,14 +631,16 @@ function RecipeResultToolbar({
           </div>
           <ResultViewOverflow model={model} />
         </div>
-        <p
-          key={selected?.config.prompt}
-          className="recipe-result-prompt image-metadata-enter"
-          data-tooltip={selected?.config.prompt}
-        >
-          {selected?.config.prompt || t('create.preview.noPrompt')}
-        </p>
       </div>
+      <details className="recipe-result-prompt">
+        <summary>
+          <ChevronDown width={14} height={14} aria-hidden="true" />
+          {t('viewer.details.prompt')}
+        </summary>
+        <p key={selected?.id} className="image-metadata-enter custom-scrollbar">
+          {selected?.config.prompt?.trim() || t('create.preview.noPrompt')}
+        </p>
+      </details>
     </div>
   );
 }

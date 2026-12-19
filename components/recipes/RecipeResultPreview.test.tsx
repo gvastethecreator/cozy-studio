@@ -264,7 +264,7 @@ describe('RecipeResultPreview', () => {
     ).toBe('checkered');
   });
 
-  it('puts Compare, the prompt, and backgrounds on the stage toolbar', async () => {
+  it('keeps the prompt folded below the stage tools', async () => {
     const reference: Attachment = {
       id: 'ref-1',
       name: 'ref.png',
@@ -274,7 +274,10 @@ describe('RecipeResultPreview', () => {
     render(<RecipeResultPreview variant="stage" images={[IMAGE]} reference={reference} />);
 
     expect(screen.getByRole('button', { name: 'Compare reference' })).toBeTruthy();
-    expect(screen.getByText('A lantern')).toBeTruthy();
+    const prompt = screen.getByText('A lantern');
+    expect(prompt.closest('details')?.open).toBe(false);
+    fireEvent.click(screen.getByText('Prompt'));
+    expect(prompt.closest('details')?.open).toBe(true);
     expect(screen.getByRole('button', { name: 'Copy image' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Download image' })).toBeTruthy();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Offline')));

@@ -494,6 +494,10 @@ export const es: Dictionary = {
   'agentConfirm.credits': 'Unos {credits} créditos de ChatGPT si se agota la ventana de uso.',
   'agentConfirm.cost': 'Coste estimado: {total} {currency}',
   'agentConfirm.noCost': 'No hay estimación de coste para este modelo.',
+  'agentConfirm.showAll': 'Ver todo',
+  'agentConfirm.showLess': 'Ver menos',
+  'agentConfirm.truncatedPlan':
+    'Prompt original: {original}\n\nVista previa para el proveedor (primeros {shown} de {total} caracteres): {preview}…',
   'agentConfirm.prompt': 'Prompt: {prompt}',
   'agentConfirm.renameTitle': {
     one: '¿Renombrar una imagen?',

@@ -92,8 +92,49 @@ describe('WebMCP page tools', () => {
     const generate = modelContext.tools.get('studio_generate')!;
     expect(generate.annotations).toMatchObject({ readOnlyHint: false, consequentialHint: true });
 
+    const providerPrompt = 'forest '.repeat(48) + 'at sunset';
+    callStudioMcpTool.mockResolvedValueOnce({ ready: true, providerPrompt });
     expect(await generate.execute(generation)).toMatchObject({ cancelled: true });
+    expect(vi.mocked(page.confirm).mock.calls[0][0].review).toEqual({
+      preview: 'Prompt: ' + providerPrompt.slice(0, 280) + '…',
+      full: 'Prompt: ' + providerPrompt,
+    });
     expect(callStudioMcpTool.mock.calls.map(([name]) => name)).toEqual(['studio_plan_generation']);
+
+    const rows = ['a', 'b', 'c', 'd'].map((from) => ({
+      from,
+      to: from + '.png',
+      status: 'rename',
+    }));
+    callStudioMcpTool.mockResolvedValueOnce({
+      planToken: 'preview',
+      renameCount: 4,
+      skippedCount: 1,
+      rows: [...rows, { status: 'skip' }],
+    });
+    const rename = modelContext.tools.get('studio_rename_images')!;
+    expect(
+      await rename.execute({ imageIds: ['demo'], template: { pattern: 'sky' } }),
+    ).toMatchObject({ cancelled: true });
+    expect(vi.mocked(page.confirm).mock.calls[1][0].review).toEqual({
+      preview: 'a → a.png\nb → b.png\nc → c.png',
+      full: 'a → a.png\nb → b.png\nc → c.png\nd → d.png',
+    });
+    expect(callStudioMcpTool.mock.calls.map(([name]) => name)).toEqual([
+      'studio_plan_generation',
+      'studio_preview_rename',
+    ]);
+
+    const original = 'mountain '.repeat(500) + 'in winter';
+    callStudioMcpTool.mockResolvedValueOnce({
+      ready: true,
+      providerPrompt: original.slice(0, 4000),
+      promptChars: original.length,
+    });
+    await generate.execute({ ...generation, prompt: original });
+    const review = vi.mocked(page.confirm).mock.calls[2][0].review;
+    expect(review?.full).toContain(original);
+    expect(review?.full).toContain('first 4,000 of 4,509 characters');
 
     page = fakePage(true);
     expect(await generate.execute(generation)).toEqual({ queued: true });

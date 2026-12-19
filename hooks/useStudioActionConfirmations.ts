@@ -14,6 +14,7 @@ export interface ConfirmationRequest {
   tone?: ConfirmationTone;
   details?: string[];
   note?: string;
+  review?: { preview: string; full: string };
 }
 
 interface PendingConfirmation extends ConfirmationRequest {

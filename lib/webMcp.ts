@@ -49,6 +49,7 @@ export interface StudioPageConfirmation {
   confirmLabel: string;
   details: string[];
   note?: string;
+  review?: { preview: string; full: string };
 }
 
 /** What the open page can show and do. The shell supplies the current values on every call. */
@@ -237,6 +238,7 @@ interface GenerationPlan {
   costEstimate?: { total: number; currency: string } | null;
   wildcards?: { seed: number; mode: WildcardMode; confirmJobs?: number };
   providerPrompt?: string;
+  promptChars?: number;
 }
 
 /** studio_generate in the page: plan, ask the user in Studio, and send only after they confirm. */
@@ -269,6 +271,9 @@ async function generateWithConfirmation(
   if (plan.ready !== true) return plan;
   if (expectedProviderApprovalId && expectedProviderApprovalId !== plan.providerApprovalId)
     return { ready: false, code: 'provider_approval_changed' };
+  const prompt = plan.providerPrompt || planInput.prompt;
+  const { promptChars } = plan;
+  const truncated = promptChars !== undefined && promptChars > prompt.length;
   const confirmed = await page.confirm({
     title: t('agentConfirm.generateTitle'),
     description: t('agentConfirm.generateBody'),
@@ -292,9 +297,21 @@ async function generateWithConfirmation(
               ]
             : [t('agentConfirm.noCost')]),
     ],
-    note: plan.providerPrompt
-      ? t('agentConfirm.prompt', { prompt: plan.providerPrompt.slice(0, 280) })
-      : undefined,
+    note: prompt.length <= 280 ? t('agentConfirm.prompt', { prompt }) : undefined,
+    review:
+      prompt.length > 280
+        ? {
+            preview: t('agentConfirm.prompt', { prompt: prompt.slice(0, 280) + '…' }),
+            full: truncated
+              ? t('agentConfirm.truncatedPlan', {
+                  original: planInput.prompt,
+                  preview: prompt,
+                  shown: prompt.length,
+                  total: promptChars,
+                })
+              : t('agentConfirm.prompt', { prompt }),
+          }
+        : undefined,
   });
   if (!confirmed)
     return { cancelled: true, reason: 'The user declined in Studio. Nothing was sent.' };
@@ -374,13 +391,22 @@ async function renameWithConfirmation(
     planToken?: string;
   };
   if (!preview.planToken || !preview.renameCount) return preview;
-  const examples = (preview.rows ?? []).filter((row) => row.status === 'rename').slice(0, 3);
+  const renames = (preview.rows ?? [])
+    .filter((row) => row.status === 'rename')
+    .map((row) => `${row.from} → ${row.to}`);
   const confirmed = await page.confirm({
     title: t('agentConfirm.renameTitle', { count: preview.renameCount }),
     description: t('agentConfirm.renameBody'),
     confirmLabel: t('agentConfirm.rename'),
+    review:
+      renames.length > 3
+        ? {
+            preview: renames.slice(0, 3).join('\n'),
+            full: renames.join('\n'),
+          }
+        : undefined,
     details: [
-      ...examples.map((row) => `${row.from} → ${row.to}`),
+      ...(renames.length <= 3 ? renames : []),
       ...(preview.skippedCount ? [t('agentConfirm.skipped', { count: preview.skippedCount })] : []),
     ],
   });

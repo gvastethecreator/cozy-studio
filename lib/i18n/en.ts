@@ -485,6 +485,10 @@ export const en = {
   'agentConfirm.credits': 'About {credits} ChatGPT credits if the usage window runs out.',
   'agentConfirm.cost': 'Estimated cost: {total} {currency}',
   'agentConfirm.noCost': 'No cost estimate is available for this model.',
+  'agentConfirm.showAll': 'Show all',
+  'agentConfirm.showLess': 'Show less',
+  'agentConfirm.truncatedPlan':
+    'Original prompt: {original}\n\nProvider preview (first {shown} of {total} characters): {preview}…',
   'agentConfirm.prompt': 'Prompt: {prompt}',
   'agentConfirm.renameTitle': {
     one: 'Rename one image?',

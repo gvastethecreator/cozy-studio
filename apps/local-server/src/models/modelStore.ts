@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { resolveLibraryPathFromRoot } from '../library';
+import { resolveLibraryPath, resolveLibraryPathFromRoot } from '../library';
 import { placeManagedFile } from '../managedFile';
 
 /** `.studio/models/<sha256>.glb` in the Studio Data Folder: written once, never moved (ADR 0023). */
@@ -19,4 +19,9 @@ export function storeModel(libraryDir: string, bytes: Uint8Array) {
   const filePath = modelStorePath(libraryDir, sha256);
   placeManagedFile(filePath, bytes);
   return { sha256, filePath, sizeBytes: bytes.length };
+}
+
+/** The store file in the current Studio Data Folder. Rows hold no path, so a moved folder works. */
+export function currentModelStorePath(sha256: string) {
+  return modelStorePath(resolveLibraryPath(), sha256);
 }

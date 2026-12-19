@@ -21,6 +21,10 @@ import { createWildcardIndex } from './wildcards/index';
 import { createWildcardRoutes } from './wildcards/routes';
 import { createWorkspaceInDb, updateWorkspaceInDb } from './db/workspaces';
 import { createCatalogCollection } from './catalogCollections';
+import { getCatalogModel } from './catalogModels';
+import { buildFixtureCubeGlb } from './models/fixtureGlb';
+import { checkGlb } from './models/glbCheck';
+import { storeModel } from './models/modelStore';
 import { libraryArchiveManifest } from '../../../packages/shared/src/libraryArchive';
 import {
   referenceImportResult,
@@ -825,6 +829,10 @@ describe('Library archives', () => {
       })
         .png()
         .toBuffer();
+      const cubeBytes = buildFixtureCubeGlb();
+      const cubeCheck = checkGlb(cubeBytes);
+      if (!cubeCheck.ok) throw new Error(cubeCheck.message);
+      const cube = storeModel(root, cubeBytes);
       const source = ['a', 'b', 'missing'].map((name, index) => {
         const filePath = path.join(root, `${name}.png`);
         if (name !== 'missing') writeFileSync(filePath, name === 'b' ? otherPng : png);
@@ -841,6 +849,16 @@ describe('Library archives', () => {
             isFavorite: index === 0,
             createdAt: '2024-01-02T03:04:05.000Z',
             tags: ['boss'],
+            ...(index === 0 && {
+              model: {
+                sha256: cube.sha256,
+                sizeBytes: cube.sizeBytes,
+                stats: cubeCheck.stats,
+                sourceCatalogId: null,
+                jobId: 'model-job',
+                recipeId: null,
+              },
+            }),
             generationConfig: {
               prompt: 'A boss',
               executionReasoningEffort: 'high',
@@ -909,6 +927,13 @@ describe('Library archives', () => {
         JSON.parse(await zip.file('manifest.json')!.async('string')),
       );
       expect(manifest.missing).toEqual([{ id: source[2].id, reason: 'file_missing' }]);
+      expect(manifest.version).toBe(4);
+      expect(manifest.images.find((image) => image.isFavorite)!.model).toEqual({
+        file: `models/${cube.sha256}.glb`,
+        sha256: cube.sha256,
+        sizeBytes: cube.sizeBytes,
+        format: 'glb',
+      });
       expect(manifest.workspace.styleScope).toEqual(styleScope);
       expect(manifest.collections.find((collection) => collection.name === 'Live picks')).toEqual({
         name: 'Live picks',
@@ -962,6 +987,11 @@ describe('Library archives', () => {
       ).map(({ id }) => getCatalogImage(id, database)!);
       expect(rows).toHaveLength(2);
       expect(rows.filter((row) => row.isFavorite)).toHaveLength(1);
+      expect(getCatalogModel(rows.find((row) => row.isFavorite)!.id, database)).toMatchObject({
+        sha256: cube.sha256,
+        jobId: null,
+      });
+      expect(getCatalogModel(rows.find((row) => !row.isFavorite)!.id, database)).toBeNull();
       expect(new Set(rows.map((row) => row.batchId)).size).toBe(1);
       for (const row of rows) {
         expect(source.map((item) => item.id)).not.toContain(row.id);

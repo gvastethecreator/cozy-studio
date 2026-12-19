@@ -38,6 +38,7 @@ function createAudit(
       knownExactDuplicates: 0,
     },
     inputStoreReview: null,
+    modelStoreUnnamed: 0,
     references: {
       files: 4,
       bytes: 400,

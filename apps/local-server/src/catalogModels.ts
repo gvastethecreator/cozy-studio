@@ -62,3 +62,16 @@ export function getCatalogModel(catalogId: string, db?: Database): CatalogModel 
     createdAt: String(row.created_at),
   };
 }
+
+/** SQL for an entry's model hash, for queries over `catalog_images`. */
+export const CATALOG_MODEL_SHA256 = `(SELECT attachment.sha256 FROM catalog_attachments attachment
+  WHERE attachment.catalog_id = catalog_images.id AND attachment.kind = 'model')`;
+
+/** Whether any entry, live or in the Trash, still names this model file. */
+export function isModelFileUsed(sha256: string, db?: Database) {
+  return Boolean(
+    getDb(db)
+      .query("SELECT 1 FROM catalog_attachments WHERE kind = 'model' AND sha256 = ? LIMIT 1")
+      .get(sha256),
+  );
+}

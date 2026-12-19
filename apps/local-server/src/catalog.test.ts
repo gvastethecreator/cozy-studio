@@ -27,6 +27,7 @@ describe('buildCatalogWorkspaceClause', () => {
         CREATE TABLE catalog_tags (workspace_id TEXT, name TEXT, color TEXT, last_used_at TEXT, PRIMARY KEY (workspace_id, name));
         CREATE TABLE catalog_collections (id TEXT PRIMARY KEY, workspace_id TEXT, name TEXT, created_at TEXT, updated_at TEXT, emoji TEXT, last_used_at TEXT, rule_json TEXT);
         CREATE TABLE catalog_collection_images (collection_id TEXT, image_id TEXT, added_at TEXT, PRIMARY KEY (collection_id, image_id));
+        CREATE TABLE catalog_attachments (catalog_id TEXT, kind TEXT, format TEXT, sha256 TEXT, size_bytes INTEGER, stats_json TEXT, source_catalog_id TEXT, job_id TEXT, recipe_id TEXT, created_at TEXT, PRIMARY KEY (catalog_id, kind));
         CREATE TABLE catalog_images (
           id TEXT PRIMARY KEY, library_id TEXT, file_path TEXT DEFAULT '/missing-test-image.png', thumbnail_path TEXT,
           public_url TEXT, thumbnail_url TEXT, prompt TEXT, negative_prompt TEXT,

@@ -22,6 +22,7 @@ export interface StorageAuditPaths {
   dbPath: string;
   inputStoreDir: string;
   directories: {
+    models: string;
     transcripts: string;
     logs: string;
     references: string;
@@ -288,6 +289,19 @@ function readDatabaseFileStats(dbPath: string) {
   };
 }
 
+function readModelStoreUnnamed(db: SqliteDatabase, modelsDir: string) {
+  let names: string[];
+  try {
+    names = readdirSync(modelsDir).filter((name) => /^[0-9a-f]{64}\.glb$/.test(name));
+  } catch {
+    return 0;
+  }
+  const named = db.query(
+    "SELECT 1 FROM catalog_attachments WHERE kind = 'model' AND sha256 = ? LIMIT 1",
+  );
+  return names.filter((name) => !named.get(name.slice(0, 64))).length;
+}
+
 export async function readStorageAuditReport(
   paths: StorageAuditPaths,
 ): Promise<StorageMaintenanceAuditReport> {
@@ -303,6 +317,7 @@ export async function readStorageAuditReport(
       payloadFields: PAYLOAD_FIELDS.map((field) => readPayloadFieldStats(db, field)),
       catalog: readCatalogMaintenanceStats(db),
       inputStoreReview: readInputStoreReview(db, paths.inputStoreDir),
+      modelStoreUnnamed: readModelStoreUnnamed(db, paths.directories.models),
       references: {
         ...referenceDedupe,
         formattedDuplicateBytes: formatBytes(referenceDedupe.duplicateBytes),

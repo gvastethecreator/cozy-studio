@@ -15,11 +15,16 @@ import {
 
 export const LIBRARY_ARCHIVE_FORMAT = 'cozy-studio.library';
 /**
- * Version 2 adds the workspace's linked styles; version 3 adds the workspace accent and emoji.
- * Import still reads versions 1 and 2. Bump the version whenever the strict manifest gains a key,
- * so an older build reports a version mismatch instead of rejecting an unknown key.
+ * Version 2 adds the workspace's linked styles; version 3 adds the workspace accent and emoji;
+ * version 4 adds 3D models (`models/<sha256>.glb`, ADR 0023). Import reads every version. Bump the
+ * version whenever the strict manifest gains a key, so an older build reports a version mismatch
+ * instead of rejecting an unknown key. Export writes version 4 only when an image has a model.
  */
-export const LIBRARY_ARCHIVE_VERSION = 3;
+export const LIBRARY_ARCHIVE_VERSION = 4;
+export const LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS = 3;
+export const LIBRARY_ARCHIVE_MODEL_PATH = /^models\/[0-9a-f]{64}\.glb$/;
+/** The Model Store limit (ADR 0023). */
+export const LIBRARY_ARCHIVE_MODEL_MAX_BYTES = 256 * 1024 * 1024;
 export const LIBRARY_ARCHIVE_MAX_BYTES = 1024 * 1024 * 1024;
 export const LIBRARY_ARCHIVE_IMAGE_PATH = /^images\/[A-Za-z0-9-]{1,64}\.(png|jpg|jpeg|webp|gif)$/;
 
@@ -110,7 +115,12 @@ const shortText = z.string().max(256).nullable();
 export const libraryArchiveManifest = z
   .strictObject({
     format: z.literal(LIBRARY_ARCHIVE_FORMAT),
-    version: z.union([z.literal(1), z.literal(2), z.literal(LIBRARY_ARCHIVE_VERSION)]),
+    version: z.union([
+      z.literal(1),
+      z.literal(2),
+      z.literal(LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS),
+      z.literal(LIBRARY_ARCHIVE_VERSION),
+    ]),
     exportedAt: z.iso.datetime(),
     studioVersion: z.string().min(1).max(64),
     workspace: z.strictObject({
@@ -176,6 +186,15 @@ export const libraryArchiveManifest = z
           createdAt: z.iso.datetime(),
           providerId: shortText,
           generationConfig: z.record(z.string(), z.unknown()).transform(portableGenerationConfig),
+          model: z
+            .strictObject({
+              file: z.string().regex(LIBRARY_ARCHIVE_MODEL_PATH),
+              sha256: z.string().regex(/^[0-9a-f]{64}$/),
+              sizeBytes: z.number().int().positive().max(LIBRARY_ARCHIVE_MODEL_MAX_BYTES),
+              format: z.literal('glb'),
+            })
+            .refine((model) => model.file === `models/${model.sha256}.glb`)
+            .optional(),
         }),
       )
       .max(20_000),
@@ -203,6 +222,8 @@ export const libraryArchiveManifest = z
       manifest.collections.map((collection) => fold(collection.name)),
       'collection',
     );
+    if (manifest.version < LIBRARY_ARCHIVE_VERSION && manifest.images.some((image) => image.model))
+      ctx.addIssue({ code: 'custom', message: '3D models need archive version 4.' });
     const ids = new Set([...manifest.images, ...manifest.missing].map((image) => image.id));
     if (manifest.collections.some((collection) => collection.rule && collection.imageIds.length)) {
       ctx.addIssue({

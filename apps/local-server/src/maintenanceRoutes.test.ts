@@ -82,6 +82,7 @@ describe('maintenanceRoutes', () => {
       payloadFields: [],
       catalog: { rows: 0, missingThumbnails: 0, knownExactDuplicates: 0 },
       inputStoreReview: null,
+      modelStoreUnnamed: 0,
       references: {
         files: 0,
         bytes: 0,

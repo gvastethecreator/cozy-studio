@@ -32,7 +32,14 @@ import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
 import { catalogWildcardClause } from './catalogWildcards';
 import { recordCatalogTagUse } from './catalogTags';
 import { addImageToNamedCollection } from './catalogCollections';
-import { insertCatalogModel, type CatalogModelInput } from './catalogModels';
+import {
+  CATALOG_MODEL_SHA256,
+  getCatalogModel,
+  insertCatalogModel,
+  isModelFileUsed,
+  type CatalogModelInput,
+} from './catalogModels';
+import { currentModelStorePath } from './models/modelStore';
 import { beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
 import { MAX_CATALOG_TAGS, parseCatalogSearch } from '../../../packages/shared/src/catalogTags';
 import {
@@ -485,8 +492,8 @@ export function getCatalogImage(id: string, db?: Database) {
 /** Compare only exact groups, one entry at a time. Private metadata never leaves this lookup. */
 export function createDuplicateMetadataReader(db: SqliteDatabase) {
   const read =
-    db.query(`SELECT *, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_COLLECTION_NAMES} AS collection_names
-    FROM catalog_images WHERE id = ?`);
+    db.query(`SELECT *, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_COLLECTION_NAMES} AS collection_names,
+    ${CATALOG_MODEL_SHA256} AS model_sha256 FROM catalog_images WHERE id = ?`);
   return (id: string) => {
     const row = read.get(id);
     if (!row) return null;
@@ -497,6 +504,7 @@ export function createDuplicateMetadataReader(db: SqliteDatabase) {
       ...portable,
       title: image.title,
       collectionNames: image.collectionNames?.sort(),
+      model: (row as { model_sha256?: string | null }).model_sha256 ?? null,
     };
     return portableMetadataKey(metadata);
   };
@@ -1481,6 +1489,8 @@ export function findRestoreDuplicate(id: string, db?: Database) {
     workspaceId: resolveRestoreWorkspaceId(image, database),
     outputsOnly: image.origin !== 'input',
     excludeId: id,
+    // A copy with another model, or none, does not hold this entry back (ADR 0023).
+    modelSha256: getCatalogModel(id, database)?.sha256 ?? null,
   });
   return duplicate?.kind === 'workspace' ? duplicate.id : null;
 }
@@ -1596,6 +1606,11 @@ export function purgeCatalogImage(id: string, db?: Database) {
     }
   }
 
+  const model = getCatalogModel(id, database);
+  // The attachment row goes with the entry through ON DELETE CASCADE.
   database.query('DELETE FROM catalog_images WHERE id = ?').run(id);
+  // The Model Store file goes only when no other entry names it (ADR 0023).
+  if (model && !isModelFileUsed(model.sha256, database))
+    rmSync(currentModelStorePath(model.sha256), { force: true });
   return image;
 }

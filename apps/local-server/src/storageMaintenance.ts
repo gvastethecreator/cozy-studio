@@ -604,6 +604,7 @@ function resolveStorageAuditPaths(options: StorageMaintenanceOptions): StorageAu
     ...resolvedOptions,
     inputStoreDir: resolveLibraryPathFromRoot(resolvedOptions.libraryDir, 'inputs'),
     directories: {
+      models: resolveLibraryPathFromRoot(resolvedOptions.libraryDir, 'models'),
       transcripts: path.join(studioDir, 'transcripts'),
       logs: path.join(studioDir, 'logs'),
       references: path.join(studioDir, 'references'),

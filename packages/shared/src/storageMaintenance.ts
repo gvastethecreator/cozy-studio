@@ -114,6 +114,8 @@ export interface StorageMaintenanceAuditReport {
   payloadFields: StorageMaintenancePayloadFieldStats[];
   catalog: StorageMaintenanceCatalogStats;
   inputStoreReview: InputStoreReview | null;
+  /** Model Store files (`.studio/models`) that no Catalog Entry names; reported, never deleted. */
+  modelStoreUnnamed: number;
   references: StorageMaintenanceReferenceDedupeStats;
   directories: Record<string, StorageMaintenanceDirectoryStats>;
 }

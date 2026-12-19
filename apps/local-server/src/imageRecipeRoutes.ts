@@ -9,6 +9,8 @@ import {
 } from '../../../packages/shared/src/cozyRecipe';
 import type { CatalogImage } from '../../../packages/shared/src/types';
 import { getCatalogImage } from './catalog';
+import { getCatalogModel } from './catalogModels';
+import { currentModelStorePath } from './models/modelStore';
 import { getDb } from './db/connection';
 import {
   extractImageMetadata,
@@ -128,6 +130,29 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
       'Content-Type': mimeType,
       'Content-Disposition': attachmentHeader(path.basename(image.filePath)),
       'Cache-Control': 'no-store',
+    });
+  });
+
+  // The entry's Model Attachment for the viewer, or with `download=1` for Export model (ADR 0023).
+  routes.get('/:id/model', (c) => {
+    const image = deps.getCatalogImage(c.req.param('id'));
+    const model = image && getCatalogModel(image.id);
+    if (!image || !model) return c.json({ error: 'This image has no 3D model.' }, 404);
+    let bytes: Buffer;
+    try {
+      bytes = readFileSync(currentModelStorePath(model.sha256));
+    } catch {
+      return c.json({ error: 'The 3D model file is missing.' }, 404);
+    }
+    const stem =
+      image.title?.replace(/[<>:"/\\|?*\p{Cc}]+/gu, ' ').trim() || path.parse(image.filePath).name;
+    return c.body(new Uint8Array(bytes), 200, {
+      'Content-Type': 'model/gltf-binary',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+      ...(c.req.query('download') === '1' && {
+        'Content-Disposition': attachmentHeader(`${stem}.glb`),
+      }),
     });
   });
 

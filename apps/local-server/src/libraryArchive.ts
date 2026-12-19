@@ -11,6 +11,9 @@ import {
   LIBRARY_ARCHIVE_VERSION,
   LIBRARY_ARCHIVE_MAX_BYTES,
   LIBRARY_ARCHIVE_IMAGE_PATH,
+  LIBRARY_ARCHIVE_MODEL_MAX_BYTES,
+  LIBRARY_ARCHIVE_MODEL_PATH,
+  LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS,
   libraryArchiveManifest,
   portableGenerationConfig,
   portableImageMetadata,
@@ -35,6 +38,9 @@ import { safePath } from './localExtensionInstall';
 import { isPathInside } from './pathContainment';
 import { placeManagedFile } from './managedFile';
 import { mimeFromSignature } from './referenceImport';
+import { getCatalogModel, type CatalogModelInput } from './catalogModels';
+import { checkGlb } from './models/glbCheck';
+import { modelStorePath, storeModel } from './models/modelStore';
 
 const MAX_MANIFEST_BYTES = 32 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
@@ -76,7 +82,18 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
   const sources: Readable[] = [];
   const images: LibraryArchiveManifest['images'] = [];
   const missing: LibraryArchiveManifest['missing'] = [];
+  const modelFiles = new Set<string>();
   let totalBytes = 0;
+  const addStream = (file: string, filePath: string) => {
+    // Opening streams only when consumed avoids one file descriptor and buffer per catalog row.
+    const source = Readable.from(
+      (async function* () {
+        yield* createReadStream(filePath);
+      })(),
+    );
+    sources.push(source);
+    zip.file(file, source, { createFolders: false });
+  };
   for (const id of ids) {
     const row = getCatalogImage(id, database)!;
     const library = getLibrary(row.libraryId, database);
@@ -95,24 +112,36 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
     if (size > MAX_IMAGE_BYTES) reject('An image exceeds the 64 MiB archive limit.');
     totalBytes += size;
     const file = `images/${id}.${EXTENSIONS[mimeType]}`;
-    // Opening streams only when consumed avoids one file descriptor and buffer per catalog row.
-    const source = Readable.from(
-      (async function* () {
-        yield* createReadStream(row.filePath);
-      })(),
-    );
-    sources.push(source);
-    zip.file(file, source, { createFolders: false });
+    addStream(file, row.filePath);
+    // A Model Attachment travels as `models/<sha256>.glb`, once per file (ADR 0023).
+    const model = getCatalogModel(id, database);
+    const modelPath = model ? modelStorePath(library.path, model.sha256) : null;
+    const modelEntry =
+      model && modelPath && existsSync(modelPath)
+        ? {
+            file: `models/${model.sha256}.glb`,
+            sha256: model.sha256,
+            sizeBytes: model.sizeBytes,
+            format: 'glb' as const,
+          }
+        : null;
+    if (modelEntry && !modelFiles.has(modelEntry.file)) {
+      modelFiles.add(modelEntry.file);
+      totalBytes += statSync(modelPath!).size;
+      addStream(modelEntry.file, modelPath!);
+    }
     images.push({
       ...portableImageMetadata(row),
       id,
       file,
       mimeType,
+      ...(modelEntry && { model: modelEntry }),
     });
   }
   const manifest = libraryArchiveManifest.parse({
     format: LIBRARY_ARCHIVE_FORMAT,
-    version: LIBRARY_ARCHIVE_VERSION,
+    // Older Studios still read an archive without models.
+    version: modelFiles.size ? LIBRARY_ARCHIVE_VERSION : LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS,
     exportedAt: new Date().toISOString(),
     studioVersion: studioPackage.version,
     workspace: {
@@ -182,7 +211,11 @@ export async function importLibraryArchive(
     archive,
     (name) =>
       safePath(name) &&
-      (name === 'manifest.json' || name === 'images/' || LIBRARY_ARCHIVE_IMAGE_PATH.test(name)),
+      (name === 'manifest.json' ||
+        name === 'images/' ||
+        name === 'models/' ||
+        LIBRARY_ARCHIVE_IMAGE_PATH.test(name) ||
+        LIBRARY_ARCHIVE_MODEL_PATH.test(name)),
     reject,
   );
   const manifestEntry = entries.get('manifest.json');
@@ -194,12 +227,16 @@ export async function importLibraryArchive(
   } catch {
     reject('Invalid Library archive manifest or version.');
   }
-  const listed = new Set(manifest.images.map((image) => image.file));
+  const listed = new Set(
+    manifest.images.flatMap((image) =>
+      image.model ? [image.file, image.model.file] : [image.file],
+    ),
+  );
   for (const file of listed)
-    if (!entries.has(file)) reject('A manifest image is missing from the ZIP.');
+    if (!entries.has(file)) reject('A manifest image or model is missing from the ZIP.');
   for (const file of entries.keys())
-    if (file !== 'manifest.json' && file !== 'images/' && !listed.has(file))
-      reject('ZIP contains an unlisted image.');
+    if (file !== 'manifest.json' && file !== 'images/' && file !== 'models/' && !listed.has(file))
+      reject('ZIP contains an unlisted image or model.');
   const database = getDb(deps.database);
   const name = options.name === undefined ? manifest.workspace.name : options.name.trim();
   if (!name || name.length > 128) reject('Workspace name must have 1 to 128 characters.');
@@ -225,6 +262,7 @@ export async function importLibraryArchive(
     contentSha256: string;
     dhash: string;
     index: ReturnType<typeof localWildcardIndex>;
+    model: CatalogModelInput | null;
   }[] = [];
   const skipped: LibraryArchiveImportResult['skipped'] = [];
   const duplicates: NonNullable<LibraryArchiveImportResult['duplicates']> = [];
@@ -233,6 +271,48 @@ export async function importLibraryArchive(
   const keptByEntry = new Map<string, string>();
   const repeatOf = new Map<string, { file: string; manifestId: string }>();
   let expanded = manifestBytes.length;
+  // Each model file is read, checked and stored once, however many images name it.
+  const models = new Map<string, CatalogModelInput | null>();
+  const loadModel = (
+    model: NonNullable<LibraryArchiveManifest['images'][number]['model']>,
+    recipeId: string | null,
+  ): CatalogModelInput | null => {
+    if (!models.has(model.file)) {
+      const entry = entries.get(model.file)!;
+      let stored: CatalogModelInput | null = null;
+      if (entry.size > LIBRARY_ARCHIVE_MODEL_MAX_BYTES) {
+        skipped.push({ file: model.file, reason: 'Exceeds the 256 MiB model limit.' });
+      } else {
+        const bytes = readEntry(
+          entry,
+          Math.min(LIBRARY_ARCHIVE_MODEL_MAX_BYTES, MAX_EXPANDED_BYTES - expanded),
+          reject,
+        );
+        expanded += bytes.length;
+        const check = checkGlb(bytes);
+        if (sha256Hex(bytes) !== model.sha256)
+          skipped.push({ file: model.file, reason: 'The model does not match its manifest.' });
+        else if (!check.ok) skipped.push({ file: model.file, reason: check.message });
+        else {
+          const target = modelStorePath(library.path, model.sha256);
+          const existed = existsSync(target);
+          storeModel(library.path, bytes);
+          if (!existed) written.push(target);
+          stored = {
+            sha256: model.sha256,
+            sizeBytes: bytes.length,
+            stats: check.stats,
+            sourceCatalogId: null,
+            jobId: null,
+            recipeId,
+          };
+        }
+      }
+      models.set(model.file, stored);
+    }
+    const stored = models.get(model.file);
+    return stored ? { ...stored, recipeId } : null;
+  };
   try {
     for (const image of manifest.images) {
       const entry = entries.get(image.file)!;
@@ -308,6 +388,7 @@ export async function importLibraryArchive(
         index: localWildcardIndex(
           extractImageMetadata(bytes, '.' + EXTENSIONS[image.mimeType])?.wildcards,
         ),
+        model: image.model ? loadModel(image.model, image.recipeId) : null,
       });
       keptByEntry.set(key, image.id);
     }
@@ -374,6 +455,7 @@ export async function importLibraryArchive(
             },
             contentSha256: item.contentSha256,
             dhash: item.dhash,
+            model: item.model,
           },
           database,
         );

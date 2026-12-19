@@ -192,28 +192,42 @@ export function findContentDuplicate(
     workspaceId,
     outputsOnly = false,
     excludeId = null,
+    modelSha256,
   }: {
     /** One or more hashes of the same image (a reference's source bytes and its stored file). */
     sha256: string | string[];
     workspaceId: string;
     outputsOnly?: boolean;
     excludeId?: string | null;
+    /** When set, only an entry with this Model Attachment (null: none) counts (ADR 0023). */
+    modelSha256?: string | null;
   },
 ): ContentDuplicate | null {
   const hashes = [...new Set([sha256].flat().filter(Boolean))];
   if (hashes.length === 0) return null;
   const originClause = outputsOnly ? "AND origin <> 'input'" : '';
+  const modelClause =
+    modelSha256 === undefined
+      ? ''
+      : `AND COALESCE((SELECT attachment.sha256 FROM catalog_attachments attachment
+          WHERE attachment.catalog_id = catalog_images.id AND attachment.kind = 'model'), '') = ?`;
   const row = database
     .query(
       `SELECT id, COALESCE(workspace_id, 'default') AS workspace_id, is_deleted
        FROM catalog_images
-       WHERE content_sha256 IN (${hashes.map(() => '?').join(', ')}) ${originClause}
+       WHERE content_sha256 IN (${hashes.map(() => '?').join(', ')}) ${originClause} ${modelClause}
          AND id <> ?
          AND (COALESCE(workspace_id, 'default') = ? OR is_deleted = 0)
        ORDER BY COALESCE(workspace_id, 'default') = ? DESC, is_deleted ASC, created_at ASC, id ASC
        LIMIT 1`,
     )
-    .get(...hashes, excludeId ?? '', workspaceId, workspaceId) as {
+    .get(
+      ...hashes,
+      ...(modelSha256 === undefined ? [] : [modelSha256 ?? '']),
+      excludeId ?? '',
+      workspaceId,
+      workspaceId,
+    ) as {
     id: string;
     workspace_id: string;
     is_deleted: number;

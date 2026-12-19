@@ -482,6 +482,9 @@ export interface ExtensionWorkflowViewProps {
     ready: boolean;
     applyRecommended?: () => void;
   };
+  /** API 1.24.0. Studio rail views may focus the prompt and request a supported canvas ratio. */
+  focusPrompt?(): void;
+  setAspectRatio?(ratio: string): void;
   /** API 1.8.0: the current canvas and effective output background, read only. */
   aspectRatio: string;
   outputBackground: GenerationOutputContract['background'];
@@ -496,8 +499,65 @@ export interface ExtensionWorkflowViewProps {
   language: 'en' | 'es';
 }
 
+interface DockSelection {
+  label: string;
+  value: string;
+  onChange(id: string): void;
+}
+
+interface DockOption {
+  id: string;
+  label: string;
+}
+
+/** API 1.24.0. The manifest selects who owns the rail, action and results. */
+export interface ExtensionDockKit {
+  Layout: ExtensionComponent<
+    {
+      title: string;
+      stage: unknown;
+      controls: unknown;
+    } & (
+      | {
+          /** Studio rail. The host wraps the two rows and manages the optional settings panel. */
+          icon: unknown;
+          stageActions?: unknown;
+          primary?: unknown;
+          advanced?: unknown;
+          changed?: boolean;
+          onReset?: () => void;
+        }
+      | {
+          /** Workflow rail. The view supplies the whole dock in controls and handles its own results. */
+          rail: unknown;
+          action?: { execute: () => void; disabled: boolean; content: unknown };
+        }
+    )
+  >;
+  StageUpload: ExtensionComponent<{ title: string }>;
+  Group: ExtensionComponent<{ name?: string; children: unknown }>;
+  ChoiceTiles: ExtensionComponent<
+    DockSelection & {
+      choices: readonly (DockOption & { image: string; hint?: string })[];
+    }
+  >;
+  TextChoice: ExtensionComponent<DockSelection & { choices: readonly DockOption[] }>;
+  OptionList: ExtensionComponent<
+    DockSelection & { options: readonly DockOption[]; icon?: unknown }
+  >;
+  AdvancedGroup: ExtensionComponent<{ title: string; icon: unknown; children: unknown }>;
+  AdvancedRow: ExtensionComponent<{
+    label: string;
+    hint: string;
+    stack?: boolean;
+    children: unknown;
+  }>;
+}
+
 /** API 1.3.1: Create's places a workflow draws in. */
 export interface ExtensionCreateKit {
+  /** Present when a workflow declares composer.dock. */
+  dock?: ExtensionDockKit;
   /** The workflow area: `children` in the canvas, `controls` in Create's parameter dock. */
   Layout: ExtensionComponent<{ controls?: unknown; children?: unknown; editorLabel?: string }>;
   /** API 1.8.0: first reference and its remove button. The image stays with Studio. */

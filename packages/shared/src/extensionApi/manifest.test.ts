@@ -75,6 +75,11 @@ describe('parseCodeExtensionManifest', () => {
       ),
     ).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(workflowFixture)).toMatchObject({ ok: true });
+    for (const dock of ['studio', 'workflow']) {
+      expect(parseCodeExtensionManifest(withWorkflow({ composer: { dock } }))).toMatchObject({
+        ok: true,
+      });
+    }
     expect(parseCodeExtensionManifest(readFixture('example.fixture-prompts'))).toMatchObject({
       ok: true,
     });
@@ -176,6 +181,7 @@ describe('parseCodeExtensionManifest', () => {
       withWorkflow({ composer: { sequence: true }, references: { max: 2 } }),
       'catalog.read',
     ],
+    ['a dock without an owner', withWorkflow({ composer: { dock: true } }), 'composer.dock'],
     ['a string composer flag', withWorkflow({ composer: { sourceFirst: 'false' } }), 'composer'],
     ['a string sheet flag', withWorkflow({ output: { sheetFill: 'false' } }), 'sheetFill'],
     [

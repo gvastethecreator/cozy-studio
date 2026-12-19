@@ -41,11 +41,13 @@ const NO_COMPOSER_LAYOUT: RecipeComposerLayout = Object.freeze({});
 export function getRecipeComposerLayout(recipeId: string | null | undefined): RecipeComposerLayout {
   const workflow = enabledExtensionWorkflow(recipeId);
   if (workflow) {
-    const { sourceFirst, aspectFromSource } = workflow.composer ?? {};
+    const { sourceFirst, aspectFromSource, dock } = workflow.composer ?? {};
     return {
       sourceFirst,
       aspectFromSource,
-      ...((workflow.runs || workflow.aliases) && { ownsGenerate: true }),
+      ...(dock && { dock: true }),
+      ...(dock === 'workflow' && { ownsRail: true }),
+      ...((workflow.runs || workflow.aliases || dock === 'workflow') && { ownsGenerate: true }),
     };
   }
   return getRecipeBehavior(recipeId)?.module.composer ?? NO_COMPOSER_LAYOUT;

@@ -454,6 +454,7 @@ export function RangeField({
 
 /** One of several words, when the words are too long to stand side by side. */
 export function OptionList<T extends string>({
+  icon,
   label,
   value,
   options,
@@ -462,8 +463,10 @@ export function OptionList<T extends string>({
   label: string;
   value: T;
   options: readonly { id: T; label: string }[];
+  icon?: React.ReactNode;
   onChange: (id: T) => void;
 }) {
+  const current = options.find((option) => option.id === value)?.label;
   return (
     <Select<string>
       value={value}
@@ -473,10 +476,15 @@ export function OptionList<T extends string>({
       items={options.map((option) => ({ value: option.id, label: option.label }))}
       modal={false}
     >
-      <SelectTrigger size="sm" aria-label={label} className="w-full min-w-0">
-        <span className="min-w-0 flex-1 truncate text-left">
-          {options.find((option) => option.id === value)?.label}
-        </span>
+      <SelectTrigger
+        size="sm"
+        aria-label={icon ? `${label} · ${current}` : label}
+        data-tooltip-title={icon ? label : undefined}
+        data-tooltip={icon ? current : undefined}
+        className={icon ? 'dock-icon-select' : 'w-full min-w-0'}
+      >
+        {icon}
+        <span className="min-w-0 flex-1 truncate text-left">{current}</span>
       </SelectTrigger>
       <SelectContent align="end">
         {options.map((option) => (

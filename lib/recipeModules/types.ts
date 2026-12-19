@@ -67,6 +67,8 @@ export interface RecipeComposerLayout {
   aspectFromSource?: boolean;
   /** The controls sit in a dock under the picture, so Create shows no Workflow column. */
   dock?: boolean;
+  /** The workflow supplies the entire rail, including the prompt and primary action. */
+  ownsRail?: boolean;
 }
 
 export type RecipeParams = Record<string, unknown>;

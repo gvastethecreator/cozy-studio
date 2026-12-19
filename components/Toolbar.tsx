@@ -512,7 +512,7 @@ function useToolbarController(props: ToolbarProps) {
           referenceCount: generationConfig.attachments.length,
           unknownWildcards,
         });
-  const { sourceFirst = false } = getRecipeComposerLayout(activeRecipe);
+  const { sourceFirst = false, ownsRail = false } = getRecipeComposerLayout(activeRecipe);
   // A workflow (Camera View) or a provider that takes no images shows no reference area. Images
   // added for another provider stay in view, so the user can remove them.
   const takesReferences =
@@ -520,7 +520,7 @@ function useToolbarController(props: ToolbarProps) {
     (!activeRecipe || getRecipeReferenceRules(activeRecipe)?.maxReferences !== 0);
 
   // The storyboard tracks its batch, but still uses the composer's live prompt, output and provider options.
-  const storyboard = layout === 'rail' && activeRecipe === 'cinematic';
+  const storyboard = !ownsRail && layout === 'rail' && activeRecipe === 'cinematic';
   const generateBatch = useCallback(
     (run?: { count: number; onJobCreated: (job: Job) => void }) => {
       if (generateBlock) return;
@@ -903,6 +903,7 @@ function useToolbarController(props: ToolbarProps) {
     commitPrompt,
     isScrambling,
     isContextOnly,
+    ownsRail,
     setIsInteracting,
     setIsPromptFocused,
     closeAllMenus,
@@ -1190,7 +1191,7 @@ function ToolbarRail({ model }: { model: ToolbarModel }) {
     return (
       <div key="context" ref={toolScrollRef} className="create-tool-scroll min-h-0 min-w-0 flex-1">
         {railTools}
-        <ToolbarRailContext model={model} />
+        {!model.ownsRail && <ToolbarRailContext model={model} />}
       </div>
     );
   }

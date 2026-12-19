@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.24.0
+
+- Use `host.create.dock.Layout` with `title`, `stage` and `controls` below the stage. Set `composer.dock` to the owner of the prompt, primary action and results. Omit it for the existing layout.
+- With `"studio"`, pass an `icon`, optional `stageActions`, a `primary` row and optional `advanced` settings with `changed` and `onReset`. Studio provides the rail and results. The view can call `focusPrompt()` and `setAspectRatio(ratio)` and use the host upload.
+- With `"workflow"`, pass the whole `rail` and optional `action` with `content`, `execute` and `disabled`. The workflow handles results in its stage. Studio renders `controls` as the whole dock.
+
 ## 1.23.0
 
 - `labels.es` (`{title, description?}`) at the top of `extension.json` gives the extension's name and summary in Spanish. Studio shows it when its interface is in Spanish: Settings → Extensions, the trust dialog, the rail, the Library actions and the workflow offer. `title` and `description` stay the English texts and the fallback. The trust dialog always shows the extension id and publisher as they are.

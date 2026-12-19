@@ -31,7 +31,10 @@ import type {
   ExtensionUiHost,
   ExtensionUiParts,
 } from '../../packages/shared/src/extensionApi/api';
-import { STUDIO_EXTENSION_API_VERSION } from '../../packages/shared/src/extensionApi/manifest';
+import {
+  STUDIO_EXTENSION_API_VERSION,
+  type ExtensionDockOwner,
+} from '../../packages/shared/src/extensionApi/manifest';
 import { toStudioAssetUrl } from '../../services/studio-api/assetUrls';
 import { notifyCatalogOrganizationChanged } from '../../services/studio-api/catalog';
 import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
@@ -87,6 +90,8 @@ function Loader({ label }: { label?: string }) {
 export const WorkflowSlot = React.createContext<
   | (Omit<React.ComponentProps<typeof RecipeReferencePreview>, 'removeLabel'> & {
       isGenerating: boolean;
+      dock?: ExtensionDockOwner;
+      upload?: (files: File[]) => void;
       sourceImage?: string;
       sourceSlots?: number;
       frameSource?: (frameId?: string, thumbnail?: boolean) => string | undefined;
@@ -267,7 +272,10 @@ function uiHelpers(extension: CodeExtensionListItem): ExtensionUiHost['helpers']
   };
 }
 
-function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
+async function createUiHost(extension: CodeExtensionListItem): Promise<ExtensionUiHost> {
+  const dock = extension.workflows.some((workflow) => workflow.composer?.dock)
+    ? (await import('./workflowDockKit')).workflowDockKit
+    : undefined;
   const messages: Record<'en' | 'es', Record<string, string>> = { en: {}, es: {} };
   const apiFetch = (relativePath: string, init?: RequestInit) =>
     fetch(codeExtensionUrl(extension.id, relativePath), init);
@@ -326,6 +334,7 @@ function createUiHost(extension: CodeExtensionListItem): ExtensionUiHost {
       ControlDropdown: ControlDropdown as never,
     },
     create: {
+      dock,
       Layout: CreateLayout as never,
       ReferencePreview,
       SourceImage,
@@ -349,10 +358,10 @@ export function loadExtensionUi(extension: CodeExtensionListItem) {
     const entryFile = extension.ui?.entry.split('/').pop() ?? 'index.js';
     // `?v=` keeps one module per version; a dev rebuild reloads with Reload in the error card.
     const url = `${codeExtensionUrl(extension.id, `ui/${entryFile}`)}?v=${encodeURIComponent(extension.version)}&t=${Date.now()}`;
-    pending = import(/* @vite-ignore */ url).then((module: { default?: unknown }) => {
+    pending = import(/* @vite-ignore */ url).then(async (module: { default?: unknown }) => {
       if (typeof module.default !== 'function')
         throw new Error('The UI entry must export default defineUi(...).');
-      return (module.default as ExtensionUiDefinition)(createUiHost(extension));
+      return (module.default as ExtensionUiDefinition)(await createUiHost(extension));
     });
     pending.catch(() => loaded.delete(key));
     loaded.set(key, pending);

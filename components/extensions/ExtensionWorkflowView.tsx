@@ -1,3 +1,5 @@
+import type { ExtensionDockOwner } from '../../packages/shared/src/extensionApi/manifest';
+import { RATIO_MAP } from '../../constants';
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
@@ -46,6 +48,7 @@ export function ExtensionWorkflowView({
 }: { claim: ExtensionWorkflowClaim } & WorkflowViewProps) {
   const { t, language } = useT();
   const { extension, workflow } = claim;
+  const dock = workflow.composer?.dock;
   const { generateBlock } = useContext(RecipeWorkbenchContext);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
@@ -192,6 +195,20 @@ export function ExtensionWorkflowView({
       ...(registeredMaps && { perception }),
       ...(canCapture && { captureOutput }),
       ...(run && { generateRunItem }),
+      ...(dock === 'studio' && {
+        focusPrompt: () => {
+          if (session.current === active) focusFramePrompt();
+        },
+        setAspectRatio: (ratio: string) => {
+          if (
+            session.current === active &&
+            !isGenerating &&
+            typeof ratio === 'string' &&
+            Object.hasOwn(RATIO_MAP, ratio)
+          )
+            updateConfig('aspectRatio', ratio as keyof typeof RATIO_MAP);
+        },
+      }),
       aspectRatio: config.aspectRatio,
       outputBackground,
       isGenerating,
@@ -214,6 +231,7 @@ export function ExtensionWorkflowView({
       onFileSelect,
       reviewActions,
       workflow.aliases,
+      dock,
       updateConfig,
       config.prompt,
       config.attachments.length,
@@ -306,6 +324,7 @@ export function ExtensionWorkflowView({
             key={JSON.stringify([recipeId, workspaceId])}
             View={View as React.FC<ExtensionWorkflowViewProps>}
             viewProps={viewProps}
+            dock={dock}
             sourceImage={sourceImage}
             recipeId={recipeId}
             workspaceId={workspaceId}
@@ -317,7 +336,16 @@ export function ExtensionWorkflowView({
           <WorkflowSlot.Provider
             value={{
               isGenerating,
+              dock,
               attachments: config.attachments,
+              upload:
+                dock === 'studio' &&
+                workflow.references?.max &&
+                !isGenerating &&
+                !sourceSlots &&
+                !run
+                  ? onFileSelect
+                  : undefined,
               updateConfig,
               sourceImage,
               sourceSlots,
@@ -346,6 +374,7 @@ function SequenceView({
 }: Pick<WorkflowViewProps, 'config' | 'updateConfig' | 'onFileSelect'> & {
   View: React.FC<ExtensionWorkflowViewProps>;
   viewProps: ExtensionWorkflowViewProps;
+  dock?: ExtensionDockOwner;
   sourceImage?: string;
   recipeId: string;
   workspaceId: string;
@@ -371,6 +400,7 @@ function SequenceView({
     <WorkflowSlot.Provider
       value={{
         isGenerating: viewProps.isGenerating,
+        dock: props.dock,
         attachments: props.config.attachments,
         updateConfig: props.updateConfig,
         frameSource,

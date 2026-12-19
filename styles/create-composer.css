@@ -371,7 +371,9 @@
   display: flex;
   flex-direction: column;
 }
-.create-workspace[data-workflow-dock] .create-tool-scroll > .create-recipe-controls {
+.create-workspace[data-workflow-dock]
+  .create-tool-scroll
+  > .create-recipe-controls:not(:only-child) {
   order: 1;
   margin-top: auto;
 }

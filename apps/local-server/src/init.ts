@@ -10,10 +10,12 @@ import { getDb } from './db/connection';
 import { loadCustomProviders } from './providers/custom/customProviderStore';
 import { ensureDefaultWorkspace } from './db/workspaces';
 import { ensureLibrary, resolveLibraryPath } from './library';
-import { ensureDefaultLibrary, registerOutputDirectory } from './libraries';
+import { ensureDefaultLibrary, listLibraries, registerOutputDirectory } from './libraries';
 import { log } from './logger';
 import { recoverCatalogFileMoves } from './catalogFileMoves';
 import { resolveExtensionInstallDir } from './extensionStore';
+import { captureRemovedWorkflows } from './removedWorkflows';
+import { hasWorkflowUsage } from './workflowModuleUsage';
 import { markNewWorkflowInstallation } from './workflowOffers';
 
 /**
@@ -31,9 +33,21 @@ export function initStudio() {
   loadDotEnvLocal();
   openSettledLibrary();
   ensureLibrary();
-  if (!existsSync(resolveLibraryPath('library.sqlite')))
-    markNewWorkflowInstallation(resolveExtensionInstallDir());
+  const fresh = !existsSync(resolveLibraryPath('library.sqlite'));
+  if (fresh) markNewWorkflowInstallation(resolveExtensionInstallDir());
   migrateDb();
+  // A standalone init can create or rewrite settings before the server starts.
+  const storage = { getSetting: getSettingValue, setSetting: setSettingValue };
+  getDb()
+    .transaction(() => {
+      captureRemovedWorkflows(storage, fresh, (ids) =>
+        hasWorkflowUsage(ids, {
+          db: getDb(),
+          libraryDirs: [getSettings().libraryDir, ...listLibraries().map((entry) => entry.path)],
+        }),
+      );
+    })
+    .immediate();
   loadCustomProviders(getDb());
   ensureDefaultLibrary();
   const defaultWorkspace = ensureDefaultWorkspace();
@@ -78,12 +92,7 @@ export function initStudio() {
   const testRun = Boolean(process.env.VITEST) && !process.env.STUDIO_IMAGES_DIR;
   if (!testRun && getSettingValue(EDITABLE_STUDIO_SETTINGS_KEY) === null) {
     const destination = registerOutputDirectory(resolveDefaultImagesDir());
-    updateEditableStudioSettings(
-      { getSetting: getSettingValue, setSetting: setSettingValue },
-      {},
-      new Date().toISOString(),
-      destination,
-    );
+    updateEditableStudioSettings(storage, {}, new Date().toISOString(), destination);
   }
 
   const workspaceId = defaultWorkspace?.id ?? 'default';

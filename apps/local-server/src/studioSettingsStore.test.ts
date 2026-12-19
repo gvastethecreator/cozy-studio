@@ -1,5 +1,9 @@
+import { DatabaseSync } from 'node:sqlite';
+import type { Database } from 'bun:sqlite';
 import { describe, expect, it } from 'vitest';
 
+import { captureRemovedWorkflows, REMOVED_WORKFLOWS_KEY } from './removedWorkflows';
+import { hasWorkflowUsage } from './workflowModuleUsage';
 import {
   applyWorkflowModuleDefaults,
   EDITABLE_STUDIO_SETTINGS_KEY,
@@ -55,6 +59,68 @@ describe('studioSettingsStore', () => {
     expect(settings.defaultProviderId).toBe('fal');
     expect(raw).toContain('fal-ai/nano-banana/edit');
     expect(raw).not.toContain('must-not-persist');
+  });
+
+  it('captures the upgrade once from the last settings or undecided 0.3.0 usage', () => {
+    const offer = (storage: StudioSettingsStorage) =>
+      JSON.parse(storage.getSetting(REMOVED_WORKFLOWS_KEY) ?? 'null');
+    const starters = [
+      'remaster',
+      'character',
+      'camera',
+      'spritesheet',
+      'timeline',
+      'visual-perception',
+      'relight',
+    ];
+
+    const fresh = createMemoryStorage();
+    captureRemovedWorkflows(fresh, true, () => false);
+    captureRemovedWorkflows(fresh, false, () => true);
+    expect(offer(fresh)).toEqual({ pendingRecipeIds: [], reviewed: true });
+
+    const beta = createMemoryStorage();
+    applyWorkflowModuleDefaults(beta, (id) => id === 'cinematic' || id === 'sprite-atlas');
+    updateEditableStudioSettings(beta, {
+      disabledWorkflowModules: [...off(beta), 'character-sheet', 'sprite-atlas'],
+    });
+    captureRemovedWorkflows(beta, false, () => false);
+    expect(offer(beta)).toEqual({
+      pendingRecipeIds: [...starters.filter((id) => id !== 'character'), 'cinematic'],
+      reviewed: false,
+    });
+    beta.setSetting(
+      REMOVED_WORKFLOWS_KEY,
+      JSON.stringify({ pendingRecipeIds: [], reviewed: true }),
+      '',
+    );
+    captureRemovedWorkflows(beta, false, () => true);
+    expect(offer(beta).pendingRecipeIds).toEqual([]);
+
+    const legacy = createMemoryStorage({
+      [EDITABLE_STUDIO_SETTINGS_KEY]: JSON.stringify({ disabledWorkflowModules: ['cinematic'] }),
+    });
+    const sqlite = new DatabaseSync(':memory:');
+    try {
+      sqlite.exec(`
+        CREATE TABLE jobs (recipe_id TEXT, source_spec_json TEXT);
+        CREATE TABLE catalog_images (recipe_id TEXT);
+        INSERT INTO jobs VALUES ('cinematic', 'invalid'), ('sprite-atlas', NULL),
+          (NULL, '{"recipeId":"character-poses"}');
+        INSERT INTO catalog_images VALUES ('animation-sequence');
+      `);
+      const db = { query: (sql: string) => sqlite.prepare(sql) } as unknown as Database;
+      captureRemovedWorkflows(legacy, false, (ids) =>
+        hasWorkflowUsage(ids, { db, libraryDirs: [] }),
+      );
+      captureRemovedWorkflows(legacy, false, () => false);
+      expect(offer(legacy)).toEqual({
+        pendingRecipeIds: [...starters, 'sprite-atlas', 'animation-sequence', 'character-lab'],
+        reviewed: false,
+      });
+    } finally {
+      sqlite.close();
+    }
   });
 
   it('falls back to defaults when the stored payload is corrupt', () => {

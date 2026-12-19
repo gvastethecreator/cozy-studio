@@ -66,6 +66,16 @@ export function updateEditableStudioSettings(
 /** Ids of the default-off modules whose first state was already decided. */
 export const WORKFLOW_MODULE_DEFAULTS_KEY = 'workflow_module_defaults';
 
+export function readWorkflowModuleDefaults(storage: StudioSettingsStorage) {
+  const raw = storage.getSetting(WORKFLOW_MODULE_DEFAULTS_KEY);
+  try {
+    const decided: unknown = JSON.parse(raw ?? '[]');
+    return new Set<string>(Array.isArray(decided) ? decided : []);
+  } catch {
+    return new Set<string>();
+  }
+}
+
 /**
  * Decides once per installation the first state of each default-off module (ADR 0011): off,
  * unless `inUse` finds the user's data for it. Later choices in Settings are never overridden.
@@ -75,13 +85,7 @@ export function applyWorkflowModuleDefaults(
   inUse: (id: WorkflowModuleId) => boolean,
   updatedAt = new Date().toISOString(),
 ) {
-  let decided: unknown;
-  try {
-    decided = JSON.parse(storage.getSetting(WORKFLOW_MODULE_DEFAULTS_KEY) ?? '[]');
-  } catch {
-    decided = [];
-  }
-  const known = new Set(Array.isArray(decided) ? decided : []);
+  const known = readWorkflowModuleDefaults(storage);
   const pending = DEFAULT_OFF_WORKFLOW_MODULES.filter((id) => !known.has(id));
   if (pending.length === 0) return;
   const off = pending.filter((id) => !inUse(id));

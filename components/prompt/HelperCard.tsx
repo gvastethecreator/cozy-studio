@@ -89,7 +89,7 @@ export default function HelperCard({
   // Studio's own guide is the one whose words Studio can translate.
   const core = helper.id === CORE_HELPER_ID;
   const pinned = helper.match.reason === 'pinned';
-  const [busy, setBusy] = useState(false);
+  const [pinState, setPinState] = useState<'idle' | 'saving' | 'failed'>('idle');
   return (
     <article className="helper-card" data-helper-id={helper.id}>
       <header className="helper-card-head">
@@ -109,17 +109,24 @@ export default function HelperCard({
           aria-pressed={pinned}
           aria-label={t(pinned ? 'helpers.unpin' : 'helpers.pin')}
           data-tooltip={t(pinned ? 'helpers.unpinTooltip' : 'helpers.pinTooltip')}
-          disabled={busy}
+          disabled={pinState === 'saving'}
+          aria-busy={pinState === 'saving'}
           onClick={() => {
-            setBusy(true);
-            void toggleHelperPin(helper.id, !pinned)
-              .catch(() => {})
-              .finally(() => setBusy(false));
+            setPinState('saving');
+            void toggleHelperPin(helper.id, !pinned).then(
+              () => setPinState('idle'),
+              () => setPinState('failed'),
+            );
           }}
         >
           <Pinned width={15} height={15} aria-hidden="true" />
         </Button>
       </header>
+      {pinState === 'failed' ? (
+        <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
+          {t('helpers.pinFailed')}
+        </p>
+      ) : null}
       <BriefText text={core ? t('helpers.core.brief') : helper.brief} />
       {helper.recipes.length ? (
         <ul className="helper-recipes" aria-label={t('helpers.recipes')}>

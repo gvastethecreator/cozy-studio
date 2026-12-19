@@ -8,15 +8,20 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import Tooltip from '../StudioTooltip';
 import { useT } from '../../lib/i18n';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
-import type { ActiveHelpers } from '../../hooks/useHelpers';
+import type { HelperSuggestions } from '../../hooks/useHelpers';
 import { insertIntoCreatePrompt } from './promptInsertBridge';
 
 const HelperCard = lazy(() => import('./HelperCard'));
 
 /** The helper button next to Create's prompt, with the number of helpers that apply. */
-export function HelperButton({ active }: { active: ActiveHelpers }) {
+export function HelperButton({ active }: { active: HelperSuggestions }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const loading = (
+    <p role="status" className="helper-popover-empty">
+      {t('settings.helpers.loading')}
+    </p>
+  );
   const count = active.matches.filter((match) => match.match.reason !== 'generic').length;
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -37,6 +42,7 @@ export function HelperButton({ active }: { active: ActiveHelpers }) {
         className="helper-popover w-[min(92vw,24rem)] gap-2 p-2"
       >
         <header className="helper-popover-head">
+          <BookIcon width={16} height={16} aria-hidden="true" />
           <span>{t('helpers.title')}</span>
           <Button
             type="button"
@@ -53,10 +59,22 @@ export function HelperButton({ active }: { active: ActiveHelpers }) {
             <SettingsIcon width={15} height={15} aria-hidden="true" />
           </Button>
         </header>
-        {active.matches.length === 0 ? (
+        {active.status === 'loading' ? (
+          loading
+        ) : active.status === 'failed' ? (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 px-1.5 pb-1 text-sm text-[color:var(--wb-danger)]"
+          >
+            <span>{t('helpers.failed')}</span>
+            <Button type="button" size="sm" variant="secondary" onClick={active.retry}>
+              {t('helpers.retry')}
+            </Button>
+          </div>
+        ) : active.matches.length === 0 ? (
           <p className="helper-popover-empty">{t('helpers.empty')}</p>
         ) : (
-          <Suspense fallback={<p role="status">…</p>}>
+          <Suspense fallback={loading}>
             <div className="helper-popover-list">
               {active.matches.map((helper) => (
                 <HelperCard

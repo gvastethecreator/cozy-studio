@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { HelperSettings } from '../packages/shared/src/studioSettings';
 import type { HelperMatchContext } from '../packages/shared/src/helpers/types';
 import { promptTokens } from '../packages/shared/src/wildcards/syntax';
@@ -69,6 +69,11 @@ export interface ActiveHelpers {
   lists: string[];
 }
 
+export interface HelperSuggestions extends ActiveHelpers {
+  status: 'loading' | 'ready' | 'failed';
+  retry: () => void;
+}
+
 const EMPTY: ActiveHelpers = { matches: [], ids: [], pinned: [], lists: [] };
 let active: ActiveHelpers = EMPTY;
 const activeListeners = new Set<() => void>();
@@ -112,7 +117,7 @@ export function useHelperSuggestions(
   styles: WildcardRankContext | undefined,
   recipeId: string | null | undefined,
   prompt: string,
-): ActiveHelpers {
+): HelperSuggestions {
   const settings = useHelperSettings();
   const lists = useMemo(() => {
     if (!prompt.includes('@{')) return [];
@@ -131,12 +136,15 @@ export function useHelperSuggestions(
     }),
     [lists, recipeId, styles],
   );
-  const key = JSON.stringify([context, settings]);
+  const [attempt, setAttempt] = useState(0);
+  const [settled, setSettled] = useState<{ key: string; status: 'ready' | 'failed' } | null>(null);
+  const key = JSON.stringify([context, settings, attempt]);
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       listHelpers(context, controller.signal)
         .then(({ matches }) => {
+          if (controller.signal.aborted) return;
           const strong = matches.filter((match) => ACTIVE_REASONS.has(match.match.reason));
           publishActive({
             matches,
@@ -146,9 +154,12 @@ export function useHelperSuggestions(
               .map((match) => match.id),
             lists: [...new Set(strong.flatMap((match) => match.wildcards))].slice(0, 50),
           });
+          setSettled({ key, status: 'ready' });
         })
         .catch(() => {
-          /* Without helpers Create works as before. */
+          if (controller.signal.aborted) return;
+          publishActive(EMPTY);
+          setSettled({ key, status: 'failed' });
         });
     }, 250);
     return () => {
@@ -158,5 +169,9 @@ export function useHelperSuggestions(
     // `key` covers the context and the settings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return useActiveHelpers();
+  return {
+    ...useActiveHelpers(),
+    status: settled?.key === key ? settled.status : 'loading',
+    retry: () => setAttempt((value) => value + 1),
+  };
 }

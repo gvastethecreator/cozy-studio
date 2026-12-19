@@ -244,6 +244,7 @@ export function buildGenerationTaskSpecFromRecipe({
       })),
     },
     output: {
+      ...(plan.dimensions && { dimensions: plan.dimensions }),
       background: resolveGenerationBackground(config),
       count: config.batchCount,
       aspectRatio: extension && !extension.controls.includes('ratio') ? null : config.aspectRatio,

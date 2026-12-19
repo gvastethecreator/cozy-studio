@@ -1,3 +1,4 @@
+import { isOutputDimensions } from '../../../packages/shared/src/generationContracts';
 import {
   errorServerText,
   serverText,
@@ -378,10 +379,8 @@ export function createWorkerController({
 
         const filePath = assetPathing.resolveGeneratedAssetTargetPath(job, 'dry_run', '.svg');
         mkdirSync(path.dirname(filePath), { recursive: true });
-        // A sequence validates frame geometry before allowing the next handoff.
-        const { width, height } =
-          job.sourceSpec?.recipeId === 'animation-sequence'
-            : { width: 1200, height: 800 };
+        const size = job.sourceSpec?.output?.dimensions;
+        const { width, height } = isOutputDimensions(size) ? size : { width: 1200, height: 800 };
         writeFileSync(filePath, svgForPrompt(job.finalPromptUsed, width, height), 'utf8');
         // `model_generate`: a small cube beside the preview, so the 3D path runs without a GPU.
         const modelPath =

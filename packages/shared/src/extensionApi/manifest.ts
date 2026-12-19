@@ -15,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.26.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.27.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -182,6 +182,8 @@ export interface CodeExtensionWorkflow {
     paramsKey: 'runId';
     /** API 1.25.0. One job per dispatch, with the dispatch id as the batch request id. */
     singleDispatch?: true;
+    /** Own batch status and request ordered, reviewed dispatch. */
+    queue?: true;
   };
   /** At most this many catalog references per job. Default 0. */
   references?: { max: number };
@@ -395,10 +397,16 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
         !isRecord(workflow.runs) ||
         workflow.runs.paramsKey !== 'runId' ||
         (workflow.runs.singleDispatch !== undefined && workflow.runs.singleDispatch !== true) ||
-        Object.keys(workflow.runs).some((k) => k !== 'paramsKey' && k !== 'singleDispatch')
+        (workflow.runs.queue !== undefined &&
+          (workflow.runs.queue !== true ||
+            !isRecord(workflow.composer) ||
+            workflow.composer.dock !== 'workflow')) ||
+        Object.keys(workflow.runs).some(
+          (k) => k !== 'paramsKey' && k !== 'singleDispatch' && k !== 'queue',
+        )
       )
         issues.push(
-          `${at}.runs must declare paramsKey "runId" and optionally singleDispatch: true`,
+          `${at}.runs must declare paramsKey "runId" and optionally singleDispatch: true or queue: true with a workflow dock`,
         );
       if (
         !code.server ||

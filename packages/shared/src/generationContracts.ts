@@ -119,6 +119,7 @@ export function isPromptOptionalTask(task: GenerationTaskKind) {
 }
 
 export interface GenerationOutputContract {
+  dimensions?: { width: number; height: number };
   background: 'auto' | 'opaque' | 'transparent';
   count: number;
   aspectRatio: string | null;
@@ -131,6 +132,22 @@ export interface GenerationOutputContract {
   fidelity?: GenerationOutputFidelity;
   /** Set only for `model_generate`: the result is a preview picture plus this model. */
   model?: GenerationModelOutput;
+}
+
+export function isOutputDimensions(value: unknown): value is { width: number; height: number } {
+  if (!isRecord(value)) return false;
+  const { width, height } = value;
+  return (
+    typeof width === 'number' &&
+    typeof height === 'number' &&
+    Number.isInteger(width) &&
+    Number.isInteger(height) &&
+    width > 0 &&
+    height > 0 &&
+    width <= 8192 &&
+    height <= 8192 &&
+    width * height <= 16777216
+  );
 }
 
 // Specs written before `output.fidelity` existed carry only the workflow id. These are the
@@ -603,6 +620,19 @@ export function validateGenerationTaskSpec(
       code: 'invalid_task_spec',
       field: 'sourceSpec.output.background',
       message: 'Output background must be auto, opaque, or transparent.',
+    });
+  }
+
+  if (
+    isRecord(spec.output) &&
+    spec.output.dimensions !== undefined &&
+    !isOutputDimensions(spec.output.dimensions)
+  ) {
+    issues.push({
+      code: 'invalid_task_spec',
+      field: 'sourceSpec.output.dimensions',
+      message:
+        'Output dimensions must be positive whole pixels up to 8192 per side and 16 megapixels.',
     });
   }
 

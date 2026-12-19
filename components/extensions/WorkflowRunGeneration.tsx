@@ -1,3 +1,4 @@
+import { checkWindow } from '../recipes/useWorkflowQueue';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { requestStudioOpen } from '../../hooks/useStudioOpenRequest';
 import { WorkflowRunAction } from '../recipes/dock/WorkflowRunAction';
@@ -49,11 +50,18 @@ type Review = {
   actionLabels?: { id: string; label: string }[];
   variants: number;
   correction?: boolean;
+  queued?: boolean;
   sourceFirst?: boolean;
   answer: (confirm: boolean) => void;
 };
 
-async function readReferences(ids: string[], workspaceId: string) {
+async function readReferences(
+  ids: string[],
+  workspaceId: string,
+  provider: string,
+  approved?: Map<string, string>,
+  jobs?: Set<string>,
+) {
   return Promise.all(
     ids.map(async (id) => {
       const image = await getCatalogImageDetail(id);
@@ -63,13 +71,22 @@ async function readReferences(ids: string[], workspaceId: string) {
         image.isDeleted ||
         !image.sourceExists ||
         !image.publicUrl.startsWith('/library/') ||
-        !['image/png', 'image/webp', 'image/jpeg'].includes(image.mimeType)
+        (!['image/png', 'image/webp', 'image/jpeg'].includes(image.mimeType) &&
+          !(
+            provider === 'dry_run' &&
+            image.providerId === 'dry_run' &&
+            image.mimeType === 'image/svg+xml'
+          ))
       )
         throw new Error();
       const url = toStudioAssetUrl(image.publicUrl);
+      if (approved && approved.get(id) !== url && (!image.jobId || !jobs?.has(image.jobId)))
+        throw new Error();
       return {
         id: 'run-image-' + id,
         catalogImageId: id,
+        // Resolve the catalog entry inside Studio. An output source may have its own root.
+        localPath: image.filePath,
         name: id,
         sourceUrl: url,
         dataUrl: url,
@@ -266,7 +283,7 @@ export function useWorkflowRunGeneration({
             })
           )
             return false;
-          onGenerate(
+          void onGenerate(
             prompt,
             {
               recipeId: workflow.recipeId,
@@ -336,6 +353,164 @@ export function useWorkflowRunGeneration({
         }}
       />
     ) : null;
+  const reviewRun = useCallback<NonNullable<ExtensionWorkflowViewProps['reviewRun']>>(
+    async (input, prepare, signal) => {
+      if (
+        !scope.workflow.runs?.queue ||
+        typeof scope.runId !== 'string' ||
+        !scope.runId ||
+        !scope.workspaceId ||
+        !scope.canSubmit ||
+        busy.current ||
+        current.current !== scope
+      )
+        return false;
+      const workspace = scope.workspaceId;
+      const items = structuredClone(input);
+      const max = scope.workflow.references?.max ?? 0;
+      if (
+        !Array.isArray(items) ||
+        !items.length ||
+        items.length > 48 ||
+        new Set(items.map((i) => i.id)).size !== items.length ||
+        items.some(
+          (i) =>
+            typeof i.id !== 'string' ||
+            !i.id.trim() ||
+            i.id.length > 200 ||
+            typeof i.prompt !== 'string' ||
+            !i.prompt.trim() ||
+            i.prompt.length > MAX_WORKFLOW_PROMPT_CHARS ||
+            !Number.isInteger(i.variants) ||
+            i.variants < 1 ||
+            i.variants > 4 ||
+            !Array.isArray(i.referenceImageIds) ||
+            i.referenceImageIds.length > max ||
+            i.referenceImageIds.some(
+              (id: string) => !scope.canRead || typeof id !== 'string' || !id || id.length > 200,
+            ),
+        )
+      )
+        throw new Error(t('extensions.run.failed'));
+      busy.current = true;
+      try {
+        const ids = [...new Set(items.flatMap((i) => i.referenceImageIds))];
+        const refs = await readReferences(ids, workspace, scope.provider);
+        const attachments: Attachment[] = [...refs, ...scope.config.attachments];
+        if (
+          signal.aborted ||
+          current.current !== scope ||
+          attachments.some((a) => a.isProcessing || !a.dataUrl)
+        )
+          return false;
+        const approved = new Map(refs.map((r) => [r.catalogImageId, r.sourceUrl]));
+        const jobs = new Set<string>();
+        if (
+          !(await confirm({
+            queued: true,
+            attachments,
+            prompts: items.map((i) => i.prompt),
+            actionLabels: items.map((i) => ({ id: i.id, label: i.id })),
+            variants: items.reduce((n, i) => n + i.variants, 0),
+          }))
+        )
+          return false;
+        const configKey = JSON.stringify(scope.config);
+        const live = () => {
+          const now = current.current;
+          return (
+            !signal.aborted &&
+            now &&
+            now.loadKey === scope.loadKey &&
+            now.workflow.recipeId === scope.workflow.recipeId &&
+            now.workspaceId === workspace &&
+            now.runId === scope.runId &&
+            now.provider === scope.provider &&
+            now.approvalId === scope.approvalId &&
+            (now.config === scope.config || JSON.stringify(now.config) === configKey)
+          );
+        };
+        const execute = async () => {
+          for (const item of items) {
+            if (!live()) return false;
+            const handoff = structuredClone(await prepare(item.id));
+            if (!live()) return false;
+            const { prompt, variants, referenceImageIds } = handoff;
+            const params = readExtensionWorkflowParams(scope.workflow, handoff.params);
+            if (
+              handoff.runId !== scope.runId ||
+              params.runId !== scope.runId ||
+              params.runItemId !== item.id ||
+              !params.dispatchId ||
+              prompt !== item.prompt ||
+              variants !== item.variants ||
+              params.correctionMode === true ||
+              !Array.isArray(referenceImageIds) ||
+              referenceImageIds.length > max ||
+              referenceImageIds.some(
+                (id) => !scope.canRead || typeof id !== 'string' || !id || id.length > 200,
+              ) ||
+              new Set(referenceImageIds).size !== referenceImageIds.length
+            )
+              throw new Error(t('extensions.run.failed'));
+            await checkWindow(scope.provider);
+            const existing = new Map(
+              item.referenceImageIds.map((id: string) => [id, approved.get(id)!] as const),
+            );
+            const references = await readReferences(
+              referenceImageIds,
+              workspace,
+              scope.provider,
+              existing,
+              jobs,
+            );
+            if (!live() || !current.current?.canSubmit) throw new Error(t('extensions.run.failed'));
+            const aspectRatio = IMAGE_GEN_RATIO_OPTIONS.find(
+              (o) => o.ratio === params.aspectRatio,
+            )?.ratio;
+            const result = await onGenerate(
+              prompt,
+              {
+                recipeId: scope.workflow.recipeId,
+                recipeParams: params,
+                batchCount: variants,
+                wildcardMode: 'perImage',
+                attachments: [...references, ...scope.config.attachments].slice(0, max),
+                ...(aspectRatio && { aspectRatio }),
+                ...(isCodexHttpImageSizeTier(params.imageSize) && { imageSize: params.imageSize }),
+                outputBackground: params.background === 'transparent' ? 'transparent' : 'workflow',
+              },
+              {
+                preventModal: true,
+                useCurrentAttachments: false,
+                suppressSuccessToast: true,
+                onJobCreated: (job) => {
+                  jobs.add(job.id);
+                },
+              },
+            );
+            if (result?.status !== 'completed')
+              throw new Error(
+                (result && 'message' in result && result.message) || t('extensions.run.failed'),
+              );
+          }
+          return !!live();
+        };
+        if (!navigator.locks) return await execute();
+        return await navigator.locks.request(
+          scope.workflow.recipeId + ':' + scope.runId,
+          { ifAvailable: true },
+          async (lock) => {
+            if (!lock) throw new Error(t('extensions.run.locked'));
+            return execute();
+          },
+        );
+      } finally {
+        busy.current = false;
+      }
+    },
+    [scope, confirm, onGenerate, t],
+  );
   const generateRunItem = useCallback<GenerateItem>(
     async (input) => {
       if (
@@ -371,7 +546,7 @@ export function useWorkflowRunGeneration({
           new Set(ids).size !== ids.length
         )
           throw new Error();
-        const references = await readReferences(ids, scope.workspaceId);
+        const references = await readReferences(ids, scope.workspaceId, scope.provider);
         if (current.current !== scope) return false;
         const attachments: Attachment[] = [...references, ...scope.config.attachments]
           .filter((item, i, all) => all.findIndex((other) => other.dataUrl === item.dataUrl) === i)
@@ -385,13 +560,20 @@ export function useWorkflowRunGeneration({
           }))
         )
           return false;
-        const live = await readReferences(ids, scope.workspaceId);
+        const live = await readReferences(ids, scope.workspaceId, scope.provider);
         if (current.current !== scope) return false;
-        if (live.some((item, i) => item.sourceUrl !== references[i].sourceUrl)) throw new Error();
+        if (
+          live.some(
+            (item, i) =>
+              item.sourceUrl !== references[i].sourceUrl ||
+              item.localPath !== references[i].localPath,
+          )
+        )
+          throw new Error();
         const aspectRatio = IMAGE_GEN_RATIO_OPTIONS.find(
           ({ ratio }) => ratio === params.aspectRatio,
         )?.ratio;
-        onGenerate(
+        void onGenerate(
           prompt,
           {
             recipeId: scope.workflow.recipeId,
@@ -416,6 +598,7 @@ export function useWorkflowRunGeneration({
   );
   return {
     generateRunItem,
+    reviewRun,
     reviewActions,
     reviewedAction,
     reviewStatus:
@@ -431,7 +614,7 @@ export function useWorkflowRunGeneration({
 }
 
 function RunDialog({
-  review: { answer, prompts, actionLabels, variants, correction, sourceFirst, attachments },
+  review: { answer, queued, prompts, actionLabels, variants, correction, sourceFirst, attachments },
   provider,
 }: {
   review: Review;
@@ -472,7 +655,7 @@ function RunDialog({
             {actionLabels.map(({ id, label }, i) => (
               <details key={label + i} className="border-b border-[var(--wb-line)] last:border-0">
                 <summary className="cursor-pointer rounded-[var(--wb-radius)] px-2 py-2 font-medium hover:bg-[var(--wb-well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring-color)]">
-                  {i + 1}. {language === 'es' ? (labels[id] ?? label) : label}
+                  {i + 1}. {!queued && language === 'es' ? (labels[id] ?? label) : label}
                 </summary>
                 <p className="px-2 pb-3 whitespace-pre-wrap break-words text-[var(--wb-muted)]">
                   {prompts[i]}
@@ -487,7 +670,7 @@ function RunDialog({
         )}
         {wildcards && <p className="text-sm">{t('extensions.run.wildcards')}</p>}
         {!!attachments.length && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-h-28 flex-wrap gap-2 overflow-auto">
             {attachments.map((item) => (
               <img
                 key={item.id}

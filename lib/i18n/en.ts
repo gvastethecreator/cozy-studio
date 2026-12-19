@@ -933,6 +933,9 @@ export const en = {
   'nav.extensionOpen': 'Open {name}',
   'extensions.view.reload': 'Reload',
   'extensions.output.title': 'Save to the Library?',
+  'extensions.run.locked': 'This run is active in another tab.',
+  'extensions.run.queue':
+    'Each step may use images from earlier steps. Stop prevents the next step.',
   'extensions.run.review': 'Review generation',
   'extensions.run.source': 'First image is the source',
   'extensions.run.variants': {

@@ -207,6 +207,13 @@ describe('generationContracts', () => {
       }),
     ).toEqual([]);
 
+    expect(
+      validateGenerationTaskSpec({
+        ...validSpec,
+        output: { ...validSpec.output, dimensions: { width: 8192, height: 8192 } },
+      }),
+    ).toMatchObject([{ field: 'sourceSpec.output.dimensions' }]);
+
     const invalidSpec = {
       ...validSpec,
       id: '1234-abcd',

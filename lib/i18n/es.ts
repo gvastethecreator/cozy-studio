@@ -952,6 +952,9 @@ export const es: Dictionary = {
   'extensions.view.reload': 'Recargar',
   'extensions.view.disable': 'Desactivar',
   'extensions.output.title': '¿Guardar en la Biblioteca?',
+  'extensions.run.locked': 'Esta ejecución está activa en otra pestaña.',
+  'extensions.run.queue':
+    'Cada paso puede usar imágenes de los anteriores. Detener evita que empiece el siguiente paso.',
   'extensions.run.review': 'Revisar generación',
   'extensions.run.source': 'La primera imagen es el origen',
   'extensions.run.variants': {

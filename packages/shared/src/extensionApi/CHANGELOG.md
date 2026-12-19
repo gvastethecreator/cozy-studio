@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.27.0
+
+- Run workflows with a workflow dock can declare `runs.queue` to review an ordered list once with `reviewRun`. Studio checks usage before each item and stops on a change of workspace, provider or run. The view owns progress, stop and retry.
+- A workflow can supply pixel `dimensions` in its spec contribution. Studio validates both sides and the pixel budget before dry run uses them.
+
 ## 1.26.0
 
 - Read and organize tools can opt into WebMCP with `webMcp: true`. Studio registers them while their extension is enabled and Agent access allows the call. The same MCP gateway validates both clients.

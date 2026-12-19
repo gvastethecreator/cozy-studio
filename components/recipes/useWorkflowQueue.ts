@@ -26,7 +26,7 @@ export interface WorkflowQueueProps {
     },
   ) => void | Promise<GenerationExecutionOutcome | void>;
 }
-async function checkWindow(provider: WorkflowQueueProps['activeProviderId']) {
+export async function checkWindow(provider: WorkflowQueueProps['activeProviderId']) {
   if (provider === 'chatgpt' || provider === 'codex') {
     const usage =
       provider === 'chatgpt' ? await getChatgptUsage() : (await getLocalCodexSession()).usageStatus;
@@ -51,7 +51,7 @@ interface QueueOptions<R> extends WorkflowQueueProps {
 }
 export function useWorkflowQueue<R extends { id: string }>(
   options: QueueOptions<R>,
-  recipe: string,
+  { recipe, otherTab }: { recipe: string; otherTab: string },
 ) {
   const latest = useLatestRef(options);
   const control = useRef<{ stop: boolean } | null>(null);
@@ -140,12 +140,7 @@ export function useWorkflowQueue<R extends { id: string }>(
           recipe + ':' + initial.id,
           { ifAvailable: true },
           async (lock) => {
-            if (!lock)
-              throw new Error(
-                t(
-                  'recipe.queue.otherTab',
-                ),
-              );
+            if (!lock) throw new Error(otherTab);
             if (!stopped()) await execute();
           },
         );

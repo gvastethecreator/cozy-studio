@@ -127,6 +127,7 @@ export function ExtensionWorkflowView({
     };
   }, [active]);
   const {
+    reviewRun,
     generateRunItem,
     reviewActions,
     reviewedAction,
@@ -171,6 +172,21 @@ export function ExtensionWorkflowView({
         });
       },
       ...(draft && { aliasView, reviewActions }),
+      ...(run &&
+        workflow.runs?.queue &&
+        workflow.references?.max && {
+          addReferences: (files: File[]) => {
+            if (session.current !== active || isGenerating || !Array.isArray(files)) return;
+            const remaining = Math.max(
+              0,
+              (workflow.references?.max ?? 0) - config.attachments.length,
+            );
+            const images = files
+              .filter((f) => f instanceof File && f.type.startsWith('image/'))
+              .slice(0, remaining);
+            if (images.length) onFileSelect(images);
+          },
+        }),
       ...(sourceSlots && {
         replaceSource: (file: File) => {
           if (
@@ -198,6 +214,7 @@ export function ExtensionWorkflowView({
       ...(registeredMaps && { perception }),
       ...(canCapture && { captureOutput }),
       ...(run && { generateRunItem }),
+      ...(run && workflow.runs?.queue && { reviewRun }),
       ...(dock === 'studio' && {
         focusPrompt: () => {
           if (session.current === active) focusFramePrompt();
@@ -217,7 +234,7 @@ export function ExtensionWorkflowView({
       isGenerating,
       generateBlock: generateBlock ?? null,
       generate: () => {
-        if (!workflow.runs && !workflow.aliases) onGenerate();
+        if (!workflow.runs && !workflow.aliases) void onGenerate();
       },
       workspaceId: workspaceId ?? null,
       providerId: activeProviderId,
@@ -245,6 +262,7 @@ export function ExtensionWorkflowView({
       workflow.runs,
       run,
       generateRunItem,
+      reviewRun,
       config.aspectRatio,
       outputBackground,
       isGenerating,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  isOutputDimensions,
   buildGenerationBackgroundInstruction,
   resolveOutputFidelity,
   resolveQualityPresetId,
@@ -122,6 +123,7 @@ export function checkWorkflowDirectives(
 }
 
 const CONTRIBUTION_KEYS = [
+  'dimensions',
   'task',
   'prompt',
   'negativePrompt',
@@ -143,7 +145,9 @@ export function checkWorkflowContribution(
   if (!isRecord(value)) return fail('buildSpec must answer an object');
   if (!hasOnlyKeys(value, CONTRIBUTION_KEYS))
     return fail(`buildSpec may answer only ${CONTRIBUTION_KEYS.join(', ')}`);
-  const { task, prompt, negativePrompt, quality, references } = value;
+  const { task, prompt, negativePrompt, quality, references, dimensions } = value;
+  if (dimensions !== undefined && !isOutputDimensions(dimensions))
+    return fail('Invalid output dimensions');
   if (typeof task !== 'string' || !(workflow.tasks.supported as string[]).includes(task))
     return fail(`task must be one of ${workflow.tasks.supported.join(', ')}`);
   if (!isText(prompt, MAX_WORKFLOW_PROMPT_CHARS) || prompt.trim() === '')
@@ -186,6 +190,7 @@ export function checkWorkflowContribution(
   return {
     ok: true,
     value: {
+      ...(dimensions && { dimensions: { width: dimensions.width, height: dimensions.height } }),
       task: task as WorkflowSpecContribution['task'],
       prompt: prompt.trim(),
       negativePrompt: typeof negativePrompt === 'string' ? negativePrompt.trim() || null : null,
@@ -224,6 +229,8 @@ export function applyWorkflowContribution(
   params: Record<string, unknown>,
   contribution: WorkflowSpecContribution,
 ) {
+  if (contribution.dimensions) spec.output.dimensions = contribution.dimensions;
+  else delete spec.output.dimensions;
   spec.task = contribution.task;
   spec.prompt = contribution.prompt;
   spec.negativePrompt = contribution.negativePrompt ?? spec.negativePrompt;

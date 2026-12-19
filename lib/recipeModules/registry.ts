@@ -50,6 +50,7 @@ export function getRecipeComposerLayout(recipeId: string | null | undefined): Re
       ...(dock && { dock: true }),
       ...(dock === 'workflow' && { ownsRail: true }),
       ...(ownsGenerate && { ownsGenerate: true }),
+      ...(workflow.runs?.queue && { ownsBatchStatus: true }),
       ...(sourceFirst && workflow.aliases && { ownsReferences: true }),
       ...(trackedAction && { trackedAction }),
     };

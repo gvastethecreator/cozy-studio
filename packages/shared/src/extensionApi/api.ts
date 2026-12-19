@@ -301,6 +301,8 @@ export interface WorkflowBuildInput {
  * itself: provider, model, size, output and filing stay with Studio.
  */
 export interface WorkflowSpecContribution {
+  /** API 1.27.0. Required output geometry in whole pixels. */
+  dimensions?: { width: number; height: number };
   /** One of the manifest's `tasks.supported`. */
   task: GenerationTaskKind;
   prompt: string;
@@ -438,6 +440,7 @@ export interface ExtensionWorkflowViewProps {
   aliasView?: string;
   /** API 1.16.0. Alias workflows with a primary source can use Create's upload pipeline. */
   replaceSource?(file: ExtensionUploadFile): void;
+  /** Also available for queued run workflows with declared references. */
   addReferences?(files: ExtensionUploadFile[]): void;
   /** API 1.16.0. Studio asks before submitting one action or a set of up to eight different
    * actions in the active view. A set requests one image per action. Only Studio owns references. */
@@ -447,6 +450,15 @@ export interface ExtensionWorkflowViewProps {
       prompt: string;
       outputBackground?: 'transparent' | 'workflow';
     }[],
+  ): Promise<boolean>;
+  /** API 1.27.0. Review up to 48 ordered items once. Resolve each handoff after
+   * the previous job settles. Abort stops before the next dispatch. */
+  reviewRun?(
+    items: { id: string; prompt: string; variants: number; referenceImageIds: string[] }[],
+    prepare: (
+      id: string,
+    ) => Promise<Parameters<NonNullable<ExtensionWorkflowViewProps['generateRunItem']>>[0]>,
+    signal: { readonly aborted: boolean },
   ): Promise<boolean>;
   /** API 1.14.0. Run views ask Studio to review one handoff. Only the user's
    * Generate button sends it to Create. False means dismissed or no longer current. */

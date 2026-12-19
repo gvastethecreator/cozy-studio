@@ -17,7 +17,7 @@ import type { RecipeAliasId } from '../lib/recipeAliases';
 import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
 import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadiness';
 import { getWorkflowView, StylesRecipe } from '../lib/recipeRouteModules';
-import type { WorkflowViewProps } from '../lib/recipeModules';
+import { getRecipeComposerLayout, type WorkflowViewProps } from '../lib/recipeModules';
 import { useCodeExtensions } from '../lib/codeExtensionState';
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import {
@@ -57,9 +57,10 @@ interface RecipeRouterProps {
       preventModal?: boolean;
       workflowPanel?: string;
       useCurrentAttachments?: boolean;
+      suppressSuccessToast?: boolean;
       onJobCreated?: (job: import('../packages/shared/src/types').Job) => void;
     },
-  ) => void;
+  ) => void | Promise<import('../types').GenerationExecutionOutcome | void>;
   isGenerating: boolean;
   imagesWithConfig: GeneratedImageWithConfig[];
   openModal: (image: GeneratedImageWithConfig) => void;
@@ -167,10 +168,8 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   const extensions = useCodeExtensions();
   const { t, language } = useT();
   const claim = findExtensionWorkflow(extensions, activeRecipe);
-  // Built-in Relight, Atlas and Animation Sequence own their batch status, stop and retry controls.
   const panel =
-    activeRecipe &&
-    (claim ||
+    activeRecipe && !getRecipeComposerLayout(activeRecipe).ownsBatchStatus
       ? JSON.stringify([workspaceId, activeRecipe, activeRecipeAliasId, claim?.extension.id])
       : undefined;
   const generateFromPanel = useCallback<WorkflowViewProps['onGenerate']>(

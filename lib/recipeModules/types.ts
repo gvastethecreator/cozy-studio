@@ -64,6 +64,7 @@ export interface RecipeComposerLayout {
   sourceFirst?: boolean;
   /** The workflow page has its own controls and Generate button; the composer shows only context. */
   ownsGenerate?: boolean;
+  ownsBatchStatus?: boolean;
   /** A new source image sets the aspect ratio. */
   aspectFromSource?: boolean;
   /** The controls sit in a dock under the picture, so Create shows no Workflow column. */
@@ -106,6 +107,7 @@ export interface RecipeQualityPlan {
 }
 
 export interface RecipePlan {
+  dimensions?: GenerationOutputContract['dimensions'];
   directives: RecipeProviderDirectives | null;
   quality?: RecipeQualityPlan;
   negativePrompt?: string | null;
@@ -196,9 +198,10 @@ export interface WorkflowViewProps {
     options?: {
       preventModal?: boolean;
       useCurrentAttachments?: boolean;
+      suppressSuccessToast?: boolean;
       onJobCreated?: (job: Job) => void;
     },
-  ) => void;
+  ) => void | Promise<import('../../types').GenerationExecutionOutcome | void>;
   isGenerating: boolean;
   images: GeneratedImageWithConfig[];
   onSelectImage: (image: GeneratedImageWithConfig) => void;

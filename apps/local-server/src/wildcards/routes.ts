@@ -100,19 +100,23 @@ export async function searchWildcardIndex(
 export async function readWildcardPage(
   index: WildcardIndex,
   id: string,
-  page: { offset?: unknown; limit?: unknown } = {},
+  page: { q?: unknown; offset?: unknown; limit?: unknown } = {},
 ) {
   await index.refresh();
   const list = index.getList(id);
   if (!list) return null;
+  const q = typeof page.q === 'string' ? page.q.trim().toLowerCase() : '';
+  const entries = q
+    ? list.entries.filter((entry) => entry.text.toLowerCase().includes(q))
+    : list.entries;
   const offset = intParam(page.offset, 0, 0, Number.MAX_SAFE_INTEGER);
   const limit = intParam(page.limit, 100, 1, MAX_PAGE);
   return {
     list: listInfo(list),
     offset,
     limit,
-    total: list.entries.length,
-    entries: list.entries.slice(offset, offset + limit),
+    total: entries.length,
+    entries: entries.slice(offset, offset + limit),
   };
 }
 
@@ -212,6 +216,7 @@ export function createWildcardRoutes({
 
   routes.get('/lists/:id{.+}', async (c) => {
     const page = await readWildcardPage(index, c.req.param('id'), {
+      q: c.req.query('q'),
       offset: c.req.query('offset'),
       limit: c.req.query('limit'),
     });

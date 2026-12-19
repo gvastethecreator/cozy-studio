@@ -19,7 +19,7 @@ A wildcard list is a text file of entries. A token such as `@{heroes/knights}` i
    - When the request applies styles, pass them as `presetIds` (`<packId>/<presetId>` from `studio_find_styles`) and `packIds`, and their `categories`. Lists that suit those styles come first, in `forStyles`.
    - Without `q` it returns every source and the first lists. `skipped` names files that broke a limit.
    - Done when you have the list ids for the request.
-2. To read a whole list, call `studio_wildcards` with `list` set to its id, plus `offset` and `limit` (up to 500 entries a page).
+2. To read a whole list, call `studio_wildcards` with `list` set to its id, plus `offset` and `limit` (up to 500 entries a page). Add `q` to search inside the list. It matches part of the text regardless of case. Keep the same query and advance `offset` by the number of entries returned until you reach `total` matches.
 
 ## Save a user list
 

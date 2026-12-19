@@ -3657,7 +3657,9 @@ export const en = {
   'wildcards.browser.editTemplate': 'Choose a template to edit',
   'wildcards.browser.pinEntry': 'Or insert one entry',
   'wildcards.browser.insertTooltip': 'Insert the list; each image picks one entry',
-  'wildcards.browser.more': '{count} more in the file',
+  'wildcards.browser.searchEntries': 'Search this list',
+  'wildcards.browser.noEntries': 'No matching entries',
+  'wildcards.browser.more': 'Load more ({count} left)',
   'wildcards.browser.pick': 'Pick a list to see its entries',
   'wildcards.unknownLists':
     'Unknown wildcard list: {lists}. Add it to the Wildcards folder or remove the chip.',

@@ -747,6 +747,12 @@ describe('Wildcard collections', () => {
       });
       expect(index.getList('user.copy:colors')?.entries).toEqual([{ text: 'red', weight: 2 }]);
       expect(index.getList('user.copy:sky')?.tags).toBe(true);
+      const flowers = 'user.copy:nature/flowers';
+      const search = async (q: string, offset: number) =>
+        (await call('studio_wildcards', { list: flowers, q, offset, limit: 1 })).json();
+      const iris = { text: 'iris', weight: 3 };
+      expect(await search('IR', 0)).toMatchObject({ total: 1, entries: [iris] });
+      expect(await search('r', 1)).toMatchObject({ total: 2, entries: [iris] });
       const read = await call('studio_wildcards', { list: 'user.copy:sky', raw: true });
       const saved = await read.json();
       expect(saved.text).toBe('# note\r\nbright\r\n');

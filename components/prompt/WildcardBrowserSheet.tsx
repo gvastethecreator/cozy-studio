@@ -102,14 +102,7 @@ export function WildcardBrowserSheet({
   const [nav, setNav] = useState<Nav>({ type: 'all' });
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [page, setPage] = useState<{ id: string; total: number; entries: WildcardEntry[] } | null>(
-    null,
-  );
-  const entries = page?.id === selectedId ? page : null;
   const [infoFailed, setInfoFailed] = useState(false);
-  const [pageFailed, setPageFailed] = useState(false);
-  const [pageTry, setPageTry] = useState(0);
-  const indexedId = selectedId && lists?.byId.has(selectedId) ? selectedId : null;
   const [busy, setBusy] = useState(false);
   const [starter, setStarter] = useState<'idle' | 'adding' | 'failed'>('idle');
   const [action, setAction] = useState<WildcardListAction | null>(null);
@@ -149,28 +142,6 @@ export function WildcardBrowserSheet({
     // Opening is the trigger; the lists and context read at that moment are enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, focusListId]);
-
-  useEffect(() => {
-    if (!open || !indexedId) {
-      setPage(null);
-      return;
-    }
-    let live = true;
-    setPageFailed(false);
-    getWildcardList(indexedId, { limit: ENTRY_PAGE })
-      .then(
-        (result) =>
-          live && setPage({ id: indexedId, total: result.total, entries: result.entries }),
-      )
-      .catch(() => {
-        if (!live) return;
-        setPage(null);
-        setPageFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [open, indexedId, lists?.revision, pageTry]);
 
   const sources = useMemo(
     () =>
@@ -745,71 +716,11 @@ export function WildcardBrowserSheet({
                       </Button>
                     ) : null}
                   </div>
-                  <div className="wildcard-menu-group">
-                    {t(
-                      onInsert && selected.kind === 'template'
-                        ? 'wildcards.browser.editTemplate'
-                        : onInsert
-                          ? 'wildcards.browser.pinEntry'
-                          : 'wildcards.browser.entries',
-                    )}
-                    <span>{formatNumber(selected.entryCount)}</span>
-                  </div>
-                  {entries ? (
-                    <div className="wildcard-browser-entry-list" data-kind={selected.kind}>
-                      {entries.entries.map((entry, index) =>
-                        onInsert ? (
-                          <button
-                            key={`${index}:${entry.text}`}
-                            type="button"
-                            className="wildcard-menu-option"
-                            onClick={() => insert(selected, entry.text)}
-                          >
-                            <span className="wildcard-menu-main" data-tooltip={entry.text}>
-                              {entry.text}
-                            </span>
-                            {entry.weight !== 1 ? (
-                              <span className="wildcard-menu-meta">×{entry.weight}</span>
-                            ) : null}
-                          </button>
-                        ) : (
-                          <p key={index} className="wildcard-browser-entry">
-                            <span>{entry.text}</span>
-                            {entry.weight !== 1 && (
-                              <span className="wildcard-menu-meta">×{entry.weight}</span>
-                            )}
-                          </p>
-                        ),
-                      )}
-                      {entries.total > entries.entries.length ? (
-                        <p className="wildcard-browser-note">
-                          {t('wildcards.browser.more', {
-                            count: String(entries.total - entries.entries.length),
-                          })}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : pageFailed ? (
-                    <EmptyState
-                      size="compact"
-                      tone="error"
-                      role="alert"
-                      icon={<Alert />}
-                      title={t('wildcards.browser.entriesFailed')}
-                      actions={[
-                        {
-                          label: t('wildcards.browser.retry'),
-                          onClick: () => setPageTry((count) => count + 1),
-                        },
-                      ]}
-                    />
-                  ) : (
-                    <div className="wildcard-browser-loading" aria-hidden="true">
-                      {Array.from({ length: 4 }, (_, index) => (
-                        <Skeleton key={index} className="h-[30px] w-full" />
-                      ))}
-                    </div>
-                  )}
+                  <ListEntries
+                    key={JSON.stringify([selected.id, lists?.revision])}
+                    selected={selected}
+                    onInsert={onInsert ? (text) => insert(selected, text) : undefined}
+                  />
                 </>
               ) : visible.length ? (
                 <EmptyState
@@ -850,5 +761,149 @@ export function WildcardBrowserSheet({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function ListEntries({
+  selected,
+  onInsert,
+}: {
+  selected: WildcardListIndexEntry;
+  onInsert?: (text: string) => void;
+}) {
+  const { t } = useT();
+  const [request, setRequest] = useState({ q: '', offset: 0 });
+  const [page, setPage] = useState<{ total: number; entries: WildcardEntry[] } | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+
+  useEffect(() => {
+    let live = true;
+    const load = () => {
+      getWildcardList(selected.id, { ...request, limit: ENTRY_PAGE })
+        .then(({ total, entries }) => {
+          if (!live) return;
+          setPage((previous) => ({
+            total,
+            entries: previous ? [...previous.entries, ...entries] : entries,
+          }));
+          setStatus('ready');
+        })
+        .catch(() => {
+          if (live) setStatus('failed');
+        });
+    };
+    const timer = request.q && !request.offset ? setTimeout(load, 180) : undefined;
+    if (!timer) load();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [selected.id, request]);
+
+  function read(q: string, offset: number) {
+    if (!offset) setPage(null);
+    setStatus('loading');
+    setRequest({ q, offset });
+  }
+
+  return (
+    <>
+      <div className="wildcard-browser-search">
+        <Search width={15} height={15} aria-hidden="true" />
+        <Input
+          type="search"
+          maxLength={200}
+          value={request.q}
+          onChange={(event) => read(event.target.value, 0)}
+          placeholder={t('wildcards.browser.searchEntries')}
+          aria-label={t('wildcards.browser.searchEntries')}
+        />
+      </div>
+      <div className="wildcard-menu-group">
+        {t(
+          onInsert && selected.kind === 'template'
+            ? 'wildcards.browser.editTemplate'
+            : onInsert
+              ? 'wildcards.browser.pinEntry'
+              : 'wildcards.browser.entries',
+        )}
+        <span aria-live="polite">{page ? formatNumber(page.total) : '…'}</span>
+      </div>
+
+      {page ? (
+        <div className="wildcard-browser-entry-list" data-kind={selected.kind}>
+          {!page.total && (
+            <p role="status" className="wildcard-browser-note">
+              {t('wildcards.browser.noEntries')}
+            </p>
+          )}
+          {page.entries.map((entry, index) =>
+            onInsert ? (
+              <button
+                key={`${index}:${entry.text}`}
+                type="button"
+                className="wildcard-menu-option"
+                onClick={() => onInsert(entry.text)}
+              >
+                <span className="wildcard-menu-main" data-tooltip={entry.text}>
+                  {entry.text}
+                </span>
+                {entry.weight !== 1 ? (
+                  <span className="wildcard-menu-meta">×{entry.weight}</span>
+                ) : null}
+              </button>
+            ) : (
+              <p key={index} className="wildcard-browser-entry">
+                <span>{entry.text}</span>
+                {entry.weight !== 1 && <span className="wildcard-menu-meta">×{entry.weight}</span>}
+              </p>
+            ),
+          )}
+
+          {status === 'failed' ? (
+            <p role="alert" className="wildcard-browser-note">
+              {t('wildcards.browser.entriesFailed')}
+            </p>
+          ) : null}
+          {page.total > page.entries.length && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              status={status === 'loading' ? 'pending' : undefined}
+              disabled={status === 'loading'}
+              onClick={() => read(request.q, page.entries.length)}
+            >
+              {status === 'failed'
+                ? t('wildcards.browser.retry')
+                : t('wildcards.browser.more', {
+                    count: formatNumber(page.total - page.entries.length),
+                  })}
+            </Button>
+          )}
+        </div>
+      ) : status === 'failed' ? (
+        <EmptyState
+          size="compact"
+          tone="error"
+          role="alert"
+          icon={<Alert />}
+          title={t('wildcards.browser.entriesFailed')}
+          actions={[
+            {
+              label: t('wildcards.browser.retry'),
+              onClick: () => read(request.q, 0),
+            },
+          ]}
+        />
+      ) : (
+        <div className="wildcard-browser-loading" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-[30px] w-full" />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

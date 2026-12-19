@@ -358,10 +358,19 @@
   font-size: var(--type-xs);
 }
 /* The list's name, its secondary actions and Insert stay in sight while the entries scroll. */
+.wildcard-browser-entries {
+  display: flex;
+  flex-direction: column;
+}
+.wildcard-browser-entries > .wildcard-browser-search {
+  flex: none;
+  margin: 4px 2px;
+}
+.wildcard-browser-entry-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .wildcard-browser-detail {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: 2px;

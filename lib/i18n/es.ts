@@ -3735,7 +3735,9 @@ export const es: Dictionary = {
   'wildcards.browser.editTemplate': 'Elige una plantilla para editarla',
   'wildcards.browser.pinEntry': 'O inserta una entrada',
   'wildcards.browser.insertTooltip': 'Inserta la lista; cada imagen elige una entrada',
-  'wildcards.browser.more': '{count} más en el archivo',
+  'wildcards.browser.searchEntries': 'Buscar en esta lista',
+  'wildcards.browser.noEntries': 'Sin coincidencias',
+  'wildcards.browser.more': 'Cargar más (quedan {count})',
   'wildcards.browser.pick': 'Elige una lista para ver sus entradas',
   'wildcards.unknownLists':
     'Lista de comodines desconocida: {lists}. Añádela a la carpeta Wildcards o quita la ficha.',

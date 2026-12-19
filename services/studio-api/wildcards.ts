@@ -140,11 +140,15 @@ export function listWildcardIds(signal?: AbortSignal) {
   });
 }
 
-export function getWildcardList(id: string, options: { offset?: number; limit?: number } = {}) {
+export function getWildcardList(
+  id: string,
+  options: { q?: string; offset?: number; limit?: number } = {},
+) {
   const params = new URLSearchParams({
     offset: String(options.offset ?? 0),
     limit: String(options.limit ?? 100),
   });
+  if (options.q) params.set('q', options.q);
   return request<{
     list: WildcardListInfo;
     offset: number;

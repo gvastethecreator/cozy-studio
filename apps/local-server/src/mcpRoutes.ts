@@ -1625,6 +1625,7 @@ export function createMcpRoutes({
             offset: String(input.offset ?? 0),
             limit: String(input.limit ?? 100),
           });
+          if (input.q) page.set('q', input.q);
           return get(`/api/wildcards/lists/${encodeURIComponent(input.list)}?${page.toString()}`);
         }
         const search = new URLSearchParams({

@@ -36,7 +36,7 @@ interface UseGenerationConfigProps {
   workspaceId?: string;
   recipeAliasId?: RecipeAliasId | null;
   log: (message: string) => void;
-  /** Tells the user that Studio replaced a saved Codex model the account no longer offers. */
+  /** Warns about replaced models and skipped references. */
   notify?: (message: string) => void;
 }
 
@@ -472,7 +472,19 @@ export const useGenerationConfig = ({
 
   const processFiles = useCallback(
     async (files: File[], replaceId?: string, options?: Pick<Attachment, 'strength'>) => {
-      const filesToProcess = files.slice(0, replaceId ? 1 : maxAttachments);
+      const available = replaceId
+        ? 1
+        : Math.max(0, maxAttachments - generationConfigRef.current.attachments.length);
+      const filesToProcess = files.slice(0, available);
+      if (files.length > available) {
+        notifyRef.current?.(
+          t('create.dropZone.skipped', {
+            count: files.length - available,
+            limit: replaceId ? 1 : maxAttachments,
+          }),
+        );
+      }
+      if (!filesToProcess.length) return;
       if (replaceId) {
         const preview = uploadPreviews.current.get(replaceId);
         if (preview) URL.revokeObjectURL(preview);
@@ -588,7 +600,15 @@ export const useGenerationConfig = ({
         }),
       );
     },
-    [log, maxAttachments, setGenerationConfig, scopeKey, persistReference],
+    [
+      log,
+      maxAttachments,
+      setGenerationConfig,
+      scopeKey,
+      persistReference,
+      generationConfigRef,
+      notifyRef,
+    ],
   );
 
   const handleFileSelect = useCallback(

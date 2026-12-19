@@ -77,7 +77,12 @@ export const en = {
   'libraryLocation.repairedWithGaps':
     'Studio updated its saved paths. Image files that are not in the folder: {count}.',
   'image.copiedToClipboard': 'Image copied to clipboard',
-  'create.dropZone.title': 'Drop images to synthesize',
+  'create.dropZone.title': 'Drop images to add them',
+  'create.dropZone.unsupported': 'Some files were skipped. Drop image files only.',
+  'create.dropZone.skipped': {
+    one: 'One image was skipped. The limit is {limit}. Try fewer images.',
+    other: '{count} images were skipped. The limit is {limit}. Try fewer images.',
+  },
   'library.sort.newest': 'Created newest',
   'library.sort.oldest': 'Created oldest',
   'library.sort.deletedDesc': 'Deleted newest',

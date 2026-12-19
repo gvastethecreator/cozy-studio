@@ -726,6 +726,7 @@ export function useStudioShell(): StudioShellController {
 
   const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useImageInputSurface({
     onFiles: handleDroppedImageFiles,
+    onUnsupported: () => addToast(t('create.dropZone.unsupported'), 'warning'),
     enabled: isCreateRoute || route.view === 'studio',
   });
 

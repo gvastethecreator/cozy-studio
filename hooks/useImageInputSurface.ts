@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseImageInputSurfaceProps {
   onFiles: (files: File[]) => void;
+  onUnsupported?: () => void;
   enabled?: boolean;
 }
 
@@ -19,7 +20,11 @@ function isFileDrag(event: DragEvent | React.DragEvent) {
  * Centralize browser paste and drag/drop image ingestion so the shell can opt
  * into image input without owning low-level DOM event plumbing.
  */
-export function useImageInputSurface({ onFiles, enabled = true }: UseImageInputSurfaceProps) {
+export function useImageInputSurface({
+  onFiles,
+  onUnsupported,
+  enabled = true,
+}: UseImageInputSurfaceProps) {
   const [isDragging, setIsDragging] = useState(false);
   const dragDepth = useRef(0);
 
@@ -109,11 +114,12 @@ export function useImageInputSurface({ onFiles, enabled = true }: UseImageInputS
       setIsDragging(false);
 
       const files = filterImageFiles(event.dataTransfer.files as Iterable<File>);
+      if (files.length < event.dataTransfer.files.length) onUnsupported?.();
       if (files.length > 0) {
         onFiles(files);
       }
     },
-    [onFiles],
+    [onFiles, onUnsupported],
   );
 
   return {

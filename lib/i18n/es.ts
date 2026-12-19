@@ -74,7 +74,12 @@ export const es: Dictionary = {
   'libraryLocation.repairedWithGaps':
     'Studio actualizó sus rutas guardadas. Archivos de imagen que no están en la carpeta: {count}.',
   'image.copiedToClipboard': 'Imagen copiada al portapapeles',
-  'create.dropZone.title': 'Suelta imágenes para sintetizar',
+  'create.dropZone.title': 'Suelta las imágenes para añadirlas',
+  'create.dropZone.unsupported': 'Se omitieron archivos. Suelta solo imágenes.',
+  'create.dropZone.skipped': {
+    one: 'Se omitió una imagen. El límite es {limit}. Prueba con menos imágenes.',
+    other: 'Se omitieron {count} imágenes. El límite es {limit}. Prueba con menos imágenes.',
+  },
   'library.sort.newest': 'Más recientes',
   'library.sort.oldest': 'Más antiguas',
   'library.sort.deletedDesc': 'Eliminadas recientes',

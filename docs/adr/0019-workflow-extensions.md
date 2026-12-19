@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted (2026-12-10). Amended 2026-12-14: the built-in workflows stay and their removal is deferred (see [Amendment: the built-in workflows stay](#amendment-the-built-in-workflows-stay-2026-12-14)). Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
+Accepted (2026-12-10). Amended 2026-12-19. The owner ended the deferral of built-in workflow removal. See [Removal before 1.0.0](#amendment-removal-before-100-2026-12-19).
+
+Amends [ADR 0016](0016-code-extensions.md) (code extensions) and touches [ADR 0011](0011-declarative-extensions-and-style-pack-sources.md) (workflow modules), [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe) and [ADR 0017](0017-modular-providers.md) (modular providers).
 
 [ADR 0023](0023-3d-model-attachments.md) amendment (2026-12-19). Extension API 1.28.0 allows `model_generate` in `tasks.supported` with `model_output` in `requires.features`. The contribution uses exactly one input image and can leave the prompt empty. Studio selects the GLB output contract and checks provider capabilities at intake.
 
@@ -12,7 +14,7 @@ Implemented so far: the `workflows` contribution in the manifest, the workflow l
 
 The user decided that every Create workflow becomes its own extension, so each one can improve and release on its own: Character Lab, Sprite Atlas, Animation Sequence, Camera View, Cinematic Storyboard, Timeline Frame, Character Sheet, Sprite Sheet, Remaster and Visual Perception. Each becomes a code extension in `cozy-extensions`.
 
-ADR 0016 → Three kinds of features says the opposite: built-in modules stay for the core Create workflows, and a module moves only when it has its own data, its own runtime or its own view outside Create. This ADR replaces that rule.
+ADR 0016 → Three kinds of features originally said the opposite: built-in modules stay for the core Create workflows, and a module moves only when it has its own data, its own runtime or its own view outside Create. This ADR replaces that rule.
 
 What the code shows:
 
@@ -25,7 +27,7 @@ What the code shows:
 
 - **Safe**, with three conditions this ADR adds: Studio checks every spec an extension produces before intake; run-based workflows get host services for image work and Library output instead of file access; and only the user enables the code.
 - **Costly.** It is roughly the size of ADR 0016 phases 1–3 again. The cost drivers are the core decoupling, the Create host kit, the run services for the two run-based workflows, and Character Lab's coupling and assets.
-- **Cheapest way to honor it.** Keep the built-in modules running while their extensions are built. An enabled extension that claims the same recipe id replaces the built-in one, so there is no flag day. Port one pilot, then the simple workflows in batches. Remove the built-ins from Studio only when all ten exist as extensions. That removal is deferred (2026-12-14, see the Amendment).
+- **Cheapest way to honor it.** Keep the built-in modules running while their extensions are built. An enabled extension that claims the same recipe id replaces the built-in one, so there is no flag day. Port one pilot, then the simple workflows in batches. The [December 19 amendment](#amendment-removal-before-100-2026-12-19) supersedes the deferral and sets the release conditions.
 
 ## Decision
 
@@ -88,14 +90,14 @@ A workflow extension declares each workflow statically, so the picker, discovery
 - `labels` hold the title and description in each language, because the shell shows them before any code loads (picker, Library facets, Settings). All other texts live in the UI bundle.
 - `parameters` is a JSON Schema (an object schema) for `recipeParams`. Studio checks params against it without starting a process.
 - `mcp` is `"generate"` (studio_generate may build this workflow's spec) or `"ui-only"`. An extension without a `server` declares every workflow `ui-only`, because MCP has no browser to build its spec.
-- API 1.8.0 adds `composer.sourceFirst` and `composer.aspectFromSource`. Each workspace keeps a draft for each recipe id, so the same draft opens when the extension takes over or hands the id back. `variation` controls how far batch results can differ. `referencePromptFallback` supplies the prompt for a reference-only draft. A workflow with `output.sheetFill` keeps its own fill even with a reference. An explicit transparent output takes precedence.
+- API 1.8.0 adds `composer.sourceFirst` and `composer.aspectFromSource`. Each workspace keeps a draft for each recipe id, so the same draft opens when the user re-enables the extension. `variation` controls how far batch results can differ. `referencePromptFallback` supplies the prompt for a reference-only draft. A workflow with `output.sheetFill` keeps its own fill even with a reference. An explicit transparent output takes precedence.
 - **Aliases (API 1.16.0).** A workflow may list existing navigation IDs of its module under `aliases`. Each opens a view of the same recipe. The picker reads the manifest without starting extension code. Studio keeps the existing per-workspace draft, mode controls, shared subject and attachments. A reviewed action list is limited to eight distinct actions in the current mode. Studio shows the actual prompts, source, references and provider and requires a fresh confirmation after any change. Normal generation checks still apply.
 - Future additions include `providers.preferred` (only an order hint; a workflow never picks or forces a provider), dock mode, `references.roles` and `output.format`.
 - The Extension API goes to **1.3.0** (minor, adds only): permission `workflows.contribute`, the `workflows` contribution, `buildSpec`, and then the Create host kit. Run services took later minors (1.4.0 went to provider presets; the run services landed as 1.11 to 1.14).
 
 ### D-a. First-run experience
 
-Today a fresh Studio has every workflow, and it keeps them while the built-in removal is deferred (see the Amendment). The first-run offer below installs the extension versions beside them. Once a release removes the built-ins, a fresh Studio with no extension has Default and Styles only. ADR 0016 says extensions are never bundled and start off, and that only the user enables one.
+After removal, a fresh Studio with no extensions has Default and Styles only. The [December 19 amendment](#amendment-removal-before-100-2026-12-19) defines the starter set and supersedes the earlier side-by-side rollout. ADR 0016 requires a user decision to enable downloaded code.
 
 | Option                                                                     | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                             | Fits ADR 0016                                                           | Cost and risk                                                                                              |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -108,14 +110,14 @@ The grouped trust dialog is still per extension and per version in the trust sto
 
 Studio marks a new installation with `.default-workflows-pending` before creating the Library database. It reads only the official code repository through the standard GitHub API. The review dialog lists code entries with `workflowOffer.recipeIds` and `workflowOffer.permissions`. Only entries marked `default: true` download automatically. Studio checks the ZIP digest and compares the manifest with the offer. The host checks the exact installed copy again before granting permissions.
 
-Studio downloads up to 32 archives in sequence, at most 32 MiB in total. A network failure leaves the pending marker for the next start. One start claims the batch by creating `.default-workflows-offered` exclusively before installation. An empty published set also completes first run. Later additions and reinstalls require the user to choose **Add workflows**. A local ZIP stays disabled and must use namespaced workflow IDs. The user can review it in Settings.
+Studio downloads up to 32 archives in sequence, at most 32 MiB in total. A network failure or an empty or incompatible set leaves the pending marker for the next start. One start claims the batch by creating `.default-workflows-offered` exclusively before installation. Later additions and reinstalls require the user to choose **Add workflows**. A local ZIP stays disabled and must use namespaced workflow IDs. The user can review it in Settings.
 
-The upgrade view takes a list of previously enabled workflows removed by a release. It excludes IDs still registered in Studio. It remains disconnected until a release removes a built-in workflow.
+The upgrade review is independent of the first-run markers. Exclude IDs still registered in Studio and workflows with an enabled owner.
 
 Consequences:
 
 - When the built-ins are removed, ADR 0016 "Studio works fully without any code extension" becomes: **Studio's core (Default, Styles, Library, providers, jobs, MCP) works fully without any code extension; named workflows need their extension.**
-- **Existing users.** While both exist, the built-in module keeps working, and it does for now. The release that will remove a built-in module shows, on its first start, one dialog that lists only the workflows the user had on and offers **Install and enable** for them. Nothing installs or enables without that click. A user who declines keeps their images, jobs and embedded recipes; load recipe names the missing workflow (D-e).
+- **Existing users.** Offer **Enable** for a verified installed copy or **Install and enable** for a missing one. A user who declines keeps their images, jobs and embedded recipes. Load recipe names the missing workflow (D-e).
 - Developers keep `STUDIO_EXTENSION_SOURCES=<cozy-extensions>/dist`; each id still needs its one-time Enable.
 
 ### D-b. Process cost
@@ -174,12 +176,12 @@ Workflows live inside Create. The slot is one generic mount point that replaces 
 **Disable or uninstall while jobs exist.**
 
 - Queued and running jobs keep running; their spec is complete and the worker and providers are core.
-- New jobs for that recipe id answer 400 `workflow_unavailable` with the extension's name. While a built-in module with the same id still exists, it takes the jobs again.
+- New jobs for that recipe id answer 400 `workflow_unavailable` with the extension's name.
 - Retry: a job whose spec has no run id can be retried without the extension (the stored spec is replayed). A run-bound job needs the extension enabled.
 - Run callbacks that arrive while the extension is off are not queued. When it is enabled again, the extension reconciles from `ctx.jobs.list({ recipeId, workspaceId, runId })`.
 - Uninstall keeps `ExtensionData/<id>/` (ADR 0016 lifecycle). A new installation can read its retained files but cannot inherit the previous installation's job authority.
 
-**Existing run folders.** On first enable of the official Animation Sequence or Sprite Atlas extension, Studio backs up and copies the corresponding `.studio/state/<recipeId>/` folder into `ExtensionData/<id>/runs/`. The host verifies counts and hashes and rebases paths only in the copy. A run needs a known workspace, checked against its built-in jobs and Catalog references. For older Sprite Atlas runs without a workspace, the built-in jobs must identify a single current workspace. Missing assets, finished files outside the run folder (including the atlas or its manifest), and unresolved references leave the built-in available. Studio checks the original fingerprint again on reactivation. If the original changed, both trees stay intact and activation stops. While the extension owns the workflow, Studio blocks writes and recovery through the built-in routes. Disabling returns control to the built-in and leaves the extension's copy in place.
+**Existing run folders.** On first enable of the official Animation Sequence or Sprite Atlas extension, Studio backs up and copies the corresponding `.studio/state/<recipeId>/` folder into `ExtensionData/<id>/runs/`. The host verifies counts and hashes and rebases paths only in the copy. A run needs a known workspace, checked against its built-in jobs and Catalog references. For older Sprite Atlas runs without a workspace, the built-in jobs must identify a single current workspace. Missing assets, finished files outside the run folder (including the atlas or its manifest), and unresolved references stop activation and prompt the user to restore the missing data or resolve the references. Studio checks the original fingerprint again on reactivation. If the original changed, both trees stay intact and activation stops. Disabling preserves both copies and leaves the workflow unavailable.
 
 ### D-e. Old data and load recipe
 
@@ -202,7 +204,7 @@ The Library never depends on a workflow extension. Nothing in this ADR rewrites,
 
 **Decided:** keep `studio_recipes`, `studio_generate` and `studio_plan_generation` as the core tools; extensions contribute the workflow, and only run tools are extension tools.
 
-- `studio_recipes` lists workflows from the manifests of installed extensions, without starting a process. Each entry adds `extensionId`, `version`, `enabled` and `mcp`. A disabled workflow is listed with `enabled: false` and a hint that the user enables it in Settings → Extensions. With `id`, it returns `parameters` (the JSON Schema), `defaultParams` (the schema defaults) and `maxReferences`. An enabled extension replaces the built-in workflow with the same id in the list.
+- `studio_recipes` lists workflows from the manifests of installed extensions, without starting a process. Each entry adds `extensionId`, `version`, `enabled` and `mcp`. A disabled workflow is listed with `enabled: false` and a hint that the user enables it in Settings → Extensions. With `id`, it returns `parameters` (the JSON Schema), `defaultParams` (the schema defaults) and `maxReferences`.
 - `studio_generate` and `studio_plan_generation` keep `recipeId` and `recipeParams`, and follow D-d. Agent access stays `write` for `studio_generate`; `studio_plan_generation` stays free and read-only. A `ui-only` workflow answers 400.
 - Run tools, if a run-based workflow wants them later, are manifest-declared extension tools with the extension's `mcpToolPrefix`, each with its access level. Any tool that submits a job declares `write` and goes through intake.
 - No MCP tool installs, enables or trusts a workflow extension (ADR 0016). `studio_install_extension` keeps refusing kind `code` with 403 `user_action_required`.
@@ -219,10 +221,14 @@ The Library never depends on a workflow extension. Nothing in this ADR rewrites,
 1. The Extension API workflow contribution (1.3.0): manifest, listing, `buildSpec`, spec checks, MCP. Then the Create slot and host kit (1.3.1 and 1.3.2).
 2. Pilot: Character Sheet as an extension, then first run (D-a).
 3. The simple workflows in batches.
-4. Run services (1.11 to 1.14), then the run-based workflows, then Character Lab. Removal of the built-in modules is deferred (2026-12-14).
+4. Run services (1.11 to 1.14), then the run-based workflows, then Character Lab.
+5. Verify parity, publish and check the eleven public replacements in the official index, then release Studio without the built-in implementations. The [December 19 amendment](#amendment-removal-before-100-2026-12-19) supersedes the deferral.
 
+Build future named workflows as extensions. Data-only presets join the workflow extension that hosts them.
 
 ### Amendment: the built-in workflows stay (2026-12-14)
+
+**Superseded on 2026-12-19.**
 
 The owner decided to keep the built-in workflow modules and not to remove them from Studio yet. Removal (the step that ends D-h and the rule in "The rule that changes") is deferred, not cancelled.
 
@@ -230,6 +236,20 @@ The owner decided to keep the built-in workflow modules and not to remove them f
 - An enabled extension that claims a built-in recipe id still replaces the built-in one.
 - The first-run offer, load recipe, and the upgrade view work as written. The upgrade view stays disconnected, because no release removes a built-in workflow.
 - Text above that says a built-in "is removed" or that a fresh Studio has Default and Styles only describes the state after a later release removes them.
+
+### Amendment: Removal before 1.0.0 (2026-12-19)
+
+
+A named workflow runs only through an enabled code extension. Keep its stored recipe ID. Publish each replacement offered to users before the removal release. Removing a hidden workflow does not authorize publishing it. Keep unpublished ports in private staging and out of public history and the index until publication is approved.
+
+Apply D-a through D-g. Never return control to a removed module.
+
+- **First run.** Install the seven official starters disabled. Show one permission review with Remaster, Character Sheet, Camera View, Sprite Sheet, Timeline Frame, Visual Perception and Relight preselected. The user can uncheck any item or skip. Only confirmation enables the selected items.
+- **Public release.** Publish those seven and four on-demand workflows (Sprite Atlas, Animation Sequence, Character Lab and Cinematic). Verify all eleven through the official source before releasing Studio.
+- **Upgrade.** Offer only removed public workflows that were on under the last effective settings. Include enabled defaults even without recorded use. Consult prior usage only for the four on-demand workflows whose default state was never decided. Respect explicit opt-outs and later declines. Install and enable only the items the user approves. Keep failed items available for retry.
+- **Release checks.** Require full parity for the seven starter panels, all saved public controls, all five Character Lab aliases and both run migrations. Preserve the existing capabilities of the four on-demand editors. Hold the release for missing behavior or unsafe copies.
+
+Preserve jobs, images, recipes and original run folders. Keep the verified run copy on first enable. If verification fails, stop activation and explain how to recover. Default, Styles and the Library remain available without extensions.
 
 ## Platforms
 

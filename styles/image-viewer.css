@@ -311,7 +311,8 @@
     opacity 200ms var(--wb-ease),
     background-color 150ms var(--wb-ease);
 }
-.carousel-viewer[data-idle] :is(.viewer-view-tools, .viewer-nav) {
+.carousel-viewer[data-idle] .viewer-view-tools:not(:has(.viewer-compare[aria-pressed='true'])),
+.carousel-viewer[data-idle] .viewer-nav {
   opacity: 0;
   transition-duration: 600ms;
 }
@@ -375,6 +376,11 @@
 .viewer-background-controls {
   gap: 9px;
   padding-inline: 4px 12px;
+}
+.viewer-compare {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .viewer-view-tools button {
   color: #eee;
@@ -970,7 +976,12 @@
   .viewer-view-tools {
     bottom: 8px;
   }
-  .viewer-mode-controls,
+  .viewer-view-tools .viewer-compare {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .viewer-mode-controls:not(:has(.viewer-compare)),
   .viewer-background-controls {
     display: none;
   }

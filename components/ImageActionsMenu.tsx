@@ -8,6 +8,7 @@ import {
   IconPencilFilled as Brush,
   IconDownloadFilled as Download,
   IconArrowsMaximize as Expand,
+  IconArrowsMinimize as Minimize,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
   IconCirclePlusFilled as PlusCircle,
@@ -68,6 +69,7 @@ export function ImageActionsMenu({
   anchorPoint,
   onReference,
   onEditImage,
+  fullscreen,
   onRelight,
   onContinueGoogle,
   onUpscaleGoogle,
@@ -92,6 +94,7 @@ export function ImageActionsMenu({
   anchorPoint?: { x: number; y: number } | null;
   onReference?: () => void;
   onEditImage?: () => void;
+  fullscreen?: { active: boolean; toggle: () => void };
   onRelight?: () => void;
   onContinueGoogle?: () => void;
   onUpscaleGoogle?: () => void;
@@ -145,6 +148,7 @@ export function ImageActionsMenu({
     action();
     closeMenu();
   };
+  const FullscreenIcon = fullscreen?.active ? Minimize : Expand;
   const FavoriteIcon = image.isFavorite ? HeartSolid : Heart;
   return (
     <Menu open={open} onOpenChange={onOpenChange} modal={false} context={Boolean(anchorPoint)}>
@@ -169,6 +173,12 @@ export function ImageActionsMenu({
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
         }}
       >
+        {fullscreen && (
+          <MenuItem onSelect={() => run(fullscreen.toggle)}>
+            <FullscreenIcon width={15} />
+            {fullscreen.active ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
+          </MenuItem>
+        )}
         {onRelight ? (
           <MenuItem disabled={!hasOriginal} onSelect={() => run(onRelight)}>
             <Sun width={15} />

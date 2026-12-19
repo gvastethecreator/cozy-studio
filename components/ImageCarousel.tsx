@@ -270,22 +270,24 @@ const ViewerHeader = React.memo(function ViewerHeader({
           hasReference={hasReference}
           onOpenChange={onShortcutsOpenChange}
         />
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          onClick={onToggleFullscreen}
-          aria-label={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
-          data-icon-action=""
-          data-tooltip={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
-          className="viewer-hide-narrow"
-        >
-          {isFullscreen ? (
-            <Minimize2 width={16} height={16} />
-          ) : (
-            <Maximize2 width={16} height={16} />
-          )}
-        </Button>
+        {document.fullscreenEnabled && (
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            onClick={onToggleFullscreen}
+            aria-label={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
+            data-icon-action=""
+            data-tooltip={isFullscreen ? t('viewer.exitFullscreen') : t('viewer.enterFullscreen')}
+            className="viewer-hide-narrow"
+          >
+            {isFullscreen ? (
+              <Minimize2 width={16} height={16} />
+            ) : (
+              <Maximize2 width={16} height={16} />
+            )}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
@@ -847,16 +849,18 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
   const menuRef = useRef<HTMLButtonElement>(null);
   const contextTriggerRef = useRef<HTMLElement>(null);
   const [menuTarget, setMenuTarget] = useState<CarouselMenuTarget | null>(null);
-  const [modesHidden, setModesHidden] = useState(false);
+  const [narrow, setNarrow] = useState(false);
   useLayoutEffect(() => {
     if (!menuOpen || menuTarget) return;
     // More is portalled outside the viewer. Follow its container rule, including live resizes.
-    const modes = fullscreenRef.current?.querySelector('.viewer-mode-controls');
-    if (!modes) return;
-    const sync = () => setModesHidden(getComputedStyle(modes).display === 'none');
+    const shortcutButton = fullscreenRef.current?.querySelector(
+      '.viewer-shortcuts .viewer-hide-narrow',
+    );
+    if (!shortcutButton) return;
+    const sync = () => setNarrow(getComputedStyle(shortcutButton).display === 'none');
     sync();
     const observer = new ResizeObserver(sync);
-    observer.observe(modes);
+    observer.observe(shortcutButton);
     return () => observer.disconnect();
   }, [menuOpen, menuTarget, fullscreenRef, currentImage?.id]);
   const openImageMenu = useCallback(
@@ -1044,8 +1048,13 @@ function ImageCarouselView({ model }: { model: ImageCarouselModel }) {
               menuImage={menuImage}
               // The More button lists only what the panel does not already show.
               fromPanel={menuTarget === null}
+              fullscreen={
+                !menuTarget && narrow && document.fullscreenEnabled
+                  ? { active: model.isFullscreen, toggle: actions.toggleFullscreen }
+                  : undefined
+              }
               onRelight={
-                !menuTarget && modesHidden && canRelightNormals && !isRelighting
+                !menuTarget && narrow && canRelightNormals && !isRelighting
                   ? () => {
                       setRelightingImageId(currentImage.id);
                       actions.toggleDetails();
@@ -1203,6 +1212,7 @@ function ViewModeButtons({
             variant="ghost"
             size="icon"
             type="button"
+            className="viewer-compare"
             aria-label={t('viewer.compare')}
             aria-pressed={isComparing}
             onKeyDown={(event) => {
@@ -1215,16 +1225,27 @@ function ViewModeButtons({
               if (event.key === ' ' || event.key === 'Enter') compare(false);
             }}
             onBlur={() => compare(false)}
-            onPointerDown={() => compare(true)}
-            onPointerUp={() => compare(false)}
-            onPointerLeave={() => compare(false)}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              compare(true);
+            }}
+            onPointerUp={(event) => {
+              if (event.isPrimary) compare(false);
+            }}
+            onPointerCancel={() => compare(false)}
+            onLostPointerCapture={() => compare(false)}
           >
             <SplitSquareHorizontal width={16} height={16} />
           </Button>
         </Tooltip>
       )}
       {canRelightNormals ? (
-        <Tooltip content={t('viewer.relightHint')} position="top">
+        <Tooltip content={t('viewer.relightHint')} position="top" className="viewer-hide-narrow">
           <Button
             variant="ghost"
             size="icon"
@@ -1541,6 +1562,7 @@ function CarouselImageMenu({
   workspaceId,
   menuImage,
   fromPanel,
+  fullscreen,
   onRelight,
   open,
   onOpenChange,
@@ -1551,6 +1573,7 @@ function CarouselImageMenu({
   workspaceId: string;
   menuImage: GeneratedImageWithConfig;
   fromPanel: boolean;
+  fullscreen?: React.ComponentProps<typeof ImageActionsMenu>['fullscreen'];
   onRelight?: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -1581,6 +1604,7 @@ function CarouselImageMenu({
       triggerRef={triggerRef}
       anchorPoint={anchorPoint}
       showOrganize={full}
+      fullscreen={fullscreen}
       onRelight={onRelight}
       onReference={full ? () => actions.addToContext(menuImage) : undefined}
       onEditImage={

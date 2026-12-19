@@ -31,11 +31,13 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+  Reflect.deleteProperty(document, 'fullscreenEnabled');
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
 it('keeps the canvas while hiding details, navigates from a fitted image and pans a zoomed one', async () => {
+  Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
   const resizeCallbacks = new Map<Element, () => void>();
   vi.stubGlobal(
     'ResizeObserver',
@@ -89,6 +91,13 @@ it('keeps the canvas while hiding details, navigates from a fitted image and pan
   );
   fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen' }));
   expect(requestFullscreen).toHaveBeenCalledOnce();
+  const compare = screen.getByRole('button', { name: 'Compare with original' });
+  Object.assign(compare, { setPointerCapture: vi.fn() });
+  fireEvent.pointerDown(compare, { pointerId: 1, isPrimary: true, button: 0 });
+  expect(compare.getAttribute('aria-pressed')).toBe('true');
+  expect(fireEvent.contextMenu(compare)).toBe(false);
+  fireEvent.pointerCancel(compare, { pointerId: 1 });
+  expect(compare.getAttribute('aria-pressed')).toBe('false');
   const strip = screen.getByRole('toolbar', { name: 'Image thumbnails' });
   const activeThumbnail = screen.getByRole('button', { name: 'Open image 1 of 2' });
   scroll.mockClear();

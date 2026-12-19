@@ -83,7 +83,8 @@ it('counts the entire active workspace before confirming archive and refuses an 
   api.query.mockRejectedValue(new Error('Catalog unavailable'));
   await act(() => result.current.requestClearWorkspace('default'));
   expect(result.current.pendingConfirmation).toBeNull();
-  expect(addToast).toHaveBeenCalledWith('Catalog unavailable', 'error');
+  expect(addToast).toHaveBeenCalledTimes(1);
+  expect(addToast).toHaveBeenCalledWith('Could not count the images. Try again.', 'error');
   // Emptying a Trash filtered to one workspace purges only that workspace.
   act(() => result.current.requestEmptyTrash(3, { id: 'ws-a', name: 'Sprites' }));
   expect(result.current.pendingConfirmation?.title).toContain('Sprites');

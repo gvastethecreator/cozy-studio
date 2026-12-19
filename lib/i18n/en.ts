@@ -1421,6 +1421,7 @@ export const en = {
   'create.live.generating': 'Generating',
   'create.live.seconds': '{value}s',
   'create.live.generate': 'Generate',
+  'create.live.makeModel': 'Make 3D model',
   'create.live.generateOutput': 'Generate {outputSummary}',
   'create.output.images': { one: '{count} image', other: '{count} images' },
   'create.output.upscaledPrevious': 'upscaled versions of previous results',

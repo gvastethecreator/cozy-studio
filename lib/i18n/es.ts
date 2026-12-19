@@ -1458,6 +1458,7 @@ export const es: Dictionary = {
   'create.live.generating': 'Generando',
   'create.live.seconds': '{value}\u00a0s',
   'create.live.generate': 'Generar',
+  'create.live.makeModel': 'Crear modelo 3D',
   'create.live.generateOutput': 'Generar {outputSummary}',
   'create.output.images': { one: '{count} imagen', other: '{count} imágenes' },
   'create.output.upscaledPrevious': 'versiones ampliadas de los resultados anteriores',

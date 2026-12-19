@@ -11,6 +11,7 @@ import {
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useHelperSuggestions } from '../hooks/useHelpers';
 import { HelperButton } from './prompt/HelperPopover';
+import { enabledExtensionWorkflow } from '../lib/recipeIds';
 import { getRecipePromptPlaceholder } from '../lib/recipeShellMetadata';
 import {
   RecipeWorkbenchContext,
@@ -694,9 +695,12 @@ function useToolbarController(props: ToolbarProps) {
   const isRail = layout === 'rail';
   const currentBatch = Math.min(generationConfig.batchCount || 1, maxOutputCount);
   const batchCounts = BATCH_COUNTS.filter((count) => count <= maxOutputCount);
+  const makesModel = enabledExtensionWorkflow(activeRecipe)?.tasks.default === 'model_generate';
   let outputLabel: string;
   const outputDetails: string[] = [];
-  if (isGoogleUpscale && !activeRecipe) {
+  if (makesModel) {
+    outputLabel = t('jobs.task.model_generate');
+  } else if (isGoogleUpscale && !activeRecipe) {
     outputLabel = generationConfig.googleImageOptions?.previousInteractionId?.trim()
       ? t('create.output.upscaledPrevious')
       : t('create.output.upscaled', { count: generationConfig.attachments.length });
@@ -1020,6 +1024,7 @@ function useToolbarController(props: ToolbarProps) {
     isGenerating,
     generationStartTime,
     generationFailure,
+    makesModel,
     outputLabel,
     outputSummary,
     shortcutHint,
@@ -2767,6 +2772,7 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
     outputLabel,
     outputSummary,
   } = model;
+  const modelAction = model.makesModel ? translate('create.live.makeModel') : null;
   return (
     <Button
       variant="default"
@@ -2779,10 +2785,11 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
         generateBlock ? 'grok-generate-block' : requirement ? 'generation-requirement' : undefined
       }
       data-studio-generate-button
-      aria-label={translate(
-        isGenerating ? 'create.live.addToQueue' : 'create.live.generateOutput',
-        { outputSummary },
-      )}
+      aria-label={
+        isGenerating
+          ? translate('create.live.addToQueue', { outputSummary })
+          : (modelAction ?? translate('create.live.generateOutput', { outputSummary }))
+      }
       data-generate-active={isGenerating ? 'true' : 'false'}
       className={
         isRail
@@ -2795,12 +2802,14 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
       ) : isRail ? (
         <>
           <Sparkles width={17} height={17} aria-hidden="true" />
-          <span>{translate('create.live.generateOutput', { outputSummary: outputLabel })}</span>
+          <span>
+            {modelAction ?? translate('create.live.generateOutput', { outputSummary: outputLabel })}
+          </span>
         </>
       ) : (
         <>
           <Wand2 width={14} height={14} aria-hidden="true" />
-          <span>{translate('create.live.generate')}</span>
+          <span>{modelAction ?? translate('create.live.generate')}</span>
         </>
       )}
     </Button>

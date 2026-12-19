@@ -345,7 +345,12 @@ export function SettingsUpdatesPanel({
           />
         </section>
       </SettingsRow>
-      <SettingsRow id="updateChannel" status={portable ? t('updates.portable') : undefined}>
+      <SettingsRow
+        id="updateChannel"
+        status={
+          status?.followsBetas ? t('updates.betas') : portable ? t('updates.portable') : undefined
+        }
+      >
         {portable ? (
           <span className="text-sm text-[color:var(--wb-ink)]">{t('updates.releases')}</span>
         ) : (

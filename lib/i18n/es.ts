@@ -1726,6 +1726,7 @@ export const es: Dictionary = {
   'updates.channel': 'Canal de actualizaciones',
   'updates.releases': 'Versiones publicadas (recomendado)',
   'updates.commits': 'Commits de main',
+  'updates.betas': 'Recibes versiones beta.',
   'updates.portable': 'Las instalaciones portables siempre usan versiones publicadas.',
   'updates.git':
     'Versiones publicadas sigue la última etiqueta publicada y Commits sigue main. Guarda antes de comprobar.',

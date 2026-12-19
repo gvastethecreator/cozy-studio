@@ -1681,6 +1681,7 @@ export const en = {
   'updates.channel': 'Update channel',
   'updates.releases': 'Releases (recommended)',
   'updates.commits': 'Commits on main',
+  'updates.betas': 'You get beta updates.',
   'updates.portable': 'Portable installs always use published releases.',
   'updates.git':
     'Releases tracks the latest published tag. Commits tracks main. Save before checking.',

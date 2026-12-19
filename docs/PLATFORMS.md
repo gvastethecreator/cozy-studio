@@ -54,9 +54,13 @@ Portable releases start at `0.1.1`. The initial ZIPs are unsigned. Download only
 - **macOS:** for a trusted extracted folder, run `xattr -dr com.apple.quarantine "/path/to/Cozy Studio"`. This also removes quarantine from bundled libraries. In macOS 15 and later, a blocked app can also be approved in **System Settings → Privacy & Security → Open Anyway**. See [Apple's first-run guidance](https://support.apple.com/102445).
 - **Linux:** if extraction drops executable permissions, run `chmod +x "Cozy Studio.sh" app/scripts/portable-launch.sh app/runtime/bun` inside the extracted folder.
 
-Open **Settings → Updates** to check and apply an update. Portable installs always use the latest published release for their OS and CPU. Studio checks the asset's SHA-256 digest, stages only its `app/` files, verifies the version and target, then asks the root launcher to restart. The root launcher stays in place. Downloads made by Studio do not use a browser's quarantine metadata; these first-run steps apply to browser downloads.
+Open **Settings → Updates** to check and apply an update. Portable installs use **Releases** and require a ZIP for their OS and CPU. Studio checks the asset's SHA-256 digest, stages only its `app/` files, verifies the version and target, then asks the root launcher to restart. The root launcher stays in place. Downloads made by Studio do not use a browser's quarantine metadata; these first-run steps apply to browser downloads.
 
-Git checkouts default to **Commits on main**. They can select **Releases (recommended)** to update only to the latest published release tag. Save the channel before checking. Both channels require a clean `main` branch and a fast-forward; local changes and diverged commits block the update. Jobs and mutations also block an update.
+Git checkouts default to **Commits on main**. They can select **Releases (recommended)** to update to a published release tag. Save the channel before checking. Both channels require a clean `main` branch and a fast-forward; local changes and diverged commits block the update. Jobs and mutations also block an update.
+
+On **Releases**, stable installs see only stable releases. A beta or other prerelease sees the highest newer version, including betas. Once you install a stable release, you get only stable updates.
+
+**If you have 1.0.0-beta.1**, download a newer beta manually once to keep getting betas. That first beta can find 1.0.0 automatically when it ships.
 
 The root launcher swaps `app.next` into `app/` and retains `app.previous` while the new server starts. If startup fails before readiness, it restores the old app and preserves the failed copy as `app.failed`. A later update removes these recovery copies only after checking that they contain app code and no Studio data, SQLite files or symbolic links. A blocked cleanup leaves the folders for manual review. Startup rollback does not restore or rewrite the database; migration backups remain in the Studio data folder for manual recovery.
 

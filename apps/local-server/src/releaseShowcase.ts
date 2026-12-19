@@ -11,7 +11,7 @@ import {
 import { join } from 'node:path';
 import {
   compareStudioVersions,
-  isStableStudioVersion,
+  isNewerStudioRelease,
   type UpdateShowcaseRef,
 } from '../../../packages/shared/src/repositoryUpdates';
 import {
@@ -250,7 +250,7 @@ export function createReleaseShowcases({
         } catch {
           // A file that is not JSON is removed below.
         }
-        remove = !isStableStudioVersion(version) || compareStudioVersions(version, installed) <= 0;
+        remove = !isNewerStudioRelease(version, installed);
       }
       if (remove) rmSync(join(cacheDir, name), { force: true });
     }
@@ -266,8 +266,7 @@ export function createReleaseShowcases({
       const newer = sources
         .filter(
           (source) =>
-            isStableStudioVersion(source.version) &&
-            compareStudioVersions(source.version, installed) > 0 &&
+            isNewerStudioRelease(source.version, installed) &&
             source.assets.some((asset) => asset.name === SHOWCASE_ASSET_NAME),
         )
         .sort((a, b) => compareStudioVersions(b.version, a.version))

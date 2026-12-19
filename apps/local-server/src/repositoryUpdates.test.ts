@@ -358,6 +358,7 @@ describe('release channel in a Git checkout', { timeout: GIT_TIMEOUT }, () => {
     activeUpdates.push(restarted);
     expect(await restarted.check()).toMatchObject({
       currentVersion: '0.1.1',
+      followsBetas: false,
       latestVersion: '0.1.2',
       canUpdate: true,
     });
@@ -476,7 +477,8 @@ async function releaseFixture(edit?: (zip: JSZip) => void) {
   const listed = [
     { tag_name: 'v0.1.2', body: 'dup', draft: false, prerelease: false },
     { tag_name: 'v0.1.1', body: 'installed', draft: false, prerelease: false },
-    { tag_name: 'v0.1.3-rc', body: 'rc', draft: false, prerelease: true },
+    { ...release, tag_name: 'v0.1.2-rc', prerelease: true },
+    { ...release, tag_name: 'v0.1.3-rc', prerelease: true },
   ];
   const fetchImpl = vi.fn(async (url: string) =>
     url.endsWith('/releases/latest')
@@ -501,6 +503,7 @@ async function releaseFixture(edit?: (zip: JSZip) => void) {
     appRoot,
     libraryDir,
     protectedRoots,
+    listed,
     release,
     digest,
     updates,
@@ -522,6 +525,7 @@ describe('portable release updates', () => {
       source: 'release',
       channel: 'releases',
       currentVersion: '0.1.1',
+      followsBetas: false,
       latestVersion: '0.1.2',
       latestCommit: f.digest,
       canUpdate: true,
@@ -561,10 +565,13 @@ describe('portable release updates', () => {
     rmSync(marker);
     expect(boot.status()).toMatchObject({ currentVersion: '0.1.2', installedOnStartup: true });
     expect(f.updates.status().installedOnStartup).toBe(false);
-    // An installed prerelease is offered its stable version; the listed prerelease stays hidden.
+  });
+
+  it('follows newer prereleases in version order until a stable release takes over', async () => {
+    const f = await releaseFixture();
     writeFileSync(
       join(f.appRoot, 'portable.json'),
-      JSON.stringify({ version: '0.1.2-beta.1', target: 'windows-x64' }),
+      JSON.stringify({ version: '0.1.2-beta.2', target: 'windows-x64' }),
     );
     const beta = createReleaseUpdates({
       appRoot: f.appRoot,
@@ -573,12 +580,44 @@ describe('portable release updates', () => {
       activeWork: () => ({ operations: 0, jobs: 0 }),
       fetchImpl: f.fetchImpl,
     });
+    const prerelease = (tag_name: string) => ({ ...f.release, tag_name, prerelease: true });
+    f.listed.splice(0, f.listed.length, prerelease('v0.1.2-beta.1'), prerelease('v0.1.2-beta.2'), {
+      ...prerelease('v0.1.3-beta.1'),
+      draft: true,
+    });
     expect(await beta.check()).toMatchObject({
-      currentVersion: '0.1.2-beta.1',
+      phase: 'idle',
+      followsBetas: true,
+      currentVersion: '0.1.2-beta.2',
+      latestVersion: null,
+      canUpdate: false,
+    });
+    f.listed.push(prerelease('v0.1.2-beta.3'), prerelease('v0.1.2-beta.10'));
+    expect(await beta.check()).toMatchObject({
+      latestVersion: '0.1.2-beta.10',
+      canUpdate: true,
+      releaseNotes: [{ version: '0.1.2-beta.10' }, { version: '0.1.2-beta.3' }],
+    });
+    f.listed.push(f.release);
+    expect(await beta.check()).toMatchObject({
       latestVersion: '0.1.2',
       canUpdate: true,
-      releaseNotes: [{ version: '0.1.2' }],
+      releaseNotes: [
+        { version: '0.1.2' },
+        { version: '0.1.2-beta.10' },
+        { version: '0.1.2-beta.3' },
+      ],
     });
+    f.listed.push(prerelease('v0.1.3-beta.1'));
+    beta.apply(f.digest);
+    await vi.waitFor(() =>
+      expect(beta.status()).toMatchObject({
+        phase: 'error',
+        latestVersion: '0.1.3-beta.1',
+        canUpdate: false,
+      }),
+    );
+    expect(f.fetchImpl.mock.calls.every(([url]) => url.includes('/releases?'))).toBe(true);
   });
 
   it('requires the asset digest, detects mismatches and rejects releases changed after checking', async () => {
@@ -1004,6 +1043,15 @@ describe('release scenes', () => {
         expect(g.fetchImpl).not.toHaveBeenCalledWith(target, expect.anything());
       }
     }
+  });
+
+  it('shows prerelease scenes only to earlier prereleases', async () => {
+    const f = scenesFixture([]);
+    const version = '0.1.2-beta.10';
+    const sources = [{ version, assets: [served(() => f, showcaseFile)(version)] }];
+    expect(await f.showcases.refresh(sources, '0.1.1')).toEqual([]);
+    expect(await f.showcases.refresh(sources, '0.1.2-beta.3')).toMatchObject([{ version }]);
+    expect(f.showcases.content()[0]?.version).toBe(version);
   });
 
   it('reads at most the three newest showcases, reuses the cache and cleans old files', async () => {

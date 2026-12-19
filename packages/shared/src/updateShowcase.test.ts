@@ -183,7 +183,7 @@ const hostileFiles: Array<[string, string, string]> = [
   ['unknown key', showcase([], { html: '' }), 'html'],
   ['prototype key', showcase([]).replace('{', '{"__proto__":{},'), '__proto__'],
   ['other version', showcase([], { version: '1.2.1' }), 'not for 1.2.0'],
-  ['test version', showcase([], { version: '1.2.0-rc.1' }), 'stable version'],
+  ['prerelease mismatch', showcase([], { version: '1.2.0-rc.1' }), 'not for 1.2.0'],
   ['six scenes', showcase(Array(6).fill(art(''))), '"scenes"'],
   ['no English', showcase([], { changes: { es: [{ kind: 'new', items: ['x'] }] } }), 'English'],
   [

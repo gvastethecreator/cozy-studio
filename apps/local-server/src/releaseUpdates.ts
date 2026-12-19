@@ -18,6 +18,8 @@ import { pipeline } from 'node:stream/promises';
 import JSZip from 'jszip';
 import {
   compareStudioVersions,
+  followsBetas,
+  isNewerStudioRelease,
   isStableStudioVersion,
   isStudioVersion,
   type ReleaseNote,
@@ -105,43 +107,40 @@ function toNote(value: unknown, version: string): ReleaseNote {
   };
 }
 
-/** The releases between the installed version and the latest, from the same GitHub API host. */
-async function readSkippedNotes(
-  base: string,
-  fetchImpl: FetchRelease,
-  since: string,
-  latest: string,
-): Promise<{ notes: ReleaseNote[]; sources: ShowcaseSource[] }> {
-  try {
-    const response = await fetchImpl(
-      `${base.replace(/\/$/, '')}/repos/gvastethecreator/cozy-studio/releases?per_page=${MAX_NOTES * 2}`,
-      {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cozy-Studio' },
-        signal: AbortSignal.timeout(10_000),
-      },
-    );
-    const list = JSON.parse((await readResponse(response, 2 * 1024 * 1024)).toString('utf8'));
-    if (!Array.isArray(list)) return { notes: [], sources: [] };
-    const notes: ReleaseNote[] = [];
-    const sources: ShowcaseSource[] = [];
-    for (const item of list) {
-      const version = typeof item?.tag_name === 'string' ? item.tag_name.replace(/^v/, '') : null;
-      if (item?.draft || item?.prerelease || !isStableStudioVersion(version)) continue;
-      if (compareStudioVersions(version, since) <= 0 || compareStudioVersions(version, latest) >= 0)
-        continue;
-      notes.push(toNote(item, version));
-      sources.push({ version, assets: toReleaseAssets(item.assets) });
-    }
-    return {
-      notes: notes.sort((a, b) => compareStudioVersions(b.version, a.version)),
-      sources,
-    };
-  } catch {
-    return { notes: [], sources: [] };
-  }
+function invalidRelease() {
+  return withServerText(
+    new Error('The latest published Studio release has an invalid version.'),
+    serverText('update.invalidRelease'),
+  );
 }
 
-/** An installed app may be a prerelease; the release it updates to is checked as stable. */
+async function readReleaseList(
+  url: string,
+  fetchImpl: FetchRelease,
+  installed: string,
+  before?: string,
+) {
+  const response = await fetchImpl(url + '?per_page=' + MAX_NOTES * 2, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cozy-Studio' },
+    signal: AbortSignal.timeout(10_000),
+  }).catch(unreachable);
+  const list = JSON.parse((await readResponse(response, 2 * 1024 * 1024)).toString('utf8'));
+  if (!Array.isArray(list)) throw invalidRelease();
+  return list
+    .flatMap((item) => {
+      const version = typeof item?.tag_name === 'string' ? item.tag_name.replace(/^v/, '') : null;
+      if (
+        item?.draft ||
+        (item?.prerelease && !followsBetas(installed)) ||
+        !isNewerStudioRelease(version, installed) ||
+        (before && compareStudioVersions(version, before) >= 0)
+      )
+        return [];
+      return [{ version, item }];
+    })
+    .sort((a, b) => compareStudioVersions(b.version, a.version));
+}
+
 function parseManifest(contents: string): PortableManifest {
   const value = JSON.parse(contents) as PortableManifest;
   if (!isStudioVersion(value.version) || !/^(windows|linux|macos)-(x64|arm64)$/.test(value.target))
@@ -189,41 +188,41 @@ async function readResponse(response: Response, limit: number) {
 
 export async function readPublishedStudioRelease(
   fetchImpl: FetchRelease = fetch,
-  sinceVersion?: string | null,
-): Promise<PublishedStudioRelease> {
+  installed?: string | null,
+  withNotes = true,
+): Promise<PublishedStudioRelease | null> {
   const base = process.env.STUDIO_GITHUB_API_BASE ?? 'https://api.github.com';
-  const response = await fetchImpl(
-    `${base.replace(/\/$/, '')}/repos/gvastethecreator/cozy-studio/releases/latest`,
-    {
+  const url = base.replace(/\/$/, '') + '/repos/gvastethecreator/cozy-studio/releases';
+  let releases: Awaited<ReturnType<typeof readReleaseList>>;
+  if (installed && followsBetas(installed)) {
+    // GitHub's latest endpoint omits prereleases. One list supplies the target and its history.
+    releases = await readReleaseList(url, fetchImpl, installed);
+    if (!releases.length) return null;
+  } else {
+    const response = await fetchImpl(url + '/latest', {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cozy-Studio' },
       signal: AbortSignal.timeout(30_000),
-    },
-  ).catch(unreachable);
-  const value = JSON.parse((await readResponse(response, 1024 * 1024)).toString('utf8'));
-  const version = typeof value.tag_name === 'string' ? value.tag_name.replace(/^v/, '') : null;
-  if (
-    value.draft ||
-    value.prerelease ||
-    !isStableStudioVersion(version) ||
-    !Array.isArray(value.assets)
-  )
-    throw withServerText(
-      new Error('The latest published Studio release has an invalid version.'),
-      serverText('update.invalidRelease'),
-    );
-  const notes = [toNote(value, version)];
-  const showcaseSources = [{ version, assets: toReleaseAssets(value.assets) }];
-  if (sinceVersion && isStudioVersion(sinceVersion)) {
-    const skipped = await readSkippedNotes(base, fetchImpl, sinceVersion, version);
-    notes.push(...skipped.notes);
-    showcaseSources.push(...skipped.sources);
+    }).catch(unreachable);
+    const item = JSON.parse((await readResponse(response, 1024 * 1024)).toString('utf8'));
+    const version = typeof item?.tag_name === 'string' ? item.tag_name.replace(/^v/, '') : null;
+    if (item?.draft || item?.prerelease || !isStableStudioVersion(version)) throw invalidRelease();
+    releases = [{ version, item }];
+    if (withNotes && isStudioVersion(installed) && Array.isArray(item.assets)) {
+      // Missing history must never prevent an update to the checked stable release.
+      releases.push(...(await readReleaseList(url, fetchImpl, installed, version).catch(() => [])));
+    }
   }
+  const { version, item } = releases[0];
+  if (!Array.isArray(item.assets)) throw invalidRelease();
   return {
     version,
-    tag: value.tag_name,
-    assets: value.assets,
-    notes: notes.slice(0, MAX_NOTES),
-    showcaseSources,
+    tag: item.tag_name,
+    assets: item.assets,
+    notes: releases.slice(0, MAX_NOTES).map(({ item, version }) => toNote(item, version)),
+    showcaseSources: releases.map(({ item, version }) => ({
+      version,
+      assets: toReleaseAssets(item.assets),
+    })),
   };
 }
 
@@ -459,6 +458,7 @@ export function createReleaseUpdates({
     source: 'release',
     channel: 'releases',
     currentVersion: current.version,
+    followsBetas: followsBetas(current.version),
     // The launcher clears this ticket once the server listens. Keep the startup fact
     // for this process only. A failed swap never serves this status to the browser.
     installedOnStartup: existsSync(join(appRoot, '.update-pending')),
@@ -526,7 +526,11 @@ export function createReleaseUpdates({
     state.behind = 0;
     if (withNotes) dropTargetDetails();
     assetUrl = null;
-    const release = await readPublishedStudioRelease(fetchImpl, withNotes ? current.version : null);
+    const release = await readPublishedStudioRelease(fetchImpl, current.version, withNotes);
+    if (!release) {
+      state.checkedAt = new Date().toISOString();
+      return;
+    }
     const asset = release.assets.find((item) => item.name === `Cozy-Studio-${current.target}.zip`);
     if (
       !asset ||
@@ -620,11 +624,13 @@ export function createReleaseUpdates({
         dropTargetDetails();
         throw error;
       });
-      if (token !== state.latestCommit || version !== state.latestVersion)
+      if (token !== state.latestCommit || version !== state.latestVersion) {
+        dropTargetDetails();
         throw withServerText(
           new Error('A new release arrived. Check and review the update again.'),
           serverText('update.newRelease'),
         );
+      }
       if (!state.canUpdate)
         throw withServerText(
           new Error('Studio is already up to date.'),

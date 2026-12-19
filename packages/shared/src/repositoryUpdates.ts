@@ -2,14 +2,12 @@ import type { ServerText } from './serverMessages';
 export const STUDIO_RESTART_EXIT_CODE = 75;
 export type RepositoryUpdateChannel = 'commits' | 'releases';
 
-/**
- * A version that Studio can run: `X.Y.Z`, or a prerelease such as `1.0.0-beta.1`. An installed
- * prerelease still updates to later stable versions; Studio only ever offers stable ones.
- */
+/** Studio versions have three numeric parts and an optional prerelease suffix. */
 export function isStudioVersion(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$/.test(value) &&
+    !/[-.]0\d+(?:\.|$)/.test(value) &&
     value
       .split('-')[0]
       .split('.')
@@ -27,8 +25,33 @@ export function compareStudioVersions(left: string, right: string) {
   const [bCore, bPre] = right.split('-');
   const a = aCore.split('.').map(Number);
   const b = bCore.split('.').map(Number);
-  // Two prereleases of one version compare equal: Studio never offers a prerelease.
-  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || Number(!aPre) - Number(!bPre);
+  const core = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  if (core || !aPre || !bPre) return core || Number(!aPre) - Number(!bPre);
+  const leftIds = aPre.split('.');
+  const rightIds = bPre.split('.');
+  for (let i = 0; i < Math.min(leftIds.length, rightIds.length); i++) {
+    const x = leftIds[i];
+    const y = rightIds[i];
+    if (x === y) continue;
+    const numeric = /^\d+$/.test(x);
+    if (numeric !== /^\d+$/.test(y)) return numeric ? -1 : 1;
+    // Numeric identifiers have no leading zeroes and may exceed Number.MAX_SAFE_INTEGER.
+    if (numeric && x.length !== y.length) return x.length - y.length;
+    return x < y ? -1 : 1;
+  }
+  return leftIds.length - rightIds.length;
+}
+
+export function followsBetas(version: string | null | undefined) {
+  return isStudioVersion(version) && version.includes('-');
+}
+
+export function isNewerStudioRelease(version: unknown, installed: string): version is string {
+  return (
+    isStudioVersion(version) &&
+    (followsBetas(installed) || isStableStudioVersion(version)) &&
+    compareStudioVersions(version, installed) > 0
+  );
 }
 
 /** One published release's notes, as GitHub holds them. `body` is Markdown. */
@@ -48,6 +71,7 @@ export interface UpdateShowcaseRef {
 export interface RepositoryUpdateStatus {
   source: 'git' | 'release';
   channel: RepositoryUpdateChannel;
+  followsBetas?: boolean;
   currentVersion: string | null;
   /** The portable launcher swapped the app before starting this server. */
   installedOnStartup?: boolean;

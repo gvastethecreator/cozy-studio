@@ -2,7 +2,9 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { version as runningVersion } from '../../../package.json';
 import {
+  followsBetas,
   isStudioVersion,
   type RepositoryUpdateChannel,
   type RepositoryUpdateStatus,
@@ -67,7 +69,7 @@ export function createRepositoryUpdates({
   const state: RepositoryUpdateStatus = {
     source: 'git',
     channel: getChannel(),
-    currentVersion: null,
+    currentVersion: root === repoRoot ? runningVersion : null,
     latestVersion: null,
     instanceId: randomUUID(),
     phase: 'idle',
@@ -196,6 +198,11 @@ export function createRepositoryUpdates({
     clearShowcase();
     if (channel === 'releases') {
       const release = await readRelease(undefined, state.currentVersion);
+      if (!release) {
+        assertChannel(channel);
+        state.checkedAt = new Date().toISOString();
+        return;
+      }
       await git(
         ['check-ref-format', `refs/tags/${release.tag}`],
         'The published Studio release has an invalid Git tag.',
@@ -313,6 +320,7 @@ export function createRepositoryUpdates({
     const restartable = !!restart && !locked && !pending && !needsInstall;
     return {
       ...state,
+      followsBetas: state.channel === 'releases' && followsBetas(state.currentVersion),
       blocker: state.blocker ?? busy,
       blockerText: state.blockerText ?? updateBlockerText(busy),
       canRestart: restartable && !busy,

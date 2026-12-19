@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isStableStudioVersion } from './repositoryUpdates';
+import { isStudioVersion } from './repositoryUpdates';
 import {
   checkShowcaseSvg,
   hasHiddenCharacter,
@@ -84,7 +84,7 @@ const sceneSchema = z.strictObject({
 
 const showcaseSchema = z.strictObject({
   schema: z.literal(UPDATE_SHOWCASE_SCHEMA),
-  version: z.string().refine(isStableStudioVersion, { message: 'must be a stable version' }),
+  version: z.string().refine(isStudioVersion, { message: 'must be a Studio version' }),
   scenes: z
     .array(sceneSchema)
     .max(LIMITS.scenes)

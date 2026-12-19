@@ -1047,8 +1047,12 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const manifest = getProviderManifest(activeProviderId);
   const outputFormats = manifest?.ui.outputFormats;
   const workflowControls = manifest?.workflowControls ?? [];
-  const extensionSizes =
-    manifest?.origin === 'extension' && show('size') ? manifest.facts.imageSizes : null;
+  const providerSizes =
+    (manifest?.origin === 'extension' ||
+      (activeProviderId === 'openai' && outputMimeType !== 'image/gif')) &&
+    show('size')
+      ? manifest?.facts.imageSizes
+      : null;
   const isGoogle = kind === 'google';
   const pngOnly =
     getRecipeOutputFidelity(activeRecipe) === 'registered' ||
@@ -1183,23 +1187,25 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
               </TuningGroup>
             ) : null}
           </>
-        ) : extensionSizes ||
+        ) : providerSizes ||
           show('background') ||
           show('reasoning') ||
           show('speed') ||
           (outputFormats && show('outputFormat')) ? (
           <TuningGroup title={t('composer.options.generation')}>
             {background}
-            {extensionSizes ? (
+            {providerSizes ? (
               <TuningSelectField
                 label={t('composer.options.size')}
                 ariaLabel={t('composer.options.size')}
                 value={
-                  resolveProviderImageSize(activeProviderId, generationConfig.imageSize) ?? null
+                  resolveProviderImageSize(activeProviderId, generationConfig.imageSize) ??
+                  providerSizes[0] ??
+                  null
                 }
-                options={extensionSizes.map((size) => ({ value: size, label: size }))}
+                options={providerSizes.map((size) => ({ value: size, label: size }))}
                 onValueChange={(value) => {
-                  const selected = extensionSizes.find((size) => size === value);
+                  const selected = providerSizes.find((size) => size === value);
                   if (selected) updateConfig('imageSize', selected);
                 }}
               />

@@ -313,7 +313,8 @@ function ProviderModelField({
             }
             list={suggestions.length > 0 ? suggestionsId : undefined}
             aria-label={t('settings.defaults.model')}
-            className=" min-w-0 w-full font-mono"
+            className="min-w-0 w-full font-mono placeholder:text-xs"
+            title={isText ? (providerDefaultModel ?? undefined) : undefined}
           />
           {suggestions.length > 0 ? (
             <datalist id={suggestionsId}>

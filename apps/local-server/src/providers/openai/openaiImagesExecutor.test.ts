@@ -24,10 +24,17 @@ describe('OpenAI Images executor', () => {
         output: { aspectRatio: '9:16' },
       }),
     };
+    const { authoringSharp } = await import('../../sharpAuthoringAdapter');
+    const pixels = await authoringSharp(Buffer.from([255, 0, 0, 255]), {
+      raw: { width: 2, height: 2, channels: 1 },
+    })
+      .png()
+      .toBuffer();
     const calls: Array<{ input: string; init?: RequestInit }> = [];
     const writes: string[] = [];
     const executor = createOpenaiImagesExecutor({
       env,
+      readFile: () => pixels,
       fetch: async (input, init) => {
         calls.push({ input: input as string, init });
         return new Response(JSON.stringify({ data: [{ b64_json: PNG_BYTES.toString('base64') }] }));
@@ -57,7 +64,7 @@ describe('OpenAI Images executor', () => {
     expect(JSON.parse(calls[0].init?.body as string)).toEqual({
       model: 'gpt-image-2.6-flare',
       prompt: expect.stringContaining('small brass key'),
-      size: '1024x1536',
+      size: '864x1536',
     });
     expect(result.assets).toEqual([
       {
@@ -67,6 +74,33 @@ describe('OpenAI Images executor', () => {
       },
     ]);
     expect(writes.join('\n')).not.toContain('secret-openai-value');
+    job.sourceSpec.assets.push(
+      { role: 'reference', name: 'ref', localPath: 'ref.webp' },
+      { role: 'mask', name: 'mask', localPath: 'mask.png' },
+      { role: 'input', name: 'base', localPath: 'base.png' },
+    );
+    await Effect.runPromise(
+      Effect.scoped(
+        executor({
+          providerId: 'openai',
+          job,
+          compiledInput: compileOpenaiImageApiInput(job),
+          preflight: getExternalProviderRuntimePreflight('openai', env)!,
+        }),
+      ),
+    );
+    expect(calls[1].input).toBe('https://api.openai.com/v1/images/edits');
+    expect(new Headers(calls[1].init?.headers).has('Content-Type')).toBe(false);
+    const form = calls[1].init?.body as FormData;
+    expect(form.getAll('image[]').map((file) => (file as File).type)).toEqual([
+      'image/png',
+      'image/webp',
+    ]);
+    const mask = await authoringSharp(Buffer.from(await (form.get('mask') as File).arrayBuffer()))
+      .extractChannel('alpha')
+      .raw()
+      .toBuffer();
+    expect([...mask]).toEqual([0, 255, 255, 0]);
   });
 
   it('preserves direct animated GIFs and rejects static images before saving', async () => {

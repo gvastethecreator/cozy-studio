@@ -130,7 +130,13 @@ export function resolveImageEditorRequiresMask(
   providerId?: GenerationProviderId | null,
   googleModel?: string | null,
 ) {
-  if (providerId === 'grok' || providerId === 'antigravity' || isExtensionProviderId(providerId))
+  if (
+    providerId === 'replicate' ||
+    providerId === 'comfy' ||
+    providerId === 'grok' ||
+    providerId === 'antigravity' ||
+    isExtensionProviderId(providerId)
+  )
     return false;
   if (providerId === 'google') {
     return resolveGoogleImageModel(googleModel) === GOOGLE_NANO_BANANA_3_MODEL;

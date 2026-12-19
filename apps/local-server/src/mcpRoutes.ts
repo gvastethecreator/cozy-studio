@@ -1,3 +1,4 @@
+import { providerImageInputs } from '../../../packages/shared/src/providerImageInputs';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import type { ComfyStartEnv } from './comfyStatusRoutes';
@@ -380,6 +381,9 @@ async function buildGenerationRequest(
   // Built-in workflows check their provider when Studio builds the spec.
   const workflowProviderId = input.providerId ?? settings.defaultProviderId;
   const workflowProvider = getProviderManifest(workflowProviderId);
+  const maskedApi =
+    ['openai', 'replicate', 'fal'].includes(workflowProviderId) ||
+    getCustomProviderRecord(workflowProviderId)?.descriptor.kind === 'openai-images';
   const extension = workflowProvider?.origin === 'extension' ? workflowProvider : null;
   if (!extension && input.expectedProviderApprovalId !== undefined)
     return { error: 'Provider approval applies only to the planned extension provider.' };
@@ -502,7 +506,7 @@ async function buildGenerationRequest(
   if (
     input.providerId !== 'google' &&
     (input.googleOptions ||
-      input.maskReferenceId ||
+      (input.maskReferenceId && !maskedApi) ||
       (!extension && input.imageSize === '8K') ||
       (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(input.aspectRatio))
   )
@@ -510,14 +514,14 @@ async function buildGenerationRequest(
   if (
     input.maskReferenceId &&
     (input.task !== 'image_edit' ||
-      input.referenceIds.length !== 1 ||
+      (maskedApi ? !input.referenceIds.length : input.referenceIds.length !== 1) ||
       input.referenceIds.includes(input.maskReferenceId) ||
       input.recipeId ||
       input.styles)
   )
     return {
       error:
-        'Hard-mask editing requires task image_edit, exactly one base image, a separate mask, and no workflow or style overrides.',
+        'Use image_edit, a base image first, a separate mask and no workflow or styles. Google requires exactly one base image.',
     };
   if (
     input.googleOptions?.operation === 'upscale' &&
@@ -667,7 +671,7 @@ async function buildGenerationRequest(
     }
     if (
       input.task === 'image_edit' &&
-      input.providerId === 'google' &&
+      (input.providerId === 'google' || maskedApi) &&
       sourceSpec.assets.length > 0 &&
       !sourceSpec.assets.some((asset) => asset.role === 'input' || asset.role === 'external_output')
     ) {
@@ -1234,12 +1238,18 @@ export function createMcpRoutes({
             const extension = capabilities.extensionProviders?.find(
               (p) => p.id === provider.providerId,
             );
+            const imageInputs = providerImageInputs(
+              provider.providerId,
+              settings.providerDefaults[provider.providerId]?.model ?? preflight?.defaultModel,
+            );
             const custom = extension
               ? { origin: 'extension', tested: extension.tested, facts: extension.facts }
               : describeCustomProvider(provider.providerId);
-            if (!preflight) return { ...provider, ...custom, ...(usage ? { usage } : {}) };
+            if (!preflight)
+              return { ...provider, imageInputs, ...custom, ...(usage ? { usage } : {}) };
             return {
               ...provider,
+              imageInputs,
               ...custom,
               ...(usage ? { usage } : {}),
               localRuntimeState: preflight.localRuntimeState,
@@ -2077,6 +2087,7 @@ export function createMcpRoutes({
           jobCount,
           providerId: plan.providerId,
           model: plan.model,
+          imageInputs: providerImageInputs(plan.providerId, plan.model),
           task: plan.kind,
           ...(customRecord && customProviderCostEstimate(customRecord.descriptor.cost, jobCount)),
           ...(isExtensionProviderId(plan.providerId) && {

@@ -17,6 +17,10 @@ export const replicateProviderAdapter: ProviderAdapter = {
     serviceTier: null,
   }),
   createExecutor: () => createReplicateImageExecutor(),
-  envRuntime: { secretEnvNames: REPLICATE_KEY_ENV_NAMES, localRuntimeEnvNames: [] },
+  envRuntime: {
+    defaultModel: (env) => env.REPLICATE_MODEL?.trim() || DEFAULT_REPLICATE_IMAGE_MODEL,
+    secretEnvNames: REPLICATE_KEY_ENV_NAMES,
+    localRuntimeEnvNames: [],
+  },
   apiKey: { label: 'Replicate API token', envNames: REPLICATE_KEY_ENV_NAMES },
 };

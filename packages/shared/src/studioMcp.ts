@@ -184,7 +184,7 @@ const generationInput = z.strictObject({
   maskReferenceId: id
     .optional()
     .describe(
-      'Nano Banana 3 hard-mask edit: catalog ID of a binary PNG matching the base image dimensions. Set task to image_edit and referenceIds to exactly one base image.',
+      'For image_edit, pass a matching binary PNG catalog ID (white edits the first reference). Nano Banana 3 needs exactly one base. OpenAI accepts additional references. Other hosted models need a mask field.',
     ),
   aspectRatio: z
     .enum([

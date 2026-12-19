@@ -1079,6 +1079,10 @@ export const es: Dictionary = {
     'Studio no pudo verificar el original en este espacio. Vuelve a adjuntarlo antes de generar.',
   'extensions.provider.referenceUnsupported':
     'Este proveedor no admite máscaras, imágenes de control ni pesos de referencia. Elige otro proveedor.',
+  'imageEditor.unavailable':
+    'Este modelo solo admite texto. Elige un modelo de edición en Ajustes → Proveedores.',
+  'create.block.textOnly': 'Solo texto',
+  'create.block.imageLimit': 'Máximo {max} imágenes',
   'extensions.provider.noImages':
     'Este proveedor solo admite texto. Quita las imágenes o elige otro proveedor.',
   'extensions.provider.noMask':
@@ -6149,7 +6153,11 @@ export const es: Dictionary = {
     'ChatGPT terminó sin devolver una imagen. Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
   'server.job.onlyReview': 'Solo puedes marcar como fallido un trabajo en revisión.',
   'server.job.openaiImage': 'La respuesta de OpenAI Images no incluyó datos de imagen.',
-  'server.job.openaiText': 'OpenAI Images solo admite generar imágenes a partir de texto.',
+  'server.job.editMask':
+    'Usa una máscara PNG del tamaño de la primera imagen. Pinta de blanco la zona a editar.',
+  'server.job.editFile': 'Usa una imagen local PNG, JPEG o WebP.',
+  'server.job.editCount': 'Usa entre 1 y {max} imágenes y como máximo una máscara.',
+  'server.job.openaiText': 'Elige un modelo GPT Image para editar imágenes.',
   'server.job.planSize': 'El plan necesita entre 1 y 16 elementos.',
   'server.job.policy':
     'No se guardó la política de ejecución. Revisa el resultado y crea otro trabajo.',
@@ -6163,7 +6171,11 @@ export const es: Dictionary = {
     'Studio ya registró un envío HTTP para este trabajo y no lo repetirá. Revisa el resultado.',
   'server.job.rejected':
     'Se rechazó el intento HTTP anterior. Recupera el acceso y vuelve a intentarlo.',
-  'server.job.replicateText': 'Replicate solo admite generar imágenes a partir de texto.',
+  'server.job.replicateFields':
+    'Quita imágenes de más, máscaras o controles no admitidos, o elige otro modelo.',
+  'server.job.replicateRatio': 'Elige una proporción admitida por el modelo.',
+  'server.job.replicateText':
+    'El modelo no admite imágenes. Elige un modelo de edición o quita las imágenes.',
   'server.job.reply':
     'ChatGPT terminó sin devolver una imagen. Respondió «{detail}». Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
   'server.job.request':

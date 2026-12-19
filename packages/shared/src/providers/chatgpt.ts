@@ -8,6 +8,7 @@ export const chatgptProviderManifest = defineProviderManifest({
   auth: { signIn: 'codex' },
   requiresSecret: true,
   facts: {
+    maxInputImages: 16,
     supportsTransparentBackground: true,
     imageSizes: ['512px', '1K', '2K', '4K'],
     controls: ['ratio', 'count', 'model', 'background', 'negative'],

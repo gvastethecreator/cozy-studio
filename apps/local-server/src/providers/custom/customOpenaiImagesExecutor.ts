@@ -1,6 +1,6 @@
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, extname } from 'node:path';
+import { editForm } from '../openai/editForm';
 import { Effect } from 'effect';
 import type { TurnResult } from '../../codex/turn';
 import { resolveLibraryPath } from '../../library';
@@ -43,14 +43,6 @@ export interface CustomOpenaiImagesExecutorDependencies {
   maxAttempts?: number;
   retryDelayMs?: number;
 }
-
-const MIME_BY_EXTENSION: Record<string, string> = {
-  '.gif': 'image/gif',
-  '.jpeg': 'image/jpeg',
-  '.jpg': 'image/jpeg',
-  '.png': 'image/png',
-  '.webp': 'image/webp',
-};
 
 /** The descriptor captured at intake. Editing the provider later does not change this job. */
 export function readCustomProviderSnapshot(
@@ -158,19 +150,15 @@ export function createCustomOpenaiImagesExecutor({
 
         let body: string | FormData;
         if (editing) {
-          const form = new FormData();
-          for (const [key, value] of Object.entries(fields)) form.append(key, String(value));
-          for (const asset of payload.assets.slice(0, descriptor.capabilities.maxInputImages)) {
-            if (!asset.localPath)
-              throw new Error(`Input image "${asset.name}" is not a local file.`);
-            const type = MIME_BY_EXTENSION[extname(asset.localPath).toLowerCase()] ?? 'image/png';
-            const bytes = readFile(asset.localPath);
-            form.append(
-              'image[]',
-              new File([new Uint8Array(bytes)], asset.name || basename(asset.localPath), { type }),
-            );
-          }
-          body = form;
+          body = yield* providerBody(() =>
+            editForm(
+              payload.assets,
+              fields,
+              descriptor.capabilities.maxInputImages,
+              readFile,
+              true,
+            ),
+          );
         } else {
           headers['Content-Type'] = 'application/json';
           body = JSON.stringify(fields);

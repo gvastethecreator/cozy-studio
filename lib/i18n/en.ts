@@ -1059,6 +1059,10 @@ export const en = {
     'Studio could not verify the original in this workspace. Attach it again before generating.',
   'extensions.provider.referenceUnsupported':
     'This provider does not support masks, control images, or weighted references. Choose another provider.',
+  'imageEditor.unavailable':
+    'This model only accepts text. Choose an edit model in Settings → Providers.',
+  'create.block.textOnly': 'Text only',
+  'create.block.imageLimit': 'Limit of {max} images',
   'extensions.provider.noImages':
     'This provider accepts text only. Remove the images or choose another provider.',
   'extensions.provider.noMask':
@@ -5985,7 +5989,10 @@ export const en = {
     'ChatGPT finished the request without an image. It may have declined the prompt or the reference images. Change the request before you retry it.',
   'server.job.onlyReview': 'Only a job in Review can be marked as failed.',
   'server.job.openaiImage': 'OpenAI Images response did not include image data.',
-  'server.job.openaiText': 'The OpenAI Images adapter supports text-to-image only.',
+  'server.job.editMask': 'Use a PNG mask matching the first image. Paint the editable area white.',
+  'server.job.editFile': 'Use a local PNG, JPEG or WebP image.',
+  'server.job.editCount': 'Use 1 to {max} images and at most one mask.',
+  'server.job.openaiText': 'Choose a GPT Image model to edit images.',
   'server.job.planSize': 'A plan needs between 1 and 16 items.',
   'server.job.policy':
     'This job has no captured execution policy. Review its result and create a new job.',
@@ -5998,7 +6005,11 @@ export const en = {
     'An HTTP submission is already recorded for this job. Review the existing result; Studio will not send it again.',
   'server.job.rejected':
     'The previous HTTP attempt was rejected. Retry this failed job after restoring access.',
-  'server.job.replicateText': 'The Replicate adapter supports text-to-image only.',
+  'server.job.replicateFields':
+    'Remove extra images or unsupported masks and controls, or choose another model.',
+  'server.job.replicateRatio': 'Choose an aspect ratio supported by this model.',
+  'server.job.replicateText':
+    'This model has no image input. Choose an edit model or remove the images.',
   'server.job.reply':
     'ChatGPT finished the request without an image. It replied: "{detail}" It may have declined the prompt or the reference images. Change the request before you retry it.',
   'server.job.request': '{provider} request failed after {attempts} attempt(s): {detail}',

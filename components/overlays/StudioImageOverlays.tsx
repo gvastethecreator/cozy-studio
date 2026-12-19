@@ -1,3 +1,4 @@
+import { providerImageInputs } from '../../packages/shared/src/providerImageInputs';
 import { useGenerationDraft } from '../../contexts/GenerationContext';
 import { useComfyServer } from '../../hooks/useComfyServer';
 import { useToastUi } from '../../contexts/GlobalContext';
@@ -184,6 +185,7 @@ export const StudioImageOverlays: React.FC<
   imageEditNotice,
   requireMask,
   defaultGoogleImageModel,
+  providerDefaultImageModel,
 }) => {
   const { addToast } = useToastUi();
   const comfyStarting = useComfyServer()?.launcher?.starting;
@@ -194,6 +196,8 @@ export const StudioImageOverlays: React.FC<
     imageEditNotice !== undefined
       ? imageEditNotice
       : describeImageEditNotice(providerId, effectiveGoogleImageModel);
+  const editsUnavailable =
+    providerImageInputs(providerId, providerDefaultImageModel)?.maxInputImages === 0;
   const resolvedRequireMask =
     requireMask !== undefined
       ? requireMask
@@ -335,8 +339,9 @@ export const StudioImageOverlays: React.FC<
                 image={imageToEdit}
                 onGenerate={handleExecuteEdit}
                 isGenerating={isEditingImage}
-                notice={resolvedImageEditNotice}
-                requireMask={resolvedRequireMask}
+                notice={editsUnavailable ? undefined : resolvedImageEditNotice}
+                editsUnavailable={editsUnavailable}
+                requireMask={!editsUnavailable && resolvedRequireMask}
                 onSwitchToNanoBanana3={handleSwitchToNanoBanana3}
                 draft={editorDrafts.get(editorKey)}
                 onDraftChange={(draft) => {

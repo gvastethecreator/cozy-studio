@@ -38,7 +38,7 @@ function createFalContext(
       providerId: 'fal' as const,
       prompt: 'fallback prompt',
       execution: {
-        model: 'fal-ai/flux/schnell',
+        model: sourceSpec.assets.length ? 'fixture/edit' : 'fal-ai/flux/schnell',
         reasoningEffort: 'minimal' as const,
         serviceTier: null,
       },
@@ -49,7 +49,11 @@ function createFalContext(
       workspaceId: 'workspace-1',
       providerId: 'fal',
       prompt: 'fallback prompt',
-      execution: { model: 'fal-ai/flux/schnell', reasoningEffort: 'minimal', serviceTier: null },
+      execution: {
+        model: sourceSpec.assets.length ? 'fixture/edit' : 'fal-ai/flux/schnell',
+        reasoningEffort: 'minimal',
+        serviceTier: null,
+      },
       sourceSpec,
     }),
     preflight: getExternalProviderRuntimePreflight('fal', env)!,
@@ -64,9 +68,17 @@ describe('fal executor', () => {
     const fetchMock = async (input: string | URL | Request, init?: RequestInit) => {
       calls.push({ input: inputToUrl(input), init });
       if (calls.length === 1) {
-        return new Response(JSON.stringify({ images: [{ url: 'https://cdn.example/out.webp' }] }), {
-          headers: { 'content-type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({
+            images: [
+              { url: 'https://cdn.example/out.webp' },
+              { url: 'https://cdn.example/second.webp' },
+            ],
+          }),
+          {
+            headers: { 'content-type': 'application/json' },
+          },
+        );
       }
       return new Response(new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]), {
         headers: { 'content-type': 'image/webp' },
@@ -96,9 +108,15 @@ describe('fal executor', () => {
         sourcePath: 'D:/studio-library/assets/job-fal-fal-1000.webp',
         mimeType: 'image/webp',
       },
+      {
+        type: 'file',
+        sourcePath: 'D:/studio-library/assets/job-fal-fal-2-1000.webp',
+        mimeType: 'image/webp',
+      },
     ]);
     expect(normalizedTranscript).toBe('D:/studio-library/transcripts/job-fal/fal.json');
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
+    expect(calls[2].input).toBe('https://cdn.example/second.webp');
     expect(calls[0].input).toBe('https://fal.run/fal-ai/flux/schnell');
     expect(calls[0].init?.headers).toMatchObject({
       Authorization: 'Key secret-fal-value',
@@ -109,7 +127,7 @@ describe('fal executor', () => {
     expect(JSON.parse(requestBody as string)).toEqual({
       prompt: 'small brass key',
       negative_prompt: 'blur',
-      image_size: '1024x1536',
+      image_size: { width: 1024, height: 1536 },
       num_images: 2,
     });
     expect(calls[1].input).toBe('https://cdn.example/out.webp');

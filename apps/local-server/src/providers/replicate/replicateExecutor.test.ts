@@ -26,11 +26,24 @@ describe('Replicate executor', () => {
     };
     const calls: Array<{ input: string; init?: RequestInit }> = [];
     const writes: string[] = [];
+    let properties: Record<string, unknown> = {
+      image_input: { type: 'array', maxItems: 2 },
+      mask: { type: 'string' },
+      prompt: { type: 'string' },
+    };
     const executor = createReplicateImageExecutor({
       env,
+      readFile: () => WEBP_BYTES,
       fetch: async (input, init) => {
         calls.push({ input: input as string, init });
-        if (calls.length === 1) {
+        if ((input as string).endsWith('/fixture/edit'))
+          return Response.json({
+            latest_version: {
+              id: 'fixture-version',
+              openapi_schema: { components: { schemas: { Input: { properties } } } },
+            },
+          });
+        if ((input as string).endsWith('/predictions')) {
           return new Response(
             JSON.stringify({
               status: 'succeeded',
@@ -78,5 +91,49 @@ describe('Replicate executor', () => {
       },
     ]);
     expect(writes.join('\n')).not.toContain('secret-replicate-value');
+    const compiledInput = compileReplicateImageApiInput(job);
+    compiledInput.payload.model = 'fixture/edit';
+    const asset = {
+      role: 'input' as const,
+      name: 'base',
+      localPath: 'base.webp',
+      sourceUrl: null,
+      catalogId: null,
+      strength: null,
+      hasInlineData: false,
+    };
+    compiledInput.payload.assets.push(
+      asset,
+      { ...asset, role: 'reference' },
+      { ...asset, role: 'mask' },
+    );
+    const run = () =>
+      Effect.runPromise(
+        Effect.scoped(
+          executor({
+            providerId: 'replicate',
+            job,
+            compiledInput,
+            preflight: getExternalProviderRuntimePreflight('replicate', env)!,
+          }),
+        ),
+      );
+    await run();
+    const uri = 'data:image/webp;base64,' + Buffer.from(WEBP_BYTES).toString('base64');
+    expect(calls[3].input).toBe('https://api.replicate.com/v1/predictions');
+    expect(JSON.parse(calls[3].init?.body as string).version).toBe('fixture-version');
+    expect(JSON.parse(calls[3].init?.body as string).input).toEqual({
+      prompt: expect.any(String),
+      image_input: [uri, uri],
+      mask: uri,
+    });
+    properties = { image: { type: 'string' } };
+    await expect(run()).rejects.toThrow('Remove extra');
+    compiledInput.payload.assets.length = 1;
+    await run();
+    expect(JSON.parse(calls[7].init?.body as string).input).toEqual({ image: uri });
+    properties = { prompt: { type: 'string' } };
+    await expect(run()).rejects.toThrow('no image input');
+    expect(calls.at(-1)?.input).toMatch(/fixture\/edit$/);
   });
 });

@@ -1,3 +1,4 @@
+import { DEFAULT_REPLICATE_IMAGE_MODEL } from '../../../../../packages/shared/src/providerImageInputs';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
@@ -6,7 +7,8 @@ import {
   type ProviderEffect,
   type ProviderSleep,
 } from '../providerEffect';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { localImage } from '../openai/editForm';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import type { TurnResult } from '../../codex/turn';
 import { resolveLibraryPath } from '../../library';
 import { PROVIDER_API_KEY_SLOT } from '../../../../../packages/shared/src/providerSecrets';
@@ -23,15 +25,15 @@ import {
   storeHostedImageResult,
   type ExternalProviderFetch,
 } from '../externalProviderResults';
-/** Model used when neither the job nor `REPLICATE_MODEL` names one. */
 export const REPLICATE_KEY_ENV_NAMES = ['REPLICATE_API_TOKEN'] as const;
 
-export const DEFAULT_REPLICATE_IMAGE_MODEL = 'black-forest-labs/flux-schnell';
+export { DEFAULT_REPLICATE_IMAGE_MODEL };
 
 export interface ReplicateImageExecutorDependencies {
   env?: Record<string, string | undefined>;
   fetch?: ExternalProviderFetch;
   resolveLibraryPath?: typeof resolveLibraryPath;
+  readFile?: (path: string) => Uint8Array;
   mkdir?: typeof mkdirSync;
   writeFile?: typeof writeFileSync;
   now?: () => number;
@@ -55,10 +57,75 @@ function asReplicatePayload(value: unknown): HostedImageApiCompiledPayload {
   return value as unknown as HostedImageApiCompiledPayload;
 }
 
+function at(value: unknown, ...keys: string[]): unknown {
+  for (const key of keys) value = isRecord(value) ? value[key] : undefined;
+  return value;
+}
+
+function replicateFields(
+  properties: Record<string, unknown>,
+  payload: HostedImageApiCompiledPayload,
+) {
+  const keys = Object.keys(properties);
+  const primary = new Set(['image', 'input_image', 'image_input', 'input_images', 'images']);
+  const images = keys.filter((key) => {
+    const field = properties[key];
+    if (!isRecord(field) || /(mask|control)/i.test(key)) return false;
+    // Some schemas call the URI "source" and only name the media in the description.
+    const media = field.type === 'array' ? field.items : field;
+    const described =
+      at(media, 'format') === 'uri' &&
+      typeof field.description === 'string' &&
+      /\b(images?|photos?)\b/i.test(field.description);
+    return described || /(^|_)images?(_?(urls?|input|\d+))?$/i.test(key);
+  });
+  images.sort((a, b) => Number(!primary.has(a)) - Number(!primary.has(b)));
+  const used = new Map<string, number>();
+  return [...payload.assets]
+    .sort((a, b) => Number(a.role === 'reference') - Number(b.role === 'reference'))
+    .map((asset) => {
+      const candidates =
+        asset.role === 'mask'
+          ? keys.filter((k) => /^(mask|mask_image|image_mask|mask_url)$/.test(k))
+          : asset.role === 'control'
+            ? keys.filter((k) => /^control_image(_url)?$/.test(k))
+            : images;
+      for (const key of candidates) {
+        const field = properties[key];
+        if (
+          !isRecord(field) ||
+          (field.type !== undefined && field.type !== 'string' && field.type !== 'array')
+        )
+          continue;
+        const array = field.type === 'array';
+        const limit =
+          array && typeof field.maxItems === 'number' ? field.maxItems : array ? Infinity : 1;
+        const count = used.get(key) ?? 0;
+        if (count >= limit) continue;
+        used.set(key, count + 1);
+        return { key, asset, array };
+      }
+      if (!images.length && asset.role !== 'mask' && asset.role !== 'control')
+        throw withServerText(
+          new Error(
+            'This Replicate model has no image input. Choose an edit model or remove the images.',
+          ),
+          serverText('job.replicateText'),
+        );
+      throw withServerText(
+        new Error(
+          'Remove extra images or unsupported masks and controls, or choose another model.',
+        ),
+        serverText('job.replicateFields'),
+      );
+    });
+}
+
 export function createReplicateImageExecutor({
   env = process.env,
   fetch: fetchFn = fetch,
   resolveLibraryPath: resolveLibrary = resolveLibraryPath,
+  readFile = readFileSync,
   mkdir = mkdirSync,
   writeFile = writeFileSync,
   now = () => Date.now(),
@@ -77,12 +144,6 @@ export function createReplicateImageExecutor({
           throw new Error(`Replicate executor received provider "${providerId}".`);
         }
         const payload = asReplicatePayload(compiledInput.payload);
-        if (payload.assets.length > 0) {
-          throw withServerText(
-            new Error('The Replicate adapter supports text-to-image only.'),
-            serverText('job.replicateText'),
-          );
-        }
         const token = resolveProviderSecret(
           'replicate',
           PROVIDER_API_KEY_SLOT,
@@ -98,11 +159,96 @@ export function createReplicateImageExecutor({
         const startedAt = now();
         const model =
           payload.model?.trim() || env.REPLICATE_MODEL?.trim() || DEFAULT_REPLICATE_IMAGE_MODEL;
-        const endpoint = `${REPLICATE_API_BASE}/models/${model.replace(/^\/+/, '')}/predictions`;
-        const input = {
-          prompt: payload.prompt,
-          ...(payload.output.aspectRatio ? { aspect_ratio: payload.output.aspectRatio } : {}),
-        };
+        if (
+          !/^[\w.-]+\/[\w.-]+$/.test(model) ||
+          model.split('/').some((part) => part === '.' || part === '..')
+        )
+          throw new Error('Choose a Replicate model as owner/name.');
+        const modelUrl = `${REPLICATE_API_BASE}/models/${model}`;
+        const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
+        const input: Record<string, unknown> = { prompt: payload.prompt };
+        let endpoint = `${modelUrl}/predictions`;
+        let version: string | undefined;
+        const ratio = payload.output.aspectRatio;
+        if (model === DEFAULT_REPLICATE_IMAGE_MODEL && !payload.assets.length) {
+          if (ratio) input.aspect_ratio = ratio;
+        } else {
+          const { response: modelResponse } = yield* fetchExternalProviderWithRetry({
+            label: 'Replicate model',
+            fetch: fetchFn,
+            input: modelUrl,
+            init: { headers, signal: job.signal, redirect: 'error' },
+            maxAttempts,
+            retryDelayMs,
+            sleep,
+          });
+          if (!modelResponse.ok)
+            throw new Error(
+              `Cannot read Replicate model schema (HTTP ${modelResponse.status}). Check the model and token.`,
+            );
+          const schema: unknown = yield* providerBody(() => modelResponse.json());
+          const latest = isRecord(schema) ? schema.latest_version : null;
+          const definitions = at(latest, 'openapi_schema', 'components', 'schemas');
+          const properties = at(definitions, 'Input', 'properties');
+          if (!isRecord(properties))
+            throw new Error(
+              'Replicate did not return an input schema. Check the selected version.',
+            );
+          if (isRecord(latest) && typeof latest.id === 'string' && latest.id) {
+            endpoint = `${REPLICATE_API_BASE}/predictions`;
+            version = latest.id;
+          }
+          const fields = replicateFields(properties, payload);
+          if (!properties.prompt) delete input.prompt;
+          if (ratio && properties.aspect_ratio) {
+            const spec = properties.aspect_ratio;
+            const ref =
+              at(spec, '$ref') ??
+              (isRecord(spec) && Array.isArray(spec.allOf) ? at(spec.allOf[0], '$ref') : null);
+            const choices =
+              at(spec, 'enum') ??
+              (typeof ref === 'string' ? at(definitions, ref.split('/').pop()!, 'enum') : null);
+            if (Array.isArray(choices) && !choices.includes(ratio))
+              throw withServerText(
+                new Error('Choose an aspect ratio supported by this model.'),
+                serverText('job.replicateRatio'),
+              );
+            input.aspect_ratio = ratio;
+          }
+          for (const { asset, key, array } of fields) {
+            const { bytes, type, ext } = localImage(asset, readFile);
+            let uri: string;
+            if (bytes.length < 1_000_000)
+              uri = `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
+            else {
+              const form = new FormData();
+              form.append('content', new File([new Uint8Array(bytes)], `image.${ext}`, { type }));
+              const upload = yield* fetchExternalProviderWithRetry({
+                label: 'Replicate file',
+                fetch: fetchFn,
+                input: `${REPLICATE_API_BASE}/files`,
+                init: {
+                  method: 'POST',
+                  headers,
+                  body: form,
+                  signal: job.signal,
+                  redirect: 'error',
+                },
+                maxAttempts: 1,
+                retryDelayMs,
+                sleep,
+              });
+              const url = upload.response.ok
+                ? at(yield* providerBody(() => upload.response.json()), 'urls', 'get')
+                : null;
+              if (typeof url !== 'string' || !url.startsWith('https://'))
+                throw new Error('Replicate file upload failed. Check the image size.');
+              uri = url;
+            }
+            if (array) input[key] = [...((input[key] as string[] | undefined) ?? []), uri];
+            else input[key] = uri;
+          }
+        }
         // ponytail: sync mode only (Prefer: wait, up to 60 s); poll `urls.get` if slow models need it.
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
           label: 'Replicate request',
@@ -116,7 +262,7 @@ export function createReplicateImageExecutor({
               'Content-Type': 'application/json',
               Prefer: 'wait',
             },
-            body: JSON.stringify({ input }),
+            body: JSON.stringify({ version, input }),
             signal: job.signal,
           },
           maxAttempts,
@@ -125,7 +271,9 @@ export function createReplicateImageExecutor({
         });
 
         if (!response.ok) {
-          const body = yield* providerBody(() => response.text().catch(() => ''));
+          const body = payload.assets.length
+            ? ''
+            : yield* providerBody(() => response.text().catch(() => ''));
           const prefix = `Replicate request failed after ${requestAttempts} attempt(s): `;
           throw withServerText(
             new Error(

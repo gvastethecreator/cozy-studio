@@ -60,6 +60,7 @@ export interface StudioImageOverlaysProps {
   isEditingImage: boolean;
   imageEditNotice?: string | null;
   requireMask?: boolean;
+  providerDefaultImageModel?: string | null;
   defaultGoogleImageModel?: string | null;
 }
 

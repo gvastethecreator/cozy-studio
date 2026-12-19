@@ -7,7 +7,8 @@ export const comfyProviderManifest = defineProviderManifest({
   runtimeKind: 'local_workflow',
   requiresLocalRuntime: true,
   facts: {
-    controls: ['ratio', 'count', 'negative'],
+    maxInputImages: 0,
+    controls: ['count', 'negative'],
   },
   readiness: {
     activeDetail: 'ComfyUI adapter is available.',

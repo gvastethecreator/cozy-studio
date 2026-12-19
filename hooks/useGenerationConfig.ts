@@ -9,7 +9,7 @@ import type {
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { useScopedGenerationDraft } from './useScopedGenerationDraft';
 import { normalizeImageGenRatio } from '../utils/imageGenSizing';
-import { GOOGLE_MAX_REFERENCE_IMAGES } from '../packages/shared/src/googleImageContract';
+import { CODEX_HTTP_MAX_INPUT_IMAGES } from '../packages/shared/src/codexExecutionContract';
 import { formatErrorMessage } from '../utils/runtimeLogger';
 import { resolveStudioApiBase } from '../services/studioRuntime';
 import {
@@ -335,7 +335,7 @@ export const useGenerationConfig = ({
 
   // The draft can retain all supported references across provider switches.
   // Toolbar and request preparation enforce the selected provider's actual cap.
-  const maxAttachments = GOOGLE_MAX_REFERENCE_IMAGES;
+  const maxAttachments = CODEX_HTTP_MAX_INPUT_IMAGES;
 
   useEffect(() => {
     if (generationConfig.attachments.length > maxAttachments) {

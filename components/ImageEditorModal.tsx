@@ -53,6 +53,7 @@ interface ImageEditorModalProps {
   image: Attachment | null;
   onGenerate: (originalImage: Attachment, maskDataUrl: string, editPrompt: string) => void;
   isGenerating: boolean;
+  editsUnavailable?: boolean;
   notice?: string | null;
   requireMask?: boolean;
   onSwitchToNanoBanana3?: () => void;
@@ -82,6 +83,7 @@ interface ImageEditorControlsPanelProps {
   onFill: () => void;
   onReset: () => void;
   onGenerate: () => void;
+  editsUnavailable?: boolean;
   notice?: string | null;
   requireMask?: boolean;
   onSwitchToNanoBanana3?: () => void;
@@ -108,6 +110,7 @@ function ImageEditorControlsPanel({
   onFill,
   onReset,
   onGenerate,
+  editsUnavailable,
   notice,
   requireMask = true,
   onSwitchToNanoBanana3,
@@ -115,13 +118,15 @@ function ImageEditorControlsPanel({
 }: ImageEditorControlsPanelProps) {
   const { t } = useT();
   const modKey = modifierKey();
-  const missingStep = isGenerating
-    ? null
-    : requireMask && !hasMask
-      ? t('editor.nextStepMask')
-      : !editPrompt.trim()
-        ? t('editor.nextStepPrompt')
-        : null;
+  const missingStep = editsUnavailable
+    ? t('imageEditor.unavailable')
+    : isGenerating
+      ? null
+      : requireMask && !hasMask
+        ? t('editor.nextStepMask')
+        : !editPrompt.trim()
+          ? t('editor.nextStepPrompt')
+          : null;
   return (
     <div className="studio-inspector flex max-h-[52dvh] w-full flex-col bg-[color:var(--wb-panel)] md:max-h-none md:w-80">
       {/* The controls scroll; the main action below them stays in view. */}
@@ -280,13 +285,16 @@ function ImageEditorControlsPanel({
           aria-label={t('imageEditor.generateAria')}
           aria-describedby={missingStep ? 'image-editor-next-step' : undefined}
           onClick={onGenerate}
-          disabled={isImageEditorApplyDisabled({
-            isGenerating,
-            editPrompt,
-            // The policy reads a negative index as "no mask yet": a Reset step is exactly that.
-            historyIndex: hasMask ? historyIndex : -1,
-            requireMask,
-          })}
+          disabled={
+            editsUnavailable ||
+            isImageEditorApplyDisabled({
+              isGenerating,
+              editPrompt,
+              // The policy reads a negative index as "no mask yet": a Reset step is exactly that.
+              historyIndex: hasMask ? historyIndex : -1,
+              requireMask,
+            })
+          }
           size="lg"
           className="w-full text-sm"
         >
@@ -729,6 +737,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   image,
   onGenerate,
   isGenerating,
+  editsUnavailable,
   notice,
   requireMask = true,
   onSwitchToNanoBanana3,
@@ -906,6 +915,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             onInvert={handleInvert}
             onFill={handleFill}
             onReset={handleReset}
+            editsUnavailable={editsUnavailable}
             onGenerate={handleGenerate}
             notice={notice}
             requireMask={requireMask}

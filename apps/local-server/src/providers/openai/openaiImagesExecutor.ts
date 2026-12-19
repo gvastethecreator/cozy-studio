@@ -1,3 +1,7 @@
+import { resolveCodexHttpImageSize } from '../../../../../packages/shared/src/codexExecutionContract';
+import { editForm } from './editForm';
+
+import { supportsOpenaiEdits } from '../../../../../packages/shared/src/providerImageInputs';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
@@ -6,7 +10,7 @@ import {
   type ProviderEffect,
   type ProviderSleep,
 } from '../providerEffect';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import type { TurnResult } from '../../codex/turn';
 import { resolveLibraryPath } from '../../library';
 import { PROVIDER_API_KEY_SLOT } from '../../../../../packages/shared/src/providerSecrets';
@@ -33,6 +37,7 @@ export interface OpenaiImagesExecutorDependencies {
   env?: Record<string, string | undefined>;
   fetch?: ExternalProviderFetch;
   resolveLibraryPath?: typeof resolveLibraryPath;
+  readFile?: (path: string) => Uint8Array;
   mkdir?: typeof mkdirSync;
   writeFile?: typeof writeFileSync;
   now?: () => number;
@@ -45,6 +50,10 @@ const OPENAI_IMAGES_ENDPOINT = 'https://api.openai.com/v1/images/generations';
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 750;
 
+function legacySize(ratio: string | null) {
+  const [w, h] = (ratio ?? '1:1').split(':').map(Number);
+  return w > h ? '1536x1024' : w < h ? '1024x1536' : '1024x1024';
+}
 function asOpenaiPayload(value: unknown): HostedImageApiCompiledPayload {
   if (!isRecord(value) || value.apiFamily !== 'openai_image' || typeof value.prompt !== 'string') {
     throw new Error('Compiled OpenAI Images Provider Input payload is invalid.');
@@ -52,19 +61,11 @@ function asOpenaiPayload(value: unknown): HostedImageApiCompiledPayload {
   return value as unknown as HostedImageApiCompiledPayload;
 }
 
-/** GPT Image models accept three fixed sizes; pick the one matching the requested orientation. */
-function openaiImageSize(aspectRatio: string | null) {
-  const [width, height] = (aspectRatio ?? '').split(':').map(Number);
-  if (!width || !height) return null;
-  if (width > height) return '1536x1024';
-  if (width < height) return '1024x1536';
-  return '1024x1024';
-}
-
 export function createOpenaiImagesExecutor({
   env = process.env,
   fetch: fetchFn = fetch,
   resolveLibraryPath: resolveLibrary = resolveLibraryPath,
+  readFile = readFileSync,
   mkdir = mkdirSync,
   writeFile = writeFileSync,
   now = () => Date.now(),
@@ -83,12 +84,6 @@ export function createOpenaiImagesExecutor({
           throw new Error(`OpenAI Images executor received provider "${providerId}".`);
         }
         const payload = asOpenaiPayload(compiledInput.payload);
-        if (payload.assets.length > 0) {
-          throw withServerText(
-            new Error('The OpenAI Images adapter supports text-to-image only.'),
-            serverText('job.openaiText'),
-          );
-        }
         const apiKey = resolveProviderSecret(
           'openai',
           PROVIDER_API_KEY_SLOT,
@@ -111,7 +106,22 @@ export function createOpenaiImagesExecutor({
           sourceSpec: { task: compiledInput.task, assets: payload.assets, output: payload.output },
         });
         if (gifIssues.length > 0) throw new Error(gifIssues[0]!.message);
-        const size = gifOutput ? 'auto' : openaiImageSize(payload.output.aspectRatio);
+        const editing = payload.assets.length > 0;
+        if (editing && !supportsOpenaiEdits(model))
+          throw withServerText(
+            new Error('Choose a GPT Image model to edit images.'),
+            serverText('job.openaiText'),
+          );
+        const endpoint = editing
+          ? 'https://api.openai.com/v1/images/edits'
+          : OPENAI_IMAGES_ENDPOINT;
+        const size = gifOutput
+          ? 'auto'
+          : payload.output.aspectRatio || payload.output.imageSize
+            ? model.startsWith('gpt-image-1')
+              ? legacySize(payload.output.aspectRatio)
+              : resolveCodexHttpImageSize(payload.output)
+            : null;
         const requestBody = {
           model,
           prompt: payload.prompt,
@@ -121,15 +131,17 @@ export function createOpenaiImagesExecutor({
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
           label: 'OpenAI Images request',
           fetch: fetchFn,
-          input: OPENAI_IMAGES_ENDPOINT,
+          input: endpoint,
           init: {
             method: 'POST',
             headers: {
               Accept: 'application/json',
               Authorization: `Bearer ${apiKey}`,
-              'Content-Type': 'application/json',
+              ...(!editing ? { 'Content-Type': 'application/json' } : {}),
             },
-            body: JSON.stringify(requestBody),
+            body: editing
+              ? yield* providerBody(() => editForm(payload.assets, requestBody, 16, readFile))
+              : JSON.stringify(requestBody),
             signal: job.signal,
           },
           maxAttempts,
@@ -165,7 +177,7 @@ export function createOpenaiImagesExecutor({
           providerId: 'openai',
           providerSlug: 'openai',
           model,
-          endpointBase: OPENAI_IMAGES_ENDPOINT,
+          endpointBase: endpoint,
           job,
           compiledInput,
           responseJson: json,

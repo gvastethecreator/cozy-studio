@@ -1,4 +1,4 @@
-import { defineProviderManifest } from './manifest';
+import { defineProviderManifest, GENERIC_DEFAULTS_FIELDS } from './manifest';
 
 export const replicateProviderManifest = defineProviderManifest({
   id: 'replicate',
@@ -18,4 +18,11 @@ export const replicateProviderManifest = defineProviderManifest({
   },
   tested: false,
   order: 7,
+  ui: {
+    settings: {
+      kind: 'fields',
+      fields: { ...GENERIC_DEFAULTS_FIELDS, model: { source: 'text', defaultFrom: 'provider' } },
+    },
+    composer: 'other',
+  },
 });

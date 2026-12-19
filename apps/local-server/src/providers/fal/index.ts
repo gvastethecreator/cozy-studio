@@ -13,6 +13,10 @@ export const falProviderAdapter: ProviderAdapter = {
     serviceTier: null,
   }),
   createExecutor: () => createFalImageExecutor(),
-  envRuntime: { secretEnvNames: FAL_KEY_ENV_NAMES, localRuntimeEnvNames: [] },
+  envRuntime: {
+    defaultModel: (env) => env.FAL_MODEL?.trim() || DEFAULT_FAL_IMAGE_MODEL,
+    secretEnvNames: FAL_KEY_ENV_NAMES,
+    localRuntimeEnvNames: [],
+  },
   apiKey: { label: 'fal API key', envNames: FAL_KEY_ENV_NAMES },
 };

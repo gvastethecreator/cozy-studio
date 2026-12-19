@@ -206,12 +206,12 @@ describe('providerCapabilities', () => {
       resolveProviderTuningControls(
         resolveProviderComposerControls('openai', { canGenerateGif: false }),
       ),
-    ).toEqual([]);
+    ).toEqual(['size']);
     expect(
       resolveProviderTuningControls(
         resolveProviderComposerControls('openai', { canGenerateGif: true }),
       ),
-    ).toEqual(['outputFormat']);
+    ).toEqual(['size', 'outputFormat']);
     expect(resolveProviderComposerControls('grok')).toEqual(['ratio']);
     expect(resolveProviderComposerControls('fal')).toEqual(['ratio', 'count', 'negative']);
     expect(resolveProviderComposerControls('replicate')).toEqual(['ratio']);

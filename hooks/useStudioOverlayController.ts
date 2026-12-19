@@ -36,6 +36,7 @@ interface StudioOverlayEditorContext {
   isEditingImage: StudioImageOverlaysProps['isEditingImage'];
   imageEditNotice?: StudioImageOverlaysProps['imageEditNotice'];
   requireMask?: StudioImageOverlaysProps['requireMask'];
+  providerDefaultImageModel?: string | null;
   defaultGoogleImageModel?: StudioImageOverlaysProps['defaultGoogleImageModel'];
 }
 
@@ -148,6 +149,7 @@ export function buildStudioOverlayController({
       isEditingImage: editor.isEditingImage,
       imageEditNotice: editor.imageEditNotice,
       requireMask: editor.requireMask,
+      providerDefaultImageModel: editor.providerDefaultImageModel,
       defaultGoogleImageModel: editor.defaultGoogleImageModel,
     },
     systemOverlays: {

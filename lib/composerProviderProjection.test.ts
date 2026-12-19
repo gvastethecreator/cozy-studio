@@ -48,6 +48,12 @@ describe('composerProviderProjection', () => {
     expect(projection.generateBlock).toBeNull();
     expect(resolveProviderMaxInputImages('codex')).toBe(10);
     expect(resolveProviderMaxInputImages('grok')).toBe(5);
+    expect(resolveProviderMaxInputImages('grok', 'grok-imagine-image-2.0')).toBe(3);
+    expect(resolveProviderMaxInputImages('openai', 'gpt-image-2.6-flare')).toBe(16);
+    expect(resolveProviderMaxInputImages('openai', 'dall-e-3')).toBe(0);
+    expect(resolveProviderMaxInputImages('replicate', 'black-forest-labs/flux-schnell')).toBe(0);
+    expect(resolveProviderMaxInputImages('replicate', 'fixture/edit')).toBe(10);
+    expect(resolveProviderMaxInputImages('comfy')).toBe(0);
   });
 
   it('blocks Grok generate for an unsupported recipe and hides Codex chrome', () => {

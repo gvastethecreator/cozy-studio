@@ -80,7 +80,9 @@ export function buildGenerationToolbarProps({
 }: BuildGenerationToolbarPropsArgs): ToolbarProps {
   const providerMaxAttachments = resolveProviderMaxInputImages(
     provider.activeProviderId,
-    config.generationConfig.googleImageModel ?? provider.providerDefaultImageModel,
+    provider.activeProviderId === 'google'
+      ? (config.generationConfig.googleImageModel ?? provider.providerDefaultImageModel)
+      : provider.providerDefaultImageModel,
   );
   const maxAttachments = Math.min(config.maxAttachments, providerMaxAttachments);
   return {

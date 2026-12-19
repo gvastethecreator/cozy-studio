@@ -477,6 +477,14 @@ export function useStudioShell(): StudioShellController {
   const activeProviderId = selectedProviderId ?? 'chatgpt';
   const { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight } =
     studioSettings.data.providerDomain;
+  const providerDefaultImageModel =
+    activeProviderId === 'chatgpt'
+      ? (studioSettings.data.settingsDomain.settings?.providerDefaults.chatgpt?.imageModel ??
+        CODEX_HTTP_IMAGE_MODEL)
+      : (studioSettings.data.settingsDomain.settings?.providerDefaults[activeProviderId]?.model ??
+        providerRuntimePreflight?.providers.find(
+          (provider) => provider.providerId === activeProviderId,
+        )?.defaultModel);
   const defaultGoogleImageModel =
     studioSettings.data.settingsDomain.settings?.providerDefaults.google?.model ??
     providerRuntimePreflight?.providers.find((provider) => provider.providerId === 'google')
@@ -872,6 +880,7 @@ export function useStudioShell(): StudioShellController {
           handleExecuteEdit,
           isEditingImage,
           defaultGoogleImageModel,
+          providerDefaultImageModel,
         },
         runtime: {
           onboarding: {
@@ -934,6 +943,7 @@ export function useStudioShell(): StudioShellController {
       handleExecuteEdit,
       isEditingImage,
       defaultGoogleImageModel,
+      providerDefaultImageModel,
       studioRuntime.onboarding,
       handleViewChange,
       chatgptUsageCopy,
@@ -1174,18 +1184,7 @@ export function useStudioShell(): StudioShellController {
         activeProviderId,
         antigravityModels: antigravityModelOptions,
         antigravityDefaultModel,
-        providerDefaultImageModel:
-          studioSettings.data.settingsDomain.settings?.defaultProviderId === 'chatgpt'
-            ? (studioSettings.data.settingsDomain.settings.providerDefaults.chatgpt?.imageModel ??
-              CODEX_HTTP_IMAGE_MODEL)
-            : (studioSettings.data.settingsDomain.settings?.providerDefaults[
-                studioSettings.data.settingsDomain.settings.defaultProviderId
-              ]?.model ??
-              studioSettings.data.providerDomain.runtimePreflight?.providers.find(
-                (provider) =>
-                  provider.providerId ===
-                  studioSettings.data.settingsDomain.settings?.defaultProviderId,
-              )?.defaultModel),
+        providerDefaultImageModel,
         commandCenter: buildStudioCommandCenterProjection({
           settings: studioSettings.data.settingsDomain.settings,
           providerCapabilities: studioSettings.data.providerDomain.capabilities,

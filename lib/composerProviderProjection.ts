@@ -1,3 +1,4 @@
+import { providerImageInputs } from '../packages/shared/src/providerImageInputs';
 import { t, getLanguage } from './i18n';
 import { effortLabel } from './composerOptionLabels';
 import { getRecipeShellTitle } from './recipeShellMetadata';
@@ -46,7 +47,6 @@ import {
   GOOGLE_NANO_BANANA_3_MODEL,
   getGoogleImageModelOption,
   normalizeGoogleImageSizeTier,
-  resolveGoogleMaxReferenceImages,
   supportsGoogleExtendedImageRatios,
   supportsGoogleTransparentBackground,
   type GoogleImageModelOption,
@@ -86,10 +86,11 @@ export function resolveProviderMaxOutputCount(providerId: GenerationProviderId):
 
 export function resolveProviderMaxInputImages(
   providerId: GenerationProviderId,
-  googleModel?: string | null,
+  model?: string | null,
 ): number {
-  if (providerId === 'google') return resolveGoogleMaxReferenceImages(googleModel);
-  return factsFor(providerId).maxInputImages;
+  return (
+    providerImageInputs(providerId, model)?.maxInputImages ?? factsFor(providerId).maxInputImages
+  );
 }
 
 export function resolveProviderSupportsTransparentBackground(
@@ -266,6 +267,7 @@ export function buildComposerProviderProjection({
   antigravityReasoningEffort,
   imageSize,
   canGenerateGif,
+  providerModel,
   catalogError,
 }: {
   providerId: GenerationProviderId;
@@ -287,6 +289,7 @@ export function buildComposerProviderProjection({
   antigravityModel?: ImageGenerationConfig['antigravityModel'];
   antigravityReasoningEffort?: ImageGenerationConfig['antigravityReasoningEffort'];
   imageSize?: ImageGenerationConfig['imageSize'];
+  providerModel?: string | null;
   canGenerateGif?: boolean;
   catalogError: string | null;
 }): ComposerProviderProjection {
@@ -534,11 +537,35 @@ export function buildComposerProviderProjection({
     imageSizesCount: googleImageSizes.length,
     canGenerateGif,
   });
+  const maxImages = resolveProviderMaxInputImages(
+    providerId,
+    isGoogle ? googleImageModel : providerModel,
+  );
+  const inputBlock =
+    attachments.length > maxImages
+      ? {
+          code: 'provider_image_limit',
+          short: t(maxImages ? 'create.block.imageLimit' : 'create.block.textOnly', {
+            max: maxImages,
+          }),
+          action: 'setUp' as const,
+          message: t(maxImages ? 'extensions.provider.tooMany' : 'extensions.provider.noImages', {
+            max: maxImages,
+          }),
+        }
+      : null;
   // The built-in Relight workflow always requests PNG and shows it in Advanced.
   const fixedFormat = recipeId === 'relight' && !enabledExtensionWorkflow(recipeId);
-  const tuningControls = resolveProviderTuningControls(controls).filter(
-    (control) => !fixedFormat || control !== 'outputFormat',
-  );
+  const tuningControls = resolveProviderTuningControls(controls).filter((control) => {
+    if (
+      control === 'size' &&
+      providerId === 'openai' &&
+      providerModel &&
+      !providerModel.startsWith('gpt-image-2')
+    )
+      return false;
+    return !fixedFormat || control !== 'outputFormat';
+  });
 
   return {
     kind,
@@ -558,6 +585,7 @@ export function buildComposerProviderProjection({
     generateBlock:
       providerReadiness.selectionBlock ??
       resolveExtensionProviderBlock(providerId, providerReadiness, attachments.length, imageSize) ??
+      inputBlock ??
       codexBlock ??
       googleBlock ??
       antigravityBlock ??

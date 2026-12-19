@@ -9,8 +9,11 @@ export const openaiProviderManifest = defineProviderManifest({
   auth: { apiKey: true },
   requiresSecret: true,
   facts: {
+    maxInputImages: 16,
+    features: ['multi_reference', 'precise_edit'],
     maxOutputCount: 1,
-    controls: ['ratio', 'outputFormat'],
+    imageSizes: ['1K', '2K', '4K'],
+    controls: ['ratio', 'size', 'outputFormat'],
   },
   readiness: {
     activeDetail: 'OpenAI Images API adapter is available.',

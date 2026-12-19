@@ -1,3 +1,5 @@
+import { DEFAULT_FAL_IMAGE_MODEL } from '../../../../../packages/shared/src/providerImageInputs';
+import { resolveCodexHttpImageSize } from '../../../../../packages/shared/src/codexExecutionContract';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
@@ -28,7 +30,7 @@ import {
 } from '../externalProviderResults';
 import { createFalLocalAssetUploader } from './falStorageUpload';
 /** Model used when neither the job nor `FAL_MODEL` names one. */
-export const DEFAULT_FAL_IMAGE_MODEL = 'fal-ai/flux/schnell';
+export { DEFAULT_FAL_IMAGE_MODEL };
 
 export interface FalImageExecutorDependencies {
   env?: Record<string, string | undefined>;
@@ -72,7 +74,15 @@ function createFalRequestBody(
       };
 
       if (payload.negativePrompt) body.negative_prompt = payload.negativePrompt;
-      if (payload.output.imageSize) body.image_size = payload.output.imageSize;
+      if (payload.output.imageSize || payload.output.aspectRatio) {
+        const raw = payload.output.imageSize;
+        const [width, height] = (
+          raw?.includes('x') && raw !== '512px' ? raw : resolveCodexHttpImageSize(payload.output)
+        )
+          .split('x')
+          .map(Number);
+        body.image_size = { width, height };
+      }
       if (payload.output.count > 1) body.num_images = payload.output.count;
 
       return {
@@ -148,6 +158,11 @@ export function createFalImageExecutor({
             serverText('provider.secretMissingEnv', { names: FAL_KEY_ENV_NAMES.join(', ') }),
           );
         const model = payload.model?.trim() || env.FAL_MODEL?.trim() || DEFAULT_FAL_IMAGE_MODEL;
+        if (model === DEFAULT_FAL_IMAGE_MODEL && payload.assets.length)
+          throw withServerText(
+            new Error('Choose an image editing model or remove the images.'),
+            serverText('job.replicateText'),
+          );
         const apiBase = trimTrailingSlash(env.FAL_API_BASE?.trim() || DEFAULT_FAL_API_BASE);
         const endpoint = `${apiBase}/${model.replace(/^\/+/, '')}`;
         const requestBody = yield* createFalRequestBody(payload, {
@@ -203,29 +218,40 @@ export function createFalImageExecutor({
           );
         }
 
-        return yield* storeHostedImageResult({
-          providerId: 'fal',
-          providerSlug: 'fal',
-          model,
-          endpointBase: apiBase,
-          job,
-          compiledInput,
-          responseJson: json,
-          imageUrl,
-          requestAttempts,
-          startedAt,
-          diagnostics: createFalTranscriptDiagnostics(payload, requestBody),
-          fetch: fetchFn,
-          files: {
-            resolveLibraryPath: resolveLibrary,
-            mkdir,
-            writeFile,
-            now,
-          },
-          maxAttempts,
-          retryDelayMs,
-          sleep,
-        });
+        const urls =
+          isRecord(json) && Array.isArray(json.images)
+            ? json.images
+                .map((image) => (isRecord(image) ? image.url : null))
+                .filter((url): url is string => typeof url === 'string')
+            : [];
+        const results = yield* Effect.forEach(
+          urls.length ? urls.slice(0, Math.max(1, payload.output.count)) : [imageUrl],
+          (url, index) =>
+            storeHostedImageResult({
+              providerId: 'fal',
+              providerSlug: index ? `fal-${index + 1}` : 'fal',
+              model,
+              endpointBase: apiBase,
+              job,
+              compiledInput,
+              responseJson: json,
+              imageUrl: url,
+              requestAttempts,
+              startedAt,
+              diagnostics: createFalTranscriptDiagnostics(payload, requestBody),
+              fetch: fetchFn,
+              files: {
+                resolveLibraryPath: resolveLibrary,
+                mkdir,
+                writeFile,
+                now,
+              },
+              maxAttempts,
+              retryDelayMs,
+              sleep,
+            }),
+        );
+        return { ...results[0]!, assets: results.flatMap((result) => result.assets) };
       }),
     );
   };

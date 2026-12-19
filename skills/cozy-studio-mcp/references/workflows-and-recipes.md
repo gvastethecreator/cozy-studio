@@ -65,6 +65,8 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
 
 A UI-only workflow returns 400 "This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images."
 
+Check `imageInputs.maxInputImages` and `imageInputs.mask` on the plan. For OpenAI edits pass the base first in `referenceIds`, then any references (16 total). For a selection add a matching black and white PNG as `maskReferenceId` with `preservePng: true` at import. White marks the edit. Replicate and fal depend on model fields. Replicate checks the schema before prediction, so a plan alone cannot confirm a field.
+
 
 ## Workflow errors
 

@@ -1,3 +1,4 @@
+import { providerImageInputs } from '../../../packages/shared/src/providerImageInputs';
 import { errorServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import type {
   ChatgptUsageStatus,
@@ -643,6 +644,23 @@ export function createPersistentJobIntake({
     const providerOptions = intake?.resolveProviderOptions?.(intakeInput);
     if (providerOptions && !providerOptions.ok) return { ok: false, error: providerOptions.error };
     if (providerOptions) execution.providerOptions = providerOptions.providerOptions;
+    const limits = providerImageInputs(providerId, execution.model);
+    if (sourceSpec && limits && ['openai', 'replicate', 'fal', 'comfy'].includes(providerId)) {
+      const images = sourceSpec.assets.filter((asset) => asset.role !== 'mask').length;
+      const masks = sourceSpec.assets.length - images;
+      if (images > limits.maxInputImages || masks > 1 || (masks && !images)) {
+        const error = limits.maxInputImages
+          ? `Use up to ${limits.maxInputImages} images and at most one mask with a base image.`
+          : 'This model accepts text only. Remove the images or choose an edit model.';
+        return {
+          ok: false,
+          error: {
+            status: 400,
+            body: { code: 'unsupported_image_inputs', field: 'sourceSpec.assets', error },
+          },
+        };
+      }
+    }
     const gifIssues = collectDirectGifJobIssues({
       providerId,
       imageModel: execution.model,

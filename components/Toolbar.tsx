@@ -2081,6 +2081,7 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
         executionReasoningEffort: generationConfig.executionReasoningEffort,
         executionSpeed: generationConfig.executionSpeed,
         imageSize: generationConfig.imageSize,
+        providerModel: providerDefaultImageModel,
         canGenerateGif,
         catalogError: codexModelCatalogError,
       }),

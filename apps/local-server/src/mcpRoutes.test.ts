@@ -61,7 +61,11 @@ describe('Studio MCP boundary', () => {
       request: async (path, init) => {
         if (path === '/api/workspaces/default')
           return Response.json({ id: 'default', name: 'Default' });
-        if (path === '/api/catalog/base' || path === '/api/catalog/mask') {
+        if (
+          path === '/api/catalog/base' ||
+          path === '/api/catalog/mask' ||
+          path === '/api/catalog/ref'
+        ) {
           const id = path.split('/').at(-1)!;
           return Response.json({ id, mimeType: 'image/png', filePath: `/managed/${id}.png` });
         }
@@ -94,6 +98,24 @@ describe('Studio MCP boundary', () => {
         body: JSON.stringify({ name: 'studio_generate', arguments: args }),
       });
     expect((await call({ ...input, model: 'gemini-nano-banana-2.1' })).status).toBe(400);
+    expect(
+      (
+        await call({
+          ...input,
+          providerId: 'openai',
+          model: undefined,
+          googleOptions: undefined,
+          imageSize: undefined,
+          outputBackground: undefined,
+          referenceIds: ['base', 'ref'],
+        })
+      ).status,
+    ).toBe(200);
+    expect(request).toMatchObject({
+      items: [
+        { sourceSpec: { assets: [{ role: 'input' }, { role: 'reference' }, { role: 'mask' }] } },
+      ],
+    });
     expect((await call(input)).status).toBe(200);
     expect(request).toMatchObject({
       items: [
@@ -684,6 +706,7 @@ describe('Studio MCP boundary', () => {
       jobCount: 2,
       providerId: 'chatgpt',
       model: 'gpt-image-2',
+      imageInputs: { maxInputImages: 16, mask: 'prompt-guided' },
       task: 'image_generate',
       recipeId: 'styles',
       workspace: {

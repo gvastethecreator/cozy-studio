@@ -639,6 +639,7 @@ export function WildcardBrowserSheet({
                               size="icon-sm"
                               disabled={busy}
                               aria-label={t('wildcards.browser.moreActions')}
+                              data-tooltip={t('wildcards.browser.moreActions')}
                             />
                           }
                         >

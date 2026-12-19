@@ -37,16 +37,4 @@ describe('sharpAuthoringAdapter boundary', () => {
       /from ['"].*sharpAuthoringAdapter/,
     );
   });
-
-  it('is the Character Lab extract/composite import', () => {
-    const repoRoot = path.resolve(srcDir, '../../..');
-    for (const relativePath of [
-      'scripts/build-character-lab-icon-assets.ts',
-      'scripts/build-character-lab-option-icon-assets.ts',
-    ]) {
-      const source = readFileSync(path.join(repoRoot, relativePath), 'utf8');
-      expect(source).toMatch(/from ['"]\.\.\/apps\/local-server\/src\/sharpAuthoringAdapter['"]/);
-      expect(source).not.toMatch(/from ['"]sharp['"]/);
-    }
-  });
 });

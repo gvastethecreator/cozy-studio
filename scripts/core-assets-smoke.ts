@@ -49,13 +49,8 @@ function shouldCopy(source: string) {
     relative === 'dist' ||
     relative.startsWith('dist/') ||
     relative === 'node_modules' ||
+    relative.startsWith('assets/recipes/character-lab/sources/') ||
     relative.startsWith('node_modules/')
-  ) {
-    return false;
-  }
-  if (
-    relative.startsWith('assets/recipes/character-lab/character-lab-') &&
-    !relative.endsWith('-atlas.webp')
   ) {
     return false;
   }

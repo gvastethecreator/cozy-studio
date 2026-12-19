@@ -1,13 +1,8 @@
 {
   "schemaVersion": 1,
-  "excludePrefixes": [],
   "core": {
     "maxBytes": 100663296,
-    "includePaths": [
-      "assets/asset-pack-lock.json",
-      "assets/asset-policy.json",
-      "assets/logo.svg"
-    ],
+    "includePaths": ["assets/asset-pack-lock.json", "assets/asset-policy.json", "assets/logo.svg"],
     "includePrefixes": [
       "assets/brand/",
       "assets/providers/",
@@ -15,10 +10,5 @@
       "assets/recipes/cards/"
     ]
   },
-  "optionalPacks": [
-    {
-      "id": "character-lab-authoring",
-      "version": "1.0.0"
-    }
-  ]
+  "optionalPacks": []
 }

@@ -24,8 +24,6 @@
     "studio:onboard": "bun run scripts/studio-onboard.ts",
     "assets:responsive": "bun run scripts/build-responsive-ui-images.ts",
     "assets:responsive:check": "bun run scripts/build-responsive-ui-images.ts --check",
-    "assets:character-lab:icons": "bun run scripts/build-character-lab-icon-assets.ts",
-    "assets:character-lab:option-icons": "bun run scripts/build-character-lab-option-icon-assets.ts",
     "styles:browser": "tsx ./scripts/verify-styles-browser-gate.ts",
     "styles:browser:verify": "tsx ./scripts/verify-styles-browser-gate.ts --verify",
     "recipes:catalog": "bun run scripts/query-recipe-modules.ts",

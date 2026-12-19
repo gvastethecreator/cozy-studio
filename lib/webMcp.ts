@@ -270,23 +270,31 @@ async function generateWithConfirmation(
   if (expectedProviderApprovalId && expectedProviderApprovalId !== plan.providerApprovalId)
     return { ready: false, code: 'provider_approval_changed' };
   const confirmed = await page.confirm({
-    title: 'Start this generation?',
-    description:
-      'A browser agent asks Studio to generate images. Nothing is sent until you confirm.',
-    confirmLabel: 'Generate',
+    title: t('agentConfirm.generateTitle'),
+    description: t('agentConfirm.generateBody'),
+    confirmLabel: t('agentConfirm.generate'),
     details: [
-      `Provider: ${plan.providerId}, model ${plan.model}`,
-      `Images: ${plan.jobCount}`,
-      `Workspace: ${plan.workspace?.name ?? ''}${plan.workspace?.willCreate ? ' (new)' : ''}`,
+      t('agentConfirm.provider', { provider: plan.providerId ?? '—', model: plan.model ?? '—' }),
+      t('agentConfirm.images', { count: plan.jobCount ?? '—' }),
+      t(plan.workspace?.willCreate ? 'agentConfirm.newWorkspace' : 'agentConfirm.workspace', {
+        workspace: plan.workspace?.name ?? '',
+      }),
       ...(plan.providerId === 'dry_run'
         ? []
         : plan.providerId === 'chatgpt' && plan.creditEstimate?.credits != null
-          ? [`About ${plan.creditEstimate.credits} ChatGPT credits if the usage window is used up`]
+          ? [t('agentConfirm.credits', { credits: String(plan.creditEstimate.credits) })]
           : plan.costEstimate
-            ? [`Estimated cost: ${plan.costEstimate.total} ${plan.costEstimate.currency}`]
-            : ['No cost estimate is available for this model.']),
+            ? [
+                t('agentConfirm.cost', {
+                  total: String(plan.costEstimate.total),
+                  currency: plan.costEstimate.currency,
+                }),
+              ]
+            : [t('agentConfirm.noCost')]),
     ],
-    note: plan.providerPrompt ? `Prompt: ${plan.providerPrompt.slice(0, 280)}` : undefined,
+    note: plan.providerPrompt
+      ? t('agentConfirm.prompt', { prompt: plan.providerPrompt.slice(0, 280) })
+      : undefined,
   });
   if (!confirmed)
     return { cancelled: true, reason: 'The user declined in Studio. Nothing was sent.' };
@@ -368,13 +376,12 @@ async function renameWithConfirmation(
   if (!preview.planToken || !preview.renameCount) return preview;
   const examples = (preview.rows ?? []).filter((row) => row.status === 'rename').slice(0, 3);
   const confirmed = await page.confirm({
-    title: `Rename ${preview.renameCount} images?`,
-    description:
-      'A browser agent asks Studio to rename image files and titles. Nothing changes until you confirm; Undo puts them back.',
-    confirmLabel: 'Rename',
+    title: t('agentConfirm.renameTitle', { count: preview.renameCount }),
+    description: t('agentConfirm.renameBody'),
+    confirmLabel: t('agentConfirm.rename'),
     details: [
       ...examples.map((row) => `${row.from} → ${row.to}`),
-      ...(preview.skippedCount ? [`Skipped: ${preview.skippedCount}`] : []),
+      ...(preview.skippedCount ? [t('agentConfirm.skipped', { count: preview.skippedCount })] : []),
     ],
   });
   if (!confirmed)

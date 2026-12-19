@@ -469,6 +469,26 @@ export const en = {
     other: '{count} images failed.',
   },
   'library.batch.noChange': 'No matching images changed.',
+  'agentConfirm.generateTitle': 'Start this generation?',
+  'agentConfirm.generateBody':
+    'A browser agent wants to generate images. Nothing is sent until you confirm.',
+  'agentConfirm.generate': 'Generate',
+  'agentConfirm.provider': 'Provider: {provider}, model {model}',
+  'agentConfirm.images': 'Images: {count}',
+  'agentConfirm.workspace': 'Workspace: {workspace}',
+  'agentConfirm.newWorkspace': 'New workspace: {workspace}',
+  'agentConfirm.credits': 'About {credits} ChatGPT credits if the usage window runs out.',
+  'agentConfirm.cost': 'Estimated cost: {total} {currency}',
+  'agentConfirm.noCost': 'No cost estimate is available for this model.',
+  'agentConfirm.prompt': 'Prompt: {prompt}',
+  'agentConfirm.renameTitle': {
+    one: 'Rename one image?',
+    other: 'Rename {count} images?',
+  },
+  'agentConfirm.renameBody':
+    'A browser agent wants to change file names and titles. Nothing changes until you confirm. You can undo this.',
+  'agentConfirm.rename': 'Rename',
+  'agentConfirm.skipped': 'Skipped: {count}',
   'confirm.cancel': 'Cancel',
   'confirm.close': 'Close confirmation',
   'library.batch.rehomed': {

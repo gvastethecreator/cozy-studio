@@ -478,6 +478,26 @@ export const es: Dictionary = {
     other: '{count} imágenes fallaron.',
   },
   'library.batch.noChange': 'No cambió ninguna imagen.',
+  'agentConfirm.generateTitle': '¿Iniciar la generación?',
+  'agentConfirm.generateBody':
+    'Un agente del navegador pide generar imágenes. No se enviará nada hasta que confirmes.',
+  'agentConfirm.generate': 'Generar',
+  'agentConfirm.provider': 'Proveedor: {provider}, modelo {model}',
+  'agentConfirm.images': 'Imágenes: {count}',
+  'agentConfirm.workspace': 'Espacio: {workspace}',
+  'agentConfirm.newWorkspace': 'Espacio nuevo: {workspace}',
+  'agentConfirm.credits': 'Unos {credits} créditos de ChatGPT si se agota la ventana de uso.',
+  'agentConfirm.cost': 'Coste estimado: {total} {currency}',
+  'agentConfirm.noCost': 'No hay estimación de coste para este modelo.',
+  'agentConfirm.prompt': 'Prompt: {prompt}',
+  'agentConfirm.renameTitle': {
+    one: '¿Renombrar una imagen?',
+    other: '¿Renombrar {count} imágenes?',
+  },
+  'agentConfirm.renameBody':
+    'Un agente del navegador pide cambiar los nombres de archivo y los títulos. Nada cambia hasta que confirmes. Puedes deshacerlo.',
+  'agentConfirm.rename': 'Renombrar',
+  'agentConfirm.skipped': 'Omitidas: {count}',
   'confirm.cancel': 'Cancelar',
   'confirm.close': 'Cerrar la confirmación',
   'library.batch.rehomed': {

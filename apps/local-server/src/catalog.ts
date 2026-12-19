@@ -121,6 +121,8 @@ export interface QueryCatalogFilters {
   sourceId?: string | null;
   jobId?: string | null;
   batchId?: string | null;
+  /** true: only entries with a 3D model; false: only entries without one (ADR 0023). */
+  hasModel?: boolean;
   favorite?: boolean;
   collectionId?: string | null;
   unorganized?: boolean;
@@ -245,6 +247,7 @@ function mapCatalogImage(
       ? { collectionNames: parseJson<string[]>(row.collection_names, []) }
       : {}),
     ...(importedFrom ? { importedFrom } : {}),
+    ...(row.model_sha256 ? { hasModel: true as const } : {}),
     generationConfig: options.includeGenerationConfig ? readGenerationConfig(row) : null,
     createdAt: row.created_at,
     detailLevel: summary ? 'summary' : 'detail',
@@ -483,10 +486,15 @@ function registerReferenceInputUnsafe(
 export function getCatalogImage(id: string, db?: Database) {
   const row = getDb(db)
     .query(
-      `SELECT *, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_IMPORT_SOURCE} AS import_source FROM catalog_images WHERE id = ?`,
+      `SELECT *, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_IMPORT_SOURCE} AS import_source, ${CATALOG_MODEL_SHA256} AS model_sha256 FROM catalog_images WHERE id = ?`,
     )
-    .get(id);
-  return row ? mapCatalogImage(row, { includeGenerationConfig: true }) : null;
+    .get(id) as Record<string, unknown> | null;
+  if (!row) return null;
+  const image = mapCatalogImage(row, { includeGenerationConfig: true });
+  const model = row.model_sha256 ? getCatalogModel(id, db) : null;
+  if (!model) return image;
+  const { catalogId: _catalogId, ...detail } = model;
+  return { ...image, model: { ...detail, filePath: currentModelStorePath(model.sha256) } };
 }
 
 /** Compare only exact groups, one entry at a time. Private metadata never leaves this lookup. */
@@ -860,6 +868,8 @@ function buildCatalogQueryWhere(filters: QueryCatalogFilters, database: Database
     clauses.push('job_id = ?');
     params.push(filters.jobId);
   }
+  if (filters.hasModel !== undefined)
+    clauses.push(`${CATALOG_MODEL_SHA256} IS ${filters.hasModel ? 'NOT ' : ''}NULL`);
   if (filters.batchId) {
     clauses.push('batch_id = ?');
     params.push(filters.batchId);
@@ -973,7 +983,7 @@ export async function querySemanticCatalog(
 }
 
 function catalogColumns(includeGenerationConfig = false) {
-  return `${includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS}, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names, ${CATALOG_IMPORT_SOURCE} AS import_source`;
+  return `${includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS}, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names, ${CATALOG_IMPORT_SOURCE} AS import_source, ${CATALOG_MODEL_SHA256} AS model_sha256`;
 }
 
 function queryCatalogInternal(

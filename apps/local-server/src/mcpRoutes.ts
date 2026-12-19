@@ -551,6 +551,25 @@ async function buildGenerationRequest(
     return {
       error: 'Camera View composes a subject from the prompt and takes no images.',
     };
+  // A 3D model comes from one picture; its prompt is optional (ADR 0023).
+  if (input.task === 'model_generate') {
+    if (
+      input.referenceIds.length !== 1 ||
+      input.maskReferenceId ||
+      input.recipeId ||
+      input.styles ||
+      input.count > 1
+    )
+      return {
+        error:
+          'model_generate takes exactly one referenceId, count 1 and no mask, workflow or styles.',
+      };
+    if (!workflowProvider?.facts.features.includes('model_output'))
+      return {
+        code: 'provider_task_unsupported',
+        error: 'This provider cannot make 3D models. studio_providers lists model_output.',
+      };
+  } else if (!input.prompt.trim()) return { error: 'prompt is required.' };
   // Normalized before hashing, so #Cover and cover give the same batch.
   let libraryOrganization: LibraryOrganization | null;
   try {
@@ -1245,10 +1264,19 @@ export function createMcpRoutes({
             const custom = extension
               ? { origin: 'extension', tested: extension.tested, facts: extension.facts }
               : describeCustomProvider(provider.providerId);
+            // Workflow features, such as model_output for 3D model jobs (ADR 0023).
+            const features = getProviderManifest(provider.providerId)?.facts.features ?? [];
             if (!preflight)
-              return { ...provider, imageInputs, ...custom, ...(usage ? { usage } : {}) };
+              return {
+                ...provider,
+                features,
+                imageInputs,
+                ...custom,
+                ...(usage ? { usage } : {}),
+              };
             return {
               ...provider,
+              features,
               imageInputs,
               ...custom,
               ...(usage ? { usage } : {}),
@@ -1797,13 +1825,16 @@ export function createMcpRoutes({
           events: events
             .slice(-20)
             .map(({ type, message, createdAt }) => ({ type, message, createdAt })),
-          catalogImages: catalogImages.map(({ id, filePath, thumbnailPath, mimeType, tags }) => ({
-            id,
-            filePath,
-            thumbnailPath,
-            ...(mimeType ? { mimeType } : {}),
-            tags,
-          })),
+          catalogImages: catalogImages.map(
+            ({ id, filePath, thumbnailPath, mimeType, tags, hasModel }) => ({
+              id,
+              filePath,
+              thumbnailPath,
+              ...(mimeType ? { mimeType } : {}),
+              tags,
+              ...(hasModel && { hasModel }),
+            }),
+          ),
         });
       }
       case 'studio_batch':

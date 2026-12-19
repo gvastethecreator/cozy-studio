@@ -1,6 +1,7 @@
 import {
   buildGenerationBackgroundInstruction,
   createGenerationTaskSpec,
+  isPromptOptionalTask,
   type GenerationProviderId,
   resolveQualityPresetId,
   type GenerationTaskAssetRef,
@@ -149,7 +150,9 @@ export function buildGenerationTaskSpecFromRecipe({
     resolveGenerationBackground(config),
     task === 'image_edit' || referenceCount > 0,
   );
-  const prompt = config.prompt || 'Generate a high-quality image.';
+  // A 3D model task may send no prompt (ADR 0023).
+  const prompt =
+    config.prompt || (task && isPromptOptionalTask(task) ? '' : 'Generate a high-quality image.');
   const requestedTask =
     typeof config.recipeParams?.task === 'string'
       ? (config.recipeParams.task as GenerationTaskKind)
@@ -187,6 +190,10 @@ export function buildGenerationTaskSpecFromRecipe({
     (extension && !extension.controls.includes('negative') ? null : config.negativePrompt) ||
     null;
 
+  // A 3D model task turns its one picture into a model: that picture is the input.
+  const attachmentRole = (index: number) =>
+    taskKind === 'model_generate' ? ('input' as const) : resolveRecipeAttachmentRole(config, index);
+
   const workflowIssue = validateWorkflowSpec({
     recipeId: config.recipeId ?? null,
     task: taskKind,
@@ -208,7 +215,7 @@ export function buildGenerationTaskSpecFromRecipe({
     recipeParams: config.recipeParams ?? null,
     stylePresetId: plan.stylePresetId ?? null,
     assets: config.attachments.map((attachment, index) => ({
-      role: resolveRecipeAttachmentRole(config, index),
+      role: attachmentRole(index),
       name: attachment.name,
       ...(extension && attachment.catalogImageId
         ? { catalogId: attachment.catalogImageId }
@@ -238,7 +245,7 @@ export function buildGenerationTaskSpecFromRecipe({
       ],
       negative: quality.negative ?? [],
       referenceRoles: config.attachments.map((attachment, index) => ({
-        role: resolveRecipeAttachmentRole(config, index),
+        role: attachmentRole(index),
         assetName: attachment.name,
         instruction: behavior.referenceInstruction(recipeParams, attachment, index),
       })),

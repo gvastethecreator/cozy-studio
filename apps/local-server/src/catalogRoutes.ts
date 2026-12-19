@@ -180,6 +180,7 @@ function catalogFiltersFromUrl(url: string) {
     sourceId: searchParams.get('source_id'),
     jobId: searchParams.get('job_id'),
     batchId: searchParams.get('batch_id'),
+    ...(searchParams.has('has_model') && { hasModel: searchParams.get('has_model') === 'true' }),
     ...(searchParams.has('wildcard') ? { wildcard: searchParams.get('wildcard')! } : {}),
     collectionId: searchParams.get('collection_id') || undefined,
     unorganized: searchParams.get('unorganized') === 'true' || undefined,

@@ -178,6 +178,10 @@ At most 1000 images per call. The extension never changes, and a name is made sa
 
 `studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash and comes back in `skipped` with `already_in_library` and `duplicateOf`: tell the user that image is already in the Library. The user's policy `duplicateImports.sameWorkspace: "import"` lets those restores go ahead. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
 
+## Images with a 3D model
+
+A row with `hasModel: true` keeps a GLB model beside its picture; `has_model: true` in `studio_catalog` lists only those. Organize, move and rename them like any image: the model goes with the image. `studio_image` gives `image.model` with its `filePath` in the Model Store; never move or delete that file.
+
 ## Imported images
 
 

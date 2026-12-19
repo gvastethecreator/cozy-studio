@@ -440,6 +440,8 @@ export interface JobListPage {
 export const JOB_NOTICE_EVENT_TYPES: readonly string[] = [
   'asset.dimensions.info',
   'asset.transparency.warning',
+  // The preview was kept but its 3D model was not (ADR 0023).
+  'asset.model.rejected',
 ];
 
 export interface JobEventRecord {
@@ -556,6 +558,27 @@ export interface CatalogImportSource {
   file: string;
 }
 
+/** A GLB model kept with a Catalog Entry, in the Model Store of the Data Folder (ADR 0023). */
+export interface CatalogImageModel {
+  format: 'glb';
+  sha256: string;
+  sizeBytes: number;
+  /** Where the model file is; export a copy with GET /api/catalog/:id/model?download=1. */
+  filePath: string;
+  stats: {
+    meshes: number;
+    triangles: number;
+    materials: number;
+    textures: number;
+    bounds: { min: number[]; max: number[] } | null;
+  };
+  /** The Catalog Entry of the picture the model was made from, when Studio knows it. */
+  sourceCatalogId: string | null;
+  jobId: string | null;
+  recipeId: string | null;
+  createdAt: string;
+}
+
 export interface CatalogImage {
   id: string;
   providerId?: string | null;
@@ -596,6 +619,10 @@ export interface CatalogImage {
   collectionNames?: string[];
   /** The External Output Source an imported image was copied from, and its file there. */
   importedFrom?: CatalogImportSource;
+  /** Present when a 3D model is kept with the image (ADR 0023). */
+  hasModel?: true;
+  /** The kept 3D model; only the detail of one entry carries it. */
+  model?: CatalogImageModel;
   generationConfig: Record<string, unknown> | null;
   createdAt: string;
   detailLevel?: 'summary' | 'detail';

@@ -67,6 +67,10 @@ This file runs a generation from plan to report, and compares styles, providers,
 
 To stop a queued or running job, call `studio_cancel` with `{jobId}`. Finished jobs do not change. Cancelling may not refund provider usage.
 
+## 3D models
+
+A provider whose `studio_providers` `features` list `model_output` makes a 3D model from one picture: `task: "model_generate"`, exactly one `referenceIds` entry, `count` 1, prompt optional, no mask, styles or workflow. Studio has no 3D provider of its own; an extension adds one, so plan first and tell the user which provider runs it. Each result is a preview picture with a GLB model kept beside it: the image row has `hasModel: true`, and `studio_image` gives `image.model` (`filePath`, `sizeBytes`, `stats`). Read the model file, never move or delete it; the user exports a copy with Export model. When the model fails Studio's checks, the preview stays and a job notice says why: report it.
+
 ## Repeat a setup from an image
 
 1. Read the setup.

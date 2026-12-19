@@ -2,6 +2,10 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.25.0
+
+- A run workflow may set `runs.singleDispatch: true`. Each handoff requires one item with `runItemId` and a unique `dispatchId` starting with `batch-`. Use that dispatch id as the batch request id. Studio applies its usual provider checks and spending preferences.
+
 ## 1.24.0
 
 - Use `host.create.dock.Layout` with `title`, `stage` and `controls` below the stage. Set `composer.dock` to the owner of the prompt, primary action and results. Omit it for the existing layout.

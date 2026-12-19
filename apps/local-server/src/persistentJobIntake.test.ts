@@ -455,6 +455,17 @@ describe('persistentJobIntake', () => {
   it('applies the ChatGPT credits policy before references are saved', async () => {
     const processReferences = vi.fn(async () => ({ augmentedPrompt: 'x', persistedRefs: [] }));
     let policy: 'ask' | 'use' | 'stop' = 'ask';
+    const run = {
+      owner: {
+        recipeId: 'example',
+        runId: 'test',
+        extensionId: 'example.workflow',
+        workspaceId: 'default',
+        ownerKey: 'test',
+      },
+      singleDispatch: true as const,
+      isCurrent: () => true,
+    };
     const intake = createPersistentJobIntake({
       createJobId: () => 'job-new',
       createJob: () => createJob({ providerId: 'chatgpt' }),
@@ -466,6 +477,8 @@ describe('persistentJobIntake', () => {
         ...createDefaultEditableStudioSettings(),
         chatgptCreditSpend: policy,
       }),
+      checkExtensionWorkflow: async (spec) =>
+        spec.recipeId === 'example' ? { issue: null, run } : null,
       readChatgptUsageStatus: async () => ({
         state: 'credits',
         windowPercentLeft: 0,
@@ -509,7 +522,34 @@ describe('persistentJobIntake', () => {
     });
     policy = 'use';
     expect((await intake.prepareJob(request)).ok).toBe(true);
+    policy = 'ask';
+    const single = {
+      ...request,
+      sourceSpec: createGenerationTaskSpec({
+        id: 'example',
+        task: 'image_generate',
+        providerId: 'chatgpt',
+        recipeId: 'example',
+        recipeParams: { runId: 'test', runItemId: 'a', dispatchId: 'batch-example' },
+        prompt: 'draw',
+      }),
+    };
+    const batch = { batchSize: 1, requestId: 'batch-example' };
+    expect(await intake.prepareJob(single, { ...batch, batchSize: 2 })).toMatchObject({
+      ok: false,
+      error: { body: { code: 'workflow_single_dispatch' } },
+    });
+    expect(await intake.prepareJob(single, { ...batch, requestId: 'batch-other' })).toMatchObject({
+      ok: false,
+      error: { body: { code: 'workflow_single_dispatch' } },
+    });
+    expect(await intake.prepareJob(single, batch)).toMatchObject({
+      ok: false,
+      error: { status: 409, body: { code: 'chatgpt_credits_confirmation_required' } },
+    });
     expect(processReferences).toHaveBeenCalledTimes(2);
+    expect((await intake.prepareJob({ ...single, confirmCreditSpend: true }, batch)).ok).toBe(true);
+    expect(processReferences).toHaveBeenCalledTimes(3);
   });
 
   it('rejects invalid library organization before reference persistence', async () => {

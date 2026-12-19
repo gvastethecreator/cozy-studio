@@ -47,7 +47,11 @@ export async function checkExtensionWorkflowIntake(
         const result = await host.runs.validate(listing.extensionId, spec, workspaceId);
         if (typeof result === 'string')
           return { issue: { code: 'workflow_spec_invalid', message: result } };
-        if (result.isCurrent()) return { issue: null, run: result };
+        if (result.isCurrent())
+          return {
+            issue: null,
+            run: { ...result, singleDispatch: listing.workflow.runs.singleDispatch },
+          };
       } catch {
         // An unavailable participant cannot approve a dispatch. Do not expose its private errors.
       }

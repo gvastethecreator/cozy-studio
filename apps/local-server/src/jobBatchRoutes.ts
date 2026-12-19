@@ -132,7 +132,11 @@ export function createJobBatchRoutes({
       intake.automaticTagsFor(request),
     );
     for (const item of filed) {
-      const result = await intake.prepareJob(item, { wildcardsResolved: true });
+      const result = await intake.prepareJob(item, {
+        wildcardsResolved: true,
+        batchSize: filed.length,
+        requestId: body.requestId,
+      });
       if (!result.ok) return c.json(result.error.body, result.error.status);
       prepared.push(result.prepared);
     }
@@ -184,7 +188,11 @@ export function createJobBatchRoutes({
         preview: true,
       });
       if (!wildcarded.ok) return c.json(wildcarded.error.body, wildcarded.error.status);
-      const result = await intake.prepareJob(wildcarded.request, { wildcardsResolved: true });
+      const result = await intake.prepareJob(wildcarded.request, {
+        wildcardsResolved: true,
+        batchSize: requests.length,
+        preview: true,
+      });
       if (!result.ok) return c.json(result.error.body, result.error.status);
       const { input, finalPrompt } = result.prepared;
       const job: Job = {

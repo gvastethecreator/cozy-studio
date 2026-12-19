@@ -296,15 +296,20 @@ export function useWorkflowRunGeneration({
         const aspectRatio = IMAGE_GEN_RATIO_OPTIONS.find(
           ({ ratio }) => ratio === params.aspectRatio,
         )?.ratio;
-        onGenerate(prompt, {
-          recipeId: scope.workflow.recipeId,
-          recipeParams: params,
-          batchCount: variants,
-          attachments,
-          ...(aspectRatio && { aspectRatio }),
-          ...(isCodexHttpImageSizeTier(params.imageSize) && { imageSize: params.imageSize }),
-          outputBackground: params.background === 'transparent' ? 'transparent' : 'workflow',
-        });
+        onGenerate(
+          prompt,
+          {
+            recipeId: scope.workflow.recipeId,
+            recipeParams: params,
+            batchCount: variants,
+            ...(scope.workflow.runs?.singleDispatch && { wildcardMode: 'perImage' as const }),
+            attachments,
+            ...(aspectRatio && { aspectRatio }),
+            ...(isCodexHttpImageSizeTier(params.imageSize) && { imageSize: params.imageSize }),
+            outputBackground: params.background === 'transparent' ? 'transparent' : 'workflow',
+          },
+          { preventModal: scope.workflow.composer?.dock === 'workflow' },
+        );
         return true;
       } catch {
         throw new Error(t('extensions.run.failed'));

@@ -18,6 +18,7 @@ export type RunJobList = (
 ) => { jobs: ExtensionRunJob[]; next: string | null };
 
 export interface RunApproval {
+  singleDispatch?: true;
   owner: RunOwner;
   isCurrent: () => boolean;
 }

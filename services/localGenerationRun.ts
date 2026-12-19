@@ -1,3 +1,4 @@
+import { enabledExtensionWorkflow } from '../lib/recipeIds';
 import type { GeneratedImage, ImageGenerationConfig } from '../types';
 import type {
   EditableStudioSettings,
@@ -575,7 +576,10 @@ export async function runLocalGeneration({
       providerId: requestedProviderId,
       settings,
     });
-    const batchId = createLocalRunBatchId();
+    const dispatchId = enabledExtensionWorkflow(config.recipeId)?.runs?.singleDispatch
+      ? config.recipeParams?.dispatchId
+      : null;
+    const batchId = typeof dispatchId === 'string' ? dispatchId : createLocalRunBatchId();
     const everyCombination = !inputImage && config.wildcardMode === 'everyCombination';
     const plan = everyCombination
       ? await resolveWildcardPrompt({

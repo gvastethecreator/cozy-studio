@@ -354,7 +354,12 @@ export function createPersistentJobIntake({
 
   async function prepareJob(
     input: CreateJobRequest,
-    options: { wildcardsResolved?: boolean } = {},
+    options: {
+      wildcardsResolved?: boolean;
+      batchSize?: number;
+      requestId?: string;
+      preview?: boolean;
+    } = {},
   ): Promise<PreparedResult> {
     let request = input;
     if (!options.wildcardsResolved) {
@@ -448,6 +453,26 @@ export function createPersistentJobIntake({
       };
     }
 
+    if (extensionWorkflow?.run?.singleDispatch) {
+      const params = sourceSpec?.recipeParams;
+      if (
+        options.batchSize !== 1 ||
+        !params?.runItemId ||
+        typeof params.dispatchId !== 'string' ||
+        !params.dispatchId.startsWith('batch-') ||
+        (!options.preview && options.requestId !== params.dispatchId)
+      )
+        return {
+          ok: false,
+          error: {
+            status: 400,
+            body: {
+              code: 'workflow_single_dispatch',
+              error: 'Send one run item and use its dispatch id as the batch request id.',
+            },
+          },
+        };
+    }
     const workflowIssue =
       sourceSpec && !extensionWorkflow ? validateWorkflowSpec(sourceSpec) : null;
     if (workflowIssue) {

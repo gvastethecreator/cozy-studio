@@ -3784,6 +3784,7 @@ export const es: Dictionary = {
   'wildcards.reason.cycle': 'Las listas de comodines se llaman entre sí: {chain}.',
   'wildcards.reason.unknown': 'Lista de comodines desconocida: {list}.',
   'wildcards.reason.long': 'El prompt resuelto supera los {limit} caracteres.',
+  'errorBoundary.checking': 'Comprobando la conexión con Studio…',
   'errorBoundary.title': 'Algo ha fallado',
   'errorBoundary.default':
     'No se pudo mostrar esta parte de Studio. Reintenta; si vuelve a fallar, recarga Studio.',

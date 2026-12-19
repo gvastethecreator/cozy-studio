@@ -4,6 +4,7 @@ import { useT } from '../lib/i18n';
 import { getStudioHealth } from '../services/studio-api/runtime';
 import { EmptyState } from './EmptyState';
 import { StudioOffline } from './StudioOffline';
+import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
 
 /** True when the browser could not fetch the code of a view, not when the view itself failed. */
 export function isViewLoadError(error: Error | null) {
@@ -20,12 +21,18 @@ export function ViewLoadFailed({ message }: { message: string }) {
   const { t } = useT();
   const [server, setServer] = useState<'checking' | 'up' | 'down'>('checking');
   const check = () =>
-    void getStudioHealth().then(
+    void getStudioHealth(AbortSignal.timeout(5000)).then(
       () => setServer('up'),
       () => setServer('down'),
     );
   useEffect(check, []);
-  if (server === 'checking') return null;
+  if (server === 'checking')
+    return (
+      <LazySurfaceFallback
+        label={t('errorBoundary.checking')}
+        className="grid h-full min-h-40 place-items-center text-center"
+      />
+    );
   if (server === 'down') return <StudioOffline onRetry={check} />;
   return (
     <EmptyState

@@ -3707,6 +3707,7 @@ export const en = {
   'wildcards.reason.cycle': 'Wildcard lists call each other: {chain}.',
   'wildcards.reason.unknown': 'Unknown wildcard list: {list}.',
   'wildcards.reason.long': 'The resolved prompt is longer than {limit} characters.',
+  'errorBoundary.checking': 'Checking the connection to Studio…',
   'errorBoundary.title': 'Something went wrong',
   'errorBoundary.default':
     'This part of Studio could not be shown. Try again; if it fails again, reload Studio.',

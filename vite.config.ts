@@ -80,6 +80,12 @@ export default defineConfig({
               test: /[\\/]@ui-sdk[\\/]core[\\/]dist[\\/]foundation[\\/]motion[\\/](?:velocity|projection)\.js$/,
             },
             {
+              // Keep the prompt editor independently cacheable when the generation dock changes.
+              name: 'prompt-editor',
+              includeDependenciesRecursively: false,
+              test: /[\\/]components[\\/]prompt[\\/](?:PromptEditor|promptDom|promptHistory)\.tsx?(?:\?.*)?$/,
+            },
+            {
               name: 'styles-browser-support',
               test: (id: string) =>
                 /[\\/]components[\\/]recipes[\\/](?:stylePresetManifests|styleLayerComposer|styleBrowserRenderPlan|useStyleComposition|styleCategoryIdentity|styleGridVirtualization|useStyleBrowserNavigation|useUserStyleLibrary)\.tsx?(?:\?.*)?$/.test(

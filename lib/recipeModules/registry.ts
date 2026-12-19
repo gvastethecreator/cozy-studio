@@ -42,12 +42,16 @@ export function getRecipeComposerLayout(recipeId: string | null | undefined): Re
   const workflow = enabledExtensionWorkflow(recipeId);
   if (workflow) {
     const { sourceFirst, aspectFromSource, dock } = workflow.composer ?? {};
+    const ownsGenerate = Boolean(workflow.runs || workflow.aliases || dock === 'workflow');
+    const trackedAction = !ownsGenerate && getRecipeModule(recipeId)?.composer?.trackedAction;
     return {
       sourceFirst,
       aspectFromSource,
       ...(dock && { dock: true }),
       ...(dock === 'workflow' && { ownsRail: true }),
-      ...((workflow.runs || workflow.aliases || dock === 'workflow') && { ownsGenerate: true }),
+      ...(ownsGenerate && { ownsGenerate: true }),
+      ...(sourceFirst && workflow.aliases && { ownsReferences: true }),
+      ...(trackedAction && { trackedAction }),
     };
   }
   return getRecipeBehavior(recipeId)?.module.composer ?? NO_COMPOSER_LAYOUT;

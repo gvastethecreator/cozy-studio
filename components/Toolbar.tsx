@@ -372,6 +372,12 @@ function useToolbarController(props: ToolbarProps) {
   );
   // Nothing runs without the local server, so its loss comes before what the provider needs.
   const serverLost = useStudioServerLost();
+  const {
+    sourceFirst = false,
+    ownsRail = false,
+    ownsReferences,
+    trackedAction,
+  } = getRecipeComposerLayout(activeRecipe);
   // Setting up an incompatible provider would still leave this workflow blocked.
   const providerMismatch =
     !serverLost &&
@@ -381,7 +387,7 @@ function useToolbarController(props: ToolbarProps) {
     providerGenerateBlock.code !== 'provider_settings_unknown' &&
     (activeRecipe === 'camera' ||
       activeRecipe === 'character' ||
-      activeRecipe === 'cinematic' ||
+      trackedAction ||
       activeRecipe === 'remaster')
       ? resolveRecipeProviderBlock(activeProviderId, activeRecipe)
       : null;
@@ -512,15 +518,13 @@ function useToolbarController(props: ToolbarProps) {
           referenceCount: generationConfig.attachments.length,
           unknownWildcards,
         });
-  const { sourceFirst = false, ownsRail = false } = getRecipeComposerLayout(activeRecipe);
   // A workflow (Camera View) or a provider that takes no images shows no reference area. Images
   // added for another provider stay in view, so the user can remove them.
   const takesReferences =
     (maxAttachments > 0 || generationConfig.attachments.length > 0) &&
     (!activeRecipe || getRecipeReferenceRules(activeRecipe)?.maxReferences !== 0);
 
-  // The storyboard tracks its batch, but still uses the composer's live prompt, output and provider options.
-  const storyboard = !ownsRail && layout === 'rail' && activeRecipe === 'cinematic';
+  const batchAction = layout === 'rail' && !ownsRail ? trackedAction : undefined;
   const generateBatch = useCallback(
     (run?: { count: number; onJobCreated: (job: Job) => void }) => {
       if (generateBlock) return;
@@ -625,7 +629,7 @@ function useToolbarController(props: ToolbarProps) {
   };
 
   const generateFromShortcut = useEffectEvent(() => {
-    if (mode === 'context-only' || storyboard) {
+    if (mode === 'context-only' || batchAction) {
       if (workbench.primaryAction && !workbench.primaryAction.disabled)
         workbench.primaryAction.execute();
     } else {
@@ -652,7 +656,7 @@ function useToolbarController(props: ToolbarProps) {
 
   // Context-only workflows render their own Generate button; hand them the provider block.
   const generateBlockMessage =
-    mode === 'context-only' || storyboard ? (generateBlock?.message ?? null) : null;
+    mode === 'context-only' || batchAction ? (generateBlock?.message ?? null) : null;
   const generateBlockShort = generateBlock?.short ?? generateBlockMessage;
   const generateBlockAction = generateBlock?.action ?? null;
   const { setGenerateBlock } = workbench;
@@ -1011,7 +1015,8 @@ function useToolbarController(props: ToolbarProps) {
     setComfySetupFor,
     handleTriggerGenerate,
     generateBatch,
-    storyboard,
+    batchAction,
+    ownsReferences,
     isGenerating,
     generationStartTime,
     generationFailure,
@@ -1708,13 +1713,14 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
         </p>
       ) : null}
       {isRail ? (
-        isContextOnly || model.storyboard ? (
+        isContextOnly || model.batchAction ? (
           <div className={showTuningPicker ? 'create-tool-action-row' : 'contents'}>
             {showTuningPicker ? <ToolbarTuningPicker model={model} /> : null}
             {railAction}
-            {model.storyboard ? (
+            {model.batchAction ? (
               <React.Suspense fallback={null}>
-                <StoryboardAction
+                <TrackedBatchAction
+                  labels={model.batchAction}
                   count={model.currentBatch}
                   provider={providerBrandChipLabel(model.activeProviderId)}
                   need={
@@ -1754,7 +1760,7 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
   );
 }
 
-const StoryboardAction = React.lazy(() => import('./recipes/cinematic/StoryboardAction'));
+const TrackedBatchAction = React.lazy(() => import('./recipes/dock/TrackedBatchAction'));
 
 function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
   const {
@@ -2337,7 +2343,7 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
           <ToolbarPromptInput model={model} />
         </div>
       </section>
-      {generationConfig.recipeId !== 'character-lab' && (
+      {!model.ownsReferences && (
         <section className="create-tool-block" aria-label={translate('composer.ui.attachments')}>
           <div className="create-section-header">
             <Tooltip content={translate('composer.ui.drop')}>

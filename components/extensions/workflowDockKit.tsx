@@ -1,3 +1,4 @@
+import { IconPencil } from '@tabler/icons-react';
 import React, { useContext, useRef, useState } from 'react';
 import type { ExtensionDockKit } from '../../packages/shared/src/extensionApi/api';
 import { useModuleMessagesReady } from '../../lib/i18n';
@@ -32,17 +33,19 @@ function Layout(props: LayoutProps) {
     return (
       <>
         <RecipeControls compact>{rail as React.ReactNode}</RecipeControls>
-        {action && (
-          <RecipePrimaryAction execute={action.execute} disabled={action.disabled}>
-            {action.content as React.ReactNode}
-          </RecipePrimaryAction>
-        )}
+        {slot.reviewedAction ??
+          (action && (
+            <RecipePrimaryAction execute={action.execute} disabled={action.disabled}>
+              {action.content as React.ReactNode}
+            </RecipePrimaryAction>
+          ))}
+        {slot.reviewStatus && <RecipeControls compact>{slot.reviewStatus}</RecipeControls>}
         <WorkflowDockLayout
           title={title}
-          icon={null}
+          icon={<IconPencil width={17} height={17} aria-hidden="true" />}
           stage={stage as React.ReactNode}
           dock={controls as React.ReactNode}
-          showResults={false}
+          showResults={!!slot.sourceSlots}
         />
       </>
     );

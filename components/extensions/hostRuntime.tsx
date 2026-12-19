@@ -94,6 +94,8 @@ export const WorkflowSlot = React.createContext<
       upload?: (files: File[]) => void;
       sourceImage?: string;
       sourceSlots?: number;
+      reviewedAction?: React.ReactNode;
+      reviewStatus?: React.ReactNode;
       frameSource?: (frameId?: string, thumbnail?: boolean) => string | undefined;
     })
   | null

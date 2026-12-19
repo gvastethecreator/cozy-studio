@@ -10,6 +10,7 @@ import type { WorkflowProviderRequirements } from '../../packages/shared/src/pro
 import type { Dispatch, SetStateAction } from 'react';
 import type { Job } from '../../packages/shared/src/types';
 import type { Attachment, GeneratedImageWithConfig, ImageGenerationConfig } from '../../types';
+import type { TranslationKey } from '../i18n';
 import type { RecipeAliasId } from '../recipeAliases';
 import type { GenerationVariationScope } from '../generationVariation';
 import type { RegisteredRecipeId } from '../recipeIds';
@@ -69,6 +70,15 @@ export interface RecipeComposerLayout {
   dock?: boolean;
   /** The workflow supplies the entire rail, including the prompt and primary action. */
   ownsRail?: boolean;
+  /** The view has its own source and reference controls. */
+  ownsReferences?: boolean;
+  /** Studio tracks the composer's batch and offers stop and retry. */
+  trackedAction?: {
+    title: TranslationKey;
+    single: TranslationKey;
+    many: TranslationKey;
+    edit: TranslationKey;
+  };
 }
 
 export type RecipeParams = Record<string, unknown>;

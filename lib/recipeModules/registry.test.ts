@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { getRecipePolicy, RECIPE_POLICIES } from '../../packages/shared/src/recipePolicies';
-import { REGISTERED_RECIPE_IDS } from '../recipeIds';
+import { REGISTERED_RECIPE_IDS, setExtensionRecipes } from '../recipeIds';
 import { getWorkflowView } from '../recipeRouteModules';
 import { getRecipeBackground, getRecipeReferenceRules } from './composerRules';
-import { getRecipeBehavior, getRecipeModule, listRecipeModules } from './registry';
+import {
+  getRecipeBehavior,
+  getRecipeModule,
+  getRecipeComposerLayout,
+  listRecipeModules,
+} from './registry';
 import { replaceWorkflowDefinition } from './workflowReplacements';
 
 describe('recipe registry', () => {
@@ -21,6 +26,14 @@ describe('recipe registry', () => {
         .sort(),
     ).toEqual([...REGISTERED_RECIPE_IDS].sort());
     expect(getRecipeBehavior('toString')).toBeNull();
+    try {
+      setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+      setExtensionRecipes([
+        { state: 'enabled', workflows: [{ ...workflow, composer: { dock: 'workflow' } }] },
+      ]);
+    } finally {
+      setExtensionRecipes([]);
+    }
   });
 
   it('lets a replacement own a module workflow until it is restored', () => {

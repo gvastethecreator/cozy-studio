@@ -129,11 +129,14 @@ export function ExtensionWorkflowView({
   const {
     generateRunItem,
     reviewActions,
+    reviewedAction,
+    reviewStatus,
     dialog: generateDialog,
   } = useWorkflowRunGeneration({
     workflow,
     loadKey,
-    workspaceId: (run || draft) && !isGenerating && !generateBlock ? workspaceId : undefined,
+    workspaceId,
+    canSubmit: !!(run || draft) && !isGenerating && !generateBlock,
     provider: activeProviderId,
     config,
     onGenerate,
@@ -349,6 +352,8 @@ export function ExtensionWorkflowView({
               updateConfig,
               sourceImage,
               sourceSlots,
+              reviewedAction,
+              reviewStatus,
             }}
           >
             {React.createElement(

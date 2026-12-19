@@ -1,4 +1,7 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { requestStudioOpen } from '../../hooks/useStudioOpenRequest';
+import { WorkflowRunAction } from '../recipes/dock/WorkflowRunAction';
+import { useWorkflowRun } from '../recipes/dock/useWorkflowRun';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -29,11 +32,13 @@ import { IMAGE_GEN_RATIO_OPTIONS } from '../../utils/imageGenSizing';
 type GenerateItem = NonNullable<ExtensionWorkflowViewProps['generateRunItem']>;
 type Handoff = Parameters<GenerateItem>[0];
 type ReviewActions = NonNullable<ExtensionWorkflowViewProps['reviewActions']>;
+type ActionList = Parameters<ReviewActions>[0];
 type Options = Pick<WorkflowViewProps, 'config' | 'workspaceId' | 'onGenerate'> & {
   workflow: CodeExtensionListWorkflow;
   loadKey: string;
   provider: WorkflowViewProps['activeProviderId'];
   runId: unknown;
+  canSubmit: boolean;
   canRead: boolean;
   draft?: RecipeDraftBehavior;
   aliasView?: string;
@@ -83,6 +88,7 @@ export function useWorkflowRunGeneration({
   provider,
   config,
   workspaceId,
+  canSubmit,
   canRead,
   draft,
   aliasView,
@@ -99,6 +105,7 @@ export function useWorkflowRunGeneration({
       approvalId,
       config,
       workspaceId,
+      canSubmit,
       canRead,
       draft,
       aliasView,
@@ -111,6 +118,7 @@ export function useWorkflowRunGeneration({
       approvalId,
       config,
       workspaceId,
+      canSubmit,
       canRead,
       draft,
       aliasView,
@@ -139,49 +147,78 @@ export function useWorkflowRunGeneration({
     },
     [scope],
   );
-  const reviewActions = useCallback<ReviewActions>(
-    async (input) => {
+  const tracker = useWorkflowRun(t('extensions.run.review'));
+  const { begin, onJobCreated } = tracker;
+  const tracked = workflow.composer?.dock === 'workflow' && !!draft?.actions;
+  const owner = JSON.stringify([loadKey, workflow.recipeId, workspaceId, aliasView]);
+  const draftKey = tracked
+    ? JSON.stringify([
+        provider,
+        approvalId,
+        config.prompt,
+        config.recipeParams,
+        config.aspectRatio,
+        config.outputBackground,
+        config.batchCount,
+        config.attachments.map((item) => item.id),
+      ])
+    : '';
+  const [submitted, setSubmitted] = useState<{
+    owner: string;
+    draftKey: string;
+    requests: ActionList;
+  } | null>(null);
+  const [retryError, setRetryError] = useState(false);
+  // Only a host retry can reduce the number of variants. It still goes through a fresh review.
+  const requestReview = useCallback(
+    async (input: ActionList, retryCount?: number) => {
       const { draft, config, workflow, workspaceId } = scope;
       const projection = draft?.actions;
-      if (!workspaceId || !projection || current.current !== scope || busy.current) return false;
+      if (
+        !scope.canSubmit ||
+        !workspaceId ||
+        !projection ||
+        current.current !== scope ||
+        busy.current
+      )
+        return false;
       busy.current = true;
       try {
         if (!Array.isArray(input) || !input.length || input.length > 8) throw new Error();
         const seen = new Set<string>();
-        const actions = structuredClone(input).map(
-          ({ params: proposed, prompt, outputBackground }) => {
-            const params = readExtensionWorkflowParams(workflow, proposed);
-            const restored =
-              typeof params.actionId === 'string'
-                ? projection.project(config, params.actionId)
-                : null;
-            const effective = restored?.recipeParams;
-            if (
-              typeof prompt !== 'string' ||
-              !prompt.trim() ||
-              prompt.length > MAX_WORKFLOW_PROMPT_CHARS ||
-              typeof params.actionId !== 'string' ||
-              seen.has(params.actionId) ||
-              !restored ||
-              !effective ||
-              effective.actionId !== params.actionId ||
-              effective.mode !== config.recipeParams?.mode ||
-              params.mode !== effective.mode ||
-              effective.capability !== 'ready' ||
-              (outputBackground !== undefined &&
-                outputBackground !== 'workflow' &&
-                outputBackground !== 'transparent')
-            )
-              throw new Error();
-            seen.add(params.actionId);
-            return {
-              prompt,
-              params: effective,
-              aspectRatio: restored.aspectRatio,
-              outputBackground: outputBackground ?? config.outputBackground,
-            };
-          },
-        );
+        const requests = structuredClone(input);
+        const actions = requests.map(({ params: proposed, prompt, outputBackground }) => {
+          const params = readExtensionWorkflowParams(workflow, proposed);
+          const restored =
+            typeof params.actionId === 'string'
+              ? projection.project(config, params.actionId)
+              : null;
+          const effective = restored?.recipeParams;
+          if (
+            typeof prompt !== 'string' ||
+            !prompt.trim() ||
+            prompt.length > MAX_WORKFLOW_PROMPT_CHARS ||
+            typeof params.actionId !== 'string' ||
+            seen.has(params.actionId) ||
+            !restored ||
+            !effective ||
+            effective.actionId !== params.actionId ||
+            effective.mode !== config.recipeParams?.mode ||
+            params.mode !== effective.mode ||
+            effective.capability !== 'ready' ||
+            (outputBackground !== undefined &&
+              outputBackground !== 'workflow' &&
+              outputBackground !== 'transparent')
+          )
+            throw new Error();
+          seen.add(params.actionId);
+          return {
+            prompt,
+            params: effective,
+            aspectRatio: restored.aspectRatio,
+            outputBackground: outputBackground ?? config.outputBackground,
+          };
+        });
         if (
           config.attachments.length >
           Math.min(
@@ -195,13 +232,13 @@ export function useWorkflowRunGeneration({
           dataUrl: item.dataUrl || item.sourceUrl || '',
         }));
         if (attachments.some((item) => item.isProcessing || !item.dataUrl)) throw new Error();
-        const batchCount = actions.length === 1 ? config.batchCount : 1;
+        const batchCount = actions.length === 1 ? (retryCount ?? config.batchCount) : 1;
         if (
           !(await confirm({
             attachments,
             prompts: actions.map((action) => action.prompt),
             actionLabels: actions.map(({ params }) => ({
-              id: workflow.recipeId === 'character-lab' ? String(params.actionId) : '',
+              id: String(params.actionId),
               label: String(params.actionLabel),
             })),
             variants: batchCount * actions.length,
@@ -209,6 +246,11 @@ export function useWorkflowRunGeneration({
           }))
         )
           return false;
+        if (tracked) {
+          setSubmitted({ owner, draftKey, requests });
+          setRetryError(false);
+          begin(batchCount * actions.length);
+        }
         for (const { prompt, params, aspectRatio, outputBackground } of actions) {
           if (
             current.current !== scope ||
@@ -235,7 +277,14 @@ export function useWorkflowRunGeneration({
               aspectRatio,
               outputBackground,
             },
-            { preventModal: true },
+            {
+              preventModal: true,
+              ...(tracked && {
+                useCurrentAttachments: true,
+                onJobCreated: (job) =>
+                  onJobCreated(job, actions.length > 1 ? String(params.actionId) : undefined),
+              }),
+            },
           );
         }
         return true;
@@ -245,11 +294,57 @@ export function useWorkflowRunGeneration({
         busy.current = false;
       }
     },
-    [scope, confirm, onGenerate, t],
+    [scope, confirm, onGenerate, t, tracked, owner, draftKey, begin, onJobCreated],
   );
+  const reviewActions = useCallback<ReviewActions>(
+    (input) => requestReview(input),
+    [requestReview],
+  );
+  const { run, running } = tracker;
+  const sameDraft = submitted?.draftKey === draftKey;
+  const reviewedAction =
+    tracked &&
+    submitted?.owner === owner &&
+    run &&
+    (running || (sameDraft && (run.phase === 'failed' || run.phase === 'review'))) ? (
+      <WorkflowRunAction
+        label={t('extensions.run.review')}
+        icon={null}
+        cost={run.total}
+        provider={providerBrandChipLabel(provider)}
+        need={
+          run.phase === 'review'
+            ? {
+                text: t('dock.run.toReview', { count: run.review }),
+                fix: {
+                  label: t('dock.run.openReview'),
+                  onClick: () => void requestStudioOpen({ kind: 'review' }),
+                },
+              }
+            : null
+        }
+        state={tracker}
+        onRun={(count) => {
+          if (run.phase !== 'failed' || !sameDraft) return;
+          const failed = run.failedActions;
+          const requests = failed.length
+            ? submitted.requests.filter(({ params }) => failed.includes(String(params.actionId)))
+            : submitted.requests;
+          void requestReview(requests, requests.length === 1 ? count : 1).catch(() =>
+            setRetryError(true),
+          );
+        }}
+      />
+    ) : null;
   const generateRunItem = useCallback<GenerateItem>(
     async (input) => {
-      if (!scope.workspaceId || !scope.runId || current.current !== scope || busy.current)
+      if (
+        !scope.canSubmit ||
+        !scope.workspaceId ||
+        !scope.runId ||
+        current.current !== scope ||
+        busy.current
+      )
         return false;
       busy.current = true;
       try {
@@ -322,6 +417,15 @@ export function useWorkflowRunGeneration({
   return {
     generateRunItem,
     reviewActions,
+    reviewedAction,
+    reviewStatus:
+      sameDraft &&
+      submitted?.owner === owner &&
+      (retryError ? (
+        <span role="alert">{t('extensions.run.failed')}</span>
+      ) : run?.phase === 'done' || run?.phase === 'stopped' ? (
+        <span role="status">{t(run.phase === 'done' ? 'dock.run.done' : 'dock.run.stopped')}</span>
+      ) : null),
     dialog: review && <RunDialog review={review} provider={provider} />,
   };
 }

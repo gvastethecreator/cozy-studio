@@ -4,6 +4,10 @@ This file maps a kind of output (a character sheet, a storyboard, a sprite sheet
 
 The product calls these Workflows. The MCP tool and field names remain `studio_recipes`, `recipeId` and `recipeParams`.
 
+## Extension tools
+
+Check the tools offered by the enabled workflow. Some read and organize tools also appear in WebMCP. Follow the tool schema for the current workspace and draft revision. If a tool prepares a single-dispatch job, use the returned `dispatchId` as the `requestId` for one `studio_generate` call. Never approve credits or retry a failed generation automatically. If export needs the editor open, keep that workspace on screen until the tool returns.
+
 ## Extension run actions
 
 Use only an action listed by the enabled workflow and requested by the user. Both require Full control. With `operation: "outputs.capture"`, pass the completed `jobId` and the exact relative `file` returned by the extension. Studio adds one image to that workspace and returns its `catalogId`. With `operation: "jobs.submit"`, pass a completed local job without input assets, `providerId: "dry_run"` and a new `requestId` (8–128 letters, digits or hyphens). Reuse that id for the same retry. For provider generation use the normal planning and spend checks below.

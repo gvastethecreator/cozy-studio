@@ -2,6 +2,10 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.26.0
+
+- Read and organize tools can opt into WebMCP with `webMcp: true`. Studio registers them while their extension is enabled and Agent access allows the call. The same MCP gateway validates both clients.
+
 ## 1.25.0
 
 - A run workflow may set `runs.singleDispatch: true`. Each handoff requires one item with `runItemId` and a unique `dispatchId` starting with `batch-`. Use that dispatch id as the batch request id. Studio applies its usual provider checks and spending preferences.

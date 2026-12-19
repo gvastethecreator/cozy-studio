@@ -24,3 +24,17 @@ export async function callStudioMcpTool(
     return { ...(error.payload ?? { error: error.message }), status: error.status };
   }
 }
+
+interface PageExtensionTool {
+  name: string;
+  description: string;
+  inputSchema: object;
+  access: 'read' | 'organize' | 'write';
+  webMcp?: true;
+}
+export async function listPageExtensionTools(signal: AbortSignal) {
+  const { tools } = await request<{ tools: PageExtensionTool[] }>('/api/mcp/extension-tools', {
+    signal,
+  });
+  return tools.filter((tool) => tool.webMcp === true && tool.access !== 'write');
+}

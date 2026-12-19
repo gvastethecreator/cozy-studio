@@ -4,7 +4,16 @@ import type { ModelContextTool, StudioWebMcpPage } from './webMcp';
 import { registerStudioWebMcp } from './webMcp';
 
 const callStudioMcpTool = vi.hoisted(() => vi.fn());
-vi.mock('../services/studio-api/mcp', () => ({ callStudioMcpTool }));
+vi.mock('../services/studio-api/mcp', () => ({
+  callStudioMcpTool,
+  listPageExtensionTools: async () =>
+    ['read', 'organize'].map((access) => ({
+      name: 'example_' + access,
+      access,
+      description: 'Fixture',
+      inputSchema: { type: 'object' },
+    })),
+}));
 
 function fakeModelContext() {
   const tools = new Map<string, ModelContextTool>();
@@ -56,6 +65,8 @@ describe('WebMCP page tools', () => {
     const read = new AbortController();
     await registerStudioWebMcp(modelContext, 'read', () => fakePage(true), read.signal);
     expect(modelContext.tools.has('studio_recent_styles')).toBe(true);
+    expect(modelContext.tools.has('example_read')).toBe(true);
+    expect(modelContext.tools.has('example_organize')).toBe(false);
     expect(modelContext.tools.has('studio_clear_recent_styles')).toBe(false);
     expect(modelContext.tools.has('studio_catalog')).toBe(true);
     expect(modelContext.tools.has('studio_library_health')).toBe(true);
@@ -72,6 +83,13 @@ describe('WebMCP page tools', () => {
     let page = fakePage(false);
     const organize = new AbortController();
     await registerStudioWebMcp(modelContext, 'organize', () => page, organize.signal);
+    await modelContext.tools.get('example_organize')!.execute({ workspaceId: 'test' });
+    expect(callStudioMcpTool).toHaveBeenCalledWith(
+      'example_organize',
+      { workspaceId: 'test' },
+      undefined,
+    );
+    callStudioMcpTool.mockClear();
     const save = modelContext.tools.get('studio_save_wildcards')!;
     expect(save.annotations).toMatchObject({ readOnlyHint: false, consequentialHint: true });
     expect(modelContext.tools.has('studio_import_wildcards')).toBe(false);

@@ -1,3 +1,4 @@
+import { useCodeExtensions } from '../lib/codeExtensionState';
 import { useEffect, useRef } from 'react';
 
 import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
@@ -21,6 +22,10 @@ export function useStudioWebMcp(
   page: StudioWebMcpPage,
 ) {
   const pageRef = useRef(page);
+  const toolSources = useCodeExtensions()
+    .filter((ext) => ext.state === 'enabled' && ext.tools.length)
+    .map((ext) => ext.id + '@' + ext.version)
+    .join(',');
   useEffect(() => {
     pageRef.current = page;
   });
@@ -40,5 +45,5 @@ export function useStudioWebMcp(
       .catch((error: unknown) => console.debug('[webmcp] Registration failed.', error));
     // A new access level aborts this registration and registers the tools it allows.
     return () => controller.abort();
-  }, [access]);
+  }, [access, toolSources]);
 }

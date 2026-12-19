@@ -191,6 +191,7 @@ export interface ExtensionHostOptions {
 }
 
 export interface ExtensionToolListing {
+  webMcp?: true;
   extensionId: string;
   comfyStart?: boolean;
   name: string;
@@ -2026,6 +2027,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             extensionId: id,
             name: tool.name,
             ...(isComfyStart(item, tool.name, tool.access) ? { comfyStart: true } : {}),
+            ...(tool.webMcp && { webMcp: true as const }),
             access: tool.access,
             description: tool.description,
             inputSchema,

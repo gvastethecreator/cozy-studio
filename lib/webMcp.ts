@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import {
   canCallStudioMcpTool,
+  hasStudioMcpAccess,
   studioMcpTools,
   type StudioMcpToolName,
 } from '../packages/shared/src/studioMcp';
@@ -21,7 +22,7 @@ import {
   findWildcardList,
   refreshWildcardLists,
 } from '../hooks/useWildcardLists';
-import { callStudioMcpTool } from '../services/studio-api/mcp';
+import { callStudioMcpTool, listPageExtensionTools } from '../services/studio-api/mcp';
 import { RECENT_STYLES_CHANGED } from '../services/studio-api/workspaces';
 import { t } from './i18n';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
@@ -514,6 +515,27 @@ export async function registerStudioWebMcp(
               )),
         );
       },
+    });
+  }
+  const extensions = await listPageExtensionTools(signal).catch(() => []);
+  if (signal.aborted) return [];
+  for (const { name, description, inputSchema, access: required } of extensions) {
+    if (!hasStudioMcpAccess(access, required) || tools.some((tool) => tool.name === name)) continue;
+    tools.push({
+      name,
+      description: description + PAGE_NOTE,
+      inputSchema,
+      annotations: {
+        readOnlyHint: required === 'read',
+        untrustedContentHint: true,
+        consequentialHint: required !== 'read',
+      },
+      execute: (input, client) =>
+        callStudioMcpTool(
+          name,
+          input ?? {},
+          (client as { signal?: AbortSignal } | undefined)?.signal,
+        ),
     });
   }
   const failures: unknown[] = [];

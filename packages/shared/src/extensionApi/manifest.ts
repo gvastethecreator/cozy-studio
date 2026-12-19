@@ -15,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.25.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.26.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -89,6 +89,8 @@ export const CODE_EXTENSION_WORKFLOW_ICONS = [
 export type CodeExtensionWorkflowIcon = (typeof CODE_EXTENSION_WORKFLOW_ICONS)[number];
 
 export interface CodeExtensionTool {
+  /** API 1.26.0. Offer a read or organize tool on the open page as well. */
+  webMcp?: true;
   name: string;
   /** API 1.13.0. One specific run action, authorized separately for each MCP invocation. */
   runAction?: 'outputs.capture' | 'jobs.submit';
@@ -622,6 +624,11 @@ function parseTools(code: Record<string, unknown>, issues: string[]) {
     if (typeof mcpToolPrefix === 'string' && !tool.name.startsWith(mcpToolPrefix))
       issues.push(`code.tools[${index}].name must start with ${mcpToolPrefix}`);
     if (names.has(tool.name)) issues.push(`code.tools[${index}].name is a duplicate`);
+    if (
+      tool.webMcp !== undefined &&
+      (tool.webMcp !== true || tool.access === 'write' || tool.runAction !== undefined)
+    )
+      issues.push(`code.tools[${index}].webMcp is only available to read and organize tools`);
     if (tool.runAction !== undefined) {
       const workflows = isRecord(code.contributes) ? code.contributes.workflows : undefined;
       if (

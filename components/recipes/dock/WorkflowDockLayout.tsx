@@ -22,6 +22,7 @@ export function WorkflowDockLayout({
   dock,
   advanced,
   advancedOpen = false,
+  showResults = true,
 }: {
   title: string;
   icon: React.ReactNode;
@@ -32,11 +33,13 @@ export function WorkflowDockLayout({
   dock: React.ReactNode;
   advanced?: React.ReactNode;
   advancedOpen?: boolean;
+  /** Some workflows display each result in the picture itself. */
+  showResults?: boolean;
 }) {
   const { t } = useT();
   const split = useContext(RecipeWorkbenchResultsContext);
   const legacy = useContext(RecipeWorkbenchContext);
-  const latestResultId = split ? split.latestResultId : legacy.latestResultId;
+  const latestResultId = showResults && (split ? split.latestResultId : legacy.latestResultId);
   const [view, setView] = useState<'editor' | 'results'>('editor');
   const previousResult = useRef(latestResultId);
   useEffect(() => {
@@ -85,17 +88,19 @@ export function WorkflowDockLayout({
           </div>
         ) : null}
       </div>
-      <div
-        className="workflow-dock"
-        role="group"
-        aria-label={t('dock.label', { workflow: title })}
-        onClickCapture={showEditor}
-        onKeyDownCapture={(event) => {
-          if (event.key.startsWith('Arrow')) showEditor();
-        }}
-      >
-        {dock}
-      </div>
+      {dock && (
+        <div
+          className="workflow-dock"
+          role="group"
+          aria-label={t('dock.label', { workflow: title })}
+          onClickCapture={showEditor}
+          onKeyDownCapture={(event) => {
+            if (event.key.startsWith('Arrow')) showEditor();
+          }}
+        >
+          {dock}
+        </div>
+      )}
     </div>
   );
 }

@@ -167,7 +167,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   const extensions = useCodeExtensions();
   const { t, language } = useT();
   const claim = findExtensionWorkflow(extensions, activeRecipe);
-  // Built-in Relight already owns its batch status, stop and retry controls.
+  // Built-in Relight and Atlas own their batch status, stop and retry controls.
   const panel =
       ? JSON.stringify([workspaceId, activeRecipe, activeRecipeAliasId, claim?.extension.id])
       : undefined;

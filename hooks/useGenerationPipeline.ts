@@ -31,6 +31,8 @@ export interface GenerationProviderSelection {
 
 export interface GenerationOptions extends GenerationProviderSelection {
   preventModal?: boolean;
+  /** A multi-step workflow reports completion after its own checks. */
+  suppressSuccessToast?: boolean;
   workspaceId?: string;
   signal?: AbortSignal;
   workflowPanel?: string;
@@ -351,19 +353,20 @@ export const useGenerationPipeline = ({
         logRef.current(
           `Generated local result: ${batchId} (${generatedCount} asset(s)) in ${duration}s`,
         );
-        addToastRef.current(
-          outcome.status === 'partial'
-            ? result.batch
-              ? t('generation.partialCounts', {
-                  count: generatedCount,
-                  failed: result.batch.counts.failed,
-                  cancelled: result.batch.counts.cancelled,
-                  review: result.batch.counts.needs_review,
-                })
-              : t('generation.partialNoCounts', { count: generatedCount })
-            : t('generation.complete', { count: generatedCount, duration }),
-          outcome.status === 'partial' ? 'info' : 'success',
-        );
+        if (!options.suppressSuccessToast || outcome.status === 'partial')
+          addToastRef.current(
+            outcome.status === 'partial'
+              ? result.batch
+                ? t('generation.partialCounts', {
+                    count: generatedCount,
+                    failed: result.batch.counts.failed,
+                    cancelled: result.batch.counts.cancelled,
+                    review: result.batch.counts.needs_review,
+                  })
+                : t('generation.partialNoCounts', { count: generatedCount })
+              : t('generation.complete', { count: generatedCount, duration }),
+            outcome.status === 'partial' ? 'info' : 'success',
+          );
         return { status: outcome.status };
       } catch (error) {
         reportGenerationError({

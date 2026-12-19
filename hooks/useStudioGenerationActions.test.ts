@@ -319,7 +319,7 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
         expect.objectContaining({ attachments: [source] }),
       );
       await act(async () => {
-        result.current.handleGenerate('Use the restored image', config);
+        await result.current.handleGenerate('Use the restored image', config);
         await result.current.handleExecuteEdit(source, '', 'Change the background');
       });
       expect(executeGeneration).not.toHaveBeenCalled();

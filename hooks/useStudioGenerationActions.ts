@@ -21,6 +21,7 @@ import { t } from '../lib/i18n';
 
 type GenerateOptions = {
   preventModal?: boolean;
+  suppressSuccessToast?: boolean;
   useCurrentAttachments?: boolean;
   workflowPanel?: string;
   onJobCreated?: (job: StudioJob) => void;
@@ -75,7 +76,7 @@ interface UseStudioGenerationActionsProps {
   executeGeneration: (
     config: Partial<ImageGenerationConfig>,
     options: GenerationOptions,
-  ) => Promise<unknown>;
+  ) => Promise<import('../types').GenerationExecutionOutcome | void>;
   addToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
   closeModal: () => void;
   closeOverlay: () => void;
@@ -158,10 +159,11 @@ export function useStudioGenerationActions({
         return;
       }
 
-      void executeGeneration(request.finalConfig, {
+      const execution = executeGeneration(request.finalConfig, {
         providerId: activeProviderId,
         expectedProviderApprovalId: activeProviderReadiness.approvalId,
         preventModal: options?.preventModal,
+        suppressSuccessToast: options?.suppressSuccessToast,
         workspaceId: activeWorkspaceId,
         onJobCreated: options?.onJobCreated,
         workflowPanel: options?.workflowPanel,
@@ -173,6 +175,7 @@ export function useStudioGenerationActions({
           attachments: [],
         }));
       }
+      return execution;
     },
     [
       activeWorkspaceId,

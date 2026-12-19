@@ -1045,6 +1045,20 @@ export const es: Dictionary = {
     'Leer tu Biblioteca: imágenes, etiquetas, colecciones y espacios',
   'extensions.permission.catalogOrganize':
     'Cambiar etiquetas y colecciones de tu Biblioteca (se puede deshacer)',
+  'extensions.permission.generationSubmit':
+    'Crear espacios, añadir referencias y generar imágenes con tu confirmación. Puede gastar créditos.',
+  'extensions.generate.title': 'Revisar generación',
+  'extensions.generate.description':
+    '{name} quiere generar imágenes. Puede usar tu plan o gastar créditos.',
+  'extensions.generate.provider': 'Proveedor',
+  'extensions.generate.output': 'Resultado',
+  'extensions.generate.references': 'Referencias',
+  'extensions.generate.workspace': 'Espacio',
+  'extensions.generate.collection': 'Colección',
+  'extensions.generate.tags': 'Etiquetas',
+  'extensions.generate.negative': 'Prompt negativo',
+  'extensions.generate.prompt': 'Prompt',
+  'extensions.generate.submit': 'Generar',
   'extensions.permission.analysisRun':
     'Ejecutar un análisis con el agente que elijas cuando lo pidas. Puede consumir tu cuota o créditos.',
   'extensions.permission.jobsRead': 'Ver tus trabajos y su progreso',

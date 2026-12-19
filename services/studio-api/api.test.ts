@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { GenerationInput } from '../../packages/shared/src/extensionApi/generation';
+import { createExtensionGeneration } from './extensionGeneration';
+import { registerCreditSpendConfirmer } from '../creditSpendConfirmation';
 import { buildCatalogQuery, openCatalogImageFolder } from './catalog';
 import { createStudioJobBatch, retryStudioJobById } from './jobs';
 import { downloadConvertedCatalogImage } from './imageConversion';
@@ -297,6 +300,166 @@ describe('durable workspaces', () => {
       attempt: 2,
       confirmCreditSpend: true,
     });
+  });
+
+  it('reviews one filed image batch and reconciles a lost credit acknowledgement by its saved id', async () => {
+    const extension = {
+      id: 'example.images',
+      title: 'Images',
+      state: 'enabled',
+      version: '1.0.0',
+      permissions: ['generation.submit', 'catalog.read'],
+    } as const;
+    let enabled = true;
+    const workspaceId = 'ws-test';
+    let accepted: unknown = null;
+    const sent: { requestId: string; items: { confirmCreditSpend?: boolean }[] }[] = [];
+    const challenge = () =>
+      new Response(
+        JSON.stringify({ code: 'chatgpt_credits_confirmation_required', error: 'Confirm' }),
+        { status: 409 },
+      );
+    const submit = vi.fn(async () => true);
+    const credits = vi.fn(async () => true);
+    const unregister = registerCreditSpendConfirmer(credits);
+    const planned = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const path = new URL(url, 'http://localhost').pathname;
+      if (path === '/api/ext-host/extensions')
+        return jsonResponse({ extensions: enabled ? [extension] : [] });
+      if (path === '/api/settings')
+        return jsonResponse({ defaultProviderId: 'chatgpt', providerDefaults: {} });
+      if (path === '/api/workspaces') return jsonResponse([{ id: workspaceId, name: 'Sketches' }]);
+      if (path === '/api/providers')
+        return jsonResponse({
+          providers: ['chatgpt', 'codex'].map((providerId) => ({
+            providerId,
+            label: providerId,
+            canExecute: true,
+            hasAdapter: true,
+          })),
+        });
+      if (path === '/api/catalog/ref')
+        return jsonResponse({ id: 'ref', publicUrl: '/library/example.webp' });
+      if (path === '/api/jobs/batches/plan') {
+        if (typeof init.body !== 'string') throw new Error('Missing batch body');
+        const body = JSON.parse(init.body);
+        planned(body);
+        return jsonResponse({
+          items: body.items.map(() => ({
+            kind: 'image_edit',
+            providerId: 'chatgpt',
+            prompt: 'A lake',
+            model: 'example',
+          })),
+        });
+      }
+      if (path === '/api/jobs/batches') {
+        if (typeof init.body !== 'string') throw new Error('Missing batch body');
+        const body = JSON.parse(init.body);
+        sent.push(body);
+        if (!body.items[0].confirmCreditSpend) return challenge();
+        accepted = {
+          id: body.requestId,
+          workspaceId,
+          status: 'running',
+          jobs: ['completed', 'running'].map((status, i) => ({
+            id: 'job-' + i,
+            batchId: body.requestId,
+            workspaceId,
+            providerId: 'chatgpt',
+            status,
+          })),
+        };
+        throw new TypeError('Lost reply');
+      }
+      if (path.startsWith('/api/jobs/batches/'))
+        return accepted ? jsonResponse(accepted) : new Response('', { status: 404 });
+      if (path.endsWith('/cancel')) {
+        cancel(path);
+        return jsonResponse({});
+      }
+      if (path === '/api/catalog')
+        return jsonResponse({
+          images: [
+            {
+              id: 'out',
+              workspaceId,
+              batchId: sent[0]!.requestId,
+              publicUrl: '/library/out.webp',
+              filePath: 'private',
+            },
+            { id: 'other', workspaceId, batchId: 'other' },
+          ],
+          hasMore: false,
+        });
+      throw new Error(path);
+    });
+    try {
+      const host = await createExtensionGeneration(
+        { ...extension, permissions: [...extension.permissions] },
+        submit,
+        () => {},
+      );
+      const input: GenerationInput = {
+        workspaceId,
+        providerId: 'chatgpt',
+        prompt: 'A lake',
+        task: 'image_edit',
+        referenceIds: ['ref'],
+        aspectRatio: '1:1',
+        imageSize: '1K',
+        count: 2,
+        tags: ['lake'],
+        collection: 'Landscapes',
+      };
+      expect((await host.providers()).providers.map((p) => p.providerId)).toEqual(['chatgpt']);
+      await expect(host.plan({ ...input, providerId: 'codex' })).rejects.toMatchObject({
+        code: 'provider_unavailable',
+      });
+      const { request: saved } = await host.plan(input);
+      expect(sent).toHaveLength(0);
+      expect(planned).toHaveBeenCalledWith(
+        expect.objectContaining({
+          requestId: saved.requestId,
+          items: Array.from({ length: 2 }, () =>
+            expect.objectContaining({
+              workspaceId,
+              sourceSpec: expect.objectContaining({
+                metadata: expect.objectContaining({
+                  libraryOrganization: { tags: ['lake'], collection: 'Landscapes' },
+                }),
+              }),
+            }),
+          ),
+        }),
+      );
+      await expect(host.submit({ ...saved, prompt: 'Changed' })).rejects.toMatchObject({
+        code: 'conflict',
+      });
+      submit.mockResolvedValueOnce(false);
+      expect(await host.submit(saved)).toBeNull();
+      expect(sent).toHaveLength(0);
+      const first = await host.submit(saved);
+      expect(first?.id).toBe(saved.requestId);
+      expect(await host.submit(structuredClone(saved))).toEqual(first);
+      expect(credits).toHaveBeenCalledTimes(1);
+      expect(sent.map((b) => b.requestId)).toEqual(Array(3).fill(saved.requestId));
+      expect(sent.map((b) => b.items[0]?.confirmCreditSpend)).toEqual([undefined, true, true]);
+      expect((await host.results(saved)).images).toEqual([
+        { id: 'out', publicUrl: '/library/out.webp', thumbnailUrl: null },
+      ]);
+      await expect(
+        host.cancel({}, { ...saved, requestId: 'batch-someone-else' }),
+      ).rejects.toMatchObject({ code: 'invalid_receipt' });
+      await host.cancel({}, saved);
+      expect(cancel.mock.calls).toEqual([['/api/jobs/job-1/cancel']]);
+      enabled = false;
+      await expect(host.batch(saved)).rejects.toMatchObject({ code: 'permission_denied' });
+    } finally {
+      unregister();
+    }
   });
 
   it('does not retry a batch submission when the caller aborts it', async () => {

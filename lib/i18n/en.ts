@@ -1020,6 +1020,20 @@ export const en = {
   'extensions.permission.catalogRead':
     'Read your Library: images, tags, collections and workspaces',
   'extensions.permission.catalogOrganize': 'Change tags and collections in your Library (undoable)',
+  'extensions.permission.generationSubmit':
+    'Create workspaces, add references and generate images after you confirm. This may use credits.',
+  'extensions.generate.title': 'Review generation',
+  'extensions.generate.description':
+    '{name} wants to generate images. This may use your plan or credits.',
+  'extensions.generate.provider': 'Provider',
+  'extensions.generate.output': 'Output',
+  'extensions.generate.references': 'References',
+  'extensions.generate.workspace': 'Workspace',
+  'extensions.generate.collection': 'Collection',
+  'extensions.generate.tags': 'Tags',
+  'extensions.generate.negative': 'Negative prompt',
+  'extensions.generate.prompt': 'Prompt',
+  'extensions.generate.submit': 'Generate',
   'extensions.permission.analysisRun':
     'Run an analysis with your chosen agent when you ask. It may use your plan or credits.',
   'extensions.permission.jobsRead': 'See your jobs and their progress',

@@ -64,6 +64,13 @@ const withProvider = (patch: Record<string, unknown>, credential = providerSlot)
 describe('parseCodeExtensionManifest', () => {
   it('accepts the fixture extensions', () => {
     expect(parseCodeExtensionManifest(fixture)).toMatchObject({ ok: true });
+    expect(parseCodeExtensionManifest(withCode({ permissions: ['generation.submit'] })).ok).toBe(
+      false,
+    );
+    expect(
+      parseCodeExtensionManifest(withCode({ permissions: ['catalog.read', 'generation.submit'] }))
+        .ok,
+    ).toBe(true);
     expect(parseCodeExtensionManifest(withProvider({}))).toMatchObject({ ok: true });
     // API 1.19.0: a files runtime has no engine, so it needs only the permission and a UI.
     expect(

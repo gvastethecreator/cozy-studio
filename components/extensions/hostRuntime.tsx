@@ -41,6 +41,8 @@ import {
   notifyCatalogOrganizationChanged,
 } from '../../services/studio-api/catalog';
 import { authorizeAnalysis, codeExtensionUrl } from '../../services/studio-api/codeExtensions';
+import { createExtensionGeneration } from '../../services/studio-api/extensionGeneration';
+import { reviewGeneration } from './GenerationReview';
 import { requestLibrarySave } from './LibrarySaveDialog';
 import { createStudioEventStream } from '../../services/studioEventSource';
 import { t } from '../../lib/i18n';
@@ -288,6 +290,18 @@ async function createUiHost(extension: CodeExtensionListItem): Promise<Extension
   return {
     apiVersion: STUDIO_EXTENSION_API_VERSION,
     extensionId: extension.id,
+    generation: await createExtensionGeneration(extension, reviewGeneration, (event) => {
+      if (
+        !(event instanceof Event) ||
+        !event.isTrusted ||
+        !event.currentTarget ||
+        usedActions.has(event) ||
+        !['click', 'keydown', 'change', 'drop', 'paste'].includes(event.type) ||
+        (['click', 'keydown'].includes(event.type) && !navigator.userActivation.isActive)
+      )
+        throw new Error('A new user action is required.');
+      usedActions.add(event);
+    }),
     analysis: {
       async authorize(event, input) {
         if (

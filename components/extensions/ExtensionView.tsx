@@ -20,6 +20,7 @@ import {
   reloadCodeExtension,
 } from '../../services/studio-api/codeExtensions';
 import { forgetExtensionUi, loadExtensionUi } from './hostRuntime';
+import { GenerationReviewHost } from './GenerationReview';
 import { LibrarySaveHost } from './LibrarySaveDialog';
 
 // A code extension's rail view (ADR 0016). It loads on first visit inside an error boundary: a
@@ -226,6 +227,9 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
           ...(handoff ? { handoff } : {}),
         })}
       </ExtensionErrorBoundary>
+      {active && extension.permissions.includes('generation.submit') && (
+        <GenerationReviewHost key={loadKey} extensionId={extension.id} />
+      )}
       <LibrarySaveHost extensionId={extension.id} />
     </div>
   );

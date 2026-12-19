@@ -641,7 +641,17 @@ export const EXTENSION_HOST_ICONS = [
 ] as const;
 export type ExtensionHostIcon = (typeof EXTENSION_HOST_ICONS)[number];
 
+export type {
+  ExtensionGeneration,
+  GenerationInput,
+  GenerationRequest,
+  GenerationReceipt,
+  ExtensionJobBatch,
+  GenerationPreview,
+} from './generation';
 export interface ExtensionUiHost {
+  /** API 1.31.0. Needs generation.submit and catalog.read. Only Studio confirms spending. */
+  readonly generation: import('./generation').ExtensionGeneration;
   readonly analysis: import('./analysis').ExtensionAnalysisUi;
   readonly apiVersion: string;
   readonly extensionId: string;

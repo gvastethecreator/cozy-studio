@@ -70,6 +70,16 @@ export class BatchSubmissionUncertainError extends Error {
     this.name = 'BatchSubmissionUncertainError';
   }
 }
+export function planStudioJobBatch(body: CreateJobBatchRequest) {
+  return request<{ items: { providerId: string; kind: string; prompt: string; model: string }[] }>(
+    '/api/jobs/batches/plan',
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  );
+}
+
 export async function createStudioJobBatch(body: CreateJobBatchRequest, signal?: AbortSignal) {
   const submit = () =>
     request<JobBatchDetail>('/api/jobs/batches', {

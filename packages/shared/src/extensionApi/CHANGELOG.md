@@ -2,6 +2,15 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.31.0
+
+- A UI with `generation.submit` and `catalog.read` can use `host.generation`. Call `providers()` for readiness and the default, and `workspaces()` to select a destination. No settings, credentials or local paths are returned. Codex is excluded.
+- Pass the native user event to `ensureWorkspace(event, name)` or `importReference(event, workspaceId, file)`. The latter sends one PNG, JPEG or WebP through Studio’s reference handoff. Use catalog ids for all references.
+- Call `plan({workspaceId, providerId, task, prompt, referenceIds, aspectRatio, imageSize, count, tags, collection})` for 1–16 images. Tasks are `image_generate` and `image_edit`. Planning queues nothing. If policy requires credit confirmation the preview has no items and sets `creditConfirmationRequired`.
+- Save the returned `request` before calling `submit(request)`. Studio shows the batch in the active extension view and handles credit consent separately. Declining the review returns null. After an uncertain reply, repeat the same saved request. A new plan has a new id.
+- Use its `{requestId, workspaceId}` as the receipt for `batch(receipt)`, `results(receipt)` and `cancel(event, receipt)`. Cancellation only targets active jobs from that batch. `subscribe(receipts, refresh)` reports matching batch ids on job or image changes and all watched ids on subscribe, reconnect and revision gaps. Call the returned function to unsubscribe.
+- This UI permission grants no server or MCP job submission. Agents still use `studio_generate` through normal intake.
+
 ## 1.30.0
 
 - For split GGUF weights, list part 1 as `model`, then put parts 2 to 16 in `shards` in order. Pin every file. On a confirmed download, Studio checks a complete set of weights and projector in the selected folder and uses matching files in place. Removing the model leaves those originals alone. Studio still manages the engine.

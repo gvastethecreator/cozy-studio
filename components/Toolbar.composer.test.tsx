@@ -300,6 +300,14 @@ describe('Toolbar composer chrome', () => {
       providerDefaultImageModel: 'gpt-image-2.6-flare',
       generationConfig: draft,
     });
+    // Image size is still available when the model or workflow cannot make GIFs.
+    const expectSizeOnly = async () => {
+      const options = screen.getByRole('button', { name: 'Provider options' });
+      if (options.getAttribute('aria-expanded') !== 'true') fireEvent.click(options);
+      expect(await screen.findByRole('combobox', { name: 'Size' })).toBeTruthy();
+      expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
+      fireEvent.click(options);
+    };
     const openFormat = async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
       return screen.findByRole('combobox', { name: 'Output format' });
@@ -335,7 +343,7 @@ describe('Toolbar composer chrome', () => {
       { preventModal: true },
     );
     view.rerender(<Toolbar {...view.props} providerDefaultImageModel="gpt-image-2" />);
-    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
+    await expectSizeOnly();
     view.rerender(
       <Toolbar
         {...view.props}
@@ -353,11 +361,11 @@ describe('Toolbar composer chrome', () => {
         }}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
+    await expectSizeOnly();
     view.rerender(
       <Toolbar {...view.props} generationConfig={{ ...draft, outputBackground: 'transparent' }} />,
     );
-    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
+    await expectSizeOnly();
     view.rerender(<Toolbar {...view.props} activeProviderId="chatgpt" generationConfig={draft} />);
     fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
     expect(await screen.findByRole('switch', { name: 'Remove background' })).toBeTruthy();
@@ -372,7 +380,7 @@ describe('Toolbar composer chrome', () => {
         generationConfig={draft}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Provider options' })).toBeNull();
+    await expectSizeOnly();
   });
 
   it('blocks Remaster click and shortcut until a source is attached', () => {

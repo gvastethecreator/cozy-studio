@@ -3,7 +3,7 @@ import {
   createWorkflowPromptStore,
 } from './recipes/recipeWorkbenchContextState';
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /** Types into the prompt editor the way a browser does: new text, then an input event. */
@@ -52,6 +52,8 @@ import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import type { ImageGenerationConfig } from '../types';
 import { Toolbar, type ToolbarProps } from './Toolbar';
+// Load the real options module before the first popup assertion starts its DOM wait.
+import './ToolbarExecutionOptions';
 import { StudioGenerationDock, type StudioGenerationDockProps } from './shell/StudioGenerationDock';
 import { useGenerationDraft } from '../contexts/GenerationContext';
 
@@ -147,6 +149,11 @@ function renderToolbar(overrides: Partial<ToolbarProps> = {}) {
   return { ...render(<Toolbar {...props} />), props };
 }
 
+function railAction(name: string) {
+  const row = document.querySelector<HTMLElement>('.create-tool-action-row')!;
+  return within(row).getByRole('button', { name });
+}
+
 describe('Toolbar composer chrome', () => {
   it('keeps generation available to enqueue images while showing the working mascot', () => {
     const { container, props } = renderToolbar({
@@ -156,7 +163,7 @@ describe('Toolbar composer chrome', () => {
       codexTransport: 'subscription_http',
       codexAvailableTransports: ['subscription_http'],
     });
-    const button = screen.getByRole('button', { name: 'Add to queue 4 images' });
+    const button = railAction('Add to queue 4 images');
     expect(button).toHaveProperty('disabled', false);
     expect(button.querySelector('.cozy-mascot')).not.toBeNull();
     expect(container.querySelector('.create-generate-spinner')).toBeNull();
@@ -261,7 +268,7 @@ describe('Toolbar composer chrome', () => {
       generationConfig: config({ recipeId: null }),
       updateConfig,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    fireEvent.click(railAction('Provider options'));
     const toggle = await screen.findByRole('switch', { name: 'Remove background' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(toggle);
@@ -272,7 +279,7 @@ describe('Toolbar composer chrome', () => {
       activeProviderId: 'chatgpt',
       generationConfig: config({ recipeId: null, outputBackground: 'workflow' }),
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    fireEvent.click(railAction('Provider options'));
     expect(
       (await screen.findByRole('switch', { name: 'Remove background' })).getAttribute(
         'aria-checked',
@@ -288,7 +295,7 @@ describe('Toolbar composer chrome', () => {
       updateConfig,
     });
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
-    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    fireEvent.click(railAction('Provider options'));
     expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeTruthy();
     expect(screen.queryByRole('switch', { name: 'Remove background' })).toBeNull();
   });
@@ -302,14 +309,14 @@ describe('Toolbar composer chrome', () => {
     });
     // Image size is still available when the model or workflow cannot make GIFs.
     const expectSizeOnly = async () => {
-      const options = screen.getByRole('button', { name: 'Provider options' });
+      const options = railAction('Provider options');
       if (options.getAttribute('aria-expanded') !== 'true') fireEvent.click(options);
       expect(await screen.findByRole('combobox', { name: 'Size' })).toBeTruthy();
       expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
       fireEvent.click(options);
     };
     const openFormat = async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+      fireEvent.click(railAction('Provider options'));
       return screen.findByRole('combobox', { name: 'Output format' });
     };
     const chooseGif = async () => {
@@ -321,7 +328,7 @@ describe('Toolbar composer chrome', () => {
     expect(format.textContent).toContain('Static image');
     fireEvent.click(format);
     fireEvent.click(await screen.findByRole('option', { name: 'Animated GIF' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Generate 1 animated GIF' }));
+    fireEvent.click(railAction('Generate 1 animated GIF'));
     expect(view.props.onGenerate).toHaveBeenCalledWith(
       'A lantern',
       expect.objectContaining({ outputMimeType: 'image/gif' }),
@@ -336,7 +343,7 @@ describe('Toolbar composer chrome', () => {
       />,
     );
     await chooseGif();
-    fireEvent.click(screen.getByRole('button', { name: 'Generate 1 animated GIF' }));
+    fireEvent.click(railAction('Generate 1 animated GIF'));
     expect(view.props.onGenerate).toHaveBeenLastCalledWith(
       'A lantern',
       expect.objectContaining({ outputMimeType: 'image/gif' }),
@@ -367,7 +374,7 @@ describe('Toolbar composer chrome', () => {
     );
     await expectSizeOnly();
     view.rerender(<Toolbar {...view.props} activeProviderId="chatgpt" generationConfig={draft} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Provider options' }));
+    fireEvent.click(railAction('Provider options'));
     expect(await screen.findByRole('switch', { name: 'Remove background' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Output format' })).toBeNull();
     view.rerender(<Toolbar {...view.props} activeProviderId="codex" generationConfig={draft} />);
@@ -554,7 +561,7 @@ describe('Toolbar composer chrome', () => {
     );
   });
 
-  it('groups provider and Codex execution in the same Create rail row', () => {
+  it('groups provider and Codex execution in the same Create rail row', async () => {
     const { container } = renderToolbar();
     const row = container.querySelector('.create-tool-provider-row');
     const provider = screen.getByRole('button', { name: /change provider/i });
@@ -591,7 +598,8 @@ describe('Toolbar composer chrome', () => {
     expect(container.querySelector('.create-provider-options')).toBeNull();
     expect(container.querySelector('.create-footer-meta')).toBeTruthy();
     expect(container.querySelector('.create-shortcut-hint')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Increase image count' })).toHaveProperty(
+    // The count stepper loads on demand; wait for it instead of relying on an earlier test.
+    expect(await screen.findByRole('button', { name: 'Increase image count' })).toHaveProperty(
       'disabled',
       false,
     );

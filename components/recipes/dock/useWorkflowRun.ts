@@ -27,6 +27,9 @@ export interface WorkflowRun {
 interface TrackedRun extends WorkflowRun {
   batchId: string | null;
   jobs: string[];
+  // Character Lab submits one independent batch per action.
+  batches: Map<string, string | undefined>;
+  failedActions: string[];
 }
 
 const isActive = (run: WorkflowRun | null) => run?.phase === 'running' || run?.phase === 'stopping';
@@ -34,7 +37,9 @@ const isActive = (run: WorkflowRun | null) => run?.phase === 'running' || run?.p
 export function useWorkflowRun(title: string) {
   const { isGenerating, generationFailure } = useGenerationRun();
   const [run, setRun] = useState<TrackedRun | null>(null);
-  const batchId = run?.batchId ?? null;
+  const batches = run?.batches;
+  const hasJobs = Boolean(batches?.size);
+  const total = run?.total ?? 0;
   const active = isActive(run);
 
   const begin = useCallback((total: number) => {
@@ -47,49 +52,67 @@ export function useWorkflowRun(title: string) {
       message: null,
       batchId: null,
       jobs: [],
+      batches: new Map(),
+      failedActions: [],
     });
   }, []);
-  const onJobCreated = useCallback((job: Job) => {
-    setRun((current) =>
-      current
-        ? { ...current, batchId: job.batchId ?? current.batchId, jobs: [...current.jobs, job.id] }
-        : current,
-    );
+  const onJobCreated = useCallback((job: Job, actionId?: string) => {
+    setRun((current) => {
+      if (!current || !job.batchId) return current;
+      const next = new Map(current.batches);
+      next.set(job.batchId, actionId);
+      return { ...current, batches: next, batchId: job.batchId, jobs: [...current.jobs, job.id] };
+    });
   }, []);
 
   useEffect(() => {
-    if (!batchId || !active) return;
+    if (!batches?.size || !active) return;
     let closed = false;
     let timer = 0;
     const read = async () => {
       try {
-        const { counts, status } = await getStudioJobBatchSummary(batchId);
+        const summaries = await Promise.all(
+          [...batches.keys()].map(async (id) => ({
+            ...(await getStudioJobBatchSummary(id)),
+            id,
+          })),
+        );
         if (closed) return;
-        const { failed, needs_review: review } = counts;
-        const finished = status !== 'queued' && status !== 'running';
+        const failedBatches = summaries.filter(({ counts }) => counts.failed);
+        const failedId = failedBatches[0]?.id;
+        const failedActions = failedBatches.flatMap(({ id }) => batches.get(id) ?? []);
+        const done = summaries.reduce((n, s) => n + s.counts.completed, 0);
+        const failed = summaries.reduce((n, s) => n + s.counts.failed, 0);
+        const review = summaries.reduce((n, s) => n + s.counts.needs_review, 0);
+        const cancelled = summaries.reduce((n, s) => n + s.counts.cancelled, 0);
+        // An early batch may finish before a later action has a job ID.
+        const finished =
+          summaries.every(({ status }) => status !== 'queued' && status !== 'running') &&
+          (!isGenerating || done + failed + review + cancelled >= total);
         const failedJob =
-          finished && failed
-            ? (await getStudioJobBatch(batchId)).jobs.find(
+          finished && failedId
+            ? (await getStudioJobBatch(failedId)).jobs.find(
                 (job) => job.status === 'failed' && job.error,
               )
             : null;
-        const message = failedJob ? readableJobError(failedJob) : null;
         if (closed) return;
         setRun((current) =>
-          current?.batchId === batchId
+          current?.batches === batches
             ? {
                 ...current,
-                done: counts.completed,
+                done,
                 failed,
                 review,
-                message,
+                failedActions,
+                batchId: failedId ?? current.batchId,
+                message: failedJob ? readableJobError(failedJob) : null,
                 phase: !finished
                   ? current.phase
                   : failed
                     ? 'failed'
                     : review
                       ? 'review'
-                      : counts.cancelled
+                      : cancelled || done < total
                         ? 'stopped'
                         : 'done',
               }
@@ -106,12 +129,12 @@ export function useWorkflowRun(title: string) {
       closed = true;
       window.clearTimeout(timer);
     };
-  }, [active, batchId]);
+  }, [active, batches, total, isGenerating]);
 
   // A run that ends before it has jobs was refused or the person said no to its cost.
   const wasGenerating = useRef(false);
   useEffect(() => {
-    if (wasGenerating.current && !isGenerating && active && !batchId) {
+    if (wasGenerating.current && !isGenerating && active && !hasJobs) {
       setRun((current) =>
         current && generationFailure
           ? {
@@ -124,27 +147,33 @@ export function useWorkflowRun(title: string) {
       );
     }
     wasGenerating.current = isGenerating;
-  }, [active, batchId, generationFailure, isGenerating]);
+  }, [active, hasJobs, generationFailure, isGenerating]);
 
   const jobs = run?.jobs;
   const stop = useCallback(async () => {
-    if (!batchId || !jobs) return;
-    const { counts } = await getStudioJobBatchSummary(batchId);
+    if (!batches?.size || !jobs) return;
+    const summaries = await Promise.all(
+      [...batches.keys()].map((id) => getStudioJobBatchSummary(id)),
+    );
     // A provider may already be working on a running job, so ask first, like Activity does.
-    if (counts.running && !(await confirmJobCancel({ prompt: title }))) return;
+    if (summaries.some((s) => s.counts.running) && !(await confirmJobCancel({ prompt: title })))
+      return;
     setRun((current) => (current ? { ...current, phase: 'stopping' } : current));
     // A finished job refuses the cancel and keeps its image.
     await Promise.allSettled(jobs.map((id) => cancelStudioJob(id)));
-  }, [batchId, jobs, title]);
+  }, [batches, jobs, title]);
 
   // A request that was refused at once never starts the pipeline.
-  const running = active && (isGenerating || Boolean(batchId));
+  const running = active && (isGenerating || hasJobs);
   return {
     run: active && !running ? null : run,
     running,
     /** Another run of the pipeline, started elsewhere. */
     busyElsewhere: isGenerating && !running,
-    canStop: Boolean(batchId) && run?.phase === 'running',
+    canStop:
+      hasJobs &&
+      (!run?.batchId || !batches?.get(run.batchId) || batches.size === total) &&
+      run?.phase === 'running',
     begin,
     onJobCreated,
     stop,

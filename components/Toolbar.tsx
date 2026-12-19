@@ -2336,50 +2336,52 @@ function ToolbarRailContext({ model }: { model: ToolbarModel }) {
           <ToolbarPromptInput model={model} />
         </div>
       </section>
-      <section className="create-tool-block" aria-label={translate('composer.ui.attachments')}>
-        <div className="create-section-header">
-          <Tooltip content={translate('composer.ui.drop')}>
-            <Button variant="ghost" type="button" className="cursor-help text-inherit">
-              {translate('composer.ui.refs')}
-            </Button>
-          </Tooltip>
-          <span className="create-reference-count">
-            {referenceCount(generationConfig.attachments.length, maxAttachments)}
-          </span>
-        </div>
-        <div
-          className={`create-composer ${composerDragDepth > 0 ? 'is-dragover' : ''}`}
-          onDragEnter={(event) => {
-            if (
-              !event.dataTransfer?.types.some(
-                (type) => type === 'Files' || type === CATALOG_IMAGE_DRAG_TYPE,
-              )
-            )
-              return;
-            event.preventDefault();
-            setComposerDragDepth((depth) => depth + 1);
-          }}
-          onDragOver={(event) => {
-            if (
-              !event.dataTransfer?.types.some(
-                (type) => type === 'Files' || type === CATALOG_IMAGE_DRAG_TYPE,
-              )
-            )
-              return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'copy';
-          }}
-          onDragLeave={() => setComposerDragDepth((depth) => Math.max(0, depth - 1))}
-          onDrop={(event) => {
-            setComposerDragDepth(0);
-            void acceptRailImageDrop(event);
-          }}
-        >
-          <div className="create-reference-area">
-            <ToolbarReferenceList model={model} />
+      {generationConfig.recipeId !== 'character-lab' && (
+        <section className="create-tool-block" aria-label={translate('composer.ui.attachments')}>
+          <div className="create-section-header">
+            <Tooltip content={translate('composer.ui.drop')}>
+              <Button variant="ghost" type="button" className="cursor-help text-inherit">
+                {translate('composer.ui.refs')}
+              </Button>
+            </Tooltip>
+            <span className="create-reference-count">
+              {referenceCount(generationConfig.attachments.length, maxAttachments)}
+            </span>
           </div>
-        </div>
-      </section>
+          <div
+            className={`create-composer ${composerDragDepth > 0 ? 'is-dragover' : ''}`}
+            onDragEnter={(event) => {
+              if (
+                !event.dataTransfer?.types.some(
+                  (type) => type === 'Files' || type === CATALOG_IMAGE_DRAG_TYPE,
+                )
+              )
+                return;
+              event.preventDefault();
+              setComposerDragDepth((depth) => depth + 1);
+            }}
+            onDragOver={(event) => {
+              if (
+                !event.dataTransfer?.types.some(
+                  (type) => type === 'Files' || type === CATALOG_IMAGE_DRAG_TYPE,
+                )
+              )
+                return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'copy';
+            }}
+            onDragLeave={() => setComposerDragDepth((depth) => Math.max(0, depth - 1))}
+            onDrop={(event) => {
+              setComposerDragDepth(0);
+              void acceptRailImageDrop(event);
+            }}
+          >
+            <div className="create-reference-area">
+              <ToolbarReferenceList model={model} />
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

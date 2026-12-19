@@ -584,8 +584,7 @@
   -webkit-line-clamp: 2;
 }
 /* These actions include the recovery step in the status itself. */
-.create-workspace .create-tool-footer .workflow-run .workflow-run-text:last-child,
-[data-character-lab-generate-button] + .create-footer-meta .workflow-run-text {
+.create-workspace .create-tool-footer .workflow-run .workflow-run-text:last-child {
   display: block;
   white-space: normal;
 }
@@ -780,3 +779,4 @@
   :root:not([data-motion='reduced']) :is(.workflow-run-fill, .relight-chip-fill) {
     transition: transform 400ms var(--motion-ease-out);
   }
+}

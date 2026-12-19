@@ -459,7 +459,8 @@ export const es: Dictionary = {
   'library.trash.confirm.restoreHint': 'Puedes restaurarlas cuando quieras desde la Papelera.',
   'library.trash.confirm.clearNote':
     'Esta acción no borra definitivamente ningún archivo de imagen.',
-  'library.trash.countFailed': 'No se pudieron contar las imágenes del espacio.',
+  'library.trash.countFailed': 'No se pudieron contar las imágenes. Vuelve a intentarlo.',
+  'library.trash.countOffline': 'Sin conexión. Abre Cozy Studio y vuelve a intentarlo.',
   'library.trash.error.moveImage': 'No se pudo mover la imagen a la Papelera.',
   'library.trash.error.moveSelected':
     'No se pudieron mover las imágenes seleccionadas a la Papelera.',
@@ -4959,6 +4960,7 @@ export const es: Dictionary = {
   'credits.confirm.noBalance': 'ChatGPT no lo indica',
   'credits.confirm.window': 'Ventana de uso',
   'credits.confirm.resets': 'Se renueva en {time}',
+  'credits.confirm.loading': 'Consultando coste…',
   'credits.confirm.note':
     'ChatGPT no da un precio por imagen: Studio lo mide con el saldo de créditos.',
   'credits.confirm.change': 'Para cambiar qué pasa: Ajustes › {section} › «{setting}».',

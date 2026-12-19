@@ -82,9 +82,9 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
       <DialogContent
         showCloseButton={false}
         aria-label={title}
-        className="w-full max-w-lg gap-0 overflow-hidden p-0"
+        className="gap-0 overflow-y-auto p-0 wrap-anywhere"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[color:var(--wb-line)] p-6 bg-[color:var(--wb-panel)]">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--wb-line)] p-4 sm:p-6 bg-[color:var(--wb-panel)]">
           <div className="flex min-w-0 items-start gap-3">
             <div
               className={`flex size-11 shrink-0 items-center justify-center rounded-[var(--wb-radius)] ${toneStyles.shell}`}
@@ -92,7 +92,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               {toneStyles.icon}
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-sm font-semibold tracking-normal text-[color:var(--wb-ink)]">
+              <DialogTitle className="text-base font-semibold tracking-normal text-[color:var(--wb-ink)]">
                 {title}
               </DialogTitle>
               <DialogDescription className="mt-2 text-sm leading-relaxed text-[color:var(--wb-ink)]">
@@ -104,6 +104,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             variant="ghost"
             type="button"
             aria-label={t('confirm.close')}
+            data-tooltip={t('confirm.close')}
             data-icon-action=""
             disabled={confirmBusy}
             onClick={onClose}
@@ -114,13 +115,13 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         </div>
 
         {(details?.length || children || note) && (
-          <div className="space-y-3 border-b border-[color:var(--wb-line)] px-6 py-5">
+          <div className="min-h-24 space-y-3 overflow-y-auto border-b border-[color:var(--wb-line)] p-4 sm:px-6 sm:py-5">
             {details?.length ? (
               <ul className="space-y-2">
                 {details.map((detail) => (
                   <li
                     key={detail}
-                    className="flex items-start gap-2 text-[11px] leading-relaxed text-[color:var(--wb-muted)]"
+                    className="flex items-start gap-2 text-xs leading-relaxed text-[color:var(--wb-muted)]"
                   >
                     <span className="mt-1 size-1.5 shrink-0 rounded-full bg-current opacity-60" />
                     <span>{detail}</span>
@@ -130,14 +131,14 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             ) : null}
             {children ? <div className="text-[length:var(--wbp-label)]">{children}</div> : null}
             {note ? (
-              <p className="text-[length:var(--wbp-label)] leading-relaxed text-pretty text-[color:var(--wb-muted)]">
+              <p className="text-[length:var(--wbp-label)] leading-relaxed whitespace-pre-wrap text-[color:var(--wb-muted)]">
                 {note}
               </p>
             ) : null}
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-3 p-6 bg-[color:var(--wb-well)]">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 sm:gap-3 sm:p-6 bg-[color:var(--wb-well)]">
           <Button
             variant="ghost"
             type="button"

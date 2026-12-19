@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { runWorkspaceDeleteLifecycle } from '../lib/workspaceLifecycle';
 import { queryCatalog } from '../services/studio-api/catalog';
+import { isStudioOfflineError } from '../services/studio-api/http';
 import { t } from '../lib/i18n';
 
 export type ConfirmationTone = 'danger' | 'warning' | 'accent';
@@ -94,7 +95,13 @@ export function useStudioActionConfirmations({
         const page = await queryCatalog({ workspaceId, deleted: false, limit: 1 });
         imageCount = page.total;
       } catch (error) {
-        addToast(error instanceof Error ? error.message : t('library.trash.countFailed'), 'error');
+        if (ticket !== sequence.current) return;
+        addToast(
+          isStudioOfflineError(error)
+            ? t('library.trash.countOffline')
+            : t('library.trash.countFailed'),
+          'error',
+        );
         return;
       }
       // A newer confirmation, close or confirm while counting wins: this count is stale.

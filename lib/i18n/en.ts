@@ -452,7 +452,8 @@ export const en = {
   },
   'library.trash.confirm.restoreHint': 'You can restore them anytime from Trash.',
   'library.trash.confirm.clearNote': 'No image files are deleted permanently by this action.',
-  'library.trash.countFailed': 'Could not count the workspace images.',
+  'library.trash.countFailed': 'Could not count the images. Try again.',
+  'library.trash.countOffline': 'Server offline. Start Cozy Studio and try again.',
   'library.trash.error.moveImage': 'Could not move the image to Trash.',
   'library.trash.error.moveSelected': 'Could not move the selected images to Trash.',
   'library.trash.error.moveWorkspace': 'Could not move the workspace images to Trash.',
@@ -4855,6 +4856,7 @@ export const en = {
   'credits.confirm.noBalance': 'ChatGPT does not report it',
   'credits.confirm.window': 'Usage window',
   'credits.confirm.resets': 'Resets in {time}',
+  'credits.confirm.loading': 'Checking cost…',
   'credits.confirm.note':
     'ChatGPT does not report a price per image: Studio measures it from the credit balance.',
   'credits.confirm.change': 'To change what happens: Settings › {section} › “{setting}”.',

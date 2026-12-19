@@ -63,10 +63,10 @@ export function CreditSpendConfirmation() {
       isOpen={pending !== null}
       title={t('credits.confirm.title')}
       description={t('credits.confirm.description')}
-      note={`${t('credits.confirm.note')} ${t('credits.confirm.change', {
+      note={t('credits.confirm.change', {
         section: t('settings.nav.providers'),
         setting: t('settings.providers.creditPolicy.title'),
-      })}`}
+      })}
       confirmLabel={t('credits.confirm.spend')}
       cancelLabel={t('credits.confirm.keep')}
       tone="warning"
@@ -84,7 +84,11 @@ export function CreditSpendConfirmation() {
               : null}
           </WidgetRow>
         ) : null}
-        <WidgetRow label={t('credits.confirm.perImage')} className="tabular-nums">
+        <WidgetRow
+          label={t('credits.confirm.perImage')}
+          note={t('credits.confirm.note')}
+          className="tabular-nums"
+        >
           {cost ? (
             <>
               {t('header.usage.imageCostValue', { credits: formatCredits(cost.perImage ?? 0) })}
@@ -95,7 +99,7 @@ export function CreditSpendConfirmation() {
           ) : costs ? (
             t('credits.confirm.notMeasured')
           ) : (
-            '…'
+            t('credits.confirm.loading')
           )}
         </WidgetRow>
         <WidgetRow label={t('credits.confirm.balance')} className="tabular-nums">

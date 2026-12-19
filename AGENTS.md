@@ -33,6 +33,8 @@ For focused unit tests:
 bun run test -- path/to/test.ts
 ```
 
+Format only your own files: `bunx vp fmt <paths>`. `bun run fmt` rewrites every file, other threads' lines included, and `npx oxfmt` ignores the repo config. Check the diff afterwards.
+
 For docs and skills, run `bun run docs:check` and validate changed skill packages. `validate:fast` is a fixed unit subset plus server typecheck; it does not select tests from the diff.
 
 If `rg` fails on Windows in this checkout, use PowerShell `Get-ChildItem` and `Select-String`.

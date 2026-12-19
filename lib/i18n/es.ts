@@ -1,23 +1,23 @@
 import type { Dictionary } from './en';
 
 export const es: Dictionary = {
-  'libraryLocation.copyTitle': '¿Qué carpeta de datos debe usar Studio?',
-  'libraryLocation.copySummary': 'Esta carpeta es una copia y la original sigue ahí.',
+  'libraryLocation.copyTitle': 'Elige una carpeta de datos',
+  'libraryLocation.copySummary': 'Esta es una copia. El original sigue disponible.',
   'libraryLocation.incompleteTitle': 'Faltan archivos de imagen',
   'libraryLocation.incompleteSummary':
-    'Esta carpeta se movió o restauró, pero no contiene todos sus archivos de imagen.',
+    'Faltan archivos de imagen tras mover o restaurar la carpeta.',
   'libraryLocation.originalMissingTitle': 'La carpeta original no está disponible',
   'libraryLocation.originalMissingSummary':
-    'Elegiste seguir usándola. Conecta su unidad o restáurala y vuelve a comprobar.',
-  'libraryLocation.unconfirmedTitle': 'La unidad de la carpeta de datos no está conectada',
+    'Conecta la unidad o restaura la carpeta y vuelve a comprobar.',
+  'libraryLocation.unconfirmedTitle': 'Unidad de datos desconectada',
   'libraryLocation.unconfirmedSummary':
-    'Conéctala y vuelve a comprobar, o usa esta carpeta si es la que moviste.',
+    'Conecta la unidad y vuelve a comprobar, o usa esta carpeta si la moviste aquí.',
   'libraryLocation.failedTitle': 'Studio no pudo actualizar la carpeta de datos',
   'libraryLocation.failedSummary':
-    'Tus imágenes no han cambiado. Corrige el problema de abajo y vuelve a intentarlo.',
+    'Tus imágenes siguen intactas. Corrige el problema e inténtalo de nuevo.',
   'libraryLocation.workingTitle': 'Studio está actualizando tu carpeta de datos',
   'libraryLocation.workingSummary':
-    'Puede tardar unos minutos. Puedes cerrar esta página: el trabajo sigue mientras Studio esté abierto.',
+    'Puedes cerrar esta página si dejas Studio abierto. Puede tardar unos minutos.',
   'libraryLocation.dataFolder': 'Carpeta de datos',
   'libraryLocation.thisFolder': 'Esta carpeta',
   'libraryLocation.originalFolder': 'Carpeta original',
@@ -30,13 +30,12 @@ export const es: Dictionary = {
   'libraryLocation.noChange': 'Ninguno todavía',
   'libraryLocation.useThis': 'Usar esta carpeta',
   'libraryLocation.useThisHelp':
-    'Studio actualiza las rutas guardadas en esta carpeta, tras copiar su base de datos. No cambia la carpeta original.',
+    'Studio respalda esta base de datos y actualiza sus rutas sin modificar la carpeta original.',
   'libraryLocation.useOriginal': 'Seguir con la original',
-  'libraryLocation.useOriginalHelp':
-    'Studio abrirá la carpeta original desde ahora. Esta carpeta queda como está.',
+  'libraryLocation.useOriginalHelp': 'Studio usará la carpeta original sin modificar esta copia.',
   'libraryLocation.useAnyway': 'Usar esta carpeta igualmente',
   'libraryLocation.useAnywayHelp':
-    'Studio actualiza todas las rutas guardadas, tras copiar la base de datos. Los archivos que no están aquí no se abren hasta que los copies.',
+    'Studio respalda la base de datos y actualiza las rutas. Copia aquí los archivos que faltan para abrirlos.',
   'libraryLocation.checkAgain': 'Comprobar otra vez',
   'libraryLocation.checkAgainHelp': 'Volver a mirar las carpetas.',
   'libraryLocation.tryAgain': 'Reintentar',
@@ -45,7 +44,7 @@ export const es: Dictionary = {
   'libraryLocation.onlyOld': 'Solo en la carpeta anterior',
   'libraryLocation.copyFirst': 'Copia primero en esta carpeta los archivos que faltan.',
   'libraryLocation.outside':
-    'Las dos carpetas usan las mismas imágenes en {folder}, {count} en total. Borrar una aquí la borra en las dos.',
+    'Ambas carpetas comparten {count} imágenes en {folder}. Si borras una, se borra en ambas.',
   'libraryLocation.cancelsJobs':
     'Usar esta carpeta cancela sus trabajos en espera ({count}), para que ninguno se ejecute dos veces.',
   'libraryLocation.nothingChanged': 'Studio no cambia nada hasta que elijas.',
@@ -61,7 +60,7 @@ export const es: Dictionary = {
   'libraryLocation.stopped': 'Mira la ventana de Studio y el registro.',
   'libraryLocation.errorNoSpace': 'El disco está lleno. Libera espacio y vuelve a intentarlo.',
   'libraryLocation.errorNoPermission':
-    'Studio no puede escribir en la carpeta de datos. Quita el modo de solo lectura o corrige el acceso y vuelve a intentarlo.',
+    'No se puede escribir en la carpeta de datos. Habilita la escritura y vuelve a intentarlo.',
   'libraryLocation.errorInUse':
     'Otro programa está usando la base de datos. Ciérralo y vuelve a intentarlo.',
   'libraryLocation.errorOther': 'Algo detuvo la actualización. Mira los detalles técnicos.',
@@ -88,11 +87,10 @@ export const es: Dictionary = {
   'library.sort.ratio': 'Relación de aspecto',
   'library.sort.color': 'Por color',
   'library.color.title': 'Color',
-  'library.color.tooltip':
-    'Muestra las imágenes con un color. Studio lee los colores de cada imagen en este equipo, sin modelo.',
+  'library.color.tooltip': 'Filtra por color, detectado en tu equipo sin modelos.',
   'library.color.active': 'Color: {color}',
   'library.color.all': 'Todos los colores',
-  'library.color.hint': 'Un color aparece cuando cubre parte de la imagen. Se lee en este equipo.',
+  'library.color.hint': 'Los colores se detectan en tu equipo por zonas de la imagen.',
   'library.color.reading': 'Leyendo colores: faltan {count} imágenes.',
   'library.color.name.red': 'Rojo',
   'library.color.name.orange': 'Naranja',
@@ -120,8 +118,7 @@ export const es: Dictionary = {
   'library.panel.toggle': 'Panel de detalles',
   'library.panel.toggleOnTip':
     'Panel de detalles: activado. Haz clic para usar la barra flotante de acciones',
-  'library.panel.toggleOffTip':
-    'Panel de detalles: desactivado. Haz clic para ver la selección en un panel lateral',
+  'library.panel.toggleOffTip': 'Mostrar detalles de la selección en un panel lateral',
   'library.panel.open': 'Abrir en el visor',
   'library.panel.cardHint': 'Doble clic o Enter abre el visor',
   'library.panel.workspaces': 'Espacios',
@@ -153,14 +150,13 @@ export const es: Dictionary = {
   'library.search': 'Buscar en Biblioteca',
   'library.searchPlaceholder': 'Buscar o #etiqueta',
   'library.similar.title': 'Buscar por similitud',
-  'library.similar.intro':
-    'Describe una escena o elige una imagen de ejemplo. Las imágenes y las búsquedas se quedan en tu equipo.',
+  'library.similar.intro': 'Describe una escena o elige una imagen. Todo se procesa en tu equipo.',
   'library.similar.row.download': 'Descarga',
   'library.similar.row.downloadNote': 'Solo la primera vez que la activas',
   'library.similar.row.upTo': 'Hasta {size} MB',
   'library.similar.row.disk': 'En disco',
   'library.similar.row.diskNote':
-    'El motor y el modelo sirven para todos los espacios. Cada espacio suma su índice.',
+    'Los espacios comparten motor y modelo, cada uno con su propio índice.',
   'library.similar.row.about': 'Unos {size} MB',
   'library.similar.row.indexed': 'Indexadas',
   'library.similar.row.failed': 'Sin indexar',
@@ -177,7 +173,7 @@ export const es: Dictionary = {
     'Para buscar por imagen, selecciona una y vuelve a abrir este panel.',
   'library.similar.literal': 'Volver a la búsqueda literal',
   'library.similar.confirm':
-    '¿Borrar el índice de este espacio y desactivar la búsqueda por similitud? Se conservan las imágenes y la descarga compartida.',
+    '¿Desactivar la búsqueda por similitud y borrar este índice? Se conservan las imágenes y descargas compartidas.',
   'library.similar.indexed': '{indexed} de {total}',
   'library.similar.transfer': '{current} de {total} MB',
   'library.similar.readError': 'No se pudo leer el estado del índice. Se reintenta.',
@@ -196,7 +192,7 @@ export const es: Dictionary = {
   'library.similar.action.purge': 'Borrar índice',
   'library.similar.phase.unavailable': 'No disponible',
   'library.similar.unsupported':
-    'La búsqueda por similitud no está disponible en este equipo. Puedes seguir buscando por texto y etiquetas.',
+    'Búsqueda por similitud no disponible. Busca por texto o etiquetas.',
   'library.similar.phase.off': 'Desactivada',
   'library.similar.phase.downloading': 'Descargando',
   'library.similar.phase.checking': 'Verificando archivos',
@@ -212,8 +208,7 @@ export const es: Dictionary = {
     'El motor local no pudo iniciar. Revisa el espacio en disco y vuelve a activar.',
   'library.similar.error.index':
     'No se pudo actualizar el índice. Revisa el acceso a los archivos y vuelve a activar.',
-  'library.searchHint':
-    'Busca en todo el espacio. Usa #etiqueta para etiquetas exactas; deben coincidir todas las etiquetas indicadas.',
+  'library.searchHint': 'Busca en este espacio. Todas las #etiquetas deben coincidir exactamente.',
   'library.actions': 'Acciones de Biblioteca',
   'library.thumbnailSize': 'Tamaño de miniatura',
   'library.sortTooltip': 'Ordenar imágenes',
@@ -281,19 +276,18 @@ export const es: Dictionary = {
   'workspaces.save': 'Guardar',
   'workspaces.appearance.color': 'Color',
   'workspaces.appearance.emoji': 'Emoji',
-  'workspaces.error.create':
-    'No se pudo crear el espacio. Comprueba que el servidor de Studio esté en marcha.',
+  'workspaces.error.create': 'No se pudo crear el espacio. Comprueba el servidor de Studio.',
   'workspaces.error.protected': 'El espacio predeterminado no se puede eliminar.',
   'workspaces.error.delete': 'No se pudo eliminar el espacio. Inténtalo de nuevo.',
   'workspaces.error.reorder': 'No se pudieron reordenar los espacios.',
   'workspaces.error.rename':
-    'No se pudo cambiar el nombre del espacio. Comprueba el servidor de Studio e inténtalo de nuevo.',
+    'No se pudo renombrar el espacio. Comprueba el servidor de Studio y reinténtalo.',
   'workspaces.error.appearance':
-    'No se pudo actualizar la apariencia del espacio. Comprueba el servidor e inténtalo de nuevo.',
+    'No se pudo cambiar la apariencia. Comprueba el servidor de Studio y reinténtalo.',
   'workspaces.error.styles':
-    'No se pudieron guardar los estilos del proyecto. Comprueba el servidor de Studio e inténtalo de nuevo.',
+    'No se pudieron guardar los estilos. Comprueba el servidor de Studio y reinténtalo.',
   'workspaces.error.folders':
-    'No se pudieron guardar las carpetas de colecciones. Comprueba el servidor de Studio e inténtalo de nuevo.',
+    'No se pudieron guardar las carpetas de colecciones. Comprueba el servidor de Studio y reinténtalo.',
   'workspaces.accent.rose': 'Rosa',
   'workspaces.accent.red': 'Rojo',
   'workspaces.accent.orange': 'Naranja',
@@ -329,8 +323,7 @@ export const es: Dictionary = {
   'library.noMatches': 'No hay imágenes que coincidan',
   'library.startHere': 'Aún no hay imágenes',
   'library.emptyWorkspace': 'Este espacio está vacío',
-  'library.emptyWorkspaceHint':
-    'Tus otros espacios tienen {images} imágenes. Abre uno o crea una imagen aquí.',
+  'library.emptyWorkspaceHint': 'Hay {images} imágenes en otros espacios.',
   'library.openWorkspaces': 'Abrir espacios',
   'library.unorganizedFilterHint':
     'Desactiva Sin organizar para ver imágenes etiquetadas o en colecciones.',
@@ -388,8 +381,7 @@ export const es: Dictionary = {
   'library.batch.loading': { one: 'Cargando {count} imagen…', other: 'Cargando {count} imágenes…' },
   'library.batch.copy': 'Copiar imagen',
   'library.collections.scope': 'Cada colección pertenece a un solo espacio',
-  'library.collections.scopeHint':
-    'Cada colección pertenece a un solo espacio. Para añadir imágenes a una colección, selecciona imágenes del mismo espacio.',
+  'library.collections.scopeHint': 'Elige imágenes de un solo espacio por colección.',
   'library.untitledImage': 'Imagen sin título',
   'library.card.downloadFailed': 'No se pudo descargar la imagen.',
   'library.card.actionFailed': 'No se pudo completar la acción. Inténtalo de nuevo.',
@@ -438,7 +430,7 @@ export const es: Dictionary = {
   'library.trash.emptyWorkspace': 'Vaciar la Papelera del espacio',
   'library.trash.isEmpty': 'La Papelera está vacía',
   'library.trash.isEmptyHint':
-    'Las imágenes que borras se quedan aquí hasta que las restauras o vacías la Papelera.',
+    'Las imágenes se conservan hasta que las restaures o borres definitivamente.',
   'library.trash.noMatchesHint': 'Ninguna imagen de la Papelera coincide con estos filtros.',
   'library.trash.confirm.emptyTitle': 'Vaciar la Papelera definitivamente',
   'library.trash.confirm.emptyWorkspaceTitle':
@@ -446,7 +438,7 @@ export const es: Dictionary = {
   'library.trash.confirm.emptyBody':
     'Esto borra del disco las imágenes de la Papelera y no se puede deshacer.',
   'library.trash.confirm.emptyWorkspaceBody':
-    'Esto borra del disco las imágenes de la Papelera de “{workspace}” y no se puede deshacer. La Papelera de los otros espacios se conserva.',
+    '¿Borrar definitivamente los archivos de la papelera de «{workspace}»? Solo afecta a ese espacio y es irreversible.',
   'library.trash.confirm.emptyCount': {
     one: '{count} imagen se borrará del disco para siempre.',
     other: '{count} imágenes se borrarán del disco para siempre.',
@@ -454,7 +446,7 @@ export const es: Dictionary = {
   'library.trash.confirm.cannotUndo': 'Esta acción no se puede deshacer.',
   'library.trash.confirm.clearTitle': 'Mover las imágenes del espacio a la Papelera',
   'library.trash.confirm.clearBody':
-    'Esto mueve a la Papelera todas las imágenes activas de este espacio, también las que ocultan la búsqueda o el filtro de favoritas.',
+    'Envía a la papelera todas las imágenes activas de este espacio, incluso las ocultas por filtros.',
   'library.trash.confirm.moveToTrash': 'Mover a la Papelera',
   'library.trash.confirm.workspace': 'Espacio: {workspace}',
   'library.trash.confirm.moveCount': {
@@ -547,15 +539,14 @@ export const es: Dictionary = {
     other: 'Renombrar {count} imágenes',
   },
   'library.rename.headingTooltip':
-    'Cambia el nombre del archivo en el disco y el título de la tarjeta. Un solo Deshacer devuelve ambos. La extensión no cambia.',
+    'Renombra el archivo y la tarjeta a la vez. Deshacer restaura ambos. La extensión se conserva.',
   'library.rename.mode': 'Cómo nombrar',
   'library.rename.modeTooltip':
-    'Plantilla: un patrón nombra cada imagen con sus datos. Nombres: escribe cada nombre o pide a un modelo local.',
+    'Usa una plantilla con datos de la imagen, escribe nombres individuales o pídelos a un modelo local.',
   'library.rename.mode.template': 'Plantilla',
   'library.rename.mode.names': 'Nombres',
   'library.rename.pattern': 'Patrón de nombre',
-  'library.rename.patternTooltip':
-    'Texto y campos. Un campo sin valor desaparece con el separador de al lado.',
+  'library.rename.patternTooltip': 'Los campos vacíos se omiten junto con su separador.',
   'library.rename.tokens': 'Campos',
   'library.rename.token.name': 'El nombre actual del archivo',
   'library.rename.token.date': 'La fecha en que se hizo la imagen, 2026-12-11',
@@ -585,7 +576,7 @@ export const es: Dictionary = {
   'library.rename.counterPadShort': 'Dígitos',
   'library.rename.suggest': 'Sugerir nombres',
   'library.rename.suggestTooltip':
-    '{name} mira cada imagen y propone un nombre. Funciona en este equipo. Revisa los nombres antes de renombrar.',
+    '{name} sugiere nombres en tu equipo según cada imagen. Revísalos antes de renombrar.',
   'library.rename.suggesting': 'Sugiriendo {done}/{total}…',
   'library.rename.suggestFailed': 'No se pudieron sugerir nombres.',
   'library.rename.nameFor': 'Nombre nuevo para {file}',
@@ -604,8 +595,7 @@ export const es: Dictionary = {
     other: '{count} nombres ya existían en sus carpetas, así que se añadió -2, -3…',
   },
   'library.rename.loading': 'Leyendo nombres…',
-  'library.rename.tooMany':
-    'Renombra como máximo {max} imágenes a la vez. Acota el filtro o la selección.',
+  'library.rename.tooMany': 'Máximo de imágenes: {max}. Reduce la selección o ajusta los filtros.',
   'library.rename.submit': {
     one: 'Renombrar',
     other: 'Renombrar {count}',
@@ -634,7 +624,7 @@ export const es: Dictionary = {
   'emptyState.trash.back': 'Volver a la Biblioteca',
   'emptyState.jobs.none': 'Aún no hay trabajos',
   'emptyState.jobs.noneInfo':
-    'Cada generación que pongas en cola aparece aquí con su progreso, resultados y registro.',
+    'Consulta el progreso, resultados y registros de los trabajos en cola.',
   'emptyState.jobs.show': 'Ver {segment}',
   'emptyState.styles.getPacksTip': 'Abrir Ajustes › Estilos',
   'emptyState.styles.create': 'Crear un estilo',
@@ -694,7 +684,7 @@ export const es: Dictionary = {
   'library.organize.collection': 'colección',
   'library.organize.deleteHint': 'Las imágenes permanecerán en tu Biblioteca.',
   'library.organize.deleteHintFolders':
-    'Las imágenes permanecerán en tu Biblioteca. Sus archivos pasan a la carpeta de su siguiente colección o a la carpeta del espacio.',
+    'Las imágenes siguen en tu biblioteca. Los archivos pasan a la siguiente colección o a la carpeta del espacio.',
   'library.organize.deleteCollection': 'Eliminar colección',
   'library.organize.newTag': 'Nueva etiqueta',
   'library.organize.newCollection': 'Nueva colección',
@@ -738,7 +728,7 @@ export const es: Dictionary = {
   'library.suggestions.kind.visual': 'Parecidas: {detail}',
   'library.suggestions.visualOff': 'Más grupos por parecido necesitan la búsqueda por similitud.',
   'library.suggestions.visualOffHint':
-    'Activa la búsqueda por similitud con su control en la barra de la Biblioteca. Sugerir nunca inicia su descarga.',
+    'Activa la búsqueda por similitud en la barra de la biblioteca. Sugerir no inicia la descarga.',
   'library.suggestions.visualPending': {
     one: '{count} referencia aún no está indexada.',
     other: '{count} referencias aún no están indexadas.',
@@ -746,8 +736,7 @@ export const es: Dictionary = {
   'library.suggestions.visualPendingHint':
     'Los grupos por parecido usan las referencias ya indexadas. Abre Sugerir otra vez más tarde para el resto.',
   'library.suggestions.moreGroups': { one: '{count} grupo más', other: '{count} grupos más' },
-  'library.suggestions.moreGroupsHint':
-    'Aplica estos grupos y vuelve a pulsar Sugerir para ver los siguientes.',
+  'library.suggestions.moreGroupsHint': 'Aplica estos grupos y vuelve a pulsar Sugerir.',
   'library.suggestions.finding': 'Buscando grupos…',
   'library.suggestions.retry': 'Reintentar',
   'library.suggestions.conflictHint':
@@ -797,7 +786,7 @@ export const es: Dictionary = {
   'library.suggestions.unknownGroup':
     'Resultado desconocido para {name}. Es posible que este grupo se haya organizado.',
   'library.suggestions.unknownHint':
-    'Cierra este diálogo y abre Cambios recientes en Etiquetas o Colecciones para revisar y deshacer el cambio antes de volver a intentarlo. Deshacer aquí sólo incluye los grupos confirmados.',
+    'Aquí solo puedes deshacer grupos confirmados. Antes de reintentar, revisa y deshaz el cambio en Cambios recientes de Etiquetas o Colecciones.',
   'library.suggestions.skipped': {
     one: 'No se pudo restaurar {count} imagen porque cambió o ya no está disponible.',
     other: 'No se pudieron restaurar {count} imágenes porque cambiaron o ya no están disponibles.',
@@ -841,7 +830,7 @@ export const es: Dictionary = {
   'settings.nav.help': 'Acerca de',
   'settings.nav.updates': 'Actualizaciones',
   'settings.group.about': 'Acerca de Cozy Studio',
-  'settings.tip.aboutStudio': 'La versión instalada, el código fuente, las licencias y el apoyo.',
+  'settings.tip.aboutStudio': 'Versión, código, licencias y soporte.',
   'settings.about.tagline': 'Un estudio de imágenes local',
   'settings.about.version': 'Versión',
   'settings.about.licence': 'Licencia',
@@ -873,14 +862,13 @@ export const es: Dictionary = {
   'settings.group.updates': 'Actualizaciones',
   'settings.group.guide': 'Primeros pasos',
   'settings.row.theme': 'Tema',
-  'settings.tip.theme': 'Superficies y texto. Tu color de acento no cambia.',
+  'settings.tip.theme': 'Cambia las superficies y el texto sin alterar el acento.',
   'settings.row.appearanceMode': 'Claro u oscuro',
   'settings.tip.appearanceMode': 'Sistema sigue a tu sistema operativo.',
   'settings.row.accent': 'Color de acento',
-  'settings.tip.accent': 'Botones, selección y foco. Los temas nunca lo cambian.',
+  'settings.tip.accent': 'Se mantiene en botones, selección y foco al cambiar de tema.',
   'settings.row.textSize': 'Tamaño del texto',
-  'settings.tip.textSize':
-    'Tamaño base de todo el texto de la interfaz. El predeterminado es 18 px.',
+  'settings.tip.textSize': 'Tamaño predeterminado de la interfaz: 18 px.',
   'settings.row.motion': 'Movimiento',
   'settings.tip.motion': 'Sigue a tu sistema o reduce el movimiento.',
   'settings.row.surfaceBrightness': 'Brillo',
@@ -888,87 +876,78 @@ export const es: Dictionary = {
   'settings.row.surfaceContrast': 'Contraste',
   'settings.tip.surfaceContrast': 'Separación entre paneles, tarjetas y campos.',
   'settings.row.surfaceSaturation': 'Saturación',
-  'settings.tip.surfaceSaturation':
-    'Intensidad del color del acento y de las superficies tintadas.',
+  'settings.tip.surfaceSaturation': 'Intensidad del acento y las superficies.',
   'settings.row.surfaceTint': 'Tinte de acento',
-  'settings.tip.surfaceTint': 'Mezcla un toque del tono de acento en las superficies.',
+  'settings.tip.surfaceTint': 'Tiñe las superficies con el color de acento.',
   'settings.row.spacing': 'Espaciado',
   'settings.tip.spacing': 'Densidad del relleno de paneles y secciones.',
   'settings.row.uiSounds': 'Sonidos de la interfaz',
-  'settings.tip.uiSounds': 'Sonidos suaves para botones, interruptores, deslizadores y avisos.',
+  'settings.tip.uiSounds': 'Sonidos para botones, interruptores, controles deslizantes y avisos.',
   'settings.row.soundVolume': 'Volumen',
   'settings.tip.soundVolume': 'Nivel general de los sonidos de la interfaz.',
   'settings.row.toolsPanel': 'Posición del panel de herramientas',
   'settings.row.jobsPanel': 'Posición del panel de trabajos',
   'settings.row.createThumbnails': 'Posición de las miniaturas en Crear',
-  'settings.tip.createThumbnails':
-    'Dónde muestra Crear las miniaturas de resultados junto a la imagen principal.',
+  'settings.tip.createThumbnails': 'Posición respecto a la imagen principal.',
   'settings.row.duplicateSameWorkspace': 'Mismo archivo en este espacio',
   'settings.tip.duplicateSameWorkspace':
-    'Qué hace una importación desde una carpeta cuando este espacio ya tiene exactamente el mismo archivo.',
+    'Se aplica a archivos idénticos importados desde carpetas.',
   'settings.row.duplicateOtherWorkspace': 'Mismo archivo en otro espacio',
   'settings.tip.duplicateOtherWorkspace':
-    'Qué hace una importación desde una carpeta cuando otro espacio ya tiene exactamente el mismo archivo.',
+    'Compara las importaciones de carpetas con otros espacios.',
   'settings.row.duplicateTrash': 'Mismo archivo en la Papelera',
-  'settings.tip.duplicateTrash':
-    'Qué hace una importación desde una carpeta cuando exactamente el mismo archivo está en la Papelera de este espacio.',
+  'settings.tip.duplicateTrash': 'Compara las importaciones con la papelera de este espacio.',
   'settings.row.compactControls': 'Controles compactos del espacio',
   'settings.tip.compactControls': 'Muestra una barra de comandos más pequeña en los espacios.',
   'settings.row.allResults': 'Mostrar todos los resultados del espacio',
   'settings.tip.allResults': 'Incluye en el carrusel los resultados de todos los flujos.',
   'settings.row.clearReview': 'Vaciar la lista de revisión al iniciar',
   'settings.tip.clearReview':
-    'Oculta los trabajos revisados y fallidos. Sus registros e imágenes se conservan.',
+    'Oculta trabajos en revisión y fallidos sin borrar registros ni imágenes.',
   'settings.row.defaultProvider': 'Proveedor predeterminado',
-  'settings.tip.defaultProvider': 'Los trabajos nuevos usan este proveedor salvo que elijas otro.',
+  'settings.tip.defaultProvider': 'Se usa salvo que elijas otro proveedor para un trabajo.',
   'settings.row.modelSettings': 'Modelo y ejecución',
-  'settings.tip.modelSettings': 'Modelo y esfuerzo predeterminados del proveedor predeterminado.',
+  'settings.tip.modelSettings': 'Modelo y esfuerzo predeterminados de este proveedor.',
   'settings.row.accounts': 'Cuentas de proveedores',
-  'settings.tip.accounts': 'Inicia sesión y revisa el estado de cada proveedor.',
+  'settings.tip.accounts': 'Inicia sesión o consulta el estado.',
   'settings.row.outputDirectory': 'Carpeta de salida',
   'settings.tip.outputDirectory':
-    'Para imágenes y exportaciones nuevas. Los archivos existentes solo se mueven cuando aplicas las carpetas de espacio.',
+    'Aquí se guardan imágenes nuevas y exportaciones. Aplica las carpetas por espacio para mover archivos existentes.',
   'settings.row.folderStructure': 'Estructura de carpetas',
-  'settings.tip.folderStructure':
-    'Cómo anida Studio las imágenes nuevas dentro de la carpeta de salida.',
+  'settings.tip.folderStructure': 'Subcarpetas para imágenes nuevas.',
   'settings.row.filenamePreset': 'Nombre de archivo',
-  'settings.tip.filenamePreset': 'Patrón para los nombres de los archivos nuevos.',
+  'settings.tip.filenamePreset': 'Patrón para nombres nuevos.',
   'settings.row.filenameTemplate': 'Plantilla de nombre',
   'settings.tip.filenameTemplate': 'Studio añade la extensión de la imagen automáticamente.',
   'settings.row.dataFolder': 'Carpeta de datos de Studio',
   'settings.tip.dataFolder': 'Donde Studio guarda su base de datos y ajustes.',
   'settings.row.externalFolder': 'Carpeta externa para explorar',
-  'settings.tip.externalFolder':
-    'Busca imágenes para importar. No cambia dónde se guardan las imágenes nuevas.',
+  'settings.tip.externalFolder': 'Busca imágenes para importar sin cambiar la carpeta de salida.',
   'settings.row.discoverImages': 'Detectar imágenes externas',
-  'settings.tip.discoverImages':
-    'Busca imágenes que otras herramientas guardaron en la carpeta de arriba.',
+  'settings.tip.discoverImages': 'Busca imágenes guardadas aquí por otras herramientas.',
   'settings.group.libraryView': 'Vista',
   'settings.row.libraryDetailsPanel': 'Panel de detalles',
   'settings.tip.libraryDetailsPanel':
-    'Al seleccionar imágenes se abre un panel lateral con la vista previa, los detalles y las acciones. Desactivado: aparece una barra flotante de acciones.',
+    'Muestra la selección, sus detalles y acciones en un panel lateral o, si lo desactivas, una barra flotante.',
   'settings.row.autoTagGenerated': 'Etiquetar imágenes nuevas automáticamente',
   'settings.tip.autoTagGenerated':
-    'Añade hasta ocho etiquetas a partir del flujo, los estilos, los valores de listas de comodines que permiten crear etiquetas y las etiquetas del espacio que aparecen en el prompt. Es gratis. Un trabajo que define sus propias etiquetas las conserva.',
+    'Hasta ocho etiquetas gratis del flujo, estilos, comodines permitidos y etiquetas del espacio citadas en el prompt. Se respetan las etiquetas propias del trabajo.',
   'settings.row.importSources': 'Fuentes de importación',
-  'settings.tip.importSources':
-    'Registra una carpeta y copia las imágenes elegidas a la Biblioteca.',
+  'settings.tip.importSources': 'Registra una carpeta para importar las imágenes elegidas.',
   'settings.row.tagsCollections': 'Etiquetas y colecciones',
-  'settings.tip.tagsCollections':
-    'Cada espacio tiene sus propias etiquetas y colecciones. Cambia de espacio para editar otro.',
+  'settings.tip.tagsCollections': 'Cambia de espacio para editar sus etiquetas y colecciones.',
   'settings.row.libraryArchive': 'Exportar / importar espacio',
   'settings.tip.libraryArchive':
-    'Exporta este espacio con sus imágenes originales, etiquetas y colecciones. Importar crea un espacio nuevo. Hasta 1 GiB.',
+    'Exporta originales, etiquetas y colecciones hasta 1 GiB. La importación crea un espacio.',
   'settings.row.workspaceMetadata': 'Exportar metadatos del espacio',
   'settings.tip.workspaceMetadata':
-    'Exporta solo ajustes. No incluye las imágenes; no es una copia de la Biblioteca.',
+    'Solo ajustes, sin imágenes. Exporta el espacio para hacer una copia de seguridad.',
   'settings.row.stylePacks': 'Packs de estilos',
-  'settings.tip.stylePacks':
-    'Instala packs publicados en GitHub o en un hub privado. Studio revisa cada descarga antes de reemplazar la versión instalada.',
+  'settings.tip.stylePacks': 'Abre un pack para gestionar sus estilos en Estilos y Crear.',
   'settings.group.codeExtensions': 'Extensiones',
   'settings.row.codeExtensions': 'Extensiones',
   'settings.tip.codeExtensions':
-    'Flujos, vistas y herramientas que puedes desactivar. Los trabajos e imágenes existentes siguen en la Biblioteca. Una extensión ejecuta su propio código en este equipo, y solo después de que la actives.',
+    'Las extensiones activas ejecutan código en tu equipo. Al desactivarlas se conservan los trabajos e imágenes.',
   'nav.extensionOpen': 'Abrir {name}',
   'extensions.view.reload': 'Recargar',
   'extensions.view.disable': 'Desactivar',
@@ -1005,7 +984,7 @@ export const es: Dictionary = {
   'extensions.view.workflowOff': '{name} está desactivado',
   'extensions.view.workflowMissing': 'El flujo {name} no está disponible',
   'extensions.view.workflowOffHint':
-    'Activa {extension} en Ajustes › Extensiones. Sus trabajos e imágenes siguen en tu Biblioteca.',
+    'Activa {extension} en Ajustes › Extensiones. Tus trabajos e imágenes se conservan.',
   'extensions.permission.storage': 'Guardar sus propios archivos y ajustes',
   'extensions.permission.imagesProcess':
     'Leer píxeles y guardar las imágenes procesadas en la carpeta de la extensión',
@@ -1031,7 +1010,7 @@ export const es: Dictionary = {
   'extensions.permission.jobsSubmit':
     'Repetir una prueba local (dry_run) sin gastar uso del proveedor a pedido de un agente autorizado',
   'extensions.permission.runtime':
-    'Usar un modelo de IA pequeño en este equipo. No se descarga nada hasta que elijas uno',
+    'Ejecutar un modelo de IA local que solo se descarga si lo solicitas',
   'extensions.permission.workflowRuns':
     'Seguir los trabajos de sus propios flujos y consultar su estado',
   'extensions.permission.outputsCapture':
@@ -1047,18 +1026,18 @@ export const es: Dictionary = {
   'extensions.provider.header': 'Cabecera de autenticación',
   'extensions.provider.paths': 'Prefijos de ruta permitidos',
   'extensions.provider.consent':
-    'Revisa los destinos y permisos antes de activar este proveedor. Studio solo añade tu clave a las solicitudes aprobadas.',
+    'Revisa destinos y permisos antes de activar. Solo las solicitudes aprobadas incluyen tu clave.',
   'extensions.provider.approved': 'Destinos y claves aprobados',
   'extensions.provider.keyFormat':
     'Introduce una clave de hasta {max} caracteres ASCII imprimibles, sin espacios.',
   'extensions.provider.changed':
-    'Studio no pudo confirmar la autorización. Revisa los destinos y permisos actuales antes de volver a intentarlo.',
+    'Aprobación sin confirmar. Revisa los destinos y permisos actuales antes de reintentar.',
   'extensions.provider.noSlot': 'Studio aún no ha confirmado el acceso a esta clave.',
   'extensions.provider.retired': 'Claves sin acceso',
   'extensions.provider.noAccess': 'Sin acceso',
   'extensions.provider.uncertain': 'Clave sin confirmar. Vuelve a guardarla o quítala.',
   'extensions.provider.retiredHint':
-    'Estas autorizaciones están inactivas. Aquí puedes quitar sus claves guardadas o completar una retirada pendiente, incluso si ya desinstalaste la extensión.',
+    'Borra claves o cancela su eliminación para autorizaciones inactivas, incluso tras desinstalar.',
   'extensions.provider.policy': 'Autorización',
   'extensions.provider.keyIdentity': '{provider} · {slot} · Autorización {policy}',
   'extensions.provider.removeKey': 'Quitar clave de {key}',
@@ -1073,22 +1052,21 @@ export const es: Dictionary = {
     'La extensión define el modelo. Gestiona sus permisos y claves en Ajustes → Extensiones.',
   'extensions.provider.ready': 'Listo',
   'extensions.provider.chooseSize':
-    'Este proveedor no admite {size}. Elige otro tamaño en las opciones de generación.',
+    'Tamaño no admitido: {size}. Elige otro en las opciones de generación.',
   'extensions.provider.sizePlaceholder': 'Elige un tamaño',
   'extensions.provider.reattach':
-    'Studio no pudo verificar el original en este espacio. Vuelve a adjuntarlo antes de generar.',
+    'No se pudo verificar el original en este espacio. Vuelve a adjuntarlo antes de generar.',
   'extensions.provider.referenceUnsupported':
     'Este proveedor no admite máscaras, imágenes de control ni pesos de referencia. Elige otro proveedor.',
   'imageEditor.unavailable':
     'Este modelo solo admite texto. Elige un modelo de edición en Ajustes → Proveedores.',
   'create.block.textOnly': 'Solo texto',
   'create.block.imageLimit': 'Máximo {max} imágenes',
-  'extensions.provider.noImages':
-    'Este proveedor solo admite texto. Quita las imágenes o elige otro proveedor.',
+  'extensions.provider.noImages': 'Solo texto. Quita las imágenes o cambia de proveedor.',
   'extensions.provider.noMask':
     'Este proveedor edita la imagen completa según tu instrucción. No admite máscaras.',
   'extensions.provider.tooMany':
-    'Este proveedor admite como máximo {max} imágenes de referencia. Quita algunas o elige otro proveedor.',
+    'Máximo de referencias: {max}. Quita algunas o cambia de proveedor.',
   'extensions.provider.unverified':
     'Para añadir proveedores se necesita una instalación verificada de una fuente oficial.',
   'extensions.provider.invalid': 'Falta la descripción del proveedor o no es válida.',
@@ -1099,7 +1077,7 @@ export const es: Dictionary = {
     'Leer tus listas de comodines y previsualizar sus elecciones',
   'extensions.permission.helpersRead': 'Leer las guías (helpers) para escribir prompts que aplican',
   'extensions.permission.comfyLaunch':
-    'Iniciar y detener las instalaciones de ComfyUI que Studio encontró en este equipo, solo en este equipo',
+    'Iniciar y detener instalaciones detectadas de ComfyUI solo en este equipo',
   'comfyLaunch.grant.ask': '¿Dejar que {extension} inicie ComfyUI en {label}?',
   'comfyLaunch.grant.infoLabel': 'Sobre iniciar ComfyUI',
   'comfyLaunch.grant.info':
@@ -1241,7 +1219,7 @@ export const es: Dictionary = {
   'extensions.trust.permissions': 'Puede',
   'extensions.trust.noPermissions': 'Nada más que mostrar su vista',
   'extensions.trust.warning':
-    'Las extensiones no están aisladas. Su código se ejecuta con tu cuenta de usuario en este equipo. Activa solo extensiones en las que confíes.',
+    'Las extensiones se ejecutan sin aislamiento con tus permisos. Activa solo las de confianza.',
   'extensions.trust.cancel': 'Cancelar',
   'extensions.trust.enable': 'Activar',
   'extensions.row.permissions': 'Permisos',
@@ -1257,7 +1235,7 @@ export const es: Dictionary = {
   'extensions.row.workflows': 'Flujos',
   'extensions.runtime.title': 'Modelo de IA local',
   'extensions.runtime.info':
-    '{name} puede usar un modelo de IA en este equipo. Las imágenes no salen del equipo y no se descarga nada hasta que pulses Descargar.',
+    '{name} procesa imágenes en tu equipo y solo descarga un modelo si pulsas Descargar.',
   'extensions.runtime.unavailable': 'Aún no está disponible en este equipo ({platform}).',
   'extensions.runtime.badge.notSetUp': 'Sin configurar',
   'extensions.runtime.badge.downloading': 'Descargando {percent}',
@@ -1284,14 +1262,14 @@ export const es: Dictionary = {
     'Libera {size}, motor incluido. Tu Biblioteca y tus etiquetas no cambian.',
   'extensions.runtime.folder': 'Carpeta',
   'extensions.runtime.folderInfo':
-    'Dónde guarda Studio los modelos: una carpeta de este equipo, fuera de tu Biblioteca. No se admiten unidades de red.',
+    'Elige una carpeta local fuera de la biblioteca. No se admiten unidades de red.',
   'extensions.runtime.studioFolder': 'Carpeta de Studio',
   'extensions.runtime.free': '{size} libres',
   'extensions.runtime.change': 'Cambiar',
   'extensions.runtime.changeLocked': 'Para usar otra carpeta, borra antes los modelos descargados.',
   'extensions.runtime.picker.title': 'Guardar modelos en',
   'extensions.runtime.picker.need':
-    'Necesita {size} y 2 GB de margen. Usa una carpeta de este equipo, fuera de tu Biblioteca; no se admiten unidades de red.',
+    'Elige una carpeta local fuera de la biblioteca con {size} más 2 GB libres.',
   'extensions.runtime.picker.notEnough': 'No hay espacio',
   'extensions.runtime.picker.customPlaceholder': 'Otra carpeta (ruta completa)',
   'extensions.runtime.picker.use': 'Usar',
@@ -1303,8 +1281,7 @@ export const es: Dictionary = {
   'extensions.runtime.job.speed': '{speed}/s',
   'extensions.runtime.job.leftSeconds': 'quedan {count} s',
   'extensions.runtime.job.leftMinutes': 'quedan {count} min',
-  'extensions.runtime.job.hint':
-    'Puedes seguir trabajando. Studio comprueba cada archivo antes de usarlo.',
+  'extensions.runtime.job.hint': 'Puedes seguir trabajando mientras Studio verifica cada archivo.',
   'extensions.runtime.job.cancel': 'Cancelar descarga',
   'extensions.runtime.job.failed': 'La descarga se detuvo.',
   'extensions.runtime.job.cancelled': 'Descarga cancelada.',
@@ -1370,10 +1347,10 @@ export const es: Dictionary = {
   'extensions.action.remove': 'Quitar',
   'extensions.confirm.removeTitle': '¿Quitar {name}?',
   'extensions.confirm.removeDetail':
-    'Studio quita los archivos de la extensión. Sus datos se quedan hasta que los borres.',
+    'Borra los archivos de la extensión y conserva sus datos hasta que los elimines.',
   'extensions.confirm.eraseTitle': '¿Borrar los datos de {name}?',
   'extensions.confirm.eraseDetail':
-    'Studio primero hace una copia de la carpeta de datos y luego quita los datos y ajustes de esta extensión.',
+    'Studio respalda la carpeta de datos antes de borrar los datos y ajustes de esta extensión.',
   'extensions.action.working': 'Aplicando cambios…',
   'extensions.invalidFolders': {
     one: 'No se pudo cargar {count} carpeta de extensiones',
@@ -1383,16 +1360,15 @@ export const es: Dictionary = {
   'extensions.available.install': 'Instalar',
   'extensions.available.update': 'Actualizar a {version}',
   'extensions.available.note':
-    'Instalar solo copia los archivos. La extensión sigue desactivada hasta que la actives.',
+    'Las extensiones instaladas permanecen desactivadas hasta que las actives.',
   'extensions.kept.title': 'Datos guardados de extensiones quitadas',
   'settings.row.storage': 'Mantenimiento del almacenamiento',
   'settings.tip.storage': 'Revisa el almacenamiento antes de planear reparaciones.',
   'settings.row.notifyUpdates': 'Avisarme de actualizaciones',
-  'settings.tip.notifyUpdates': 'Mostrar avisos en la barra de estado y comprobar cada hora.',
-  'settings.tip.studioUpdates':
-    'Mira la versión instalada, busca una nueva y reinicia para instalarla.',
+  'settings.tip.notifyUpdates': 'Comprueba cada hora y avisa en la barra de estado.',
+  'settings.tip.studioUpdates': 'Busca actualizaciones y reinicia para instalarlas.',
   'settings.row.gettingStarted': 'Primeros pasos',
-  'settings.tip.gettingStarted': 'De una idea a un resultado que puedes volver a encontrar.',
+  'settings.tip.gettingStarted': 'Crea una imagen y reutilízala.',
   'settings.appearance.accent': 'Color de acento: {name}',
   'settings.appearance.apricot': 'Albaricoque',
   'settings.appearance.stone': 'Piedra',
@@ -1401,7 +1377,7 @@ export const es: Dictionary = {
   'settings.defaults.chatImage': 'Modelo de imagen predeterminado de ChatGPT',
   'settings.defaults.studio': 'Predeterminado de Studio ({model})',
   'settings.defaults.httpAlert':
-    'Los valores de ejecución guardados son incompatibles con HTTP. Aplica los ajustes HTTP actuales antes de generar.',
+    'Los valores guardados no coinciden con HTTP. Aplica los ajustes HTTP antes de generar.',
   'settings.defaults.httpApply': 'Aplicar ajustes de ejecución HTTP',
   'settings.defaults.model': 'Modelo predeterminado del proveedor',
   'settings.defaults.thinking': 'Nivel de razonamiento predeterminado de Nano Banana 3',
@@ -1411,7 +1387,7 @@ export const es: Dictionary = {
     'Elige Nano Banana 3 para usar 8K, máscaras de bordes definidos, ampliación, SVG por capas y niveles de razonamiento.',
   'settings.defaults.unavailable': '{model} (no disponible)',
   'settings.defaults.unlisted':
-    '{model} no aparece en la lista actual del proveedor. Elige el modelo predeterminado u otro de la lista.',
+    '{model} no está disponible. Elige el modelo predeterminado u otro de la lista.',
   'settings.defaults.effort': 'Razonamiento predeterminado del proveedor',
   'settings.defaults.tier': 'Nivel de servicio predeterminado del proveedor',
   'settings.defaults.tierLabel': 'Nivel de servicio',
@@ -1522,7 +1498,7 @@ export const es: Dictionary = {
   'settings.search.empty': 'Ningún ajuste coincide con esta búsqueda.',
   'settings.maintenance.repairData': 'Reparar datos de Studio',
   'settings.maintenance.rebuildHint':
-    'Reconstruye la carpeta de datos y la base de datos de Studio. Revisa la confirmación antes de continuar.',
+    'Revisa los cambios antes de reconstruir la carpeta de datos y la base de datos.',
   'settings.maintenance.rebuild': 'Reconstruir datos de Studio',
   'settings.maintenance.rebuilding': 'Reconstruyendo…',
   'settings.maintenance.repairPlan': 'Plan de reparación',
@@ -1530,7 +1506,7 @@ export const es: Dictionary = {
     one: '{count} elemento / {bytes}',
     other: '{count} elementos / {bytes}',
   },
-  'settings.maintenance.noRepairs': 'La auditoría actual no recomienda reparaciones.',
+  'settings.maintenance.noRepairs': 'La auditoría no recomienda reparaciones.',
   'settings.maintenance.modePreview': 'vista previa',
   'settings.maintenance.modeWrite': 'aplicado',
   'settings.maintenance.compactResult': 'Compactación: {mode}',
@@ -1557,7 +1533,7 @@ export const es: Dictionary = {
       '¿Crear {count} miniaturas faltantes? Primero se creará una copia de seguridad local de SQLite.',
   },
   'settings.maintenance.confirmLogs':
-    '¿Eliminar los registros antiguos de herramientas y conservar los 20 más recientes por tarea? Se conservarán las imágenes generadas y las tareas.',
+    '¿Borrar registros antiguos? Se conservan los 20 últimos por tarea, las imágenes y los trabajos.',
   'settings.maintenance.heading': 'Mantenimiento del almacenamiento',
   'settings.maintenance.hint': 'Inspecciona el almacenamiento antes de planificar reparaciones.',
   'settings.maintenance.sqlite': 'SQLite',
@@ -1590,17 +1566,17 @@ export const es: Dictionary = {
   'settings.output.namePreset.job': 'ID del trabajo',
   'settings.output.workspaceFolders': 'Usar el espacio como primera carpeta',
   'settings.output.workspaceFoldersHint':
-    'Guarda las nuevas generaciones y exportaciones en una subcarpeta de su espacio. Conserva los otros niveles y nombres de archivo.',
+    'Agrupa imágenes nuevas y exportaciones por espacio sin cambiar las subcarpetas ni los nombres.',
   'settings.output.applyWorkspaceFolders': 'Mover las imágenes existentes a carpetas por espacio',
   'settings.output.applyWorkspaceFoldersHint':
-    'Mueve las imágenes que ya están en la carpeta de salida a la carpeta de su espacio. Guarda el ajuste primero. Una imagen que muevas después a otro espacio se mueve con él.',
+    'Guarda primero para mover las imágenes existentes a su espacio. Los archivos se moverán con cada cambio de espacio.',
   'settings.output.applyWorkspaceFoldersAction': 'Mover imágenes',
   'settings.output.applyWorkspaceFoldersBusy': 'Moviendo…',
   'settings.output.applyWorkspaceFoldersDone':
     'Se movieron {moved} imágenes. {failed} no se pudieron mover.',
   'settings.output.undoWorkspaceFoldersAction': 'Deshacer',
   'settings.output.undoWorkspaceFoldersHint':
-    'Devuelve estas imágenes a donde estaban. Una imagen que se movió otra vez o está en la Papelera se queda donde está.',
+    'Restaura las rutas originales salvo si volviste a mover las imágenes o las enviaste a la papelera.',
   'settings.output.undoWorkspaceFoldersDone':
     'Se devolvieron {moved} imágenes. {skipped} se quedaron donde están.',
   'compare.field.prompt': 'Prompt',
@@ -1752,10 +1728,10 @@ export const es: Dictionary = {
   'updates.commits': 'Commits de main',
   'updates.portable': 'Las instalaciones portables siempre usan versiones publicadas.',
   'updates.git':
-    'Versiones publicadas usa la etiqueta de la última versión publicada. Commits sigue main. Guarda el canal antes de comprobar.',
+    'Versiones publicadas sigue la última etiqueta publicada y Commits sigue main. Guarda antes de comprobar.',
   'updates.staging': 'Descargando y verificando la versión de Studio…',
   'updates.confirmRelease':
-    'Studio descargará la versión {version}, la verificará y se reiniciará. Tus imágenes, ajustes y carpeta de datos de Studio permanecerán donde están. Esta página se reconectará automáticamente.',
+    '¿Descargar y verificar {version} y reiniciar? Studio se reconecta solo y conserva tus imágenes, ajustes y carpeta de datos.',
   'updates.confirmGitRelease':
     'Studio se actualizará a la versión {version}, instalará las dependencias y se reiniciará. Esta página se reconectará automáticamente.',
   'updates.check': 'Buscar',
@@ -1776,7 +1752,7 @@ export const es: Dictionary = {
   'library.organize.searchCollections': 'Buscar colecciones',
   'library.organize.noMatch': 'Sin coincidencias.',
   'updates.notice':
-    'La versión {version} de Studio está disponible. Abre Ajustes → Actualizaciones para actualizar y reiniciar.',
+    'Studio {version} disponible. Actualiza y reinicia en Ajustes → Actualizaciones.',
   'smartCollection.new': 'Nueva colección inteligente',
   'smartCollection.edit': 'Editar colección inteligente',
   'smartCollection.editRules': 'Editar reglas…',
@@ -1811,7 +1787,7 @@ export const es: Dictionary = {
   'settings.general.startup': 'Inicio',
   'settings.duplicates.heading': 'Imágenes duplicadas',
   'settings.duplicates.hint':
-    'Elige qué hacen las importaciones con un archivo que ya tienes y busca en este espacio imágenes que son el mismo archivo o se parecen. Las favoritas no se seleccionan de forma predeterminada.',
+    'Configura las importaciones y busca imágenes idénticas o similares en este espacio. Las favoritas quedan sin marcar.',
   'settings.duplicates.policyHeading': 'Cuando una importación encuentra el mismo archivo',
   'settings.duplicates.policy.sameWorkspace.link': 'Enlazar',
   'settings.duplicates.policy.sameWorkspace.link.tip':
@@ -1867,7 +1843,7 @@ export const es: Dictionary = {
   'settings.duplicates.scanError': 'No se pudieron buscar duplicados.',
   'settings.duplicates.archiveError': 'No se pudo mover la imagen a la Papelera.',
   'settings.general.startupWorkflow': 'Flujo de inicio',
-  'settings.general.startupWorkflowHint': 'Se usa al abrir Studio y en los espacios nuevos.',
+  'settings.general.startupWorkflowHint': 'Al iniciar y en espacios nuevos.',
   'settings.general.defaultWorkflow': 'Predeterminado',
   'settings.general.workflowTurnedOff': '{name} (desactivado)',
   'settings.general.styleDefaults': 'Valores para estilos nuevos',
@@ -1875,7 +1851,7 @@ export const es: Dictionary = {
   'settings.general.styleIntensityHint': 'Solo se aplica a los estilos nuevos.',
   'settings.general.referenceMode': 'Modo de referencia predeterminado',
   'settings.general.referenceModeHint':
-    'Conservar sigue la referencia; Reinterpretar da más libertad.',
+    'Conservar sigue la referencia más de cerca que Reinterpretar.',
   'settings.general.referencePreserve': 'Conservar',
   'settings.general.referenceReinterpret': 'Reinterpretar',
   'settings.general.detailedInstructions': 'Instrucciones de estilo detalladas',
@@ -1883,7 +1859,7 @@ export const es: Dictionary = {
     'Experimental: aplica cada campo visual seleccionado por separado.',
   'settings.language.heading': 'Idioma',
   'settings.language.label': 'Idioma de la interfaz',
-  'settings.language.hint': 'Los prompts, los packs de estilos y tu contenido no se traducen.',
+  'settings.language.hint': 'Los prompts, packs y tu contenido conservan su idioma.',
   'settings.providers.signInOptional': 'Sesión opcional',
   'settings.providers.defaultNotReady':
     '{provider} todavía no puede generar. Configúralo más abajo o elige otro proveedor.',
@@ -1896,19 +1872,18 @@ export const es: Dictionary = {
   'settings.providers.offlineDetail':
     'El servidor local de Studio no responde. El estado de los proveedores vuelve cuando responda.',
   'settings.appearance.zoomSensitivity': 'Sensibilidad del zoom',
-  'settings.appearance.zoomSensitivityHint':
-    'Qué tan rápido hacen zoom la rueda o el pellizco en las vistas previas de imágenes.',
+  'settings.appearance.zoomSensitivityHint': 'Velocidad del zoom al desplazar o pellizcar.',
   'settings.agents.heading': 'Agentes locales',
   'settings.agents.access': 'Acceso de agentes (MCP)',
   'settings.agents.accessHint':
-    'Solo lectura deja que los agentes consulten Studio. Organizar también les permite poner y quitar etiquetas de imágenes y meter imágenes en colecciones o sacarlas, creando una colección cuando hace falta, guardar colecciones inteligentes y crear, editar o importar listas de comodines propias. Nunca borra imágenes ni las mueve a la Papelera o a otro espacio, y nunca usa tu cuenta del proveedor. Control total también genera con tu cuenta del proveedor, importa imágenes, cambia ajustes, instala packs y aplica actualizaciones.',
+    'Solo lectura permite consultar Studio. Organizar añade etiquetas, creación y uso de colecciones, colecciones inteligentes y edición e importación de comodines. No permite borrar imágenes, enviarlas a la papelera, moverlas entre espacios ni usar tu cuenta del proveedor. Control total también genera con tu cuenta, importa imágenes, cambia ajustes, instala packs y aplica actualizaciones.',
   'settings.agents.access.off': 'Desactivado',
   'settings.agents.access.read': 'Solo lectura',
   'settings.agents.access.organize': 'Organizar',
   'settings.agents.access.write': 'Control total',
   'settings.agents.importFolders': 'Carpetas permitidas para importar',
   'settings.agents.importFoldersHint':
-    'Los agentes pueden importar desde estas carpetas y sus subcarpetas: listas de comodines con Organizar e imágenes con Control total. Escribe una ruta absoluta por línea. Déjalo vacío para desactivar la importación por ruta.',
+    'Una ruta absoluta por línea, incluidas las subcarpetas. Organizar permite importar comodines y Control total también imágenes. Deja vacío para desactivar la importación por ruta.',
 
   'tcg.title': 'TCG Component Studio',
   'tcg.intro':
@@ -2008,9 +1983,8 @@ export const es: Dictionary = {
   'onboarding.stylePacks.reload': 'Recargar Studio',
   'onboarding.stylePacks.get': 'Conseguir packs de estilos',
   'onboarding.chatgpt.signedOut':
-    'Inicia sesión con tu cuenta de ChatGPT para generar imágenes. Usa tu plan de ChatGPT, no créditos de API.',
-  'onboarding.chatgpt.expired':
-    'Tu sesión de ChatGPT caducó. Vuelve a iniciar sesión para seguir generando.',
+    'Inicia sesión para generar con tu plan de ChatGPT sin usar créditos de API.',
+  'onboarding.chatgpt.expired': 'Tu sesión de ChatGPT caducó. Vuelve a iniciarla.',
   'onboarding.status.notSignedIn': 'Sin sesión',
   'onboarding.status.expired': 'Sesión caducada',
   'onboarding.title': 'Configura Cozy Studio',
@@ -2018,7 +1992,7 @@ export const es: Dictionary = {
   'onboarding.close': 'Cerrar configuración',
   'onboarding.railHead': 'Tu configuración',
   'onboarding.completed': '{n} de {t} completados',
-  'onboarding.railFoot': 'Unos dos minutos. Tu progreso se guarda sobre la marcha.',
+  'onboarding.railFoot': 'Tu progreso se guarda automáticamente.',
   'onboarding.stepOf': 'Paso {n} de {t}',
   'onboarding.live': 'Paso {n} de {t}: {title}',
   'onboarding.back': 'Atrás',
@@ -2036,12 +2010,10 @@ export const es: Dictionary = {
   'onboarding.skipped': 'Omitido',
   'onboarding.todo': 'Sin configurar',
   'onboarding.attention': 'Te necesita',
-  'onboarding.welcome.title': 'Te damos la bienvenida.',
-  'onboarding.welcome.lede':
-    'Vamos a preparar tu estudio. Tarda unos dos minutos y puedes omitir cualquier paso y volver luego.',
+  'onboarding.welcome.title': 'Te damos la bienvenida',
+  'onboarding.welcome.lede': 'Tardarás unos dos minutos. Puedes saltar pasos y volver después.',
   'onboarding.welcome.backTitle': 'Hola de nuevo.',
-  'onboarding.welcome.backLede':
-    'Así está configurado tu estudio. Cambia lo que quieras o salta a cualquier paso.',
+  'onboarding.welcome.backLede': 'Elige un paso para revisarlo o cambiarlo.',
   'onboarding.welcome.yours': 'Hazlo tuyo',
   'onboarding.welcome.lang': 'Idioma',
   'onboarding.welcome.look': 'Apariencia',
@@ -2050,23 +2022,19 @@ export const es: Dictionary = {
   'onboarding.welcome.dark': 'Oscuro',
   'onboarding.welcome.accent': 'Color de acento',
   'onboarding.welcome.start': 'Empezar',
-  'onboarding.welcome.agent':
-    '¿Prefieres que lo haga un agente de IA? Copia el prompt de configuración',
-  'onboarding.welcome.copied': 'Prompt copiado. Pégalo en tu agente de programación.',
+  'onboarding.welcome.agent': 'Copiar prompt para un agente de IA',
+  'onboarding.welcome.copied': 'Copiado. Pégalo en tu agente de programación.',
   'onboarding.welcome.copyFailed': 'No se pudo copiar.',
   'onboarding.offline.title': 'Studio no logra conectar con su servidor local.',
   'onboarding.offline.lede':
-    'La configuración necesita el servidor local. Cierra y vuelve a abrir Cozy Studio, y prueba otra vez.',
+    'Servidor local sin conexión. Reinicia Cozy Studio y vuelve a intentarlo.',
   'onboarding.offline.retry': 'Reintentar',
   'onboarding.offline.detail': '{url} no respondió.',
-  'onboarding.library.title': '¿Dónde guardamos tus imágenes?',
-  'onboarding.library.lede':
-    'Las imágenes nuevas se guardan como archivos normales en este equipo. No se sube nada.',
+  'onboarding.library.title': 'Dónde guardar las imágenes',
+  'onboarding.library.lede': 'Studio guarda las imágenes en tu equipo sin subirlas.',
   'onboarding.library.images': 'Imágenes nuevas',
-  'onboarding.library.imagesHint': 'Cada imagen nueva se guarda aquí.',
   'onboarding.library.data': 'Datos de Studio',
-  'onboarding.library.dataHint':
-    'La base de datos de tu Biblioteca, etiquetas y colecciones. Casi todo el mundo deja la opción por defecto.',
+  'onboarding.library.dataHint': 'Base de datos, etiquetas y colecciones de tu biblioteca.',
   'onboarding.library.use': 'Usar esta carpeta',
   'onboarding.library.cancel': 'Cancelar',
   'onboarding.library.paste': 'Pega la ruta completa de una carpeta',
@@ -2076,19 +2044,17 @@ export const es: Dictionary = {
   'onboarding.library.pickerTitleImages': 'Elige dónde van las imágenes nuevas',
   'onboarding.library.pickerTitleData': 'Elige dónde guarda Studio sus datos',
   'onboarding.library.pickerTitleComfy': 'Elige tu carpeta de ComfyUI',
-  'onboarding.library.pickerUnavailable':
-    'Tu sistema no puede abrir aquí un diálogo de carpetas. Escribe la ruta de la carpeta.',
-  'onboarding.library.pickerBusy': 'Ya hay un diálogo de carpetas abierto. Termínalo primero.',
+  'onboarding.library.pickerUnavailable': 'Selector de carpetas no disponible. Escribe la ruta.',
+  'onboarding.library.pickerBusy': 'Termina de elegir la otra carpeta primero.',
   'onboarding.library.create': 'Crear mi Biblioteca',
-  'onboarding.library.consent': 'Crea estas carpetas y guarda su ubicación en este equipo.',
+  'onboarding.library.consent': 'Studio crea estas carpetas y guarda sus rutas en tu equipo.',
   'onboarding.library.st1': 'Guardando la ubicación de la carpeta',
   'onboarding.library.st2': 'Creando tu Biblioteca',
   'onboarding.library.st3': 'Añadiendo el espacio de trabajo Default',
   'onboarding.library.ready': 'Tu Biblioteca está lista.',
-  'onboarding.library.readyHint':
-    'Puedes cambiar la carpeta de imágenes cuando quieras en Ajustes › Generación y salida.',
+  'onboarding.library.readyHint': 'Cambia la carpeta de imágenes en Ajustes › Generación y salida.',
   'onboarding.library.cloud':
-    'Esta carpeta se sincroniza con {provider}. Sincronizar mientras Studio escribe puede dañar la base de datos de la Biblioteca. Elige una carpeta fuera de {provider} o úsala bajo tu responsabilidad.',
+    'Sincronizar con {provider} puede dañar la base de datos. Elige una carpeta fuera de {provider} o acepta el riesgo.',
   'onboarding.library.cloudOk': 'Usar esta carpeta de todos modos',
   'onboarding.library.err': 'Studio no pudo crear la Biblioteca: {reason}',
   'onboarding.library.retry': 'Reintentar',
@@ -2097,14 +2063,14 @@ export const es: Dictionary = {
   'onboarding.library.installBun': 'Instalar Bun',
   'onboarding.library.invalidPath':
     'Usa la ruta completa de una carpeta, como C:\\Users\\you\\Pictures\\Cozy Studio.',
-  'onboarding.providers.title': '¿Cómo quieres crear imágenes?',
-  'onboarding.providers.lede': 'Conecta una forma de generar. Puedes añadir más luego en Ajustes.',
+  'onboarding.providers.title': 'Proveedor de imágenes',
+  'onboarding.providers.lede': 'Conecta uno ahora y añade más en Ajustes.',
   'onboarding.providers.rec': 'Recomendado',
-  'onboarding.providers.gptTag': 'Usa tu plan de ChatGPT. No necesitas clave de API.',
+  'onboarding.providers.gptTag': 'Tu plan de ChatGPT, sin clave de API.',
   'onboarding.providers.signIn': 'Iniciar sesión con ChatGPT',
-  'onboarding.providers.pending': 'Escribe este código en la página de ChatGPT y vuelve aquí.',
+  'onboarding.providers.pending': 'Introduce este código en ChatGPT y vuelve aquí.',
   'onboarding.providers.pendingApprove':
-    'Abre ChatGPT y aprueba el acceso. Studio termina de iniciar sesión solo.',
+    'Aprueba el acceso en ChatGPT para iniciar sesión automáticamente.',
   'onboarding.providers.open': 'Abrir ChatGPT',
   'onboarding.providers.copy': 'Copiar código',
   'onboarding.providers.copied': 'Código copiado',
@@ -2115,10 +2081,9 @@ export const es: Dictionary = {
   'onboarding.providers.usage': 'Queda el {percent} de esta ventana de uso · se renueva en {time}',
   'onboarding.providers.usageNoReset': 'Queda el {percent} de esta ventana de uso',
   'onboarding.providers.used':
-    'Esta ventana de uso está agotada. Las imágenes nuevas pueden gastar tus créditos de ChatGPT, que cuestan dinero.',
+    'Límite alcanzado. Las nuevas imágenes pueden consumir créditos de pago de ChatGPT.',
   'onboarding.providers.resets': 'Se renueva en {h}.',
-  'onboarding.providers.expired':
-    'Tu sesión caducó. Vuelve a iniciar sesión para seguir creando imágenes.',
+  'onboarding.providers.expired': 'Tu sesión caducó. Vuelve a iniciarla.',
   'onboarding.providers.again': 'Volver a iniciar sesión',
   'onboarding.providers.manage': 'Gestionar',
   'onboarding.providers.noNet': 'Iniciar sesión necesita conexión a internet.',
@@ -2146,7 +2111,7 @@ export const es: Dictionary = {
     'Su carpeta de imágenes está conectada. Impórtalas desde Ajustes › Biblioteca.',
   'onboarding.providers.comfy.none': 'No encontramos ComfyUI',
   'onboarding.providers.comfy.noneHint':
-    'Abre ComfyUI y vuelve a comprobar, o escribe su carpeta y dirección.',
+    'Inicia ComfyUI y vuelve a intentarlo o indica su carpeta y dirección.',
   'onboarding.providers.comfy.check': 'Volver a comprobar',
   'onboarding.providers.comfy.manual': 'Escribir a mano',
   'onboarding.providers.comfy.checking': 'Buscando ComfyUI…',
@@ -2159,13 +2124,10 @@ export const es: Dictionary = {
   'onboarding.providers.cli': 'Usa la herramienta de línea de comandos de este equipo',
   'onboarding.providers.inSettings': 'Abrir en Ajustes',
   'onboarding.providers.codex': 'Codex CLI (avanzado)',
-  'onboarding.providers.codexHint':
-    'Ejecuta trabajos con codex app-server. Configúralo en Ajustes si lo necesitas.',
-  'onboarding.providers.skipNote':
-    '¿Aún sin proveedor? Igual puedes explorar y organizar tu Biblioteca.',
+  'onboarding.providers.codexHint': 'Usa codex app-server. Configúralo en Ajustes.',
+  'onboarding.providers.skipNote': 'Puedes organizar tu biblioteca sin proveedor.',
   'onboarding.styles.title': 'Estilos para empezar',
-  'onboarding.styles.lede':
-    'Studio añade un pack de estilos inicial. Elige cualquier estilo al crear.',
+  'onboarding.styles.lede': 'Studio añade estilos iniciales a Crear.',
   'onboarding.styles.installing': 'Añadiendo los estilos iniciales…',
   'onboarding.styles.ready': {
     one: '{count} estilo listo para usar.',
@@ -2177,51 +2139,46 @@ export const es: Dictionary = {
   },
   'onboarding.styles.summaryInstalling': 'Añadiendo los estilos iniciales…',
   'onboarding.styles.failed': 'No se pudieron descargar los estilos iniciales.',
-  'onboarding.styles.failedNote':
-    'Studio funciona sin ellos. Añade estilos cuando quieras en Ajustes › Estilos.',
+  'onboarding.styles.failedNote': 'Son opcionales. Añádelos después en Ajustes › Estilos.',
   'onboarding.styles.retry': 'Reintentar',
   'onboarding.styles.browse': 'Ver más packs',
   'onboarding.styles.none': 'Aún no hay packs de estilos.',
   'onboarding.styles.get': 'Conseguir packs de estilos',
   'onboarding.workflows.title': 'Elige tus flujos',
   'onboarding.workflows.builtIn': 'Flujos integrados',
-  'onboarding.workflows.today': 'Elige qué aparece en Crear. Puedes cambiarlo después en Ajustes.',
+  'onboarding.workflows.today': 'Elige qué aparece en Crear. Puedes cambiarlo en Ajustes.',
   'onboarding.workflows.count': '{on} de {n} activados',
-  'onboarding.workflows.reload':
-    'Studio se recarga una vez al cerrar esto para aplicar los cambios.',
+  'onboarding.workflows.reload': 'Studio se recargará al cerrar para aplicar los cambios.',
   'onboarding.workflows.reloadToast': 'Aplicando cambios de flujos…',
-  'onboarding.agents.title': 'Deja que los agentes de IA ayuden',
-  'onboarding.agents.lede':
-    'Agentes como Claude Code, Codex o Cursor pueden usar tu estudio por MCP. Elige cuánto pueden hacer.',
+  'onboarding.agents.title': 'Acceso de agentes',
+  'onboarding.agents.lede': 'Elige qué pueden hacer los agentes de IA mediante MCP.',
   'onboarding.agents.read': 'Solo lectura',
-  'onboarding.agents.readH': 'Ven tu Biblioteca, estilos y ajustes. No cambian nada.',
+  'onboarding.agents.readH': 'Consultar tu biblioteca, estilos y ajustes.',
   'onboarding.agents.rec': 'Recomendado para empezar',
   'onboarding.agents.org': 'Organizar',
   'onboarding.agents.orgH':
-    'También etiquetan imágenes, las ordenan en colecciones y crean espacios de trabajo. Nunca borran ni generan.',
+    'También etiquetar imágenes, organizar colecciones y crear espacios, sin borrar ni generar.',
   'onboarding.agents.full': 'Control total',
   'onboarding.agents.fullH':
-    'También generan con tu proveedor, importan imágenes, cambian ajustes e instalan packs.',
-  'onboarding.agents.fullWarn':
-    'Los agentes con Control total pueden gastar el uso de tu proveedor.',
+    'También generar con tu proveedor, importar imágenes, cambiar ajustes e instalar packs.',
+  'onboarding.agents.fullWarn': 'Los agentes pueden consumir tu cuota del proveedor.',
   'onboarding.agents.offLink': 'Desactivar el acceso de agentes',
   'onboarding.agents.off': 'El acceso de agentes está desactivado.',
   'onboarding.agents.offSummary': 'Desactivado',
   'onboarding.agents.connect': 'Conecta un agente',
   'onboarding.agents.connectH':
-    'Ejecuta o pega esto una vez. Luego pide a tu agente que llame a studio_status.',
+    'Ejecuta el comando una vez y pide al agente que llame a studio_status.',
   'onboarding.agents.copy': 'Copiar',
   'onboarding.agents.copied': 'Copiado',
-  'onboarding.agents.copyFailed':
-    'No se pudo copiar. Selecciona el comando de arriba y cópialo a mano.',
+  'onboarding.agents.copyFailed': 'No se pudo copiar. Selecciona y copia el comando manualmente.',
   'onboarding.agents.loading': 'Cargando comandos de conexión…',
   'onboarding.agents.retry': 'Reintentar',
   'onboarding.agents.connectFailed': 'Studio no pudo leer los comandos de conexión.',
   'onboarding.done.title': 'Tu estudio está listo.',
   'onboarding.done.partial': 'Ya casi está.',
-  'onboarding.done.lede': 'Todo lo de abajo está guardado. Cámbialo cuando quieras en Ajustes.',
+  'onboarding.done.lede': 'Guardado. Puedes hacer cambios en Ajustes.',
   'onboarding.done.ledePartial':
-    'Puedes empezar ya. Termina el resto cuando quieras; la barra de estado guarda un recordatorio.',
+    'Empieza ahora y termina la configuración desde la barra de estado cuando quieras.',
   'onboarding.done.start': 'Empezar a crear',
   'onboarding.done.library': 'Abrir la Biblioteca',
   'onboarding.done.fix': 'Terminar',
@@ -2236,11 +2193,9 @@ export const es: Dictionary = {
   'stylePacks.notice.titleInstalling': 'Instalando Essentials',
   'stylePacks.notice.titleInstalled': 'Essentials está instalado',
   'stylePacks.notice.installing':
-    'Un set inicial de unos cien estilos. Aparecen después de recargar.',
-  'stylePacks.notice.installed':
-    'Studio carga los estilos al arrancar, así que recarga una vez para verlos.',
-  'stylePacks.notice.empty':
-    'Los estilos vienen de packs de estilos. Instala uno para llenar este catálogo.',
+    'Recarga tras la instalación para ver unos 100 estilos iniciales.',
+  'stylePacks.notice.installed': 'Recarga Studio para ver los nuevos estilos.',
+  'stylePacks.notice.empty': 'Instala un pack para añadir estilos.',
   'status.providerReady': '{provider} está listo para generar.',
   'settings.importSources.destination': 'Las imágenes seleccionadas se importarán a "{workspace}".',
   'settings.importSources.none': 'No se encontraron fuentes de salida externas.',
@@ -2343,10 +2298,10 @@ export const es: Dictionary = {
   'settings.comfy.manual.title': 'Indicar la carpeta o la URL a mano',
   'settings.comfy.manual.folder': 'Carpeta de ComfyUI',
   'settings.comfy.manual.folderHint':
-    'La carpeta de ComfyUI, la carpeta Portable o una carpeta que tenga output. Tu valor tiene prioridad sobre la detección.',
+    'Sustituye la detección. Elige la carpeta de ComfyUI, Portable o la que contiene output.',
   'settings.comfy.manual.url': 'URL del servidor',
   'settings.comfy.manual.urlHint':
-    'Donde responde ComfyUI, por ejemplo http://127.0.0.1:8188. Tu valor tiene prioridad sobre la detección.',
+    'Sustituye la dirección detectada. Ejemplo: http://127.0.0.1:8188.',
   'settings.comfy.manual.save': 'Guardar',
   'settings.comfy.manual.clear': 'Borrar',
   'settings.comfy.manual.saved': 'Ajustes de ComfyUI guardados',
@@ -2442,7 +2397,7 @@ export const es: Dictionary = {
     other: 'Usar {count} seleccionados',
   },
   'styleExplorer.emptyTitle': 'Explorar estilos',
-  'styleExplorer.emptyHint': 'Haz clic en la imagen de una tarjeta para verla.',
+  'styleExplorer.emptyHint': 'Selecciona la imagen de una tarjeta para verla.',
   'recentStyles.title': 'Recientes',
   'recentStyles.empty': 'Aplica un estilo en Crear para verlo aquí.',
   'recentStyles.unavailable': 'No hay estilos recientes instalados',
@@ -2490,7 +2445,7 @@ export const es: Dictionary = {
   'nav.trash': 'Papelera',
   'nav.styles': 'Estilos',
   'betaBadge.label': 'Beta',
-  'betaBadge.hint': 'Funciona, pero todavía se está puliendo.',
+  'betaBadge.hint': 'En desarrollo.',
   'nav.jobs': 'Trabajos',
   'nav.jobsOpen': 'Abrir trabajos ({active} activos, {review} por revisar)',
   'nav.jobsTooltip': 'Trabajos · {active} activos · {review} por revisar',
@@ -2541,8 +2496,7 @@ export const es: Dictionary = {
   'imageMenu.trash': 'Mover a la Papelera',
   'imageMenu.back': '← Volver a las acciones de la imagen',
   'viewer.label': 'Visor de imágenes',
-  'viewer.panZoom':
-    'Zona para mover y ampliar la imagen. Usa más y menos para ampliar, las flechas para moverte y cero para ajustar.',
+  'viewer.panZoom': 'Imagen: +/− para ampliar o reducir, flechas para desplazar y 0 para ajustar.',
   'viewer.background': 'Fondo del lienzo',
   'viewer.background.dark': 'Fondo oscuro',
   'viewer.background.light': 'Fondo claro',
@@ -2551,7 +2505,7 @@ export const es: Dictionary = {
   'viewer.zoomOut': 'Alejar',
   'viewer.zoomIn': 'Acercar',
   'viewer.zoomReset': 'Volver al zoom 100\u00a0%',
-  'viewer.zoomLevelHint': 'Ir al 100\u00a0%. Un doble clic en la imagen lo hace donde señalas.',
+  'viewer.zoomLevelHint': 'Zoom al 100 %. Haz doble clic para ampliar en ese punto.',
   'viewer.fitImage': 'Ajustar imagen',
   'viewer.fit': 'Ajustar',
   'viewer.referenceUnavailable': 'La imagen de referencia no está disponible.',
@@ -2619,13 +2573,14 @@ export const es: Dictionary = {
   'viewer.section.organize': 'Organizar',
   'viewer.section.export': 'Exportar',
   'viewer.section.technical': 'Información técnica',
-  'viewer.variationSpends': 'Gasta uso de {provider}. Se envía a los 5 s y puedes cancelarlo.',
+  'viewer.variationSpends':
+    'Consume cuota de {provider}. Tienes 5 s para cancelar antes del envío.',
   'viewer.variationBlocked': 'No se puede generar ahora: {reason}.',
   'viewer.providerNotReady': 'el proveedor no está listo',
   'viewer.openSettings': 'Abrir Ajustes',
-  'viewer.noPrompt': 'Esta imagen no tiene prompt.',
+  'viewer.noPrompt': 'Sin prompt guardado.',
   'viewer.writePrompt': 'Escribir uno en Crear',
-  'viewer.sourceMissing': 'La imagen de origen ya no está disponible. Añádela de nuevo en Crear.',
+  'viewer.sourceMissing': 'Imagen de origen no disponible. Añádela de nuevo en Crear.',
   'viewer.compare': 'Comparar con el original',
   'viewer.compareHint': 'Mantén pulsado para comparar con el original',
   'viewer.moveToTrash': 'Mover a la Papelera',
@@ -2652,7 +2607,7 @@ export const es: Dictionary = {
     'Usar como carpeta: mover el archivo a la carpeta de esta colección',
   'viewer.details.useAsFolderLabel': 'Usar {name} como carpeta',
   'viewer.details.useAsFolderFailed':
-    'El archivo no se pudo mover. Cierra la app que lo usa y vuelve a intentarlo.',
+    'No se pudo mover. Cierra las aplicaciones que usan el archivo y reinténtalo.',
   'viewer.details.appliedStyles': 'Estilos aplicados',
   'viewer.details.styles': 'Estilos',
   'viewer.details.dimensions': 'Dimensiones',
@@ -2708,8 +2663,7 @@ export const es: Dictionary = {
   'composer.ui.addRef': 'Añadir imagen de referencia',
   'composer.ui.addImage': 'Añadir imagen',
   'composer.ui.activeWorkflow': 'Flujo activo · {title}. {summary}.',
-  'composer.ui.refHelp':
-    'Añade referencias aquí. Usa la acción de la tarea seleccionada arriba para continuar.',
+  'composer.ui.refHelp': 'Añade referencias y ejecuta la acción seleccionada arriba.',
   'composer.ui.providerName': 'Proveedor de generación · {provider}',
   'composer.ui.provider': 'Proveedor de generación',
   'composer.ui.matchRatio': 'Proporción de la imagen de origen',
@@ -2729,7 +2683,7 @@ export const es: Dictionary = {
   'composer.ui.exclude': 'Excluir desenfoque, baja calidad, distorsión…',
   'composer.ui.upload': 'Subir imágenes',
   'composer.ui.refImages': 'Imágenes de referencia',
-  'composer.ui.drop': 'Suelta una imagen o pégala en el prompt.',
+  'composer.ui.drop': 'Suelta o pega una imagen en el prompt.',
   'composer.ui.source': 'Imagen de origen',
   'composer.ui.attachments': 'Adjuntos',
   'composer.ui.refs': 'Referencias',
@@ -2761,25 +2715,21 @@ export const es: Dictionary = {
   'composer.ui.animatedGif': 'GIF animado',
   'composer.ui.standard': 'Estándar',
   'composer.indicator.summary.styles': 'Mezcla',
-  'composer.placeholder.styles': 'Describe la imagen que quieres crear con tu mezcla de estilos…',
+  'composer.placeholder.styles': 'Describe la imagen para esta mezcla de estilos…',
   'composer.notice.fallbackCatalog':
     'Se usa el catálogo de referencia porque Codex app-server no responde.',
   'composer.notice.codexChecking': 'Comprobando la vía de ejecución de Codex.',
-  'composer.notice.chatgptLogin':
-    'Para generar, inicia sesión en ChatGPT desde Ajustes → Proveedores.',
-  'composer.notice.codexStart':
-    'Codex app-server aún no está listo. Inicia el entorno local de Codex antes de generar.',
+  'composer.notice.chatgptLogin': 'Inicia sesión en ChatGPT en Ajustes → Proveedores.',
+  'composer.notice.codexStart': 'Codex app-server no disponible. Inicia el entorno local de Codex.',
   'composer.notice.chatgptUnavailable': 'Inicio de sesión de ChatGPT · no disponible',
   'composer.notice.codexUnavailable': 'Codex app-server · no disponible',
   'composer.notice.reviewHttp': 'Revisa los ajustes de ejecución HTTP.',
   'composer.notice.chatgptReview': 'ChatGPT HTTP · revisa los ajustes de ejecución',
   'composer.notice.codexChoose':
     'Antes de generar, elige un modelo de Codex disponible, su nivel de razonamiento y velocidad.',
-  'composer.notice.geminiKey':
-    'Para generar, añade una clave de API de Gemini en Ajustes → Proveedores.',
-  'composer.notice.providerKey':
-    'Para generar, añade una clave de API de {provider} en Ajustes → Proveedores.',
-  'composer.notice.providerSetUp': 'Para generar, configura {provider} en Ajustes → Proveedores.',
+  'composer.notice.geminiKey': 'Añade una clave de API de Gemini en Ajustes → Proveedores.',
+  'composer.notice.providerKey': 'Añade tu clave de API de {provider} en Ajustes → Proveedores.',
+  'composer.notice.providerSetUp': 'Configura {provider} en Ajustes → Proveedores.',
   'composer.notice.interactionId': 'Introduce un ID válido de una interacción anterior de Google.',
   'composer.notice.googleMapShort': 'Mapas con Nano Banana 3',
   'composer.notice.googleMapModel':
@@ -2794,9 +2744,9 @@ export const es: Dictionary = {
   'composer.notice.upscaleConflict':
     'Elige solo una fuente para ampliar, ya sean imágenes o una interacción anterior.',
   'composer.notice.antigravityLogin':
-    'Para generar, instala Antigravity CLI e inicia sesión en Ajustes → Proveedores.',
+    'Instala Antigravity CLI e inicia sesión en Ajustes → Proveedores.',
   'composer.notice.antigravityQuota':
-    'Se agotó la cuota de Antigravity (queda un 0 %). Espera a que se renueve o cambia de proveedor.',
+    'Cuota de Antigravity agotada. Espera a que se renueve o cambia de proveedor.',
   'composer.notice.antigravityDefault': 'Predeterminado de Antigravity',
   'composer.notice.chain': 'Cadena',
   'composer.notice.options': '{choices} o {last}',
@@ -2894,10 +2844,8 @@ export const es: Dictionary = {
   'settings.packs.installedVersion': 'Instalado, versión {version}',
   'settings.packs.loading': 'Leyendo los packs instalados…',
   'settings.packs.installedLabel': 'Packs de estilos instalados',
-  'settings.packs.empty':
-    'Aún no hay packs de estilos. Instala uno desde Descubrir para verlo en Estilos.',
-  'settings.packs.folderHint':
-    'Studio lee los packs directamente de {folder}. Modifícalos o elimínalos en esa carpeta.',
+  'settings.packs.empty': 'Instala tu primer pack en Descubrir.',
+  'settings.packs.folderHint': 'Gestiona estos packs directamente en {folder}.',
   'settings.packs.emptyInstalled': 'Ningún pack instalado coincide con tu búsqueda.',
   'settings.packs.local': 'Almacenamiento local:',
   'settings.packs.saved': 'Guardada en disco',
@@ -2906,7 +2854,7 @@ export const es: Dictionary = {
     'Primero se guarda una copia de seguridad junto al almacenamiento local.',
   'settings.packs.private': 'Packs privados',
   'settings.packs.privateHint':
-    'Introduce el enlace y la contraseña del catálogo privado para ver aquí sus packs.',
+    'Introduce el enlace y la contraseña del catálogo privado para ver sus packs.',
   'settings.packs.unlocked': 'Catálogo abierto. Sus packs aparecen arriba.',
   'settings.packs.forget': 'Olvidar',
   'settings.packs.link': 'Enlace del catálogo',
@@ -2936,8 +2884,6 @@ export const es: Dictionary = {
   'settings.packs.progress': 'Instalando {index} de {total}: {name}',
   'settings.packs.failures': 'No se pudieron instalar algunos packs: {failures}',
   'settings.packs.removing': 'Quitando…',
-  'settings.packs.hint':
-    'Los packs añaden estilos que puedes usar en Estilos y Crear. Abre un pack para revisar o gestionar sus estilos.',
   'settings.packs.reload': 'Recarga Studio para aplicar los cambios.',
   'settings.packs.sections': 'Secciones de packs',
   'settings.packs.installedTab': 'Instalados ({count})',
@@ -2949,7 +2895,7 @@ export const es: Dictionary = {
   'settings.packs.updates': 'Actualizaciones de packs',
   'settings.packs.discover': 'Descubrir packs',
   'settings.packs.installHint':
-    'Instala packs de GitHub o de un catálogo privado. Studio comprueba cada descarga antes de sustituir la versión instalada.',
+    'Studio verifica las descargas de GitHub o de catálogos privados antes de sustituir los packs instalados.',
   'settings.packs.token': 'Hay un token de GitHub configurado para fuentes privadas.',
   'settings.packs.checking': 'Comprobando fuentes…',
   'settings.packs.open': 'Abrir {name}',
@@ -2968,17 +2914,17 @@ export const es: Dictionary = {
   'settings.modules.noneOff': 'Todo está activado.',
   'settings.guide.workflowTitle': 'Elige un flujo',
   'settings.guide.workflowBody':
-    'Usa Predeterminado para una imagen nueva o una edición. Elige un flujo especializado para personajes, vistas de cámara o secuencias.',
+    'Usa Predeterminado para crear o editar imágenes, u otro flujo para personajes, ángulos o secuencias.',
   'settings.guide.referencesTitle': 'Añade tus referencias',
   'settings.guide.referencesBody':
-    'Adjunta una imagen de origen y describe qué debe cambiar. Los espacios mantienen juntas las referencias y cada flujo recuerda sus controles.',
+    'Adjunta una imagen y describe los cambios. Cada espacio conserva sus referencias y cada flujo sus ajustes.',
   'settings.guide.outputTitle': 'Define la salida',
   'settings.guide.outputBody':
-    'Elige tamaño y fondo. Quitar fondo pide transparencia cuando el proveedor la admite. PNG conserva los bordes suaves.',
+    'Elige tamaño y fondo. Para transparencia, usa Quitar fondo si está disponible y PNG para bordes suaves.',
   'settings.guide.reuseTitle': 'Encuentra y reutiliza resultados',
   'settings.guide.reuseBody':
-    'Abre el historial del espacio o la Biblioteca. Restaura los ajustes de un resultado para seguir desde él.',
-  'settings.guide.filesLink': 'Dónde van los archivos nuevos y cómo se nombran',
+    'Recupera los ajustes desde el historial del espacio o la biblioteca.',
+  'settings.guide.filesLink': 'Carpetas y nombres de archivo',
   'settings.guide.shortcutsTitle': 'Atajos de teclado',
   'settings.guide.shortcut.help': 'Abrir esta guía',
   'settings.guide.shortcut.generate': 'Generar en Crear',
@@ -3111,9 +3057,9 @@ export const es: Dictionary = {
   'settings.maintenance.inputsChecks':
     'Cuenta las entradas actuales y antiguas. Revisa los archivos indexados en la Biblioteca, la Papelera, las recetas, los trabajos y los intentos anteriores. También excluye los adjuntos registrados por Crear. Algunos borradores antiguos o sin conexión pueden seguir usando otros archivos.',
   'settings.maintenance.inputsWhen':
-    'Mueve los archivos antiguos una vez tras actualizar Studio. Cada entrada nueva ya va al Input Store.',
+    'Mueve las entradas antiguas una vez. Las nuevas ya usan el almacén de entradas.',
   'settings.maintenance.inputsSafety':
-    'Cada archivo se copia y se comprueba antes de quitar la copia antigua. Puedes repetirlo; solo termina lo que falte.',
+    'Studio verifica cada copia antes de borrar el original. Repite para completar los archivos pendientes.',
   'settings.health.value.images': { one: '{count} imagen', other: '{count} imágenes' },
   'settings.health.value.ready': '{ready} de {count} listos',
   'settings.health.value.installed': { one: '{count} instalada', other: '{count} instaladas' },
@@ -3196,8 +3142,8 @@ export const es: Dictionary = {
   'editor.redo': 'Rehacer ({keys})',
   'editor.maskOpacity': 'Opacidad de máscara',
   'editor.switchToNb3': 'Usar máscara exacta de Nano Banana 3',
-  'editor.nextStepMask': 'Pinta sobre la zona que quieres cambiar.',
-  'editor.nextStepPrompt': 'Describe el cambio que quieres hacer.',
+  'editor.nextStepMask': 'Pinta la zona que quieres cambiar.',
+  'editor.nextStepPrompt': 'Describe el cambio.',
   'statusBar.landmark': 'Estado de Studio',
   'statusBar.providerStatus': 'Estado de proveedores',
   'statusBar.allWorkspaces': 'Todos los espacios',
@@ -3212,8 +3158,7 @@ export const es: Dictionary = {
   'statusBar.runtime.connected': 'Servidor conectado',
   'statusBar.runtime.openJobs': 'Abrir',
   'statusBar.runtime.error': 'Último error',
-  'statusBar.runtime.unreachable':
-    'Studio no puede conectarse al servidor local. Comprueba que siga en marcha.',
+  'statusBar.runtime.unreachable': 'Servidor local inaccesible. Comprueba que esté en marcha.',
   'statusBar.runtime.stuck': {
     one: 'Un trabajo en curso lleva 30 minutos sin actualizarse.',
     other: '{count} trabajos en curso llevan 30 minutos sin actualizarse.',
@@ -3221,7 +3166,7 @@ export const es: Dictionary = {
   'statusBar.runtime.open': 'Abrir estado del entorno: {label}',
   'statusBar.serverOffline': 'Servidor de Studio desconectado',
   'statusBar.serverOfflineTooltip':
-    'Studio no puede conectar con su servidor local. Vuelve a abrir Cozy Studio; esta ventana se reconecta sola.',
+    'Reinicia Cozy Studio para reconectar esta ventana al servidor local.',
   'statusBar.serverReconnected': 'El servidor de Studio vuelve a estar conectado.',
   'statusBar.restart.action': 'Reiniciar Studio',
   'statusBar.restart.noLauncher': 'Studio se inició sin el lanzador de Studio.',
@@ -3281,7 +3226,7 @@ export const es: Dictionary = {
   'statusBar.update.noNotes': 'No hay notas para esta versión.',
   'statusBar.update.offline': 'Estás sin conexión. Conéctate para leer las notas.',
   'statusBar.update.fullRelease': 'Ver en GitHub',
-  'statusBar.update.skipHint': 'Oculta esta actualización hasta que salga una más nueva.',
+  'statusBar.update.skipHint': 'Ocultar hasta la próxima versión.',
   'statusBar.update.versionsHint': 'La versión instalada y, después, la nueva.',
   'statusBar.provider.usingCredits': 'Usando créditos · {balance} restantes',
   'statusBar.provider.credits': '{balance} créditos',
@@ -3323,9 +3268,8 @@ export const es: Dictionary = {
   'jobs.refresh': 'Actualizar trabajos',
   'jobs.loadOlder': 'Cargar trabajos anteriores',
   'jobs.loadingInspector': 'Cargando inspector de trabajo…',
-  'jobs.selectPromptTitle': 'Selecciona un trabajo para inspeccionar',
-  'jobs.selectPromptBody':
-    'Elige cualquier trabajo de la lista para ver sus detalles, línea de tiempo y resultados.',
+  'jobs.selectPromptTitle': 'Selecciona un trabajo',
+  'jobs.selectPromptBody': 'Consulta los detalles, la cronología y los resultados.',
   'jobs.paneTabsLabel': 'Vistas del inspector de trabajo',
   'jobs.tab.details': 'Detalles',
   'jobs.tab.log': 'Registro',
@@ -3334,7 +3278,7 @@ export const es: Dictionary = {
   'jobs.log.showAll': 'Mostrar todos ({count})',
   'jobs.log.filterToJob': 'Filtrar al trabajo seleccionado',
   'jobs.log.empty': 'Aún no hay entradas en el registro.',
-  'jobs.log.emptyForJob': 'No hay entradas del registro para este trabajo.',
+  'jobs.log.emptyForJob': 'Sin registros para este trabajo.',
   'jobs.group.jobsCount': { one: '{count} trabajo', other: '{count} trabajos' },
   'jobs.group.select': 'Seleccionar grupo',
   'jobs.group.clear': 'Limpiar grupo',
@@ -3363,8 +3307,7 @@ export const es: Dictionary = {
   'jobs.wait.providerCapacity': 'Esperando capacidad de {provider}',
   'jobs.wait.globalCapacity': 'Esperando un hueco libre del worker',
   'jobs.wait.providerTurn': 'Esperando el turno de {provider}',
-  'jobs.wait.providerPaused':
-    'En pausa hasta que vuelvas a iniciar sesión en {provider} desde Ajustes',
+  'jobs.wait.providerPaused': 'Vuelve a iniciar sesión en {provider} en Ajustes para continuar',
   'jobs.wait.stopping': 'El worker se está deteniendo; el trabajo sigue en cola',
   'jobs.toast.retrying': 'Enviando el trabajo de nuevo…',
   'jobs.toast.retryQueued': 'Reintento en cola',
@@ -3381,7 +3324,7 @@ export const es: Dictionary = {
   'jobs.backToList': 'Volver a la lista',
   'jobs.cancelConfirm.title': '¿Cancelar el trabajo en curso?',
   'jobs.cancelConfirm.description':
-    'El proveedor ya está trabajando en «{prompt}». Si lo cancelas, se detiene y se pierde lo avanzado.',
+    'Si cancelas «{prompt}», se detendrá el trabajo del proveedor y perderás el progreso.',
   'jobs.cancelConfirm.confirm': 'Cancelar trabajo',
   'jobs.cancelConfirm.keep': 'Dejar que siga',
   'queue.workspace': 'Espacio',
@@ -3408,10 +3351,9 @@ export const es: Dictionary = {
   'queue.link.close': 'Cerrar lote enlazado',
   'queue.empty.history': 'Ningún trabajo coincide',
   'queue.empty.activeHint': 'Las nuevas generaciones aparecerán aquí.',
-  'queue.empty.reviewHint': 'Los trabajos que necesiten tu decisión aparecerán aquí.',
+  'queue.empty.reviewHint': 'Trabajos que requieren tu intervención.',
   'queue.empty.historyHint': 'Prueba otro estado u otro espacio.',
-  'queue.empty.failedHint':
-    'Aquí quedan los fallos de Crear, de los flujos y de los agentes hasta que los limpies.',
+  'queue.empty.failedHint': 'Los trabajos fallidos se conservan hasta que los quites.',
   'queue.section.active': 'Trabajos activos',
   'queue.section.review': 'Trabajos por revisar',
   'queue.section.history': 'Historial de trabajos',
@@ -3421,7 +3363,7 @@ export const es: Dictionary = {
   'queue.clear': 'Limpiar',
   'queue.clearLabel': 'Limpiar trabajos terminados y por revisar',
   'queue.clearTooltip':
-    'Oculta los trabajos terminados y por revisar; los activos, las imágenes y los registros se conservan',
+    'Oculta trabajos terminados y en revisión sin afectar a los activos, las imágenes ni los registros',
   'queue.showCleared': 'Mostrar trabajos ocultos',
   'queue.viewer.label': 'Visor de resultados recientes',
   'queue.viewer.inspect': 'Inspeccionar',
@@ -3437,7 +3379,7 @@ export const es: Dictionary = {
   'queue.inspectDetails': 'Ver detalles',
   'queue.batch': 'Lote',
   'queue.markFailedHint':
-    'Revisa primero el resultado. Si no llegó ninguna imagen, márcalo como fallido para poder reintentarlo.',
+    'Comprueba el resultado. Si no llegó la imagen, marca el trabajo como fallido para reintentar.',
   // Job inspector detail panel
   'inspector.yes': 'Sí',
   'inspector.no': 'No',
@@ -3514,7 +3456,7 @@ export const es: Dictionary = {
     'La respuesta final del asistente ya está en la línea de tiempo de abajo, así que no la repetimos aquí.',
   'inspector.notice.opaqueTitle': 'No se devolvió transparencia',
   'inspector.notice.opaqueBody':
-    'El proveedor devolvió una imagen opaca. Se conserva tu resultado original; no se quitó el fondo.',
+    'El proveedor devolvió una imagen opaca. El fondo original se conserva.',
   'inspector.notice.sizeTitle': 'El tamaño no coincide con la solicitud',
   'inspector.output.returnedImage': 'Imagen devuelta',
   'inspector.output.pending': 'Resultado pendiente',
@@ -3569,8 +3511,7 @@ export const es: Dictionary = {
   'inspector.exec.standard': 'estándar',
   'inspector.exec.tokenSourceNone': 'no informado',
   'inspector.snapshot.title': 'Resumen del trabajo',
-  'inspector.timeline.empty':
-    'No se registró historial de transcripción ni de eventos para este trabajo.',
+  'inspector.timeline.empty': 'Sin transcripción ni eventos registrados.',
   'inspector.timeline.structuredAvailable': 'Hay datos estructurados disponibles.',
   'inspector.timeline.noPayload': 'No se detectó texto en los datos.',
   'inspector.timeline.transcript': 'Transcripción',
@@ -3628,8 +3569,7 @@ export const es: Dictionary = {
   'wildcards.menu.firstList': 'Explorar listas…',
   'wildcards.chip.aria': 'Comodín {list}',
   'wildcards.chip.ariaPinned': 'Comodín {list}, fijado en {value}',
-  'wildcards.chip.unknown':
-    'La lista {list} no existe. Añádela a la carpeta Wildcards o quita la ficha.',
+  'wildcards.chip.unknown': 'Lista desconocida: {list}. Añádela a Comodines o quita la ficha.',
   'wildcards.chip.from': '{list} de {source}. Cada imagen elige una entrada.',
   'wildcards.chip.dialog': 'Comodín {list}',
   'wildcards.chip.expression': 'Expresión del comodín',
@@ -3655,8 +3595,7 @@ export const es: Dictionary = {
   'wildcards.menu.from': 'De {source}',
   'wildcards.chip.openList': 'Abrir lista',
   'wildcards.manage.title': 'Administrar listas',
-  'wildcards.manage.description':
-    'Explora las listas por fuente y categoría. Crea, edita, importa o exporta tus listas.',
+  'wildcards.manage.description': 'Gestiona tus listas por origen y categoría.',
   'wildcards.manage.new': 'Nueva lista',
   'wildcards.manage.edit': 'Editar lista',
   'wildcards.manage.editShort': 'Editar',
@@ -3677,31 +3616,28 @@ export const es: Dictionary = {
   'wildcards.manage.importFiles': { one: '{count} archivo', other: '{count} archivos' },
   'wildcards.manage.exportCollection': 'Exportar {name} en ZIP',
   'wildcards.manage.exportFailed': 'No se pudo exportar la colección.',
-  'wildcards.manage.newHint':
-    'Elige una colección o escribe un nombre nuevo. Usa / para las subcarpetas y omite la extensión .txt.',
+  'wildcards.manage.newHint': 'Elige o nombra una colección. Usa / para subcarpetas y omite .txt.',
   'wildcards.manage.confirmCreate': '¿Crear esta lista de comodines?',
   'wildcards.manage.confirmEdit': '¿Reemplazar esta lista de comodines?',
   'wildcards.manage.agent':
     'Un agente del navegador solicita guardar la lista. Revisa el destino y el texto antes de confirmar.',
   'wildcards.manage.preview':
-    'Solo se muestran los primeros {shown} de {total} caracteres. Se guardará el texto completo.',
+    'Se muestran {shown} de {total} caracteres. Se guarda el texto completo.',
   'wildcards.manage.newCollection': 'Nombre de la colección nueva',
   'wildcards.manage.collection': 'Colección',
   'wildcards.manage.path': 'Nombre de la lista',
   'wildcards.manage.pathExample': 'clima/nubes',
   'wildcards.manage.textHint':
     'Una entrada por línea. Usa # para los comentarios y 2::sol para dar el doble de peso a sol.',
-  'wildcards.manage.backup':
-    'Al guardar, la versión anterior se conserva en una carpeta de copias dentro de los datos de Studio.',
+  'wildcards.manage.backup': 'Studio guarda la versión anterior en su carpeta de datos.',
   'wildcards.manage.discard': '¿Descartar los cambios sin guardar?',
   'wildcards.manage.copy': 'Guardar como copia…',
   'wildcards.manage.save': 'Guardar cambios',
   'wildcards.manage.create': 'Crear lista',
   'wildcards.manage.loading': 'Cargando la lista…',
-  'wildcards.manage.readFailed':
-    'No se pudo leer la lista. Cierra el editor y ábrelo de nuevo para reintentar.',
+  'wildcards.manage.readFailed': 'No se pudo leer la lista. Vuelve a abrir el editor.',
   'wildcards.manage.conflict':
-    'La lista cambió desde que la abriste. Guarda una copia para conservar tus cambios o vuelve a abrir la lista para ver la versión actual.',
+    'La lista cambió. Guarda una copia para conservar tus cambios o vuelve a abrir la última versión.',
   'wildcards.manage.exists': 'Ya existe una lista con ese nombre. Elige otro nombre.',
   'wildcards.manage.collectionExists': 'Esa colección ya existe. Elige otro nombre.',
   'wildcards.manage.badLine':
@@ -3712,8 +3648,7 @@ export const es: Dictionary = {
   'wildcards.manage.importedUnresolved':
     'Las llamadas a listas que no se encontraron quedan como texto: {count}.',
   'wildcards.browser.title': 'Comodines',
-  'wildcards.browser.description':
-    'Explora las listas de comodines por fuente y categoría, e inserta una en el prompt.',
+  'wildcards.browser.description': 'Elige una lista por origen o categoría para insertarla.',
   'wildcards.browser.search': 'Buscar listas',
   'wildcards.browser.rescan': 'Volver a leer las listas',
   'wildcards.browser.rescanTooltip': 'Lee otra vez la carpeta Wildcards y los packs instalados',
@@ -3732,8 +3667,7 @@ export const es: Dictionary = {
   'wildcards.browser.addingStarter': 'Añadiendo listas…',
   'wildcards.browser.starterFailed':
     'No se pudieron añadir las listas iniciales. Vuelve a intentarlo.',
-  'wildcards.browser.noneInfo':
-    'Una lista de comodines es un conjunto de palabras. En un prompt, cada imagen elige una.',
+  'wildcards.browser.noneInfo': 'Cada imagen toma una entrada de una lista de comodines.',
   'wildcards.browser.noneHere': 'Aquí no hay listas',
   'wildcards.browser.noFavorites': 'Aún no hay favoritas',
   'wildcards.browser.noFavoritesInfo': 'Abre una lista y pulsa su estrella',
@@ -3841,23 +3775,23 @@ export const es: Dictionary = {
   'settings.group.wildcardSources': 'Fuentes',
   'settings.row.wildcardMenu': 'Menú @',
   'settings.tip.wildcardMenu':
-    'Al escribir @ en un prompt se sugieren listas y palabras. Desactivado, los tokens siguen funcionando.',
+    'Muestra listas y palabras clave al escribir @. Los códigos funcionan aunque desactives las sugerencias.',
   'settings.row.wildcardBatchMode': 'Elección en lotes',
   'settings.tip.wildcardBatchMode':
-    'Cada imagen elige sus propias entradas, o todo el lote comparte una elección. Un trabajo puede elegir la suya.',
+    'Elige por imagen o por lote. Cada trabajo puede cambiar esta opción.',
   'settings.row.wildcardSources': 'Listas disponibles',
   'settings.tip.wildcardSources':
-    'Tus colecciones, los packs de estilos instalados y las extensiones. Una fuente desactivada queda fuera de los menús y los prompts.',
+    'Las colecciones, packs y extensiones desactivados se excluyen de menús y prompts.',
   'settings.wildcards.perImage': 'Por imagen',
   'settings.wildcards.perImageTip': 'Cada imagen del lote elige de nuevo',
   'settings.wildcards.perBatch': 'Por lote',
   'settings.wildcards.perBatchTip': 'Todas las imágenes del lote reciben las mismas elecciones',
   'settings.wildcards.noSources': 'Aún no hay listas',
   'settings.wildcards.noSourcesTip':
-    'Añade las listas iniciales, o crea e importa las tuyas en Administrar listas.',
+    'Añade listas iniciales o usa Gestionar listas para crear o importar las tuyas.',
   'settings.wildcards.addStarter': 'Añadir listas iniciales',
   'settings.wildcards.addStarterTip':
-    'Copia términos comunes para prompts, en inglés, a tu carpeta Wildcards. Las listas que hayas editado no cambian.',
+    'Añade listas iniciales en inglés a la carpeta de comodines sin modificar las editadas.',
   'settings.wildcards.starterAdded': 'Listas iniciales añadidas: {added}',
   'settings.wildcards.starterAddedMissing':
     'Listas que faltaban añadidas: {added}. Sin cambios: {kept}.',
@@ -3888,7 +3822,7 @@ export const es: Dictionary = {
   'helpers.failed': 'No se pudieron cargar las guías.',
   'helpers.retry': 'Reintentar',
   'helpers.pinFailed': 'No se guardó el cambio. Vuelve a pulsar la chincheta.',
-  'helpers.empty': 'Aún no aplica ninguna guía. Aplica un estilo o agrega guías en Ajustes.',
+  'helpers.empty': 'Sin guías compatibles. Aplica un estilo o añade guías en Ajustes.',
   'helpers.manage': 'Administrar guías',
   'helpers.recipes': 'Recetas',
   'helpers.use': 'Usar',
@@ -3910,7 +3844,7 @@ export const es: Dictionary = {
   'settings.group.helpers': 'Guías',
   'settings.row.helperList': 'Guías por origen',
   'settings.tip.helperList':
-    'Guías para escribir prompts. Crear sugiere las que encajan con tus estilos. Una guía desactivada nunca se sugiere y los agentes no pueden leerla.',
+    'Crear sugiere guías según tus estilos. Las desactivadas se ocultan en las sugerencias y a los agentes.',
   'settings.helpers.rescan': 'Volver a leer guías',
   'settings.helpers.rescanTooltip': 'Leer otra vez la carpeta Helpers y las extensiones instaladas',
   'settings.helpers.openFolder': 'Abrir carpeta Helpers',
@@ -3927,10 +3861,9 @@ export const es: Dictionary = {
   'settings.helpers.tokens': '~{count} tokens',
   'settings.helpers.helperSwitch': 'Usar {name}',
   'settings.helpers.coreDescription':
-    'Consejos para escribir un prompt de imagen. Úsalos cuando no haya una guía para el estilo, el pack o el flujo.',
+    'Consejos para prompts sin una guía de estilo, pack o flujo aplicable.',
   'settings.helpers.loading': 'Cargando guías…',
-  'settings.helpers.onlyCore':
-    'Solo está la guía incluida. Abre la carpeta Helpers para agregar las tuyas, o instala un pack con guías.',
+  'settings.helpers.onlyCore': 'Añade guías en la carpeta Helpers o instala un pack con guías.',
   'imageRecipe.newPicks':
     'Configuración restaurada. Los comodines eligen valores nuevos al generar.',
   'imageRecipe.samePicks': 'Mismos valores',
@@ -3944,7 +3877,7 @@ export const es: Dictionary = {
   'styleMix.deleteAria': 'Eliminar mezcla guardada {name}',
   'styleMix.saveDialogTitle': 'Guardar mezcla de estilos',
   'styleMix.saveDialogDescription':
-    'Guarda las ranuras actuales, intensidades, controles de campos y reglas de exclusión para reutilizarlas en cualquier espacio.',
+    'Reutiliza estos estilos, intensidades, campos y exclusiones en cualquier espacio.',
   'styleMix.nameLabel': 'Nombre de la mezcla',
   'styleMix.namePlaceholder': 'p. ej. Mezcla editorial suave',
   'styleMix.saveSubmit': 'Guardar mezcla',
@@ -3978,20 +3911,18 @@ export const es: Dictionary = {
   'settings.group.userStyles': 'Mis estilos',
   'settings.group.workspaceStyles': 'Estilos del espacio',
   'settings.row.workspacesList': 'Espacios',
-  'settings.tip.workspacesList':
-    'Crea, renombra, personaliza color y emoji, cambia o elimina espacios.',
+  'settings.tip.workspacesList': 'Gestiona espacios, colores y emojis.',
   'settings.row.defaultWorkspace': 'Espacio predeterminado',
   'settings.tip.defaultWorkspace':
-    'El espacio predeterminado integrado no se puede eliminar, pero puedes renombrarlo o cambiar su aspecto.',
+    'Puedes renombrar y personalizar el espacio predeterminado, pero no borrarlo.',
   'settings.row.workspaceFolderLayout': 'Carpetas de salida por espacio',
   'settings.tip.workspaceFolderLayout':
-    'Controla si cada espacio guarda las imágenes nuevas en su propia carpeta superior dentro del directorio de salida.',
+    'Guarda las imágenes nuevas en una carpeta principal por espacio.',
   'settings.row.userStyles': 'Mis estilos',
-  'settings.tip.userStyles':
-    'Estilos personales guardados en Studio. Créalos, edítalos, duplícalos o archívalos aquí.',
+  'settings.tip.userStyles': 'Gestiona tus estilos personales en todos los espacios.',
   'settings.row.workspaceStyles': 'Estilos por espacio',
   'settings.tip.workspaceStyles':
-    'Vincula packs de estilos o categorías a cada espacio como atajo. Vincular nunca cambia un borrador ni una generación.',
+    'Vincula packs o categorías como accesos directos sin cambiar borradores ni generaciones.',
   'settings.row.agentDiagnostics': 'Prompts de diagnóstico para agentes',
   'settings.tip.agentDiagnostics':
     'Prompts listos para copiar en cualquier agente conectado a cozy-studio-mcp. Cada prompt empieza en solo lectura y pide permiso antes de escribir.',
@@ -4015,11 +3946,11 @@ export const es: Dictionary = {
   'settings.workspaces.collectionFolders': 'Carpetas por colección',
   'settings.workspaces.collectionFoldersLabel': 'Carpetas por colección de {name}',
   'settings.workspaces.collectionFoldersHint':
-    'Las imágenes nuevas se guardan en su colección. Confirma Mover imágenes para trasladar las anteriores.',
+    'Las imágenes nuevas usan carpetas por colección. Confirma Mover imágenes para las existentes.',
   'settings.workspaces.collectionFoldersOff': 'Activa antes la carpeta superior por espacio.',
   'settings.workspaces.collectionMovesAction': 'Mover imágenes',
   'settings.workspaces.collectionMovesHint':
-    'Muestra qué imágenes de este espacio irían a la carpeta de su colección. Nada se mueve hasta que confirmas.',
+    'Revisa qué imágenes pasarán a carpetas de colección antes de confirmar.',
   'settings.workspaces.collectionMovesBusy': 'Procesando…',
   'settings.workspaces.collectionMovesCount': {
     one: 'Se moverá {count} imagen',
@@ -4044,14 +3975,13 @@ export const es: Dictionary = {
   },
   'settings.styles.newStyle': 'Nuevo estilo',
   'settings.styles.loading': 'Cargando estilos…',
-  'settings.styles.emptyUserStyles':
-    'Aún no tienes estilos personales. Crea uno para reutilizar tu propio ADN visual en todos los espacios.',
+  'settings.styles.emptyUserStyles': 'Aún no tienes estilos personales.',
   'settings.styles.edit': 'Editar',
   'settings.styles.duplicate': 'Duplicar',
   'settings.styles.archive': 'Archivar',
   'settings.styles.archiveTitle': '¿Archivar el estilo "{name}"?',
   'settings.styles.archiveDescription':
-    'Esto ocultará el estilo de Crear y Estilos. Las imágenes existentes en la Biblioteca conservan sus metadatos.',
+    'Oculta el estilo en Crear y Estilos. Los metadatos se conservan.',
   'settings.styles.linkStyles': 'Vincular estilos',
   'settings.styles.linkedCount': { one: '{count} vínculo', other: '{count} vínculos' },
   'settings.styles.noLinkedStyles': 'Sin estilos vinculados',
@@ -4059,8 +3989,7 @@ export const es: Dictionary = {
     one: '{count} pack vinculado no está instalado',
     other: '{count} packs vinculados no están instalados',
   },
-  'settings.styles.noInstalledPacks':
-    'Instala un pack de estilos arriba antes de vincular packs a un espacio.',
+  'settings.styles.noInstalledPacks': 'Instala un pack para vincularlo.',
   'settings.maintenance.labelChecks': 'Qué revisa',
   'settings.maintenance.labelWhen': 'Cuándo usarlo',
   'settings.maintenance.labelSafety': 'Seguridad',
@@ -4070,27 +3999,24 @@ export const es: Dictionary = {
   'settings.maintenance.auditChecks':
     'Mide el tamaño de SQLite, datos redundantes en línea, miniaturas faltantes y el espacio de registros de diagnóstico. Suma las copias exactas detectadas en cada espacio. Solo compara imágenes fuera de la Papelera con una huella digital conocida.',
   'settings.maintenance.auditWhen':
-    'Ejecútalo primero si la Biblioteca va lenta, el espacio crece inesperadamente o antes de cualquier reparación.',
-  'settings.maintenance.auditSafety':
-    'Estrictamente solo lectura. Nunca modifica tu base de datos ni tus imágenes.',
-  'settings.maintenance.compactChecks':
-    'Busca registros antiguos con datos en línea redundantes que pueden compactarse de forma segura.',
+    'Antes de reparar o si aumenta el uso de disco o la biblioteca va lenta.',
+  'settings.maintenance.auditSafety': 'Solo lectura de la base de datos y las imágenes.',
+  'settings.maintenance.compactChecks': 'Busca datos duplicados en trabajos antiguos.',
   'settings.maintenance.compactWhen':
     'Úsalo tras muchas generaciones si la auditoría muestra muchos datos en línea o un SQLite grande.',
   'settings.maintenance.compactSafety':
     'La vista previa no escribe nada. Aplicar requiere confirmación y conserva todas las imágenes y metadatos.',
-  'settings.maintenance.thumbnailsChecks':
-    'Revisa el catálogo en busca de entradas cuya miniatura falta o no se puede leer en disco.',
+  'settings.maintenance.thumbnailsChecks': 'Busca miniaturas ausentes o ilegibles en el catálogo.',
   'settings.maintenance.thumbnailsWhen':
-    'Úsalo si las tarjetas de la Biblioteca muestran vistas previas vacías o tras importar o migrar carpetas.',
+    'Si faltan vistas previas o tras importar o migrar carpetas antiguas.',
   'settings.maintenance.thumbnailsSafety':
-    'La vista previa solo cuenta faltantes. Aplicar regenera miniaturas desde los originales sin alterarlos.',
+    'La vista previa cuenta las miniaturas ausentes. Aplicar las regenera sin cambiar los originales.',
   'settings.maintenance.logsChecks':
     'Cuenta archivos antiguos de registros de herramientas y diagnóstico en la carpeta de datos.',
   'settings.maintenance.logsWhen':
     'Úsalo cuando los registros de diagnóstico ocupen espacio innecesario tras depurar.',
   'settings.maintenance.logsSafety':
-    'Conserva los 20 registros más recientes por tarea. Nunca toca imágenes, espacios ni la base de datos.',
+    'Conserva los 20 últimos registros por tarea sin tocar imágenes, espacios ni base de datos.',
   'settings.maintenance.promptsCopy': 'Copiar prompt',
   'settings.maintenance.promptsCopied': 'Copiado',
   'settings.maintenance.promptsCopyFailed': 'No se pudo copiar al portapapeles.',
@@ -4134,7 +4060,7 @@ export const es: Dictionary = {
   'settings.providerPresets.loading': 'Leyendo presets…',
   'settings.providerPresets.loadFailed': 'Studio no pudo listar los presets.',
   'settings.providerPresets.empty':
-    'Aún no hay presets. Activa una extensión con presets de ComfyUI en Ajustes → Extensiones.',
+    'Activa una extensión con preajustes de ComfyUI en Ajustes → Extensiones.',
   'settings.providerPresets.server': 'Usa ComfyUI en {host}',
   'settings.providerPresets.noServer':
     'No hay un ComfyUI en marcha; puedes cambiar la dirección después.',
@@ -4273,13 +4199,13 @@ export const es: Dictionary = {
     'El archivo no coincide con su SHA-256 fijado. Studio borró el archivo parcial que escribió; no se añadió nada.',
   'settings.customProviders.title': 'Proveedores propios',
   'settings.customProviders.info':
-    'Un servidor que habla la API de imágenes de OpenAI, o un workflow de ComfyUI, en este equipo o en internet. Studio guarda la descripción; la clave queda en el almacén privado de claves.',
+    'Conecta un servidor de OpenAI Images o un flujo de ComfyUI local o remoto. Las claves se guardan en privado.',
   'settings.customProviders.add': 'Añadir proveedor',
   'settings.customProviders.adding': 'Añadiendo…',
   'settings.customProviders.import': 'Importar',
   'settings.customProviders.importFile': 'Importar un archivo de proveedor',
   'settings.customProviders.empty':
-    'Aún no hay proveedores propios. Añade un workflow de ComfyUI, un servidor de imágenes local o cualquier API compatible con OpenAI.',
+    'Añade un flujo de ComfyUI, un servidor local o una API compatible con OpenAI.',
   'settings.customProviders.loadFailed': 'Studio no pudo listarlos.',
   'settings.customProviders.notProviderFile': 'Este archivo no es un archivo de proveedor.',
   'settings.customProviders.saveFailed': 'Studio no pudo guardarlo.',
@@ -4606,8 +4532,8 @@ export const es: Dictionary = {
   'settings.organization.searchCollectionsPlaceholder': 'Buscar colecciones…',
   'settings.organization.manageTags': 'Gestionar etiquetas',
   'settings.organization.manageCollections': 'Gestionar colecciones',
-  'settings.organization.emptyTags': 'Usa Nueva etiqueta para crear la primera.',
-  'settings.organization.emptyCollections': 'Usa Nueva colección para crear la primera.',
+  'settings.organization.emptyTags': 'Aún no hay etiquetas.',
+  'settings.organization.emptyCollections': 'Aún no hay colecciones.',
   'settings.organization.noMatchingTags': 'No hay etiquetas que coincidan.',
   'settings.organization.noMatchingCollections': 'No hay colecciones que coincidan.',
   'settings.archive.failed': 'Falló el archivo de la Biblioteca.',
@@ -4878,7 +4804,7 @@ export const es: Dictionary = {
   'styleEditor.uncategorized': 'Sin categoría',
   'styleEditor.avoid': 'Evitar',
   'styleEditor.save': 'Guardar el estilo',
-  'styleEditor.identity': 'Dale una identidad a tu estilo',
+  'styleEditor.identity': 'Identidad del estilo',
   'styleEditor.category': 'Categoría',
   'styleEditor.tagsHint': 'Separa las etiquetas con comas',
   'styleEditor.brief': 'Brief creativo',
@@ -4894,7 +4820,7 @@ export const es: Dictionary = {
   'styleEditor.develop': 'Desarrolla tu estilo',
   'styleEditor.instructions': 'Instrucciones',
   'styleEditor.assistantInstructions': 'Instrucciones para el asistente de estilos',
-  'styleEditor.assistantPlaceholder': 'Describe el lenguaje visual que quieres crear o mejorar.',
+  'styleEditor.assistantPlaceholder': 'Describe el estilo que buscas…',
   'styleEditor.assistantFields': 'Campos que el asistente puede cambiar',
   'styleEditor.working': 'Trabajando…',
   'styleEditor.applyDraft': 'Aplicar el borrador del asistente',
@@ -4946,10 +4872,10 @@ export const es: Dictionary = {
   'styleBrowser.notice.unavailable': 'Estilo no disponible',
   'styleBrowser.notice.promptCopied': 'Prompt copiado.',
   'styleBrowser.notice.loadOrCopyFailed':
-    'No se pudo cargar ni copiar este estilo. Inténtalo de nuevo.',
-  'styleBrowser.notice.copyFailed': 'No se pudo copiar el prompt. Inténtalo de nuevo.',
+    'No se pudo cargar o copiar el estilo. Vuelve a intentarlo.',
+  'styleBrowser.notice.copyFailed': 'No se pudo copiar el prompt. Vuelve a intentarlo.',
   'styleBrowser.notice.promptLoadFailed':
-    'No se pudo cargar el prompt de este estilo. Inténtalo de nuevo.',
+    'No se pudo cargar el prompt del estilo. Vuelve a intentarlo.',
   'styleBrowser.notice.previousRestored': 'Prompt anterior restaurado.',
   'styleBrowser.target.material': 'Objetivo del material',
   'styleBrowser.target.materialPlaceholder':
@@ -4962,7 +4888,7 @@ export const es: Dictionary = {
   'styleDetail.originalPrompt': 'Prompt original',
   'styleDetail.metadataFailed': 'No se pudieron cargar algunos metadatos originales.',
   'styleEditor.actionFailed': 'Falló la acción del estilo.',
-  'styleEditor.onlyImages': 'Solo se pueden usar archivos de imagen como referencias de estilo.',
+  'styleEditor.onlyImages': 'Elige una imagen como referencia de estilo.',
   'styleEditor.action.draft': 'Borrador',
   'styleEditor.action.improve': 'Mejorar',
   'styleEditor.action.transfer': 'Transferir',
@@ -5101,7 +5027,7 @@ export const es: Dictionary = {
   'subscriptionDiagnostic.aria': 'Diagnóstico de cuota',
   'support.title': 'Ayuda a que Cozy Studio siga avanzando.',
   'support.intro':
-    'Cozy Studio es un proyecto independiente y de código abierto. Tu apoyo ayuda a sacar tiempo para el desarrollo, las correcciones, las pruebas de integración y la documentación.',
+    'Apoya el desarrollo, las correcciones, las pruebas y la documentación de este proyecto independiente de código abierto.',
   'support.optional':
     'Las contribuciones son opcionales. No necesitas donar para usar la app, y apoyar a Cozy no compra créditos de generación de imágenes.',
   'support.newTab': '(se abre en una pestaña nueva)',
@@ -5144,11 +5070,10 @@ export const es: Dictionary = {
     other: '¿Marcar {count} trabajos como fallidos?',
   },
   'queue.bulk.confirmBody':
-    'Estos trabajos están en revisión porque Studio no pudo confirmar sus resultados. Puede que el proveedor ya haya hecho las imágenes.',
-  'queue.bulk.confirmDetail1':
-    'Hazlo solo si no llegó a la Biblioteca ninguna imagen de estos trabajos.',
+    'Resultados sin confirmar. El proveedor podría haber generado las imágenes.',
+  'queue.bulk.confirmDetail1': 'Continúa solo si ninguna llegó a tu biblioteca.',
   'queue.bulk.confirmDetail2':
-    'Después, Reintentar envía cada trabajo otra vez. Si el proveedor sí hizo una imagen, el reintento gasta tu uso del proveedor por segunda vez.',
+    'Reintentar reenvía cada trabajo y puede consumir dos veces tu cuota del proveedor.',
   'support.helpBefore': 'También puedes ayudar',
   'support.reportBug': 'reportando un error con claridad',
   'support.helpAfter': ', mejorando la documentación o compartiendo lo que creas.',

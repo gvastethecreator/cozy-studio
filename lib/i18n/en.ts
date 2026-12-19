@@ -5,23 +5,21 @@ import {
 } from '../../packages/shared/src/helpers/coreHelperText';
 
 export const en = {
-  'libraryLocation.copyTitle': 'Which data folder should Studio use?',
-  'libraryLocation.copySummary': 'This folder is a copy, and the original is still there.',
+  'libraryLocation.copyTitle': 'Choose a data folder',
+  'libraryLocation.copySummary': 'This is a copy. The original still exists.',
   'libraryLocation.incompleteTitle': 'Image files are missing',
-  'libraryLocation.incompleteSummary':
-    'This folder was moved or restored, but not all of its image files are in it.',
+  'libraryLocation.incompleteSummary': 'Some image files are missing after the move or restore.',
   'libraryLocation.originalMissingTitle': 'The original folder is not available',
   'libraryLocation.originalMissingSummary':
-    'You chose to keep using it. Connect its drive or restore it, then check again.',
-  'libraryLocation.unconfirmedTitle': 'The drive of the data folder is not connected',
+    'Reconnect its drive or restore the folder, then check again.',
+  'libraryLocation.unconfirmedTitle': 'Data drive disconnected',
   'libraryLocation.unconfirmedSummary':
-    'Connect it and check again, or use this folder if it is the one that you moved.',
+    'Reconnect and check again, or use this folder if you moved it here.',
   'libraryLocation.failedTitle': 'Studio could not update the data folder',
-  'libraryLocation.failedSummary':
-    'Your images were not changed. Fix the problem below, then try again.',
+  'libraryLocation.failedSummary': 'Images unchanged. Fix the issue below and retry.',
   'libraryLocation.workingTitle': 'Studio is updating your data folder',
   'libraryLocation.workingSummary':
-    'This can take a few minutes. You can close this page: the work goes on while Studio runs.',
+    'You can close this page while Studio runs. This may take a few minutes.',
   'libraryLocation.dataFolder': 'Data folder',
   'libraryLocation.thisFolder': 'This folder',
   'libraryLocation.originalFolder': 'Original folder',
@@ -34,13 +32,13 @@ export const en = {
   'libraryLocation.noChange': 'None yet',
   'libraryLocation.useThis': 'Use this folder',
   'libraryLocation.useThisHelp':
-    'Studio updates the paths saved in this folder, after a backup of its database. It does not change the original folder.',
+    'Studio backs up this database and updates its paths without changing the original folder.',
   'libraryLocation.useOriginal': 'Keep using the original',
   'libraryLocation.useOriginalHelp':
-    'Studio opens the original folder from now on. This folder stays as it is.',
+    'Studio will use the original folder and leave this copy unchanged.',
   'libraryLocation.useAnyway': 'Use this folder anyway',
   'libraryLocation.useAnywayHelp':
-    'Studio updates every saved path, after a backup of the database. Files that are not here do not open until you copy them.',
+    'Studio backs up the database and updates all paths. Copy missing files here to open them.',
   'libraryLocation.checkAgain': 'Check again',
   'libraryLocation.checkAgainHelp': 'Look at the folders again.',
   'libraryLocation.tryAgain': 'Try again',
@@ -49,7 +47,7 @@ export const en = {
   'libraryLocation.onlyOld': 'Only in the old folder',
   'libraryLocation.copyFirst': 'Copy the missing files into this folder first.',
   'libraryLocation.outside':
-    'Both folders use the same images in {folder}, {count} in all. Deleting one here deletes it for both.',
+    'Both folders share {count} images in {folder}. Deleting one affects both.',
   'libraryLocation.cancelsJobs':
     'Using this folder cancels its waiting jobs ({count}), so that none runs twice.',
   'libraryLocation.nothingChanged': 'Studio changes nothing until you choose.',
@@ -65,7 +63,7 @@ export const en = {
   'libraryLocation.stopped': 'Look at the Studio window and the log.',
   'libraryLocation.errorNoSpace': 'The disk is full. Free some space, then try again.',
   'libraryLocation.errorNoPermission':
-    'Studio may not write to the data folder. Remove the read-only setting or fix access, then try again.',
+    'Can’t write to the data folder. Allow write access and retry.',
   'libraryLocation.errorInUse': 'Another program is using the database. Close it, then try again.',
   'libraryLocation.errorOther': 'Something stopped the update. See the technical details.',
   'libraryLocation.errorOriginalNewer':
@@ -91,11 +89,10 @@ export const en = {
   'library.sort.ratio': 'Aspect ratio',
   'library.sort.color': 'By color',
   'library.color.title': 'Color',
-  'library.color.tooltip':
-    'Show images with a color. Studio reads the colors of each image on this computer, with no model.',
+  'library.color.tooltip': 'Filter by color, detected locally without a model.',
   'library.color.active': 'Color: {color}',
   'library.color.all': 'All colors',
-  'library.color.hint': 'A color shows when it covers part of the image. Read on this computer.',
+  'library.color.hint': 'Colors reflect areas of the image, analyzed locally.',
   'library.color.reading': 'Reading colors: {count} images left.',
   'library.color.name.red': 'Red',
   'library.color.name.orange': 'Orange',
@@ -124,7 +121,7 @@ export const en = {
   'library.panel.label': 'Selection details',
   'library.panel.toggle': 'Details panel',
   'library.panel.toggleOnTip': 'Details panel: on. Click to use the floating action bar instead',
-  'library.panel.toggleOffTip': 'Details panel: off. Click to show the selection in a side panel',
+  'library.panel.toggleOffTip': 'Show selection details in a side panel',
   'library.panel.open': 'Open in viewer',
   'library.panel.cardHint': 'Double-click or press Enter to open the viewer',
   'library.panel.workspaces': 'Workspaces',
@@ -153,14 +150,12 @@ export const en = {
   'library.search': 'Search library',
   'library.searchPlaceholder': 'Search or #tag',
   'library.similar.title': 'Search by similarity',
-  'library.similar.intro':
-    'Describe a scene or choose an example image. Images and searches stay on your computer.',
+  'library.similar.intro': 'Describe a scene or pick an image. Searches and images stay local.',
   'library.similar.row.download': 'Download',
   'library.similar.row.downloadNote': 'Only the first time you turn it on',
   'library.similar.row.upTo': 'Up to {size} MB',
   'library.similar.row.disk': 'On disk',
-  'library.similar.row.diskNote':
-    'All workspaces share the engine and the model. Each workspace adds its own index.',
+  'library.similar.row.diskNote': 'Workspaces share the engine and model, each with its own index.',
   'library.similar.row.about': 'About {size} MB',
   'library.similar.row.indexed': 'Indexed',
   'library.similar.row.failed': 'Not indexed',
@@ -176,7 +171,7 @@ export const en = {
   'library.similar.selectExample': 'To search by image, select one and open this panel again.',
   'library.similar.literal': 'Return to literal search',
   'library.similar.confirm':
-    'Remove this workspace’s index and turn off similarity search? Your images and the shared download will stay on disk.',
+    'Disable similarity search and delete this index? Images and shared downloads stay on disk.',
   'library.similar.indexed': '{indexed} of {total}',
   'library.similar.transfer': '{current} of {total} MB',
   'library.similar.readError': 'Could not read the index status. Trying again.',
@@ -193,8 +188,7 @@ export const en = {
   'library.similar.action.disable': 'Turn off',
   'library.similar.action.purge': 'Delete index',
   'library.similar.phase.unavailable': 'Unavailable',
-  'library.similar.unsupported':
-    'Similarity search is unavailable on this computer. You can still search by text and tags.',
+  'library.similar.unsupported': 'Similarity search unavailable here. Search by text or tags.',
   'library.similar.phase.off': 'Off',
   'library.similar.phase.downloading': 'Downloading',
   'library.similar.phase.checking': 'Checking files',
@@ -210,8 +204,7 @@ export const en = {
     'The local engine could not start. Check disk space and activate again.',
   'library.similar.error.index':
     'Could not update the index. Check file access and activate again.',
-  'library.searchHint':
-    'Search the whole workspace. Use #tag for exact tags; multiple hashtags must all match.',
+  'library.searchHint': 'Search this workspace. All #tags must match exactly.',
   'library.actions': 'Library actions',
   'library.thumbnailSize': 'Thumbnail size',
   'library.sortTooltip': 'Sort Images',
@@ -279,19 +272,15 @@ export const en = {
   'workspaces.save': 'Save',
   'workspaces.appearance.color': 'Color',
   'workspaces.appearance.emoji': 'Emoji',
-  'workspaces.error.create':
-    'Unable to create workspace. Check that the studio backend is running.',
+  'workspaces.error.create': 'Couldn’t create workspace. Check the Studio server.',
   'workspaces.error.protected': 'The default workspace cannot be deleted.',
   'workspaces.error.delete': 'Unable to delete workspace. Try again.',
   'workspaces.error.reorder': 'Unable to reorder workspaces.',
-  'workspaces.error.rename':
-    'Unable to rename workspace. Check that the studio backend is running and try again.',
-  'workspaces.error.appearance':
-    'Unable to update workspace look. Check the backend and try again.',
-  'workspaces.error.styles':
-    'Unable to save the project styles. Check that the studio backend is running and try again.',
+  'workspaces.error.rename': 'Couldn’t rename workspace. Check the Studio server and retry.',
+  'workspaces.error.appearance': 'Couldn’t update appearance. Check the Studio server and retry.',
+  'workspaces.error.styles': 'Couldn’t save styles. Check the Studio server and retry.',
   'workspaces.error.folders':
-    'Unable to save collection folders. Check that the studio backend is running and try again.',
+    'Couldn’t save collection folders. Check the Studio server and retry.',
   'workspaces.accent.rose': 'Rose',
   'workspaces.accent.red': 'Red',
   'workspaces.accent.orange': 'Orange',
@@ -327,8 +316,7 @@ export const en = {
   'library.noMatches': 'No matching images',
   'library.startHere': 'No images yet',
   'library.emptyWorkspace': 'This workspace is empty',
-  'library.emptyWorkspaceHint':
-    'Your other workspaces have {images} images. Open one, or create an image here.',
+  'library.emptyWorkspaceHint': 'Other workspaces contain {images} images.',
   'library.openWorkspaces': 'Open workspaces',
   'library.unorganizedFilterHint': 'Turn off Unorganized to see images with tags or collections.',
   'library.emptyCollection': 'No images in this collection.',
@@ -384,8 +372,7 @@ export const en = {
   'library.batch.loading': { one: 'Loading {count} image…', other: 'Loading {count} images…' },
   'library.batch.copy': 'Copy image',
   'library.collections.scope': 'Collections belong to a single workspace',
-  'library.collections.scopeHint':
-    'Collections belong to a single workspace. Select images from one workspace to add them to a collection.',
+  'library.collections.scopeHint': 'Select images from one workspace per collection.',
   'library.untitledImage': 'Untitled image',
   'library.card.downloadFailed': 'Could not download image.',
   'library.card.actionFailed': 'Could not complete image action. Please try again.',
@@ -433,14 +420,14 @@ export const en = {
   'library.trash.empty': 'Empty Trash',
   'library.trash.emptyWorkspace': 'Empty workspace Trash',
   'library.trash.isEmpty': 'Trash is empty',
-  'library.trash.isEmptyHint': 'Images you delete stay here until you restore them or empty Trash.',
+  'library.trash.isEmptyHint': 'Deleted images stay until restored or permanently deleted.',
   'library.trash.noMatchesHint': 'No trashed images match these filters.',
   'library.trash.confirm.emptyTitle': 'Permanently empty Trash',
   'library.trash.confirm.emptyWorkspaceTitle': 'Permanently empty Trash for “{workspace}”',
   'library.trash.confirm.emptyBody':
     'This permanently deletes trashed images from disk and cannot be undone.',
   'library.trash.confirm.emptyWorkspaceBody':
-    'This permanently deletes the trashed images of “{workspace}” from disk and cannot be undone. Trash of other workspaces is kept.',
+    'Permanently delete trashed files from “{workspace}” only? This cannot be undone.',
   'library.trash.confirm.emptyCount': {
     one: '{count} image will be permanently deleted from disk.',
     other: '{count} images will be permanently deleted from disk.',
@@ -448,7 +435,7 @@ export const en = {
   'library.trash.confirm.cannotUndo': 'This action cannot be undone.',
   'library.trash.confirm.clearTitle': 'Move workspace images to Trash',
   'library.trash.confirm.clearBody':
-    'This moves every active image in this workspace to Trash, including images hidden by search or favorites filters.',
+    'Moves all active images in this workspace to Trash, including hidden results.',
   'library.trash.confirm.moveToTrash': 'Move to Trash',
   'library.trash.confirm.workspace': 'Workspace: {workspace}',
   'library.trash.confirm.moveCount': {
@@ -538,15 +525,14 @@ export const en = {
     other: 'Rename {count} images',
   },
   'library.rename.headingTooltip':
-    'Renames the file on disk and sets the title on the card. One Undo puts both back. The file extension never changes.',
+    'Rename the file and card together. Undo restores both. The extension stays unchanged.',
   'library.rename.mode': 'How to name',
   'library.rename.modeTooltip':
-    'Template: one pattern names every image from its details. Names: write each name, or ask a local model.',
+    'Use a template based on image details, enter individual names or ask a local model.',
   'library.rename.mode.template': 'Template',
   'library.rename.mode.names': 'Names',
   'library.rename.pattern': 'Name pattern',
-  'library.rename.patternTooltip':
-    'Text and tokens. A token without a value drops out with the separator next to it.',
+  'library.rename.patternTooltip': 'Empty tokens disappear along with their separator.',
   'library.rename.tokens': 'Tokens',
   'library.rename.token.name': 'The current file name',
   'library.rename.token.date': 'The date the image was made, 2026-12-11',
@@ -576,7 +562,7 @@ export const en = {
   'library.rename.counterPadShort': 'Digits',
   'library.rename.suggest': 'Suggest names',
   'library.rename.suggestTooltip':
-    '{name} looks at each image and proposes a name. It runs on this computer. Review the names before you rename.',
+    '{name} suggests names locally from each image. Review before renaming.',
   'library.rename.suggesting': 'Suggesting {done}/{total}…',
   'library.rename.suggestFailed': 'Could not suggest names.',
   'library.rename.nameFor': 'New name for {file}',
@@ -594,8 +580,7 @@ export const en = {
     other: '{count} names were taken in their folders, so -2, -3… was added.',
   },
   'library.rename.loading': 'Reading names…',
-  'library.rename.tooMany':
-    'Rename at most {max} images at a time. Narrow the filter or the selection.',
+  'library.rename.tooMany': 'Limit: {max} images. Narrow your selection or filters.',
   'library.rename.submit': {
     one: 'Rename',
     other: 'Rename {count}',
@@ -622,8 +607,7 @@ export const en = {
   'emptyState.library.browseStylesTip': 'Pick a look before you generate',
   'emptyState.trash.back': 'Back to Library',
   'emptyState.jobs.none': 'No jobs yet',
-  'emptyState.jobs.noneInfo':
-    'Each generation you queue appears here with its progress, results and log.',
+  'emptyState.jobs.noneInfo': 'Track progress, results and logs for queued jobs.',
   'emptyState.jobs.show': 'Show {segment}',
   'emptyState.styles.getPacksTip': 'Open Settings › Styles',
   'emptyState.styles.create': 'Create a style',
@@ -683,7 +667,7 @@ export const en = {
   'library.organize.collection': 'collection',
   'library.organize.deleteHint': 'The images will stay in your Library.',
   'library.organize.deleteHintFolders':
-    'The images will stay in your Library. Their files move to their next collection folder, or to the workspace folder.',
+    'Images stay in your Library. Files move to the next collection folder or the workspace folder.',
   'library.organize.deleteCollection': 'Delete collection',
   'library.organize.newTag': 'New tag',
   'library.organize.newCollection': 'New collection',
@@ -725,7 +709,7 @@ export const en = {
   'library.suggestions.kind.visual': 'Look alike: {detail}',
   'library.suggestions.visualOff': 'More groups by look need similarity search.',
   'library.suggestions.visualOffHint':
-    'Turn on similarity search with its control in the Library toolbar. Suggest never starts its download.',
+    'Enable similarity search in the Library toolbar. Suggest won’t start the download.',
   'library.suggestions.visualPending': {
     one: '{count} reference is not indexed yet.',
     other: '{count} references are not indexed yet.',
@@ -736,8 +720,7 @@ export const en = {
     one: '{count} more group',
     other: '{count} more groups',
   },
-  'library.suggestions.moreGroupsHint':
-    'Apply these groups and run Suggest again to see the next ones.',
+  'library.suggestions.moreGroupsHint': 'Apply these groups, then run Suggest again.',
   'library.suggestions.finding': 'Finding groups…',
   'library.suggestions.retry': 'Retry',
   'library.suggestions.conflictHint':
@@ -789,7 +772,7 @@ export const en = {
   'library.suggestions.unknownGroup':
     'Unknown result for {name}. This group may have been organized.',
   'library.suggestions.unknownHint':
-    'Close this dialog, then open Recent changes in Tags or Collections to check and undo the change before trying again. Undo here covers only confirmed groups.',
+    'Only confirmed groups can be undone here. Before retrying, check Recent changes in Tags or Collections and undo there.',
   'library.suggestions.skipped': {
     one: '{count} images could not be restored because they changed or are no longer available.',
     other: '{count} images could not be restored because they changed or are no longer available.',
@@ -832,7 +815,7 @@ export const en = {
   'settings.nav.help': 'About',
   'settings.nav.updates': 'Updates',
   'settings.group.about': 'About Cozy Studio',
-  'settings.tip.aboutStudio': 'The installed version, the source code, licenses and support.',
+  'settings.tip.aboutStudio': 'Version, source, licenses and support.',
   'settings.about.tagline': 'A local image studio',
   'settings.about.version': 'Version',
   'settings.about.licence': 'License',
@@ -864,13 +847,13 @@ export const en = {
   'settings.group.updates': 'Updates',
   'settings.group.guide': 'Getting started',
   'settings.row.theme': 'Theme',
-  'settings.tip.theme': 'Surfaces and text. Your accent color stays the same.',
+  'settings.tip.theme': 'Changes surfaces and text while keeping your accent.',
   'settings.row.appearanceMode': 'Light or dark',
   'settings.tip.appearanceMode': 'System follows your operating system.',
   'settings.row.accent': 'Accent color',
-  'settings.tip.accent': 'Buttons, selection and focus. Themes never change it.',
+  'settings.tip.accent': 'Applies to buttons, selections and focus across themes.',
   'settings.row.textSize': 'Text size',
-  'settings.tip.textSize': 'Base size of all interface text. The default is 18 px.',
+  'settings.tip.textSize': 'Default interface size: 18 px.',
   'settings.row.motion': 'Motion',
   'settings.tip.motion': 'Follow your system or reduce movement.',
   'settings.row.surfaceBrightness': 'Brightness',
@@ -878,82 +861,75 @@ export const en = {
   'settings.row.surfaceContrast': 'Contrast',
   'settings.tip.surfaceContrast': 'Separation between panels, cards and inputs.',
   'settings.row.surfaceSaturation': 'Saturation',
-  'settings.tip.surfaceSaturation': 'Color strength of the accent and of tinted surfaces.',
+  'settings.tip.surfaceSaturation': 'Accent and surface color intensity.',
   'settings.row.surfaceTint': 'Accent tint',
-  'settings.tip.surfaceTint': 'Blends a hint of the accent hue into the surfaces.',
+  'settings.tip.surfaceTint': 'Tints surfaces with the accent color.',
   'settings.row.spacing': 'Spacing',
   'settings.tip.spacing': 'Padding density of panels and sections.',
   'settings.row.uiSounds': 'UI sounds',
-  'settings.tip.uiSounds': 'Soft audio cues for buttons, switches, sliders and notices.',
+  'settings.tip.uiSounds': 'Feedback for buttons, switches, sliders and notices.',
   'settings.row.soundVolume': 'Sound volume',
   'settings.tip.soundVolume': 'Master level of interface sounds.',
   'settings.row.toolsPanel': 'Tools panel position',
   'settings.row.jobsPanel': 'Jobs panel position',
   'settings.row.createThumbnails': 'Create thumbnails position',
-  'settings.tip.createThumbnails':
-    'Where Create shows the result thumbnails next to the main image.',
+  'settings.tip.createThumbnails': 'Position relative to the main image.',
   'settings.row.duplicateSameWorkspace': 'Same file in this workspace',
-  'settings.tip.duplicateSameWorkspace':
-    'What a folder import does when this workspace already has the exact same file.',
+  'settings.tip.duplicateSameWorkspace': 'Applies to identical files imported from folders.',
   'settings.row.duplicateOtherWorkspace': 'Same file in another workspace',
-  'settings.tip.duplicateOtherWorkspace':
-    'What a folder import does when another workspace already has the exact same file.',
+  'settings.tip.duplicateOtherWorkspace': 'Checks folder imports against other workspaces.',
   'settings.row.duplicateTrash': 'Same file in the Trash',
-  'settings.tip.duplicateTrash':
-    'What a folder import does when the exact same file is in this workspace’s Trash.',
+  'settings.tip.duplicateTrash': 'Checks folder imports against this workspace’s Trash.',
   'settings.row.compactControls': 'Compact workspace controls',
   'settings.tip.compactControls': 'Shows a smaller command bar in workspaces.',
   'settings.row.allResults': 'Show all workspace results',
   'settings.tip.allResults': 'Include results from every workflow in the carousel.',
   'settings.row.clearReview': 'Clear review list on startup',
-  'settings.tip.clearReview': 'Hides past review and failed jobs. Their records and images stay.',
+  'settings.tip.clearReview': 'Hides review and failed jobs without deleting records or images.',
   'settings.row.defaultProvider': 'Default provider',
-  'settings.tip.defaultProvider': 'New jobs use this provider unless you pick another one.',
+  'settings.tip.defaultProvider': 'Applies unless you choose another provider for a job.',
   'settings.row.modelSettings': 'Model and execution',
-  'settings.tip.modelSettings': 'Default model and effort for the default provider.',
+  'settings.tip.modelSettings': 'Default model and effort for this provider.',
   'settings.row.accounts': 'Provider accounts',
-  'settings.tip.accounts': 'Sign in and check the status of each provider.',
+  'settings.tip.accounts': 'Sign in or check provider status.',
   'settings.row.outputDirectory': 'Output directory',
   'settings.tip.outputDirectory':
-    'For new images and exports. Existing files move only when you apply workspace folders.',
+    'New images and exports go here. Apply workspace folders to move existing files.',
   'settings.row.folderStructure': 'Folder structure',
-  'settings.tip.folderStructure': 'How Studio nests new images inside the output folder.',
+  'settings.tip.folderStructure': 'Subfolders for new images.',
   'settings.row.filenamePreset': 'File name',
-  'settings.tip.filenamePreset': 'Pattern for the names of new files.',
+  'settings.tip.filenamePreset': 'Naming pattern for new files.',
   'settings.row.filenameTemplate': 'File name template',
   'settings.tip.filenameTemplate': 'Studio adds the image extension automatically.',
   'settings.row.dataFolder': 'Studio data folder',
   'settings.tip.dataFolder': 'Where Studio keeps its database and settings.',
   'settings.row.externalFolder': 'External folder to scan',
-  'settings.tip.externalFolder':
-    'Find images to import. This does not change where new images are saved.',
+  'settings.tip.externalFolder': 'Find images to import without changing the output folder.',
   'settings.row.discoverImages': 'Discover external images',
-  'settings.tip.discoverImages': 'Looks for images that other tools saved in the folder above.',
+  'settings.tip.discoverImages': 'Find images saved here by other tools.',
   'settings.group.libraryView': 'View',
   'settings.row.libraryDetailsPanel': 'Details panel',
   'settings.tip.libraryDetailsPanel':
-    'Selecting images opens a side panel with the preview, details and actions. Off: a floating action bar appears instead.',
+    'Show selected images, details and actions in a side panel or use a floating toolbar when off.',
   'settings.row.autoTagGenerated': 'Tag new images automatically',
   'settings.tip.autoTagGenerated':
-    'Adds up to eight tags from the workflow, styles, picks from wildcard lists that allow automatic tags and existing workspace tags mentioned in the prompt. This costs nothing. A job that sets its own tags keeps them.',
+    'Up to eight free tags from workflows, styles, eligible wildcard picks and workspace tags in the prompt. Jobs with their own tags keep them.',
   'settings.row.importSources': 'Import sources',
-  'settings.tip.importSources': 'Register a folder, then copy selected images into the Library.',
+  'settings.tip.importSources': 'Register a folder to import selected images.',
   'settings.row.tagsCollections': 'Tags & collections',
-  'settings.tip.tagsCollections':
-    'Each workspace has its own tags and collections. Switch workspaces to edit another one.',
+  'settings.tip.tagsCollections': 'Switch workspaces to edit their tags and collections.',
   'settings.row.libraryArchive': 'Export / import workspace',
   'settings.tip.libraryArchive':
-    'Export this workspace with its original images, tags and collections. Import creates a new workspace. Up to 1 GiB.',
+    'Exports original images, tags and collections up to 1 GiB. Import creates a workspace.',
   'settings.row.workspaceMetadata': 'Export workspace metadata',
   'settings.tip.workspaceMetadata':
-    'Exports settings only. Image files are not included; this is not a Library backup.',
+    'Settings only, without images. Use workspace export for backups.',
   'settings.row.stylePacks': 'Style packs',
-  'settings.tip.stylePacks':
-    'Install packs published on GitHub or in a private hub. Studio checks each download before it replaces the installed version.',
+  'settings.tip.stylePacks': 'Open a pack to manage its styles for Styles and Create.',
   'settings.group.codeExtensions': 'Extensions',
   'settings.row.codeExtensions': 'Extensions',
   'settings.tip.codeExtensions':
-    'Workflows, views and tools that you can turn off. Existing jobs and images stay in the Library. An extension runs its own code on this computer, and only after you turn it on.',
+    'Enabled extensions run code locally. Disabling them keeps jobs and images in your Library.',
   'nav.extensionOpen': 'Open {name}',
   'extensions.view.reload': 'Reload',
   'extensions.output.title': 'Save to the Library?',
@@ -987,7 +963,7 @@ export const en = {
   'extensions.view.workflowOff': '{name} is turned off',
   'extensions.view.workflowMissing': 'Workflow {name} is not available',
   'extensions.view.workflowOffHint':
-    'Turn on {extension} in Settings › Extensions. Its jobs and images stay in your Library.',
+    'Enable {extension} in Settings › Extensions. Your jobs and images are safe.',
   'extensions.permission.storage': 'Keep its own files and settings',
   'extensions.permission.imagesProcess':
     'Read pixels and save processed images in the extension’s own folder',
@@ -1011,8 +987,7 @@ export const en = {
   'extensions.permission.jobsRead': 'See your jobs and their progress',
   'extensions.permission.jobsSubmit':
     'Repeat a local test (dry_run) without provider usage at an authorized agent’s request',
-  'extensions.permission.runtime':
-    'Run a small AI model on this computer. Nothing downloads until you choose one',
+  'extensions.permission.runtime': 'Run a local AI model downloaded only on request',
   'extensions.permission.workflowRuns':
     'Track jobs from its own workflow runs and read their status',
   'extensions.permission.outputsCapture':
@@ -1028,18 +1003,18 @@ export const en = {
   'extensions.provider.header': 'Authentication header',
   'extensions.provider.paths': 'Allowed path prefixes',
   'extensions.provider.consent':
-    'Review the destinations and permissions before turning on this provider. Studio adds your key only to approved requests.',
+    'Check destinations and permissions before enabling. Only approved requests include your key.',
   'extensions.provider.approved': 'Approved destinations and keys',
   'extensions.provider.keyFormat':
     'Enter a key of up to {max} printable ASCII characters without spaces.',
   'extensions.provider.changed':
-    'Studio could not confirm the approval. Review the latest destinations and permissions before trying again.',
+    'Approval unconfirmed. Review current destinations and permissions before retrying.',
   'extensions.provider.noSlot': 'Studio has not confirmed access to this key slot.',
   'extensions.provider.retired': 'Keys without access',
   'extensions.provider.noAccess': 'No access',
   'extensions.provider.uncertain': 'Key not confirmed. Save it again or remove it.',
   'extensions.provider.retiredHint':
-    'These approvals are inactive. You can remove their saved keys or clear a pending removal here, even after uninstalling the extension.',
+    'Remove saved keys or cancel pending removals for inactive approvals, even after uninstalling.',
   'extensions.provider.policy': 'Approval',
   'extensions.provider.keyIdentity': '{provider} · {slot} · Approval {policy}',
   'extensions.provider.removeKey': 'Remove key for {key}',
@@ -1053,22 +1028,20 @@ export const en = {
     'The extension sets the model. Manage permissions and keys in Settings → Extensions.',
   'extensions.provider.ready': 'Ready',
   'extensions.provider.chooseSize':
-    'This provider does not support {size}. Choose another size in generation options.',
+    'Unsupported size: {size}. Choose another in generation options.',
   'extensions.provider.sizePlaceholder': 'Choose a size',
   'extensions.provider.reattach':
-    'Studio could not verify the original in this workspace. Attach it again before generating.',
+    'Original unverified in this workspace. Attach it again before generating.',
   'extensions.provider.referenceUnsupported':
     'This provider does not support masks, control images, or weighted references. Choose another provider.',
   'imageEditor.unavailable':
     'This model only accepts text. Choose an edit model in Settings → Providers.',
   'create.block.textOnly': 'Text only',
   'create.block.imageLimit': 'Limit of {max} images',
-  'extensions.provider.noImages':
-    'This provider accepts text only. Remove the images or choose another provider.',
+  'extensions.provider.noImages': 'Text only. Remove images or switch providers.',
   'extensions.provider.noMask':
     'This provider edits the whole image using your prompt. It does not support masks.',
-  'extensions.provider.tooMany':
-    'This provider accepts at most {max} reference images. Remove some or choose another provider.',
+  'extensions.provider.tooMany': 'Limit: {max} references. Remove some or switch providers.',
   'extensions.provider.unverified':
     'Provider extensions require a verified installation from an official source.',
   'extensions.provider.invalid': 'The provider description is missing or invalid.',
@@ -1077,8 +1050,7 @@ export const en = {
     'Add ComfyUI provider presets. Studio reads them as files and starts nothing',
   'extensions.permission.wildcardsRead': 'Read your wildcard lists and preview their picks',
   'extensions.permission.helpersRead': 'Read the helpers (prompt-writing guides) that apply',
-  'extensions.permission.comfyLaunch':
-    'Start and stop ComfyUI installs that Studio found on this computer, only on this computer',
+  'extensions.permission.comfyLaunch': 'Start and stop detected ComfyUI installations locally',
   'comfyLaunch.grant.ask': 'Let {extension} start ComfyUI at {label}?',
   'comfyLaunch.grant.infoLabel': 'About starting ComfyUI',
   'comfyLaunch.grant.info':
@@ -1217,7 +1189,7 @@ export const en = {
   'extensions.trust.permissions': 'It may',
   'extensions.trust.noPermissions': 'Nothing beyond showing its view',
   'extensions.trust.warning':
-    'Extensions are not sandboxed. Its code runs with your user account on this computer. Turn on only extensions you trust.',
+    'Extensions run unsandboxed with your account privileges. Enable only those you trust.',
   'extensions.trust.cancel': 'Cancel',
   'extensions.trust.enable': 'Turn on',
   'extensions.row.permissions': 'Permissions',
@@ -1233,7 +1205,7 @@ export const en = {
   'extensions.row.workflows': 'Workflows',
   'extensions.runtime.title': 'Local AI model',
   'extensions.runtime.info':
-    '{name} can use an AI model on this computer. Images never leave this computer, and nothing downloads until you click Download.',
+    '{name} processes images locally and downloads a model only when you choose Download.',
   'extensions.runtime.unavailable': 'Not available on this computer yet ({platform}).',
   'extensions.runtime.badge.notSetUp': 'Not set up',
   'extensions.runtime.badge.downloading': 'Downloading {percent}',
@@ -1260,14 +1232,14 @@ export const en = {
     'Frees {size}, engine included. Your Library and tags stay as they are.',
   'extensions.runtime.folder': 'Folder',
   'extensions.runtime.folderInfo':
-    'Where Studio saves the models: a folder on this computer, outside your Library. Network drives are not allowed.',
+    'Choose a local folder outside your Library. Network drives aren’t supported.',
   'extensions.runtime.studioFolder': 'Studio’s folder',
   'extensions.runtime.free': '{size} free',
   'extensions.runtime.change': 'Change',
   'extensions.runtime.changeLocked': 'To use another folder, delete the downloaded models first.',
   'extensions.runtime.picker.title': 'Save models in',
   'extensions.runtime.picker.need':
-    'Needs {size} plus 2 GB to spare. Use a folder on this computer, outside your Library; network drives are not allowed.',
+    'Choose a local folder outside your Library with {size} plus 2 GB free.',
   'extensions.runtime.picker.notEnough': 'Not enough space',
   'extensions.runtime.picker.customPlaceholder': 'Other folder (full path)',
   'extensions.runtime.picker.use': 'Use',
@@ -1279,8 +1251,7 @@ export const en = {
   'extensions.runtime.job.speed': '{speed}/s',
   'extensions.runtime.job.leftSeconds': '{count} s left',
   'extensions.runtime.job.leftMinutes': '{count} min left',
-  'extensions.runtime.job.hint':
-    'You can keep working. Studio checks every file before it uses it.',
+  'extensions.runtime.job.hint': 'Keep working while Studio verifies each file.',
   'extensions.runtime.job.cancel': 'Cancel download',
   'extensions.runtime.job.failed': 'Download stopped.',
   'extensions.runtime.job.cancelled': 'Download cancelled.',
@@ -1345,10 +1316,10 @@ export const en = {
   'extensions.action.remove': 'Remove',
   'extensions.confirm.removeTitle': 'Remove {name}?',
   'extensions.confirm.removeDetail':
-    'Studio removes the extension files. Its data stays until you erase it.',
+    'Removes extension files but keeps its data until you erase it.',
   'extensions.confirm.eraseTitle': 'Erase data of {name}?',
   'extensions.confirm.eraseDetail':
-    'Studio backs up the data folder first, then removes the data and settings of this extension.',
+    'Studio backs up the data folder before deleting this extension’s data and settings.',
   'extensions.action.working': 'Applying changes…',
   'extensions.invalidFolders': {
     one: 'Could not load {count} extension folder',
@@ -1357,17 +1328,15 @@ export const en = {
   'extensions.available.title': 'Available from your sources',
   'extensions.available.install': 'Install',
   'extensions.available.update': 'Update to {version}',
-  'extensions.available.note':
-    'Installing only copies the files. The extension stays off until you turn it on.',
+  'extensions.available.note': 'Installed extensions stay off until you enable them.',
   'extensions.kept.title': 'Data kept from removed extensions',
   'settings.row.storage': 'Storage maintenance',
   'settings.tip.storage': 'Inspect storage before planning repairs.',
   'settings.row.notifyUpdates': 'Notify me about updates',
-  'settings.tip.notifyUpdates': 'Show updates in the status bar and check every hour.',
-  'settings.tip.studioUpdates':
-    'See the installed version, check for a new one and restart to install it.',
+  'settings.tip.notifyUpdates': 'Check hourly and notify in the status bar.',
+  'settings.tip.studioUpdates': 'Check for updates and restart to install.',
   'settings.row.gettingStarted': 'Getting started',
-  'settings.tip.gettingStarted': 'From an idea to a result you can find again.',
+  'settings.tip.gettingStarted': 'Create and reuse an image.',
   'settings.appearance.accent': 'Accent: {name}',
   'settings.appearance.apricot': 'Apricot',
   'settings.appearance.stone': 'Stone',
@@ -1376,7 +1345,7 @@ export const en = {
   'settings.defaults.chatImage': 'ChatGPT default image model',
   'settings.defaults.studio': 'Studio default ({model})',
   'settings.defaults.httpAlert':
-    'The saved execution defaults do not match HTTP. Apply the current HTTP settings before generating.',
+    'Saved defaults don’t match HTTP. Apply HTTP settings before generating.',
   'settings.defaults.httpApply': 'Apply HTTP execution settings',
   'settings.defaults.model': 'Provider default model',
   'settings.defaults.thinking': 'Nano Banana 3 default thinking level',
@@ -1385,8 +1354,7 @@ export const en = {
   'settings.defaults.googleHint':
     'Select Nano Banana 3 for 8K, hard masks, upscaling, layered SVG, and thinking level.',
   'settings.defaults.unavailable': '{model} (unavailable)',
-  'settings.defaults.unlisted':
-    '{model} is not in the current provider model list. Choose the provider default or a listed model.',
+  'settings.defaults.unlisted': '{model} is unavailable. Choose the default or a listed model.',
   'settings.defaults.effort': 'Provider default reasoning effort',
   'settings.defaults.tier': 'Provider default service tier',
   'settings.defaults.tierLabel': 'Service Tier',
@@ -1496,7 +1464,7 @@ export const en = {
   'settings.search.empty': 'No settings match this search.',
   'settings.maintenance.repairData': 'Repair Studio data',
   'settings.maintenance.rebuildHint':
-    'Rebuild the Studio data folder and database. Review the confirmation before continuing.',
+    'Review before rebuilding the Studio data folder and database.',
   'settings.maintenance.rebuild': 'Rebuild Studio data',
   'settings.maintenance.rebuilding': 'Rebuilding…',
   'settings.maintenance.repairPlan': 'Repair Plan',
@@ -1504,7 +1472,7 @@ export const en = {
     one: '{count} items / {bytes}',
     other: '{count} items / {bytes}',
   },
-  'settings.maintenance.noRepairs': 'No repair actions recommended by the current audit.',
+  'settings.maintenance.noRepairs': 'Audit found no repairs needed.',
   'settings.maintenance.modePreview': 'dry-run',
   'settings.maintenance.modeWrite': 'write',
   'settings.maintenance.compactResult': 'Compact {mode}',
@@ -1529,7 +1497,7 @@ export const en = {
     other: 'Create {count} missing thumbnails? A local SQLite backup will be created first.',
   },
   'settings.maintenance.confirmLogs':
-    'Remove older tooling logs, keeping the newest 20 per task? Generated images and jobs are preserved.',
+    'Delete older logs? The latest 20 per task, images and jobs stay.',
   'settings.maintenance.heading': 'Storage maintenance',
   'settings.maintenance.hint': 'Inspect storage before planning repairs.',
   'settings.maintenance.sqlite': 'SQLite',
@@ -1560,16 +1528,16 @@ export const en = {
   'settings.output.namePreset.job': 'Job ID',
   'settings.output.workspaceFolders': 'Use workspace as the top folder',
   'settings.output.workspaceFoldersHint':
-    'Save new generations and exports in a workspace subfolder. Keep the other folder levels and filenames.',
+    'Groups new images and exports by workspace without changing subfolders or filenames.',
   'settings.output.applyWorkspaceFolders': 'Move existing images into workspace folders',
   'settings.output.applyWorkspaceFoldersHint':
-    'Moves images already in the output directory into the folder of their workspace. Save the setting first. An image you move to another workspace later moves with it.',
+    'Save first to move existing outputs into workspace folders. Files then follow workspace changes.',
   'settings.output.applyWorkspaceFoldersAction': 'Move images',
   'settings.output.applyWorkspaceFoldersBusy': 'Moving…',
   'settings.output.applyWorkspaceFoldersDone': 'Moved {moved} images. {failed} could not move.',
   'settings.output.undoWorkspaceFoldersAction': 'Undo',
   'settings.output.undoWorkspaceFoldersHint':
-    'Moves these images back to where they were. An image that moved again or went to the Trash stays where it is.',
+    'Restores original paths except for images moved again or trashed.',
   'settings.output.undoWorkspaceFoldersDone':
     'Moved {moved} images back. {skipped} stayed where they are.',
   'compare.field.prompt': 'Prompt',
@@ -1715,10 +1683,10 @@ export const en = {
   'updates.commits': 'Commits on main',
   'updates.portable': 'Portable installs always use published releases.',
   'updates.git':
-    'Releases updates to the latest published release tag. Commits follows main. Save the channel before checking.',
+    'Releases tracks the latest published tag. Commits tracks main. Save before checking.',
   'updates.staging': 'Downloading and verifying the Studio release…',
   'updates.confirmRelease':
-    'Studio will download version {version}, verify it and restart. Your images, settings and Studio data folder stay where they are. This page will reconnect automatically.',
+    'Download and verify {version}, then restart? Studio reconnects automatically and keeps your images, settings and data folder.',
   'updates.confirmGitRelease':
     'Studio will update to release {version}, install dependencies and restart. This page will reconnect automatically.',
   'updates.check': 'Check',
@@ -1738,8 +1706,7 @@ export const en = {
   'library.organize.searchTags': 'Search tags',
   'library.organize.searchCollections': 'Search collections',
   'library.organize.noMatch': 'No matches.',
-  'updates.notice':
-    'Studio version {version} is available. Open Settings → Updates to update and restart.',
+  'updates.notice': 'Studio {version} available. Update and restart in Settings → Updates.',
   'smartCollection.new': 'New smart collection',
   'smartCollection.edit': 'Edit smart collection',
   'smartCollection.editRules': 'Edit rules…',
@@ -1774,7 +1741,7 @@ export const en = {
   'settings.general.startup': 'Startup',
   'settings.duplicates.heading': 'Duplicate images',
   'settings.duplicates.hint':
-    'Choose what imports do with a file you already have, then find images in this workspace that are the same file or look alike. Favorites are not selected by default.',
+    'Set import rules and find identical or similar images in this workspace. Favorites start unselected.',
   'settings.duplicates.policyHeading': 'When an import finds the same file',
   'settings.duplicates.policy.sameWorkspace.link': 'Link to it',
   'settings.duplicates.policy.sameWorkspace.link.tip':
@@ -1830,15 +1797,14 @@ export const en = {
   'settings.duplicates.scanError': 'Could not check for duplicates.',
   'settings.duplicates.archiveError': 'Could not move the image to Trash.',
   'settings.general.startupWorkflow': 'Startup workflow',
-  'settings.general.startupWorkflowHint': 'Used when Studio opens and in new workspaces.',
+  'settings.general.startupWorkflowHint': 'At startup and in new workspaces.',
   'settings.general.defaultWorkflow': 'Default',
   'settings.general.workflowTurnedOff': '{name} (turned off)',
   'settings.general.styleDefaults': 'New style defaults',
   'settings.general.styleIntensity': 'Default style intensity',
   'settings.general.styleIntensityHint': 'Applies to new styles only.',
   'settings.general.referenceMode': 'Default style reference mode',
-  'settings.general.referenceModeHint':
-    'Preserve stays close to the reference; Reinterpret allows more freedom.',
+  'settings.general.referenceModeHint': 'Preserve stays closer to the reference than Reinterpret.',
   'settings.general.referencePreserve': 'Preserve',
   'settings.general.referenceReinterpret': 'Reinterpret',
   'settings.general.detailedInstructions': 'Detailed style instructions',
@@ -1846,7 +1812,7 @@ export const en = {
     'Experimental: apply each selected visual field separately.',
   'settings.language.heading': 'Language',
   'settings.language.label': 'Interface language',
-  'settings.language.hint': 'Prompts, style packs and your own content are never translated.',
+  'settings.language.hint': 'Prompts, packs and your content keep their language.',
   'settings.providers.signInOptional': 'Sign-in optional',
   'settings.providers.defaultNotReady':
     '{provider} cannot generate yet. Set it up below, or pick another provider.',
@@ -1859,18 +1825,18 @@ export const en = {
   'settings.providers.offlineDetail':
     "Studio's local server is not answering. Provider status comes back when it answers.",
   'settings.appearance.zoomSensitivity': 'Zoom sensitivity',
-  'settings.appearance.zoomSensitivityHint': 'How fast scrolling or pinching zooms image previews.',
+  'settings.appearance.zoomSensitivityHint': 'Zoom speed when scrolling or pinching.',
   'settings.agents.heading': 'Local agents',
   'settings.agents.access': 'Agent access (MCP)',
   'settings.agents.accessHint':
-    'Read only lets agents look at Studio. Organize also lets them add and remove image tags and put images in collections or take them out, creating a collection when needed, save smart collections and create, edit or import user wildcard lists. It never deletes images, moves them to Trash or moves them between workspaces, and never uses your provider account. Full control also generates with your provider account, imports images, changes settings, installs packs and applies updates.',
+    'Read only allows inspection. Organize adds tagging, collection membership and creation, smart collections and wildcard list editing and import. It cannot delete, trash or transfer images between workspaces or use your provider account. Full control also generates with your account, imports images, changes settings, installs packs and applies updates.',
   'settings.agents.access.off': 'Off',
   'settings.agents.access.read': 'Read only',
   'settings.agents.access.organize': 'Organize',
   'settings.agents.access.write': 'Full control',
   'settings.agents.importFolders': 'Allowed import folders',
   'settings.agents.importFoldersHint':
-    'Agents can import from these folders and their subfolders: wildcard lists with Organize, images with Full control. Enter one absolute folder path per line. Leave empty to turn off import by path.',
+    'One absolute path per line, including subfolders. Organize can import wildcard lists, Full control also images. Leave blank to disable path imports.',
 
   'tcg.title': 'TCG Component Studio',
   'tcg.intro':
@@ -1968,8 +1934,8 @@ export const en = {
   'onboarding.stylePacks.reload': 'Reload Studio',
   'onboarding.stylePacks.get': 'Get style packs',
   'onboarding.chatgpt.signedOut':
-    'Sign in with your ChatGPT account to generate images. It uses your ChatGPT plan, not API credits.',
-  'onboarding.chatgpt.expired': 'Your ChatGPT sign-in expired. Sign in again to keep generating.',
+    'Sign in to generate with your ChatGPT plan, without API credits.',
+  'onboarding.chatgpt.expired': 'ChatGPT session expired. Sign in again.',
   'onboarding.status.notSignedIn': 'Not signed in',
   'onboarding.status.expired': 'Sign-in expired',
   'onboarding.title': 'Set up Cozy Studio',
@@ -1977,7 +1943,7 @@ export const en = {
   'onboarding.close': 'Close setup',
   'onboarding.railHead': 'Your setup',
   'onboarding.completed': '{n} of {t} complete',
-  'onboarding.railFoot': 'About two minutes. Your progress is saved as you go.',
+  'onboarding.railFoot': 'Progress saves automatically.',
   'onboarding.stepOf': 'Step {n} of {t}',
   'onboarding.live': 'Step {n} of {t}: {title}',
   'onboarding.back': 'Back',
@@ -1995,12 +1961,10 @@ export const en = {
   'onboarding.skipped': 'Skipped',
   'onboarding.todo': 'Not set up yet',
   'onboarding.attention': 'Needs you',
-  'onboarding.welcome.title': 'Make yourself at home.',
-  'onboarding.welcome.lede':
-    'Let’s set up your studio. It takes about two minutes, and you can skip anything and come back later.',
+  'onboarding.welcome.title': 'Welcome',
+  'onboarding.welcome.lede': 'Setup takes about two minutes. Skip any step and return later.',
   'onboarding.welcome.backTitle': 'Welcome back.',
-  'onboarding.welcome.backLede':
-    'Here is how your studio is set up. Change anything you like, or jump to any step.',
+  'onboarding.welcome.backLede': 'Choose a step to review or change.',
   'onboarding.welcome.yours': 'Make it yours',
   'onboarding.welcome.lang': 'Language',
   'onboarding.welcome.look': 'Look',
@@ -2009,22 +1973,18 @@ export const en = {
   'onboarding.welcome.dark': 'Dark',
   'onboarding.welcome.accent': 'Accent',
   'onboarding.welcome.start': 'Let’s go',
-  'onboarding.welcome.agent': 'Prefer to let an AI agent do it? Copy the setup prompt',
-  'onboarding.welcome.copied': 'Setup prompt copied. Paste it into your coding agent.',
+  'onboarding.welcome.agent': 'Copy setup prompt for an AI agent',
+  'onboarding.welcome.copied': 'Copied. Paste into your coding agent.',
   'onboarding.welcome.copyFailed': 'Could not copy to clipboard.',
   'onboarding.offline.title': 'Studio can’t reach its local server.',
-  'onboarding.offline.lede':
-    'Setup needs the local server. Close and reopen Cozy Studio, then try again.',
+  'onboarding.offline.lede': 'Local server offline. Restart Cozy Studio and retry.',
   'onboarding.offline.retry': 'Try again',
   'onboarding.offline.detail': '{url} did not answer.',
-  'onboarding.library.title': 'Where should your images live?',
-  'onboarding.library.lede':
-    'New images are saved as ordinary files on this computer. Nothing is uploaded.',
+  'onboarding.library.title': 'Image storage',
+  'onboarding.library.lede': 'Studio saves images as local files without uploading them.',
   'onboarding.library.images': 'New images',
-  'onboarding.library.imagesHint': 'Each new image is saved here.',
   'onboarding.library.data': 'Studio data',
-  'onboarding.library.dataHint':
-    'Your Library database, tags and collections. Most people keep the default.',
+  'onboarding.library.dataHint': 'Library database, tags and collections.',
   'onboarding.library.use': 'Use this folder',
   'onboarding.library.cancel': 'Cancel',
   'onboarding.library.paste': 'Paste a full folder path',
@@ -2034,19 +1994,17 @@ export const en = {
   'onboarding.library.pickerTitleImages': 'Choose where new images go',
   'onboarding.library.pickerTitleData': 'Choose where Studio keeps its data',
   'onboarding.library.pickerTitleComfy': 'Choose your ComfyUI folder',
-  'onboarding.library.pickerUnavailable':
-    'Your system can’t open a folder dialog here. Type the folder path.',
-  'onboarding.library.pickerBusy': 'A folder dialog is already open. Finish it first.',
+  'onboarding.library.pickerUnavailable': 'Folder picker unavailable. Type the path.',
+  'onboarding.library.pickerBusy': 'Finish choosing the other folder first.',
   'onboarding.library.create': 'Create my Library',
-  'onboarding.library.consent': 'Creates these folders and saves their location on this computer.',
+  'onboarding.library.consent': 'Studio creates these folders and saves their paths locally.',
   'onboarding.library.st1': 'Saving the folder location',
   'onboarding.library.st2': 'Creating your Library',
   'onboarding.library.st3': 'Adding the Default workspace',
   'onboarding.library.ready': 'Your Library is ready.',
-  'onboarding.library.readyHint':
-    'You can change the images folder at any time in Settings › Generation & output.',
+  'onboarding.library.readyHint': 'Change the images folder in Settings › Generation & output.',
   'onboarding.library.cloud':
-    'This folder syncs with {provider}. Syncing while Studio writes can damage the Library database. Pick a folder outside {provider}, or keep it at your own risk.',
+    'Syncing with {provider} can damage the Library database. Choose a folder outside {provider} or accept the risk.',
   'onboarding.library.cloudOk': 'Use this folder anyway',
   'onboarding.library.err': 'Studio couldn’t create the Library: {reason}',
   'onboarding.library.retry': 'Try again',
@@ -2055,14 +2013,14 @@ export const en = {
   'onboarding.library.installBun': 'Install Bun',
   'onboarding.library.invalidPath':
     'Use a full folder path, like C:\\Users\\you\\Pictures\\Cozy Studio.',
-  'onboarding.providers.title': 'How do you want to make images?',
-  'onboarding.providers.lede': 'Connect one way to generate. You can add more later in Settings.',
+  'onboarding.providers.title': 'Image provider',
+  'onboarding.providers.lede': 'Connect one now and add more in Settings.',
   'onboarding.providers.rec': 'Recommended',
-  'onboarding.providers.gptTag': 'Uses your ChatGPT plan. No API key needed.',
+  'onboarding.providers.gptTag': 'Your ChatGPT plan, no API key required.',
   'onboarding.providers.signIn': 'Sign in with ChatGPT',
-  'onboarding.providers.pending': 'Enter this code on the ChatGPT page, then come back here.',
+  'onboarding.providers.pending': 'Enter this code in ChatGPT, then return here.',
   'onboarding.providers.pendingApprove':
-    'Open ChatGPT and approve access. Studio finishes signing in by itself.',
+    'Approve access in ChatGPT to finish signing in automatically.',
   'onboarding.providers.open': 'Open ChatGPT',
   'onboarding.providers.copy': 'Copy code',
   'onboarding.providers.copied': 'Code copied',
@@ -2072,10 +2030,9 @@ export const en = {
   'onboarding.providers.inNoAccount': 'Signed in.',
   'onboarding.providers.usage': '{percent} of this usage window left · resets in {time}',
   'onboarding.providers.usageNoReset': '{percent} of this usage window left',
-  'onboarding.providers.used':
-    'This usage window is used up. New images can spend your ChatGPT credits, which cost money.',
+  'onboarding.providers.used': 'Usage limit reached. New images may spend paid ChatGPT credits.',
   'onboarding.providers.resets': 'It resets in {h}.',
-  'onboarding.providers.expired': 'Your sign-in expired. Sign in again to keep making images.',
+  'onboarding.providers.expired': 'Session expired. Sign in again.',
   'onboarding.providers.again': 'Sign in again',
   'onboarding.providers.manage': 'Manage',
   'onboarding.providers.noNet': 'Signing in needs an internet connection.',
@@ -2102,7 +2059,7 @@ export const en = {
     'Its images folder is connected. Import from Settings › Library.',
   'onboarding.providers.comfy.none': 'ComfyUI not found',
   'onboarding.providers.comfy.noneHint':
-    'Start ComfyUI and check again, or enter its folder and address.',
+    'Start ComfyUI and retry, or enter its folder and address.',
   'onboarding.providers.comfy.check': 'Check again',
   'onboarding.providers.comfy.manual': 'Enter manually',
   'onboarding.providers.comfy.checking': 'Looking for ComfyUI…',
@@ -2115,13 +2072,10 @@ export const en = {
   'onboarding.providers.cli': 'Uses the command-line tool on this computer',
   'onboarding.providers.inSettings': 'Open in Settings',
   'onboarding.providers.codex': 'Codex CLI (advanced)',
-  'onboarding.providers.codexHint':
-    'Runs jobs through codex app-server. Set it up in Settings if you need it.',
-  'onboarding.providers.skipNote':
-    'No provider yet? You can still browse and organize your Library.',
+  'onboarding.providers.codexHint': 'Uses codex app-server. Configure it in Settings.',
+  'onboarding.providers.skipNote': 'You can organize your Library without a provider.',
   'onboarding.styles.title': 'Styles to start with',
-  'onboarding.styles.lede':
-    'Studio adds a starter style pack for you. Pick any style when you create.',
+  'onboarding.styles.lede': 'Studio adds starter styles to Create.',
   'onboarding.styles.installing': 'Adding the starter styles…',
   'onboarding.styles.ready': {
     one: '{count} style ready to use.',
@@ -2133,49 +2087,44 @@ export const en = {
   },
   'onboarding.styles.summaryInstalling': 'Adding the starter styles…',
   'onboarding.styles.failed': 'Couldn’t download the starter styles.',
-  'onboarding.styles.failedNote':
-    'Studio works without them. Add styles any time in Settings › Styles.',
+  'onboarding.styles.failedNote': 'Optional. Add styles later in Settings › Styles.',
   'onboarding.styles.retry': 'Try again',
   'onboarding.styles.browse': 'Browse more packs',
   'onboarding.styles.none': 'No style packs yet.',
   'onboarding.styles.get': 'Get style packs',
   'onboarding.workflows.title': 'Pick your workflows',
   'onboarding.workflows.builtIn': 'Built-in workflows',
-  'onboarding.workflows.today':
-    'Choose what appears in Create. You can change it later in Settings.',
+  'onboarding.workflows.today': 'Choose what appears in Create. Adjust it later in Settings.',
   'onboarding.workflows.count': '{on} of {n} on',
-  'onboarding.workflows.reload': 'Studio reloads once when you close this, to apply your changes.',
+  'onboarding.workflows.reload': 'Studio reloads on close to apply changes.',
   'onboarding.workflows.reloadToast': 'Applying workflow changes…',
-  'onboarding.agents.title': 'Let AI agents help',
-  'onboarding.agents.lede':
-    'Agents like Claude Code, Codex or Cursor can use your studio through MCP. Choose how much they can do.',
+  'onboarding.agents.title': 'Agent access',
+  'onboarding.agents.lede': 'Choose what AI agents can do through MCP.',
   'onboarding.agents.read': 'Read only',
-  'onboarding.agents.readH': 'See your Library, styles and settings. They change nothing.',
+  'onboarding.agents.readH': 'View your Library, styles and settings.',
   'onboarding.agents.rec': 'Recommended to start',
   'onboarding.agents.org': 'Organize',
   'onboarding.agents.orgH':
-    'Also tag images, sort them into collections and create workspaces. Never deletes, never generates.',
+    'Also tag images, organize collections and create workspaces, without deleting or generating.',
   'onboarding.agents.full': 'Full control',
   'onboarding.agents.fullH':
-    'Also generate with your provider, import images, change settings and install packs.',
-  'onboarding.agents.fullWarn': 'Agents with Full control can spend your provider usage.',
+    'Also generate with your provider, import images, edit settings and install packs.',
+  'onboarding.agents.fullWarn': 'Agents can spend your provider quota.',
   'onboarding.agents.offLink': 'Turn agent access off',
   'onboarding.agents.off': 'Agent access is off.',
   'onboarding.agents.offSummary': 'Off',
   'onboarding.agents.connect': 'Connect an agent',
-  'onboarding.agents.connectH':
-    'Run or paste this once. Then ask your agent to call studio_status.',
+  'onboarding.agents.connectH': 'Run once, then ask your agent to call studio_status.',
   'onboarding.agents.copy': 'Copy',
   'onboarding.agents.copied': 'Copied',
-  'onboarding.agents.copyFailed': 'Could not copy. Select the command above and copy it manually.',
+  'onboarding.agents.copyFailed': 'Copy failed. Select and copy the command manually.',
   'onboarding.agents.loading': 'Loading setup commands…',
   'onboarding.agents.retry': 'Try again',
   'onboarding.agents.connectFailed': 'Studio couldn’t read the setup commands.',
   'onboarding.done.title': 'Your studio is ready.',
   'onboarding.done.partial': 'You’re almost there.',
-  'onboarding.done.lede': 'Everything below is saved. Change any of it in Settings.',
-  'onboarding.done.ledePartial':
-    'You can start now. Finish the rest whenever you like; the status bar keeps a reminder.',
+  'onboarding.done.lede': 'Saved. Make changes in Settings.',
+  'onboarding.done.ledePartial': 'Start now and finish setup from the status bar later.',
   'onboarding.done.start': 'Start creating',
   'onboarding.done.library': 'Open the Library',
   'onboarding.done.fix': 'Finish',
@@ -2189,10 +2138,9 @@ export const en = {
   'stylePacks.notice.title': 'No style packs yet',
   'stylePacks.notice.titleInstalling': 'Installing Essentials',
   'stylePacks.notice.titleInstalled': 'Essentials is installed',
-  'stylePacks.notice.installing':
-    'A starter set of about a hundred styles. They appear after a reload.',
-  'stylePacks.notice.installed': 'Studio loads styles when it starts, so reload once to see them.',
-  'stylePacks.notice.empty': 'Styles come from style packs. Install a pack to fill this catalog.',
+  'stylePacks.notice.installing': 'Reload after installation to see about 100 starter styles.',
+  'stylePacks.notice.installed': 'Reload Studio to see your new styles.',
+  'stylePacks.notice.empty': 'Install a pack to add styles.',
   'status.providerReady': '{provider} is ready to generate.',
   'settings.importSources.destination': 'Selected images will be imported into "{workspace}".',
   'settings.importSources.none': 'No external output sources found.',
@@ -2294,10 +2242,9 @@ export const en = {
   'settings.comfy.manual.title': 'Set the folder or URL yourself',
   'settings.comfy.manual.folder': 'ComfyUI folder',
   'settings.comfy.manual.folderHint':
-    'The ComfyUI folder, the Portable folder, or a folder that holds output. Your value wins over detection.',
+    'Overrides detection. Choose the ComfyUI or Portable folder, or one containing output.',
   'settings.comfy.manual.url': 'Server URL',
-  'settings.comfy.manual.urlHint':
-    'Where ComfyUI answers, such as http://127.0.0.1:8188. Your value wins over detection.',
+  'settings.comfy.manual.urlHint': 'Overrides detection. Example: http://127.0.0.1:8188.',
   'settings.comfy.manual.save': 'Save',
   'settings.comfy.manual.clear': 'Clear',
   'settings.comfy.manual.saved': 'ComfyUI settings saved',
@@ -2389,7 +2336,7 @@ export const en = {
   'styleExplorer.useInCreate': { one: 'Use in Create ({count})', other: 'Use in Create ({count})' },
   'styleExplorer.useSelected': { one: 'Use {count} selected', other: 'Use {count} selected' },
   'styleExplorer.emptyTitle': 'Explore styles',
-  'styleExplorer.emptyHint': 'Click a card image to preview it.',
+  'styleExplorer.emptyHint': 'Select a card image to preview it.',
   'recentStyles.title': 'Recent',
   'recentStyles.empty': 'Apply a style in Create to see it here.',
   'recentStyles.unavailable': 'No recent styles installed',
@@ -2439,7 +2386,7 @@ export const en = {
   'nav.trash': 'Trash',
   'nav.styles': 'Styles',
   'betaBadge.label': 'Beta',
-  'betaBadge.hint': 'It works, but it is still being polished.',
+  'betaBadge.hint': 'Still in development.',
   'nav.jobs': 'Jobs',
   'nav.jobsOpen': 'Open jobs ({active} active, {review} need review)',
   'nav.jobsTooltip': 'Jobs · {active} active · {review} need review',
@@ -2490,8 +2437,7 @@ export const en = {
   'imageMenu.trash': 'Move to Trash',
   'imageMenu.back': '← Back to image actions',
   'viewer.label': 'Image viewer',
-  'viewer.panZoom':
-    'Image pan and zoom area. Use plus and minus to zoom, arrows to pan, zero to fit.',
+  'viewer.panZoom': 'Image controls: +/− to zoom, arrows to pan, 0 to fit.',
   'viewer.background': 'Canvas background',
   'viewer.background.dark': 'Dark background',
   'viewer.background.light': 'Light background',
@@ -2500,7 +2446,7 @@ export const en = {
   'viewer.zoomOut': 'Zoom out',
   'viewer.zoomIn': 'Zoom in',
   'viewer.zoomReset': 'Reset zoom to 100%',
-  'viewer.zoomLevelHint': 'Go to 100%. A double click on the image does it where you point.',
+  'viewer.zoomLevelHint': 'Zoom to 100%. Double-click the image to zoom at the pointer.',
   'viewer.fitImage': 'Fit image',
   'viewer.fit': 'Fit',
   'viewer.referenceUnavailable': 'Reference image unavailable.',
@@ -2567,13 +2513,13 @@ export const en = {
   'viewer.section.organize': 'Organize',
   'viewer.section.export': 'Export',
   'viewer.section.technical': 'Technical info',
-  'viewer.variationSpends': 'Spends {provider} usage. It is sent after 5 s, and you can cancel it.',
+  'viewer.variationSpends': 'Uses {provider} quota. Cancel within 5 s before sending.',
   'viewer.variationBlocked': 'Cannot generate now: {reason}.',
   'viewer.providerNotReady': 'the provider is not ready',
   'viewer.openSettings': 'Open Settings',
-  'viewer.noPrompt': 'This image has no prompt.',
+  'viewer.noPrompt': 'No prompt saved.',
   'viewer.writePrompt': 'Write one in Create',
-  'viewer.sourceMissing': 'The source image is no longer available. Add it again in Create.',
+  'viewer.sourceMissing': 'Source unavailable. Add it again in Create.',
   'viewer.compare': 'Compare with original',
   'viewer.compareHint': 'Hold to compare with original',
   'viewer.moveToTrash': 'Move to Trash',
@@ -2598,8 +2544,7 @@ export const en = {
   'viewer.details.fileFolder': "The file is in this collection's folder",
   'viewer.details.useAsFolder': "Use as folder: move the file to this collection's folder",
   'viewer.details.useAsFolderLabel': 'Use {name} as folder',
-  'viewer.details.useAsFolderFailed':
-    'The file could not move. Close any app using it and try again.',
+  'viewer.details.useAsFolderFailed': 'Move failed. Close apps using the file and retry.',
   'viewer.details.appliedStyles': 'Applied styles',
   'viewer.details.styles': 'Styles',
   'viewer.details.dimensions': 'Dimensions',
@@ -2655,7 +2600,7 @@ export const en = {
   'composer.ui.addRef': 'Add image reference',
   'composer.ui.addImage': 'Add Image',
   'composer.ui.activeWorkflow': 'Active workflow: {title}. {summary}.',
-  'composer.ui.refHelp': 'Add references here. Use the selected task action above to continue.',
+  'composer.ui.refHelp': 'Add references, then run the selected action above.',
   'composer.ui.providerName': 'Generation provider: {provider}',
   'composer.ui.provider': 'Generation provider',
   'composer.ui.matchRatio': 'Aspect ratio: match source',
@@ -2677,7 +2622,7 @@ export const en = {
   'composer.ui.exclude': 'Exclude: blurry, low quality, distortion…',
   'composer.ui.upload': 'Upload images',
   'composer.ui.refImages': 'Reference images',
-  'composer.ui.drop': 'Drop an image or paste it into the prompt.',
+  'composer.ui.drop': 'Drop or paste an image into the prompt.',
   'composer.ui.source': 'Source image',
   'composer.ui.attachments': 'Attachments',
   'composer.ui.refs': 'References',
@@ -2707,23 +2652,21 @@ export const en = {
   'composer.ui.animatedGif': 'Animated GIF',
   'composer.ui.standard': 'Standard',
   'composer.indicator.summary.styles': 'Style blend',
-  'composer.placeholder.styles': 'Describe the image to create with your style mix…',
+  'composer.placeholder.styles': 'Describe the image for this style mix…',
   'composer.notice.fallbackCatalog':
     'Using documented catalog while Codex app-server is not responding live.',
   'composer.notice.codexChecking': 'Checking the Codex execution route.',
-  'composer.notice.chatgptLogin': 'Sign in to ChatGPT in Settings → Providers to generate.',
-  'composer.notice.codexStart':
-    'Codex app-server is not ready. Start the local Codex runtime before generating.',
+  'composer.notice.chatgptLogin': 'Sign in to ChatGPT in Settings → Providers.',
+  'composer.notice.codexStart': 'Codex app-server unavailable. Start the local Codex runtime.',
   'composer.notice.chatgptUnavailable': 'ChatGPT Sign in · unavailable',
   'composer.notice.codexUnavailable': 'Codex app-server · unavailable',
   'composer.notice.reviewHttp': 'Review HTTP execution settings.',
   'composer.notice.chatgptReview': 'ChatGPT HTTP · review execution settings',
   'composer.notice.codexChoose':
     'Choose a current Codex model, reasoning effort and speed before generating.',
-  'composer.notice.geminiKey': 'Add a Gemini API key in Settings → Providers to generate.',
-  'composer.notice.providerKey':
-    'Add an API key for {provider} in Settings → Providers to generate.',
-  'composer.notice.providerSetUp': 'Set up {provider} in Settings → Providers to generate.',
+  'composer.notice.geminiKey': 'Add a Gemini API key in Settings → Providers.',
+  'composer.notice.providerKey': 'Add your {provider} API key in Settings → Providers.',
+  'composer.notice.providerSetUp': 'Set up {provider} in Settings → Providers.',
   'composer.notice.interactionId': 'Enter a valid previous Google interaction ID.',
   'composer.notice.googleMapShort': 'Maps need Nano Banana 3',
   'composer.notice.googleMapModel': 'Choose Nano Banana 3 for pixel-aligned maps.',
@@ -2736,9 +2679,9 @@ export const en = {
   'composer.notice.upscaleConflict':
     'Choose either source images or a previous interaction, not both.',
   'composer.notice.antigravityLogin':
-    'Install and sign in to Antigravity CLI in Settings → Providers to generate.',
+    'Install Antigravity CLI and sign in under Settings → Providers.',
   'composer.notice.antigravityQuota':
-    'Antigravity quota is exhausted (0% left). Wait for reset or switch provider.',
+    'Antigravity quota exhausted. Wait for reset or switch providers.',
   'composer.notice.antigravityDefault': 'Antigravity default',
   'composer.notice.chain': 'Chain',
   'composer.notice.options': '{choices} or {last}',
@@ -2833,18 +2776,15 @@ export const en = {
   'settings.packs.installedVersion': 'Installed, version {version}',
   'settings.packs.loading': 'Reading installed packs…',
   'settings.packs.installedLabel': 'Installed style packs',
-  'settings.packs.empty':
-    'No style packs yet. Styles stays empty until you install a pack from Discover.',
-  'settings.packs.folderHint':
-    'Read in place from {folder}. Change or remove these packs in that folder.',
+  'settings.packs.empty': 'Install your first pack from Discover.',
+  'settings.packs.folderHint': 'Manage these packs directly in {folder}.',
   'settings.packs.emptyInstalled': 'No installed packs match your search.',
   'settings.packs.local': 'Local storage:',
   'settings.packs.saved': 'Saved on disk',
   'settings.packs.retained': 'Saved on disk · kept while off',
   'settings.packs.backup': 'A backup copy is saved next to the local storage first.',
   'settings.packs.private': 'Private packs',
-  'settings.packs.privateHint':
-    'Have a link and password for a private pack hub? Enter both to see its packs here.',
+  'settings.packs.privateHint': 'Enter the private hub link and password to see its packs.',
   'settings.packs.unlocked': 'Unlocked. Packs from this hub appear above.',
   'settings.packs.forget': 'Forget',
   'settings.packs.link': 'Hub link',
@@ -2873,8 +2813,6 @@ export const en = {
   'settings.packs.progress': 'Installing {index} of {total}: {name}',
   'settings.packs.failures': 'Some packs failed: {failures}',
   'settings.packs.removing': 'Removing…',
-  'settings.packs.hint':
-    'Packs add the styles you pick in Styles and Create. Open a pack to inspect or manage its styles.',
   'settings.packs.reload': 'Reload Studio to apply your changes.',
   'settings.packs.sections': 'Pack sections',
   'settings.packs.installedTab': 'Installed ({count})',
@@ -2886,7 +2824,7 @@ export const en = {
   'settings.packs.updates': 'Pack updates',
   'settings.packs.discover': 'Discover packs',
   'settings.packs.installHint':
-    'Install packs published on GitHub or in a private hub. Studio checks each download before it replaces the installed version.',
+    'Studio checks downloads from GitHub or private hubs before replacing installed packs.',
   'settings.packs.token': 'A GitHub token is set for private sources.',
   'settings.packs.checking': 'Checking sources…',
   'settings.packs.open': 'Open {name}',
@@ -2905,17 +2843,16 @@ export const en = {
   'settings.modules.noneOff': 'Everything is on.',
   'settings.guide.workflowTitle': 'Choose a workflow',
   'settings.guide.workflowBody':
-    'Use Default for a new image or edit. Choose a specialized workflow for characters, camera views or sequences.',
+    'Use Default to create or edit images, or choose a workflow for characters, camera angles or sequences.',
   'settings.guide.referencesTitle': 'Add your references',
   'settings.guide.referencesBody':
-    'Attach a source image and describe what should change. Workspaces keep references together, and each workflow remembers its controls.',
+    'Attach an image and describe your changes. Each workspace keeps its references and each workflow its settings.',
   'settings.guide.outputTitle': 'Set the output',
   'settings.guide.outputBody':
-    'Choose size and background. Remove background asks for transparency when the provider supports it. PNG keeps soft edges.',
+    'Choose size and background. For transparency, use Remove background if supported and PNG for soft edges.',
   'settings.guide.reuseTitle': 'Find and reuse results',
-  'settings.guide.reuseBody':
-    'Open workspace history or the Library. Restore a result’s settings to continue from it.',
-  'settings.guide.filesLink': 'Where new files go and how they are named',
+  'settings.guide.reuseBody': 'Restore image settings from workspace history or the Library.',
+  'settings.guide.filesLink': 'Output folders and filenames',
   'settings.guide.shortcutsTitle': 'Keyboard shortcuts',
   'settings.guide.shortcut.help': 'Open this guide',
   'settings.guide.shortcut.generate': 'Generate in Create',
@@ -3045,9 +2982,9 @@ export const en = {
   'settings.maintenance.inputsChecks':
     'Counts stored and legacy inputs. The review checks indexed files against the Library, Trash, recipes, jobs and past attempts. It also excludes attachments registered by Create. Older or offline drafts may still use other files.',
   'settings.maintenance.inputsWhen':
-    'Move the old files once after updating Studio. Every new input already goes to the Input Store.',
+    'Move legacy inputs once. New inputs already use the Input Store.',
   'settings.maintenance.inputsSafety':
-    'Each file is copied and checked before its old copy goes. You can run it again; it only finishes what is left.',
+    'Studio verifies each copy before deleting the original. Rerun to finish remaining files.',
   'settings.health.value.images': { one: '{count} image', other: '{count} images' },
   'settings.health.value.ready': '{ready} of {count} ready',
   'settings.health.value.installed': { one: '{count} installed', other: '{count} installed' },
@@ -3127,8 +3064,8 @@ export const en = {
   'editor.redo': 'Redo ({keys})',
   'editor.maskOpacity': 'Mask overlay',
   'editor.switchToNb3': 'Use Nano Banana 3 hard mask',
-  'editor.nextStepMask': 'Paint over the area you want to change.',
-  'editor.nextStepPrompt': 'Describe the change to make.',
+  'editor.nextStepMask': 'Paint the area to change.',
+  'editor.nextStepPrompt': 'Describe your edit.',
   'statusBar.landmark': 'Studio status',
   'statusBar.providerStatus': 'Provider status',
   'statusBar.allWorkspaces': 'All workspaces',
@@ -3143,8 +3080,7 @@ export const en = {
   'statusBar.runtime.connected': 'Server connected',
   'statusBar.runtime.openJobs': 'Open',
   'statusBar.runtime.error': 'Last error',
-  'statusBar.runtime.unreachable':
-    'Studio cannot reach the local server. Check that it is still running.',
+  'statusBar.runtime.unreachable': 'Local server unreachable. Check that it’s running.',
   'statusBar.runtime.stuck': {
     one: '1 running job has had no update for 30 minutes.',
     other: '{count} running jobs have had no update for 30 minutes.',
@@ -3152,7 +3088,7 @@ export const en = {
   'statusBar.runtime.open': 'Open runtime status: {label}',
   'statusBar.serverOffline': 'Studio server offline',
   'statusBar.serverOfflineTooltip':
-    "Studio can't reach its local server. Start Cozy Studio again; this window reconnects by itself.",
+    'Restart Cozy Studio to reconnect this window to the local server.',
   'statusBar.serverReconnected': 'Studio server is back online.',
   'statusBar.restart.action': 'Restart Studio',
   'statusBar.restart.noLauncher': 'Studio was started without the Studio launcher.',
@@ -3212,7 +3148,7 @@ export const en = {
   'statusBar.update.noNotes': 'No notes for this version.',
   'statusBar.update.offline': 'You are offline. Connect to read the notes.',
   'statusBar.update.fullRelease': 'View on GitHub',
-  'statusBar.update.skipHint': 'Hide this update until a newer version is out.',
+  'statusBar.update.skipHint': 'Hide until the next version.',
   'statusBar.update.versionsHint': 'Installed version, then the new one.',
   'statusBar.provider.usingCredits': 'Using credits · {balance} left',
   'statusBar.provider.credits': '{balance} credits',
@@ -3254,9 +3190,8 @@ export const en = {
   'jobs.refresh': 'Refresh jobs',
   'jobs.loadOlder': 'Load older jobs',
   'jobs.loadingInspector': 'Loading job inspector…',
-  'jobs.selectPromptTitle': 'Select a job to inspect',
-  'jobs.selectPromptBody':
-    'Choose any job from the list to view its details, timeline, and outputs.',
+  'jobs.selectPromptTitle': 'Select a job',
+  'jobs.selectPromptBody': 'View details, timeline and results.',
   'jobs.paneTabsLabel': 'Job inspector views',
   'jobs.tab.details': 'Details',
   'jobs.tab.log': 'Log',
@@ -3265,7 +3200,7 @@ export const en = {
   'jobs.log.showAll': 'Show all ({count})',
   'jobs.log.filterToJob': 'Filter to selected job',
   'jobs.log.empty': 'No runtime log entries yet.',
-  'jobs.log.emptyForJob': 'No runtime log entries matched this job.',
+  'jobs.log.emptyForJob': 'No log entries for this job.',
   'jobs.group.jobsCount': { one: '{count} job', other: '{count} jobs' },
   'jobs.group.select': 'Select group',
   'jobs.group.clear': 'Clear group',
@@ -3294,7 +3229,7 @@ export const en = {
   'jobs.wait.providerCapacity': 'Waiting for {provider} capacity',
   'jobs.wait.globalCapacity': 'Waiting for a worker slot',
   'jobs.wait.providerTurn': "Waiting for {provider}'s turn",
-  'jobs.wait.providerPaused': 'Paused until you sign in to {provider} again in Settings',
+  'jobs.wait.providerPaused': 'Sign in to {provider} again in Settings to resume',
   'jobs.wait.stopping': 'Worker stopping; job remains queued',
   'jobs.toast.retrying': 'Sending the job again…',
   'jobs.toast.retryQueued': 'Retry queued',
@@ -3311,7 +3246,7 @@ export const en = {
   'jobs.backToList': 'Back to list',
   'jobs.cancelConfirm.title': 'Cancel the running job?',
   'jobs.cancelConfirm.description':
-    'The provider is already working on “{prompt}”. Cancelling stops it and its progress is lost.',
+    'Cancelling “{prompt}” stops the provider and discards progress.',
   'jobs.cancelConfirm.confirm': 'Cancel job',
   'jobs.cancelConfirm.keep': 'Keep running',
   'queue.workspace': 'Workspace',
@@ -3338,10 +3273,9 @@ export const en = {
   'queue.link.close': 'Close linked batch',
   'queue.empty.history': 'No matching history',
   'queue.empty.activeHint': 'New generations will appear here.',
-  'queue.empty.reviewHint': 'Jobs that need your input will appear here.',
+  'queue.empty.reviewHint': 'Jobs awaiting your input.',
   'queue.empty.historyHint': 'Try another status or workspace.',
-  'queue.empty.failedHint':
-    'Failed jobs from Create, workflows and agents show here until you clear them.',
+  'queue.empty.failedHint': 'Failed jobs stay until you clear them.',
   'queue.section.active': 'Active jobs',
   'queue.section.review': 'Jobs needing review',
   'queue.section.history': 'Job history',
@@ -3350,7 +3284,8 @@ export const en = {
   'queue.showMore': 'Show more · {visible} of {total}',
   'queue.clear': 'Clear',
   'queue.clearLabel': 'Clear finished and review jobs',
-  'queue.clearTooltip': 'Hide finished and review jobs; active jobs, images and records are kept',
+  'queue.clearTooltip':
+    'Hide completed and review jobs without affecting active jobs, images or records',
   'queue.showCleared': 'Show cleared jobs',
   'queue.viewer.label': 'Recent result viewer',
   'queue.viewer.inspect': 'Inspect',
@@ -3365,8 +3300,7 @@ export const en = {
   'queue.inspectJob': 'Inspect job: {prompt}',
   'queue.inspectDetails': 'Inspect details',
   'queue.batch': 'Batch',
-  'queue.markFailedHint':
-    'Inspect the result first. If no image arrived, mark as failed to enable Retry.',
+  'queue.markFailedHint': 'Check the result first. If no image arrived, mark as failed to retry.',
   // Job inspector detail panel
   'inspector.yes': 'Yes',
   'inspector.no': 'No',
@@ -3441,7 +3375,7 @@ export const en = {
     'The final assistant response is already captured in the timeline below, so we do not repeat it here.',
   'inspector.notice.opaqueTitle': 'Transparency was not returned',
   'inspector.notice.opaqueBody':
-    'The provider returned an opaque image. Your original result is preserved; no background removal was applied.',
+    'The provider returned an opaque image. The original background is unchanged.',
   'inspector.notice.sizeTitle': 'Size differs from the request',
   'inspector.output.returnedImage': 'Returned image',
   'inspector.output.pending': 'Output pending',
@@ -3495,7 +3429,7 @@ export const en = {
   'inspector.exec.standard': 'standard',
   'inspector.exec.tokenSourceNone': 'not reported',
   'inspector.snapshot.title': 'Job snapshot',
-  'inspector.timeline.empty': 'No transcript or event history was recorded for this job.',
+  'inspector.timeline.empty': 'No transcript or events recorded.',
   'inspector.timeline.structuredAvailable': 'Structured payload available.',
   'inspector.timeline.noPayload': 'No payload text detected.',
   'inspector.timeline.transcript': 'Transcript',
@@ -3553,8 +3487,7 @@ export const en = {
   'wildcards.menu.firstList': 'Browse lists…',
   'wildcards.chip.aria': 'Wildcard {list}',
   'wildcards.chip.ariaPinned': 'Wildcard {list}, pinned to {value}',
-  'wildcards.chip.unknown':
-    'Unknown list {list}. Add it to the Wildcards folder or remove the chip.',
+  'wildcards.chip.unknown': 'Unknown list {list}. Add it to Wildcards or remove the chip.',
   'wildcards.chip.from': '{list} from {source}. Each image picks one entry.',
   'wildcards.chip.dialog': 'Wildcard {list}',
   'wildcards.chip.expression': 'Wildcard expression',
@@ -3578,8 +3511,7 @@ export const en = {
   'wildcards.menu.from': 'From {source}',
   'wildcards.chip.openList': 'Open list',
   'wildcards.manage.title': 'Manage lists',
-  'wildcards.manage.description':
-    'Browse lists by source and category. Create, edit, import or export your own lists.',
+  'wildcards.manage.description': 'Manage your lists by source and category.',
   'wildcards.manage.new': 'New list',
   'wildcards.manage.edit': 'Edit list',
   'wildcards.manage.editShort': 'Edit',
@@ -3600,31 +3532,27 @@ export const en = {
   'wildcards.manage.importFiles': { one: '{count} file', other: '{count} files' },
   'wildcards.manage.exportCollection': 'Export {name} as ZIP',
   'wildcards.manage.exportFailed': 'Could not export the collection.',
-  'wildcards.manage.newHint':
-    'Choose an existing collection or enter a new name. Use / for subfolders and omit .txt.',
+  'wildcards.manage.newHint': 'Choose or name a collection. Use / for subfolders and omit .txt.',
   'wildcards.manage.confirmCreate': 'Create this wildcard list?',
   'wildcards.manage.confirmEdit': 'Replace this wildcard list?',
   'wildcards.manage.agent':
     'A browser agent asks to save this list. Review the destination and text before confirming.',
-  'wildcards.manage.preview':
-    'Only the first {shown} of {total} characters are shown. Saving writes the full text.',
+  'wildcards.manage.preview': 'Showing {shown} of {total} characters. Saving keeps the full text.',
   'wildcards.manage.newCollection': 'New collection name',
   'wildcards.manage.collection': 'Collection',
   'wildcards.manage.path': 'List name',
   'wildcards.manage.pathExample': 'weather/clouds',
   'wildcards.manage.textHint':
     'One entry per line. Use # for comments and 2::sun for double weight.',
-  'wildcards.manage.backup':
-    'Saving keeps the previous version in a backup folder inside Studio data.',
+  'wildcards.manage.backup': 'Studio backs up the previous version in its data folder.',
   'wildcards.manage.discard': 'Discard unsaved changes?',
   'wildcards.manage.copy': 'Save as a copy…',
   'wildcards.manage.save': 'Save changes',
   'wildcards.manage.create': 'Create list',
   'wildcards.manage.loading': 'Loading the list…',
-  'wildcards.manage.readFailed':
-    'Could not read the list. Close the editor and reopen it to try again.',
+  'wildcards.manage.readFailed': 'Couldn’t read list. Reopen the editor to retry.',
   'wildcards.manage.conflict':
-    'The list changed since you opened it. Save a copy to keep your changes, or reopen the list to see the current version.',
+    'List changed. Save a copy to keep your edits or reopen for the latest version.',
   'wildcards.manage.exists': 'A list with that name already exists. Choose another name.',
   'wildcards.manage.collectionExists': 'That collection already exists. Choose a new name.',
   'wildcards.manage.badLine':
@@ -3635,8 +3563,7 @@ export const en = {
   'wildcards.manage.importedUnresolved':
     'Calls to lists that were not found stay as text: {count}.',
   'wildcards.browser.title': 'Wildcards',
-  'wildcards.browser.description':
-    'Browse wildcard lists by source and category, and insert one into the prompt.',
+  'wildcards.browser.description': 'Choose a list by source or category to insert it.',
   'wildcards.browser.search': 'Search lists',
   'wildcards.browser.rescan': 'Rescan lists',
   'wildcards.browser.rescanTooltip': 'Read the Wildcards folder and installed packs again',
@@ -3654,8 +3581,7 @@ export const en = {
   'wildcards.browser.starterCopy': 'Copy starter lists to your lists.',
   'wildcards.browser.addingStarter': 'Adding lists…',
   'wildcards.browser.starterFailed': 'Could not add the starter lists. Try again.',
-  'wildcards.browser.noneInfo':
-    'A wildcard list is a set of words. In a prompt, each image picks one of them.',
+  'wildcards.browser.noneInfo': 'Each image picks one entry from a wildcard list.',
   'wildcards.browser.noneHere': 'No lists here',
   'wildcards.browser.noFavorites': 'No favorites yet',
   'wildcards.browser.noFavoritesInfo': 'Open a list and press its star',
@@ -3762,23 +3688,23 @@ export const en = {
   'settings.group.wildcardSources': 'Sources',
   'settings.row.wildcardMenu': '@ menu',
   'settings.tip.wildcardMenu':
-    'Typing @ in a prompt suggests lists and keywords. When it is off, tokens still work.',
+    'Show lists and keywords after @. Tokens still work when suggestions are off.',
   'settings.row.wildcardBatchMode': 'Batch picks',
   'settings.tip.wildcardBatchMode':
-    'Each image picks its own entries, or the whole batch shares one pick. A job can still choose its own.',
+    'Pick per image or once per batch. Individual jobs can override this.',
   'settings.row.wildcardSources': 'Available lists',
   'settings.tip.wildcardSources':
-    'Your collections, installed style packs and extensions. A source that is off is left out of menus and prompts.',
+    'Disabled collections, packs and extensions are excluded from menus and prompts.',
   'settings.wildcards.perImage': 'Per image',
   'settings.wildcards.perImageTip': 'Each image of a batch picks again',
   'settings.wildcards.perBatch': 'Per batch',
   'settings.wildcards.perBatchTip': 'Every image of a batch gets the same picks',
   'settings.wildcards.noSources': 'No lists yet',
   'settings.wildcards.noSourcesTip':
-    'Add the starter lists, or create and import your own in Manage lists.',
+    'Add starter lists or use Manage lists to create or import yours.',
   'settings.wildcards.addStarter': 'Add starter lists',
   'settings.wildcards.addStarterTip':
-    'Copies common prompt terms, in English, to your Wildcards folder. Your edited lists are not changed.',
+    'Adds English starter lists to your Wildcards folder without changing edited lists.',
   'settings.wildcards.starterAdded': 'Added {added} starter lists',
   'settings.wildcards.starterAddedMissing':
     'Added {added} missing lists. The other {kept} were not changed.',
@@ -3802,7 +3728,7 @@ export const en = {
   'helpers.failed': 'Could not load helpers.',
   'helpers.retry': 'Try again',
   'helpers.pinFailed': 'Could not save this change. Try the pin again.',
-  'helpers.empty': 'No helper applies yet. Apply a style, or add helpers in Settings.',
+  'helpers.empty': 'No matching helper. Apply a style or add helpers in Settings.',
   'helpers.manage': 'Manage helpers',
   'helpers.recipes': 'Recipes',
   'helpers.use': 'Use',
@@ -3824,7 +3750,7 @@ export const en = {
   'settings.group.helpers': 'Helpers',
   'settings.row.helperList': 'Helpers by source',
   'settings.tip.helperList':
-    'Guides for writing prompts. Create suggests the ones that fit your styles. A helper that is off is never suggested, and agents cannot read it.',
+    'Create suggests guides for your styles. Disabled guides stay hidden from suggestions and agents.',
   'settings.helpers.rescan': 'Rescan helpers',
   'settings.helpers.rescanTooltip': 'Read the Helpers folder and installed extensions again',
   'settings.helpers.openFolder': 'Open Helpers folder',
@@ -3841,10 +3767,9 @@ export const en = {
   'settings.helpers.tokens': '~{count} tokens',
   'settings.helpers.helperSwitch': 'Use {name}',
   'settings.helpers.coreDescription':
-    'General tips for writing an image prompt. Use them when no style, pack or workflow helper applies.',
+    'Prompt tips for images without a matching style, pack or workflow guide.',
   'settings.helpers.loading': 'Loading helpers…',
-  'settings.helpers.onlyCore':
-    'Only the built-in helper is here. Open the Helpers folder to add your own, or install a pack with helpers.',
+  'settings.helpers.onlyCore': 'Add guides in the Helpers folder or install a pack with guides.',
   'imageRecipe.newPicks': 'Setup restored. Wildcards pick new values on Generate.',
   'imageRecipe.samePicks': 'Same picks',
   'imageRecipe.missingWildcards': 'wildcard lists {lists}',
@@ -3857,7 +3782,7 @@ export const en = {
   'styleMix.deleteAria': 'Delete saved mix {name}',
   'styleMix.saveDialogTitle': 'Save style mix',
   'styleMix.saveDialogDescription':
-    'Save the current style slots, intensities, field controls, and avoid rules to reuse in any workspace.',
+    'Reuse these styles, intensities, fields and exclusions in any workspace.',
   'styleMix.nameLabel': 'Mix name',
   'styleMix.namePlaceholder': 'e.g. Soft editorial blend',
   'styleMix.saveSubmit': 'Save mix',
@@ -3891,20 +3816,17 @@ export const en = {
   'settings.group.userStyles': 'My styles',
   'settings.group.workspaceStyles': 'Workspace styles',
   'settings.row.workspacesList': 'Workspaces',
-  'settings.tip.workspacesList':
-    'Create, rename, customize color and emoji, switch, or delete workspaces.',
+  'settings.tip.workspacesList': 'Manage workspaces, colors and emoji.',
   'settings.row.defaultWorkspace': 'Default workspace',
   'settings.tip.defaultWorkspace':
-    'The built-in default workspace cannot be deleted, but you can rename it or customize its look.',
+    'Rename or customize the default workspace. It cannot be deleted.',
   'settings.row.workspaceFolderLayout': 'Workspace output folders',
-  'settings.tip.workspaceFolderLayout':
-    'Controls whether each workspace saves new images in its own top folder under the output directory.',
+  'settings.tip.workspaceFolderLayout': 'Save new images in a top-level folder per workspace.',
   'settings.row.userStyles': 'My styles',
-  'settings.tip.userStyles':
-    'Personal style presets saved in Studio. Create, edit, duplicate, or archive them here.',
+  'settings.tip.userStyles': 'Manage personal styles across workspaces.',
   'settings.row.workspaceStyles': 'Workspace styles',
   'settings.tip.workspaceStyles':
-    'Link style packs or categories to each workspace as a shortcut. Linking never changes a draft or a generation.',
+    'Link packs or categories as shortcuts without changing drafts or generations.',
   'settings.row.agentDiagnostics': 'Diagnostic prompts for agents',
   'settings.tip.agentDiagnostics':
     'Ready-made prompts for any agent connected to cozy-studio-mcp. Every prompt starts read-only and asks before any write.',
@@ -3927,11 +3849,11 @@ export const en = {
   'settings.workspaces.collectionFolders': 'Collection folders',
   'settings.workspaces.collectionFoldersLabel': 'Collection folders for {name}',
   'settings.workspaces.collectionFoldersHint':
-    'New images go in their collection folder. Confirm Move images to move existing files.',
+    'New images use collection folders. Confirm Move images for existing files.',
   'settings.workspaces.collectionFoldersOff': 'Turn on the workspace top folder first.',
   'settings.workspaces.collectionMovesAction': 'Move images',
   'settings.workspaces.collectionMovesHint':
-    "Shows which of this workspace's images would move into their collection folder. Nothing moves until you confirm.",
+    'Preview moves to collection folders before confirming.',
   'settings.workspaces.collectionMovesBusy': 'Working…',
   'settings.workspaces.collectionMovesCount': {
     one: '{count} image will move',
@@ -3956,14 +3878,13 @@ export const en = {
   },
   'settings.styles.newStyle': 'New style',
   'settings.styles.loading': 'Loading styles…',
-  'settings.styles.emptyUserStyles':
-    'No personal styles yet. Create one to reuse your own visual DNA across workspaces.',
+  'settings.styles.emptyUserStyles': 'No personal styles yet.',
   'settings.styles.edit': 'Edit',
   'settings.styles.duplicate': 'Duplicate',
   'settings.styles.archive': 'Archive',
   'settings.styles.archiveTitle': 'Archive style "{name}"?',
   'settings.styles.archiveDescription':
-    'This hides the style from Create and Styles. Existing Library images keep their metadata.',
+    'Hides this style in Create and Styles. Library metadata stays intact.',
   'settings.styles.linkStyles': 'Link styles',
   'settings.styles.linkedCount': { one: '{count} link', other: '{count} links' },
   'settings.styles.noLinkedStyles': 'No styles linked',
@@ -3971,8 +3892,7 @@ export const en = {
     one: '{count} linked pack is not installed',
     other: '{count} linked packs are not installed',
   },
-  'settings.styles.noInstalledPacks':
-    'Install a style pack above before linking packs to a workspace.',
+  'settings.styles.noInstalledPacks': 'Install a pack before linking it.',
   'settings.maintenance.labelChecks': 'Checks',
   'settings.maintenance.labelWhen': 'When to use',
   'settings.maintenance.labelSafety': 'Safety',
@@ -3982,27 +3902,24 @@ export const en = {
   'settings.maintenance.auditChecks':
     'Measures SQLite size, redundant inline payloads, missing thumbnails, and diagnostic log disk usage. Adds up exact copies found within each workspace. Only images with a known hash outside the Trash count.',
   'settings.maintenance.auditWhen':
-    'Run this first whenever the Library feels slow, storage grows unexpectedly, or before any repair.',
-  'settings.maintenance.auditSafety':
-    'Strictly read-only. Never modifies your database or image files.',
-  'settings.maintenance.compactChecks':
-    'Finds old job records storing large duplicate inline data that can be compacted safely.',
+    'Before repairs or when storage grows or the Library slows down.',
+  'settings.maintenance.auditSafety': 'Read-only for both database and images.',
+  'settings.maintenance.compactChecks': 'Finds duplicate data in old job records.',
   'settings.maintenance.compactWhen':
     'Use after many generations if the audit shows large inline data or a bloated SQLite file.',
   'settings.maintenance.compactSafety':
     'Preview runs dry-run only. Applying requires confirmation and keeps all original images and metadata.',
-  'settings.maintenance.thumbnailsChecks':
-    'Scans the Image Catalog for entries whose preview thumbnail is missing or unreadable on disk.',
+  'settings.maintenance.thumbnailsChecks': 'Finds missing or unreadable catalog thumbnails.',
   'settings.maintenance.thumbnailsWhen':
-    'Use when Library cards show blank previews or after importing or migrating older folders.',
+    'For blank previews or after importing or migrating older folders.',
   'settings.maintenance.thumbnailsSafety':
-    'Preview counts missing items without writing. Apply regenerates previews from originals without altering them.',
+    'Preview counts missing thumbnails. Apply rebuilds them without changing originals.',
   'settings.maintenance.logsChecks':
     'Counts older local tooling and diagnostic log files kept in the Studio Data Folder.',
   'settings.maintenance.logsWhen':
     'Use when diagnostic logs take unnecessary disk space after troubleshooting.',
   'settings.maintenance.logsSafety':
-    'Keeps the 20 most recent logs per task. Never touches images, workspaces, or the database.',
+    'Keeps the latest 20 logs per task and leaves images, workspaces and database intact.',
   'settings.maintenance.promptsCopy': 'Copy prompt',
   'settings.maintenance.promptsCopied': 'Copied',
   'settings.maintenance.promptsCopyFailed': 'Could not copy to clipboard.',
@@ -4046,7 +3963,7 @@ export const en = {
   'settings.providerPresets.loading': 'Reading presets…',
   'settings.providerPresets.loadFailed': 'Studio could not list the presets.',
   'settings.providerPresets.empty':
-    'No presets yet. Turn on an extension with ComfyUI presets in Settings → Extensions.',
+    'Enable an extension with ComfyUI presets in Settings → Extensions.',
   'settings.providerPresets.server': 'Uses ComfyUI at {host}',
   'settings.providerPresets.noServer':
     'No running ComfyUI found; you can change the address later.',
@@ -4181,13 +4098,13 @@ export const en = {
     'The file does not match its pinned SHA-256. Studio deleted the partial file it wrote; nothing was added.',
   'settings.customProviders.title': 'Custom providers',
   'settings.customProviders.info':
-    'A server that speaks the OpenAI Images API, or a ComfyUI workflow, on this computer or online. Studio stores the description; the key stays in the private key store.',
+    'Connect a local or remote OpenAI Images server or ComfyUI workflow. Keys stay in private storage.',
   'settings.customProviders.add': 'Add provider',
   'settings.customProviders.adding': 'Adding…',
   'settings.customProviders.import': 'Import',
   'settings.customProviders.importFile': 'Import a provider file',
   'settings.customProviders.empty':
-    'No custom providers yet. Add a ComfyUI workflow, a local image server or any OpenAI-compatible API.',
+    'Add a ComfyUI workflow, local server or OpenAI-compatible API.',
   'settings.customProviders.loadFailed': 'Studio could not list them.',
   'settings.customProviders.notProviderFile': 'This file is not a provider file.',
   'settings.customProviders.saveFailed': 'Studio could not save it.',
@@ -4506,8 +4423,8 @@ export const en = {
   'settings.organization.searchCollectionsPlaceholder': 'Search collections…',
   'settings.organization.manageTags': 'Manage tags',
   'settings.organization.manageCollections': 'Manage collections',
-  'settings.organization.emptyTags': 'Use New tag to create your first tag.',
-  'settings.organization.emptyCollections': 'Use New collection to create your first collection.',
+  'settings.organization.emptyTags': 'No tags yet.',
+  'settings.organization.emptyCollections': 'No collections yet.',
   'settings.organization.noMatchingTags': 'No matching tags.',
   'settings.organization.noMatchingCollections': 'No matching collections.',
   'settings.archive.failed': 'Library archive failed.',
@@ -4776,7 +4693,7 @@ export const en = {
   'styleEditor.uncategorized': 'Uncategorized',
   'styleEditor.avoid': 'Avoid',
   'styleEditor.save': 'Save style',
-  'styleEditor.identity': 'Give your style an identity',
+  'styleEditor.identity': 'Style identity',
   'styleEditor.category': 'Category',
   'styleEditor.tagsHint': 'Separate tags with commas',
   'styleEditor.brief': 'Creative brief',
@@ -4792,7 +4709,7 @@ export const en = {
   'styleEditor.develop': 'Develop your style',
   'styleEditor.instructions': 'Instructions',
   'styleEditor.assistantInstructions': 'Style assistant instructions',
-  'styleEditor.assistantPlaceholder': 'Describe the visual language you want to create or improve.',
+  'styleEditor.assistantPlaceholder': 'Describe the look you want…',
   'styleEditor.assistantFields': 'Fields the assistant can change',
   'styleEditor.working': 'Working…',
   'styleEditor.applyDraft': 'Apply assistant draft',
@@ -4843,9 +4760,9 @@ export const en = {
   'styleBrowser.notice.addedAsPrompt': 'Style added as prompt.',
   'styleBrowser.notice.unavailable': 'Style unavailable',
   'styleBrowser.notice.promptCopied': 'Prompt copied.',
-  'styleBrowser.notice.loadOrCopyFailed': 'Could not load or copy this style. Please try again.',
-  'styleBrowser.notice.copyFailed': 'Could not copy prompt. Please try again.',
-  'styleBrowser.notice.promptLoadFailed': 'Could not load this style prompt. Please try again.',
+  'styleBrowser.notice.loadOrCopyFailed': 'Couldn’t load or copy style. Try again.',
+  'styleBrowser.notice.copyFailed': 'Couldn’t copy prompt. Try again.',
+  'styleBrowser.notice.promptLoadFailed': 'Couldn’t load style prompt. Try again.',
   'styleBrowser.notice.previousRestored': 'Previous prompt restored.',
   'styleBrowser.target.material': 'Material target',
   'styleBrowser.target.materialPlaceholder': 'Which surface gets the material, e.g. the bowl only',
@@ -4857,7 +4774,7 @@ export const en = {
   'styleDetail.originalPrompt': 'Original prompt',
   'styleDetail.metadataFailed': 'Some original metadata could not be loaded.',
   'styleEditor.actionFailed': 'Style action failed.',
-  'styleEditor.onlyImages': 'Only image files can be used as style references.',
+  'styleEditor.onlyImages': 'Choose an image file as a style reference.',
   'styleEditor.action.draft': 'Draft',
   'styleEditor.action.improve': 'Improve',
   'styleEditor.action.transfer': 'Transfer',
@@ -4994,7 +4911,7 @@ export const en = {
   'subscriptionDiagnostic.aria': 'Quota diagnostic',
   'support.title': 'Help keep Cozy Studio moving.',
   'support.intro':
-    'Cozy Studio is an independent, open-source project. Your support helps make time for development, bug fixes, integration testing, and documentation.',
+    'Support this independent open-source project’s development, fixes, testing and documentation.',
   'support.optional':
     'Contributions are optional. You do not need to donate to use the app, and supporting Cozy does not buy image-generation credits.',
   'support.newTab': '(opens in a new tab)',
@@ -5035,11 +4952,9 @@ export const en = {
     one: 'Mark {count} job as failed?',
     other: 'Mark {count} jobs as failed?',
   },
-  'queue.bulk.confirmBody':
-    'These jobs are in Review because Studio could not confirm their results. The provider may already have made the images.',
-  'queue.bulk.confirmDetail1': 'Only do this if no image from these jobs arrived in the Library.',
-  'queue.bulk.confirmDetail2':
-    'After this, Retry sends each job again. If the provider did make an image, its retry uses your provider usage a second time.',
+  'queue.bulk.confirmBody': 'Results unconfirmed. The provider may have generated the images.',
+  'queue.bulk.confirmDetail1': 'Continue only if none reached your Library.',
+  'queue.bulk.confirmDetail2': 'Retry resends each job and may consume your provider quota twice.',
   'support.helpBefore': 'You can also help by',
   'support.reportBug': 'reporting a clear bug',
   'support.helpAfter': ', improving documentation, or sharing what you make.',

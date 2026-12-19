@@ -19,14 +19,14 @@ function FolderRow({
   children,
 }: {
   label: string;
-  hint: string;
+  hint?: string;
   path: string;
   children?: React.ReactNode;
 }) {
   return (
     <div className="ob-card">
       <div className="ob-title">{label}</div>
-      <div className="ob-sub">{hint}</div>
+      {hint ? <div className="ob-sub">{hint}</div> : null}
       <div className="ob-path">{path}</div>
       {children}
     </div>
@@ -48,11 +48,7 @@ export function LibraryStep({ controller }: { controller: StudioOnboardingContro
   const cloudProvider = isReady ? null : detectCloudSyncLibraryPath(dataPath);
 
   const imagesRow = (
-    <FolderRow
-      label={t('onboarding.library.images')}
-      hint={t('onboarding.library.imagesHint')}
-      path={imagesPath}
-    >
+    <FolderRow label={t('onboarding.library.images')} path={imagesPath}>
       {isRunning ? null : (
         <FolderPicker
           purpose="images"

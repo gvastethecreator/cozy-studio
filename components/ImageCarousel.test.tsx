@@ -81,7 +81,7 @@ it('keeps the canvas while hiding details, navigates from a fitted image and pan
       onActiveImageChange={select}
     />,
   );
-  const canvas = screen.getByRole('group', { name: /Image pan and zoom area/ });
+  const canvas = screen.getByRole('group', { name: /Image controls: .* to zoom, arrows to pan/ });
   const fullscreenSurface = canvas.closest<HTMLElement>('.carousel-viewer')!;
   const requestFullscreen = vi.fn().mockResolvedValue(undefined);
   Object.assign(fullscreenSurface, { requestFullscreen });
@@ -113,7 +113,9 @@ it('keeps the canvas while hiding details, navigates from a fitted image and pan
   });
   fireEvent.click(screen.getByRole('button', { name: 'Hide image details' }));
   expect(screen.queryByRole('complementary', { name: 'Image details' })).toBeNull();
-  expect(screen.getByRole('group', { name: /Image pan and zoom area/ })).toBe(canvas);
+  expect(screen.getByRole('group', { name: /Image controls: .* to zoom, arrows to pan/ })).toBe(
+    canvas,
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Show image details' }));
   expect(screen.getByRole('complementary', { name: 'Image details' })).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Reuse prompt and settings' }));
@@ -191,7 +193,7 @@ it('opens full actions for an inactive thumbnail without changing selection or n
     />,
   );
   // The size the Library already loaded fills the canvas until the original has loaded.
-  const canvas = screen.getByRole('group', { name: /Image pan and zoom area/ });
+  const canvas = screen.getByRole('group', { name: /Image controls: .* to zoom, arrows to pan/ });
   const canvasSources = () =>
     Array.from(canvas.querySelectorAll('img'), (image) => image.getAttribute('src'));
   expect(canvasSources()).toEqual([

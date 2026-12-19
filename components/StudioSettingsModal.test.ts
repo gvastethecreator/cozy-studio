@@ -302,9 +302,7 @@ describe('StudioSettingsModal provider defaults', () => {
   it('keeps imports in the shown workspace and adopts an archive workspace without creating it again', async () => {
     expect(t('settings.library.externalScanPath')).toBe('External folder to scan');
     expect(t('settings.tip.externalFolder')).toContain('import');
-    expect(t('settings.tip.externalFolder')).toContain(
-      'does not change where new images are saved',
-    );
+    expect(t('settings.tip.externalFolder')).toContain('without changing the output folder');
     expect(t('settings.library.externalScanPath').toLowerCase()).not.toContain('preferred output');
 
     workspaceState.activeWorkspaceId = 'current';

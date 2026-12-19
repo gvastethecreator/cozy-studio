@@ -204,7 +204,7 @@ describe('buildGenerationConfigFromCatalogImage', () => {
     expect(getCatalogRegenerateIssue(config)).toBeNull();
     expect(getCatalogRegenerateIssue({ ...config, attachments: [] })).toEqual({
       field: 'source',
-      message: 'The source image is no longer available. Add it again in Create.',
+      message: 'Source unavailable. Add it again in Create.',
     });
   });
 
@@ -220,7 +220,7 @@ describe('buildGenerationConfigFromCatalogImage', () => {
     expect(config.prompt).toBe('');
     expect(getCatalogRegenerateIssue(config)).toEqual({
       field: 'prompt',
-      message: 'This image has no prompt.',
+      message: 'No prompt saved.',
     });
   });
 

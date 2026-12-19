@@ -582,7 +582,7 @@ describe('Toolbar composer chrome', () => {
     expect(screen.getByRole('button', { name: 'Toggle negative prompt' })).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Negative prompt' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Expand prompt editor' })).toBeNull();
-    expect(screen.queryByText('Drop an image or paste it into the prompt.')).toBeNull();
+    expect(screen.queryByText('Drop or paste an image into the prompt.')).toBeNull();
     expect(screen.getByRole('button', { name: 'References' })).toBeTruthy();
     const output = container.querySelector('.create-output-grid');
     expect(output?.parentElement).toBe(container.querySelector('.create-tool-footer'));

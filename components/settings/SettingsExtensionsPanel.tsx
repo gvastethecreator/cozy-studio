@@ -742,7 +742,6 @@ function ExtensionsHeaderBar({
               ) : null}
             </div>
           ) : null}
-          <SettingsInfo text={t('settings.packs.hint')} label={t('settings.group.packs')} />
         </div>
         <Button
           variant="secondary"

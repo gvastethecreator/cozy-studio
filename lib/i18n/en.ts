@@ -3224,6 +3224,7 @@ export const en = {
   'jobs.task.style_preset_card': 'Style card',
   'jobs.task.sprite_sheet': 'Sprite sheet',
   'jobs.task.texture_generate': 'Texture',
+  'jobs.task.model_generate': '3D model',
   'jobs.task.dry_run': 'Test run',
   'jobs.task.codex_imagegen': 'Images',
   'jobs.task.unknown': 'Task',

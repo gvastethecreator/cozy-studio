@@ -374,7 +374,8 @@ export function createPersistentJobIntake({
     }
     const workspaceId = resolveWorkspaceId(request);
     const prompt = (request.prompt || readSourceSpecPrompt(request.sourceSpec) || '').trim();
-    if (!prompt)
+    // A 3D model task reads its input image; its prompt may be empty (ADR 0023).
+    if (!prompt && request.kind !== 'model_generate')
       return {
         ok: false,
         error: {
@@ -627,7 +628,9 @@ export function createPersistentJobIntake({
       const processedReferences = referenceOptions
         ? await processReferences(prompt, references, libraryDir, referenceOptions)
         : await processReferences(prompt, references, libraryDir);
-      finalPrompt = processedReferences.augmentedPrompt;
+      // A 3D model provider reads its input image, not reference text in the prompt (ADR 0023).
+      finalPrompt =
+        request.kind === 'model_generate' ? prompt : processedReferences.augmentedPrompt;
       if (isExtensionProviderId(providerId)) {
         for (const ref of processedReferences.persistedRefs)
           if (isRecord(ref) && typeof ref.path === 'string' && typeof ref.sha256 === 'string')

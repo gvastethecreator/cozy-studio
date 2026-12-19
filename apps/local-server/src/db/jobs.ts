@@ -70,10 +70,9 @@ function mapJobFinalization(row: Record<string, unknown>): JobFinalization | nul
   const filePath = nullableString(row.finalization_file_path);
   const assetId = nullableString(row.finalization_asset_id);
   const catalogId = nullableString(row.finalization_catalog_id);
-  const outputs = parseJson<Pick<JobFinalization, 'outputIndex' | 'pendingSourcePaths'>>(
-    row.finalization_outputs_json,
-    {},
-  );
+  const outputs = parseJson<
+    Pick<JobFinalization, 'outputIndex' | 'pendingSourcePaths' | 'models' | 'modelSha256'>
+  >(row.finalization_outputs_json, {});
   if (state === 'asset_moved' && filePath) {
     return { state, sourcePath, filePath, assetId, catalogId, ...outputs };
   }
@@ -333,11 +332,17 @@ export function updateJobFinalization(id: string, finalization: JobFinalization,
       finalization.filePath,
       finalization.assetId,
       finalization.catalogId,
-      finalization.outputIndex === undefined
+      finalization.outputIndex === undefined && !finalization.models?.length
         ? null
         : JSON.stringify({
-            outputIndex: finalization.outputIndex,
-            pendingSourcePaths: finalization.pendingSourcePaths ?? [],
+            ...(finalization.outputIndex === undefined
+              ? {}
+              : {
+                  outputIndex: finalization.outputIndex,
+                  pendingSourcePaths: finalization.pendingSourcePaths ?? [],
+                }),
+            ...(finalization.models?.length ? { models: finalization.models } : {}),
+            ...(finalization.modelSha256 ? { modelSha256: finalization.modelSha256 } : {}),
           }),
       now(),
       id,

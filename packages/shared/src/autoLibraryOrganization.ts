@@ -22,6 +22,7 @@ const TASK_TAGS: Record<string, string> = {
   style_preset_card: 'style-preview',
   sprite_sheet: 'sprite-sheet',
   texture_generate: 'texture',
+  model_generate: '3d-model',
 };
 
 const TASK_LABELS: Record<string, string> = {
@@ -30,6 +31,7 @@ const TASK_LABELS: Record<string, string> = {
   style_preset_card: 'Style previews',
   sprite_sheet: 'Sprite sheets',
   texture_generate: 'Textures',
+  model_generate: '3D models',
 };
 
 function toTag(value: unknown) {

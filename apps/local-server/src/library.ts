@@ -30,6 +30,7 @@ const LOGICAL_LIBRARY_PATHS: Record<string, string[]> = {
   exports: ['outputs', 'exports'],
   references: ['.studio', 'references'],
   inputs: ['.studio', 'inputs'],
+  models: ['.studio', 'models'],
   masks: ['.studio', 'masks'],
   transcripts: ['.studio', 'transcripts'],
   state: ['.studio', 'state'],

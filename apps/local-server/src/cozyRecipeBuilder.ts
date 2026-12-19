@@ -178,6 +178,8 @@ export function buildJobRecipe(
     libraryId: string | null;
     organization?: LibraryOrganization;
     context: RecipeContext;
+    /** The preview's Model Attachment, once it is in the Model Store (ADR 0023). */
+    modelSha256?: string | null;
   },
 ): CozyRecipeInput {
   const provider = jobImageMetadata(job);
@@ -214,6 +216,7 @@ export function buildJobRecipe(
     generatedAt: input.generatedAt,
     libraryId: input.libraryId,
     workflow: input.context.workflow,
+    ...(input.modelSha256 && { modelFile: { format: 'glb' as const, sha256: input.modelSha256 } }),
     ...(wildcards && {
       resolvedPrompt: input.prompt,
       wildcards: {

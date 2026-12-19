@@ -67,6 +67,7 @@ const TASK_LABEL_KEYS: Record<string, TranslationKey> = {
   style_preset_card: 'jobs.task.style_preset_card',
   sprite_sheet: 'jobs.task.sprite_sheet',
   texture_generate: 'jobs.task.texture_generate',
+  model_generate: 'jobs.task.model_generate',
   dry_run: 'jobs.task.dry_run',
   codex_imagegen: 'jobs.task.codex_imagegen',
 };

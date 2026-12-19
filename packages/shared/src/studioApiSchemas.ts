@@ -66,6 +66,7 @@ export const CreateJobRequestBoundarySchema = Schema.Struct({
     Schema.Literal('style_preset_card'),
     Schema.Literal('sprite_sheet'),
     Schema.Literal('texture_generate'),
+    Schema.Literal('model_generate'),
   ]),
   providerId: Schema.optional(Schema.NullOr(Schema.String)),
   sourceSpec: Schema.optional(Schema.Unknown),

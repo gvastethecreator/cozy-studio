@@ -1,6 +1,6 @@
 import { Effect, Result } from 'effect';
 import { providerOperation, providerPromise } from './providers/providerEffect';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, rmSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { prepareImageDHash } from './catalogDHash';
 import { sha256Hex } from './contentIdentity';
@@ -23,6 +23,9 @@ import type { parsePromptTransport } from '../../../packages/shared/src/promptTr
 import type { Job, JobFinalization } from '../../../packages/shared/src/types';
 import { buildJobRecipe, emptyRecipeContext, type ResolveRecipeContext } from './cozyRecipeBuilder';
 import type { resolveJobCatalogContext } from './workerCatalogContext';
+import type { CatalogModelInput } from './catalogModels';
+import { checkGlb } from './models/glbCheck';
+import { modelStorePath, storeModel } from './models/modelStore';
 
 interface WorkerAssetFinalizerDependencies {
   registerCatalogImage: typeof registerCatalogImage;
@@ -128,6 +131,13 @@ export function createWorkerAssetFinalizer({
                     pendingSourcePaths: checkpoint.pendingSourcePaths ?? [],
                   }
                 : {};
+            // The models of a `model_generate` result travel with every checkpoint (ADR 0023).
+            const models = checkpoint?.models;
+            let modelSha256 = checkpoint?.modelSha256;
+            const carriedModel = () => ({
+              ...(models?.length ? { models } : {}),
+              ...(modelSha256 ? { modelSha256 } : {}),
+            });
             const targetPath =
               checkpoint?.filePath ??
               resolveGeneratedAssetTargetPath(
@@ -138,6 +148,7 @@ export function createWorkerAssetFinalizer({
               );
             updateJobFinalization(job.id, {
               ...multiOutput,
+              ...carriedModel(),
               state: 'moving_asset',
               sourcePath,
               filePath: targetPath,
@@ -191,6 +202,7 @@ export function createWorkerAssetFinalizer({
             }
             updateJobFinalization(job.id, {
               ...multiOutput,
+              ...carriedModel(),
               state: 'asset_moved',
               sourcePath,
               filePath: organizedImagePath,
@@ -236,11 +248,57 @@ export function createWorkerAssetFinalizer({
               });
             updateJobFinalization(job.id, {
               ...multiOutput,
+              ...carriedModel(),
               state: 'asset_recorded',
               sourcePath,
               filePath: organizedImagePath,
               assetId: asset.id,
               catalogId: checkpoint?.catalogId ?? null,
+            });
+
+            const model: CatalogModelInput | null = yield* providerPromise(async () => {
+              const pending = models?.find(
+                (item) => item.previewIndex === (multiOutput.outputIndex ?? 0),
+              );
+              if (!pending) return null;
+              const reject = (message: string, reason: string) => {
+                addJobEvent(job.id, 'asset.model.rejected', `3D model not saved: ${message}`, {
+                  reason,
+                });
+                logger('warn', 'worker', `3D model not saved: ${message}`, job.id);
+                rmSync(pending.sourcePath, { force: true });
+                return null;
+              };
+              const libraryDir = job.libraryContext?.rootPath;
+              if (!libraryDir) return reject('the job has no Studio Data Folder.', 'not_stored');
+              const stored = modelSha256
+                ? await readFile(modelStorePath(libraryDir, modelSha256)).catch(() => null)
+                : null;
+              const bytes = stored ?? (await readFile(pending.sourcePath).catch(() => null));
+              if (!bytes) return reject('the model file is missing.', 'missing');
+              const check = checkGlb(bytes);
+              if (!check.ok) return reject(check.message, check.reason);
+              const saved = storeModel(libraryDir, bytes);
+              modelSha256 = saved.sha256;
+              updateJobFinalization(job.id, {
+                ...multiOutput,
+                ...carriedModel(),
+                state: 'asset_recorded',
+                sourcePath,
+                filePath: organizedImagePath,
+                assetId: asset.id,
+                catalogId: checkpoint?.catalogId ?? null,
+              });
+              rmSync(pending.sourcePath, { force: true });
+              return {
+                sha256: saved.sha256,
+                sizeBytes: saved.sizeBytes,
+                stats: check.stats,
+                sourceCatalogId:
+                  job.sourceSpec?.assets.find((item) => item.role === 'input')?.catalogId ?? null,
+                jobId: job.id,
+                recipeId: job.sourceSpec?.recipeId ?? null,
+              };
             });
 
             const parsedPrompt = job.sourceSpec
@@ -275,6 +333,7 @@ export function createWorkerAssetFinalizer({
                       libraryId: assetLibrary?.libraryId ?? null,
                       organization: catalogContext.organization,
                       context: await resolveRecipeContext(job, catalogContext),
+                      modelSha256: model?.sha256 ?? null,
                     }),
                   );
                   metadataEmbedded = true;
@@ -319,6 +378,7 @@ export function createWorkerAssetFinalizer({
                 tags: catalogContext.organization?.tags,
                 collectionName: catalogContext.organization?.collection ?? null,
                 collectionFolder: job.libraryContext?.collectionFolder ?? null,
+                model,
                 generationConfig: {
                   ...resolveCatalogGenerationConfig(job),
                   ...(multiOutput.outputIndex !== undefined
@@ -334,6 +394,7 @@ export function createWorkerAssetFinalizer({
               });
             updateJobFinalization(job.id, {
               ...multiOutput,
+              ...carriedModel(),
               state: 'catalog_recorded',
               sourcePath,
               filePath: organizedImagePath,
@@ -368,6 +429,7 @@ export function createWorkerAssetFinalizer({
                 catalogId: null,
                 outputIndex: multiOutput.outputIndex + 1,
                 pendingSourcePaths: remaining,
+                ...(models?.length ? { models } : {}),
               };
               updateJobFinalization(job.id, next);
               checkpoint = next;
@@ -376,6 +438,7 @@ export function createWorkerAssetFinalizer({
             }
             updateJobFinalization(job.id, {
               ...multiOutput,
+              ...carriedModel(),
               state: 'completed',
               sourcePath,
               filePath: organizedImagePath,

@@ -842,6 +842,30 @@ const DATABASE_MIGRATIONS = [
       database.run('ALTER TABLE workspaces ADD COLUMN recent_styles_json TEXT');
     },
   },
+  {
+    version: 49,
+    name: 'catalog-attachments',
+    migrate(database: Database) {
+      // A Model Attachment: one GLB in the Model Store per Catalog Entry (ADR 0023). No path is
+      // stored; it follows from the hash and the current Studio Data Folder.
+      database.run(`CREATE TABLE IF NOT EXISTS catalog_attachments (
+        catalog_id TEXT NOT NULL REFERENCES catalog_images(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind = 'model'),
+        format TEXT NOT NULL CHECK (format = 'glb'),
+        sha256 TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        stats_json TEXT NOT NULL,
+        source_catalog_id TEXT,
+        job_id TEXT,
+        recipe_id TEXT,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (catalog_id, kind)
+      )`);
+      database.run(
+        'CREATE INDEX IF NOT EXISTS idx_catalog_attachments_sha256 ON catalog_attachments(sha256)',
+      );
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

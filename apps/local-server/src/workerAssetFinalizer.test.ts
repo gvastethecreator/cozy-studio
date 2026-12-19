@@ -524,3 +524,116 @@ describe('workerAssetFinalizer', () => {
     },
   );
 });
+
+describe('workerAssetFinalizer models (ADR 0023)', () => {
+  it.each([
+    { name: 'a checked GLB', valid: true },
+    { name: 'a GLB that fails the check', valid: false },
+  ])('saves the preview with $name', async ({ valid }) => {
+    const { buildFixtureCubeGlb } = await import('./models/fixtureGlb');
+    const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'worker-asset-model-'));
+    const preview = path.join(tempRoot, 'outputs', 'chair.png');
+    const modelSource = path.join(tempRoot, 'state', 'chair.glb');
+    mkdirSync(path.dirname(preview), { recursive: true });
+    mkdirSync(path.dirname(modelSource), { recursive: true });
+    writeFileSync(
+      preview,
+      await sharp({ create: { width: 8, height: 8, channels: 3, background: '#887766' } })
+        .png()
+        .toBuffer(),
+    );
+    const glb = valid ? buildFixtureCubeGlb() : buildFixtureCubeGlb().subarray(0, 40);
+    writeFileSync(modelSource, glb);
+    const registerCatalogImage = vi.fn((entry: { model?: unknown }) => ({
+      id: 'catalog-model',
+      filePath: preview,
+      ...entry,
+    }));
+    const addJobEvent = vi.fn();
+    const embedMetadata = vi.fn(async () => ({
+      filePath: preview,
+      bytesWritten: 1,
+      format: 'png' as const,
+    }));
+    const finalizer = createWorkerAssetFinalizer({
+      registerCatalogImage: registerCatalogImage as never,
+      getCatalogImageByJobId: vi.fn(() => null),
+      updateCatalogImageFileSize: vi.fn(),
+      addAsset: vi.fn(() => ({
+        id: 'asset-model',
+        jobId: 'job-model',
+        filePath: preview,
+      })) as never,
+      getAssetByJobId: vi.fn(() => null),
+      addJobEvent,
+      updateJobStatus: vi.fn(),
+      updateJobFinalization: vi.fn(),
+      publishEvent: vi.fn(),
+      getJob: vi.fn(() => createJob()),
+      toPublicAssetUrl: vi.fn(() => '/library/outputs/chair.png'),
+      logger: vi.fn(),
+      embedMetadata: embedMetadata as never,
+      parsePromptTransport: vi.fn() as never,
+      resolveCatalogGenerationConfig: vi.fn(() => ({})),
+      resolveGeneratedAssetTargetPath: vi.fn(() => preview),
+      moveGeneratedAssetToPath: vi.fn(() => preview),
+      inferGeneratedAssetMimeType: vi.fn(() => 'image/png'),
+      ensureThumbnailVariant: vi.fn(async () => `${preview}.thumb.webp`),
+    });
+    const spec = createGenerationTaskSpec({
+      id: 'job-model',
+      task: 'model_generate',
+      providerId: 'dry_run',
+      prompt: '',
+      assets: [{ role: 'input', name: 'chair.png', catalogId: 'source-1', localPath: preview }],
+    });
+    try {
+      await Effect.runPromise(
+        Effect.scoped(
+          finalizer.finalizeJobAsset({
+            job: createJob({
+              id: 'job-model',
+              providerId: 'dry_run',
+              sourceSpec: spec,
+              libraryContext: { libraryId: 'library-1', rootPath: tempRoot },
+              finalization: {
+                state: 'moving_asset',
+                sourcePath: preview,
+                filePath: preview,
+                assetId: null,
+                catalogId: null,
+                models: [{ previewIndex: 0, sourcePath: modelSource }],
+              },
+            }),
+            catalogContext: { workspaceId: 'default', batchId: 'batch-1', organization: undefined },
+            discoveredImagePath: preview,
+            providerId: 'dry_run',
+            options: { logPrefix: 'Dry run', width: 8, height: 8 },
+          }),
+        ),
+      );
+      const saved = registerCatalogImage.mock.calls[0]![0].model as { sha256: string } | null;
+      if (valid) {
+        expect(saved).toMatchObject({ sizeBytes: glb.length, sourceCatalogId: 'source-1' });
+        expect(
+          readFileSync(path.join(tempRoot, '.studio', 'models', `${saved!.sha256}.glb`)),
+        ).toEqual(Buffer.from(glb));
+        expect(embedMetadata.mock.calls[0]).toEqual([
+          preview,
+          expect.objectContaining({ modelFile: { format: 'glb', sha256: saved!.sha256 } }),
+        ]);
+      } else {
+        expect(saved).toBeNull();
+        expect(addJobEvent).toHaveBeenCalledWith(
+          'job-model',
+          'asset.model.rejected',
+          expect.stringContaining('3D model not saved'),
+          { reason: 'not_glb' },
+        );
+      }
+      expect(() => readFileSync(modelSource)).toThrow();
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
+  });
+});

@@ -105,6 +105,22 @@ export interface CozyRecipeV2 extends Omit<CozyRecipeV1, 'version'> {
   /** The text after wildcards and before styles; `prompt` keeps the template. */
   resolvedPrompt: string | null;
   wildcards: CozyRecipeWildcards | null;
+  /** The image is the preview of a 3D model kept as a Model Attachment (ADR 0023). Absent otherwise. */
+  modelFile?: CozyRecipeModelFile;
+}
+
+export interface CozyRecipeModelFile {
+  format: 'glb';
+  sha256: string;
+}
+
+function parseModelFile(value: unknown): CozyRecipeModelFile | null {
+  return isRecord(value) &&
+    value.format === 'glb' &&
+    typeof value.sha256 === 'string' &&
+    /^[0-9a-f]{64}$/.test(value.sha256)
+    ? { format: 'glb', sha256: value.sha256 }
+    : null;
 }
 
 /** What callers pass to the writer; missing fields take their empty value. */
@@ -342,6 +358,7 @@ export function createCozyRecipe(input: CozyRecipeInput): CozyRecipeV2 {
     workflow: parseWorkflow(input.workflow),
     resolvedPrompt: text(input.resolvedPrompt),
     wildcards: parseWildcards(input.wildcards),
+    ...(parseModelFile(input.modelFile) ? { modelFile: parseModelFile(input.modelFile)! } : {}),
   };
 }
 

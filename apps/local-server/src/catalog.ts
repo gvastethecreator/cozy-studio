@@ -32,6 +32,7 @@ import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
 import { catalogWildcardClause } from './catalogWildcards';
 import { recordCatalogTagUse } from './catalogTags';
 import { addImageToNamedCollection } from './catalogCollections';
+import { insertCatalogModel, type CatalogModelInput } from './catalogModels';
 import { beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
 import { MAX_CATALOG_TAGS, parseCatalogSearch } from '../../../packages/shared/src/catalogTags';
 import {
@@ -301,6 +302,8 @@ export function registerCatalogImage(
     /** SHA-256 of the file's bytes (Content Identity); hashed from the file when absent. */
     contentSha256?: string | null;
     dhash?: string | null;
+    /** A checked GLB already in the Model Store, saved with the entry (ADR 0023). */
+    model?: CatalogModelInput | null;
   },
   db?: Database,
 ) {
@@ -365,6 +368,7 @@ export function registerCatalogImage(
         contentSha256,
         input.dhash ?? null,
       );
+    if (input.model) insertCatalogModel(database, id, input.model, createdAt);
     recordCatalogTagUse(workspaceId, input.tags ?? [], database);
     if (input.collectionName) {
       addImageToNamedCollection(database, {

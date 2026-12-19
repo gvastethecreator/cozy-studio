@@ -3302,6 +3302,7 @@ export const es: Dictionary = {
   'jobs.task.style_preset_card': 'Tarjeta de estilo',
   'jobs.task.sprite_sheet': 'Hoja de sprites',
   'jobs.task.texture_generate': 'Textura',
+  'jobs.task.model_generate': 'Modelo 3D',
   'jobs.task.dry_run': 'Prueba',
   'jobs.task.codex_imagegen': 'Imágenes',
   'jobs.task.unknown': 'Tarea',

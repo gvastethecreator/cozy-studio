@@ -12,6 +12,10 @@ import {
   resolvePersistentJobIntakeKind,
   type ReferenceProcessingErrorLike,
 } from './persistentJobIntake';
+import { compileWorkflowParamsSchema } from '../../../packages/shared/src/extensionApi/workflows';
+import type { ExtensionWorkflowListing } from './extensions/host/extensionHost';
+import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
+import { createExtensionRuns } from './extensions/host/workflowRuns';
 import { hydrateSourceSpecAssetPaths } from './referenceManager';
 import type { WildcardList } from '../../../packages/shared/src/wildcards/types';
 
@@ -703,55 +707,34 @@ describe('persistentJobIntake', () => {
     );
   });
 
-  it('rejects new jobs of a turned-off workflow module before reference persistence', async () => {
-    const processReferences = vi.fn(async () => ({ augmentedPrompt: 'x', persistedRefs: [] }));
-    const intake = createPersistentJobIntake({
-      createJobId: () => 'job-new',
-      createJob: () => createJob(),
-      updateJobFinalPrompt: () => null,
-      processReferences,
-      hydrateSourceSpecAssetPaths: (sourceSpec) => sourceSpec,
-      readLibraryDir: () => 'D:/library',
-      readEditableSettings: () => ({
-        ...createDefaultEditableStudioSettings(),
-        disabledWorkflowModules: ['timeline'],
-      }),
-      resolveProviderExecutionBlocker: () => null,
-      isReferenceProcessingError: (_error): _error is ReferenceProcessingErrorLike => false,
-      publishEvent: () => ({ type: 'job.created', payload: {}, createdAt: '' }),
-      logJobCreated: () => {},
-      enqueueJob: () => {},
-    });
-
-    const result = await intake.createJob({
-      kind: 'image_generate',
-      prompt: 'draw',
-      sourceSpec: createGenerationTaskSpec({
-        id: 'timeline-frame',
-        task: 'image_generate',
-        prompt: 'draw the next frame',
-        recipeId: 'timeline',
-      }),
-    });
-
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        status: 400,
-        body: expect.objectContaining({ code: 'workflow_module_disabled', moduleId: 'timeline' }),
-      },
-    });
-    expect(processReferences).not.toHaveBeenCalled();
-  });
-
-  it('rejects a job its workflow run refuses before the job is committed', async () => {
+  it('checks the enabled run owner and provider before persisting references or jobs', async () => {
     const createJobFn = vi.fn(() => createJob());
     const processReferences = vi.fn(async () => ({ augmentedPrompt: 'x', persistedRefs: [] }));
-    const validateDispatch = vi.fn(async (spec: GenerationTaskSpec) =>
-      spec.recipeId === 'timeline'
-        ? { code: 'workflow_run_closed', message: 'This run no longer accepts frames.' }
-        : null,
-    );
+    const recipeId = 'example.fixture-workflow/poster';
+    const listing: ExtensionWorkflowListing = {
+      extensionId: 'example.fixture-workflow',
+      extensionTitle: 'Fixture',
+      version: '1.0.0',
+      enabled: false,
+      reason: null,
+      workflow: {
+        recipeId,
+        labels: { en: { title: 'Poster', description: 'Fixture poster' } },
+        paramsVersion: 1,
+        parameters: 'params.json',
+        mcp: 'ui-only',
+        tasks: { default: 'image_generate', supported: ['image_generate'] },
+        requires: { features: ['exact_layout'] },
+        runs: { paramsKey: 'runId' },
+      },
+    };
+    const json = { type: 'object', properties: { runId: { type: 'string' } } };
+    const validate = vi.fn(async () => 'This run no longer accepts frames.');
+    const host = {
+      findWorkflow: async () => listing,
+      workflowSchema: async () => ({ json, schema: compileWorkflowParamsSchema(json)! }),
+      runs: { ...createExtensionRuns(async () => null), validate },
+    };
     const intake = createPersistentJobIntake({
       createJobId: () => 'job-new',
       createJob: createJobFn,
@@ -764,55 +747,51 @@ describe('persistentJobIntake', () => {
       publishEvent: () => ({ type: 'job.created', payload: {}, createdAt: '' }),
       logJobCreated: () => {},
       enqueueJob: () => {},
-      validateDispatch,
+      checkExtensionWorkflow: (spec, workspaceId) =>
+        checkExtensionWorkflowIntake(host, spec, workspaceId),
     });
+    const submit = (providerId: 'chatgpt' | 'fal') =>
+      intake.createJob({
+        kind: 'image_generate',
+        providerId,
+        workspaceId: 'fixture-space',
+        prompt: 'draw',
+        sourceSpec: createGenerationTaskSpec({
+          id: 'fixture-frame',
+          task: 'image_generate',
+          providerId,
+          prompt: 'draw the next frame',
+          recipeId,
+          recipeParams: { runId: 'run-1' },
+        }),
+      });
 
-    const result = await intake.createJob({
-      kind: 'image_generate',
-      workspaceId: 'fixture-space',
-      prompt: 'draw',
-      sourceSpec: createGenerationTaskSpec({
-        id: 'timeline-frame',
-        task: 'image_generate',
-        prompt: 'draw the next frame',
-        recipeId: 'timeline',
-        recipeParams: { runId: 'run-1' },
-      }),
+    expect(await submit('chatgpt')).toMatchObject({
+      ok: false,
+      error: { status: 400, body: { code: 'workflow_unavailable' } },
     });
-
-    expect(result).toEqual({
+    expect(validate).not.toHaveBeenCalled();
+    listing.enabled = true;
+    expect(await submit('chatgpt')).toMatchObject({
       ok: false,
       error: {
         status: 400,
-        body: { error: 'This run no longer accepts frames.', code: 'workflow_run_closed' },
+        body: { error: 'This run no longer accepts frames.', code: 'workflow_spec_invalid' },
       },
     });
-    expect(validateDispatch).toHaveBeenCalledWith(
+    expect(validate).toHaveBeenCalledWith(
+      listing.extensionId,
       expect.objectContaining({ recipeParams: { runId: 'run-1' } }),
       'fixture-space',
     );
-
-    // A caller that skips the UI gets the workflow's own provider check.
-    const unsupported = await intake.createJob({
-      kind: 'image_generate',
-      providerId: 'fal',
-      prompt: 'draw',
-      sourceSpec: createGenerationTaskSpec({
-        id: 'timeline-frame-fal',
-        task: 'image_generate',
-        providerId: 'fal',
-        prompt: 'draw the next frame',
-        recipeId: 'timeline',
-      }),
-    });
-    expect(unsupported).toEqual({
+    expect(await submit('fal')).toMatchObject({
       ok: false,
       error: {
         status: 400,
-        body: expect.objectContaining({ code: 'workflow_provider_unsupported' }),
+        body: { code: 'workflow_spec_invalid', error: 'Poster requires a compatible provider.' },
       },
     });
-    expect(validateDispatch).toHaveBeenCalledTimes(1);
+    expect(validate).toHaveBeenCalledTimes(1);
     expect(processReferences).not.toHaveBeenCalled();
     expect(createJobFn).not.toHaveBeenCalled();
   });
@@ -822,8 +801,9 @@ describe('persistentJobIntake', () => {
     createGenerationTaskSpec({
       id: 'missing-source',
       task: 'image_generate',
-      prompt: 'restore the photograph',
-      recipeId: 'remaster',
+      prompt: 'preserve the photograph',
+      recipeId: 'styles',
+      recipeParams: { presetId: 'fixture-style', styleReferenceMode: 'preserve' },
     }),
   ])(
     'rejects invalid input before reference persistence or job creation: %j',

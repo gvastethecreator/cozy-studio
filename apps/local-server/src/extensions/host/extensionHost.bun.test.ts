@@ -1153,7 +1153,6 @@ describe('workflow extensions', () => {
         ).json();
       const events: string[] = [];
       const reconciler = createWorkflowRunReconciler({
-        participants: [],
         extension: host.runs.participant,
         getJob: (id) => getJob(id, db),
         logger: () => {},
@@ -1436,7 +1435,8 @@ describe('workflow extensions', () => {
         workspaceForRun: (_recipeId, _runId, workspaceId) => workspaceId || null,
       },
     );
-    const builtin = async () => (await owner.builtinRunGuard('animation-sequence'))();
+    const enabled = async (recipeId: string) =>
+      (await owner.findWorkflow(recipeId))?.enabled === true;
     expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
     await owner.repinAfterInstall(id, {
       source: 'example/official',
@@ -1462,7 +1462,7 @@ describe('workflow extensions', () => {
     busy = false;
     revoke = true;
     expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
-    expect(await builtin()).toBe(true);
+    expect(await enabled('animation-sequence')).toBe(false);
     revoke = false;
     const originalDir = path.join(library.path, '.studio', 'state', 'animation-sequence', 'sample');
     const statusPath = path.join(originalDir, 'animation-sequence-run.json');
@@ -1487,17 +1487,22 @@ describe('workflow extensions', () => {
       error: expect.stringContaining('Check the workspace and Library references'),
       errorText: { code: 'extension.runCopyPending', params },
     });
-    expect(await builtin()).toBe(true);
+    expect(await enabled('animation-sequence')).toBe(false);
     original.workspaceId = 'fixture-space';
     writeFileSync(statusPath, JSON.stringify(original));
-    const before = await owner.builtinRunGuard('animation-sequence');
     expect((await owner.enable(id, approval)).state).toBe('enabled');
-    expect(before()).toBe(false);
-    expect(await builtin()).toBe(false);
+    expect(await enabled('animation-sequence')).toBe(true);
     const own = path.join(root, 'transfer', 'data', id, 'runs', 'example-data.txt');
     writeFileSync(own, 'mine');
     await owner.disable(id);
-    expect(await builtin()).toBe(true);
+    expect(await enabled('animation-sequence')).toBe(false);
+    const previous = {
+      ...spec('image_generate', { runId: 'old-run' }),
+      recipeId: workflow.recipeId,
+    };
+    expect(await checkExtensionWorkflowIntake(owner, previous)).toMatchObject({
+      issue: { code: 'workflow_unavailable' },
+    });
     expect((await owner.enable(id, approval)).state).toBe('enabled');
     expect(readFileSync(own, 'utf8')).toBe('mine');
     await owner.disable(id);
@@ -1525,28 +1530,25 @@ describe('workflow extensions', () => {
     manifest.id = atlasId;
     workflow.recipeId = 'sprite-atlas';
     writeFileSync(path.join(atlas, 'extension.json'), JSON.stringify(manifest));
-    const available = async () => (await owner.builtinRunGuard('sprite-atlas'))();
     expect(await errorCode(owner.enable(atlasId, approval))).toBe('extension_blocked');
     await owner.repinAfterInstall(atlasId, {
       source: 'example/official',
       archiveSha256: 'b'.repeat(64),
     });
     busy = true;
-    const atlasBefore = await owner.builtinRunGuard('sprite-atlas');
     expect((await owner.enable(atlasId, approval)).state).toBe('enabled');
-    expect(atlasBefore()).toBe(false);
-    expect(await available()).toBe(false);
-    expect(await builtin()).toBe(false);
+    expect(await enabled('sprite-atlas')).toBe(true);
+    expect(await enabled('animation-sequence')).toBe(true);
     library.id = 'other';
-    expect(await builtin()).toBe(true);
-    expect(await available()).toBe(true);
+    expect(await enabled('animation-sequence')).toBe(false);
+    expect(await enabled('sprite-atlas')).toBe(false);
     library.id = 'space-library';
     await owner.disable(atlasId);
-    expect(await available()).toBe(true);
-    expect(await builtin()).toBe(false);
+    expect(await enabled('sprite-atlas')).toBe(false);
+    expect(await enabled('animation-sequence')).toBe(true);
     appendFileSync(file, ' ');
     await owner.reload(id);
-    expect(await builtin()).toBe(true);
+    expect(await enabled('animation-sequence')).toBe(false);
   });
 });
 

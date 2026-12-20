@@ -13,6 +13,7 @@ import {
 } from '../../../packages/shared/src';
 import type { StudioCatalogStore } from './catalogStore';
 import type { SemanticSearch } from './semantic';
+import { createExtensionRuns } from './extensions/host/workflowRuns';
 import { publishEvent } from './events';
 import { readAntigravityRuntimeDoctor } from './providers/antigravity/antigravityRuntimeDoctor';
 import { readGrokRuntimeDoctor } from './providers/grok/grokRuntimeDoctor';
@@ -80,9 +81,10 @@ vi.mock('./logger', () => ({
   log: vi.fn(),
 }));
 
-
-
-
+vi.mock('./extensions/host/workflowRuns', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./extensions/host/workflowRuns')>();
+  return { ...actual, createExtensionRuns: vi.fn(actual.createExtensionRuns) };
+});
 
 vi.mock('./providers/grok/grokRuntimeDoctor', () => {
   const report = {
@@ -484,36 +486,31 @@ describe('createStudioApp', () => {
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:17222');
   });
 
-  it('closes the routes of a turned-off workflow module', async () => {
-    const settings = new Map<string, string>();
+  it('leaves no built-in run or depth endpoint mounted', async () => {
+    const worker = createWorkerDependency();
     const studio = await createStudioApp({
       runInit: false,
       dependencies: {
         ...createFakeStores(),
         catalogStore: createFakeCatalogStore(),
-        worker: createWorkerDependency(),
-        settingsStorage: {
-          getSetting: (key) => settings.get(key) ?? null,
-          setSetting: (key, value) => void settings.set(key, value),
-        },
+        worker,
       },
     });
-    const probe = () => studio.app.request('/api/sprite-atlas/projects');
-
-    // Sprite Atlas starts off on a new installation; turn it on first.
-    expect(await (await probe()).text()).not.toContain('workflow_module_disabled');
-    await studio.app.request('/api/settings', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ disabledWorkflowModules: ['sprite-atlas'] }),
-    });
-    const closed = await probe();
-    expect(closed.status).toBe(404);
-    await expect(closed.json()).resolves.toMatchObject({
-      code: 'workflow_module_disabled',
-      moduleId: 'sprite-atlas',
-    });
-    expect((await studio.app.request('/api/health')).status).toBe(200);
+    try {
+      for (const prefix of ['/api/animation-sequence', '/api/sprite-atlas', '/api/depth-model']) {
+        expect(studio.app.routes.filter(({ path }) => path.startsWith(prefix))).toEqual([]);
+        const depth = prefix === '/api/depth-model';
+        expect((await studio.app.request(depth ? prefix : prefix + '/runs')).status).toBe(404);
+        const start = await studio.app.request(prefix + (depth ? '/download' : '/runs'), {
+          method: 'POST',
+        });
+        expect(start.status).toBe(404);
+      }
+      expect(worker.enqueueJob).not.toHaveBeenCalled();
+      expect((await studio.app.request('/api/health')).status).toBe(200);
+    } finally {
+      await studio.shutdown();
+    }
   });
 
   it('drops semantic search before closing it so shutdown cannot reuse the closing instance', async () => {
@@ -1000,25 +997,26 @@ describe('createStudioApp', () => {
           releaseSettle = () => resolve(false);
         }),
     );
-    const worker = createWorkerDependency();
-    const studio = await createStudioApp({
-      runInit: false,
-      dependencies: {
-        ...createFakeStores(),
-        catalogStore: createFakeCatalogStore(),
-        worker,
-      },
-    });
+    const recipeId = 'example.fixture-workflow/poster';
     const job: Job = {
-      id: 'sprite-job',
+      id: 'poster-job',
       workspaceId: 'default',
       kind: 'image_generate',
       providerId: 'chatgpt',
       sourceSpec: createGenerationTaskSpec({
-        id: 'sprite-spec',
+        id: 'poster-spec',
         task: 'image_generate',
         prompt: 'walk cycle row',
-        recipeId: 'sprite-atlas',
+        recipeId,
+        metadata: {
+          extensionRun: {
+            recipeId,
+            runId: 'run-1',
+            extensionId: 'example.fixture-workflow',
+            ownerKey: 'owner-1',
+            workspaceId: 'default',
+          },
+        },
         recipeParams: { runId: 'run-1' },
       }),
       status: 'completed',
@@ -1031,6 +1029,18 @@ describe('createStudioApp', () => {
       updatedAt: '2026-10-02T00:00:00.000Z',
       completedAt: '2026-10-02T00:00:00.000Z',
     };
+
+    const worker = createWorkerDependency();
+    const studio = await createStudioApp({
+      runInit: false,
+      dependencies: {
+        ...createFakeStores({ getJob: (id) => ({ ...job, id }) }),
+        catalogStore: createFakeCatalogStore(),
+        worker,
+      },
+    });
+    const runs = vi.mocked(createExtensionRuns).mock.results.at(-1)!.value;
+    vi.spyOn(runs.participant, 'settle').mockImplementation(settle);
 
     publishEvent('job.completed', job);
     await vi.waitFor(() => expect(settle).toHaveBeenCalledTimes(1));

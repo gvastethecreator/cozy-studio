@@ -12,9 +12,9 @@ const POSTER = 'example.fixture-workflow/poster';
 const SKETCH = 'example.fixture-workflow/sketch';
 
 function createJob(
-  overrides: Partial<Job> & { recipeId?: string | null; runId?: string } = {},
+  overrides: Partial<Job> & { recipeId?: string | null; runId?: string; bound?: boolean } = {},
 ): Job {
-  const { recipeId = POSTER, runId = 'run-1', ...jobOverrides } = overrides;
+  const { recipeId = POSTER, runId = 'run-1', bound = true, ...jobOverrides } = overrides;
   return {
     id: 'job-1',
     workspaceId: 'default',
@@ -26,6 +26,17 @@ function createJob(
       prompt: 'draw',
       recipeId,
       recipeParams: { runId },
+      metadata: bound
+        ? {
+            extensionRun: {
+              extensionId: 'example.fixture-workflow',
+              ownerKey: 'owner-1',
+              runId,
+              recipeId,
+              workspaceId: 'default',
+            },
+          }
+        : {},
     }),
     status: 'completed',
     execution: null,
@@ -40,11 +51,11 @@ function createJob(
   };
 }
 
-function createParticipant(recipeId: string, settled = true) {
+function createParticipant() {
   return {
-    recipeId,
+    recipeId: 'extension',
     recordDispatch: vi.fn(async (_jobs: Job[]) => {}),
-    settle: vi.fn(async (_job: Job) => settled),
+    settle: vi.fn(async (_job: Job) => true),
     recover: vi.fn(async (_jobs: Job[]) => {}),
   } satisfies WorkflowRunParticipant;
 }
@@ -53,11 +64,11 @@ function jobEvent(type: string, job: Job | null) {
   return { type, payload: job, createdAt: '2026-10-02T00:00:00.000Z' };
 }
 
-function setup(participants: WorkflowRunParticipant[], storedJobs: Job[] = []) {
+function setup(extension: WorkflowRunParticipant, storedJobs: Job[] = [createJob()]) {
   const publishEvent = vi.fn();
   const logger = vi.fn();
   const reconciler = createWorkflowRunReconciler({
-    participants,
+    extension,
     getJob: (jobId) => storedJobs.find((job) => job.id === jobId) ?? null,
     logger,
     publishEvent,
@@ -66,67 +77,56 @@ function setup(participants: WorkflowRunParticipant[], storedJobs: Job[] = []) {
 }
 
 describe('workflowRunReconciler', () => {
-  it('routes jobs to the participant of their recipe and ignores other recipes', async () => {
-    const sprite = createParticipant(POSTER);
-    const animation = createParticipant(SKETCH);
-    const { reconciler } = setup([sprite, animation]);
-    const spriteJob = createJob({ id: 'sprite-job', status: 'queued' });
-    const animationJob = createJob({
-      id: 'animation-job',
-      status: 'queued',
-      recipeId: SKETCH,
-    });
-    const plainJob = createJob({ id: 'plain-job', status: 'queued', recipeId: null });
+  it('dispatches and recovers only jobs with matching installation bindings', async () => {
+    const extension = createParticipant();
+    const { reconciler } = setup(extension);
+    const poster = createJob({ id: 'poster-job', status: 'queued' });
+    const sketch = createJob({ id: 'sketch-job', status: 'queued', recipeId: SKETCH });
+    const legacy = createJob({ id: 'old-job', status: 'queued', bound: false });
+    const wrong = createJob({ id: 'wrong-job', workspaceId: 'other' });
 
-    await reconciler.jobsAccepted([spriteJob, animationJob, plainJob]);
-    await reconciler.recover([animationJob, plainJob]);
+    await reconciler.jobsAccepted([poster, legacy, sketch, wrong]);
+    await reconciler.recover([sketch, legacy, wrong]);
 
-    expect(sprite.recordDispatch).toHaveBeenCalledWith([spriteJob]);
-    expect(animation.recordDispatch).toHaveBeenCalledWith([animationJob]);
-    expect(sprite.recover).toHaveBeenCalledWith([]);
-    expect(animation.recover).toHaveBeenCalledWith([animationJob]);
+    expect(extension.recordDispatch).toHaveBeenCalledWith([poster, sketch]);
+    expect(extension.recover).toHaveBeenCalledWith([sketch]);
   });
 
-  it('settles only terminal and requeued jobs, from their stored state', async () => {
-    const sprite = createParticipant(POSTER, false);
+  it('settles only bound terminal jobs, from their stored state', async () => {
+    const extension = createParticipant();
     const stored = createJob({ id: 'job-1', status: 'failed', error: 'stored' });
-    const { reconciler } = setup([sprite], [stored]);
+    const statuses = ['completed', 'failed', 'cancelled', 'needs_review', 'queued'] as const;
+    const jobs = statuses.map((status) => createJob({ id: `job-${status}`, status }));
+    const legacy = createJob({ id: 'old', bound: false });
+    const { reconciler } = setup(extension, [stored, legacy, ...jobs]);
 
     reconciler.onStudioEvent(jobEvent('job.running', createJob({ status: 'running' })));
     reconciler.onStudioEvent(jobEvent('job.progress', createJob({ status: 'running' })));
     reconciler.onStudioEvent(jobEvent('job.created', createJob({ status: 'queued' })));
-    reconciler.onStudioEvent(
-      jobEvent('job.completed', createJob({ recipeId: 'example.unrelated/plain' })),
-    );
-    for (const status of ['completed', 'failed', 'cancelled', 'needs_review', 'queued'] as const) {
-      reconciler.onStudioEvent(
-        jobEvent('job.progress', createJob({ id: `job-${status}`, status })),
-      );
-    }
+    reconciler.onStudioEvent(jobEvent('job.completed', createJob({ id: 'missing' })));
+    reconciler.onStudioEvent(jobEvent('job.completed', createJob({ id: legacy.id })));
+    for (const job of jobs) reconciler.onStudioEvent(jobEvent('job.progress', job));
+    reconciler.onStudioEvent(jobEvent('job.completed', createJob({ id: 'job-queued' })));
     reconciler.onStudioEvent(jobEvent('job.failed', createJob({ status: 'failed' })));
-    expect(sprite.settle).not.toHaveBeenCalled();
+    expect(extension.settle).not.toHaveBeenCalled();
     await reconciler.drain();
 
-    expect(sprite.settle.mock.calls.map(([job]) => `${job.id}:${job.status}`)).toEqual([
+    expect(extension.settle.mock.calls.map(([job]) => `${job.id}:${job.status}`)).toEqual([
       'job-completed:completed',
       'job-failed:failed',
       'job-cancelled:cancelled',
       'job-needs_review:needs_review',
-      'job-queued:queued',
       'job-1:failed',
     ]);
-    expect(sprite.settle).toHaveBeenLastCalledWith(stored);
+    expect(extension.settle).toHaveBeenLastCalledWith(stored);
   });
 
   it('publishes a run update only when settling changed the run', async () => {
-    const changed = createParticipant(POSTER, true);
-    const unchanged = createParticipant(SKETCH, false);
-    const { reconciler, publishEvent } = setup([changed, unchanged]);
-
-    reconciler.onStudioEvent(jobEvent('job.completed', createJob()));
-    reconciler.onStudioEvent(
-      jobEvent('job.completed', createJob({ id: 'job-2', recipeId: SKETCH })),
-    );
+    const extension = createParticipant();
+    extension.settle.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const jobs = [createJob(), createJob({ id: 'job-2', recipeId: SKETCH })];
+    const { reconciler, publishEvent } = setup(extension, jobs);
+    for (const job of jobs) reconciler.onStudioEvent(jobEvent('job.completed', job));
     await reconciler.drain();
 
     expect(publishEvent).toHaveBeenCalledTimes(1);
@@ -137,10 +137,10 @@ describe('workflowRunReconciler', () => {
   });
 
   it('never throws into the publisher and logs failed participant work', async () => {
-    const sprite = createParticipant(POSTER);
-    sprite.settle.mockRejectedValueOnce(new Error('run file locked'));
-    sprite.recordDispatch.mockRejectedValueOnce(new Error('run file missing'));
-    const { reconciler, logger } = setup([sprite]);
+    const extension = createParticipant();
+    extension.settle.mockRejectedValueOnce(new Error('run file locked'));
+    extension.recordDispatch.mockRejectedValueOnce(new Error('run file missing'));
+    const { reconciler, logger } = setup(extension);
     const unsubscribe = subscribeEvents(reconciler.onStudioEvent);
     try {
       expect(() => publishStudioEvent('job.completed', createJob())).not.toThrow();
@@ -154,7 +154,7 @@ describe('workflowRunReconciler', () => {
       unsubscribe();
     }
 
-    expect(sprite.settle).toHaveBeenCalledTimes(1);
+    expect(extension.settle).toHaveBeenCalledTimes(1);
     expect(logger).toHaveBeenCalledWith(
       'warn',
       'workflow',
@@ -171,71 +171,74 @@ describe('workflowRunReconciler', () => {
 
   it('drain waits for settles that start while it is waiting', async () => {
     let release!: () => void;
-    const sprite = createParticipant(POSTER);
-    sprite.settle.mockImplementationOnce(
+    const extension = createParticipant();
+    extension.settle.mockImplementationOnce(
       () =>
         new Promise<boolean>((resolve) => {
           release = () => resolve(false);
         }),
     );
-    const { reconciler } = setup([sprite]);
+    const { reconciler } = setup(extension, [
+      createJob(),
+      createJob({ id: 'job-2', status: 'failed' }),
+    ]);
     let drained = false;
 
     reconciler.onStudioEvent(jobEvent('job.completed', createJob()));
     const drain = reconciler.drain().then(() => {
       drained = true;
     });
-    await vi.waitFor(() => expect(sprite.settle).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(extension.settle).toHaveBeenCalledTimes(1));
     reconciler.onStudioEvent(jobEvent('job.failed', createJob({ id: 'job-2', status: 'failed' })));
     release();
     await drain;
 
     expect(drained).toBe(true);
-    expect(sprite.settle).toHaveBeenCalledTimes(2);
+    expect(extension.settle).toHaveBeenCalledTimes(2);
   });
 
   it('serializes a settle behind recording participant dispatch', async () => {
     let release!: () => void;
-    const sprite = createParticipant(POSTER);
-    sprite.recordDispatch.mockImplementationOnce(
+    const extension = createParticipant();
+    extension.recordDispatch.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
           release = resolve;
         }),
     );
-    const { reconciler } = setup([sprite]);
+    const { reconciler } = setup(extension);
     const job = createJob({ status: 'queued' });
 
     const accepted = reconciler.jobsAccepted([job]);
-    await vi.waitFor(() => expect(sprite.recordDispatch).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(extension.recordDispatch).toHaveBeenCalledTimes(1));
     reconciler.onStudioEvent(jobEvent('job.completed', createJob({ status: 'completed' })));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(sprite.settle).not.toHaveBeenCalled();
+    expect(extension.settle).not.toHaveBeenCalled();
     release();
     await accepted;
     await reconciler.drain();
-    expect(sprite.settle).toHaveBeenCalledTimes(1);
+    expect(extension.settle).toHaveBeenCalledTimes(1);
   });
 
   it('does not block the settle of another run behind a slow dispatch', async () => {
     let release!: () => void;
-    const sprite = createParticipant(POSTER);
-    sprite.recordDispatch.mockImplementationOnce(
+    const extension = createParticipant();
+    extension.recordDispatch.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
           release = resolve;
         }),
     );
-    const { reconciler } = setup([sprite]);
     const slow = createJob({ id: 'job-slow', runId: 'run-slow', status: 'queued' });
     const fast = createJob({ id: 'job-fast', runId: 'run-fast', status: 'completed' });
 
+    const { reconciler } = setup(extension, [slow, fast]);
     const accepted = reconciler.jobsAccepted([slow]);
-    await vi.waitFor(() => expect(sprite.recordDispatch).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(extension.recordDispatch).toHaveBeenCalledTimes(1));
     reconciler.onStudioEvent(jobEvent('job.completed', fast));
 
-    await vi.waitFor(() => expect(sprite.settle).toHaveBeenCalledWith(fast));
+    await vi.waitFor(() => expect(extension.settle).toHaveBeenCalledWith(fast));
     release();
     await accepted;
     await reconciler.drain();
@@ -255,18 +258,7 @@ describe('workflowRunReconciler', () => {
       isCurrent: () => enabled,
     }));
     const job = createJob({ status: 'completed' });
-    job.sourceSpec!.metadata = {
-      extensionRun: {
-        extensionId: 'example.fixture-workflow',
-        ownerKey: 'owner-1',
-        runId: 'run-1',
-        recipeId: POSTER,
-        workspaceId: 'default',
-      },
-    };
-
     const reconciler = createWorkflowRunReconciler({
-      participants: [],
       extension: runs.participant,
       getJob: () => job,
       logger: vi.fn(),
@@ -296,7 +288,7 @@ describe('workflowRunReconciler', () => {
 
   it('rejects new jobs without an owner but keeps stored specs retryable outside runs', async () => {
     const host = { findWorkflow: async () => null, workflowSchema: async () => null };
-    const job = createJob({ status: 'failed' });
+    const job = createJob({ status: 'failed', bound: false });
     const spec = job.sourceSpec!;
     expect(await checkExtensionWorkflowIntake(host, spec)).toMatchObject({
       issue: { code: 'workflow_unavailable' },

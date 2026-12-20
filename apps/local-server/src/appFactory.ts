@@ -153,7 +153,6 @@ import { createOutputSourceRoutes } from './outputSourceRoutes';
 import { createProviderRoutes } from './providerRoutes';
 import { createComfyStatusRoutes, readComfyConnectionFor } from './comfyStatusRoutes';
 import { createComfyModelDownloads } from './comfyModelDownloads';
-import { findWorkflowModuleForApiPath } from '../../../packages/shared/src/workflowModules';
 import { createSettingsRoutes } from './settingsRoutes';
 import { createAgentConnectRoutes } from './agentConnectRoutes';
 import { createSystemRoutes } from './systemRoutes';
@@ -453,6 +452,7 @@ export async function createStudioApp(
     publishEvent,
     log: (level, message) => appLogger(level, 'extensions', message),
   });
+
   const extensionCatalog = createExtensionCatalogBackend({
     getCatalogImage: (id) => catalogStore.getCatalogImage(id),
     // Defined below with the folder layout; called only after startup.
@@ -1083,6 +1083,12 @@ export async function createStudioApp(
     };
   };
 
+  const workflowRuns = createWorkflowRunReconciler({
+    extension: extensionHost.runs.participant,
+    getJob: (jobId) => jobStore.getJob(jobId),
+    logger: appLogger,
+    publishEvent,
+  });
   const unsubscribeWorkflowRuns = subscribeEvents(workflowRuns.onStudioEvent);
 
   // Wildcard lists (ADR 0021): the user's own in the Studio Data Folder, plus the lists installed
@@ -1192,7 +1198,6 @@ export async function createStudioApp(
     publishEvent,
     logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
     enqueueJob: (job) => workerController.enqueueJob(job),
-    validateDispatch: (spec, workspaceId) => workflowRuns.validateDispatch(spec, workspaceId),
     checkExtensionWorkflow: (spec, workspaceId) =>
       checkExtensionWorkflowIntake(extensionHost, spec, workspaceId),
     runRetryGuard: extensionHost.runs.retryGuard,

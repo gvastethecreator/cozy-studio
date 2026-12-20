@@ -1,6 +1,5 @@
 import type { GenerationTaskSpec } from '../../../../../packages/shared/src/generationContracts';
 import { checkExtensionWorkflowSpec } from '../../../../../packages/shared/src/extensionApi/workflows';
-import { isRegisteredRecipeId } from '../../../../../lib/recipeIds';
 import type { ExtensionHost } from './extensionHost';
 import type { RunApproval } from './workflowRuns';
 
@@ -9,11 +8,11 @@ export interface ExtensionWorkflowIssue {
   message: string;
 }
 
-/** Only Default and registered recipes can proceed without an extension (ADR 0019). */
+/** Only Default and Styles can proceed without an extension (ADR 0019). */
 export function checkUnclaimedWorkflow(
   recipeId: string | null | undefined,
 ): { issue: ExtensionWorkflowIssue } | null {
-  if (!recipeId || isRegisteredRecipeId(recipeId)) return null;
+  if (!recipeId || recipeId === 'styles') return null;
   return {
     issue: {
       code: 'workflow_unavailable',
@@ -33,7 +32,6 @@ export async function checkExtensionWorkflowIntake(
   const listing = await host.findWorkflow(spec.recipeId);
   if (!listing) return checkUnclaimedWorkflow(spec.recipeId);
   if (!listing.enabled) {
-    if (isRegisteredRecipeId(spec.recipeId)) return null;
     return {
       issue: {
         code: 'workflow_unavailable',

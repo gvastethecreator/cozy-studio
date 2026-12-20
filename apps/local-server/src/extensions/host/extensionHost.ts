@@ -246,7 +246,6 @@ function isComfyStart(item: Evaluated, name: string, access: CodeExtensionToolAc
 }
 
 export interface ExtensionHost {
-  builtinRunGuard(recipeId: MigratedWorkflowId): Promise<() => boolean>;
   reviewOutput(id: string, input: unknown): Promise<unknown>;
   authorizeAnalysis(id: string, input: unknown): Promise<{ id: string }>;
   /** API 1.20.0. Studio's own dialog calls these two; an extension never receives a review id. */
@@ -425,17 +424,6 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
   function invalidateTransfer(id: string) {
     const transfer = transferFor(id);
     if (transfer) transfer.revision++;
-  }
-  async function builtinRunGuard(recipeId: MigratedWorkflowId) {
-    const transfer = transfers.find((item) => item.recipeId === recipeId)!;
-    const { revision, id } = transfer;
-    if (transfer.transferring) return () => false;
-    const installed = options.trust.get(id)?.enabled && (await findInstalled(id));
-    const active =
-      installed &&
-      existsSync(path.join(installed.root, 'extension.json')) &&
-      (await evaluate(installed)).state === 'enabled';
-    return () => !active && !transfer.transferring && revision === transfer.revision;
   }
   let closed = false;
   /** Turned off since the last Enable: an approval still being checked must not win over it. */
@@ -1485,7 +1473,6 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
 
   return {
     runs,
-    builtinRunGuard,
     async authorizeAnalysis(id, input) {
       const item = await resolveActive(id);
       if (!options.analysis || !item.granted.includes('analysis.run'))

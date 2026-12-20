@@ -104,8 +104,9 @@ export function ExtensionWorkflowView({
   useRecipeContextRegistration(updateConfig, recipeId, params);
   const outputBackground = workflowOutputBackground(
     workflow,
-    config.outputBackground === 'transparent' ? 'transparent' : 'auto',
+    'auto',
     params,
+    config.outputBackground,
   );
   const View = loaded?.parts?.workflows?.[workflow.recipeId]?.View;
   const registeredMaps =
@@ -168,16 +169,19 @@ export function ExtensionWorkflowView({
   }, [active]);
   const {
     reviewRun,
+    reviewEdit,
     generateRunItem,
     reviewActions,
     reviewedAction,
     reviewStatus,
     dialog: generateDialog,
   } = useWorkflowRunGeneration({
+    extension,
     workflow,
     loadKey,
     workspaceId,
-    canSubmit: !!(run || draft) && !isGenerating && !generateBlock,
+    canSubmit:
+      !!(run || draft || (ready && workflow.reviewedEdit)) && !isGenerating && !generateBlock,
     provider: activeProviderId,
     config,
     onGenerate,
@@ -280,6 +284,7 @@ export function ExtensionWorkflowView({
         if (
           session.current === active &&
           !workflow.runs &&
+          !workflow.reviewedEdit &&
           !workflow.aliases &&
           !workflow.views &&
           !workflow.composer?.trackedAction
@@ -313,6 +318,7 @@ export function ExtensionWorkflowView({
       canCapture,
       captureOutput,
       workflow.runs,
+      workflow.reviewedEdit,
       run,
       generateRunItem,
       reviewRun,
@@ -433,6 +439,7 @@ export function ExtensionWorkflowView({
                 key={JSON.stringify([loadKey, workspaceId, recipeId, recipeAliasId, params.mode])}
                 View={View as React.FC<ExtensionWorkflowViewProps>}
                 claim={claim}
+                reviewEdit={reviewEdit}
                 source={source}
                 viewProps={viewProps}
               />

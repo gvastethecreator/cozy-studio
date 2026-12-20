@@ -831,7 +831,10 @@ describe('workflow extensions', () => {
   const WORKFLOW_ID = 'example.fixture-workflow';
   const POSTER = `${WORKFLOW_ID}/poster`;
   const WORKFLOW_APPROVAL = { version: '1.0.0', permissions: ['workflows.contribute'] };
-  const spec = (task: 'image_generate' | 'sprite_sheet', recipeParams: Record<string, unknown>) =>
+  const spec = (
+    task: 'image_generate' | 'image_edit' | 'sprite_sheet',
+    recipeParams: Record<string, unknown>,
+  ) =>
     createGenerationTaskSpec({
       id: 'spec-1',
       task,
@@ -957,6 +960,47 @@ describe('workflow extensions', () => {
       expect(await checkExtensionWorkflowIntake(host, refused)).toMatchObject({
         issue: { code: 'workflow_spec_invalid' },
       });
+    const editor = {
+      ...listing.workflow,
+      sourcePixels: 'input' as const,
+      references: { max: 2 },
+      reviewedEdit: { guide: true as const, mask: true as const },
+    };
+    const editInput = { ...input, references: [{ id: 'selected' }, { id: 'guide' }] };
+    const edit = {
+      ...(checked.ok && checked.value),
+      task: 'image_edit',
+      references: [
+        { role: 'input', instruction: 'Edit this.' },
+        { role: 'reference', instruction: 'Match lighting.' },
+      ],
+    };
+    expect(checkWorkflowContribution(editor, editInput, edit).ok).toBe(true);
+    expect(
+      checkWorkflowContribution(editor, editInput, {
+        ...edit,
+        references: edit.references.toReversed(),
+      }).ok,
+    ).toBe(false);
+    const editors = {
+      findWorkflow: async () => ({ ...listing, workflow: editor }),
+      workflowSchema: async () => schema,
+    };
+    const masked = spec('image_edit', {});
+    masked.output.mimeType = 'image/png';
+    masked.assets = [
+      { role: 'input', name: 'selected' },
+      { role: 'mask', name: 'mask' },
+    ];
+    expect(await checkExtensionWorkflowIntake(editors, masked)).toEqual({ issue: null });
+    for (const refused of [
+      { ...masked, assets: masked.assets.toReversed() },
+      { ...masked, assets: [...masked.assets, { role: 'reference' as const, name: 'extra' }] },
+      { ...masked, output: { ...masked.output, mimeType: 'image/jpeg' } },
+    ])
+      expect(await checkExtensionWorkflowIntake(editors, refused)).toMatchObject({
+        issue: { code: 'workflow_spec_invalid' },
+      });
     // A caller can submit a spec directly, bypassing both Create and MCP.
     const maps = {
       findWorkflow: async () => ({
@@ -986,7 +1030,7 @@ describe('workflow extensions', () => {
     const folder = path.join(root, 'workflow', 'dev', WORKFLOW_ID);
     const file = path.join(folder, 'extension.json');
     const manifest = JSON.parse(readFileSync(file, 'utf8'));
-    manifest.code.studioApi = '^1.34.0';
+    manifest.code.studioApi = '^1.35.0';
     manifest.code.permissions.push('workflows.pixels');
     manifest.code.ui = { mode: 'module', entry: 'ui/index.js' };
     mkdirSync(path.join(folder, 'ui'), { recursive: true });
@@ -995,6 +1039,9 @@ describe('workflow extensions', () => {
     Object.assign(manifest.code.contributes.workflows[0], {
       sourcePixels: 'input',
       composer: { sourceFirst: true },
+      reviewedEdit: { guide: true, mask: true },
+      references: { max: 2 },
+      output: { backgroundRules: [{ when: { mood: 'calm' }, background: 'opaque' }] },
     });
     writeFileSync(file, JSON.stringify(manifest));
     await host.reload(WORKFLOW_ID);
@@ -1008,6 +1055,52 @@ describe('workflow extensions', () => {
       permissions: manifest.code.permissions,
     });
     expect((await host.findWorkflow(POSTER))?.workflow.sourcePixels).toBe('input');
+    const settings = createDefaultEditableStudioSettings();
+    settings.mcpAccess = 'read';
+    const mcp = createMcpRoutes({
+      extensionHost: host,
+      readSettings: () => settings,
+      request: async (path, init) => {
+        if (path === '/api/workspaces/default')
+          return Response.json({ id: 'default', name: 'Default' });
+        if (path !== '/api/jobs/batches/plan') return new Response(null, { status: 404 });
+        const [job] = JSON.parse(typeof init?.body === 'string' ? init.body : '{}').items;
+        return Response.json({
+          items: [
+            {
+              ...job,
+              model: 'fixture',
+              recipeId: POSTER,
+              prompt: job.sourceSpec.output.background,
+            },
+          ],
+        });
+      },
+    });
+    for (const outputBackground of [undefined, 'auto']) {
+      const result = await mcp.request('/call', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'studio_plan_generation',
+          arguments: {
+            prompt: 'A fox',
+            recipeId: POSTER,
+            providerId: 'chatgpt',
+            workspaceId: 'default',
+            tags: [],
+            collection: null,
+            outputBackground,
+          },
+        }),
+      });
+      const expected = outputBackground ?? 'opaque';
+      expect(await result.json()).toMatchObject({
+        ready: true,
+        outputBackground: expected,
+        providerPrompt: expected,
+      });
+    }
     expect((await host.staticFile(WORKFLOW_ID, 'ui/worker.js'))?.contentType).toContain(
       'javascript',
     );

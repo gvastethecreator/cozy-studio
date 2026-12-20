@@ -969,6 +969,15 @@ export const en = {
   'extensions.run.locked': 'This run is active in another tab.',
   'extensions.run.queue':
     'Each step may use images from earlier steps. Stop prevents the next step.',
+  'extensions.run.input': 'Input',
+  'extensions.run.guide': 'Guide',
+  'extensions.run.mask': 'Mask',
+  'extensions.run.background.auto': 'Automatic background',
+  'extensions.run.background.opaque': 'Opaque background',
+  'extensions.run.background.transparent': 'Transparent background',
+  'extensions.run.edit': 'Review edit',
+  'extensions.run.badEdit': 'Check the selected image, guide or mask and try again.',
+  'extensions.run.negative': 'Negative prompt',
   'extensions.run.review': 'Review generation',
   'extensions.run.source': 'First image is the source',
   'extensions.run.variants': {

@@ -481,6 +481,24 @@ export interface WorkflowPixelSource {
   }>;
 }
 
+/** API 1.35.0. A generated image in row-major RGBA8. Studio encodes the PNG. */
+export interface WorkflowEditImage {
+  width: number;
+  height: number;
+  rgba: Uint8ClampedArray;
+}
+
+/** A single reviewed edit. The input always comes from Create's current selection. */
+export interface WorkflowEditRequest {
+  sourceId: string;
+  params: Record<string, unknown>;
+  prompt: string;
+  variants: number;
+  outputBackground?: 'workflow' | 'transparent';
+  guide?: WorkflowEditImage | { restoredId: string };
+  mask?: WorkflowEditImage;
+}
+
 /**
  * API 1.3.1: what Create hands a workflow's `View` (ADR 0019 → D-c). Studio keeps the Create state;
  * the view reads it and asks for changes.
@@ -488,6 +506,8 @@ export interface WorkflowPixelSource {
 export interface ExtensionWorkflowViewProps {
   /** API 1.34.0. Only while the approved editor owns this input. A guide is never an input. */
   sourcePixels?: { readonly input: WorkflowPixelSource; readonly guide?: WorkflowPixelSource };
+  /** API 1.35.0. Studio checks the proposal and asks the user before starting the batch. */
+  reviewEdit?(request: WorkflowEditRequest, signal?: ExtensionAbortSignal): Promise<boolean>;
   /** API 1.16.0. The registered view named by the current alias. Absent on the main route. */
   aliasView?: string;
   /** API 1.33.0. Editors with a Studio dock or source-first layout replace the first image in place through Create. */
@@ -520,6 +540,8 @@ export interface ExtensionWorkflowViewProps {
     runId: string;
     params: Record<string, unknown>;
     prompt: string;
+    /** API 1.35.0. Optional per-item choice. Omit to use the workflow rules. */
+    outputBackground?: 'workflow' | 'transparent';
     referenceImageIds: string[];
     variants: number;
   }): Promise<boolean>;

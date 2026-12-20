@@ -1,3 +1,4 @@
+import type { PixelScope } from '../../lib/workflowEdit';
 import type { Attachment } from '../../types';
 import { enabledView } from '../../lib/codeExtensionState';
 import type { ExtensionWorkflowClaim } from '../../lib/workflowExtensions';
@@ -119,11 +120,16 @@ export function WorkflowPixelEditor({
   viewProps,
   claim: { extension, workflow },
   source,
+  reviewEdit,
 }: {
   View: React.FC<ExtensionWorkflowViewProps>;
   viewProps: ExtensionWorkflowViewProps;
   claim: ExtensionWorkflowClaim;
   source?: Attachment;
+  reviewEdit: (
+    scope: PixelScope,
+    ...args: Parameters<NonNullable<ExtensionWorkflowViewProps['reviewEdit']>>
+  ) => Promise<boolean>;
 }) {
   const { workspaceId } = viewProps;
   const scope = React.useMemo(() => {
@@ -156,7 +162,16 @@ export function WorkflowPixelEditor({
     );
   }, [extension, workflow, source, workspaceId]);
   React.useLayoutEffect(() => scope?.activate(), [scope]);
-  return <View {...viewProps} sourcePixels={scope?.pixels} />;
+  return (
+    <View
+      {...viewProps}
+      sourcePixels={scope?.pixels}
+      {...(scope &&
+        workflow.reviewedEdit && {
+          reviewEdit: (...args) => reviewEdit(scope, ...args),
+        })}
+    />
+  );
 }
 
 function SourceImage({

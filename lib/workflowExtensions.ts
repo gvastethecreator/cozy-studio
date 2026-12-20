@@ -113,7 +113,13 @@ export async function applyExtensionWorkflowSpec(
     prompt,
     params,
     attachments,
-  }: { prompt: string; params: unknown; attachments: readonly { id: string; name: string }[] },
+    outputBackground,
+  }: {
+    prompt: string;
+    params: unknown;
+    outputBackground?: 'workflow' | 'transparent';
+    attachments: readonly { id: string; name: string }[];
+  },
 ) {
   const title = extension.title;
   const schema = paramsSchema(workflow);
@@ -122,9 +128,6 @@ export async function applyExtensionWorkflowSpec(
   if (!checkedParams.ok) throw new Error(`${title}: ${checkedParams.message}`);
   if (attachments.some(({ id }) => id.startsWith('mask-')))
     throw new Error(t('extensions.run.noMask', { title }));
-  const { loadExtensionUi } = await import('../components/extensions/hostRuntime');
-  const part = (await loadExtensionUi(extension)).workflows?.[workflow.recipeId];
-  if (typeof part?.buildSpec !== 'function') throw new Error(t('extensions.run.noPart', { title }));
   const input: WorkflowBuildInput = {
     recipeId: workflow.recipeId,
     // A direct upscale already requires an edit. Otherwise the workflow chooses its task.
@@ -135,13 +138,33 @@ export async function applyExtensionWorkflowSpec(
       workflow,
       spec.output.background,
       checkedParams.value,
+      outputBackground,
     ),
     params: checkedParams.value,
     references: workflowReferences(workflow, attachments),
   };
+  const contribution = await proposeWorkflowSpec({ extension, workflow }, input);
+  return applyWorkflowContribution(
+    spec,
+    workflow,
+    checkedParams.value,
+    contribution,
+    input.outputBackground,
+  );
+}
+
+/** Snapshot the checked proposal before review. Never call extension code again to dispatch it. */
+export async function proposeWorkflowSpec(
+  { extension, workflow }: ExtensionWorkflowClaim,
+  input: WorkflowBuildInput,
+) {
+  const title = extension.title;
+  const { loadExtensionUi } = await import('../components/extensions/hostRuntime');
+  const part = (await loadExtensionUi(extension)).workflows?.[workflow.recipeId];
+  if (typeof part?.buildSpec !== 'function') throw new Error(t('extensions.run.noPart', { title }));
   let answer: unknown;
   try {
-    answer = await withDeadline(part.buildSpec(structuredClone(input)), title);
+    answer = structuredClone(await withDeadline(part.buildSpec(structuredClone(input)), title));
   } catch (error) {
     throw new Error(
       t('extensions.run.buildFailed', {
@@ -152,7 +175,7 @@ export async function applyExtensionWorkflowSpec(
   }
   const checked = checkWorkflowContribution(workflow, input, answer);
   if (!checked.ok) throw new Error(t('extensions.run.refused', { title, error: checked.message }));
-  return applyWorkflowContribution(spec, workflow, checkedParams.value, checked.value);
+  return checked.value;
 }
 
 /**

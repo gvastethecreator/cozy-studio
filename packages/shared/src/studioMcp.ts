@@ -218,7 +218,9 @@ const generationInput = z.strictObject({
   outputBackground: z
     .enum(['auto', 'opaque', 'transparent'])
     .optional()
-    .describe('Native output background. Transparent requires a supporting model and PNG.'),
+    .describe(
+      "Native output background. Omit to apply the workflow's checked controls. An explicit choice overrides those rules. Transparent requires a supporting model and PNG.",
+    ),
   googleOptions: googleImageOptions
     .optional()
     .describe(

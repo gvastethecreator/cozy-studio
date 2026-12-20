@@ -5,6 +5,7 @@ import type {
   CodeExtensionListItem,
   CodeExtensionListWorkflow,
 } from '../packages/shared/src/extensionApi/api';
+import { resolveGenerationBackground } from './generationBackground';
 import { workflowDraft } from './workflowDraft';
 import { checkedWorkflowControls, readExtensionWorkflowParams } from './workflowExtensions';
 import { workflowAliases, setExtensionRecipes } from './recipeIds';
@@ -124,4 +125,46 @@ it('keeps reviewed controls per mode and shares only the subject and references'
     'transparent',
   );
   expect(workflowOutputBackground(workflow, 'auto', restored.recipeParams!)).toBe('auto');
+  const ruled: CodeExtensionListWorkflow = {
+    ...workflow,
+    output: {
+      backgroundRules: [
+        { when: { transparent: true, removal: 'matte' }, background: 'opaque', ifUnset: true },
+        { when: { transparent: true }, background: 'transparent', ifUnset: true },
+        { when: { fill: 'solid' }, background: 'opaque' },
+      ],
+    },
+  };
+  const controls = { transparent: true, removal: 'matte' };
+  expect(workflowOutputBackground(ruled, 'auto', controls)).toBe('opaque');
+  expect(workflowOutputBackground(ruled, 'auto', { transparent: true })).toBe('transparent');
+  expect(workflowOutputBackground(ruled, 'auto', controls, 'workflow')).toBe('auto');
+  expect(workflowOutputBackground(ruled, 'auto', { fill: 'solid' }, 'workflow')).toBe('opaque');
+  expect(workflowOutputBackground(ruled, 'auto', controls, 'transparent')).toBe('transparent');
+  try {
+    setExtensionRecipes([
+      {
+        ...extension,
+        workflows: [
+          {
+            ...ruled,
+            schema: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                transparent: { type: 'boolean', default: true },
+                removal: { type: 'string' },
+              },
+            },
+          },
+        ],
+      },
+    ]);
+    const config = { ...DEFAULT_GENERATION_CONFIG, recipeId: ruled.recipeId, recipeParams: {} };
+    expect(resolveGenerationBackground(config)).toBe('transparent');
+    expect(resolveGenerationBackground({ ...config, recipeParams: controls })).toBe('opaque');
+    expect(resolveGenerationBackground({ ...config, outputBackground: 'workflow' })).toBe('auto');
+  } finally {
+    setExtensionRecipes([]);
+  }
 });

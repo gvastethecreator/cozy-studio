@@ -991,6 +991,16 @@ export const es: Dictionary = {
   'extensions.run.locked': 'Esta ejecución está activa en otra pestaña.',
   'extensions.run.queue':
     'Cada paso puede usar imágenes de los anteriores. Detener evita que empiece el siguiente paso.',
+  'extensions.run.input': 'Entrada',
+  'extensions.run.guide': 'Guía',
+  'extensions.run.mask': 'Máscara',
+  'extensions.run.background.auto': 'Fondo automático',
+  'extensions.run.background.opaque': 'Fondo opaco',
+  'extensions.run.background.transparent': 'Fondo transparente',
+  'extensions.run.edit': 'Revisar edición',
+  'extensions.run.badEdit':
+    'Revisa la imagen seleccionada, la guía o la máscara y vuelve a intentarlo.',
+  'extensions.run.negative': 'Prompt negativo',
   'extensions.run.review': 'Revisar generación',
   'extensions.run.source': 'La primera imagen es el origen',
   'extensions.run.variants': {

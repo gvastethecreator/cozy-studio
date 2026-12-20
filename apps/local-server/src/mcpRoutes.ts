@@ -272,7 +272,8 @@ async function buildExtensionContribution(
     task: input.task ?? null,
     prompt: input.prompt,
     negativePrompt: input.negativePrompt ?? null,
-    outputBackground: input.outputBackground ?? workflowOutputBackground(workflow),
+    outputBackground:
+      input.outputBackground ?? workflowOutputBackground(workflow, 'auto', params.value),
     params: params.value,
     references: workflowReferences(workflow, attachments),
   };
@@ -331,6 +332,7 @@ async function buildGenerationRequest(
     }
   | {
       items: Record<string, unknown>[];
+      outputBackground?: StudioGenerationInput['outputBackground'];
       usesWildcards: boolean;
       workspace: { id: string; name: string; willCreate: boolean };
       libraryOrganization: LibraryOrganization | null;
@@ -683,7 +685,16 @@ async function buildGenerationRequest(
         workflow.workflow,
         contribution.params,
         contribution.value,
+        input.outputBackground,
       );
+    if (
+      workflow?.workflow.reviewedEdit &&
+      sourceSpec.task === 'image_edit' &&
+      sourceSpec.output.mimeType !== 'image/png'
+    )
+      return { error: 'This workflow needs PNG edit output.' };
+    if (sourceSpec.output.background === 'transparent' && input.outputFormat === 'jpeg')
+      return { error: 'A transparent workflow background needs PNG output.' };
     if (input.outputBackground) {
       sourceSpec.output.background = input.outputBackground;
       if (sourceSpec.quality)
@@ -779,6 +790,9 @@ async function buildGenerationRequest(
   if (sourceWorkspaces.size && (!sourceWorkspaces.has(workspaceId) || sourceWorkspaces.size > 1))
     return { error: 'An extension provider can only use references in the target workspace.' };
   return {
+    ...((input.outputBackground || workflow?.workflow.output?.backgroundRules) && {
+      outputBackground: sourceSpec.output.background,
+    }),
     usesWildcards,
     items: filedBatchItems(sourceSpec, {
       workspaceId,
@@ -2138,7 +2152,7 @@ export function createMcpRoutes({
           ...(input.googleOptions && { googleOptions: input.googleOptions }),
           ...(input.antigravityOptions && { antigravityOptions: input.antigravityOptions }),
           ...(input.providerOptions && { providerOptions: input.providerOptions }),
-          ...(input.outputBackground && { outputBackground: input.outputBackground }),
+          ...(built.outputBackground && { outputBackground: built.outputBackground }),
           ...(plan.providerId === 'google' && {
             googleCapabilities: describeGoogleImageModelCapabilities(plan.model),
           }),

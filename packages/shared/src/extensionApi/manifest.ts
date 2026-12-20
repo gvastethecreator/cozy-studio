@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.34.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.35.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -240,6 +240,8 @@ export interface CodeExtensionWorkflow {
   references?: { max: number };
   /** API 1.34.0. Read the selected input and optionally its restored guide. Needs workflows.pixels. */
   sourcePixels?: 'input' | 'input-and-guide';
+  /** API 1.35.0. Review a source edit in Create. Each additional input needs its own opt-in. */
+  reviewedEdit?: { guide?: true; mask?: true };
   /** API 1.8.0: label the first image as the source and follow a new source's aspect ratio. */
   composer?: {
     sourceFirst?: boolean;
@@ -260,6 +262,12 @@ export interface CodeExtensionWorkflow {
     fidelity?: GenerationOutputFidelity;
     /** API 1.8.0: use the sheet's own fill, even with references, unless transparent. */
     sheetFill?: boolean;
+    /** API 1.35.0. First matching rule wins. ifUnset is for older drafts without a user choice. */
+    backgroundRules?: {
+      when: Record<string, string | boolean>;
+      background: 'auto' | 'transparent' | 'opaque';
+      ifUnset?: true;
+    }[];
   };
   /** `generate`: studio_generate builds its spec through the server. `ui-only`: Create only. */
   mcp: 'generate' | 'ui-only';
@@ -492,6 +500,32 @@ export function workflowRouteIds(workflow: CodeExtensionWorkflow) {
   ];
 }
 
+function validBackgroundRules(rules: unknown) {
+  return (
+    Array.isArray(rules) &&
+    rules.length > 0 &&
+    rules.length <= 16 &&
+    rules.every(
+      (rule) =>
+        isRecord(rule) &&
+        Object.keys(rule).every((key) => ['when', 'background', 'ifUnset'].includes(key)) &&
+        (rule.ifUnset === undefined || rule.ifUnset === true) &&
+        (rule.background === 'auto' ||
+          rule.background === 'opaque' ||
+          rule.background === 'transparent') &&
+        isRecord(rule.when) &&
+        !Array.isArray(rule.when) &&
+        Object.keys(rule.when).length > 0 &&
+        Object.keys(rule.when).length <= 8 &&
+        Object.entries(rule.when).every(
+          ([key, value]) =>
+            /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key) &&
+            (typeof value === 'boolean' || (typeof value === 'string' && value.length <= 128)),
+        ),
+    )
+  );
+}
+
 function parseWorkflows(extensionId: string, code: Record<string, unknown>, issues: string[]) {
   const workflows = isRecord(code.contributes) ? code.contributes.workflows : undefined;
   const pixels = Array.isArray(code.permissions) && code.permissions.includes('workflows.pixels');
@@ -661,6 +695,33 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
           `${at}.sourcePixels needs input or input-and-guide, a source-first editor and enough reference slots`,
         );
     }
+    const edit = workflow.reviewedEdit;
+    if (
+      edit !== undefined &&
+      (!isRecord(edit) ||
+        Array.isArray(edit) ||
+        !workflow.sourcePixels ||
+        aliases ||
+        views ||
+        (isRecord(composer) && composer.trackedAction) ||
+        !isRecord(tasks) ||
+        !Array.isArray(tasks.supported) ||
+        !tasks.supported.includes('image_edit') ||
+        Object.entries(edit).some(
+          ([key, value]) => !['guide', 'mask'].includes(key) || value !== true,
+        ) ||
+        ((edit.guide || edit.mask) &&
+          (!isRecord(references) || typeof references.max !== 'number' || references.max < 2)))
+    )
+      issues.push(
+        `${at}.reviewedEdit needs a source pixel editor, image_edit and slots for any guide or mask`,
+      );
+    if (
+      isRecord(output) &&
+      output.backgroundRules !== undefined &&
+      !validBackgroundRules(output.backgroundRules)
+    )
+      issues.push(`${at}.output.backgroundRules must list 1 to 16 checked control matches`);
     if (isRecord(composer) && composer.sequence === true) {
       if (!Array.isArray(code.permissions) || !code.permissions.includes('catalog.read'))
         issues.push(`${at}.composer.sequence needs the catalog.read permission`);

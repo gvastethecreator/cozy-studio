@@ -1,3 +1,4 @@
+import { IconPhotoEdit } from '@tabler/icons-react';
 import { checkWindow } from '../recipes/useWorkflowQueue';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { requestStudioOpen } from '../../hooks/useStudioOpenRequest';
@@ -16,6 +17,13 @@ import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 import { resolveProviderMaxInputImages } from '../../lib/composerProviderProjection';
 import type { RecipeDraftBehavior, WorkflowViewProps } from '../../lib/recipeModules/types';
+import {
+  prepareWorkflowEdit,
+  reviewedEdit,
+  type EditConfig,
+  type PixelScope,
+} from '../../lib/workflowEdit';
+import type { ExtensionWorkflowClaim } from '../../lib/workflowExtensions';
 import { checkedWorkflowControls } from '../../lib/workflowExtensions';
 import { isCodexHttpImageSizeTier } from '../../packages/shared/src/codexExecutionContract';
 import type {
@@ -29,11 +37,14 @@ import { toStudioAssetUrl } from '../../services/studio-api/assetUrls';
 import type { Attachment } from '../../types';
 import { IMAGE_GEN_RATIO_OPTIONS } from '../../utils/imageGenSizing';
 
+type PreparedEdit = Awaited<ReturnType<typeof prepareWorkflowEdit>>;
+type EditRetry = { prepared: PreparedEdit; stop: AbortSignal };
 type GenerateItem = NonNullable<ExtensionWorkflowViewProps['generateRunItem']>;
 type Handoff = Parameters<GenerateItem>[0];
 type ReviewActions = NonNullable<ExtensionWorkflowViewProps['reviewActions']>;
 type ActionList = Parameters<ReviewActions>[0];
 type Options = Pick<WorkflowViewProps, 'config' | 'workspaceId' | 'onGenerate'> & {
+  extension: ExtensionWorkflowClaim['extension'];
   workflow: CodeExtensionListWorkflow;
   loadKey: string;
   provider: WorkflowViewProps['activeProviderId'];
@@ -46,6 +57,12 @@ type Options = Pick<WorkflowViewProps, 'config' | 'workspaceId' | 'onGenerate'> 
 type Review = {
   attachments: Attachment[];
   prompts: string[];
+  edit?: {
+    ratio: string;
+    background: 'auto' | 'opaque' | 'transparent';
+    extraRole?: 'guide' | 'mask';
+    negative?: string;
+  };
   actionLabels?: { id: string; label: string }[];
   variants: number;
   correction?: boolean;
@@ -94,9 +111,22 @@ async function readReferences(
   );
 }
 
+function runBackground(
+  workflow: CodeExtensionListWorkflow,
+  params: Record<string, unknown>,
+  choice: unknown,
+  draft: Options['config']['outputBackground'],
+): Options['config']['outputBackground'] {
+  if (choice !== undefined && choice !== 'transparent' && choice !== 'workflow') throw new Error();
+  if (!workflow.output?.backgroundRules && choice === undefined)
+    return params.background === 'transparent' ? 'transparent' : 'workflow';
+  return choice ?? draft;
+}
+
 /** Only Studio can confirm a handoff. Resolve ids again at confirmation and
  * invalidate outstanding requests on a change of run, owner, draft or provider. */
 export function useWorkflowRunGeneration({
+  extension,
   workflow,
   loadKey,
   runId,
@@ -164,7 +194,8 @@ export function useWorkflowRunGeneration({
   );
   const tracker = useWorkflowRun(t('extensions.run.review'));
   const { begin, onJobCreated } = tracker;
-  const tracked = workflow.composer?.dock === 'workflow' && !!draft?.actions;
+  const tracked =
+    workflow.composer?.dock === 'workflow' && (!!draft?.actions || !!workflow.reviewedEdit);
   const owner = JSON.stringify([loadKey, workflow.recipeId, workspaceId, aliasView]);
   const draftKey = tracked
     ? JSON.stringify([
@@ -182,6 +213,7 @@ export function useWorkflowRunGeneration({
     owner: string;
     draftKey: string;
     requests: ActionList;
+    edit?: EditRetry;
   } | null>(null);
   const [retryError, setRetryError] = useState(false);
   // Only a host retry can reduce the number of variants. It still goes through a fresh review.
@@ -331,8 +363,69 @@ export function useWorkflowRunGeneration({
     (input) => requestReview(input),
     [requestReview],
   );
+  const confirmEdit = useCallback(
+    async ({ prepared, stop }: EditRetry, variants: number) => {
+      if (
+        current.current !== scope ||
+        !scope.canSubmit ||
+        !prepared.approval.current() ||
+        pending.current ||
+        variants < 1 ||
+        variants > prepared.approval.variants
+      )
+        return false;
+      const { approval, overrides, aspectRatio, extraRole } = prepared;
+      const cancel = () => pending.current?.(false);
+      stop.addEventListener('abort', cancel, { once: true });
+      try {
+        if (
+          !(await confirm({
+            attachments: approval.attachments,
+            prompts: [approval.contribution.prompt],
+            variants,
+            edit: {
+              ratio: aspectRatio,
+              background: approval.background,
+              extraRole,
+              negative: overrides.negativePrompt,
+            },
+          })) ||
+          !approval.current() ||
+          current.current !== scope
+        )
+          return false;
+      } finally {
+        stop.removeEventListener('abort', cancel);
+      }
+      if (tracked) {
+        setSubmitted({ owner, draftKey, requests: [], edit: { prepared, stop } });
+        setRetryError(false);
+        begin(variants);
+      }
+      const reviewed: Partial<EditConfig> = {
+        ...overrides,
+        batchCount: variants,
+        [reviewedEdit]: {
+          ...approval,
+          variants,
+          current: () =>
+            approval.current() &&
+            current.current?.provider === scope.provider &&
+            current.current.approvalId === scope.approvalId,
+        },
+      };
+      void onGenerate(approval.contribution.prompt, reviewed, {
+        preventModal: true,
+        ...(tracked && { onJobCreated }),
+      });
+      return true;
+    },
+    [scope, confirm, tracked, owner, draftKey, begin, onGenerate, onJobCreated],
+  );
   const { run, running } = tracker;
-  const sameDraft = submitted?.draftKey === draftKey;
+  const sameDraft =
+    submitted?.draftKey === draftKey &&
+    (!submitted?.edit || submitted.edit.prepared.approval.current());
   const reviewedAction =
     tracked &&
     submitted?.owner === owner &&
@@ -357,6 +450,10 @@ export function useWorkflowRunGeneration({
         state={tracker}
         onRun={(count) => {
           if (run.phase !== 'failed' || !sameDraft) return;
+          if (submitted.edit) {
+            void confirmEdit(submitted.edit, count).catch(() => setRetryError(true));
+            return;
+          }
           const failed = run.failedActions;
           const requests = failed.length
             ? submitted.requests.filter(({ params }) => failed.includes(String(params.actionId)))
@@ -367,6 +464,44 @@ export function useWorkflowRunGeneration({
         }}
       />
     ) : null;
+  const reviewEdit = useCallback(
+    async (
+      pixels: PixelScope,
+      ...[request, signal]: Parameters<NonNullable<ExtensionWorkflowViewProps['reviewEdit']>>
+    ) => {
+      if (
+        !scope.workspaceId ||
+        !scope.canSubmit ||
+        current.current !== scope ||
+        busy.current ||
+        pending.current ||
+        !pixels.isActive() ||
+        !pixels.signal ||
+        signal?.aborted
+      )
+        return false;
+      busy.current = true;
+      try {
+        const stop = signal ? AbortSignal.any([signal, pixels.signal]) : pixels.signal;
+        const prepared = await prepareWorkflowEdit(
+          { extension, workflow: scope.workflow },
+          pixels,
+          scope.config,
+          scope.workspaceId,
+          scope.provider,
+          request,
+          stop,
+        );
+        return await confirmEdit({ prepared, stop }, prepared.approval.variants);
+      } catch {
+        if (current.current !== scope || signal?.aborted || !pixels.isActive()) return false;
+        throw new Error(t('extensions.run.badEdit'));
+      } finally {
+        busy.current = false;
+      }
+    },
+    [scope, extension, confirmEdit, t],
+  );
   const reviewRun = useCallback<NonNullable<ExtensionWorkflowViewProps['reviewRun']>>(
     async (input, prepare, signal) => {
       if (
@@ -492,7 +627,12 @@ export function useWorkflowRunGeneration({
                 attachments: [...references, ...scope.config.attachments].slice(0, max),
                 ...(aspectRatio && { aspectRatio }),
                 ...(isCodexHttpImageSizeTier(params.imageSize) && { imageSize: params.imageSize }),
-                outputBackground: params.background === 'transparent' ? 'transparent' : 'workflow',
+                outputBackground: runBackground(
+                  scope.workflow,
+                  params,
+                  handoff.outputBackground,
+                  scope.config.outputBackground,
+                ),
               },
               {
                 preventModal: true,
@@ -598,7 +738,12 @@ export function useWorkflowRunGeneration({
             attachments,
             ...(aspectRatio && { aspectRatio }),
             ...(isCodexHttpImageSizeTier(params.imageSize) && { imageSize: params.imageSize }),
-            outputBackground: params.background === 'transparent' ? 'transparent' : 'workflow',
+            outputBackground: runBackground(
+              scope.workflow,
+              params,
+              handoff.outputBackground,
+              scope.config.outputBackground,
+            ),
           },
           { preventModal: scope.workflow.composer?.dock === 'workflow' },
         );
@@ -612,6 +757,7 @@ export function useWorkflowRunGeneration({
     [scope, onGenerate, confirm, t],
   );
   return {
+    reviewEdit,
     generateRunItem,
     reviewRun,
     reviewActions,
@@ -631,7 +777,7 @@ export function useWorkflowRunGeneration({
 }
 
 function RunDialog({
-  review: { answer, prompts, actionLabels, variants, correction, sourceFirst, attachments },
+  review: { answer, prompts, edit, actionLabels, variants, correction, sourceFirst, attachments },
   provider,
   names,
 }: {
@@ -643,7 +789,9 @@ function RunDialog({
   const output = (language === 'es' ? names?.es : undefined) ?? names?.en;
   const [ready, setReady] = useState(0);
   const [failed, setFailed] = useState(false);
-  const wildcards = prompts.some((prompt) => hasWildcardSyntax(prompt));
+  const wildcards =
+    prompts.some((prompt) => hasWildcardSyntax(prompt)) ||
+    !!(edit?.negative && hasWildcardSyntax(edit.negative));
   const count =
     output && !wildcards
       ? variants + ' ' + (variants === 1 ? output.one : output.many)
@@ -663,14 +811,35 @@ function RunDialog({
         className="gap-4 sm:max-w-lg"
       >
         <div className="space-y-2">
-          <DialogTitle>{t('extensions.run.review')}</DialogTitle>
-          <DialogDescription>
-            {providerBrandChipLabel(provider)} · {count} ·{' '}
-            {sourceFirst && attachments.length > 0 && <>{t('extensions.run.source')} · </>}
-            {t('extensions.run.referenceCount', {
-              count: sourceFirst ? Math.max(0, attachments.length - 1) : attachments.length,
-            })}
-          </DialogDescription>
+          {edit ? (
+            <>
+              <DialogTitle className="flex items-center gap-2">
+                <IconPhotoEdit aria-hidden size={20} stroke={1.7} />
+                {t('extensions.run.edit')}
+              </DialogTitle>
+              <DialogDescription className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
+                <span>{t('extensions.generate.provider')}</span>
+                <span className="text-foreground break-words">
+                  {providerBrandChipLabel(provider)}
+                </span>
+                <span>{t('extensions.generate.output')}</span>
+                <span className="text-foreground">
+                  {count} · {edit.ratio} · PNG · {t(`extensions.run.background.${edit.background}`)}
+                </span>
+              </DialogDescription>
+            </>
+          ) : (
+            <>
+              <DialogTitle>{t('extensions.run.review')}</DialogTitle>
+              <DialogDescription>
+                {providerBrandChipLabel(provider)} · {count} ·{' '}
+                {sourceFirst && attachments.length > 0 && <>{t('extensions.run.source')} · </>}
+                {t('extensions.run.referenceCount', {
+                  count: sourceFirst ? Math.max(0, attachments.length - 1) : attachments.length,
+                })}
+              </DialogDescription>
+            </>
+          )}
         </div>
         {actionLabels && prompts.length > 1 ? (
           <div className="max-h-[40vh] overflow-y-auto text-sm">
@@ -690,19 +859,43 @@ function RunDialog({
             {prompts[0]}
           </p>
         )}
+        {edit?.negative && (
+          <p className="max-h-20 overflow-y-auto break-words text-xs text-[var(--wb-muted)]">
+            {t('extensions.run.negative')} · {edit.negative}
+          </p>
+        )}
         {wildcards && <p className="text-sm">{t('extensions.run.wildcards')}</p>}
         {!!attachments.length && (
           <div className="flex max-h-28 flex-wrap gap-2 overflow-auto">
-            {attachments.map((item) => (
-              <img
-                key={item.id}
-                src={item.dataUrl}
-                alt={item.name}
-                onLoad={() => setReady((n) => n + 1)}
-                onError={() => setFailed(true)}
-                className="size-20 object-contain bg-[var(--wb-well)] rounded-[var(--wb-radius)]"
-              />
-            ))}
+            {attachments.map((item, index) => {
+              const label =
+                edit &&
+                t(
+                  index === 0
+                    ? 'extensions.run.input'
+                    : edit.extraRole === 'mask'
+                      ? 'extensions.run.mask'
+                      : 'extensions.run.guide',
+                );
+              const thumbnail = (
+                <img
+                  key={item.id}
+                  src={item.dataUrl}
+                  alt={label ?? item.name}
+                  onLoad={() => setReady((n) => n + 1)}
+                  onError={() => setFailed(true)}
+                  className="size-20 object-contain bg-[var(--wb-well)] rounded-[var(--wb-radius)]"
+                />
+              );
+              return label ? (
+                <figure key={item.id} className="grid justify-items-center gap-1 text-xs">
+                  {thumbnail}
+                  <figcaption>{label}</figcaption>
+                </figure>
+              ) : (
+                thumbnail
+              );
+            })}
           </div>
         )}
         {failed && (

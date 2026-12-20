@@ -235,6 +235,7 @@ function invalid(error: z.ZodError) {
 }
 
 interface GenerationPlan {
+  outputBackground?: 'transparent' | 'opaque' | 'auto';
   ready?: boolean;
   providerId?: string;
   providerApprovalId?: string;
@@ -288,6 +289,7 @@ async function generateWithConfirmation(
     details: [
       t('agentConfirm.provider', { provider: plan.providerId ?? '—', model: plan.model ?? '—' }),
       t('agentConfirm.images', { count: plan.jobCount ?? '—' }),
+      ...(plan.outputBackground ? [t(`extensions.run.background.${plan.outputBackground}`)] : []),
       t(plan.workspace?.willCreate ? 'agentConfirm.newWorkspace' : 'agentConfirm.workspace', {
         workspace: plan.workspace?.name ?? '',
       }),
@@ -326,6 +328,7 @@ async function generateWithConfirmation(
     ...planInput,
     requestId,
     ...(plan.providerApprovalId && { expectedProviderApprovalId: plan.providerApprovalId }),
+    ...(plan.outputBackground && { outputBackground: plan.outputBackground }),
     ...(plan.providerId === 'chatgpt' && plan.model && { model: plan.model }),
     ...(plan.wildcards && {
       wildcards: {

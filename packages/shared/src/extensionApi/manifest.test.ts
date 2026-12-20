@@ -145,10 +145,28 @@ describe('parseCodeExtensionManifest', () => {
     };
     const editor = { composer: { sourceFirst: true }, sourcePixels: 'input' };
     expect(parseCodeExtensionManifest(withWorkflow(editor, pixels)).ok).toBe(true);
+    const edit = { ...editor, references: { max: 2 }, reviewedEdit: { guide: true, mask: true } };
+    const rule = { when: { transparent: true }, ifUnset: true, background: 'transparent' };
+    expect(
+      parseCodeExtensionManifest(
+        withWorkflow(
+          {
+            ...edit,
+            output: { backgroundRules: [rule] },
+          },
+          { ...pixels, studioApi: '^1.35.0' },
+        ),
+      ).ok,
+    ).toBe(true);
     const pair = { ...editor, sourcePixels: 'input-and-guide', references: { max: 2 } };
     expect(parseCodeExtensionManifest(withWorkflow(pair, pixels)).ok).toBe(true);
     for (const invalid of [
       withWorkflow(editor),
+      withWorkflow({ ...edit, sourcePixels: undefined }, pixels),
+      withWorkflow({ ...edit, references: { max: 1 } }, pixels),
+      withWorkflow({ ...edit, reviewedEdit: { input: true } }, pixels),
+      withWorkflow({ output: { backgroundRules: [{ ...rule, when: {} }] } }),
+      withWorkflow({ output: { backgroundRules: Array(17).fill(rule) } }),
       withWorkflow({}, pixels),
       withWorkflow(editor, { ...pixels, ui: undefined }),
       withWorkflow({ ...editor, sourcePixels: 'input-and-guide' }, pixels),

@@ -31,6 +31,8 @@ import {
 } from '../lib/recipeModules';
 import { getRecipeBehavior } from '../lib/recipeModules/registry';
 import { currentCodeExtensions } from '../lib/codeExtensionState';
+import { reviewedEdit, type EditConfig } from '../lib/workflowEdit';
+import { applyWorkflowContribution } from '../packages/shared/src/extensionApi/workflows';
 import { applyExtensionWorkflowSpec, findExtensionWorkflow } from '../lib/workflowExtensions';
 import {
   cancelStudioJob,
@@ -451,13 +453,49 @@ async function buildLocalJobRequest({
       variationBrief,
     },
   };
-  if (claim)
+  const approval = (requestConfig as EditConfig)[reviewedEdit];
+  if (approval) {
+    if (
+      !approval.current() ||
+      claim?.workflow !== approval.workflow ||
+      providerId !== approval.provider ||
+      workspaceId !== approval.workspaceId ||
+      batchCount !== approval.variants ||
+      config.aspectRatio !== approval.aspectRatio ||
+      config.outputMimeType !== 'image/png' ||
+      config.attachments.length !== approval.attachments.length ||
+      config.attachments.some((item, index) => {
+        const reviewed = approval.attachments[index];
+        return (
+          item.id !== reviewed.id ||
+          item.dataUrl !== reviewed.dataUrl ||
+          item.localPath ||
+          item.sourceUrl ||
+          item.catalogImageId
+        );
+      })
+    )
+      throw new Error(t('extensions.run.badEdit'));
+    applyWorkflowContribution(
+      requestSpec,
+      approval.workflow,
+      approval.params,
+      approval.contribution,
+      approval.background,
+    );
+    const mask = requestSpec.quality?.referenceRoles[1];
+    if (mask && requestAssets[1]?.role === 'mask') {
+      mask.role = 'mask';
+      mask.instruction = 'Edit the white area. Preserve the black area.';
+    }
+  } else if (claim)
     await applyExtensionWorkflowSpec(requestSpec, claim, {
       prompt:
         claim.workflow.tasks.default === 'model_generate'
           ? (requestConfig.prompt?.trim() ?? '')
           : taskPrompt,
       params: requestConfig.recipeParams,
+      outputBackground: config.outputBackground,
       attachments: config.attachments,
     });
   return {
@@ -653,6 +691,12 @@ export async function runLocalGeneration({
             throw new Error(t('extensions.provider.notReady'));
           throwIfGenerationAborted(signal);
         }
+        const edit = (config as EditConfig)[reviewedEdit];
+        if (
+          edit &&
+          (!edit.current() || enabledExtensionWorkflow(config.recipeId) !== edit.workflow)
+        )
+          throw new Error(t('extensions.run.badEdit'));
         return createStudioJobBatch(
           {
             requestId: batchId,

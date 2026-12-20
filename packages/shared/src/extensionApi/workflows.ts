@@ -189,6 +189,15 @@ export function checkWorkflowContribution(
     return fail(
       `references must give a role (input or reference) and an instruction for each of the ${input.references.length} references`,
     );
+  if (
+    workflow.reviewedEdit &&
+    task === 'image_edit' &&
+    (roles[0]?.role !== 'input' ||
+      roles.slice(1).some((entry) => entry.role !== 'reference') ||
+      (roles.length > 1 && !workflow.reviewedEdit.guide) ||
+      roles.length > 2)
+  )
+    return fail('An edit needs the selected input first and at most one declared guide.');
   if (task === 'model_generate' && (roles.length !== 1 || roles[0].role !== 'input'))
     return fail('model_generate needs exactly one input image');
   const qualityValue = quality as WorkflowSpecContribution['quality'];
@@ -216,13 +225,24 @@ export function workflowReferences(
   );
 }
 
-/** A reference sets identity. The sheet supplies its own backdrop unless the user asks for alpha. */
+/** Explicit native output wins. Then match checked workflow controls before the sheet default. */
 export function workflowOutputBackground(
   workflow: CodeExtensionWorkflow,
   background: GenerationOutputContract['background'] = 'auto',
   params: Record<string, unknown> = {},
-) {
+  choice?: 'workflow' | 'transparent',
+): GenerationOutputContract['background'] {
+  if (choice === 'transparent') return 'transparent';
   if (background !== 'auto') return background;
+  for (const rule of workflow.output?.backgroundRules ?? []) {
+    if (rule.ifUnset && choice !== undefined) continue;
+    if (
+      Object.entries(rule.when).every(
+        ([key, value]) => Object.hasOwn(params, key) && params[key] === value,
+      )
+    )
+      return rule.background;
+  }
   const key = workflow.views?.find((view) => view.mode === params.mode)?.sheetFillParam;
   const fill = key && Object.hasOwn(params, key) ? params[key] : undefined;
   return workflow.output?.sheetFill || (typeof fill === 'string' && fill.trim())
@@ -239,6 +259,7 @@ export function applyWorkflowContribution(
   workflow: CodeExtensionWorkflow,
   params: Record<string, unknown>,
   contribution: WorkflowSpecContribution,
+  resolvedBackground?: GenerationOutputContract['background'],
 ) {
   if (contribution.dimensions) spec.output.dimensions = contribution.dimensions;
   else delete spec.output.dimensions;
@@ -250,7 +271,8 @@ export function applyWorkflowContribution(
   spec.recipeId = workflow.recipeId;
   spec.recipeParams = params;
   spec.output.fidelity = workflow.output?.fidelity ?? 'standard';
-  spec.output.background = workflowOutputBackground(workflow, spec.output.background, params);
+  spec.output.background =
+    resolvedBackground ?? workflowOutputBackground(workflow, spec.output.background, params);
   if (spec.quality) {
     spec.quality.qualityPresetId = resolveQualityPresetId(spec.task);
     spec.quality.constraints[0] = buildGenerationBackgroundInstruction(
@@ -337,6 +359,20 @@ export function checkExtensionWorkflowSpec(
   ).length;
   if (references > max)
     return `${workflow.labels.en.title} takes at most ${max} reference image${max === 1 ? '' : 's'}.`;
+  const mask = spec.assets.some((asset) => asset.role === 'mask');
+  if (mask && (!workflow.reviewedEdit?.mask || spec.task !== 'image_edit'))
+    return 'This workflow does not accept masks.';
+  if (workflow.reviewedEdit && spec.task === 'image_edit') {
+    const [source, extra] = spec.assets;
+    if (
+      source?.role !== 'input' ||
+      spec.assets.length > 2 ||
+      (extra &&
+        !(extra.role === 'mask' || (extra.role === 'reference' && workflow.reviewedEdit.guide))) ||
+      spec.output.mimeType !== 'image/png'
+    )
+      return 'An edit needs PNG output, the selected input first and at most one declared guide or mask.';
+  }
   const directives = spec.metadata.recipeProviderDirectives;
   if (directives != null) {
     const checked = checkWorkflowDirectives(workflow.recipeId, directives);

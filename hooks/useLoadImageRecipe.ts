@@ -368,7 +368,9 @@ export async function buildImageRecipeRestorePlan(
   const outputBackground =
     recipe.background === 'transparent' || recipe.background === 'workflow'
       ? recipe.background
-      : currentConfig.outputBackground;
+      : owner?.extension.state === 'enabled' && owner.workflow.output?.backgroundRules
+        ? undefined
+        : currentConfig.outputBackground;
 
   let nextConfig: ImageGenerationConfig = {
     ...currentConfig,
@@ -380,7 +382,7 @@ export async function buildImageRecipeRestorePlan(
       currentConfig.aspectRatio,
     ),
     imageSize: resolveRestoredImageSize(recipe.imageSize, currentConfig.imageSize),
-    ...(outputBackground !== undefined ? { outputBackground } : {}),
+    outputBackground,
     recipeId: resolvedRecipeId,
     recipeParams:
       restoredSlots.length > 0

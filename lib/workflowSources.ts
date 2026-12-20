@@ -91,7 +91,14 @@ export function workflowPixelScope(
     };
   }
   return {
-    pixels: { input: handle(input), ...(guide && { guide: handle(guide) }) },
+    pixels: Object.freeze({
+      input: Object.freeze(handle(input)),
+      ...(guide && { guide: Object.freeze(handle(guide)) }),
+    }),
+    isActive: () => !!lifetime && current(),
+    get signal() {
+      return lifetime?.signal;
+    },
     activate() {
       const controller = new AbortController();
       lifetime = controller;

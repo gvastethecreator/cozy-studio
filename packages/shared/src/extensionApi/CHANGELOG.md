@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.35.0
+
+- A source pixel editor can declare `reviewedEdit` and call `reviewEdit` with its current input handle id, controls, prompt and one to four variants. Studio snapshots the selected image, chooses the closest source aspect and reviews the checked proposal before sending PNG edits through Create. A cancelled or stale review returns false. With a workflow dock, Studio tracks the batch and asks again before retrying failed variants.
+- Opt in with `guide: true` or `mask: true` and two reference slots. Supply one RGBA8 guide (or its restored handle id) or a matching black and white mask. White marks editable pixels. Each image is limited to 8,192 pixels per side, 16 megapixels and 32 MiB encoded. The first role must be input. A guide can only be a reference. Studio owns mask handling.
+- `output.backgroundRules` matches checked controls in order in Studio and MCP. Set `ifUnset: true` for legacy defaults. Run items can pass `outputBackground` as `workflow` or `transparent`. Explicit MCP choices override all rules.
+
 ## 1.34.0
 
 - Set `studioApi` to `^1.34.0`. Request `workflows.pixels` alongside `workflows.contribute` and declare `sourcePixels: "input"` on a source-first editor with a UI entry and a reference slot. Use `"input-and-guide"` and two slots to recover an old input and its saved guide. Other references, masks, runs and frame sequences are outside this permission.

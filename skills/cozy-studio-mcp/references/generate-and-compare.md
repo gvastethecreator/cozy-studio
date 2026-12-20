@@ -20,6 +20,7 @@ This file runs a generation from plan to report, and compares styles, providers,
 
 2. Plan.
    - Call `studio_plan_generation` with the same input and no `requestId`. It creates no job, batch or workspace and calls no provider.
+   - Omit `outputBackground` to use checked workflow controls. If the plan returns it, show that background and keep it for generation. An explicit `auto`, `opaque` or `transparent` overrides the workflow.
    - Read `providerId`, `model`, `jobCount`, `workspace` (`willCreate: true` means Studio will create it), `filing`, `providerPrompt` (cut to 4,000 characters) and `styles.issues`.
    - `helpers` names up to 3 helpers that apply to the styles, the workflow and the prompt's lists. Before you rewrite the prompt, read one as [wildcards-and-helpers.md](wildcards-and-helpers.md#helpers) says.
    - `ready: false` returns `blocker: {error, code}`, for example when the provider is not signed in. See [troubleshooting.md](troubleshooting.md).

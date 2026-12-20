@@ -84,35 +84,34 @@ const SCENARIOS: ResponsiveScenario[] = [
     requiredSelectors: [],
   },
   {
-    name: 'spritesheet',
-    hash: '#recipe-spritesheet',
-    expectedRoute: 'recipe-spritesheet',
+    name: 'style-recipe',
+    hash: '#recipe-styles',
+    expectedRoute: 'recipe-styles',
     closeQueue: true,
     requiresComposer: true,
     requiredSelectors: [],
   },
   {
-    name: 'character-lab',
-    hash: '#recipe-character-lab',
-    expectedRoute: 'recipe-character-lab',
+    name: 'jobs',
+    hash: '#jobs',
+    expectedRoute: 'jobs',
     closeQueue: true,
     requiredSelectors: [],
   },
   {
-    name: 'timeline',
-    hash: '#recipe-timeline',
-    expectedRoute: 'recipe-timeline',
+    name: 'comfy',
+    hash: '#comfy',
+    expectedRoute: 'comfy',
     closeQueue: true,
-    requiresComposer: true,
-    requiredSelectors: [],
+    requiredSelectors: ['[data-comfy-view]'],
   },
   {
     name: 'queue-open',
     hash: '#studio',
     expectedRoute: 'studio',
     openQueue: true,
-    requiredSelectors: ['[aria-label="Close jobs"]'],
-    requiredText: ['Jobs'],
+    requiredSelectors: ['[data-jobs-open] .jobs-rail-panel', '[aria-label="Close activity"]'],
+    requiredText: ['Activity', 'Open Jobs'],
     checkPopups: true,
   },
   {
@@ -146,7 +145,7 @@ function usage() {
     'Usage:',
     '  bun run ui:responsive -- [--url=http://localhost:3000] [--output=output/playwright/responsive-mobile] [--timeout=30000] [--headed] [--verify] [--json]',
     '',
-    'Checks the shell, create, styles, recipe routes, queue, and settings from 3440x1080 down to 1024x768 for',
+    'Checks the shell, create, styles, jobs, ComfyUI, queue, and settings from 3440x1080 down to 1024x768 for',
     'horizontal overflow, blocked primary controls, clipped text without a tooltip, content past the right',
     'edge, and select popups wider than their trigger.',
   ].join('\n');
@@ -208,20 +207,20 @@ async function clickByLabelOrMobileCommand(page: Page, label: string, timeoutMs:
 async function prepareScenario(page: Page, scenario: ResponsiveScenario, timeoutMs: number) {
   await page.waitForLoadState('domcontentloaded', { timeout: timeoutMs });
   await page
-    .locator('[data-active-route], [data-route-key]')
+    .locator('[data-active-route], [data-route-key], [data-comfy-view]')
     .first()
     .waitFor({ timeout: timeoutMs })
     .catch(() => {});
   await page.waitForTimeout(1_200);
 
   if (scenario.closeQueue) {
-    await clickIfPresent(page, '[aria-label="Close jobs"]');
+    await clickIfPresent(page, '[data-jobs-trigger][aria-pressed="true"]');
     await page.waitForTimeout(150);
   }
 
   if (scenario.openQueue) {
-    if (!(await isVisible(page.locator('[aria-label="Close jobs"]:visible')).catch(() => false))) {
-      const opened = await clickIfPresent(page, '[data-jobs-trigger], [aria-label^="Open jobs"]');
+    if (!(await page.locator('.jobs-rail-panel').isVisible())) {
+      const opened = await clickIfPresent(page, '[data-jobs-trigger]');
       if (!opened) throw new Error('Could not find a visible jobs command.');
     }
     await page.waitForTimeout(700);
@@ -363,7 +362,7 @@ async function observeScenario(
     const activeRoute =
       document.querySelector('[data-active-route]')?.getAttribute('data-active-route') ??
       document.querySelector('[data-route-key]')?.getAttribute('data-route-key') ??
-      null;
+      (document.querySelector('[data-comfy-view]') ? 'comfy' : null);
     const scrollWidth = Math.max(doc.scrollWidth, body.scrollWidth);
 
     return {

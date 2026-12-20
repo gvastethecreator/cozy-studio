@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "excludePrefixes": [],
   "core": {
     "maxBytes": 100663296,
     "includePaths": ["assets/asset-pack-lock.json", "assets/asset-policy.json", "assets/logo.svg"],

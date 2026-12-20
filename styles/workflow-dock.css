@@ -638,6 +638,18 @@
 }
 
 :is(
+  .dock-tile,
+  .dock-swatch,
+  .dock-icon-choice button,
+  .dock-text-choice button,
+  .dock-icon-switch,
+  .dock-levels,
+  .dock-auto,
+  .workflow-empty-action
+):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
 
 /* The person's picture on the stage */
 .workflow-picture {
@@ -748,25 +760,26 @@
   .dock-word {
     display: none;
   }
-  /* The frames stand under the picture, so this stage is taller. */
-  .workflow-dock-stage:has(.film) {
-    flex-basis: 330px;
-  }
-  .film {
-    margin-inline: var(--space-3);
-  }
-  /* One line: the frames themselves say how many there are. */
-  .sheet-foot {
-    padding-inline: var(--space-2);
-  }
-  .sheet-grids .dock-icon-choice button {
-    width: 37px;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='reduced'])
     :is(
+      .dock-tile,
+      .dock-swatch,
+      .dock-icon-choice button,
+      .dock-text-choice button,
+      .dock-icon-switch,
+      .dock-levels,
+      .dock-levels-bars span,
+      .dock-auto,
+      .workflow-empty-action
+    ) {
+    transition:
+      background-color var(--dur-fast) var(--ease-ui),
+      box-shadow var(--dur-fast) var(--ease-ui),
+      color var(--dur-fast) var(--ease-ui);
+  }
   :root:not([data-motion='reduced']) .dock-advanced {
     transition:
       width 220ms var(--motion-ease-out),
@@ -778,7 +791,7 @@
   :root:not([data-motion='reduced']) .dock-advanced[data-open] {
     transition-delay: 0s;
   }
-  :root:not([data-motion='reduced']) :is(.workflow-run-fill, .relight-chip-fill) {
+  :root:not([data-motion='reduced']) .workflow-run-fill {
     transition: transform 400ms var(--motion-ease-out);
   }
 }

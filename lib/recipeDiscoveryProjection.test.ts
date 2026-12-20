@@ -7,7 +7,6 @@ import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 
 import {
   createRecipeDiscoveryProjection,
-  createRecipesGridProjection,
   searchRecipeDiscoveryProjection,
   groupRecipeDiscoveryEntries,
   workflowDiscoveryEntries,
@@ -33,9 +32,7 @@ describe('recipeDiscoveryProjection', () => {
   });
 
   it('groups all Character workflows identically in the Recipes grid and picker', () => {
-    const projection = createRecipesGridProjection(RECIPE_DISCOVERY_CATALOG);
-
-    const groups = groupRecipeDiscoveryEntries(projection.entries);
+    const groups = groupRecipeDiscoveryEntries(workflowDiscoveryEntries([], 'en', () => ''));
     expect(groups).toEqual(groupRecipeDiscoveryEntries(createRecipeDiscoveryProjection().entries));
     expect(
     ).toEqual([
@@ -81,7 +78,7 @@ describe('recipeDiscoveryProjection', () => {
     } as CodeExtensionListItem;
     const cards = () => workflowDiscoveryEntries([owner], 'es', (id, path) => id + '/' + path);
     try {
-      const ids = createRecipesGridProjection().entries.map((entry) => entry.id);
+      const ids = workflowDiscoveryEntries([], 'en', () => '').map((entry) => entry.id);
       expect(ids).not.toContain('styles');
 
       setExtensionRecipes([owner]);

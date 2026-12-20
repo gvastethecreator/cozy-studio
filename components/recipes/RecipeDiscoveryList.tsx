@@ -1,14 +1,17 @@
 import React from 'react';
 import { IconArrowRight as ArrowRight } from '@tabler/icons-react';
-import type { RecipeAliasId } from '../../lib/recipeAliases';
+import { resolveWorkflowAlias, type RecipeAliasId } from '../../lib/recipeAliases';
 
 import { RECIPE_CARD_IMAGES } from '../../lib/recipeCardCatalog';
 import { isPreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
 import { WorkflowCardArt, WorkflowCardDescription } from '../create/WorkflowCardArt';
 import { useT } from '../../lib/i18n';
-import { workflowCardDescription, workflowCardTitle } from '../../lib/workflowCardMeta';
 import {
-  createRecipesGridProjection,
+  useWorkflowCards,
+  workflowCardDescription,
+  workflowCardTitle,
+} from '../../lib/workflowCardMeta';
+import {
   groupRecipeDiscoveryEntries,
   isExtensionDiscoveryEntry,
   type WorkflowDiscoveryEntry,
@@ -36,10 +39,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
   onSelectDefault,
 }) => {
   const { t } = useT();
-  const recipeDiscovery = React.useMemo<{ entries: WorkflowDiscoveryEntry[] }>(
-    () => (entries ? { entries } : createRecipesGridProjection()),
-    [entries],
-  );
+  const cards = useWorkflowCards(entries);
   const isCompact = density === 'compact';
   const listRef = React.useRef<HTMLDivElement>(null);
   const didInitialFocusRef = React.useRef(false);
@@ -50,10 +50,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
   }, [isCompact, selectedId]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const baseGroups = groupRecipeDiscoveryEntries(recipeDiscovery.entries);
-  if (onSelectDefault && !baseGroups.some((group) => group.id === 'create')) {
-    baseGroups.unshift({ id: 'create', label: 'Create & Edit', entries: [] });
-  }
+  const baseGroups = groupRecipeDiscoveryEntries(cards, Boolean(onSelectDefault));
   const showDefault =
     Boolean(onSelectDefault) &&
     (!normalizedQuery ||
@@ -67,6 +64,10 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
           ...group,
           entries: group.entries.filter((recipe) => {
             return (
+              recipe.id.toLowerCase().includes(normalizedQuery) ||
+              resolveWorkflowAlias(recipe.routeAliasId)?.hashSegments.some((segment) =>
+                segment.toLowerCase().includes(normalizedQuery),
+              ) ||
               recipe.title.toLowerCase().includes(normalizedQuery) ||
               workflowCardTitle(recipe).toLowerCase().includes(normalizedQuery) ||
               t(`create.workflow.group.${group.id}`).toLowerCase().includes(normalizedQuery) ||
@@ -141,6 +142,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
             // Extension titles come as written in their manifest.
             const title = workflowCardTitle(recipe);
             const description = cardId ? workflowCardDescription(cardId) : recipe.description;
+            const preview = builtIn ? () => onPreviewRecipe(builtIn.targetRecipeId) : undefined;
             return (
               <button
                 key={recipe.id}
@@ -152,8 +154,8 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 data-tooltip-title={title}
                 data-tooltip={isCompact ? description : undefined}
                 onClick={() => onSelectRecipe(recipe.targetRecipeId, recipe.routeAliasId)}
-                onFocus={() => onPreviewRecipe(recipe.targetRecipeId)}
-                onPointerEnter={() => onPreviewRecipe(recipe.targetRecipeId)}
+                onFocus={preview}
+                onPointerEnter={preview}
                 className={
                   isCompact
                     ? 'create-workflow-option'
@@ -162,22 +164,27 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
               >
                 {isCompact && cardId ? (
                   <WorkflowCardArt id={cardId} />
-                ) : isCompact && extension ? (
-                  extension.cardUrl ? (
-                    <img
-                      className="create-workflow-card-art"
-                      src={extension.cardUrl}
-                      width={640}
-                      height={480}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span className="create-workflow-card-art is-icon" aria-hidden="true">
-                      <WorkflowIcon id={extension.id} icon={extension.icon} />
-                    </span>
-                  )
+                ) : extension && !image ? (
+                  <span
+                    className={
+                      isCompact
+                        ? 'create-workflow-card-art is-icon'
+                        : 'grid size-12 shrink-0 place-items-center rounded-lg bg-[color:var(--wb-panel)]'
+                    }
+                    aria-hidden="true"
+                  >
+                    <WorkflowIcon id={extension.id} icon={extension.icon} />
+                  </span>
+                ) : isCompact && extension?.cardUrl ? (
+                  <img
+                    className="create-workflow-card-art"
+                    src={extension.cardUrl}
+                    width={640}
+                    height={480}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   image && (
                     <img

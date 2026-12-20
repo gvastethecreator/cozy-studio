@@ -119,15 +119,10 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
 
   const handlePreviewRecipe = useCallback(
     (recipeId: RecipeId) => {
-      if (
-        !entries.some(
-          (entry) => isExtensionDiscoveryEntry(entry) && entry.targetRecipeId === recipeId,
-        )
-      )
-        preloadRecipeIntent(recipeId);
+      preloadRecipeIntent(recipeId);
       onPreviewRecipe?.(recipeId);
     },
-    [entries, onPreviewRecipe],
+    [onPreviewRecipe],
   );
 
   const closeAndFocus = () => {
@@ -364,7 +359,7 @@ function WorkflowPickerPopoverBody({
     <>
       <div className="flex flex-col gap-2 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-(--space-3)">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative flex min-w-[min(11rem,100%)] flex-1 items-center">
+          <label className="relative flex min-w-[min(16rem,100%)] flex-1 items-center">
             <SearchIcon
               width={14}
               height={14}

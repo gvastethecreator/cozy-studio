@@ -162,12 +162,6 @@ export function createRecipeDiscoveryProjection(
   return { entries };
 }
 
-export function createRecipesGridProjection(
-  entries: RecipeCatalogDisplayEntry[] = enabledDiscoveryEntries(),
-): RecipeDiscoveryProjection {
-  return { entries };
-}
-
 export function searchRecipeDiscoveryProjection(
   filters: RecipeCatalogSearchFilters = {},
   projection = createRecipeDiscoveryProjection(),

@@ -138,6 +138,24 @@ describe('parseCodeExtensionManifest', () => {
         }),
       ).ok,
     ).toBe(false);
+    const pixels = {
+      studioApi: '^1.34.0',
+      permissions: ['workflows.contribute', 'workflows.pixels'],
+      ui: { entry: 'ui/index.js', mode: 'module' },
+    };
+    const editor = { composer: { sourceFirst: true }, sourcePixels: 'input' };
+    expect(parseCodeExtensionManifest(withWorkflow(editor, pixels)).ok).toBe(true);
+    const pair = { ...editor, sourcePixels: 'input-and-guide', references: { max: 2 } };
+    expect(parseCodeExtensionManifest(withWorkflow(pair, pixels)).ok).toBe(true);
+    for (const invalid of [
+      withWorkflow(editor),
+      withWorkflow({}, pixels),
+      withWorkflow(editor, { ...pixels, ui: undefined }),
+      withWorkflow({ ...editor, sourcePixels: 'input-and-guide' }, pixels),
+      withWorkflow({ ...editor, sourcePixels: 'all' }, pixels),
+      withWorkflow({ ...editor, composer: {} }, pixels),
+    ])
+      expect(parseCodeExtensionManifest(invalid).ok).toBe(false);
     for (const dock of ['studio', 'workflow']) {
       expect(parseCodeExtensionManifest(withWorkflow({ composer: { dock } }))).toMatchObject({
         ok: true,

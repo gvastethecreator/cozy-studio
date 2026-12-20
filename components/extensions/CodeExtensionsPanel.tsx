@@ -394,12 +394,10 @@ function ExtensionRow({
             : 'extensions.provider.unverified',
         )
     : extension.reason && localizedServerText(extension.reasonText, extension.reason);
-  // Official extensions turn on with a switch and a short note; new permissions still need the
-  // dialog. Any other source always goes through the trust dialog (ADR 0016 → Trust and signing).
+  // Even an official editor needs an explicit review before it can read source pixels.
+  const reviewPixels = extension.permissions.includes('workflows.pixels');
   const inlineSwitch =
-    !review &&
-    extension.official &&
-    (extension.state === 'enabled' || extension.state === 'disabled');
+    !review && extension.official && (enabled || (extension.state === 'disabled' && !reviewPixels));
   const canDo = extension.permissions.length
     ? extension.permissions.map((permission) => t(PERMISSION_KEYS[permission])).join(' · ')
     : t('extensions.trust.noPermissions');
@@ -588,7 +586,7 @@ function ExtensionRow({
                 disabled={extension.state === 'blocked' && !review}
                 onClick={onTrust}
               >
-                {review || extension.state === 'needs_approval'
+                {review || reviewPixels || extension.state === 'needs_approval'
                   ? t('extensions.action.review')
                   : t('extensions.action.enable')}
               </Button>

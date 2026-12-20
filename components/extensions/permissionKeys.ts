@@ -10,6 +10,7 @@ export const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = 
   'jobs.submit': 'extensions.permission.jobsSubmit',
   runtime: 'extensions.permission.runtime',
   'workflows.contribute': 'extensions.permission.workflowsContribute',
+  'workflows.pixels': 'extensions.permission.workflowPixels',
   'workflows.runs': 'extensions.permission.workflowRuns',
   'outputs.capture': 'extensions.permission.outputsCapture',
   'providers.presets': 'extensions.permission.providersPresets',

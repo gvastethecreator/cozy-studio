@@ -1068,6 +1068,8 @@ export const es: Dictionary = {
     'Repetir una prueba local (dry_run) sin gastar uso del proveedor a pedido de un agente autorizado',
   'extensions.permission.runtime':
     'Ejecutar un modelo de IA local que solo se descarga si lo solicitas',
+  'extensions.permission.workflowPixels':
+    'Leer los píxeles de la imagen que elijas en este editor y de su guía restaurada, si la hay',
   'extensions.permission.workflowRuns':
     'Seguir los trabajos de sus propios flujos y consultar su estado',
   'extensions.permission.outputsCapture':

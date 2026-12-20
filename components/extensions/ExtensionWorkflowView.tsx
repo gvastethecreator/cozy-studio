@@ -28,7 +28,12 @@ import { usePerceptionSetup } from '../recipes/usePerceptionSetup';
 import { ExtensionCard, ExtensionErrorBoundary } from './ExtensionView';
 import { useWorkflowOutputReview } from './WorkflowOutputReview';
 import { useWorkflowRunGeneration } from './WorkflowRunGeneration';
-import { forgetExtensionUi, loadExtensionUi, WorkflowSlot } from './hostRuntime';
+import {
+  forgetExtensionUi,
+  loadExtensionUi,
+  WorkflowPixelEditor,
+  WorkflowSlot,
+} from './hostRuntime';
 
 // The Create slot (ADR 0019 → D-c): an enabled extension that owns the recipe id draws the
 // workflow here. Studio keeps the Create state and hands the view a small bridge; a crash shows
@@ -423,11 +428,21 @@ export function ExtensionWorkflowView({
               reviewStatus,
             }}
           >
-            {React.createElement(
-              View as React.FC<ExtensionWorkflowViewProps>,
-              draft
-                ? { ...viewProps, key: JSON.stringify([workspaceId, recipeAliasId, params.mode]) }
-                : viewProps,
+            {workflow.sourcePixels ? (
+              <WorkflowPixelEditor
+                key={JSON.stringify([loadKey, workspaceId, recipeId, recipeAliasId, params.mode])}
+                View={View as React.FC<ExtensionWorkflowViewProps>}
+                claim={claim}
+                source={source}
+                viewProps={viewProps}
+              />
+            ) : (
+              React.createElement(
+                View as React.FC<ExtensionWorkflowViewProps>,
+                draft
+                  ? { ...viewProps, key: JSON.stringify([workspaceId, recipeAliasId, params.mode]) }
+                  : viewProps,
+              )
             )}
           </WorkflowSlot.Provider>
         )}

@@ -2,6 +2,13 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.34.0
+
+- Set `studioApi` to `^1.34.0`. Request `workflows.pixels` alongside `workflows.contribute` and declare `sourcePixels: "input"` on a source-first editor with a UI entry and a reference slot. Use `"input-and-guide"` and two slots to recover an old input and its saved guide. Other references, masks, runs and frame sequences are outside this permission.
+- In the mounted view, `sourcePixels?.input` and the optional `sourcePixels?.guide` each have an opaque `id` and a `read({ maxEdge, signal })` method. Call `read()` for full size. Read one copy at a time per handle. The result has `width`, `height` and upright `rgba` bytes. A smaller long edge preserves the aspect ratio. PNG, JPEG and WebP sources are limited to 32 MiB, 8192 pixels per side and 16,777,216 pixels total.
+- Discard derived previews when the handle changes. Cancel work with an AbortSignal. Changing the selection, workspace, owner or view invalidates old readers. A read grants no Library browsing, file paths, generation or model setup.
+- A guide is the second reference of a restored input/reference pair for the same editor and workspace. It stays with that input in memory, outside shared attachments. Reload the recipe to recover it after restarting Studio. Local inference remains in the extension. Use the existing Model Files runtime for optional weights and handle a missing file without starting a download.
+
 ## 1.33.0
 
 - Declare `views` for reviewed workflows. Each view has a unique `mode`, optional schema controls in `defaults` and the IDs of its available `actions`. Omit actions for a preview. Use `requiresSource`, `aspectParam` and `sheetFillParam` for a required image, canvas ratio control and nonempty fill color. Explicit transparency wins.

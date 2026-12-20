@@ -981,6 +981,36 @@ describe('workflow extensions', () => {
       expect(await checkExtensionWorkflowIntake(maps, refused)).toMatchObject({
         issue: { code: 'workflow_spec_invalid' },
       });
+
+    // Turning a display-only workflow into a pixel editor always needs fresh approval.
+    const folder = path.join(root, 'workflow', 'dev', WORKFLOW_ID);
+    const file = path.join(folder, 'extension.json');
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    manifest.code.studioApi = '^1.34.0';
+    manifest.code.permissions.push('workflows.pixels');
+    manifest.code.ui = { mode: 'module', entry: 'ui/index.js' };
+    mkdirSync(path.join(folder, 'ui'), { recursive: true });
+    writeFileSync(path.join(folder, 'ui/index.js'), 'export default () => ({})');
+    writeFileSync(path.join(folder, 'ui/worker.js'), 'self.onmessage = () => self.postMessage(1)');
+    Object.assign(manifest.code.contributes.workflows[0], {
+      sourcePixels: 'input',
+      composer: { sourceFirst: true },
+    });
+    writeFileSync(file, JSON.stringify(manifest));
+    await host.reload(WORKFLOW_ID);
+    expect((await host.list()).extensions[0]).toMatchObject({
+      state: 'needs_approval',
+      newPermissions: ['workflows.pixels'],
+    });
+    expect(await errorCode(host.enable(WORKFLOW_ID, WORKFLOW_APPROVAL))).toBe('invalid_arguments');
+    await host.enable(WORKFLOW_ID, {
+      ...WORKFLOW_APPROVAL,
+      permissions: manifest.code.permissions,
+    });
+    expect((await host.findWorkflow(POSTER))?.workflow.sourcePixels).toBe('input');
+    expect((await host.staticFile(WORKFLOW_ID, 'ui/worker.js'))?.contentType).toContain(
+      'javascript',
+    );
   }, 30_000);
 
   test('a dry run binds its jobs to an enabled owner across intake, recovery and settlement', async () => {

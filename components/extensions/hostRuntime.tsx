@@ -1,3 +1,7 @@
+import type { Attachment } from '../../types';
+import { enabledView } from '../../lib/codeExtensionState';
+import type { ExtensionWorkflowClaim } from '../../lib/workflowExtensions';
+import { restoredWorkflowGuide, workflowPixelScope } from '../../lib/workflowSources';
 import { extensionNavigation } from './extensionNavigation';
 import * as React from 'react';
 import * as ReactJsxRuntime from 'react/jsx-runtime';
@@ -28,6 +32,7 @@ import type {
   CodeExtensionListItem,
   ExtensionControlDropdownProps,
   ExtensionHostIcon,
+  ExtensionWorkflowViewProps,
   ExtensionUiDefinition,
   ExtensionUiHost,
   ExtensionUiParts,
@@ -107,6 +112,52 @@ export const WorkflowSlot = React.createContext<
     })
   | null
 >(null);
+
+// Mount inside the error boundary. Unmounting a crashed view must also revoke its readers.
+export function WorkflowPixelEditor({
+  View,
+  viewProps,
+  claim: { extension, workflow },
+  source,
+}: {
+  View: React.FC<ExtensionWorkflowViewProps>;
+  viewProps: ExtensionWorkflowViewProps;
+  claim: ExtensionWorkflowClaim;
+  source?: Attachment;
+}) {
+  const { workspaceId } = viewProps;
+  const scope = React.useMemo(() => {
+    if (
+      !workspaceId ||
+      !source ||
+      source.isProcessing ||
+      source.id.startsWith('mask-') ||
+      !workflow.sourcePixels ||
+      !extension.permissions.includes('workflows.pixels')
+    )
+      return undefined;
+    const key = `${extension.id}@${extension.version}`;
+    const bundle = loaded.get(key);
+    return workflowPixelScope(
+      source,
+      restoredWorkflowGuide(source, { extension, workflow }),
+      workspaceId,
+      () => {
+        const owner = enabledView(extension.id);
+        return (
+          !!bundle &&
+          loaded.get(key) === bundle &&
+          owner?.version === extension.version &&
+          owner.workflows.includes(workflow) &&
+          owner.permissions.includes('workflows.contribute') &&
+          owner.permissions.includes('workflows.pixels')
+        );
+      },
+    );
+  }, [extension, workflow, source, workspaceId]);
+  React.useLayoutEffect(() => scope?.activate(), [scope]);
+  return <View {...viewProps} sourcePixels={scope?.pixels} />;
+}
 
 function SourceImage({
   alt,

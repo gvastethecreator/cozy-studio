@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
 import schema from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/schemas/sketch.params.json';
 import * as catalog from '../services/studio-api/extensions';
+import { restoredWorkflowGuide } from '../lib/workflowSources';
 import * as state from '../lib/codeExtensionState';
 import { buildImageRecipeRestorePlan } from './useLoadImageRecipe';
 
@@ -71,6 +72,34 @@ describe('load recipe of a workflow extension', () => {
     expect(newer?.config.recipeParams).toEqual({ mode: 'outline' });
     expect(newer?.warnings.workflow).toMatchObject({ kind: 'newer', dropped: ['power'] });
     expect(upgradeParams).not.toHaveBeenCalled();
+  });
+
+  it('keeps a restored guide with its original input and out of shared references', async () => {
+    const editor = { ...workflow, paramsVersion: 1, sourcePixels: 'input-and-guide' };
+    const owner = { id: manifest.id, state: 'enabled', workflows: [editor] };
+    const deps = { extensions: [owner] as never, workspaceId: 'here' };
+    const ref = (role: string) => ({
+      role,
+      catalogImage: { id: role, workspaceId: 'here', publicUrl: '/library/' + role + '.png' },
+    });
+    const guide = ref('reference');
+    const plan = await buildImageRecipeRestorePlan(
+      inspection({}, [ref('input'), guide]),
+      config,
+      deps,
+    );
+    expect(plan?.config.attachments).toMatchObject([{ catalogImageId: 'input' }]);
+    const input = { ...plan!.config.attachments[0]! };
+    const claim = { extension: owner, workflow: editor } as never;
+    expect(restoredWorkflowGuide(input, claim)?.catalogImageId).toBe('reference');
+    expect(
+      restoredWorkflowGuide({ ...input, catalogImageId: 'replacement' }, claim),
+    ).toBeUndefined();
+    const other = ref('input');
+    other.catalogImage.workspaceId = 'elsewhere';
+    const missing = await buildImageRecipeRestorePlan(inspection({}, [other, guide]), config, deps);
+    expect(missing?.config.attachments).toEqual([]);
+    expect(missing?.warnings.unmatchedReferences).toBe(2);
   });
 
   it('opens Default with shared settings and offers Enable before looking for a download', async () => {

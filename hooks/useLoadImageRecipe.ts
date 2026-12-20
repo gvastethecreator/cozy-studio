@@ -7,6 +7,7 @@ import type { StudioImageSize } from '../packages/shared/src';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { getLanguage, t } from '../lib/i18n';
 import { cachedWorkflowLabel, currentCodeExtensions } from '../lib/codeExtensionState';
+import { pairWorkflowGuide } from '../lib/workflowSources';
 import { workflowLabelTitle } from '../packages/shared/src/extensionApi/workflowLabels';
 import { openStudioSettingsExtension } from '../lib/studioSettingsDomains';
 import {
@@ -100,6 +101,7 @@ export interface ImageRecipeRestorePlan {
 }
 
 export interface BuildImageRecipeRestorePlanDeps {
+  workspaceId?: string;
   /** Installed code extensions; the loaded list by default. */
   extensions?: readonly CodeExtensionListItem[];
   /** Runs the workflow's `upgradeParams`; null when it has none. Throws when it fails. */
@@ -330,18 +332,32 @@ export async function buildImageRecipeRestorePlan(
 
   const matchedAttachments: Attachment[] = [];
   let unmatchedReferences = 0;
-  for (const reference of inspection.references) {
+  const editor = owner?.extension.state === 'enabled' && owner.workflow.sourcePixels ? owner : null;
+  for (const [index, reference] of inspection.references.entries()) {
+    const image = reference.catalogImage;
     if (
-      reference.catalogImage &&
-      reference.catalogImage.sourceExists !== false &&
-      matchedAttachments.length < maxAttachments
+      !image ||
+      image.sourceExists === false ||
+      (editor &&
+        (image.isDeleted || (deps.workspaceId && image.workspaceId !== deps.workspaceId))) ||
+      matchedAttachments.length >= maxAttachments
     ) {
-      matchedAttachments.push(
-        buildGeneratedImageContextAttachment(materializeCatalogEntryImage(reference.catalogImage)),
-      );
-    } else {
       unmatchedReferences += 1;
+      continue;
     }
+    const attachment = buildGeneratedImageContextAttachment(materializeCatalogEntryImage(image));
+    // The legacy edit pair is input then reference. Never promote a surviving guide or mask
+    // when the input is missing, or put the guide in the workspace's shared reference list.
+    if (!editor || (index === 0 && reference.role === 'input')) matchedAttachments.push(attachment);
+    else if (
+      index !== 1 ||
+      reference.role !== 'reference' ||
+      !matchedAttachments[0] ||
+      editor.workflow.sourcePixels !== 'input-and-guide' ||
+      (recipe.workflow && recipe.workflow.extensionId !== editor.extension.id) ||
+      !pairWorkflowGuide(matchedAttachments[0], attachment, editor)
+    )
+      unmatchedReferences += 1;
   }
 
   if (resolvedRecipeId === 'styles' && restoredSlots.length === 0) {
@@ -499,6 +515,7 @@ export function useLoadImageRecipe({
   const applyInspection = useCallback(
     async (inspection: ImageRecipeInspection) => {
       const plan = await buildImageRecipeRestorePlan(inspection, generationConfigRef.current, {
+        workspaceId: activeWorkspaceId,
         maxAttachments,
         defaultStyleIntensity,
       });
@@ -574,7 +591,14 @@ export function useLoadImageRecipe({
       );
       return true;
     },
-    [addToast, defaultStyleIntensity, generationConfigRef, handleLoadRecipe, maxAttachments],
+    [
+      activeWorkspaceId,
+      addToast,
+      defaultStyleIntensity,
+      generationConfigRef,
+      handleLoadRecipe,
+      maxAttachments,
+    ],
   );
 
   const loadRecipeFromCatalogImage = useCallback(

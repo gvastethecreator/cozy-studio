@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.33.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.34.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -27,6 +27,7 @@ export const CODE_EXTENSION_PERMISSIONS = [
   'generation.submit',
   'runtime',
   'workflows.contribute',
+  'workflows.pixels',
   'workflows.runs',
   'outputs.capture',
   'providers.presets',
@@ -237,6 +238,8 @@ export interface CodeExtensionWorkflow {
   };
   /** At most this many catalog references per job. Default 0. */
   references?: { max: number };
+  /** API 1.34.0. Read the selected input and optionally its restored guide. Needs workflows.pixels. */
+  sourcePixels?: 'input' | 'input-and-guide';
   /** API 1.8.0: label the first image as the source and follow a new source's aspect ratio. */
   composer?: {
     sourceFirst?: boolean;
@@ -491,6 +494,14 @@ export function workflowRouteIds(workflow: CodeExtensionWorkflow) {
 
 function parseWorkflows(extensionId: string, code: Record<string, unknown>, issues: string[]) {
   const workflows = isRecord(code.contributes) ? code.contributes.workflows : undefined;
+  const pixels = Array.isArray(code.permissions) && code.permissions.includes('workflows.pixels');
+  if (
+    pixels &&
+    (!code.ui ||
+      !Array.isArray(workflows) ||
+      !workflows.some((item) => isRecord(item) && item.sourcePixels !== undefined))
+  )
+    issues.push('workflows.pixels needs a ui entry and a workflow declaring sourcePixels');
   if (workflows === undefined) return;
   if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > MAX_WORKFLOWS) {
     issues.push(`code.contributes.workflows must list 1 to ${MAX_WORKFLOWS} workflows`);
@@ -634,6 +645,22 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       composer.dock !== 'workflow'
     )
       issues.push(`${at}.composer.dock must be studio or workflow`);
+    if (workflow.sourcePixels !== undefined) {
+      if (!pixels) issues.push(`${at}.sourcePixels needs the workflows.pixels permission`);
+      if (
+        (workflow.sourcePixels !== 'input' && workflow.sourcePixels !== 'input-and-guide') ||
+        !isRecord(composer) ||
+        composer.sourceFirst !== true ||
+        composer.sequence ||
+        workflow.runs ||
+        !isRecord(references) ||
+        typeof references.max !== 'number' ||
+        references.max < (workflow.sourcePixels === 'input-and-guide' ? 2 : 1)
+      )
+        issues.push(
+          `${at}.sourcePixels needs input or input-and-guide, a source-first editor and enough reference slots`,
+        );
+    }
     if (isRecord(composer) && composer.sequence === true) {
       if (!Array.isArray(code.permissions) || !code.permissions.includes('catalog.read'))
         issues.push(`${at}.composer.sequence needs the catalog.read permission`);

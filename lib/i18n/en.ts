@@ -1041,6 +1041,8 @@ export const en = {
   'extensions.permission.jobsSubmit':
     'Repeat a local test (dry_run) without provider usage at an authorized agent’s request',
   'extensions.permission.runtime': 'Run a local AI model downloaded only on request',
+  'extensions.permission.workflowPixels':
+    'Read the pixels of the image you select in this editor and its restored guide, if any',
   'extensions.permission.workflowRuns':
     'Track jobs from its own workflow runs and read their status',
   'extensions.permission.outputsCapture':

@@ -1,0 +1,90 @@
+import type { Attachment } from '../../types';
+import { getCatalogImageDetail } from './catalog';
+import { toStudioAssetUrl } from './assetUrls';
+
+// Match the extension image processor. Enforce the byte budget even on chunked responses.
+const MAX_BYTES = 32 * 1024 * 1024;
+const MAX_PIXELS = 16 * 1024 * 1024;
+const MAX_EDGE = 8192;
+
+function checkSize(width: number, height: number) {
+  if (width > MAX_EDGE || height > MAX_EDGE || width * height > MAX_PIXELS) throw new RangeError();
+}
+
+async function selectedBlob(source: Attachment, workspaceId: string, signal: AbortSignal) {
+  let url = source.dataUrl || source.sourceUrl || '';
+  if (source.catalogImageId) {
+    const image = await getCatalogImageDetail(source.catalogImageId);
+    signal.throwIfAborted();
+    if (
+      image.id !== source.catalogImageId ||
+      image.workspaceId !== workspaceId ||
+      image.isDeleted ||
+      image.sourceExists === false ||
+      !image.publicUrl.startsWith('/library/') ||
+      (image.fileSizeBytes ?? 0) > MAX_BYTES
+    )
+      throw new Error();
+    checkSize(image.width ?? 0, image.height ?? 0);
+    url = toStudioAssetUrl(image.publicUrl);
+  } else if (
+    !url.startsWith(`blob:${location.origin}/`) &&
+    (!/^data:image\/(png|jpeg|webp);base64,/i.test(url) ||
+      url.length > 4 * Math.ceil(MAX_BYTES / 3) + 32)
+  ) {
+    throw new Error();
+  }
+  const response = await fetch(url, { signal, redirect: 'error', cache: 'no-store' });
+  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
+  if (
+    !response.ok ||
+    !response.body ||
+    Number(response.headers.get('content-length')) > MAX_BYTES ||
+    !/^image\/(png|jpeg|webp)$/i.test(type)
+  ) {
+    await response.body?.cancel();
+    throw new Error();
+  }
+  let size = 0;
+  const limited = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        size += chunk.byteLength;
+        if (size > MAX_BYTES) throw new RangeError();
+        controller.enqueue(chunk);
+      },
+    }),
+    { signal },
+  );
+  return new Response(limited, { headers: { 'content-type': type } }).blob();
+}
+
+/** The caller supplies a host attachment, never a path, URL or id from the view. */
+export async function readWorkflowSource(
+  source: Attachment,
+  workspaceId: string,
+  maxEdge: number,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  checkSize(source.width ?? 0, source.height ?? 0);
+  const blob = await selectedBlob(source, workspaceId, signal);
+  signal.throwIfAborted();
+  const image = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  try {
+    signal.throwIfAborted();
+    checkSize(image.width, image.height);
+    const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
+    const width = Math.max(1, Math.round(image.width * scale));
+    const height = Math.max(1, Math.round(image.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error();
+    context.drawImage(image, 0, 0, width, height);
+    return { width, height, rgba: context.getImageData(0, 0, width, height).data };
+  } finally {
+    image.close();
+  }
+}

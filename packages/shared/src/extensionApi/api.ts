@@ -466,11 +466,28 @@ export interface ExtensionFrameSequence {
   focusPrompt(): void;
 }
 
+type ExtensionAbortSignal = typeof globalThis extends { AbortSignal: { prototype: infer S } }
+  ? S
+  : never;
+
+/** API 1.34.0. A view-local handle. No file name, URL, catalog id or reusable access token. */
+export interface WorkflowPixelSource {
+  readonly id: string;
+  /** Fresh upright RGBA8, optionally scaled down to a long edge of 1 to 8192 pixels. */
+  read(options?: { maxEdge?: number; signal?: ExtensionAbortSignal }): Promise<{
+    width: number;
+    height: number;
+    rgba: Uint8ClampedArray;
+  }>;
+}
+
 /**
  * API 1.3.1: what Create hands a workflow's `View` (ADR 0019 → D-c). Studio keeps the Create state;
  * the view reads it and asks for changes.
  */
 export interface ExtensionWorkflowViewProps {
+  /** API 1.34.0. Only while the approved editor owns this input. A guide is never an input. */
+  sourcePixels?: { readonly input: WorkflowPixelSource; readonly guide?: WorkflowPixelSource };
   /** API 1.16.0. The registered view named by the current alias. Absent on the main route. */
   aliasView?: string;
   /** API 1.33.0. Editors with a Studio dock or source-first layout replace the first image in place through Create. */

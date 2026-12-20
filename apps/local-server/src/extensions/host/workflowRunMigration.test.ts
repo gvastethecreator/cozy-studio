@@ -151,9 +151,82 @@ it('backs up legacy runs unchanged and publishes independently verified, portabl
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
 });
 
+async function legacyAtlas(root: string) {
+  const id = 'atlas-first';
+  const runDir = path.join(options(root, 'sprite-atlas').sourceDir, id);
+  const paths = {
+    runDir,
+    requestPath: path.join(runDir, 'sprite-request.json'),
+    statusPath: path.join(runDir, 'status.json'),
+    promptsDir: path.join(runDir, 'prompts'),
+    layoutGuidesDir: path.join(runDir, 'references', 'layout-guides'),
+    rawDir: path.join(runDir, 'raw'),
+    framesDir: path.join(runDir, 'frames'),
+    qaReportPath: path.join(runDir, 'qa', 'report.json'),
+    atlasPath: path.join(root, 'outputs', 'reserved.png'),
+    manifestPath: path.join(root, 'outputs', 'reserved.json'),
+  };
+  const contract = {
+    presetId: 'platformer-character',
+    cell: { width: 16, height: 16 },
+    columns: 8,
+    rows: Object.entries({
+      idle: 6,
+      run: 8,
+      jump: 4,
+      fall: 4,
+      land: 4,
+      attack: 6,
+      hurt: 4,
+      death: 8,
+    }).map(([id, frames]) => ({ id, frames })),
+  };
+  const rows = contract.rows.map(({ id, frames }) => ({
+    id,
+    frames,
+    status: 'planned',
+    promptPath: path.join(paths.promptsDir, id + '.txt'),
+    layoutGuidePath: path.join(paths.layoutGuidesDir, id + '.png'),
+    rawPath: null,
+    sourceSha256: null,
+    normalization: null,
+    catalogImageId: null,
+    dispatch: null,
+    jobId: null,
+  }));
+  // These older records need the host to recover the workspace from job or Catalog evidence.
+  const run = {
+    id,
+    status: 'prepared',
+    paths,
+    contract,
+    rows,
+    anchor: null,
+    qa: null,
+    visualReview: { status: 'pending', acceptedAt: null },
+  };
+  for (const dir of [
+    paths.promptsDir,
+    paths.layoutGuidesDir,
+    paths.rawDir,
+    paths.framesDir,
+    path.dirname(paths.qaReportPath),
+  ])
+    await mkdir(dir, { recursive: true });
+  await writeFile(paths.requestPath, JSON.stringify({ version: 1, prompt: '', contract }));
+  for (const row of rows) {
+    await writeFile(row.promptPath, 'Row: ' + row.id);
+    // Migration copies the guide as opaque bytes, without decoding it.
+    await writeFile(row.layoutGuidePath, Buffer.from([0x89, 0x50, 0x4e, 0x47, row.frames]));
+  }
+  await writeFile(paths.statusPath, JSON.stringify(run));
+  return run;
+}
+
 it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) => {
   const root = await mkdtemp(path.join(tmpdir(), 'migration-'));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const atlas = await legacyAtlas(root);
   const sprite = {
     ...options(root, 'sprite-atlas'),
     libraryId: 'fixture-library',
@@ -182,6 +255,11 @@ it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) =>
     'runs/' + atlas.id + '/references/layout-guides/' + atlas.rows[0].id + '.png',
   );
   expect(record.paths.atlasPath).toBeUndefined();
+  expect(record.paths.manifestPath).toBeUndefined();
+  expect(await readFile(path.join(sprite.dataDir, record.rows[0].layoutGuidePath))).toEqual(
+    await readFile(atlas.rows[0].layoutGuidePath),
+  );
+  expect(await readFile(atlas.paths.statusPath)).toEqual(original);
 });
 
 it('reports legacy runs, foreign assets and unverifiable Catalog references without opening an external target', async ({
@@ -218,6 +296,7 @@ it('reports legacy runs, foreign assets and unverifiable Catalog references with
   });
   expect(existsSync(config.dataDir)).toBe(false);
   expect(existsSync(config.backupDir)).toBe(false);
+  const atlas = await legacyAtlas(root);
   atlas.status = 'composed';
   atlas.paths.atlasPath = path.join(atlas.paths.runDir, 'atlas.png');
   atlas.paths.manifestPath = path.join(atlas.paths.runDir, 'manifest.json');

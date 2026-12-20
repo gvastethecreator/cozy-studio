@@ -88,9 +88,14 @@ import {
   userStylePreviewImage,
 } from './userStyleRuntimeAdapter';
 import {
+  armStyleDraftReturn,
   clearStyleDraft,
+  clearStyleDraftReturn,
+  getStyleDraftReturn,
+  markStyleDraftReturnSaved,
   peekStyleDraft,
   subscribeStyleDraft,
+  subscribeStyleDraftReturn,
 } from '../../lib/styleDraftHandoff';
 import { useUserStyleLibrary } from './useUserStyleLibrary';
 import { useStyleComposition } from './useStyleComposition';
@@ -802,6 +807,7 @@ function useStylesBrowserController({
     displayOptionsId,
   } = useStyleCatalogLayout(workbench, navigation, standaloneCatalog);
 
+  const externalDraftActiveRef = useRef(false);
   const userStyles = useUserStyleLibrary({
     onReconciled: (style, archived) => {
       setInspectedStyle((current) =>
@@ -821,8 +827,13 @@ function useStylesBrowserController({
         composition.replacePreset(userStylePresetToRuntimePreset(style));
     },
     onSaved: (style) => {
+      const fromExternalDraft = externalDraftActiveRef.current;
+      externalDraftActiveRef.current = false;
+      markStyleDraftReturnSaved();
       if (
         !workflowPromptOnly &&
+        (fromExternalDraft ||
+            style.createdAt === style.updatedAt)) &&
         !selectedStyleIds.has(style.id)
       ) {
         toggleStyle(
@@ -839,6 +850,7 @@ function useStylesBrowserController({
       navigateToStyleTab(USER_STYLE_PACK_ID);
     },
     onArchived: () => {
+      externalDraftActiveRef.current = false;
       navigateToStyleTab(USER_STYLE_PACK_ID);
     },
   });
@@ -1493,6 +1505,7 @@ function useStylesBrowserController({
   };
   const openUserStyleEditor = userStyles.open;
   useEffect(() => {
+    if (!userStyleEditorSession) externalDraftActiveRef.current = false;
   }, [userStyleEditorSession]);
   useEffect(() => {
     if (catalogOnly || workflowPromptOnly) return undefined;
@@ -1503,7 +1516,9 @@ function useStylesBrowserController({
       const { returnTo, ...draftIntent } = handoff;
       void openUserStyleEditor({ kind: 'draft', ...draftIntent }).then((opened) => {
         if (!opened) return;
+        externalDraftActiveRef.current = true;
         // The editor is open even if this effect was replaced meanwhile: the way back must exist.
+        if (returnTo) armStyleDraftReturn(returnTo);
         if (active) clearStyleDraft(handoff);
       });
     };
@@ -2153,6 +2168,7 @@ function StylesBrowserView({
       )}
 
       {!catalogOnly && <StyleCompositionControls model={model} />}
+      <StyleDraftReturnBar editorOpen={Boolean(userStyleEditorSession)} />
       <RecipeOverlay>
         <AnimatePresence>
           {userStyleEditorSession && (
@@ -2187,6 +2203,44 @@ function StylesBrowserView({
   );
 }
 
+/** Return to the source after reviewing a draft. */
+function StyleDraftReturnBar({ editorOpen }: { editorOpen: boolean }) {
+  const { t } = useT();
+  const target = React.useSyncExternalStore(
+    subscribeStyleDraftReturn,
+    getStyleDraftReturn,
+    getStyleDraftReturn,
+  );
+  if (!target || editorOpen) return null;
+  return (
+    <div
+      role="status"
+      className="studio-dialog fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-3 px-4 py-3 text-sm"
+    >
+      <span>{t(target.saved ? 'styleDraft.savedBar' : 'styleDraft.closedBar')}</span>
+      <Button
+        variant="default"
+        type="button"
+        onClick={() => {
+          clearStyleDraftReturn();
+          target.run();
+        }}
+        className="h-auto max-w-full whitespace-normal break-words py-2"
+      >
+        {target.label}
+      </Button>
+      <Button
+        variant="secondary"
+        type="button"
+        aria-label={t('styleDraft.dismissBar')}
+        onClick={clearStyleDraftReturn}
+        className=""
+      >
+        ✕
+      </Button>
+    </div>
+  );
+}
 
 export const StylesBrowser: React.FC<StylesBrowserProps> = (props) => {
   const view = useStylesBrowserController(props);

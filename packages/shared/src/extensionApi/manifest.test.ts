@@ -64,6 +64,21 @@ const withProvider = (patch: Record<string, unknown>, credential = providerSlot)
 describe('parseCodeExtensionManifest', () => {
   it('accepts the fixture extensions', () => {
     expect(parseCodeExtensionManifest(fixture)).toMatchObject({ ok: true });
+    const labels = { en: 'Notes', es: 'Notas' };
+    const contributes = {
+      keepMounted: true,
+      imageBadge: { path: 'notes/images', labels },
+      viewActions: [
+        { id: 'notes', placements: ['header', 'image', 'page'], labels, target: 'dock' },
+      ],
+    };
+    expect(parseCodeExtensionManifest(withCode({ contributes })).ok).toBe(true);
+    expect(parseCodeExtensionManifest(withCode({ contributes, permissions: [] })).ok).toBe(false);
+    expect(
+      parseCodeExtensionManifest(
+        withCode({ contributes: { ...contributes, imageBadge: { path: '../private', labels } } }),
+      ).ok,
+    ).toBe(false);
     expect(parseCodeExtensionManifest(withCode({ permissions: ['generation.submit'] })).ok).toBe(
       false,
     );

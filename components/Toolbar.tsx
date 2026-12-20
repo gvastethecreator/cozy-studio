@@ -1,3 +1,4 @@
+import { ExtensionActionButtons } from './extensions/ViewActions';
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
 import { createPortal } from 'react-dom';
@@ -2414,6 +2415,11 @@ function ToolbarRailPrompt({ model }: { model: ToolbarModel }) {
       <div className="create-section-header">
         <label htmlFor="create-prompt-input">{prompt?.label ?? 'Prompt'}</label>
         <div className="create-prompt-tools">
+          <ExtensionActionButtons
+            placement="create"
+            className="create-icon-button"
+            context={{ prompt: prompt?.value ?? model.localPrompt }}
+          />
           <HelperButton active={model.activeHelpers} />
           <ToolbarNegativePromptButton model={model} />
         </div>

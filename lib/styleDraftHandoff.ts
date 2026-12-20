@@ -6,6 +6,7 @@ import type {
 } from '../packages/shared/src/userStyles';
 
 /**
+ * A style draft made outside Styles that the Styles editor opens once. The
  * user reviews and saves it there; nothing is saved by the handoff itself.
  */
 export interface StyleDraftHandoff {
@@ -93,13 +94,40 @@ export function subscribeStyleDraft(listener: () => void) {
   };
 }
 
+/** The return action waits here once the editor that opened the draft closes or saves. */
+export interface StyleDraftReturn {
+  label: string;
+  run: () => void;
+  saved: boolean;
+}
 
+let styleDraftReturn: StyleDraftReturn | null = null;
 const returnListeners = new Set<() => void>();
 const emitReturn = () => {
   for (const listener of returnListeners) listener();
 };
 
+export function armStyleDraftReturn(target: { label: string; run: () => void }) {
+  styleDraftReturn = { ...target, saved: false };
+  emitReturn();
+}
 
 /** The style was saved: the bar says so. */
+export function markStyleDraftReturnSaved() {
+  if (styleDraftReturn && !styleDraftReturn.saved) {
+    styleDraftReturn = { ...styleDraftReturn, saved: true };
+    emitReturn();
+  }
+}
 
+export function clearStyleDraftReturn() {
+  if (!styleDraftReturn) return;
+  styleDraftReturn = null;
+  emitReturn();
+}
 
+export const subscribeStyleDraftReturn = (listener: () => void) => {
+  returnListeners.add(listener);
+  return () => void returnListeners.delete(listener);
+};
+export const getStyleDraftReturn = () => styleDraftReturn;

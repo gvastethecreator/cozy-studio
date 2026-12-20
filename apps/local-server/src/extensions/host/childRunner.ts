@@ -199,9 +199,22 @@ async function shutdown(code: number) {
   process.exit(code);
 }
 
-const TOOL_ERROR_STATUSES = new Set([400, 404, 409]);
+const TOOL_ERROR_STATUSES = new Set([400, 404, 408, 409, 413]);
+function toolDetails(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  try {
+    const json = JSON.stringify(value);
+    if (json.length <= 16384 && json.startsWith('{')) return JSON.parse(json);
+  } catch {
+    /* Non-JSON details must not hide the original error. */
+  }
+}
 const errorOf = (error: unknown): ExtensionError => {
-  const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
+  const { code, status, details } = (error ?? {}) as {
+    code?: unknown;
+    status?: unknown;
+    details?: unknown;
+  };
   return {
     code: 'tool_failed',
     message: error instanceof Error ? error.message.slice(0, 2000) : String(error).slice(0, 2000),
@@ -210,7 +223,7 @@ const errorOf = (error: unknown): ExtensionError => {
     /^[a-z][a-z0-9_]{1,63}$/.test(code) &&
     typeof status === 'number' &&
     TOOL_ERROR_STATUSES.has(status)
-      ? { reason: code, status: status as 400 | 404 | 409 }
+      ? { reason: code, status: status as ExtensionError['status'], details: toolDetails(details) }
       : {}),
   };
 };

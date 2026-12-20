@@ -1,3 +1,8 @@
+import type {
+  UserStylePresetDraft,
+  UserStylePresetAssets,
+  UserStyleVisualDnaKey,
+} from '../userStyles';
 import type { CatalogImageModel } from '../types';
 import type { ServerText } from '../serverMessages';
 import type { GenerationOutputContract, GenerationTaskKind } from '../generationContracts';
@@ -11,6 +16,7 @@ import type {
 } from '../helpers/types';
 import type { RecipeProviderDirectives } from '../recipeProviderDirectives';
 import type {
+  CodeExtensionContributions,
   CodeExtensionPermission,
   CodeExtensionWorkflow,
   ExtensionTranslations,
@@ -390,18 +396,28 @@ export type ExtensionServerDefinition = (
 export type ExtensionComponent<Props = Record<string, never>> = (props: Props) => unknown;
 
 /**
- * What a Library action handed to the view: the selected images, or one workspace. A new `id`
- * means a new handoff, even for the same images.
+ * A new `id` means a new handoff, even for the same context.
  */
 export interface ExtensionViewHandoff {
   id: number;
-  /** One of the manifest's `contributes.libraryActions`. */
+  prompt?: string;
+  intent?: string;
+  reference?: { name: string; dataUrl: string };
+  /** A declared view or Library action. */
   action: string;
   imageIds?: string[];
   workspaceId?: string;
 }
 
+export interface ExtensionViewLink {
+  project?: string;
+  session?: string;
+}
 export interface ExtensionViewProps {
+  link?: ExtensionViewLink;
+  /** Supplied to views.dock. */
+  selectedImageIds?: readonly string[];
+  close?: () => void;
   /** True while the view is on screen. */
   active: boolean;
   handoff?: ExtensionViewHandoff;
@@ -707,6 +723,48 @@ export interface ExtensionUiHost {
   readonly icons: Record<ExtensionHostIcon, ExtensionComponent<{ size?: number }>>;
   /** Opens Settings → Extensions, where the user manages this extension and its local model (1.1.0). */
   openSettings(): void;
+  /** API 1.32.0. Navigation and draft review only. */
+  open(request: ExtensionOpenRequest): boolean;
+  readonly styles: ExtensionStyles;
+}
+
+export type ExtensionOpenRequest =
+  | { kind: 'image'; imageId: string; imageIds?: string[] }
+  | { kind: 'compare'; imageIds: string[] }
+  | { kind: 'variation'; sourceImageId: string; prompt: string }
+  | { kind: 'create'; prompt: string; referenceIds: readonly string[]; mode?: 'replace' | 'append' }
+  | { kind: 'styles'; query?: string }
+  | { kind: 'style'; packId: string; presetId: string }
+  | { kind: 'batch'; batchId: string }
+  | { kind: 'jobs' }
+  | { kind: 'toast'; message: string; tone?: 'success' | 'warning' | 'error' | 'info' }
+  | { kind: 'view'; link?: ExtensionViewLink; newTab?: boolean };
+
+export interface ExtensionStyle {
+  id: string;
+  name: string;
+  packId: string;
+  packName: string;
+  categoryName: string;
+  tags: string[];
+  styleAnchors?: string[];
+  defaultImage?: string;
+}
+export interface ExtensionStyles {
+  search(query?: string): Promise<ExtensionStyle[]>;
+  directions(packId: string, presetId: string): Promise<string>;
+  Picker: ExtensionComponent<{ onPick: (style: ExtensionStyle) => void; onClose: () => void }>;
+  draft(input: {
+    draft: UserStylePresetDraft;
+    assets: UserStylePresetAssets;
+    pendingFields: UserStyleVisualDnaKey[];
+    suggestedFields?: UserStyleVisualDnaKey[];
+    requestFields?: (
+      fields: UserStyleVisualDnaKey[],
+    ) => Promise<Partial<Record<UserStyleVisualDnaKey, string>>>;
+    data?: Record<string, unknown>;
+    returnTo?: ExtensionViewLink;
+  }): void;
 }
 
 export interface ExtensionUiParts {
@@ -772,6 +830,10 @@ export interface CodeExtensionListItem {
   rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
   /** Action ids that open the view from a Library selection or a workspace menu. */
   libraryActions: string[];
+  viewActions?: CodeExtensionContributions['viewActions'];
+  keepMounted?: boolean;
+  imageBadge?: CodeExtensionContributions['imageBadge'];
+  mcpToolPrefix?: string;
   /** The tool that proposes image names for Library renames (API 1.2.0); null without one. */
   imageNames: string | null;
   tools: { name: string; access: string; runAction?: 'outputs.capture' | 'jobs.submit' }[];

@@ -1,3 +1,4 @@
+import { currentCodeExtensions, extensionActions, runExtensionAction } from './codeExtensionState';
 // WebMCP page tools (https://webmachinelearning.github.io/webmcp/): browser agents in the user's
 // open Studio page get the same Studio tools as the stdio bridge, through the same gateway, plus a
 // few page tools that change only what the user sees. Loaded on demand where the browser has
@@ -516,6 +517,37 @@ export async function registerStudioWebMcp(
                 parsed.data,
               )),
         );
+      },
+    });
+  }
+  const actions = extensionActions(await currentCodeExtensions(), 'page');
+  for (const { extension, action, label } of actions) {
+    if (!extension.mcpToolPrefix) continue;
+    const name = 'page_open_' + extension.mcpToolPrefix + action.id.replaceAll('-', '_');
+    if (tools.some((tool) => tool.name === name)) continue;
+    const schema = z.strictObject({
+      imageIds: z.array(imageId).max(8).optional(),
+      prompt: z.string().max(8000).optional(),
+      ...(action.intents ? { intent: z.enum(action.intents).optional() } : {}),
+    });
+    tools.push({
+      name,
+      description:
+        label + '. Opens a view with optional context. Nothing is sent or run.' + PAGE_NOTE,
+      inputSchema: z.toJSONSchema(schema, { io: 'input' }),
+      annotations: { readOnlyHint: true, untrustedContentHint: true },
+      execute: async (input) => {
+        const parsed = schema.safeParse(input ?? {});
+        if (!parsed.success) return invalid(parsed.error);
+        if (
+          signal.aborted ||
+          !runExtensionAction(extension.id, action.id, {
+            ...parsed.data,
+            intent: typeof parsed.data.intent === 'string' ? parsed.data.intent : undefined,
+          })
+        )
+          return { error: 'This action is no longer available.' };
+        return settledState(readPage);
       },
     });
   }

@@ -15,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.31.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.32.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -109,7 +109,30 @@ export interface CodeExtensionRail {
   labels?: Partial<Record<'en' | 'es', string>>;
 }
 
+const VIEW_PLACEMENTS = [
+  'header',
+  'create',
+  'reference',
+  'image',
+  'viewer',
+  'selection',
+  'drop',
+  'page',
+] as const;
+export interface ExtensionViewAction {
+  id: string;
+  labels: { en: string; es: string };
+  placements: (typeof VIEW_PLACEMENTS)[number][];
+  target: 'main' | 'dock';
+  /** Allowed intent values for the page tool. */
+  intents?: string[];
+}
+
 export interface CodeExtensionContributions {
+  viewActions?: ExtensionViewAction[];
+  keepMounted?: boolean;
+  /** A relative GET route returning {imageIds:string[]}. */
+  imageBadge?: { path: string; labels: ExtensionViewAction['labels'] };
   rail?: CodeExtensionRail;
   settingsPanel?: boolean;
   libraryActions?: string[];
@@ -667,6 +690,83 @@ function parseTools(code: Record<string, unknown>, issues: string[]) {
   });
 }
 
+function validLabels(value: unknown) {
+  return (
+    isRecord(value) &&
+    [value.en, value.es].every(
+      (label) => typeof label === 'string' && label.trim() && label.length <= 80,
+    )
+  );
+}
+
+function parseViewContributions(
+  value: Record<string, unknown>,
+  code: Record<string, unknown>,
+  issues: string[],
+) {
+  const { viewActions, keepMounted, imageBadge } = value;
+  if (viewActions === undefined && keepMounted === undefined && imageBadge === undefined) return;
+  if (!code.ui) issues.push('View contributions need a UI entry');
+  if (keepMounted !== undefined && typeof keepMounted !== 'boolean')
+    issues.push('keepMounted must be a boolean');
+  const catalog = Array.isArray(code.permissions) && code.permissions.includes('catalog.read');
+  if (
+    imageBadge !== undefined &&
+    !(
+      catalog &&
+      code.server &&
+      isRecord(imageBadge) &&
+      validLabels(imageBadge.labels) &&
+      typeof imageBadge.path === 'string' &&
+      /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/.test(imageBadge.path)
+    )
+  )
+    issues.push('imageBadge needs catalog.read, a server, a relative route and en/es labels');
+  if (viewActions === undefined) return;
+  if (!Array.isArray(viewActions) || viewActions.length > 16) {
+    issues.push('viewActions must list at most 16 actions');
+    return;
+  }
+  let drop = false;
+  const ids = new Set<string>();
+  const validId = (id: unknown): id is string =>
+    typeof id === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(id);
+  for (const action of viewActions) {
+    if (
+      !isRecord(action) ||
+      !validId(action.id) ||
+      ids.has(action.id) ||
+      !validLabels(action.labels) ||
+      (action.target !== 'main' && action.target !== 'dock') ||
+      !Array.isArray(action.placements) ||
+      !action.placements.length ||
+      !action.placements.every((p) => VIEW_PLACEMENTS.includes(p)) ||
+      (action.intents !== undefined &&
+        !(
+          Array.isArray(action.intents) &&
+          action.intents.length > 0 &&
+          action.intents.length <= 16 &&
+          action.intents.every(validId)
+        ))
+    ) {
+      issues.push('Invalid view action id, labels, target, placements or intents');
+      continue;
+    }
+    ids.add(action.id);
+    if (action.placements.includes('drop')) {
+      if (drop) issues.push('Only one action can receive rail drops');
+      drop = true;
+    }
+    if (
+      !catalog &&
+      (action.target === 'dock' || action.placements.some((p) => p !== 'header' && p !== 'create'))
+    )
+      issues.push('Dock, page and image actions need catalog.read');
+    if (action.placements.includes('page') && !code.mcpToolPrefix)
+      issues.push('Page actions need mcpToolPrefix');
+  }
+}
+
 function parseContributes(value: unknown, issues: string[]) {
   if (value === undefined) return;
   if (!isRecord(value)) {
@@ -786,6 +886,7 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   }
   parseTools(code, issues);
   parseContributes(code.contributes, issues);
+  if (isRecord(code.contributes)) parseViewContributions(code.contributes, code, issues);
   if (isRecord(code.contributes) && code.contributes.settingsPanel === true && !ui)
     issues.push('code.contributes.settingsPanel needs a UI entry');
   const imageNames = isRecord(code.contributes) ? code.contributes.imageNames : undefined;

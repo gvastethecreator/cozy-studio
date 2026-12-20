@@ -21,6 +21,8 @@ import Logo from '../Logo';
 import { useAnimationEngine } from '../../lib/animation';
 import {
   BETA_EXTENSION_IDS,
+  extensionActions,
+  runExtensionAction,
   extensionViewId,
   useCodeExtensions,
 } from '../../lib/codeExtensionState';
@@ -99,6 +101,14 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
     { id: 'styles', label: t('nav.styles'), name: t('nav.styles'), Icon: Palette },
   ] as const;
   // Enabled code extensions with a rail contribution (ADR 0016), after the built-in destinations.
+  const drops = new Map(
+    extensionActions(codeExtensions, 'drop').map(({ extension, action }) => [
+      extensionViewId(extension.id) as string,
+      catalogDropProps((imageId) =>
+        runExtensionAction(extension.id, action.id, { imageIds: [imageId] }),
+      ),
+    ]),
+  );
   const extensionDestinations = codeExtensions
     .filter((extension) => extension.state === 'enabled' && extension.rail && extension.ui)
     .map((extension) => {

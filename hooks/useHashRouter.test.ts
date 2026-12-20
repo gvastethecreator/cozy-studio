@@ -190,6 +190,15 @@ describe('resolveHashRouterState', () => {
   });
 
   it('falls back to studio for unknown hashes', () => {
+    expect(
+      resolveHashRouterState(studioRoute, '#ext/example.notes?project=p-1&session=s_2').view,
+    ).toBe('ext/example.notes');
+    expect(resolveHashRouterState(studioRoute, '#ext/example.notes?project=../bad').view).toBe(
+      'studio',
+    );
+    expect(resolveHashRouterState(studioRoute, '#ext/example.notes?session=s&session=t').view).toBe(
+      'studio',
+    );
     const next = resolveHashRouterState(studioRoute, '#totally-unknown');
 
     expect(next).toEqual({

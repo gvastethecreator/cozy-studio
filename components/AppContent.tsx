@@ -1,3 +1,5 @@
+import { ExtensionDock, ExtensionViews } from './extensions/ExtensionSurfaces';
+import { ExtensionComparison } from './extensions/ExtensionComparison';
 import type { ImageGenerationConfig } from '../types';
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
@@ -57,8 +59,6 @@ const CreateResults = React.lazy(() =>
 const ComfyView = React.lazy(() =>
   import('./comfy/ComfyView').then((module) => ({ default: module.ComfyView })),
 );
-// Code extension views (ADR 0016) load with their host runtime on first visit.
-const ExtensionView = React.lazy(() => import('./extensions/ExtensionView'));
 const StudioGenerationDock = React.lazy(() =>
   import('./shell/StudioGenerationDock').then((module) => ({
     default: module.StudioGenerationDock,
@@ -506,6 +506,19 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
             </div>
           </div>
           {shell.headerToolbar.isVisible ? (
+            <>
+              <ExtensionComparison
+                workspaceId={shell.headerToolbar.props.activeWorkspaceId}
+                onToggleFavorite={shell.viewport.studioGridProps.handleToggleFavorite}
+              />
+              <ExtensionDock
+                selectedImageIds={
+                  shell.viewport.routeView === 'studio'
+                    ? shell.viewport.studioGridProps.selectedImageIds
+                    : []
+                }
+              />
+            </>
           ) : null}
           <AnimatePresence>
             {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
@@ -605,18 +618,11 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
             />
           </Suspense>
         </ErrorBoundary>
-      ) : extensionViewId ? (
-        <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
-          <ErrorBoundary key={extensionViewId} fallbackMessage={t('errorBoundary.view')}>
-            <Suspense fallback={<LazySurfaceFallback label={t('app.loading.extension')} />}>
-              <ExtensionView key={extensionViewId} extensionId={extensionViewId} active />
-            </Suspense>
-          </ErrorBoundary>
-        </div>
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
           <StudioViewport {...shell.viewport} />
         </div>
       ) : null}
+      <ExtensionViews extensionViewId={extensionViewId} />
       {hasOpenedComfy ? (
         <ErrorBoundary fallbackMessage={t('errorBoundary.view')} hidden={!isComfy}>
           <Suspense fallback={null}>

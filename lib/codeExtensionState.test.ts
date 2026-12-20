@@ -65,10 +65,21 @@ it('ignores a stale list answer that finishes after a newer refresh', async () =
 
   const firstRefresh = state.refreshCodeExtensions();
   const secondRefresh = state.refreshCodeExtensions();
-  second.resolve(response([extension('example.new', 'New')]));
+  const item = extension('example.new', 'New');
+  item.ui = { entry: 'index.js' };
+  item.permissions = ['catalog.read'];
+  item.viewActions = [
+    { id: 'notes', target: 'dock', labels: { en: 'Notes', es: 'Notas' }, placements: ['image'] },
+  ];
+  second.resolve(response([item]));
   await secondRefresh;
   first.resolve(response([extension('example.old', 'Old')]));
   await firstRefresh;
 
   expect((await state.currentCodeExtensions()).map((item) => item.id)).toEqual(['example.new']);
+  expect(state.runExtensionAction(item.id, 'notes', { imageIds: ['ref'] })).toBe(true);
+  vi.mocked(listCodeExtensions).mockResolvedValueOnce(response([{ ...item, state: 'disabled' }]));
+  await state.refreshCodeExtensions();
+  expect(state.runExtensionAction(item.id, 'notes', { imageIds: ['ref'] })).toBe(false);
+  expect(state.extensionActions(await state.currentCodeExtensions(), 'image')).toEqual([]);
 });

@@ -408,15 +408,15 @@
 .library-card[data-selected='true'] .library-card-origin-badge {
   left: 34px;
 }
-/* Analyzed sits in the bottom corner, clear of Input, the workspace and the selection mark. */
-.library-card .library-card-origin-badge.is-analyzed {
+/* Image status sits in the bottom corner, clear of Input, the workspace and the selection mark. */
+.library-card .library-card-origin-badge.is-status {
   top: auto;
   right: 8px;
   bottom: 8px;
   left: auto;
   background: var(--accent-tint);
 }
-.library-card[data-selected='true'] .library-card-origin-badge.is-analyzed {
+.library-card[data-selected='true'] .library-card-origin-badge.is-status {
   right: 12px;
   bottom: 12px;
 }

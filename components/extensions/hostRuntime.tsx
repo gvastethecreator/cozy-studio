@@ -1,3 +1,4 @@
+import { extensionNavigation } from './extensionNavigation';
 import * as React from 'react';
 import * as ReactJsxRuntime from 'react/jsx-runtime';
 import * as ReactDom from 'react-dom';
@@ -290,6 +291,7 @@ async function createUiHost(extension: CodeExtensionListItem): Promise<Extension
   return {
     apiVersion: STUDIO_EXTENSION_API_VERSION,
     extensionId: extension.id,
+    ...extensionNavigation(extension),
     generation: await createExtensionGeneration(extension, reviewGeneration, (event) => {
       if (
         !(event instanceof Event) ||

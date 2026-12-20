@@ -1,3 +1,4 @@
+import { ExtensionActionButtons } from './extensions/ViewActions';
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
@@ -148,6 +149,17 @@ export function ReferenceTray({
                           <span className="sr-only">{t('composer.ui.edit')}</span>
                         )}
                       </Button>
+                      <ExtensionActionButtons
+                        placement="reference"
+                        className="size-(--control-height-sm)"
+                        disabled={attachment.isProcessing}
+                        context={{
+                          reference: {
+                            name: attachment.name,
+                            dataUrl: attachment.sourceUrl || attachment.dataUrl,
+                          },
+                        }}
+                      />
                       <label className="relative inline-flex size-(--control-height-sm) cursor-pointer items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]">
                         <Refresh width={14} height={14} aria-hidden="true" />
                         <FileUploadInput

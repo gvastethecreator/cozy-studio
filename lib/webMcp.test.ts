@@ -3,6 +3,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModelContextTool, StudioWebMcpPage } from './webMcp';
 import { registerStudioWebMcp } from './webMcp';
 
+vi.mock('../services/studio-api/codeExtensions', () => ({
+  listCodeExtensions: async () => ({
+    extensions: [
+      {
+        id: 'example.notes',
+        state: 'enabled',
+        ui: { entry: 'index.js' },
+        permissions: ['catalog.read'],
+        workflows: [],
+        mcpToolPrefix: 'notes_',
+        viewActions: [
+          {
+            id: 'chat',
+            placements: ['page'],
+            labels: { en: 'Notes', es: 'Notas' },
+            target: 'dock',
+            intents: ['ask'],
+          },
+        ],
+      },
+    ],
+    invalid: [],
+    keptData: [],
+  }),
+}));
 const callStudioMcpTool = vi.hoisted(() => vi.fn());
 vi.mock('../services/studio-api/mcp', () => ({
   callStudioMcpTool,
@@ -75,9 +100,14 @@ describe('WebMCP page tools', () => {
       consequentialHint: false,
     });
     expect(modelContext.tools.has('page_navigate')).toBe(true);
+    const open = modelContext.tools.get('page_open_notes_chat')!;
+    expect(await open.execute({ intent: 'send' })).toHaveProperty('error');
+    expect(await open.execute({ intent: 'ask', imageIds: ['ref'] })).not.toHaveProperty('error');
+    expect(callStudioMcpTool).not.toHaveBeenCalled();
     expect(modelContext.tools.has('studio_generate')).toBe(false);
     expect(modelContext.tools.has('studio_save_wildcards')).toBe(false);
     read.abort();
+    expect(await open.execute({})).toHaveProperty('error');
     expect(modelContext.tools.size).toBe(0);
 
     let page = fakePage(false);

@@ -4,7 +4,10 @@ import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
 import { useT } from '../../lib/i18n';
 import {
+  closeExtensionDock,
+  parseExtensionHash,
   refreshCodeExtensions,
+  useExtensionDock,
   useCodeExtensions,
   useExtensionHandoff,
 } from '../../lib/codeExtensionState';
@@ -86,6 +89,7 @@ function useExtensionUi(extension: CodeExtensionListItem | undefined) {
     parts: ExtensionUiParts | null;
     error: string | null;
   } | null>(null);
+  if (!enabled && loaded) setLoaded(null);
   const loadKey = extension ? `${extension.id}@${extension.version}#${attempt}` : '';
 
   useEffect(() => {
@@ -140,10 +144,29 @@ export function ExtensionSettingsPanel({ extension }: { extension: CodeExtension
   );
 }
 
-export function ExtensionView({ extensionId, active }: { extensionId: string; active: boolean }) {
+function subscribeHash(listener: () => void) {
+  window.addEventListener('hashchange', listener);
+  return () => window.removeEventListener('hashchange', listener);
+}
+export function ExtensionView({
+  extensionId,
+  active,
+  selectedImageIds,
+}: {
+  extensionId: string;
+  active: boolean;
+  selectedImageIds?: readonly string[];
+}) {
+  const dock = useExtensionDock();
+  const isDock = selectedImageIds !== undefined;
+  const hash = React.useSyncExternalStore(subscribeHash, () => window.location.hash);
+  const route = React.useMemo(() => parseExtensionHash(hash), [hash]);
+  const link = !isDock && route?.view === 'ext/' + extensionId ? route.link : undefined;
   const { t } = useT();
   const extensions = useCodeExtensions();
-  const handoff = useExtensionHandoff(extensionId);
+  const mainHandoff = useExtensionHandoff(extensionId);
+  const handoff = isDock ? dock?.handoff : link?.project || link?.session ? undefined : mainHandoff;
+  const ownsDialogs = active && (isDock || dock?.extensionId !== extensionId);
   const extension = extensions.find((item) => item.id === extensionId);
   const { loaded, enabled, loadKey, retry } = useExtensionUi(extension);
   const reload = async () => {
@@ -197,7 +220,9 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
         />
       </div>
     );
-  const Main = loaded.parts?.views?.main as ExtensionComponent<ExtensionViewProps> | undefined;
+  const Main = loaded.parts?.views?.[isDock ? 'dock' : 'main'] as
+    | ExtensionComponent<ExtensionViewProps>
+    | undefined;
   if (loaded.error || !Main)
     return (
       <ExtensionCard
@@ -209,7 +234,12 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
       </ExtensionCard>
     );
   return (
-    <div className="relative h-full min-h-0 overflow-auto" data-extension-view={extension.id}>
+    <div
+      className={
+        isDock ? 'relative min-h-0 flex-1 overflow-auto' : 'relative h-full min-h-0 overflow-auto'
+      }
+      data-extension-view={extension.id}
+    >
       <ExtensionErrorBoundary
         key={loadKey}
         renderError={(error) => (
@@ -224,13 +254,14 @@ export function ExtensionView({ extensionId, active }: { extensionId: string; ac
       >
         {React.createElement(Main as React.FC<ExtensionViewProps>, {
           active,
+          ...(isDock ? { selectedImageIds, close: closeExtensionDock } : { link }),
           ...(handoff ? { handoff } : {}),
         })}
       </ExtensionErrorBoundary>
-      {active && extension.permissions.includes('generation.submit') && (
+      {ownsDialogs && extension.permissions.includes('generation.submit') && (
         <GenerationReviewHost key={loadKey} extensionId={extension.id} />
       )}
-      <LibrarySaveHost extensionId={extension.id} />
+      {ownsDialogs && <LibrarySaveHost extensionId={extension.id} />}
     </div>
   );
 }

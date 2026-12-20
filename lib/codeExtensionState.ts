@@ -3,8 +3,10 @@ import type {
   CodeExtensionListItem,
   CodeExtensionsResponse,
   ExtensionViewHandoff,
+  ExtensionViewLink,
 } from '../packages/shared/src/extensionApi/api';
 import {
+  type ExtensionViewAction,
   extensionWorkflowLabel,
   localizeExtension,
 } from '../packages/shared/src/extensionApi/manifest';
@@ -36,6 +38,8 @@ export function refreshCodeExtensions() {
     .then((response) => {
       if (sequence !== requestSequence) return;
       extensions = response.extensions;
+      for (const id of handoffs.keys()) if (!enabledView(id)) handoffs.delete(id);
+      if (dock && !enabledView(dock.extensionId)) closeExtensionDock();
       keptData = response.keptData;
       invalid = response.invalid;
       workflowLabels = response.workflowLabels ?? {};
@@ -113,6 +117,81 @@ export function useInvalidExtensionFolders() {
 /** Data folders of code extensions that are no longer installed. */
 export function useCodeExtensionKeptData() {
   return useSyncExternalStore(subscribe, () => keptData);
+}
+
+export function enabledView(id: string) {
+  return extensions.find((item) => item.id === id && item.ui && item.state === 'enabled');
+}
+
+export function extensionActions(
+  list: readonly CodeExtensionListItem[],
+  placement: ExtensionViewAction['placements'][number],
+) {
+  return list.flatMap((extension) =>
+    extension.state === 'enabled' && extension.ui
+      ? (extension.viewActions ?? [])
+          .filter((action) => action.placements.includes(placement))
+          .map((action) => ({ extension, action, label: action.labels[getLanguage()] }))
+      : [],
+  );
+}
+
+type Dock = { extensionId: string; handoff: ExtensionViewHandoff };
+let dock: Dock | null = null;
+const dockListeners = new Set<() => void>();
+function setDock(next: Dock | null) {
+  dock = next;
+  for (const listener of dockListeners) listener();
+}
+export const closeExtensionDock = () => setDock(null);
+export function useExtensionDock() {
+  return useSyncExternalStore(
+    (listener) => {
+      dockListeners.add(listener);
+      return () => dockListeners.delete(listener);
+    },
+    () => dock,
+  );
+}
+export function runExtensionAction(
+  extensionId: string,
+  actionId: string,
+  context: Omit<ExtensionViewHandoff, 'id' | 'action'> = {},
+) {
+  const extension = enabledView(extensionId);
+  const action = extension?.viewActions?.find((item) => item.id === actionId);
+  if (!action) return false;
+  const input = { ...context, action: action.id };
+  if (action.target === 'dock')
+    setDock({ extensionId, handoff: { ...input, id: ++nextHandoffId } });
+  else openExtensionView(extensionId, input);
+  return true;
+}
+
+const LINK_ID = /^[a-zA-Z0-9_-]{1,128}$/;
+export function extensionHash(id: string, link: ExtensionViewLink = {}) {
+  if (!EXTENSION_ID.test(id)) throw new Error('Invalid extension id');
+  const params = new URLSearchParams();
+  for (const key of ['project', 'session'] as const) {
+    const value = link[key];
+    if (value === undefined) continue;
+    if (typeof value !== 'string' || !LINK_ID.test(value)) throw new Error('Invalid view link');
+    params.set(key, value);
+  }
+  return '#' + extensionViewId(id) + (params.size ? '?' + params.toString() : '');
+}
+export function parseExtensionHash(hash: string) {
+  if (!hash.startsWith('ext/') && !hash.startsWith('#ext/')) return;
+  const [view, query, extra] = hash.replace(/^#/, '').split('?');
+  if (extra !== undefined) return;
+  if (!isExtensionView(view)) return;
+  const link: ExtensionViewLink = {};
+  for (const [key, value] of new URLSearchParams(query)) {
+    if ((key !== 'project' && key !== 'session') || link[key] !== undefined || !LINK_ID.test(value))
+      return;
+    link[key] = value;
+  }
+  return { view, link };
 }
 
 /** Hash route of an extension's view (`#ext/<id>`). */

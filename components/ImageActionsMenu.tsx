@@ -1,3 +1,5 @@
+import { extensionActions, runExtensionAction, useCodeExtensions } from '../lib/codeExtensionState';
+import { extensionIcon } from '../lib/extensionIcons';
 import React from 'react';
 import {
   IconClipboardFilled as CopyText,
@@ -115,6 +117,7 @@ export function ImageActionsMenu({
   showOrganize?: boolean;
 }) {
   const { addToast } = useToastUi();
+  const actions = extensionActions(useCodeExtensions(), 'image');
   const { t } = useT();
   const originalHref = originalImageHref(image);
   const hasOriginal = image.sourceExists !== false;
@@ -217,6 +220,26 @@ export function ImageActionsMenu({
             {t('imageMenu.copySvg')}
           </MenuItem>
         ) : null}
+        {actions.map(({ extension, action, label }) => {
+          const Icon = extensionIcon(extension);
+          return (
+            <MenuItem
+              key={extension.id + ':' + action.id}
+              disabled={!hasOriginal}
+              onSelect={() =>
+                run(() => {
+                  runExtensionAction(extension.id, action.id, {
+                    imageIds: [image.id],
+                    prompt: image.origin === 'input' ? undefined : image.config.prompt?.trim(),
+                  });
+                })
+              }
+            >
+              <Icon size={15} />
+              {label}
+            </MenuItem>
+          );
+        })}
         {onFavorite ? (
           <MenuItem onSelect={() => run(onFavorite)}>
             <FavoriteIcon width={15} />

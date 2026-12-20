@@ -995,6 +995,7 @@ export const en = {
   'extensions.view.loadFailed': '{name} could not load',
   'extensions.view.noView': 'This extension has no main view.',
   'extensions.view.crashed': '{name} stopped with an error',
+  'extensions.view.compareFailed': 'Choose at least two available Library images to compare.',
   'extensions.view.noWorkflowView': 'This extension has no Create view for this workflow.',
   'extensions.view.workflowOff': '{name} is turned off',
   'extensions.view.workflowMissing': 'Workflow {name} is not available',
@@ -2431,6 +2432,10 @@ export const en = {
 
   // image toast, Cozy's style editor, the erase action (also with the module off) and the notice of
   // The erase's own failures: Settings shows them with the module off.
+  'styleDraft.returnTo': 'Back to {name}',
+  'styleDraft.savedBar': 'Style saved.',
+  'styleDraft.closedBar': 'The style editor is closed.',
+  'styleDraft.dismissBar': 'Dismiss',
   },
   'nav.label': 'Studio navigation',
   'nav.create': 'Create',

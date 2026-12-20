@@ -10,7 +10,7 @@ import {
   type RegisteredRecipeId,
 } from '../lib/recipeIds';
 import {
-  isExtensionView,
+  parseExtensionHash,
   useCodeExtensions,
   type ExtensionViewId,
 } from '../lib/codeExtensionState';
@@ -125,8 +125,9 @@ export function resolveHashRouterState(
   }
 
   // The view itself says when the extension is off or missing.
-  if (isExtensionView(hash)) {
-    return { ...DEFAULT_ROUTE, view: hash };
+  const extension = parseExtensionHash(hash);
+  if (extension) {
+    return { ...DEFAULT_ROUTE, view: extension.view };
   }
 
   if (hash === 'recipes' || hash.startsWith('recipes/')) {

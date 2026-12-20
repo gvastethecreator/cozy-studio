@@ -1,3 +1,4 @@
+import { ExtensionActionButtons } from './extensions/ViewActions';
 import { Button } from '@/components/ui/button';
 import React, { useEffect, useState } from 'react';
 import {
@@ -346,6 +347,16 @@ export function CarouselImageDetails({
                   >
                     {copiedPrompt ? <Check width={15} /> : <Copy width={15} />}
                   </Button>
+                )}
+                {!pending && !readOnly && (
+                  <ExtensionActionButtons
+                    placement="viewer"
+                    className="viewer-icon-button"
+                    context={{
+                      imageIds: [image.id],
+                      prompt: image.origin === 'input' ? undefined : image.config.prompt?.trim(),
+                    }}
+                  />
                 )}
               </div>
             </header>

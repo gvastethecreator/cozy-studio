@@ -5,6 +5,7 @@ import { useLatestRef } from './useLatestRef';
 export const STUDIO_OPEN_REQUEST = 'studio:open-request';
 
 export type StudioOpenRequest =
+  | { kind: 'compare'; imageIds: string[] }
   | { kind: 'batch'; batchId: string }
   /** The images that may already be made and charged, in Activity's Review list. */
   | { kind: 'review' }

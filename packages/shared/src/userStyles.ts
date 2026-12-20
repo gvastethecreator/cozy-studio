@@ -50,6 +50,7 @@ export const USER_STYLE_SOURCE_KINDS = [
   'blend',
   'clone',
   'codex_assist',
+  'extension',
 ] as const;
 
 export interface UserStylePresetSource {

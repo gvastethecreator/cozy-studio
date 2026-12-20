@@ -108,10 +108,11 @@ export interface ExtensionError {
   message: string;
   /**
    * A failed tool's own error code (`plan_stale`) and HTTP status, when its handler threw an
-   * error with a lowercase `code` and a `status` of 400, 404 or 409.
+   * error with a lowercase `code` and a `status` of 400, 404, 408, 409 or 413.
    */
   reason?: string;
-  status?: 400 | 404 | 409;
+  status?: 400 | 404 | 408 | 409 | 413;
+  details?: Record<string, unknown>;
 }
 
 export interface StudioEventForExtension {

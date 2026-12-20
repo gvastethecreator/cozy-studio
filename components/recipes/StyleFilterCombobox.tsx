@@ -58,7 +58,7 @@ export function StyleFilterCombobox({
         }}
         options={[...options]}
         leading={selected?.icon}
-        placeholder={label}
+        placeholder={selected?.label ?? label}
         filter={(option, query) => {
           const text = searchableText(
             `${option.label} ${option.description ?? ''} ${option.value}`,

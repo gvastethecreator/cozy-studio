@@ -23,7 +23,11 @@ export function useStudioWebMcp(
 ) {
   const pageRef = useRef(page);
   const toolSources = useCodeExtensions()
-    .filter((ext) => ext.state === 'enabled' && ext.tools.length)
+    .filter(
+      (ext) =>
+        ext.state === 'enabled' &&
+        (ext.tools.length || ext.viewActions?.some((action) => action.placements.includes('page'))),
+    )
     .map((ext) => ext.id + '@' + ext.version)
     .join(',');
   useEffect(() => {

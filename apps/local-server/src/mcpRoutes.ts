@@ -985,6 +985,7 @@ export function createMcpRoutes({
           {
             error: error instanceof Error ? error.message : String(error),
             code: known?.reason ?? known?.code ?? 'tool_failed',
+            ...(known?.details ? { details: known.details } : {}),
           },
           known?.status ?? 500,
         );

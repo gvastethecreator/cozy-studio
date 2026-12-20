@@ -1019,6 +1019,8 @@ export const es: Dictionary = {
   'extensions.view.loadFailed': '{name} no pudo cargar',
   'extensions.view.noView': 'Esta extensión no tiene vista principal.',
   'extensions.view.crashed': '{name} se detuvo con un error',
+  'extensions.view.compareFailed':
+    'Elige al menos dos imágenes disponibles de la Biblioteca para comparar.',
   'extensions.view.noWorkflowView': 'Esta extensión no tiene vista en Crear para este flujo.',
   'extensions.view.workflowOff': '{name} está desactivado',
   'extensions.view.workflowMissing': 'El flujo {name} no está disponible',
@@ -2493,6 +2495,10 @@ export const es: Dictionary = {
   'projectStyles.clear': 'Quitar todos',
   'projectStyles.count': { one: '{count} estilo', other: '{count} estilos' },
 
+  'styleDraft.returnTo': 'Volver a {name}',
+  'styleDraft.savedBar': 'Estilo guardado.',
+  'styleDraft.closedBar': 'El editor de estilos está cerrado.',
+  'styleDraft.dismissBar': 'Descartar',
   },
   'nav.label': 'Navegación de Studio',
   'nav.create': 'Crear',

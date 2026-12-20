@@ -324,6 +324,18 @@ describe('extension host', () => {
     expect(await host.callTool('fixture_echo', { message: 'hi' })).toEqual({
       echo: { message: 'hi' },
     });
+    for (const [message, status] of [
+      ['timeout', 408],
+      ['too_large', 413],
+    ] as const) {
+      expect(
+        await host.callTool('fixture_echo', { message }).catch((error: unknown) => error),
+      ).toMatchObject({
+        reason: message,
+        status,
+        details: { limit: 10 },
+      });
+    }
     expect((await host.listTools()).map((tool) => tool.name)).toEqual(['fixture_echo']);
     // Without `library.save` the save dialog's routes are refused.
     expect(

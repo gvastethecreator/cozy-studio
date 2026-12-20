@@ -1,3 +1,4 @@
+import { ExtensionActionButtons } from './extensions/ViewActions';
 import { Button } from '@/components/ui/button';
 import React from 'react';
 import {
@@ -155,6 +156,10 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
         </div>
 
         <div className="studio-toolbar-actions ml-auto flex shrink-0 items-center justify-end gap-1">
+          <ExtensionActionButtons
+            placement="header"
+            className="studio-command-surface studio-hit-target flex size-8 items-center justify-center rounded"
+          />
           <Tooltip
             content={
               appearance === 'light' ? t('nav.appearance.showDark') : t('nav.appearance.showLight')

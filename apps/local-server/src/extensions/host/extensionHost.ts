@@ -1245,6 +1245,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
       libraryActions: manifest.code.contributes?.libraryActions ?? [],
+      viewActions: manifest.code.contributes?.viewActions,
+      keepMounted: manifest.code.contributes?.keepMounted,
+      imageBadge: manifest.code.contributes?.imageBadge,
+      mcpToolPrefix: manifest.code.mcpToolPrefix,
       imageNames: manifest.code.contributes?.imageNames ?? null,
       tools: (manifest.code.tools ?? []).map(({ name, access, runAction }) => ({
         name,

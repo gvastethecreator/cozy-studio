@@ -2,6 +2,14 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.32.0
+
+- Declare `code.contributes.viewActions` with an `id`, `labels` in English and Spanish, `target` (`main` or `dock`) and `placements` (`header`, `create`, `reference`, `image`, `viewer`, `selection`, `drop` or `page`). The UI returns `views.main` and optionally `views.dock`. Read `handoff.id` once per action. The dock receives the current selection and a close callback. A view with `keepMounted: true` stays mounted after its first visit until disabled. Check `active` before showing dialogs.
+- Dock, page and image actions require `catalog.read`. A page action needs `mcpToolPrefix` and can list allowed `intents`. Its WebMCP name is `page_open_` plus the prefix and action id with hyphens changed to underscores. This opens UI only. With `catalog.read`, `imageBadge: {path, labels}` uses an extension GET route returning `{imageIds}`. Call `host.library.changed()` to refresh.
+- Use `host.open` for a viewer, comparison, variation, Create draft, Styles, Jobs, toast or your own view. A view can open in a new tab with `#ext/<id>?project=<id>&session=<id>`. Both ids are optional and use up to 128 letters, digits, underscores or hyphens. Your extension checks that the session belongs to the project.
+- `host.styles.search`, `directions` and `Picker` use installed presets. `draft` opens the Styles editor and offers a return link. Studio records the extension id when the user saves. Existing style sources stay intact.
+- Tool errors can also carry HTTP 408 or 413. Studio returns a JSON object of up to 16,384 characters as `details` with a valid status and code.
+
 ## 1.31.0
 
 - A UI with `generation.submit` and `catalog.read` can use `host.generation`. Call `providers()` for readiness and the default, and `workspaces()` to select a destination. No settings, credentials or local paths are returned. Codex is excluded.

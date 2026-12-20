@@ -121,7 +121,15 @@ export default function defineFixtureServer(ctx) {
   return {
     routes,
     tools: {
-      fixture_echo: (args) => ({ echo: args }),
+      fixture_echo: (args) => {
+        if (args.message === 'timeout' || args.message === 'too_large')
+          throw Object.assign(new Error('Refused'), {
+            code: args.message,
+            status: args.message === 'timeout' ? 408 : 413,
+            details: { limit: 10 },
+          });
+        return { echo: args };
+      },
     },
     async stop() {
       helper?.kill();

@@ -1,3 +1,4 @@
+import { useExtensionBadges } from './extensions/ViewActions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -60,6 +61,8 @@ import {
 import {
   libraryActionExtensions,
   openExtensionView,
+  extensionActions,
+  runExtensionAction,
   useCodeExtensions,
 } from '../lib/codeExtensionState';
 import { ImageActionsMenu } from './ImageActionsMenu';
@@ -192,6 +195,7 @@ interface ImageItemProps {
   isAllWorkspaces?: boolean;
   isTrash?: boolean;
   isAnalyzed?: boolean;
+  extensionBadge?: string;
   onRestoreImage?: (id: string) => void;
   onPurgeImage?: (id: string) => void;
   image: GeneratedImageWithConfig;
@@ -612,6 +616,7 @@ function useImageItem(props: ImageItemProps) {
     isAllWorkspaces: props.isAllWorkspaces,
     isTrash: props.isTrash,
     isAnalyzed: props.isAnalyzed,
+    extensionBadge: props.extensionBadge,
     onRestoreImage: props.onRestoreImage,
     onPurgeImage: props.onPurgeImage,
     imageWorkspace: props.imageWorkspace,
@@ -761,6 +766,9 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     );
   };
 
+  const statusLabel =
+    !model.isTrash &&
+    [model.extensionBadge, model.isAnalyzed && labels.badgeAnalyzed].filter(Boolean).join(' · ');
   const metadataLine = <div className="library-card-facts">{metaItems.join(' · ')}</div>;
 
   const originBadge =
@@ -855,9 +863,9 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                   />
                 ) : null}
                 {rowBadge ? <Badge className="library-chip">{rowBadge}</Badge> : null}
-                {model.isAnalyzed && !model.isTrash ? (
+                {statusLabel ? (
                   <Badge className="library-chip" tone="accent">
-                    {labels.badgeAnalyzed}
+                    {statusLabel}
                   </Badge>
                 ) : null}
                 {image.hasModel ? (
@@ -1006,12 +1014,12 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         {image.origin === 'input' && !isCards ? (
           <span className="library-card-origin-badge">{labels.badgeInput}</span>
         ) : null}
-        {model.isAnalyzed && !model.isTrash ? (
+        {statusLabel ? (
           <span
-            className="library-card-origin-badge is-analyzed"
-            data-tooltip={labels.badgeAnalyzedTip}
+            className="library-card-origin-badge is-status"
+            data-tooltip={model.extensionBadge ?? labels.badgeAnalyzedTip}
           >
-            {labels.badgeAnalyzed}
+            <span className="truncate">{statusLabel}</span>
           </span>
         ) : null}
         {image.hasModel ? (
@@ -1339,6 +1347,7 @@ function useImageGrid(props: ImageGridProps) {
     () => new Set(),
   );
   const codeExtensions = useCodeExtensions();
+  const extensionBadges = useExtensionBadges(codeExtensions);
   const actionExtensions = useMemo(() => libraryActionExtensions(codeExtensions), [codeExtensions]);
   const isTrash = libraryScope === 'trash';
   const isAllWorkspaces = workspaceId === '@all';
@@ -2033,6 +2042,11 @@ function useImageGrid(props: ImageGridProps) {
         return;
       }
       // A code extension's Library action (`ext|<extension id>|<action id>`) opens its view.
+      if (actionId.startsWith('view|') && selectedImageIds.length) {
+        const [, id, action] = actionId.split('|');
+        runExtensionAction(id, action, { imageIds: [...selectedImageIds] });
+        return;
+      }
       if (actionId.startsWith('ext|') && selectedImageIds.length > 0) {
         const [, extensionId, action] = actionId.split('|');
         if (extensionId && action)
@@ -2177,6 +2191,14 @@ function useImageGrid(props: ImageGridProps) {
         icon: <Copy width={16} height={16} />,
       });
     }
+    for (const { extension, action, label } of extensionActions(codeExtensions, 'selection')) {
+      const Icon = extensionIcon(extension);
+      actions.push({
+        id: 'view|' + extension.id + '|' + action.id,
+        label,
+        icon: <Icon size={16} />,
+      });
+    }
     for (const extension of actionExtensions) {
       const Icon = extensionIcon(extension);
       actions.push({
@@ -2194,6 +2216,7 @@ function useImageGrid(props: ImageGridProps) {
     return actions;
   }, [
     actionExtensions,
+    codeExtensions,
     language,
     isExporting,
     isTrash,
@@ -2310,6 +2333,7 @@ function useImageGrid(props: ImageGridProps) {
     workspaceId,
     isAllWorkspaces,
     isTrash,
+    extensionBadges,
     analyzedCatalogIds,
     trashWorkspace,
     trashSummary,
@@ -2514,6 +2538,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               workspacesById={model.workspacesById}
               isAllWorkspaces={model.isAllWorkspaces}
               isTrash={model.isTrash}
+              extensionBadges={model.extensionBadges}
               analyzedCatalogIds={model.analyzedCatalogIds}
               tagColors={model.tagColors}
               selectedImageIds={model.selectedImageIds}
@@ -3357,6 +3382,7 @@ interface ImageGridViewportProps {
   workspacesById: ReadonlyMap<string, Workspace>;
   isAllWorkspaces: boolean;
   isTrash: boolean;
+  extensionBadges: ReadonlyMap<string, string>;
   analyzedCatalogIds: ReadonlySet<string>;
   tagColors: ReadonlyMap<string, string | null>;
   selectedImageIds: string[];
@@ -3409,6 +3435,7 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
     workspacesById,
     isAllWorkspaces,
     isTrash,
+    extensionBadges,
     analyzedCatalogIds,
     tagColors,
     selectedImageIds,
@@ -3898,6 +3925,7 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
                   imageWorkspace={imageWorkspace}
                   isAllWorkspaces={isAllWorkspaces}
                   isTrash={isTrash}
+                  extensionBadge={extensionBadges.get(image.id)}
                   isAnalyzed={analyzedCatalogIds.has(image.id)}
                   onRestoreImage={onRestoreSelected ? handleRestoreImage : undefined}
                   onPurgeImage={handlePurgeImage}

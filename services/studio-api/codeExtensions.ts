@@ -184,3 +184,15 @@ export function codeExtensionUrl(id: string, relativePath: string) {
   const clean = relativePath.replace(/^\/+/, '');
   return `${getStudioApiBase()}/api/ext/${encodeURIComponent(id)}/${clean}`;
 }
+
+export async function readExtensionBadge(id: string, path: string, signal: AbortSignal) {
+  const result = await request<{ imageIds: unknown }>(
+    '/api/ext/' + encodeURIComponent(id) + '/' + path,
+    { signal },
+  );
+  return Array.isArray(result.imageIds)
+    ? result.imageIds.filter(
+        (item): item is string => typeof item === 'string' && item.length <= 512,
+      )
+    : [];
+}

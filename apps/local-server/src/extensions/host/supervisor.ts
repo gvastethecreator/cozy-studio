@@ -29,7 +29,7 @@ import {
 
 export class ExtensionHostError extends Error {
   readonly code: ExtensionErrorCode;
-  readonly status: 400 | 403 | 404 | 409 | 503 | 504;
+  readonly status: 400 | 403 | 404 | 408 | 409 | 413 | 503 | 504;
   /** A failed tool's own error code, passed on to the agent. */
   readonly reason: string | null;
   constructor(
@@ -37,6 +37,7 @@ export class ExtensionHostError extends Error {
     message: string,
     status: ExtensionHostError['status'],
     reason: string | null = null,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ExtensionHostError';
@@ -325,6 +326,7 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
                     message.error.message,
                     message.error.status ?? 409,
                     message.error.reason ?? null,
+                    message.error.details,
                   ),
                 );
               return;

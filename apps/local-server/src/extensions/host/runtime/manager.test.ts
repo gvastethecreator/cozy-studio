@@ -207,6 +207,31 @@ describe('extension runtime manager', () => {
     expect((await manager.status(ext)).models[0]!.installed).toBe(false);
     expect(await manager.verifiedFile(ext, 'weights.bin')).toBeNull();
     expect(existsSync(path.join(base, 'ExtensionRuntime', ext.id))).toBe(false);
+
+    // A rejected redirect and a corrupt replacement must leave nothing servable or resumable.
+    fetchImpl
+      .mockClear()
+      .mockResolvedValueOnce(Response.redirect('https://outside.invalid/weights.bin'));
+    await manager.download(ext, 'model-a');
+    await vi.waitFor(async () =>
+      expect((await manager.status(ext)).job).toMatchObject({
+        state: 'failed',
+        error: 'host_not_allowed',
+      }),
+    );
+    expect(fetchImpl.mock.calls.map(([url]) => url.href)).toEqual([pinned]);
+    expect(existsSync(path.join(dir, 'weights.bin.part'))).toBe(false);
+    expect((await get(ext.id, 'weights.bin')).status).toBe(404);
+
+    fetchImpl.mockResolvedValueOnce(new Response(Buffer.alloc(bytes.length)));
+    await manager.download(ext, 'model-a');
+    await vi.waitFor(async () =>
+      expect((await manager.status(ext)).job).toMatchObject({ state: 'failed', error: 'mismatch' }),
+    );
+    expect(existsSync(path.join(dir, 'weights.bin.part'))).toBe(false);
+    expect(existsSync(path.join(dir, 'weights.bin'))).toBe(false);
+    expect(await manager.verifiedFile(ext, 'weights.bin')).toBeNull();
+    expect((await get(ext.id, 'weights.bin')).status).toBe(404);
     await manager.shutdown();
   });
 

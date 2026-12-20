@@ -36,6 +36,10 @@
             "en": {
               "title": "Fixture Sketch",
               "description": "A synthetic workflow that runs only in Create."
+            },
+            "es": {
+              "title": "Boceto de prueba",
+              "description": "Un flujo de prueba solo para Crear."
             }
           },
           "paramsVersion": 1,
@@ -55,7 +59,7 @@
           "paramsVersion": 1,
           "tasks": { "default": "model_generate", "supported": ["model_generate"] },
           "requires": { "features": ["model_output"], "minInputImages": 1 },
-          "parameters": "schemas/sketch.params.json",
+          "parameters": "schemas/model.params.json",
           "references": { "max": 1 },
           "mcp": "generate"
         }

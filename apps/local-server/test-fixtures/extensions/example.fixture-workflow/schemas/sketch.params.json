@@ -1,1 +1,8 @@
-{ "type": "object", "additionalProperties": false, "properties": {} }
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "mode": { "type": "string", "enum": ["outline", "shade"], "default": "outline" },
+    "strength": { "type": "number", "minimum": 0, "maximum": 4, "default": 1 }
+  }
+}

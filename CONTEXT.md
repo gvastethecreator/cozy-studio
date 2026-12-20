@@ -235,29 +235,25 @@ _Avoid_: SDK runner, non-interactive command, generic automation path
 Auxiliary Codex SDK or script-driven workflow used for audits, verification, migrations, or maintenance outside the interactive product runtime.
 _Avoid_: primary runtime, UI generation engine, app-server replacement
 
-**Workflow Definition** (`RecipeDefinition`, with `RecipeModule` metadata):
-Declarative reusable workflow that exposes metadata, parameter schema, assets, compatible tasks/providers, and a builder for a Generation Task Spec. The UI calls these Workflows. Technical identifiers such as `RecipeModule`, `recipeId`, `recipeParams` and `studio_recipes` keep their existing names. A `WorkflowModule` separately groups features for Settings controls.
-_Avoid_: prompt component, workflow page, workflow string
+**Workflow Definition**:
+The contract for one Create workflow. It identifies the task, controls, reference limits and provider requirements. Default and Styles use Studio's own definitions. A named workflow gets its definition from a Workflow Extension manifest, parameter schema and spec builder. The public fields keep the names `recipeId` and `recipeParams`.
+_Avoid_: React page, stored image recipe, provider payload
 
 **Workflow Catalog**:
-Queryable index of Workflow Definitions used by UI cards, scripts, and agents to inspect workflow identity, tasks, providers, and parameters without reading React pages.
-_Avoid_: workflow card copy, hardcoded workflows list, UI-only workflow metadata
+Metadata for the core definitions and installed workflow contributions. Studio can list a workflow, read its schema and label earlier jobs without starting its extension.
+_Avoid_: installed extensions as a list of runnable workflows
 
 **Workflow Discovery Projection**:
-Queryable discovery view over Workflow Definitions and aliases for UI cards, scripts, and agents.
-_Avoid_: separate workflow search list, alias-only workflow definition, duplicated catalog query
+The view of the catalog for a particular surface. Create offers enabled workflows and their view aliases. Agents see one entry per canonical ID, including disabled and UI-only entries. A view alias selects a mode of the same definition.
+_Avoid_: second workflow definition for a view
 
-**Animation Frame Handoff**:
-Provider-independent intent for one Animation Sequence frame operation, including task choice, executable references, correction input, variants, and metadata.
-_Avoid_: frame prompt copy, UI generation config, provider payload
+**Workflow Draft**:
+Composer state for a workflow in one workspace. A workflow with multiple views can share the subject and attachments while keeping prompts, controls, ratios, batch counts and backgrounds per mode. Restoring a draft grants no access to a run.
+_Avoid_: persistent job, run record
 
-**Animation Sequence Run Coordinator**:
-Backend workflow owner for Animation Sequence runs. The workflow UI submits Animation Frame Handoffs; the coordinator records each frame dispatch at job intake and reconciles frames from job events and at startup.
-_Avoid_: React generation loop, browser batch scan, route-owned workflow
-
-**Animation Sequence Run View**:
-Client-safe projection of an Animation Sequence run containing workbench state and public asset references without backend filesystem paths.
-_Avoid_: persisted run record, run-folder JSON, storage path response
+**Workflow Run**:
+A sequence of operations coordinated by a Workflow Extension, such as assembling animation frames. Studio binds each accepted dispatch to the installation, workflow, workspace and run. The extension reconciles its run with the Persistent Jobs Studio records.
+_Avoid_: browser generation loop, batch ID as proof of ownership
 
 **Style Preset Manifest**:
 Granular style preset record with stable identity, category, editorial taxonomy, visual DNA, avoid rules, asset references, supported tasks, tags, and versioning.
@@ -288,20 +284,18 @@ Versioned package installed from an Extension Source. A data extension, such as 
 _Avoid_: plugin, runtime module
 
 **Code Extension**:
-Cozy Extension of kind `code`, built in the separate `cozy-extensions` repository. It runs in its own Studio-managed process and reaches Studio only through the versioned Extension API, with the permissions the user granted when enabling it (ADR 0016). It never sees Provider Secrets. Studio can install verified default workflows on first run, disabled (ADR 0019). Only the user can enable code.
+Cozy Extension of kind `code` installed disabled. Only the user can enable it and grant its declared permissions. Its UI runs in the Studio page and its server code runs in a Studio-managed process. The versioned Extension API does not expose Provider Secrets (ADR 0016).
 _Avoid_: plugin, add-on, module
 
 **Extension Source**:
 Local folder or GitHub repository release feed where Studio finds Cozy Extensions. Many sources can be active at once.
 _Avoid_: marketplace, registry server, pack path
 
-**Workflow Module**:
-Optional built-in workflow, such as Character Lab or Sprite Atlas, that the user can turn off in Settings → Extensions. Create and Styles are not modules. A turned-off module hides its workflows, loads none of its code, closes its API routes and rejects its new jobs; its jobs and images stay in their workspaces.
-Each named workflow may also ship as a Workflow Extension, and an enabled extension replaces the module that has its recipe id (ADR 0019). The modules stay: removing them is deferred (2026-12-14).
-_Avoid_: plugin, extension, feature flag
+**Workflow Module** (historical):
+A switchable feature that shipped with Studio. Old settings can still name modules. Studio reads those choices for the upgrade offer. There is no module switch for a named workflow.
 
 **Workflow Extension**:
-Code Extension that contributes Create workflows through its manifest's `workflows` list (ADR 0019). Studio lists them, checks their params and specs and labels their images without starting its process; the process runs only to build a spec for an agent. One enabled extension owns each recipe id, and an enabled one replaces the built-in workflow with the same id.
+A Code Extension that declares Create workflows in `code.contributes.workflows` (ADR 0019). One enabled owner supplies each named workflow's editor, controls, spec contribution and any run coordinator. Studio owns the Create slot, permission checks, validation, job intake and Library.
 _Avoid_: plugin workflow, workflow module
 
 **Wildcard List**:
@@ -442,7 +436,7 @@ _Avoid_: direct repair command, secret-printing audit, destructive storage scan
 - Each **Workspace** has exactly one **Library**, which owns its **Tags** and **Image Collections**. Deleting a Workspace moves its images to the trash and deletes its Tags and Image Collections. A moved image keeps its tags and leaves the collections of its old Workspace.
 - The **Storage Folder Registry** holds the **Studio Data Folder** and the **Output Folders**; it is not a set of Libraries.
 - An **Output Folder** stores new final images and exports without becoming a separate SQLite catalog. Each job captures its output root and layout; existing files stay under their original registered roots. While workspace is the first folder level, an image moved to another Workspace moves its file to that Workspace's folder, a Workspace rename moves its Workspace Folder, and Settings can move existing Output Folder images into their Workspace Folders and undo that move. Every file move goes through the **File Move Log**.
-- Shared workflow categories drive discovery and preferences. Character views retain per-mode drafts within one workspace character. Native output background belongs to the Generation Task Spec, not a provider-specific task name.
+- Shared workflow categories group cards in Create. A **Workflow Draft** belongs to one workspace. Native output background belongs to the Generation Task Spec.
 - **Bootstrap Configuration** locates the initial **Studio Data Folder**, then **Studio Settings** become the editable source of truth.
 - **Provider Secrets** live outside **Studio Settings**. Settings can show only availability or validation state.
 - The **Studio Data Folder** and the **Output Folders** hold many **Local Assets**, which contribute **Catalog Entries** to the **Image Catalog**.
@@ -452,9 +446,9 @@ _Avoid_: direct repair command, secret-printing audit, destructive storage scan
 - A **Persistent Job** on the Codex app-server route executes one or more **Codex Turns**. ChatGPT HTTP jobs do not create Codex turns or threads.
 - A **Persistent Job** has one **Generation Task** and one **Generation Provider** selected through the **Provider Boundary**.
 - **Persistent Job Intake** creates Persistent Jobs and checks the **Provider Capability Catalog** plus runtime preflight to keep Generation Task and Generation Provider policy explicit.
-- A **Workflow Definition** produces a **Generation Task Spec** for a **Generation Task**.
-- A **Workflow Catalog** exposes Workflow Definition metadata for navigation, scripts, and agents. The **Workflow Discovery Projection** is the query view over modules and aliases.
-- An **Animation Frame Handoff** is dispatched and reconciled by the **Animation Sequence Run Coordinator**. The UI consumes an **Animation Sequence Run View**.
+- Studio builds a **Generation Task Spec** for a **Generation Task**. For a named **Workflow Definition** it validates the owner's contribution before **Persistent Job Intake**.
+- The **Workflow Discovery Projection** presents the **Workflow Catalog** for navigation or inspection. Listing a definition grants no permission to run it.
+- A **Workflow Extension** coordinates a **Workflow Run**. Studio records the accepted **Persistent Jobs** and delivers events only to the current owner.
 - **Workflow Provider Directives** can attach to a **Generation Task Spec** when structured workflow data is strong enough to compile a compact prompt safely.
 - A **Generation Provider** compiles a **Generation Task Spec** into provider-specific execution.
 - A **Compiled Provider Input** is derived from a **Generation Task Spec**. It can be much smaller than the stored spec.
@@ -503,7 +497,7 @@ _Avoid_: direct repair command, secret-printing audit, destructive storage scan
 - **Generation Task** and **Generation Provider** are separate concepts. Task names do not encode provider names.
 - **Provider Capability Catalog** is a registry of non-secret Provider Manifests, never a Provider Secret Store. Every level of provider (built-in, Custom Provider, provider extension) runs Generation Tasks through the same intake, queue and finalization.
 - **Persistent Job Intake** can accept compatibility aliases. New durable policy must preserve the **Generation Task** / **Generation Provider** split.
-- **Workflow Definition** means a declarative workflow module, not a React-only page or a prebuilt prompt string.
+- A **Workflow Definition** describes how to request work. An image recipe records how an existing result was made.
 - **Workflow Discovery Projection** aliases help discovery. Aliases are not new **Workflow Definitions**.
 - **Style Preset Manifest** preserves preset identity and editing locality. One edit must not risk a whole category in a giant pack file.
 - **Style Search Projection** derives from manifests, not from visual runtime pack shortcuts.

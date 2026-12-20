@@ -969,6 +969,20 @@ export const en = {
   'extensions.run.locked': 'This run is active in another tab.',
   'extensions.run.queue':
     'Each step may use images from earlier steps. Stop prevents the next step.',
+  'extensions.steps.running': 'Generating images',
+  'extensions.steps.title': 'Review steps',
+  'extensions.steps.retry': 'Retry step',
+  'extensions.steps.destination': 'Destination',
+  'extensions.steps.workspace': 'Library · {name}',
+  'extensions.steps.access':
+    'One PNG per step. The editor can read each result while this image is selected.',
+  'extensions.steps.stop': 'Stop after this image',
+  'extensions.steps.stopping': 'Stopping after the current image.',
+  'extensions.steps.progress': 'Step {current} of {count}',
+  'extensions.steps.count': {
+    one: '{count} image · 1 call',
+    other: '{count} images · {count} calls',
+  },
   'extensions.run.input': 'Input',
   'extensions.run.guide': 'Guide',
   'extensions.run.mask': 'Mask',

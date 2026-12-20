@@ -158,10 +158,16 @@ describe('parseCodeExtensionManifest', () => {
         ),
       ).ok,
     ).toBe(true);
+    const steps = { ...edit, reviewedEdit: { ...edit.reviewedEdit, steps: true } };
+    expect(
+      parseCodeExtensionManifest(withWorkflow(steps, { ...pixels, studioApi: '^1.36.0' })).ok,
+    ).toBe(true);
     const pair = { ...editor, sourcePixels: 'input-and-guide', references: { max: 2 } };
     expect(parseCodeExtensionManifest(withWorkflow(pair, pixels)).ok).toBe(true);
     for (const invalid of [
       withWorkflow(editor),
+      withWorkflow({ ...steps, reviewedEdit: { steps: 5 } }, pixels),
+      withWorkflow({ ...steps, sourcePixels: undefined }, pixels),
       withWorkflow({ ...edit, sourcePixels: undefined }, pixels),
       withWorkflow({ ...edit, references: { max: 1 } }, pixels),
       withWorkflow({ ...edit, reviewedEdit: { input: true } }, pixels),

@@ -765,6 +765,19 @@ export async function runLocalGeneration({
       );
       return null;
     });
+    const edit = (config as EditConfig)[reviewedEdit];
+    if (
+      edit?.onResult &&
+      edit.current() &&
+      edit.workflow.reviewedEdit?.steps &&
+      accepted.jobs.length === 1 &&
+      batchImages.length === 1 &&
+      !firstFailure &&
+      (!batch || batch.status === 'completed') &&
+      batchImages[0].workspaceId === workspaceId
+    ) {
+      edit.onResult(accepted.jobs[0].id, batchImages[0].id);
+    }
     return {
       generatedCount: batchImages.length,
       batch,

@@ -991,6 +991,20 @@ export const es: Dictionary = {
   'extensions.run.locked': 'Esta ejecución está activa en otra pestaña.',
   'extensions.run.queue':
     'Cada paso puede usar imágenes de los anteriores. Detener evita que empiece el siguiente paso.',
+  'extensions.steps.running': 'Generando imágenes',
+  'extensions.steps.title': 'Revisar pasos',
+  'extensions.steps.retry': 'Reintentar paso',
+  'extensions.steps.destination': 'Destino',
+  'extensions.steps.workspace': 'Biblioteca · {name}',
+  'extensions.steps.access':
+    'Un PNG por paso. El editor puede leer cada resultado mientras esta imagen siga seleccionada.',
+  'extensions.steps.stop': 'Detener tras esta imagen',
+  'extensions.steps.stopping': 'Se detendrá tras la imagen actual.',
+  'extensions.steps.progress': 'Paso {current} de {count}',
+  'extensions.steps.count': {
+    one: '{count} imagen · 1 llamada',
+    other: '{count} imágenes · {count} llamadas',
+  },
   'extensions.run.input': 'Entrada',
   'extensions.run.guide': 'Guía',
   'extensions.run.mask': 'Máscara',

@@ -54,7 +54,7 @@ export function workflowPixelScope(
   current: () => boolean,
 ) {
   let lifetime: AbortController | undefined;
-  function handle(item: Attachment): WorkflowPixelSource {
+  function handle(item: Attachment, expectedJobId?: string): WorkflowPixelSource {
     let busy = false;
     return {
       id: crypto.randomUUID(),
@@ -76,7 +76,7 @@ export function workflowPixelScope(
         if (busy) throw new Error('Source read in progress');
         busy = true;
         try {
-          const pixels = await readWorkflowSource(item, workspaceId, maxEdge, stop);
+          const pixels = await readWorkflowSource(item, workspaceId, maxEdge, stop, expectedJobId);
           if (stop.aborted || !current()) throw new Error();
           return pixels;
         } catch {
@@ -95,6 +95,16 @@ export function workflowPixelScope(
       input: Object.freeze(handle(input)),
       ...(guide && { guide: Object.freeze(handle(guide)) }),
     }),
+    // Only the host's batch receipt can mint a result handle. Never give the view a lookup API.
+    result(jobId: string, catalogImageId: string) {
+      if (!lifetime || !current() || !jobId || !catalogImageId) throw new Error();
+      return Object.freeze(
+        handle(
+          { id: crypto.randomUUID(), catalogImageId, name: 'result.png', dataUrl: '', strength: 1 },
+          jobId,
+        ),
+      );
+    },
     isActive: () => !!lifetime && current(),
     get signal() {
       return lifetime?.signal;

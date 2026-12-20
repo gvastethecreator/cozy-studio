@@ -37,6 +37,8 @@ export interface EditApproval {
   aspectRatio: ImageGenerationConfig['aspectRatio'];
   attachments: Attachment[];
   current(): boolean;
+  /** Host-only receipt from this exact one-image batch. */
+  onResult?(jobId: string, catalogId: string): void;
 }
 export type EditConfig = ImageGenerationConfig & { [reviewedEdit]?: EditApproval };
 
@@ -118,6 +120,7 @@ export async function prepareWorkflowEdit(
   provider: string,
   request: WorkflowEditRequest,
   signal?: AbortSignal,
+  clearMask = false,
 ) {
   const { workflow } = claim;
   const allowed = workflow.reviewedEdit;
@@ -197,6 +200,14 @@ export async function prepareWorkflowEdit(
   });
   if (!current() || (mask && extra && (extra.width !== base.width || extra.height !== base.height)))
     throw new Error();
+  if (clearMask) {
+    if (!mask || !extra || !allowed.steps) throw new Error();
+    for (let i = 0; i < extra.rgba.length; i += 4) {
+      if (extra.rgba[i] !== 255) continue;
+      base.rgba.fill(128, i, i + 3);
+      base.rgba[i + 3] = 255;
+    }
+  }
   const distance = (ratio: ImageGenerationConfig['aspectRatio']) =>
     Math.abs(Math.log((RATIO_MAP[ratio] * base.height) / base.width));
   const aspectRatio = IMAGE_GEN_RATIO_OPTIONS.filter(

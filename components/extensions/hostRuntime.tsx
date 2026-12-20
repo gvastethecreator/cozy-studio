@@ -121,11 +121,16 @@ export function WorkflowPixelEditor({
   claim: { extension, workflow },
   source,
   reviewEdit,
+  reviewSteps,
 }: {
   View: React.FC<ExtensionWorkflowViewProps>;
   viewProps: ExtensionWorkflowViewProps;
   claim: ExtensionWorkflowClaim;
   source?: Attachment;
+  reviewSteps: (
+    scope: PixelScope,
+    ...args: Parameters<NonNullable<ExtensionWorkflowViewProps['reviewSteps']>>
+  ) => ReturnType<NonNullable<ExtensionWorkflowViewProps['reviewSteps']>>;
   reviewEdit: (
     scope: PixelScope,
     ...args: Parameters<NonNullable<ExtensionWorkflowViewProps['reviewEdit']>>
@@ -169,6 +174,9 @@ export function WorkflowPixelEditor({
       {...(scope &&
         workflow.reviewedEdit && {
           reviewEdit: (...args) => reviewEdit(scope, ...args),
+          ...(workflow.reviewedEdit.steps && {
+            reviewSteps: (...args) => reviewSteps(scope, ...args),
+          }),
         })}
     />
   );

@@ -168,6 +168,7 @@ export function ExtensionWorkflowView({
   const {
     reviewRun,
     reviewEdit,
+    reviewSteps,
     generateRunItem,
     reviewActions,
     reviewedAction,
@@ -438,6 +439,7 @@ export function ExtensionWorkflowView({
                 View={View as React.FC<ExtensionWorkflowViewProps>}
                 claim={claim}
                 reviewEdit={reviewEdit}
+                reviewSteps={reviewSteps}
                 source={source}
                 viewProps={viewProps}
               />

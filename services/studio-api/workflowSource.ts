@@ -11,7 +11,12 @@ function checkSize(width: number, height: number) {
   if (width > MAX_EDGE || height > MAX_EDGE || width * height > MAX_PIXELS) throw new RangeError();
 }
 
-async function selectedBlob(source: Attachment, workspaceId: string, signal: AbortSignal) {
+async function selectedBlob(
+  source: Attachment,
+  workspaceId: string,
+  signal: AbortSignal,
+  expectedJobId?: string,
+) {
   let url = source.dataUrl || source.sourceUrl || '';
   if (source.catalogImageId) {
     const image = await getCatalogImageDetail(source.catalogImageId);
@@ -19,6 +24,7 @@ async function selectedBlob(source: Attachment, workspaceId: string, signal: Abo
     if (
       image.id !== source.catalogImageId ||
       image.workspaceId !== workspaceId ||
+      (expectedJobId !== undefined && image.jobId !== expectedJobId) ||
       image.isDeleted ||
       image.sourceExists === false ||
       !image.publicUrl.startsWith('/library/') ||
@@ -65,10 +71,11 @@ export async function readWorkflowSource(
   workspaceId: string,
   maxEdge: number,
   signal: AbortSignal,
+  expectedJobId?: string,
 ) {
   signal.throwIfAborted();
   checkSize(source.width ?? 0, source.height ?? 0);
-  const blob = await selectedBlob(source, workspaceId, signal);
+  const blob = await selectedBlob(source, workspaceId, signal, expectedJobId);
   signal.throwIfAborted();
   const image = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   try {

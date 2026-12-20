@@ -500,6 +500,28 @@ export interface WorkflowEditRequest {
 }
 
 /**
+ * API 1.36.0. One PNG in the active workspace. All steps start from the same selected input.
+ * clearMask fills only the white area with neutral gray before the masked edit.
+ */
+export interface WorkflowImageStep extends Omit<WorkflowEditRequest, 'variants'> {
+  /** Unique in the plan, up to 80 characters. */
+  id: string;
+  /** Localized review title, up to 100 characters. */
+  label: string;
+  clearMask?: true;
+}
+
+export interface WorkflowStepOutcome {
+  status: 'completed' | 'cancelled' | 'failed' | 'needs_review';
+  /** Completed steps only, in order. Handles expire with the input, workspace or editor. */
+  results: { id: string; image: WorkflowPixelSource }[];
+  /** The first step that did not complete. No later step was submitted. */
+  stoppedAt?: string;
+  /** Only after a confirmed failure. Reviews this one step again and returns only its outcome. */
+  retry?: (signal?: ExtensionAbortSignal) => Promise<WorkflowStepOutcome>;
+}
+
+/**
  * API 1.3.1: what Create hands a workflow's `View` (ADR 0019 → D-c). Studio keeps the Create state;
  * the view reads it and asks for changes.
  */
@@ -508,6 +530,11 @@ export interface ExtensionWorkflowViewProps {
   sourcePixels?: { readonly input: WorkflowPixelSource; readonly guide?: WorkflowPixelSource };
   /** API 1.35.0. Studio checks the proposal and asks the user before starting the batch. */
   reviewEdit?(request: WorkflowEditRequest, signal?: ExtensionAbortSignal): Promise<boolean>;
+  /** API 1.36.0. Requires reviewedEdit.steps. Review one to four named edits in order. */
+  reviewSteps?(
+    steps: WorkflowImageStep[],
+    signal?: ExtensionAbortSignal,
+  ): Promise<WorkflowStepOutcome>;
   /** API 1.16.0. The registered view named by the current alias. Absent on the main route. */
   aliasView?: string;
   /** API 1.33.0. Editors with a Studio dock or source-first layout replace the first image in place through Create. */

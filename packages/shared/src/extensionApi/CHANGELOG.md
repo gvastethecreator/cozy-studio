@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.36.0
+
+- A source editor with `workflows.pixels` can opt into `reviewedEdit.steps`. Call `reviewSteps` with one to four named edits with distinct IDs and at most 64 MiB of data URLs in total. Studio shows each prompt, attachment and background, the total image count, provider and destination before submitting one PNG at a time. Optional `clearMask` fills the editable area with gray before sending a masked input.
+- `WorkflowStepOutcome.results` contains only completed steps. Each `image.read()` returns bounded RGBA pixels for that result while the selection and view remain active. Studio stops on cancellation or failure. Only a confirmed failed job offers `retry()`, which requests fresh approval for that step alone.
+
 ## 1.35.0
 
 - A source pixel editor can declare `reviewedEdit` and call `reviewEdit` with its current input handle id, controls, prompt and one to four variants. Studio snapshots the selected image, chooses the closest source aspect and reviews the checked proposal before sending PNG edits through Create. A cancelled or stale review returns false. With a workflow dock, Studio tracks the batch and asks again before retrying failed variants.

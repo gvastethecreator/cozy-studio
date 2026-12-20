@@ -1,4 +1,5 @@
 import { IconPhotoEdit } from '@tabler/icons-react';
+import { useWorkflowSteps } from './WorkflowSteps';
 import { checkWindow } from '../recipes/useWorkflowQueue';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { requestStudioOpen } from '../../hooks/useStudioOpenRequest';
@@ -173,6 +174,13 @@ export function useWorkflowRunGeneration({
   const pending = useRef<((confirm: boolean) => void) | null>(null);
   const busy = useRef(false);
   const [review, setReview] = useState<Review | null>(null);
+  const { reviewSteps, stepsDialog } = useWorkflowSteps(
+    extension,
+    scope,
+    current,
+    busy,
+    onGenerate,
+  );
   useLayoutEffect(() => {
     current.current = scope;
     return () => {
@@ -757,6 +765,7 @@ export function useWorkflowRunGeneration({
     [scope, onGenerate, confirm, t],
   );
   return {
+    reviewSteps,
     reviewEdit,
     generateRunItem,
     reviewRun,
@@ -770,9 +779,9 @@ export function useWorkflowRunGeneration({
       ) : run?.phase === 'done' || run?.phase === 'stopped' ? (
         <span role="status">{t(run.phase === 'done' ? 'dock.run.done' : 'dock.run.stopped')}</span>
       ) : null),
-    dialog: review && (
-      <RunDialog review={review} provider={provider} names={workflow.output?.names} />
-    ),
+    dialog:
+      stepsDialog ||
+      (review && <RunDialog review={review} provider={provider} names={workflow.output?.names} />),
   };
 }
 

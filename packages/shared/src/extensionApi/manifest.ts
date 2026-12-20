@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.35.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.36.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -241,7 +241,12 @@ export interface CodeExtensionWorkflow {
   /** API 1.34.0. Read the selected input and optionally its restored guide. Needs workflows.pixels. */
   sourcePixels?: 'input' | 'input-and-guide';
   /** API 1.35.0. Review a source edit in Create. Each additional input needs its own opt-in. */
-  reviewedEdit?: { guide?: true; mask?: true };
+  reviewedEdit?: {
+    guide?: true;
+    mask?: true;
+    /** API 1.36.0. Review up to four single-image edits and read their results in this view. */
+    steps?: true;
+  };
   /** API 1.8.0: label the first image as the source and follow a new source's aspect ratio. */
   composer?: {
     sourceFirst?: boolean;
@@ -708,7 +713,7 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
         !Array.isArray(tasks.supported) ||
         !tasks.supported.includes('image_edit') ||
         Object.entries(edit).some(
-          ([key, value]) => !['guide', 'mask'].includes(key) || value !== true,
+          ([key, value]) => !['guide', 'mask', 'steps'].includes(key) || value !== true,
         ) ||
         ((edit.guide || edit.mask) &&
           (!isRecord(references) || typeof references.max !== 'number' || references.max < 2)))

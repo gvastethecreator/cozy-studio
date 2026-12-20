@@ -273,6 +273,7 @@ async function readOriginal(decoded: DecodedReference) {
 
 /**
  * The one write path into the Input Store (ADR 0022) for Create, job intake, MCP imports and
+ * extensions. Source bytes already stored with this encoding reuse their file without encoding
  * again; new bytes are encoded once and stored by the SHA-256 of the stored bytes.
  */
 export async function storeDecodedInput(

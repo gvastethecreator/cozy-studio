@@ -42,6 +42,21 @@ describe('user style contracts', () => {
     });
   });
 
+  it('keeps an extension source and its Library images', () => {
+    const kind = 'extension';
+    const result = sanitizeCreateUserStylePresetInput({
+      name: 'Wet neon',
+      visualDna: VISUAL_DNA,
+      assets: { referenceImage: '/library/ref.webp', previewImage: '/library/ref.webp' },
+      source: { kind, data: { sessionId: 'session-1' } },
+    });
+
+    expect(result.value?.source).toEqual({
+      kind,
+      data: { sessionId: 'session-1' },
+    });
+    expect(result.value?.assets).toMatchObject({ previewImage: '/library/ref.webp' });
+  });
 
   it('rejects missing required visual DNA fields', () => {
     const result = sanitizeCreateUserStylePresetInput({

@@ -16,7 +16,6 @@ import {
   IconPlugConnected as Plug,
   IconPuzzleFilled as Puzzle,
   IconRefresh as RefreshCw,
-  IconSparklesFilled as Sparkles,
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ConfirmationModal } from '../ConfirmationModal';
@@ -42,7 +41,6 @@ import {
 import { formatErrorMessage } from '../../utils/runtimeLogger';
 import { InputStoreNotice } from './InputStoreNotice';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
-import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
 import { useT } from '../../lib/i18n';
 import type { MessageKey } from '../../lib/i18n/en';
 import {
@@ -871,13 +869,6 @@ export function SettingsMaintenancePanel({
                 : null
             }
             checkedAt={health.extensions ? health.checkedAt : null}
-          />
-
-          <HealthTile
-            icon={<Sparkles width={14} height={14} />}
-            detail={
-            }
-            checkedAt={health.checkedAt}
           />
 
           <HealthTile

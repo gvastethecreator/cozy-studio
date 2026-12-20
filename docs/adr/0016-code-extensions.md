@@ -6,18 +6,20 @@ Accepted (2026-12-10). Amends [ADR 0011](0011-declarative-extensions-and-style-p
 
 [ADR 0023](0023-3d-model-attachments.md) amendment (2026-12-19). In Extension API 1.28.0 an approved provider declaring `model_output` can return a static image plus a self-contained GLB for `model_generate`. The host validates both before writing. With `catalog.read`, `host.catalog.detail(id)` exposes the format, byte size and statistics of a model, or a null model. Extensions have no Model Store write API.
 
-[ADR 0024](0024-analysis-jobs.md) resolves migration item 3 with a host service. The runtime restrictions still apply.
+[ADR 0024](0024-analysis-jobs.md) defines the host service for bounded analysis jobs. The runtime restrictions still apply.
 
 ## Context
 
 ADR 0011 says a Cozy Extension holds data only, and that every optional workflow is a built-in Workflow Module that ships inside Studio. Two things now push against that rule:
 
+- **Cozy Organizer needs independent storage and permissions.** The user should be able to review and apply plans without enabling another feature.
 - **The Organizer needs a local model.** A light vision model must add tags to images on the user's machine. That needs an isolated model engine, pinned model files and an explicit download step. This is heavy, optional code that most users never run. It should not ship inside Studio or load into the Studio process.
 
 Studio will allow extensions that run code, kept in a separate repository, `cozy-extensions`, checked out next to `cozy-studio`.
 
 Studio runs on Windows, macOS and Linux. Every rule below must hold on all three.
 
+A public, versioned contract lets Studio provide catalog access, storage and logging while the extension owns its routes, tools and views. Disabling it closes those entry points.
 
 VS Code, Obsidian, ComfyUI, Raycast, Figma and Grafana informed the choices below: most run extension code with full user trust, Grafana isolates backend plugins in subprocesses, and compatibility is a semver range against a host API.
 
@@ -33,6 +35,7 @@ VS Code, Obsidian, ComfyUI, Raycast, Figma and Grafana informed the choices belo
 
 - A code extension is installed, enabled, updated and removed by the user. Studio works fully without any code extension.
 - Style packs stay data only. Nothing in this ADR lets a style pack carry code.
+- Every named Create workflow runs through an enabled code extension with a `workflows` contribution. Remove the built-in implementations before 1.0.0. **Default** and **Styles** remain core. See [ADR 0019](0019-workflow-extensions.md#amendment-removal-before-100-2026-12-19).
 
 ### Repository layout
 
@@ -112,6 +115,7 @@ cozy-extensions/
 - `mcpToolPrefix` belongs to one enabled extension at a time. Agents find a tool by its name, so Enable refuses with 409 `tool_prefix_in_use` while another enabled extension uses the same prefix.
 - `ui.mode` is `"module"` in v1. The field is reserved so a sandboxed `"iframe"` mode can come later without breaking extensions.
 - An extension ships as a self-contained bundle. It never installs packages at run time (ComfyUI bans runtime `pip install` for the same reason). A model runtime is fetched only by the explicit setup step.
+- `runtime.kind` is `llama-server` in v1: a pinned llama.cpp build and pinned GGUF files, each with size and sha256. Other runtime kinds need an amendment to this ADR.
 
 ### Amendment: provider presets (Extension API 1.4.0)
 
@@ -230,6 +234,7 @@ Each enabled code extension runs in **its own Bun child process**, started by St
   - The host must prove stop, crash and helper cleanup on Windows, macOS and Linux before it ships.
 - Memory and native libraries (for example the `llama-server` helper that the child starts) stay out of the Studio process.
 
+**Why not in the Studio process.** A separately released extension can throw, leak or block the event loop, and in process it could import Studio internals and read secrets. In-process loading also cannot unload code without a restart.
 
 **Why not a Bun Worker.** A Worker shares the process, so a native crash or out-of-memory still takes Studio down, and a Worker can still read the environment and the file system.
 
@@ -278,17 +283,13 @@ Code extensions run on Windows, macOS and Linux, on x64 and arm64.
 
 Jobs an extension submitted are Studio jobs. They and their images stay in their workspaces after disable or uninstall.
 
+### Organizer and analysis services
 
-1. **Organizer first.** It moves to `cozy-extensions/extensions/organizer` with its own rail item and view.
-   - Its plans move from the Wizard library's `organizer_plans` to the extension's own SQLite file (`ExtensionData/cozy.organizer/organizer.sqlite`, same table shape) in a one-time copy executed by **Studio's host migrator** (`extensions/host/organizerPlanMigration.ts`), not by the extension, so the extension never reads outside its own data folder.
-     - The migrator runs in the data folder before each start of the extension's process. It does nothing when the Wizard library, its `organizer_plans` table or its rows are missing.
-     - Otherwise it backs up both files with `VACUUM INTO` and checks each backup (integrity check and row count). It copies the rows as they are (a plan id the extension already has keeps the extension's copy) and verifies that every Wizard id is in the extension's file.
-     - Only then does it rename the Wizard table to `organizer_plans_migrated`. Nothing is deleted, and the renamed table stops the copy from running again.
-     - A failed migration is logged, leaves the Wizard table in place, and is tried again on the next start. The extension still starts.
+1. **Cozy Organizer.** The extension owns its plans and exposes the `organizer_*` tools through its manifest. It opens `organizer.sqlite` in its own data folder. Studio leaves older libraries untouched.
    - Its apply, undo and stale checks keep their current rules (`organizeCatalogImages`, at most 100 images per call, plans up to 500 images that keep their list of `operationId`s and undo them newest first, 409 `plan_not_confirmed`, `plan_stale`, `newer_change`).
-   - Its Suggest heuristic reads Wizard analysis summaries (`listVisualSummariesByCatalogId`). Without the Wizard it falls back to each image's own prompt, which it already reads.
    - Studio's core entry points that opened it (the Library batch action "Send to Cozy Organizer", the workspace menu item, and the handoff in `lib/catalogImageDrag.ts`) became the generic `libraryActions` contribution, which any extension can declare.
 2. **Local tagger next.** It is part of the Organizer extension. The model is Qwen3-VL-4B-Instruct as GGUF (Q4_K_M with a Q8_0 vision projector, about 3 GB, Apache-2.0), served by the pinned `llama-server` with a JSON schema whose arrays are enums of the tag vocabulary. No Python runtime. The pinned-catalog download, the folder rules and the engine process live in Studio's extension host (`apps/local-server/src/extensions/host/runtime/`), not in the SDK, because an extension never downloads or starts the engine itself. Model files go to a folder the user picks, shown with each drive's free space, or by default `ExtensionRuntime/<id>/` under Studio's data root: never inside `ExtensionData/<id>/`, which the extension can write, and never inside a Library. A download or a removal starts only from the user's click in Settings → Extensions; an agent may file a request (`studio_request_extension_runtime`) that the user confirms there. Settings recommends 4B and offers the lighter Qwen3-VL-2B (about 1.6 GB) for computers with less graphics memory; the user picks. Once the engine is downloaded, Studio reads the graphics memory with `llama-server --list-devices` and recommends the catalog's pick only when its `vramMiB` plus 2 GB fits (4B from about 6 GB); otherwise it recommends the largest lighter model that fits, else the lightest (2B). On a local Windows evaluation with synthetic images, 4B chose the right collection for 5 of 6 images and 2B for 3 of 6, at about 2 to 3 seconds per image each on a GPU; CPU-only inference was too slow to use. Each image gets at most two new tags beyond the workspace's existing tags by default; the Organizer's `newTagLimit` setting (0 to 10) changes that. The tagger only proposes Organizer plans; the user reviews and applies them. The model downloads only after a user click.
+3. **Analysis jobs.** Extensions can request bounded analysis through the host service in [ADR 0024](0024-analysis-jobs.md). The host owns client execution and credentials. Extensions receive neither arbitrary command access nor a provider session. Local inference stays within the declared runtime. Image generation always goes through job intake.
 
 ### What changes in ADR 0011, and what stays
 
@@ -311,6 +312,7 @@ Stays:
 
 - Studio gains an extension host (loader, IPC proxy, permission checks, trust store, Settings → Extensions) and the Extension API v1 contract in `packages/shared/src/extensionApi/`. Changes to that contract follow semver and need a changelog entry.
 - Official extensions are trusted through the official GitHub repository and TLS until signing lands. Anyone who controls that repository's releases controls what turns on with one click. Signing closes that gap.
+- The `organizer_*` tools are available only while Cozy Organizer is enabled. Other extensions likewise own their declared tool prefixes. Studio reserves `studio_` and `page_`.
 - `studio_install_extension` and `studio_remove_extension` keep working for style packs, and refuse kind `code` (403 `user_action_required`).
 - Tests in `cozy-studio` use a synthetic fixture code extension (`example.fixture-ext`), never a real extension.
 - `cozy-extensions` owns its own tests, build and release. A release is cut when an extension is ready.

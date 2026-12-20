@@ -79,6 +79,7 @@ export function useJobsDeepLink({
     };
   }, [link, actions]);
 
+  // The same batch card, asked for from inside the app.
   useStudioOpenRequest('batch', ({ batchId }) => {
     setQueueLink({ kind: 'batch', batchId });
     actions.current.openQueue();

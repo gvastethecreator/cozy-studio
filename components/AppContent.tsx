@@ -618,6 +618,7 @@ function AppWorkbench({ model }: { model: AppWorkbenchModel }) {
             />
           </Suspense>
         </ErrorBoundary>
+      ) : !extensionViewId && !isComfy ? (
         <div className="workbench-canvas relative min-w-0 flex-1 overflow-hidden">
           <StudioViewport {...shell.viewport} />
         </div>

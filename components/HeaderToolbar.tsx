@@ -109,7 +109,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
     const extension = extensionFor(view);
     return extension ? (extension.rail?.labels[getLanguage()] ?? extension.title) : null;
   };
-  const betaInTitle =
+  const betaInTitle = BETA_EXTENSION_IDS.has(extensionFor(currentView)?.id ?? '');
   const activeRecipeData = activeRecipe
     ? { name: getRecipeShellTitle(activeRecipe, activeRecipeAliasId) }
     : null;
@@ -130,6 +130,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
                   ? t('nav.styles')
                   : currentView === 'jobs'
                     ? t('nav.jobs')
+                    : extensionTitle(currentView)}
           </h1>
           {betaInTitle ? <BetaBadge /> : null}
         </div>

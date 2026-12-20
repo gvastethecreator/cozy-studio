@@ -1,9 +1,5 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
-import {
-  isRecipeEnabled,
-  isWorkflowEnabled,
-  isWorkflowModuleEnabled,
-} from '../lib/workflowModuleState';
+import { isRecipeEnabled, isWorkflowEnabled } from '../lib/workflowModuleState';
 import {
   isRegisteredRecipeId,
   matchExtensionRecipeId,
@@ -26,6 +22,7 @@ import {
 } from '../lib/recipeAliases';
 
 /** A code extension's rail view (ADR 0016), `#ext/<id>`. */
+export type StudioModuleView = 'styles' | 'jobs' | 'comfy' | ExtensionViewId;
 export type StudioSectionView = 'studio' | 'recipes' | StudioModuleView;
 export type AppPageView = StudioSectionView | 'recipe';
 export type AppOverlayView = 'none' | 'editor' | 'modal';
@@ -116,11 +113,7 @@ export function resolveHashRouterState(
     return { ...previous, overlay: 'modal' };
   }
 
-  if (
-    hash === 'styles' ||
-    hash === 'jobs' ||
-    hash === 'comfy' ||
-  ) {
+  if (hash === 'styles' || hash === 'jobs' || hash === 'comfy') {
     return { ...DEFAULT_ROUTE, view: hash };
   }
 

@@ -9,6 +9,7 @@ import { es } from './es';
 const DICTIONARIES: Record<StudioLanguage, Dictionary> = { en, es };
 
 /**
+ * Keys an optional module adds to `t()` when its code loads. The module augments
  * this interface with its keys and registers its dictionaries with `registerModuleMessages`.
  */
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type

@@ -388,6 +388,7 @@ export type UserStyleEditorIntent =
   | { kind: 'edit'; styleId: string }
   | { kind: 'clone'; preset: StyleRuntimePreset; packId: string; packName: string }
   | { kind: 'blend'; slots: SelectedStyleSlot[]; layers: SelectedStyleLayer[] }
+  /** A draft made by an extension, reviewed and saved in the editor. */
   | {
       kind: 'draft';
       draft: UserStylePresetDraft;

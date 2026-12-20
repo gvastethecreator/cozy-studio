@@ -61,7 +61,7 @@ export function readHelper(id: string, depth: HelperDepth = 'brief') {
 }
 
 /**
- * assists): explicit ids first, then matches.
+ * One block of guidance inside a token budget, for local models: explicit ids first, then matches.
  */
 export function readHelperContext(input: {
   context?: HelperMatchContext;

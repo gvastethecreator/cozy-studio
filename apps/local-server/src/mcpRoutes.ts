@@ -90,10 +90,7 @@ import {
   getWorkflowCategory,
   workflowCategoryId,
 } from '../../../packages/shared/src/workflowCatalog';
-import {
-  findWorkflowModuleForMcpTool,
-  findWorkflowModuleForRecipe,
-} from '../../../packages/shared/src/workflowModules';
+import { findWorkflowModuleForRecipe } from '../../../packages/shared/src/workflowModules';
 import type {
   WorkflowBuildInput,
   WorkflowSpecContribution,

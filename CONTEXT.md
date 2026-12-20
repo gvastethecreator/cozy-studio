@@ -77,6 +77,7 @@ Where a Catalog Entry came from: `generated` (produced by a Persistent Job or co
 _Avoid_: asset type, file source flag
 
 **Inputs**:
+Catalog Entries with `origin = 'input'`, including Create reference handoffs and MCP or extension reference imports. Their files live in the Input Store, one Input entry per Workspace and file. Excluded from Unorganized Image counts; shared files stay in place on archive and purge so job retries keep working.
 _Avoid_: attachments-only, generated assets
 
 **Input Store**:
@@ -303,18 +304,6 @@ _Avoid_: plugin, extension, feature flag
 Code Extension that contributes Create workflows through its manifest's `workflows` list (ADR 0019). Studio lists them, checks their params and specs and labels their images without starting its process; the process runs only to build a spec for an agent. One enabled extension owns each recipe id, and an enabled one replaces the built-in workflow with the same id.
 _Avoid_: plugin workflow, workflow module
 
-
-**Wizard Chat**:
-_Avoid_: assistant, conversation agent
-
-**Saved Prompt**:
-A prompt kept on the Wizard's shelf (`saved_prompts`): text, format, style ids, tags and its source (chat, image, workflow). It replaces the per-session prompt archive as the one list of kept prompts.
-_Avoid_: prompt archive, favorite prompt
-
-**Prompt Service**:
-The planned Studio core service that lets a workflow extension ask the Wizard's chat agent to write prompts (`ctx.prompts`, `host.prompts`, permission `prompts.request`). It requires a user action. Extension API 1.6.0 does not provide this service.
-_Avoid_: Wizard API, extension-to-extension call
-
 **Wildcard List**:
 A named list of short entries that a prompt token picks from (ADR 0021). Its path is `category/name`, with folders allowed (`head/hair/cuts`); its id is `<source>:<path>`.
 _Avoid_: wildcard file, keyword file
@@ -343,20 +332,6 @@ _Avoid_: recipe (it already means a workflow and the image recipe)
 A guide for writing prompts: an Agent Skills `SKILL.md` folder with a short Brief and recipe lines (ADR 0021). Its id is `<source>:<name>`; it comes from the user's `Helpers` folder, a style pack, a code extension or Studio's one core helper. Applied styles, the open workflow and the prompt's lists suggest helpers; nothing adds a helper's text to a prompt by itself.
 _Avoid_: skill (in Studio a skill is an agent instruction package), guide pack
 _Avoid_: skill, guide
-
-**Piece**:
-One element of an analyzed image (character, object, background or texture) with its own prompt and, optionally, a `box_2d` on the image. The agent proposes pieces; the user adds or removes them. Pieces the user added, or that already have images, survive a new analysis.
-_Avoid_: layer, asset
-
-**Technical Sheet**:
-_Avoid_: EXIF, metadata
-
-**Measured / Estimated**:
-Measured data comes from the browser's own pixel measure (`session.measured`: palette with real area, luma histogram). Everything an agent writes is estimated. The UI never presents an estimate as measured.
-
-**Video Family**:
-How a video prompt is written for a group of generators: cinematic prose, shot script or one motion sentence. A prompt keeps three intensities, each with ordered shots and an energy from 0 to 1, never seconds in the text. Cozy makes still images; a video prompt starts from the first frame.
-_Avoid_: video format per generator
 
 **Transferable Style**:
 Eight style fields (color, light, camera, materials, aesthetic, subject treatment, atmosphere, rendering) rewritten to work on other images. It opens Cozy's style editor as a draft; nothing is saved without the editor.

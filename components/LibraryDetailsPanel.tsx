@@ -255,7 +255,10 @@ function SingleImageDetails({
   const purge = actions.find((action) => action.id === 'purge');
   // Organize, export and Trash have their own places; the rest sit in the footer's menu.
   const moreActions = actions.filter(
-    (action) => ['move', 'rename', 'analyze'].includes(action.id) || action.id.startsWith('ext|'),
+    (action) =>
+      ['move', 'rename'].includes(action.id) ||
+      action.id.startsWith('ext|') ||
+      action.id.startsWith('view|'),
   );
 
   return (

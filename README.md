@@ -61,8 +61,6 @@ On Windows, keep `-c core.longpaths=true`. Some workflow asset paths are about 1
 
 Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → Updates**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
 
-
-
 **Portable ZIP.** Download the ZIP for your OS and CPU from [Releases](https://github.com/gvastethecreator/cozy-studio/releases), extract it and follow [PORTABLE.txt](PORTABLE.txt). [Platform support](docs/PLATFORMS.md) lists the OS requirements. To build your own, run `bun run validate:release` and then `bun run portable:build`; [Tooling](docs/TOOLING.md) lists the targets.
 
 The portable root launcher starts `app/`; its default Studio data folder stays beside that folder. Portable updates use published releases, verify the ZIP and replace only `app/`. The ZIPs are unsigned. Read the [first-run and recovery steps](docs/PLATFORMS.md#releases-and-updates).

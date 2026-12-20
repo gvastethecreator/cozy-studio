@@ -26,9 +26,9 @@ import {
   IconAdjustmentsHorizontal as ViewTools,
   IconPaperclip as Paperclip,
   IconPhotoFilled as Photo,
-  IconWand as Wand,
 } from '@tabler/icons-react';
-import { isWorkflowModuleEnabled } from '../../lib/workflowModuleState';
+import { ExtensionActionButtons } from '../extensions/ViewActions';
+import { writeCatalogImageDrag } from '../../lib/catalogImageDrag';
 
 import { buildCarouselThumbnailWindow } from '../../lib/imageCarouselThumbnails';
 import { useImagePanZoom } from '../../lib/imagePanZoom';
@@ -960,16 +960,12 @@ function RecipeResultImageActions({
           </Button>
         </Tooltip>
       ) : null}
-        <Tooltip content={t('imageMenu.analyze')}>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label={t('imageMenu.analyze')}
-          >
-            <Wand width={14} height={14} />
-          </Button>
-        </Tooltip>
+      {selected ? (
+        <ExtensionActionButtons
+          className="size-(--control-height-sm)"
+          placement="image"
+          context={{ imageIds: [selected.id] }}
+        />
       ) : null}
       {menu}
     </div>

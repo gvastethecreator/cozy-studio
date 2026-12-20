@@ -18,3 +18,4 @@ Migrate in reviewable phases. Remove each old role when its last caller moves to
 
 ## Consequences
 
+Studio can adopt the palette now with no component substitution. The two copied CSS files need an explicit upstream update review. The current components still have their existing anatomy and behavior; their full migration is not part of Phase 1.

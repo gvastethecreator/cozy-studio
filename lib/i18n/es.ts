@@ -2507,10 +2507,30 @@ export const es: Dictionary = {
   'projectStyles.clear': 'Quitar todos',
   'projectStyles.count': { one: '{count} estilo', other: '{count} estilos' },
 
+  'extensions.open.style.gone': 'Este estilo ya no está disponible.',
+  'extensions.open.style.failed': 'No se pudo añadir el estilo.',
+  'extensions.open.style.added': '{name} está en la mezcla de estilos de Crear.',
+  'extensions.open.style.full':
+    'La mezcla de estilos de Crear ya tiene {max} estilos. Quita uno allí primero.',
+  'extensions.open.imageMissing': 'Esta imagen ya no está en la Biblioteca.',
+  'styleDraft.imageAlt': 'Imagen de la que sale el estilo',
+  'styleDraft.intro':
+    'Revisa los ocho campos y las sugerencias del agente para que el estilo funcione con cualquier sujeto.',
+  'styleDraft.pending': 'Falta',
+  'styleDraft.suggested': 'Sugerido por el agente',
+  'styleDraft.written': 'Escrito por ti',
+  'styleDraft.ask': 'Pedir solo esa parte',
+  'styleDraft.asking': 'Preguntando al agente…',
+  'styleDraft.askFailed': 'El agente no respondió, así que los campos siguen vacíos: {reason}',
+  'styleDraft.askEmpty': 'El agente no devolvió ninguno de los campos que faltan.',
   'styleDraft.returnTo': 'Volver a {name}',
   'styleDraft.savedBar': 'Estilo guardado.',
   'styleDraft.closedBar': 'El editor de estilos está cerrado.',
   'styleDraft.dismissBar': 'Descartar',
+  'styleDraft.placeholder': 'Descríbelo para cualquier motivo, no para esta imagen.',
+  'styleDraft.missing': {
+    one: 'Escribe o pide {fields} antes de guardar.',
+    other: 'Escribe o pide estos {count} campos antes de guardar: {fields}.',
   },
   'nav.label': 'Navegación de Studio',
   'nav.create': 'Crear',
@@ -2895,9 +2915,6 @@ export const es: Dictionary = {
   'composer.options.perception': 'Mapas de percepción',
   'composer.options.perceptionHint':
     'Cada mapa añade un prompt de percepción visual. Se ejecuta a 2K, esfuerzo alto, en PNG.',
-  'settings.modules.openSettings': 'Ajustes de {name}',
-  'settings.modules.offSettings':
-    'Este módulo está desactivado. Actívalo y recarga Studio para ver todos sus ajustes. Su biblioteca sigue en el disco.',
   'settings.modules.switch': '{name} activado',
   'settings.packs.invalid': {
     one: 'No se pudo leer {count} carpeta como pack',
@@ -3138,8 +3155,6 @@ export const es: Dictionary = {
   'settings.health.value.images': { one: '{count} imagen', other: '{count} imágenes' },
   'settings.health.value.ready': '{ready} de {count} listos',
   'settings.health.value.installed': { one: '{count} instalada', other: '{count} instaladas' },
-  'settings.health.value.on': 'Activo',
-  'settings.health.value.off': 'Apagado',
   'settings.health.detail.inline': {
     one: '{count} fila guarda datos en línea ({size}) que la limpieza puede sacar.',
     other: '{count} filas guardan datos en línea ({size}) que la limpieza puede sacar.',

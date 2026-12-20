@@ -174,13 +174,6 @@ export const PAGE_TOOLS = [
         : { error: 'That image is not loaded in the visible Library. Show its workspace first.' },
   },
   {
-    schema: z.strictObject({
-      imageIds: z.array(imageId).max(8).optional(),
-      prompt: z.string().max(8000).optional(),
-      intent: z.enum(['ask', 'prompts', 'variations', 'video']).optional(),
-    }),
-  },
-  {
     name: 'page_insert_wildcard',
     description:
       'Insert a wildcard chip at the caret of the Create prompt: list is an id from studio_wildcards (source:path or path), value pins one entry. The list must exist: an unknown list answers an error and inserts nothing. The user still edits and generates. Needs the Create view open.',

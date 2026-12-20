@@ -11,6 +11,7 @@ import { buildGenerationTaskSpecFromRecipe } from './recipeModules/taskSpec';
 export type FiledSourceSpec = ReturnType<typeof buildGenerationTaskSpecFromRecipe>;
 
 /**
+ * The source spec of a batch sent by an agent (MCP) or by an extension: Studio's default
  * config, one image per item, execution defaults from Studio Settings and the given filing.
  * Throws when the workflow or its references are invalid.
  */

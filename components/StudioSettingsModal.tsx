@@ -28,17 +28,7 @@ import {
   IconX as X,
 } from '@tabler/icons-react';
 import type React from 'react';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BUILT_IN_GENERATION_PROVIDERS } from '../packages/shared/src/generationContracts';
 import {
   compareGenerationProviderPresentation,
@@ -134,7 +124,6 @@ const DUPLICATE_POLICY_ROWS = [
 ] as const;
 
 const MCP_ACCESS_LEVELS = ['off', 'read', 'organize', 'write'] as const;
-
 
 interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;
@@ -585,7 +574,6 @@ function SettingsSearch({
 }
 
 function SettingsDialogActions({
-  showChanges,
   hasChanges,
   isSaving,
   fileNameError,
@@ -595,7 +583,6 @@ function SettingsDialogActions({
   onClose,
   onSave,
 }: {
-  showChanges: boolean;
   hasChanges: boolean;
   isSaving: boolean;
   fileNameError: string | null;
@@ -608,58 +595,52 @@ function SettingsDialogActions({
   const { t } = useT();
   return (
     <div className="studio-dialog-actions">
-      {showChanges && (
-        <>
-          <span role="status" className="mr-auto text-xs studio-muted">
-            {fileNameError ? (
-              <span className="text-[color:var(--wb-danger)]">
-                <span className="block">{fileNameError}</span>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={onFixFileName}
-                  className="studio-hit-target underline"
-                >
-                  {t('settings.chrome.fixFilename')}
-                </Button>
-              </span>
-            ) : isSaving ? (
-              t('settings.chrome.savingSettings')
-            ) : hasChanges ? (
-              t('settings.chrome.unsaved')
-            ) : null}
-          </span>
-          {hasChanges && (
+      <span role="status" className="mr-auto text-xs studio-muted">
+        {fileNameError ? (
+          <span className="text-[color:var(--wb-danger)]">
+            <span className="block">{fileNameError}</span>
             <Button
-              variant="secondary"
+              variant="ghost"
               type="button"
-              disabled={isSaving}
-              onClick={onDiscard}
-              className="px-(--space-4)"
+              onClick={onFixFileName}
+              className="studio-hit-target underline"
             >
-              {t('settings.chrome.discard')}
+              {t('settings.chrome.fixFilename')}
             </Button>
-          )}
-        </>
+          </span>
+        ) : isSaving ? (
+          t('settings.chrome.savingSettings')
+        ) : hasChanges ? (
+          t('settings.chrome.unsaved')
+        ) : null}
+      </span>
+      {hasChanges && (
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={isSaving}
+          onClick={onDiscard}
+          className="px-(--space-4)"
+        >
+          {t('settings.chrome.discard')}
+        </Button>
       )}
       <Button variant="secondary" type="button" onClick={onClose} className="px-(--space-4)">
         {t('settings.chrome.close')}
       </Button>
-      {showChanges && (
-        <Button
-          variant={canSave ? 'default' : 'secondary'}
-          type="button"
-          onClick={onSave}
-          disabled={!canSave}
-        >
-          {isSaving ? (
-            <LoaderCircle size={15} className="animate-spin" />
-          ) : (
-            <Save width={15} height={15} />
-          )}
-          {isSaving ? t('settings.chrome.saving') : t('settings.chrome.save')}
-        </Button>
-      )}
+      <Button
+        variant={canSave ? 'default' : 'secondary'}
+        type="button"
+        onClick={onSave}
+        disabled={!canSave}
+      >
+        {isSaving ? (
+          <LoaderCircle size={15} className="animate-spin" />
+        ) : (
+          <Save width={15} height={15} />
+        )}
+        {isSaving ? t('settings.chrome.saving') : t('settings.chrome.save')}
+      </Button>
     </div>
   );
 }

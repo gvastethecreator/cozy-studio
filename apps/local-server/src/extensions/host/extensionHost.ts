@@ -172,11 +172,6 @@ export interface ExtensionHostOptions {
   publishEvent(type: string, payload: unknown): void;
   subscribeEvents(listener: (event: StudioEventForExtension) => void): () => void;
   log(level: 'info' | 'warn' | 'error', message: string): void;
-  /**
-   * Host-side data migrations by extension id, run in its data folder before each start of its
-   * child. A migration must be idempotent; a failure is logged and the extension still starts.
-   */
-  dataMigrations?: Record<string, (dataDir: string) => Promise<void>>;
   /** Model runtimes (`ctx.runtime`); an extension without one gets `runtime_unavailable`. */
   runtime?: ExtensionRuntimeManager;
   /** The ComfyUI launcher (`ctx.comfy`, API 1.6.0); without it every call is `launcher_unavailable`. */
@@ -1144,7 +1139,6 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     const serverEntry = insideRoot(root, manifest.code.server ?? '');
     if (!manifest.code.server || !serverEntry)
       throw new ExtensionHostError('extension_not_found', `${manifest.title} has no server.`, 404);
-    const migration = options.dataMigrations?.[manifest.id];
     const dataDir = evaluated.granted.includes('storage') ? dataDirOf(manifest.id) : null;
     const supervisor: ExtensionSupervisor = createExtensionSupervisor({
       ...options.supervisor,
@@ -1155,16 +1149,6 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         // The approval covers the files on disk now, also when a child starts again later.
         if (evaluated.origin === 'installed') await filesHash(evaluated.installed, true);
         await requireActive(evaluated.installed);
-        if (!migration || !dataDir) return;
-        try {
-          await mkdir(dataDir, { recursive: true });
-          await migration(dataDir);
-        } catch (error) {
-          options.log(
-            'error',
-            `[${manifest.id}] data migration failed; nothing was renamed: ${error instanceof Error ? error.message : String(error)}`,
-          );
-        }
       },
       onExit: () => {
         if (supervisors.get(manifest.id)?.supervisor === supervisor)

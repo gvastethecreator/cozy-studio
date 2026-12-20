@@ -344,6 +344,7 @@
   color: var(--wb-muted);
   text-align: right;
 }
+/* Rows written as label + strong/small (provider cards). */
 .settings-row strong,
 .settings-row small {
   display: block;

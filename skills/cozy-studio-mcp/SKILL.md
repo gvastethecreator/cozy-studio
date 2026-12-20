@@ -30,6 +30,7 @@ The `cozy-studio-mcp` tools operate the user's running Cozy Studio. Each tool's 
    | Wildcard lists, `@{list}` tokens in a prompt, varied batches, helpers for writing prompts        | [wildcards-and-helpers](references/wildcards-and-helpers.md)     |
    | Storage, disk use, duplicates, the Trash                                                         | [maintenance-and-cleanup](references/maintenance-and-cleanup.md) |
    | An error or an unexpected result                                                                 | [troubleshooting](references/troubleshooting.md)                 |
+   - For a code extension, use its declared tools and its own agent guide. If its tools are missing, let the user check Settings → Extensions. Never enable it or accept permissions for them.
    - One read call, such as a list of workspaces, needs no reference.
    - Done when you read the reference for each branch of the request.
 

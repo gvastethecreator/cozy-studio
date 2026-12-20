@@ -2441,12 +2441,30 @@ export const en = {
   'projectStyles.clear': 'Unlink all',
   'projectStyles.count': { one: '{count} style', other: '{count} styles' },
 
-  // image toast, Cozy's style editor, the erase action (also with the module off) and the notice of
-  // The erase's own failures: Settings shows them with the module off.
+  'extensions.open.style.gone': 'This style is no longer available.',
+  'extensions.open.style.failed': 'Could not add the style.',
+  'extensions.open.style.added': '{name} is in the style mix in Create.',
+  'extensions.open.style.full':
+    'The style mix in Create already has {max} styles. Remove one there first.',
+  'extensions.open.imageMissing': 'This image is no longer in the Library.',
+  'styleDraft.imageAlt': 'Image the style comes from',
+  'styleDraft.intro':
+    'Review all eight fields, including agent suggestions, so the style works with any subject.',
+  'styleDraft.pending': 'Missing',
+  'styleDraft.suggested': 'Suggested by the agent',
+  'styleDraft.written': 'Written by you',
+  'styleDraft.ask': 'Ask only for this part',
+  'styleDraft.asking': 'Asking the agent…',
+  'styleDraft.askFailed': 'The agent did not answer, so the fields stay empty: {reason}',
+  'styleDraft.askEmpty': 'The agent returned none of the missing fields.',
   'styleDraft.returnTo': 'Back to {name}',
   'styleDraft.savedBar': 'Style saved.',
   'styleDraft.closedBar': 'The style editor is closed.',
   'styleDraft.dismissBar': 'Dismiss',
+  'styleDraft.placeholder': 'Describe it for any subject, not for this image.',
+  'styleDraft.missing': {
+    one: 'Write or ask for {fields} before you save.',
+    other: 'Write or ask for these {count} fields before you save: {fields}.',
   },
   'nav.label': 'Studio navigation',
   'nav.create': 'Create',
@@ -2825,9 +2843,6 @@ export const en = {
   'composer.options.perception': 'Perception maps',
   'composer.options.perceptionHint':
     'Each map adds a Visual Perception prompt. It runs at 2K, High effort, as PNG.',
-  'settings.modules.openSettings': '{name} settings',
-  'settings.modules.offSettings':
-    'This module is off. Turn it on and reload Studio to see all its settings. Its library stays on disk.',
   'settings.modules.switch': '{name} on',
   'settings.packs.invalid': {
     one: '{count} folder could not be read as a pack',
@@ -3058,8 +3073,6 @@ export const en = {
   'settings.health.value.images': { one: '{count} image', other: '{count} images' },
   'settings.health.value.ready': '{ready} of {count} ready',
   'settings.health.value.installed': { one: '{count} installed', other: '{count} installed' },
-  'settings.health.value.on': 'On',
-  'settings.health.value.off': 'Off',
   'settings.health.detail.inline': {
     one: '{count} row holds inline data ({size}) that cleanup can move out.',
     other: '{count} rows hold inline data ({size}) that cleanup can move out.',

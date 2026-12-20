@@ -69,6 +69,13 @@ export default defineConfig({
               includeDependenciesRecursively: false,
               test: /[\\/]@tabler[\\/]icons-react[\\/]dist[\\/]esm[\\/]icons[\\/]Icon(?:Cube|Viewfinder|DownloadFilled)\.mjs$/,
             },
+            // Keep shared filled icons together with their factory to avoid a cycle with the shell.
+            {
+              name: 'filled-icons',
+              priority: 1,
+              includeDependenciesRecursively: false,
+              test: /[\\/]@tabler[\\/]icons-react[\\/]dist[\\/]esm[\\/](?:createReactComponent|defaultAttributes|icons[\\/]Icon\w+Filled)\.mjs$/,
+            },
             // Each language's messages in its own chunk. Shell modules use t(), so without these
             // groups shell-shared takes both dictionaries in with them.
             { name: 'i18n-en', test: /[\\/]lib[\\/]i18n[\\/]en\.ts(?:\?.*)?$/, priority: 1 },

@@ -1,3 +1,4 @@
+import { IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { Switch, SwitchLabel } from '@/components/ui/switch';
@@ -52,7 +53,7 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
       </p>
       <ul className="ob-workflows">
         {modules.map((module) => {
-          const artId = module.workflows[0] as PreferredWorkflow | undefined;
+          const artId = module.workflows[0];
           const titleId = `ob-workflow-${module.id}`;
           return (
             <li key={module.id}>
@@ -61,6 +62,7 @@ export function WorkflowsStep({ controller }: { controller: StudioOnboardingCont
                 data-enabled={!disabled.includes(module.id)}
               >
                 <span className="ob-workflow-art">
+                  <WorkflowCardArt id={artId} />
                 </span>
                 <span className="ob-workflow-text">
                   <span id={titleId} className="ob-title">

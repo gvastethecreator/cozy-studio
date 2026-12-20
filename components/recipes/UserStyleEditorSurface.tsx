@@ -62,6 +62,7 @@ interface UserStyleEditorSurfaceProps {
   mode: UserStyleEditorMode;
   initialDraft: UserStylePresetDraft;
   initialSource: UserStylePresetSource | null;
+  /** Saved with a new style, such as the analyzed image of an extension draft. */
   initialAssets?: UserStylePresetAssets;
   /** Visual DNA fields the draft leaves empty: marked, and required before saving. */
   pendingFields?: UserStyleVisualDnaKey[];
@@ -477,7 +478,9 @@ function useUserStyleEditorSessionController({
         referenceImages: includedReferenceImages,
         disabledDraftFields,
       };
+      // An extension draft keeps its origin and session; the assist is recorded beside it.
       sourceRef.current =
+        sourceRef.current?.kind === 'extension'
           ? {
               ...sourceRef.current,
               data: mergeSourceData(sourceRef.current.data, { assist: assistData }),
@@ -611,6 +614,7 @@ function useUserStyleEditorSessionController({
       try {
         const answer = await requestFields(missingFields);
         const filled = missingFields.filter((key) => answer[key]?.trim());
+        if (filled.length === 0) throw new Error(t('styleDraft.askEmpty'));
         if (!mountedRef.current) return;
         const currentDraft = normalizedDraftRef.current;
         const applied: Partial<Record<UserStyleVisualDnaKey, string>> = {};
@@ -693,6 +697,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
           {previewImage && (
             <img
               src={previewImage}
+              alt={t('styleDraft.imageAlt')}
               className="size-12 shrink-0 rounded-thumb object-cover"
             />
           )}
@@ -802,6 +807,7 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
           )}
           {missingLabels.length > 0 && (
             <p role="status" className="text-[color:var(--wb-warning)]">
+              {t('styleDraft.missing', {
                 count: missingLabels.length,
                 fields: missingLabels.join(', '),
               })}
@@ -972,6 +978,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
   return (
     <>
       <h3>{t('styleEditor.defineLanguage')}</h3>
+      {pendingFields.length > 0 && <p>{t('styleDraft.intro')}</p>}
       {missingFields.length > 0 && canRequestFields && (
         <div className="user-style-chip-list">
           <Button
@@ -980,12 +987,13 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
             disabled={busy}
             onClick={() => void handleRequestFields()}
           >
-            {isRequesting
+            {isRequesting ? t('styleDraft.asking') : t('styleDraft.ask')}
           </Button>
         </div>
       )}
       {requestError && (
         <p role="alert" className="text-[color:var(--wb-danger)]">
+          {t('styleDraft.askFailed', { reason: requestError })}
         </p>
       )}
       <div className="user-style-dna-fields">
@@ -1004,7 +1012,10 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
                     className={`ml-2 text-xs ${missing ? 'text-[color:var(--wb-warning)]' : 'text-[color:var(--wb-muted)]'}`}
                   >
                     {missing
+                      ? t('styleDraft.pending')
                       : suggested
+                        ? t('styleDraft.suggested')
+                        : t('styleDraft.written')}
                   </span>
                 )}
               </span>
@@ -1014,6 +1025,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
                 rows={3}
                 required={pending}
                 aria-invalid={missing || undefined}
+                placeholder={pending ? t('styleDraft.placeholder') : undefined}
               />
             </label>
           );

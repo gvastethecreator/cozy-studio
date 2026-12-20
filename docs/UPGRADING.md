@@ -119,6 +119,7 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 - Studio copies the database to `.studio/state/pre-migration/` and then updates it. The first start can take longer on a large Library.
 - A Default workspace that you never renamed is now named **Outputs**.
 - Your language, Agent access and other saved choices stay.
+- New installations turn on tagging, the Library details panel and result thumbnails on the right. Cozy Organizer is available separately in **Settings → Extensions**.
 - The new workflows are on. Turn them off in **Settings → Extensions**.
 - Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard stay on if you made a job, an image or a run with them in 0.3.0. If you did not, they are off. Turn them on in **Settings → Extensions**.
 - **Settings → Maintenance** can offer to move old input files into one place. Nothing moves until you select it.
@@ -217,15 +218,19 @@ When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any u
 
 ## MCP changes since 0.3.0
 
-No tool was removed or renamed. The server has 66 tools; 0.3.0 had 30. [Studio MCP](agents/mcp.md) is the full contract. The access levels are unchanged: Read only (default), Organize and Full control.
+[Studio MCP](agents/mcp.md) lists the built-in tools. Enabled extensions add their own tools at runtime.
 
 ### New tools
 
-| Access       | Tools                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full control | `studio_set_collection_folders`, `studio_move_images`, `studio_rename_images`, `studio_undo_rename`, `studio_import_from_source`                                                                                                                                                                                                                                                                                      |
+| Access       | Tools                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read only    | `studio_comfy`, `studio_wildcards`, `studio_helpers`, `studio_preview_collection_folders`, `studio_image`, `studio_library_health`, `studio_find_duplicates`, `studio_suggest_groups`, `studio_style_mixes`, `studio_preview_rename`, `studio_output_sources`, `studio_extension_runtime` |
+| Organize     | `studio_save_wildcards`, `studio_import_wildcards`, `studio_add_starter_wildcards`, `studio_save_prompt_template`, `studio_set_appearance`, `studio_create_workspace`, `studio_restore_images`, `studio_request_extension_runtime`, `studio_request_comfy_setup`                          |
+| Full control | `studio_set_collection_folders`, `studio_move_images`, `studio_rename_images`, `studio_undo_rename`, `studio_import_from_source`                                                                                                                                                          |
 
+The `organizer_` tools come from the Cozy Organizer extension and exist only while it is on.
 
+A browser agent in the open Studio page also gets page tools (`page_state`, `page_navigate`, `page_show_library`, `page_select_images`, `page_open_image`, `page_insert_wildcard`). Enabled extensions can add page actions that open a view with context.
 
 ### Changed tools
 
@@ -237,6 +242,7 @@ No tool was removed or renamed. The server has 66 tools; 0.3.0 had 30. [Studio M
 | `studio_generate`                                           | New: `expectedProviderApprovalId`, for extension providers                                                                                                                                                             |
 | `studio_import_reference`, `studio_import_reference_file`   | New: `preservePng`. An image the workspace already has is not imported twice                                                                                                                                           |
 | `studio_save_smart_collection`                              | New rule field: `color`                                                                                                                                                                                                |
+| `studio_update_settings`                                    | New keys (below); `disabledWorkflowModules` accepts `visual-perception` and `relight`, besides the built-in workflows that 0.3.0 had                                                                                   |
 | `studio_providers`                                          | Adds models, live usage, custom and extension providers                                                                                                                                                                |
 | `studio_recipes`                                            | Adds `enabled` and extension workflows                                                                                                                                                                                 |
 | `studio_batch`, `studio_job`                                | Add credit and provider details                                                                                                                                                                                        |

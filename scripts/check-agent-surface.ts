@@ -12,6 +12,7 @@ const DECISION =
   /^(tool:[a-z_]+(?:,\s*[a-z_]+)*(?:,\s*agent-http)?|agent-http|(?:ui|user|internal|pending):\s*(.*))$/;
 const MIN_REASON = 12;
 const SKIPPED_SETTINGS = new Set(['schemaVersion', 'updatedAt']);
+const TOOL_TOKEN = /\b(?:studio|organizer|page)_[a-z][a-z_]*[a-z]\b/g;
 // Words with a tool prefix that are not tools.
 const NOT_TOOLS = new Set(['studio_mcp']);
 // Tools the official Cozy Organizer code extension adds while it is enabled (ADR 0016). Its
@@ -67,6 +68,7 @@ function expandTemplate(text: string, index: number, routePath: string) {
   return [routePath.replace(/\$\{(\w+)\}/g, ':$1')];
 }
 
+/** Static scan of the Hono mounts in appFactory.ts. */
 export function scanRoutes(cwd: string) {
   const routes = new Set<string>();
   const seen = new Set<string>();

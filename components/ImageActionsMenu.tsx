@@ -23,7 +23,6 @@ import {
   IconPhotoFilled as MediaImage,
   IconSun as Sun,
   IconClockFilled as Clock,
-  IconWandFilled as MagicWand,
   IconCursorText as RenameIcon,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';

@@ -35,6 +35,7 @@ What the code shows:
 
 ADR 0016 → Three kinds of features, third bullet, becomes:
 
+> Every named Create workflow runs through an enabled code extension with a `workflows` contribution. Remove the built-in implementations before 1.0.0. **Default** and **Styles** remain core.
 
 ADR 0011 → Workflow modules: "A module is Studio code … never downloaded" applies only to the remaining built-ins. `CONTEXT.md` **Workflow Module** narrows to the remaining built-ins; **Workflow Extension** names a code extension that contributes Create workflows.
 
@@ -122,6 +123,7 @@ Consequences:
 
 ### D-b. Process cost
 
+ADR 0016 runs one Bun child per enabled extension. Ten workflow extensions plus the Organizer can mean eleven child processes.
 
 What needs a process:
 
@@ -239,6 +241,7 @@ The owner decided to keep the built-in workflow modules and not to remove them f
 
 ### Amendment: Removal before 1.0.0 (2026-12-19)
 
+This decision supersedes [“The built-in workflows stay”](#amendment-the-built-in-workflows-stay-2026-12-14) (2026-12-14) and resumes D-h. Remove every named Create workflow from Studio core before the stable 1.0.0 release. This includes workflows hidden from the public. Default and Styles remain core.
 
 A named workflow runs only through an enabled code extension. Keep its stored recipe ID. Publish each replacement offered to users before the removal release. Removing a hidden workflow does not authorize publishing it. Keep unpublished ports in private staging and out of public history and the index until publication is approved.
 
@@ -261,6 +264,7 @@ Nothing here changes ADR 0016 → Platforms. Workflow bundles stay JavaScript on
 - `docs/ARCHITECTURE.md`: the generation flow step reads "the workflow definition (core or extension) builds the spec; Studio checks it". Create mounts workflows through one slot once D-c ships.
 - ADR 0011 → Workflow modules and ADR 0016 → Three kinds of features carry "Amended by" notes. ADR 0015 gets the v2 note when the `workflow` field ships.
 - `docs/agents/mcp.md` and `skills/cozy-studio-mcp/` describe `studio_recipes` with `extensionId`, `enabled`, `mcp`, and the new error codes.
+- Default and Styles are core recipes, not modules.
 - Each workflow gets its own version, changelog and release in `cozy-extensions`.
 - After the built-ins are removed, a user without network on first run has Default and Styles until the workflows download.
 

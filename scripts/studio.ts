@@ -9,22 +9,16 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { stopDevProcesses, waitForFirstDevProcessExit } from './devProcessPolicy';
-import {
-  isPortAvailable,
-  probeUrl,
-  waitForPortRelease,
-  waitForRendererReady,
-} from './devPortFinder';
+import { isPortAvailable, waitForPortRelease } from './devPortFinder';
 import { STUDIO_RESTART_EXIT_CODE } from '../packages/shared/src/repositoryUpdates';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
-import { openLocalBrowser } from './portable-start';
 import { showStudioTrayIcon } from './studioTrayIcon';
 
 const root = path.resolve(import.meta.dirname, '..');
 const port = Number(process.env.STUDIO_SERVER_PORT) || 17223;
 const distDir = resolveUiDistDir(process.env, root);
-const entryUrl = `http://127.0.0.1:${port}/${entryPath}`;
-const uiBuildIsReady = () =>
+const entryUrl = `http://127.0.0.1:${port}/`;
+const uiBuildIsReady = () => uiDistIsReady(distDir);
 const stampPath = path.join(distDir, '.studio-build-commit');
 
 function headCommit() {

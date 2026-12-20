@@ -16,6 +16,7 @@ import { BetaBadge } from '@/components/ui/BetaBadge';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import type { HeaderToolbarProps } from '../HeaderToolbar';
+import { catalogDropProps } from '../../lib/catalogImageDrag';
 import { getLanguage, useT } from '../../lib/i18n';
 import Logo from '../Logo';
 import { useAnimationEngine } from '../../lib/animation';
@@ -143,9 +144,11 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
                   : undefined
               }
               onClick={() => run(() => props.onViewChange(id as HeaderToolbarProps['currentView']))}
+              {...drops.get(id)}
             >
               <Icon width={21} height={21} aria-hidden="true" />
               <span className="studio-rail-label">{label}</span>
+              {betaViewIds.has(id) ? <BetaBadge /> : null}
             </Button>
           ))}
         </div>

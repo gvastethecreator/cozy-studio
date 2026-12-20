@@ -114,20 +114,17 @@ export function extensionNavigation(
       draft({ data, returnTo, ...draft }) {
         const item = current();
         const hash = extensionHash(id, returnTo);
-        offerStyleDraft(
-          {
-            ...draft,
-            source: { kind: 'extension', data: { ...data, extensionId: id } },
-            returnTo: {
-              label: t('styleDraft.returnTo', { name: item.title }),
-              run: () => {
-                if (enabledView(id)) window.location.hash = hash;
-                else addToastToStore(t('extensions.view.off', { name: item.title }), 'warning');
-              },
+        offerStyleDraft({
+          ...draft,
+          source: { kind: 'extension', data: { ...data, extensionId: id } },
+          returnTo: {
+            label: t('styleDraft.returnTo', { name: item.title }),
+            run: () => {
+              if (enabledView(id)) window.location.hash = hash;
+              else addToastToStore(t('extensions.view.off', { name: item.title }), 'warning');
             },
           },
-          {},
-        );
+        });
         requestStudioOpen({ kind: 'styles' });
       },
     },

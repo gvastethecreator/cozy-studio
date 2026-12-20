@@ -1,5 +1,3 @@
-import { isWorkflowModuleEnabled } from './workflowModuleState';
-
 export const CATALOG_IMAGE_DRAG_TYPE = 'application/x-cozy-catalog-image';
 
 export function writeCatalogImageDrag(event: React.DragEvent, imageId: string) {

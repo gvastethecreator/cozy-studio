@@ -44,13 +44,7 @@ import { OPEN_WORKSPACE_SWITCHER } from '../../lib/workspaceLifecycle';
 import { t, useT } from '../../lib/i18n';
 
 export interface StudioStatusBarProps {
-  currentView?:
-    | 'studio'
-    | 'recipes'
-    | 'styles'
-    | 'jobs'
-    | 'comfy'
-    | `ext/${string}`;
+  currentView?: 'studio' | 'recipes' | 'styles' | 'jobs' | 'comfy' | `ext/${string}`;
   selectedCount?: number;
   onClearSelection?: () => void;
   providerUsage: ProviderUsageSummaries;

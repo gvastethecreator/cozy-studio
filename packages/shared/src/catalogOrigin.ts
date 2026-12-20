@@ -1,5 +1,6 @@
 /**
  * Where a Catalog Entry came from. `generated`: a Studio job made it. `input`: an image the user gave
+ * Studio to work from (a Create reference, an MCP or extension reference import). `imported`: an
  * image Studio did not make, brought in from elsewhere (External Output Source, Library Archive).
  */
 export const CATALOG_ORIGINS = ['generated', 'input', 'imported'] as const;

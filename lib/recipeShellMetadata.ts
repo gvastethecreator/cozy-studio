@@ -25,6 +25,9 @@ export function getRecipeShellTitle(recipeId: string, aliasId?: string | null) {
 }
 
 /** The name of a built-in workflow module in the UI language. */
+export function getWorkflowModuleTitle(module: (typeof WORKFLOW_MODULES)[number]) {
+  return getRecipeShellTitle(module.recipeIds[0]);
+}
 
 export function getRecipePromptPlaceholder(recipeId: string | null | undefined) {
   const key = isRegisteredRecipeId(recipeId) ? RECIPE_PROMPT_PLACEHOLDERS[recipeId] : undefined;

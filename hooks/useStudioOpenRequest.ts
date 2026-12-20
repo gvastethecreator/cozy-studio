@@ -29,6 +29,7 @@ export type StudioOpenRequest =
    */
   | { kind: 'variation'; sourceImageId: string; prompt: string };
 
+/** True when the shell took the request. A page without the shell gets false. */
 export function requestStudioOpen(request: StudioOpenRequest): boolean {
   const event = new CustomEvent<StudioOpenRequest>(STUDIO_OPEN_REQUEST, {
     detail: request,

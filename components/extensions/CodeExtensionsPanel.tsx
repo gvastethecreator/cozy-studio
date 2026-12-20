@@ -2,7 +2,6 @@ import { localizedServerText } from '../../lib/serverText';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   IconChevronDown as Chevron,
-  IconMicroscope as Microscope,
   IconPuzzleFilled as Puzzle,
   IconShieldCheckFilled as Shield,
 } from '@tabler/icons-react';
@@ -62,10 +61,6 @@ import {
   useExtensionKeys,
   type ExtensionKeyState,
 } from './ExtensionProviderKeys';
-import {
-  ModulesReloadNotice,
-  useWorkflowModules,
-} from './WorkflowModuleParts';
 
 // Settings → Extensions: one list of what adds to Studio. A built-in workflow module (ADR 0011) and
 // the code extension that replaces it (ADR 0016, ADR 0019) share one row. Facts, models and the

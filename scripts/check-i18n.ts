@@ -16,14 +16,7 @@ import { parse } from '@babel/parser';
 const ROOT = process.cwd();
 
 /** Directories and files that give text to the interface. Tests, generated files and `.d.ts` are skipped. */
-const SCAN = [
-  'components',
-  'hooks',
-  'lib',
-  'contexts',
-  'services',
-  'utils',
-];
+const SCAN = ['components', 'hooks', 'lib', 'contexts', 'services', 'utils'];
 const SKIPPED_FILE = /(?:\.test\.|\.generated\.|\.d\.ts$|\/i18n\/)/;
 
 /** Our own components name their text props like `familyLabel` or `emptyTitle`. */
@@ -431,6 +424,7 @@ function main() {
   }
   for (const f of findings) {
     console.error(
+      `${f.file}:${f.line}  "${f.text.slice(0, 90)}"\n    Move it to lib/i18n/{en,es}.ts and use t('key').`,
     );
   }
   for (const problem of problems) console.error(problem);

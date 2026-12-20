@@ -215,6 +215,7 @@ When a starter or compilation pack copies styles from full packs (`copiedFrom`),
 A code extension adds a view in the rail and tools for agents. It runs its own code in a separate process on this computer, so Studio installs every one turned off. **Settings → Extensions** lists them in one place with the built-in workflows. When an extension replaces a built-in workflow, both share one row; the details of that row hold the switch of the built-in version.
 
 - **Available from your sources** lists the code extensions your sources publish. **Install** only copies the files. Agents cannot install, remove or turn on a code extension.
+- **Cozy Organizer** (beta) plans tags and collections for Library images. Studio does not install it for you: install it here when you want it. You review each plan before it changes anything, and every applied plan can be undone.
 
 - An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. While it is off, the row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
 - Any other extension opens a dialog first. The dialog shows the extension id, the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
@@ -310,15 +311,6 @@ Open the workflow picker in Create to switch between image, character, camera, a
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
 - Style packs can ship wildcard lists (`files.wildcards`); they show in the `@` menu and the wildcard browser.
 - Style packs that ship declarative component atlases (`files.components`) open their finishes, layouts and recipes in Component Studio. It exports a digital PNG composition and does not certify a physical print process.
-
-
-
-3. Read the report: light, camera, composition, palette and the pieces of the image. Palette area and the luma histogram are measured in your browser; everything the agent writes is marked as estimated.
-4. Copy prompts for the whole image or per piece, in image or video format. A video prompt starts from the image as its first frame, in three intensities.
-
-The Wizard chat, opened from Create, the Library or the image viewer, answers questions, composes prompts and makes variations of an image.
-
-The **Prompts** view lists the prompts you saved on purpose. Turning the module off keeps your library; **Erase** in the module's row in Settings removes it after a backup.
 
 ### Wildcards
 

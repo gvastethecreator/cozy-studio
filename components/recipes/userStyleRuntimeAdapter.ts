@@ -43,6 +43,7 @@ function isLibraryImage(value: unknown): value is string {
 }
 
 /**
+ * The card image a user style carries, if any. The style
  * keeps the Library path; the URL goes through the Studio server, which the UI may not share.
  */
 export function userStylePreviewImage(preset: StyleRuntimePreset): string | undefined {

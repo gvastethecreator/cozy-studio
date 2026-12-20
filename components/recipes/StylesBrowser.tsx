@@ -833,7 +833,7 @@ function useStylesBrowserController({
       if (
         !workflowPromptOnly &&
         (fromExternalDraft ||
-            style.createdAt === style.updatedAt)) &&
+          (style.source?.kind === 'extension' && style.createdAt === style.updatedAt)) &&
         !selectedStyleIds.has(style.id)
       ) {
         toggleStyle(
@@ -1503,6 +1503,7 @@ function useStylesBrowserController({
   const handleCreateUserStyle = () => {
     void userStyles.open({ kind: 'create' });
   };
+  // An extension draft opens the editor once; the user reviews and saves it there.
   const openUserStyleEditor = userStyles.open;
   useEffect(() => {
     if (!userStyleEditorSession) externalDraftActiveRef.current = false;

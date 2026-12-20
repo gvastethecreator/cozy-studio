@@ -184,6 +184,7 @@ A row with `hasModel: true` keeps a GLB model beside its picture; `has_model: tr
 
 ## Imported images
 
+`studio_import_reference` and `studio_import_reference_file` put each image in the Default workspace (`workspaceId: "default"`) with the tag `imported reference`. These images never count as unorganized. List them with `studio_catalog`, `workspace_id: "default"` and `q` set to `#"imported reference"`. When the user wants them filed for a project, add them to a collection in Default with `studio_organize_images`. Move them to the project workspace with `studio_move_images` only when the user asks for the move. An import of bytes the workspace already holds files nothing new: the result has `skipped: "already_in_library"` and `duplicateOf`, and `catalogImageId` is the existing image, so use it as the reference.
 
 ## Images from ComfyUI and other tools
 
@@ -223,6 +224,7 @@ An agent reads the same groups with `studio_suggest_groups` (`workspaceId`): eac
 
 ## Cozy Organizer plans (`organizer_*` MCP tools)
 
+These tools come from the Cozy Organizer code extension. They exist only while the Cozy Organizer extension is enabled in Settings > Extensions. The extension accepts structured multi-group organization plans for review in the Studio UI before anything changes:
 
 1. Call `organizer_propose_plan` (Organize access) with `{ workspaceIds?, agentLabel?, guidance?, groups: [{ workspaceId, collection, tags, imageIds, imageTags?, reason }], unchangedIds? }`. `imageTags` adds tags to single images of a group, `{ imageId: [tag] }`, on top of the group `tags`, so a word that one image matched never lands on the whole group. A plan covers at most 500 unique images (group images plus `unchangedIds`); a larger plan is refused with a 400, never cut. Studio validates every workspace, collection name, hashtag, and image ID without changing the Library, and stores the plan as `pending_review`.
 2. Ask the user to review, edit, and apply the plan in the **Cozy Organizer** view in Studio. The user can leave single images or whole groups out. Studio's **Apply** button confirms and applies in one step.

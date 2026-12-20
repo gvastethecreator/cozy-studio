@@ -687,9 +687,6 @@ export const SETTINGS_ROWS = [
     ],
   },
   {
-    keywords: ['analysis', 'agent'],
-  },
-  {
     id: 'storage',
     group: 'maintenance.storage',
     labelKey: 'settings.row.storage',

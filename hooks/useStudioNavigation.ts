@@ -9,7 +9,7 @@ import { preloadStudioViewportRoute } from '../lib/studioViewportRouteSurfaces';
 import { useLatestRef } from './useLatestRef';
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import type { Attachment, GeneratedImageWithConfig, RecipeId } from '../types';
-import { isWorkflowEnabled, isWorkflowModuleEnabled } from '../lib/workflowModuleState';
+import { isWorkflowEnabled } from '../lib/workflowModuleState';
 import { isExtensionView } from '../lib/codeExtensionState';
 import type { HashRouterState, StudioModuleView, StudioSectionView } from './useHashRouter';
 import { liftFromCard } from '../lib/viewerFlight';
@@ -88,14 +88,9 @@ export function useStudioNavigation({
 
   const previousViewIndexRef = useRef(0);
   const currentView = route.view === 'recipe' ? 'recipes' : route.view;
-  const currentViewIndex = [
-    'studio',
-    'recipes',
-    'recipe',
-    'styles',
-    'jobs',
-    'comfy',
-  ].indexOf(route.view);
+  const currentViewIndex = ['studio', 'recipes', 'recipe', 'styles', 'jobs', 'comfy'].indexOf(
+    route.view,
+  );
   let direction = 0;
   if (currentViewIndex !== previousViewIndexRef.current) {
     direction = currentViewIndex > previousViewIndexRef.current ? 1 : -1;

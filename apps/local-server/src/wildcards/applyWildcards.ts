@@ -1,4 +1,5 @@
 // Wildcard resolution at job intake (ADR 0021): once per job, for every caller (Create, MCP,
+// workflow extensions). Providers, styles and automatic tags read the resolved text;
 // `sourceSpec.metadata.wildcards` keeps the template and the picks for the recipe.
 import type { CreateJobRequest, GenerationTaskSpec } from '../../../../packages/shared/src';
 import { isRecord } from '../../../../packages/shared/src/types';

@@ -49,7 +49,6 @@ import {
   IconFolderPlus as FolderPlus,
   IconArrowRight as ArrowRight,
   IconDots as MoreHoriz,
-  IconWand as Wand,
   IconTextCaption as TitleCaption,
   IconFolder as FolderOutline,
   IconAlertTriangle as EmptyAlertIcon,
@@ -58,6 +57,7 @@ import {
   IconLayoutSidebarRight as SidebarRight,
   IconCursorText as RenameIcon,
 } from '@tabler/icons-react';
+import { writeCatalogImageDrag } from '../lib/catalogImageDrag';
 import {
   libraryActionExtensions,
   openExtensionView,
@@ -156,8 +156,6 @@ interface ImageCardStaticLabels {
   badgeInput: string;
   badgeImported: string;
   badgeFavorite: string;
-  badgeAnalyzed: string;
-  badgeAnalyzedTip: string;
   badgeModel: string;
   cardSelected: string;
   originOutputs: string;
@@ -194,7 +192,6 @@ interface ImageItemProps {
   imageWorkspace?: Workspace;
   isAllWorkspaces?: boolean;
   isTrash?: boolean;
-  isAnalyzed?: boolean;
   extensionBadge?: string;
   onRestoreImage?: (id: string) => void;
   onPurgeImage?: (id: string) => void;
@@ -615,7 +612,6 @@ function useImageItem(props: ImageItemProps) {
     workspaceId: props.workspaceId,
     isAllWorkspaces: props.isAllWorkspaces,
     isTrash: props.isTrash,
-    isAnalyzed: props.isAnalyzed,
     extensionBadge: props.extensionBadge,
     onRestoreImage: props.onRestoreImage,
     onPurgeImage: props.onPurgeImage,
@@ -766,9 +762,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
     );
   };
 
-  const statusLabel =
-    !model.isTrash &&
-    [model.extensionBadge, model.isAnalyzed && labels.badgeAnalyzed].filter(Boolean).join(' · ');
+  const statusLabel = !model.isTrash && model.extensionBadge;
   const metadataLine = <div className="library-card-facts">{metaItems.join(' · ')}</div>;
 
   const originBadge =
@@ -1015,10 +1009,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           <span className="library-card-origin-badge">{labels.badgeInput}</span>
         ) : null}
         {statusLabel ? (
-          <span
-            className="library-card-origin-badge is-status"
-            data-tooltip={model.extensionBadge ?? labels.badgeAnalyzedTip}
-          >
+          <span className="library-card-origin-badge is-status" data-tooltip={statusLabel}>
             <span className="truncate">{statusLabel}</span>
           </span>
         ) : null}
@@ -1343,9 +1334,6 @@ function useImageGrid(props: ImageGridProps) {
     detailsPanel = false,
     onDetailsPanelChange,
   } = props;
-  const [analyzedCatalogIds, setAnalyzedCatalogIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
   const codeExtensions = useCodeExtensions();
   const extensionBadges = useExtensionBadges(codeExtensions);
   const actionExtensions = useMemo(() => libraryActionExtensions(codeExtensions), [codeExtensions]);
@@ -1395,8 +1383,6 @@ function useImageGrid(props: ImageGridProps) {
       badgeInput: t('library.badge.input'),
       badgeImported: t('library.badge.imported'),
       badgeFavorite: t('library.favorites'),
-      badgeAnalyzed: t('library.badge.analyzed'),
-      badgeAnalyzedTip: t('library.badge.analyzedTip'),
       badgeModel: t('library.badge.model'),
       cardSelected: t('library.card.selected'),
       originOutputs: t('library.origin.outputs'),
@@ -2334,7 +2320,6 @@ function useImageGrid(props: ImageGridProps) {
     isAllWorkspaces,
     isTrash,
     extensionBadges,
-    analyzedCatalogIds,
     trashWorkspace,
     trashSummary,
     onEmptyTrash,
@@ -2539,7 +2524,6 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               isAllWorkspaces={model.isAllWorkspaces}
               isTrash={model.isTrash}
               extensionBadges={model.extensionBadges}
-              analyzedCatalogIds={model.analyzedCatalogIds}
               tagColors={model.tagColors}
               selectedImageIds={model.selectedImageIds}
               selectedImageIdSet={model.selectedImageIdSet}
@@ -3383,7 +3367,6 @@ interface ImageGridViewportProps {
   isAllWorkspaces: boolean;
   isTrash: boolean;
   extensionBadges: ReadonlyMap<string, string>;
-  analyzedCatalogIds: ReadonlySet<string>;
   tagColors: ReadonlyMap<string, string | null>;
   selectedImageIds: string[];
   selectedImageIdSet: ReadonlySet<string>;
@@ -3436,7 +3419,6 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
     isAllWorkspaces,
     isTrash,
     extensionBadges,
-    analyzedCatalogIds,
     tagColors,
     selectedImageIds,
     selectedImageIdSet,
@@ -3926,7 +3908,6 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
                   isAllWorkspaces={isAllWorkspaces}
                   isTrash={isTrash}
                   extensionBadge={extensionBadges.get(image.id)}
-                  isAnalyzed={analyzedCatalogIds.has(image.id)}
                   onRestoreImage={onRestoreSelected ? handleRestoreImage : undefined}
                   onPurgeImage={handlePurgeImage}
                   image={image}

@@ -222,8 +222,6 @@ if (import.meta.main) {
       } else if (req.method === 'GET' && pathname === '/api/providers/antigravity/usage') {
         // Two sequential CLI probes can each take ten seconds.
         server.timeout(req, 30);
-      } else {
-        if (timeout !== undefined) server.timeout(req, timeout);
       }
 
       return studio.app.fetch(req, {

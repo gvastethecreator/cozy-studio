@@ -30,6 +30,7 @@ interface ChatgptTextAuthoringDependencies {
   requestTimeoutMs?: number;
 }
 
+/** One structured text turn; style authoring sends no images, an extension analysis turn may. */
 interface ChatgptTextTurn extends StyleAuthoringRequest {
   schemaName?: string;
   images?: readonly { mimeType: string; base64: string }[];
@@ -225,6 +226,7 @@ export function createChatgptTextAuthoring({
       const token = await getAccessToken();
       return execute(input, model, signal, token, requestTimeoutMs);
     },
+    /** An extension analysis turn. The caller checks the usage window first. */
     async respond(input: ChatgptTextTurn, model: string, signal: AbortSignal) {
       signal.throwIfAborted();
       const token = await getAccessToken();

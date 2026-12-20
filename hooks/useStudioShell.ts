@@ -28,6 +28,10 @@ import { useLoadImageRecipe } from './useLoadImageRecipe';
 import { useStudioActionConfirmations } from './useStudioActionConfirmations';
 import { useStudioActivitySession } from './useStudioActivitySession';
 import { useJobsDeepLink } from './useJobsDeepLink';
+import {
+  useExtensionOpenRequests,
+  useExtensionVariationRequests,
+} from './useExtensionOpenRequests';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
 import { useStudioGallery } from './useStudioGallery';
@@ -472,6 +476,17 @@ export function useStudioShell(): StudioShellController {
     },
   });
 
+  const requestedImages = useExtensionOpenRequests({
+    isModalOpen: modal.isModalOpen,
+    openModal: handleOpenModal,
+    addToast,
+    setGenerationConfig: config.setGenerationConfig,
+    generationConfigRef: config.generationConfigRef,
+    maxAttachments: config.maxAttachments,
+    openCreate: () => handleViewChange('recipes'),
+    openStyles: () => handleViewChange('styles'),
+    defaultStyleIntensity: studioSettings.data.settingsDomain.settings?.defaultStyleIntensity,
+  });
 
   const selectedProviderId = studioSettings.data.settingsDomain.settings?.defaultProviderId;
   // The initial label is not a selection. Never submit until Settings has supplied the id.
@@ -567,6 +582,7 @@ export function useStudioShell(): StudioShellController {
       activeRecipe: recipe.activeRecipe,
       activeProviderReadiness,
     });
+  useExtensionVariationRequests(handleLoadRecipe, addToast);
 
   const { isResettingStudio, resetStudio } = useStudioReset({
     addToast,

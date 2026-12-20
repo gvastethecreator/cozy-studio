@@ -12,6 +12,7 @@ Accepted (2026-12-09).
 
 - **Catalog Entry origin (`catalog_images.origin`)**: Every Catalog Entry carries `origin IN ('generated', 'input', 'imported')` (migration 29):
   - `generated`: created by a Studio Persistent Job (`job_id IS NOT NULL`) or a format conversion of a generated image (`generation_config.imageConversion.sourceJobId`).
+  - `input`: reference images provided by the user (`imported reference` tag or `generation_config.source = 'imported reference'`, Create reference handoffs, and MCP and extension reference imports).
   - `imported`: images Studio did not generate, brought in from elsewhere (External Output Sources, Library Archives, conversions of job-less images).
   - Backfill in migration 29 mirrors `inferCatalogOrigin` (`packages/shared/src/catalogOrigin.ts`) using metadata only, without moving files or rewriting tags.
 - **Explicit read scopes (`scope=workspace|all|trash`)**: `GET /api/catalog`, `GET /api/catalog/ids`, and `GET /api/catalog/facets` keep single-workspace reads as the default. Reading across all workspaces requires explicit `scope=all` (for live entries) or `scope=trash` (for archived entries), so omitting `workspace_id` never silently widens a query. Keyset cursor pagination (`cursor` + `nextCursor`) on `(created_at DESC, id DESC)` and `(created_at ASC, id ASC)` is backed by indexes `idx_catalog_images_all_created` and `idx_catalog_images_deleted_origin`.

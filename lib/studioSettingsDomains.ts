@@ -1,11 +1,9 @@
-import { isWorkflowModuleEnabled } from './workflowModuleState';
 import { SETTINGS_SECTIONS, type SettingsRowId, type SettingsSectionId } from './settingsSchema';
 
 export type StudioSettingsDomainId = SettingsSectionId;
 
 export function visibleStudioSettingsDomainTabs() {
-  return SETTINGS_SECTIONS.filter(
-  );
+  return SETTINGS_SECTIONS;
 }
 
 export type OrganizationTab = 'tag' | 'collection';

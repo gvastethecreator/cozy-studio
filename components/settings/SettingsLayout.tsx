@@ -17,7 +17,6 @@ import {
   IconKeyFilled as KeyFilled,
   IconLanguage as ChatBubbleTranslate,
   IconLayoutNavbarFilled as WindowTabs,
-  IconMicroscopeFilled as Microscope,
   IconNetwork as Network,
   IconPaletteFilled as Palette,
   IconPlugConnected as ServerConnection,

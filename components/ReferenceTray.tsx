@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import {
   IconPencilFilled as Pencil,
   IconRefresh as Refresh,
-  IconWand as Wand,
   IconX as X,
 } from '@tabler/icons-react';
 import { WidgetNotice } from './shell/widgetParts';

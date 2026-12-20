@@ -35,6 +35,7 @@ Wildcards touch four core seams at once: the Create prompt box, job intake for e
 
 ### Resolution at intake
 
+- Studio resolves the prompt and the negative prompt once, at job intake on the server, for every caller: Create, MCP, workflows and extensions. A workflow extension's tokens stay opaque in its spec; intake resolves the final spec prompt.
 - **D5. A new pick per image** (`perImage`): item `i` of a batch uses `seed + i`. The seed is the caller's `wildcards.seed`, otherwise a hash of the batch `requestId`, so a resent batch gets the same picks. The single-job path uses a random seed unless one is given. The generator is mulberry32.
 - The batch route resolves each item before automatic filing, so prompt tags read the resolved text. An item that already carries `sourceSpec.metadata.wildcards` is not resolved again, so a retried job keeps its picks.
 - Providers, style compilation and `providerPrompt` see the resolved text. `sourceSpec.metadata.wildcards` keeps `{template, negativeTemplate, seed, mode, index, picks}`.

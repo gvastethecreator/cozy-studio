@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { captureRemovedWorkflows, REMOVED_WORKFLOWS_KEY } from './removedWorkflows';
 import { hasWorkflowUsage } from './workflowModuleUsage';
 import {
-  applyWorkflowModuleDefaults,
   EDITABLE_STUDIO_SETTINGS_KEY,
   readEditableStudioSettings,
   updateEditableStudioSettings,
@@ -79,12 +78,28 @@ describe('studioSettingsStore', () => {
     captureRemovedWorkflows(fresh, false, () => true);
     expect(offer(fresh)).toEqual({ pendingRecipeIds: [], reviewed: true });
 
-    const beta = createMemoryStorage();
-    applyWorkflowModuleDefaults(beta, (id) => id === 'cinematic' || id === 'sprite-atlas');
-    updateEditableStudioSettings(beta, {
-      disabledWorkflowModules: [...off(beta), 'character-sheet', 'sprite-atlas'],
+    // Read a beta snapshot directly. Current settings normalization may discard retired IDs.
+    const decisions = JSON.stringify([
+      'character-lab',
+      'cinematic',
+      'animation-sequence',
+      'sprite-atlas',
+    ]);
+    const beta = createMemoryStorage({
+      workflow_module_defaults: decisions,
+      [EDITABLE_STUDIO_SETTINGS_KEY]: JSON.stringify({
+        disabledWorkflowModules: [
+          'character-lab',
+          'animation-sequence',
+          'character-sheet',
+          'sprite-atlas',
+        ],
+      }),
     });
-    captureRemovedWorkflows(beta, false, () => false);
+    captureRemovedWorkflows(beta, false, () => {
+      throw new Error('Existing decisions must not be inferred again from usage');
+    });
+    expect(beta.getSetting('workflow_module_defaults')).toBe(decisions);
     expect(offer(beta)).toEqual({
       pendingRecipeIds: [...starters.filter((id) => id !== 'character'), 'cinematic'],
       reviewed: false,
@@ -121,8 +136,6 @@ describe('studioSettingsStore', () => {
     } finally {
       sqlite.close();
     }
-  });
-
   it('falls back to defaults when the stored payload is corrupt', () => {
     const storage = createMemoryStorage({
       [EDITABLE_STUDIO_SETTINGS_KEY]: '{broken-json',

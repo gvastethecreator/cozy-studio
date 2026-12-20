@@ -6,6 +6,7 @@ import {
 } from '../../../packages/shared/src/studioSettings';
 import { serverHiddenWorkflowModules } from './workflowModuleUsage';
 import { validateOutputTemplate } from '../../../packages/shared/src/outputLayout';
+import { normalizeDisabledWorkflowModules } from '../../../packages/shared/src/workflowModules';
 
 export const EDITABLE_STUDIO_SETTINGS_KEY = 'editable_studio_settings';
 
@@ -61,45 +62,4 @@ export function updateEditableStudioSettings(
     updatedAt,
   );
   return withHiddenModules(next);
-}
-
-/** Ids of the default-off modules whose first state was already decided. */
-export const WORKFLOW_MODULE_DEFAULTS_KEY = 'workflow_module_defaults';
-
-export function readWorkflowModuleDefaults(storage: StudioSettingsStorage) {
-  const raw = storage.getSetting(WORKFLOW_MODULE_DEFAULTS_KEY);
-  try {
-    const decided: unknown = JSON.parse(raw ?? '[]');
-    return new Set<string>(Array.isArray(decided) ? decided : []);
-  } catch {
-    return new Set<string>();
-  }
-}
-
-/**
- * Decides once per installation the first state of each default-off module (ADR 0011): off,
- * unless `inUse` finds the user's data for it. Later choices in Settings are never overridden.
- */
-export function applyWorkflowModuleDefaults(
-  storage: StudioSettingsStorage,
-  inUse: (id: WorkflowModuleId) => boolean,
-  updatedAt = new Date().toISOString(),
-) {
-  const known = readWorkflowModuleDefaults(storage);
-  const pending = DEFAULT_OFF_WORKFLOW_MODULES.filter((id) => !known.has(id));
-  if (pending.length === 0) return;
-  const off = pending.filter((id) => !inUse(id));
-  if (off.length > 0) {
-    const { disabledWorkflowModules } = readStoredStudioSettings(storage);
-    updateEditableStudioSettings(
-      storage,
-      { disabledWorkflowModules: [...disabledWorkflowModules, ...off] },
-      updatedAt,
-    );
-  }
-  storage.setSetting(
-    WORKFLOW_MODULE_DEFAULTS_KEY,
-    JSON.stringify([...known, ...pending]),
-    updatedAt,
-  );
 }

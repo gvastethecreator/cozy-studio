@@ -1,8 +1,4 @@
-import {
-  EDITABLE_STUDIO_SETTINGS_KEY,
-  readWorkflowModuleDefaults,
-  type StudioSettingsStorage,
-} from './studioSettingsStore';
+import { EDITABLE_STUDIO_SETTINGS_KEY, type StudioSettingsStorage } from './studioSettingsStore';
 
 export const REMOVED_WORKFLOWS_KEY = 'removed_workflows';
 
@@ -24,6 +20,18 @@ const LAB_ALIASES = [
   'character-variants',
   'character-transforms',
 ];
+
+// Older installations recorded the modules whose initial on/off state had been decided.
+// Read the original IDs once, without consulting today's registry or rewriting the record.
+function readWorkflowModuleDefaults(storage: StudioSettingsStorage) {
+  const raw = storage.getSetting('workflow_module_defaults');
+  try {
+    const decided: unknown = JSON.parse(raw ?? '[]');
+    return new Set<string>(Array.isArray(decided) ? decided : []);
+  } catch {
+    return new Set<string>();
+  }
+}
 
 function previouslyEnabled(storage: StudioSettingsStorage, inUse: (ids: string[]) => boolean) {
   // Normalization would discard IDs that no longer have a registered module.

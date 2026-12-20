@@ -112,9 +112,7 @@ import {
   resolvePublicLibraryAssetRequest,
 } from './libraries';
 import { log } from './logger';
-import { isWorkflowModuleInUse } from './workflowModuleUsage';
 import {
-  applyWorkflowModuleDefaults,
   readEditableStudioSettings,
   updateEditableStudioSettings,
   type StudioSettingsStorage,

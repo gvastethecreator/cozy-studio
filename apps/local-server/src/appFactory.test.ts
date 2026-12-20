@@ -486,7 +486,8 @@ describe('createStudioApp', () => {
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:17222');
   });
 
-  it('leaves no built-in run or depth endpoint mounted', async () => {
+  it('starts without writing retired workflow defaults or mounting run and depth endpoints', async () => {
+    const settingsStorage = { getSetting: () => null, setSetting: vi.fn() };
     const worker = createWorkerDependency();
     const studio = await createStudioApp({
       runInit: false,
@@ -494,9 +495,11 @@ describe('createStudioApp', () => {
         ...createFakeStores(),
         catalogStore: createFakeCatalogStore(),
         worker,
+        settingsStorage,
       },
     });
     try {
+      expect(settingsStorage.setSetting).not.toHaveBeenCalled();
       for (const prefix of ['/api/animation-sequence', '/api/sprite-atlas', '/api/depth-model']) {
         expect(studio.app.routes.filter(({ path }) => path.startsWith(prefix))).toEqual([]);
         const depth = prefix === '/api/depth-model';

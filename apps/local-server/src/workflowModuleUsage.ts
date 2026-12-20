@@ -9,11 +9,6 @@ interface UsageSources {
   libraryDirs: readonly string[];
 }
 
-/**
- * Whether the user's data shows that they used a module: a job or an image of one of its
- * workflows, or a saved run of its own. A module that starts off stays on for such a person.
- */
-
 /** The upgrade reader supplies historical IDs even after their modules leave the registry. */
 export function hasWorkflowUsage(ids: readonly string[], sources: UsageSources): boolean {
   if (ids.length > 0) {

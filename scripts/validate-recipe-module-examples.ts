@@ -11,7 +11,7 @@ if (asJson) {
   );
   for (const example of RECIPE_MODULE_EXAMPLES) {
     console.log(
-      `- ${example.id} | module=${example.moduleId} | task=${example.task} | providers=${example.supportedProviders.join(',')} | activation=${example.activation}`,
+      `- ${example.id} | module=${example.moduleId} | task=${example.task} | params=${Object.keys(example.recipeParams).join(',')} | providers=${example.supportedProviders.join(',')} | activation=${example.activation}`,
     );
   }
   for (const error of report.errors) console.error(`- ${error}`);

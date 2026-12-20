@@ -3,22 +3,13 @@ import path from 'node:path';
 
 import {
   composeGenerationQualityPromptSections,
-  createGenerationTaskSpec,
   type GenerationTaskSpec,
 } from '../packages/shared/src/generationContracts';
 import {
   isRecipeProviderDirectives,
   serializeRecipeProviderDirectives,
 } from '../packages/shared/src/recipeProviderDirectives';
-import { DEFAULT_GENERATION_CONFIG } from '../constants';
-import {
-  buildRecipeProviderDirectives,
-  createRecipeDefaultParams,
-  isRecipeTaskSupported,
-  listRecipeModules,
-  validateRecipeParams,
-  type RecipeModule,
-} from '../lib/recipeModules';
+import { STYLES_EXAMPLE, buildRecipeModuleExampleSpec } from '../lib/recipeModuleExamples';
 
 export interface EvaluationPair {
   recipeId: string;
@@ -111,136 +102,36 @@ export function createDirectivesVariant(spec: GenerationTaskSpec): EvaluationVar
   };
 }
 
-function sampleParamValue(module: RecipeModule, paramId: string, params: Record<string, unknown>) {
-  const value = params[paramId];
-  if (value !== undefined && value !== null && value !== '') return;
-  const descriptor = module.parameters.find((p) => p.id === paramId);
-  if (!descriptor) return;
-  if (descriptor.options?.length) params[paramId] = descriptor.options[0];
-  else if ('defaultValue' in descriptor) params[paramId] = descriptor.defaultValue;
-  else if (descriptor.kind === 'number') params[paramId] = descriptor.min ?? 1;
-  else if (descriptor.kind === 'boolean') params[paramId] = false;
-  else if (descriptor.kind === 'color') params[paramId] = '#808080';
-  else params[paramId] = `Auto ${descriptor.label}`;
-}
-
-export function buildRecipeSpec(module: RecipeModule): GenerationTaskSpec {
-  const params = createRecipeDefaultParams(module);
-  for (const param of module.parameters) {
-    if (param.required) sampleParamValue(module, param.id, params);
+export function buildRecipeSpec(moduleIds: string[] = []): GenerationTaskSpec {
+  for (const id of moduleIds) {
+    if (id !== STYLES_EXAMPLE.moduleId)
+      throw new Error(
+        `Unknown recipe module: ${id}. Only Styles is available offline (--recipe=styles).`,
+      );
   }
-
-  if (module.id === 'styles') {
-    params.presetId = 'SP00-001';
-    params.presetName = 'Evaluation Style';
-    params.mode = 'DIRECT_STYLE_SYNTHESIS';
-    params.aesthetic = 'editorial quality study';
-    params.colorTone = 'neutral studio reference';
-  }
-
-  const validation = validateRecipeParams(module, params);
-  if (!validation.valid) {
-    throw new Error(`Recipe ${module.id} params invalid: ${validation.errors[0]}`);
-  }
-
-  const task = module.defaultTask;
-  if (!isRecipeTaskSupported(module, task)) {
-    throw new Error(`Recipe ${module.id} does not support task ${task}`);
-  }
-
-  const recipeProviderDirectives = buildRecipeProviderDirectives(module, params);
-
-  return createGenerationTaskSpec({
-    id: `eval-${module.id}`,
-    task,
-    providerId: 'codex',
-    prompt: `Evaluation prompt for ${module.title}: generate a high-quality image following the recipe.`,
-    negativePrompt: 'text, watermark, signature, UI elements, low quality',
-    recipeId: module.id,
-    recipeParams: params,
-    stylePresetId: module.id === 'styles' ? 'SP00-001' : null,
-    assets: [],
-    quality: {
-      qualityPresetId:
-        task === 'sprite_sheet'
-          ? 'sprite_sheet'
-          : task === 'texture_generate'
-            ? 'texture'
-            : task === 'style_preset_card'
-              ? 'product_or_ui_asset'
-              : 'image_general',
-      subject: null,
-      composition: null,
-      style: module.title,
-      lighting: null,
-      color: null,
-      materials: null,
-      constraints: [],
-      negative: [],
-      referenceRoles: [],
-    },
-    output: {
-      count: 1,
-      aspectRatio: DEFAULT_GENERATION_CONFIG.aspectRatio,
-      imageSize: DEFAULT_GENERATION_CONFIG.imageSize,
-      mimeType: 'image/png',
-      requiresCatalogEntry: false,
-    },
-    metadata: {
-      recipeProviderDirectives,
-      recipeModule: {
-        id: module.id,
-        version: '1.0.0',
-        task: module.defaultTask,
-      },
-      execution: {
-        model: DEFAULT_GENERATION_CONFIG.executionModel,
-        reasoningEffort: DEFAULT_GENERATION_CONFIG.executionReasoningEffort,
-      },
-    },
-  });
+  const spec = buildRecipeModuleExampleSpec(STYLES_EXAMPLE);
+  delete spec.metadata.recipeModuleExample;
+  return { ...spec, id: `eval-${STYLES_EXAMPLE.moduleId}`, providerId: 'codex' };
 }
 
 export function evaluateRecipePrompts(moduleIds?: string[]): EvaluationSession {
-  const requestedModuleIds = new Set(moduleIds ?? []);
-  const modules =
-    requestedModuleIds.size > 0
-      ? listRecipeModules().filter((module) => requestedModuleIds.has(module.id))
-      : listRecipeModules();
-
-  const pairs: EvaluationPair[] = [];
-
-  for (const module of modules) {
-    if (!module) continue;
-
-    try {
-      const spec = buildRecipeSpec(module);
-      const bare = createBareVariant(spec);
-      const directives = createDirectivesVariant(spec);
-
-      pairs.push({
-        recipeId: module.id,
-        recipeTitle: module.title,
-        task: module.defaultTask,
+  const spec = buildRecipeSpec(moduleIds);
+  return {
+    sessionId: `eval-${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    pairs: [
+      {
+        recipeId: STYLES_EXAMPLE.moduleId,
+        recipeTitle: STYLES_EXAMPLE.title,
+        task: spec.task,
         prompt: spec.prompt,
         negativePrompt: spec.negativePrompt ?? '',
         stylePresetId: spec.stylePresetId,
         outputSize: spec.output.imageSize ?? '',
         aspectRatio: spec.output.aspectRatio ?? '',
-        variants: [bare, directives],
-      });
-    } catch (err) {
-      console.error(
-        `Failed to evaluate recipe ${module.id}:`,
-        err instanceof Error ? err.message : String(err),
-      );
-    }
-  }
-
-  return {
-    sessionId: `eval-${Date.now()}`,
-    createdAt: new Date().toISOString(),
-    pairs,
+        variants: [createBareVariant(spec), createDirectivesVariant(spec)],
+      },
+    ],
   };
 }
 
@@ -303,7 +194,13 @@ if (import.meta.main) {
   const isDryRun = process.argv.includes('--dry-run') || !outputArg;
   const shouldVerify = process.argv.includes('--verify');
 
-  const session = evaluateRecipePrompts(recipeFilter.length ? recipeFilter : undefined);
+  let session: EvaluationSession;
+  try {
+    session = evaluateRecipePrompts(recipeFilter);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
   const summary = createEvaluationSummary(session);
 
   if (isDryRun) {

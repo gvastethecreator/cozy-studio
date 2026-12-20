@@ -15,7 +15,7 @@ import type {
   LocalCodexSessionResponse,
 } from '../packages/shared/src';
 import { compileCodexImagegenInput } from '../apps/local-server/src/providers/codex/codexProvider';
-import { listRecipeModules } from '../lib/recipeModules';
+import { STYLES_EXAMPLE } from '../lib/recipeModuleExamples';
 import {
   buildRecipeSpec,
   createBareVariant,
@@ -319,64 +319,47 @@ export function createLiveRecipeEvaluationPlan(
   } = {},
 ): LiveRecipeEvaluationPlan {
   const variantNames = options.variantNames?.length ? options.variantNames : DEFAULT_VARIANT_NAMES;
-  const modules = listRecipeModules();
-  const orderedModuleIds =
-    options.moduleIds && options.moduleIds.length > 0
-      ? uniqueStrings(options.moduleIds)
-      : modules.map((module) => module.id);
-  const moduleMap = new Map<string, (typeof modules)[number]>(
-    modules.map((module) => [module.id, module]),
-  );
-  const pairs: LiveRecipeEvaluationPairPlan[] = [];
-
-  for (const moduleId of orderedModuleIds) {
-    const module = moduleMap.get(moduleId);
-    if (!module) {
-      throw new Error(`Unknown recipe module: ${moduleId}`);
-    }
-
-    const baseSpec = buildRecipeSpec(module);
-    const variants = variantNames.map((variantName) => {
-      const sourceSpec = createLiveVariantSourceSpec(baseSpec, variantName);
-      const evaluation = createEvaluationVariantForLiveSpec(sourceSpec, variantName);
-      const compiled = compileCodexImagegenInput({
-        id: `${baseSpec.id}-${variantName}`,
-        workspaceId: 'recipe-quality-eval',
-        prompt: sourceSpec.prompt,
-        execution: extractExecutionOptions(sourceSpec),
-        providerId: 'codex',
-        sourceSpec,
-      });
-
-      return {
-        name: variantName,
-        promptText: evaluation.promptText,
-        promptChars: evaluation.promptChars,
-        recipeDirectivesChars: evaluation.recipeDirectivesChars,
-        compiledPromptText: compiled.payload.text,
-        compiledPromptChars: compiled.payload.text.length,
-        metadata: evaluation.metadata,
-        sourceSpec,
-      } satisfies LiveRecipeEvaluationVariantPlan;
+  const baseSpec = buildRecipeSpec(options.moduleIds);
+  const variants = variantNames.map((variantName) => {
+    const sourceSpec = createLiveVariantSourceSpec(baseSpec, variantName);
+    const evaluation = createEvaluationVariantForLiveSpec(sourceSpec, variantName);
+    const compiled = compileCodexImagegenInput({
+      id: `${baseSpec.id}-${variantName}`,
+      workspaceId: 'recipe-quality-eval',
+      prompt: sourceSpec.prompt,
+      execution: extractExecutionOptions(sourceSpec),
+      providerId: 'codex',
+      sourceSpec,
     });
 
-    pairs.push({
-      recipeId: module.id,
-      recipeTitle: module.title,
-      task: baseSpec.task,
-      prompt: baseSpec.prompt,
-      negativePrompt: baseSpec.negativePrompt ?? '',
-      stylePresetId: baseSpec.stylePresetId,
-      outputSize: baseSpec.output.imageSize ?? '',
-      aspectRatio: baseSpec.output.aspectRatio ?? '',
-      variants,
-    });
-  }
+    return {
+      name: variantName,
+      promptText: evaluation.promptText,
+      promptChars: evaluation.promptChars,
+      recipeDirectivesChars: evaluation.recipeDirectivesChars,
+      compiledPromptText: compiled.payload.text,
+      compiledPromptChars: compiled.payload.text.length,
+      metadata: evaluation.metadata,
+      sourceSpec,
+    } satisfies LiveRecipeEvaluationVariantPlan;
+  });
+
+  const pair: LiveRecipeEvaluationPairPlan = {
+    recipeId: STYLES_EXAMPLE.moduleId,
+    recipeTitle: STYLES_EXAMPLE.title,
+    task: baseSpec.task,
+    prompt: baseSpec.prompt,
+    negativePrompt: baseSpec.negativePrompt ?? '',
+    stylePresetId: baseSpec.stylePresetId,
+    outputSize: baseSpec.output.imageSize ?? '',
+    aspectRatio: baseSpec.output.aspectRatio ?? '',
+    variants,
+  };
 
   return {
     sessionId: `live-eval-${Date.now()}`,
     createdAt: new Date().toISOString(),
-    pairs,
+    pairs: [pair],
   };
 }
 

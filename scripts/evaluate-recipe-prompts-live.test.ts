@@ -2,7 +2,6 @@ import { UNKNOWN_CHATGPT_USAGE } from '../packages/shared/src/chatgptUsage';
 import { describe, expect, it } from 'vitest';
 
 import type { HealthResponse, LocalCodexSessionResponse } from '../packages/shared/src';
-import { listRecipeModules } from '../lib/recipeModules';
 import { buildRecipeSpec } from './evaluate-recipe-prompts';
 import {
   createLiveRecipeEvaluationPlan,
@@ -12,17 +11,9 @@ import {
   verifyLiveRecipeEvaluationReport,
 } from './evaluate-recipe-prompts-live';
 
-function getRecipeModule(recipeId: string) {
-  const module = listRecipeModules().find((entry) => entry.id === recipeId);
-  if (!module) {
-    throw new Error(`Missing recipe module ${recipeId}`);
-  }
-  return module;
-}
-
 describe('live recipe prompt quality evaluation', () => {
   it('disables directives only for the bare variant', () => {
-    const spec = buildRecipeSpec(getRecipeModule('styles'));
+    const spec = buildRecipeSpec();
 
     expect(createLiveVariantSourceSpec(spec, 'bare').metadata.recipeProviderDirectives).toBeNull();
     expect(
@@ -32,15 +23,20 @@ describe('live recipe prompt quality evaluation', () => {
   });
 
   it('plans live comparisons where directives add recipe text to the bare prompt', () => {
-    const plan = createLiveRecipeEvaluationPlan({ moduleIds: ['styles'] });
+    const plan = createLiveRecipeEvaluationPlan();
     const pair = plan.pairs[0];
     const bare = pair.variants.find((variant) => variant.name === 'bare');
     const directives = pair.variants.find((variant) => variant.name === 'directives');
 
-    expect(plan.pairs).toHaveLength(1);
+    expect(plan.pairs.map((entry) => entry.recipeId)).toEqual(['styles']);
+    expect(() =>
+      createLiveRecipeEvaluationPlan({ moduleIds: ['styles', 'example.fixture/unknown'] }),
+    ).toThrow('example.fixture/unknown');
     expect(bare).toBeTruthy();
     expect(directives).toBeTruthy();
     expect(bare!.compiledPromptChars).toBeLessThan(directives!.compiledPromptChars);
+    expect(directives!.compiledPromptText).toContain('Dry brush and stippled ink');
+    expect(bare!.compiledPromptText).not.toContain('Dry brush and stippled ink');
   });
 
   it('verifies a planned report', () => {

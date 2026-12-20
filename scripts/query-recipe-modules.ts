@@ -1,6 +1,5 @@
 import type { GenerationProviderId, GenerationTaskKind } from '../packages/shared/src';
-import { validateRecipeCatalog } from '../lib/recipeCatalog';
-import { searchRecipeDiscoveryProjection } from '../lib/recipeDiscoveryProjection';
+import { searchRecipeCatalog, validateRecipeCatalog } from '../lib/recipeCatalog';
 import { RECIPE_MODULE_EXAMPLES } from '../lib/recipeModuleExamples';
 
 function argValue(name: string) {
@@ -17,6 +16,7 @@ function numberArgValue(name: string) {
 const asJson = process.argv.includes('--json');
 const includeExamples = process.argv.includes('--examples');
 const verifyOnly = process.argv.includes('--verify');
+// Create's discovery projection omits Styles. The offline catalog must include it.
 const validation = validateRecipeCatalog();
 
 if (!validation.valid) {
@@ -30,7 +30,7 @@ if (verifyOnly) {
   process.exit(0);
 }
 
-const results = searchRecipeDiscoveryProjection({
+const results = searchRecipeCatalog({
   query: argValue('query') ?? argValue('q'),
   task: argValue('task') as GenerationTaskKind | undefined,
   providerId: argValue('provider') as GenerationProviderId | undefined,
@@ -54,7 +54,7 @@ if (asJson) {
   console.log(`[recipes:catalog] results=${results.length}`);
   for (const recipe of results) {
     console.log(
-      `- ${recipe.id} | ${recipe.title} | task=${recipe.defaultTask} | providers=${recipe.supportedProviders.join(',')} | params=${recipe.parameters.length}${alias}`,
+      `- ${recipe.id} | ${recipe.title} | task=${recipe.defaultTask} | providers=${recipe.supportedProviders.join(',')} | params=${recipe.parameters.length}`,
     );
   }
   if (includeExamples) {

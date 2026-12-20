@@ -1,12 +1,17 @@
+import { DEFAULT_GENERATION_CONFIG } from '../constants';
+import type { AspectRatio, ImageSize } from '../types';
 import {
-  createGenerationTaskSpec,
-  isGenerationTaskKind,
+  validateGenerationTaskSpec,
   type GenerationProviderId,
   type GenerationTaskKind,
 } from '../packages/shared/src/generationContracts';
-import type { RecipeParameterDescriptor } from './recipeModules';
+import {
+  buildGenerationTaskSpecFromRecipe,
+  getRecipeModule,
+  type RecipeParameterDescriptor,
+} from './recipeModules';
 
-export type RecipeModuleExampleId = 'sprite-sheet-grid-v1' | 'texture-material-tile-v1';
+export type RecipeModuleExampleId = 'styles-study-v1';
 
 export interface RecipeModuleExample {
   id: RecipeModuleExampleId;
@@ -20,8 +25,8 @@ export interface RecipeModuleExample {
   recipeParams: Record<string, unknown>;
   output: {
     count: number;
-    aspectRatio: string;
-    imageSize: string;
+    aspectRatio: AspectRatio;
+    imageSize: ImageSize;
   };
   activation: 'example_only';
   providerBoundary: 'provider_independent';
@@ -33,148 +38,55 @@ export interface RecipeModuleExampleValidation {
 }
 
 const EXAMPLE_PROVIDERS: GenerationProviderId[] = ['codex', 'dry_run'];
-const REQUIRED_EXAMPLE_TASKS: GenerationTaskKind[] = ['sprite_sheet', 'texture_generate'];
+// Styles is the only recipe available without installing an extension.
+const styles = getRecipeModule('styles')!;
 
-export const RECIPE_MODULE_EXAMPLES: RecipeModuleExample[] = [
-  {
-    id: 'sprite-sheet-grid-v1',
-    title: 'Sprite Sheet Grid',
-    task: 'sprite_sheet',
-    prompt: 'small fantasy hero idle and run poses, readable game sprite silhouettes',
-    negativePrompt: 'text, watermark, cropped limbs, inconsistent character',
-    supportedProviders: EXAMPLE_PROVIDERS,
-    parameters: [
-      {
-        id: 'grid',
-        label: 'Grid',
-        kind: 'enum',
-        control: 'select',
-        group: 'layout',
-        defaultValue: '4x2',
-        options: ['2x2', '4x2', '4x4', '1x6 Strip'],
-      },
-      {
-        id: 'view',
-        label: 'View',
-        kind: 'enum',
-        control: 'select',
-        group: 'camera',
-        defaultValue: 'Side Scroll',
-        options: ['Side Scroll', 'Isometric', 'Top Down'],
-      },
-      {
-        id: 'cellPrompts',
-        label: 'Cell Prompts',
-        kind: 'record',
-        control: 'record',
-        group: 'cells',
-        defaultValue: {},
-      },
-    ],
-    recipeParams: {
-      grid: '4x2',
-      view: 'Side Scroll',
-      cellPrompts: {
-        0: 'idle frame 1',
-        1: 'idle frame 2',
-        2: 'run contact',
-        3: 'run passing',
-      },
-    },
-    output: {
-      count: 1,
-      aspectRatio: '1:1',
-      imageSize: '1K',
-    },
-    activation: 'example_only',
-    providerBoundary: 'provider_independent',
+export const STYLES_EXAMPLE: RecipeModuleExample = {
+  id: 'styles-study-v1',
+  moduleId: styles.id,
+  title: styles.title,
+  task: styles.defaultTask,
+  prompt: 'A square study of basalt floor tiles with fine grain and irregular edges.',
+  negativePrompt: 'labels, watermark, text',
+  supportedProviders: [...EXAMPLE_PROVIDERS],
+  parameters: styles.parameters,
+  recipeParams: {
+    presetId: 'fixture-style',
+    presetName: 'Ink study',
+    mode: 'DIRECT_STYLE_SYNTHESIS',
+    aesthetic: 'Dry brush and stippled ink on textured paper',
+    colorTone: 'Charcoal and warm gray',
   },
-  {
-    id: 'texture-material-tile-v1',
-    moduleId: 'texture-material',
-    title: 'Texture Material Tile',
-    task: 'texture_generate',
-    prompt: 'seamless stylized basalt floor material, tileable square texture, clear albedo detail',
-    negativePrompt: 'perspective scene, object render, labels, watermark, non-tileable seams',
-    supportedProviders: EXAMPLE_PROVIDERS,
-    parameters: [
-      {
-        id: 'materialFamily',
-        label: 'Material Family',
-        kind: 'enum',
-        control: 'select',
-        group: 'material',
-        defaultValue: 'Stone',
-        options: ['Stone', 'Wood', 'Metal', 'Fabric', 'Organic'],
-      },
-      {
-        id: 'tileable',
-        label: 'Tileable',
-        kind: 'boolean',
-        control: 'toggle',
-        group: 'layout',
-        defaultValue: true,
-      },
-      {
-        id: 'mapTargets',
-        label: 'Map Targets',
-        kind: 'record',
-        control: 'record',
-        group: 'outputs',
-        defaultValue: {
-          albedo: true,
-          normal: false,
-          roughness: false,
-        },
-      },
-    ],
-    recipeParams: {
-      materialFamily: 'Stone',
-      tileable: true,
-      mapTargets: {
-        albedo: true,
-        normal: false,
-        roughness: false,
-      },
-    },
-    output: {
-      count: 1,
-      aspectRatio: '1:1',
-      imageSize: '1K',
-    },
-    activation: 'example_only',
-    providerBoundary: 'provider_independent',
-  },
-];
+  output: { count: 1, aspectRatio: '1:1', imageSize: '1K' },
+  activation: 'example_only',
+  providerBoundary: 'provider_independent',
+};
+
+export const RECIPE_MODULE_EXAMPLES = [STYLES_EXAMPLE];
 
 export function buildRecipeModuleExampleSpec(example: RecipeModuleExample) {
-  return createGenerationTaskSpec({
+  const spec = buildGenerationTaskSpecFromRecipe({
     id: example.id,
     task: example.task,
-    providerId: null,
-    prompt: example.prompt,
-    negativePrompt: example.negativePrompt,
-    recipeId: example.moduleId,
-    recipeParams: example.recipeParams,
-    output: {
-      count: example.output.count,
+    config: {
+      ...DEFAULT_GENERATION_CONFIG,
+      prompt: example.prompt,
+      negativePrompt: example.negativePrompt ?? '',
+      recipeId: example.moduleId,
+      recipeParams: example.recipeParams,
+      batchCount: example.output.count,
       aspectRatio: example.output.aspectRatio,
       imageSize: example.output.imageSize,
-      mimeType: 'image/png',
-      requiresCatalogEntry: true,
-      requiresExactPath: true,
-      requiresLocalAsset: true,
-    },
-    metadata: {
-      recipeModuleExample: {
-        id: example.id,
-        title: example.title,
-        activation: example.activation,
-        providerBoundary: example.providerBoundary,
-        supportedProviders: example.supportedProviders,
-      },
     },
   });
+  spec.metadata.recipeModuleExample = {
+    id: example.id,
+    title: example.title,
+    activation: example.activation,
+    providerBoundary: example.providerBoundary,
+    supportedProviders: example.supportedProviders,
+  };
+  return spec;
 }
 
 export function validateRecipeModuleExamples(
@@ -182,23 +94,18 @@ export function validateRecipeModuleExamples(
 ): RecipeModuleExampleValidation {
   const errors: string[] = [];
   const seenIds = new Set<string>();
-  const coveredTasks = new Set<GenerationTaskKind>();
+  if (!examples.length) errors.push('Missing Styles example.');
   const exampleProvidersSet = new Set(EXAMPLE_PROVIDERS);
 
   for (const example of examples) {
-    const taskValue = String(example.task);
-
     if (seenIds.has(example.id)) errors.push(`Duplicate Recipe Module example id: ${example.id}`);
     seenIds.add(example.id);
 
-    if (!example.moduleId.trim())
-      errors.push(`Recipe Module example ${example.id} has no moduleId.`);
+    if (example.moduleId !== styles.id)
+      errors.push(`Recipe Module example ${example.id} must use Styles.`);
     if (!example.prompt.trim()) errors.push(`Recipe Module example ${example.id} has no prompt.`);
-    if (!isGenerationTaskKind(taskValue)) {
-      errors.push(`Recipe Module example ${example.id} has unsupported task: ${taskValue}`);
-    } else {
-      coveredTasks.add(taskValue);
-    }
+    if (!styles.supportedTasks.includes(example.task))
+      errors.push(`Recipe Module example ${example.id} has unsupported task: ${example.task}`);
     if (example.activation !== 'example_only') {
       errors.push(`Recipe Module example ${example.id} must stay example_only.`);
     }
@@ -228,7 +135,10 @@ export function validateRecipeModuleExamples(
     }
 
     try {
-      buildRecipeModuleExampleSpec(example);
+      const spec = buildRecipeModuleExampleSpec(example);
+      for (const issue of validateGenerationTaskSpec(spec)) {
+        errors.push(`Recipe Module example ${example.id}: ${issue.message}`);
+      }
     } catch (error) {
       errors.push(
         `Recipe Module example ${example.id} cannot build spec: ${
@@ -236,10 +146,6 @@ export function validateRecipeModuleExamples(
         }`,
       );
     }
-  }
-
-  for (const task of REQUIRED_EXAMPLE_TASKS) {
-    if (!coveredTasks.has(task)) errors.push(`Recipe Module examples missing task: ${task}`);
   }
 
   return { valid: errors.length === 0, errors };

@@ -7,15 +7,11 @@ import {
 } from './recipeModuleExamples';
 
 describe('recipeModuleExamples', () => {
-  it('covers future asset tasks without enabling provider-specific runtime', () => {
+  it('checks a Styles example without an installed extension or provider', () => {
     expect(validateRecipeModuleExamples().errors).toEqual([]);
-    expect(RECIPE_MODULE_EXAMPLES.map((example) => example.task)).toEqual([
-      'sprite_sheet',
-      'texture_generate',
+    expect(RECIPE_MODULE_EXAMPLES).toMatchObject([
+      { moduleId: 'styles', task: 'image_generate', activation: 'example_only' },
     ]);
-    expect(RECIPE_MODULE_EXAMPLES.every((example) => example.activation === 'example_only')).toBe(
-      true,
-    );
     expect(
       RECIPE_MODULE_EXAMPLES.flatMap((example) => example.supportedProviders).every((providerId) =>
         ['codex', 'dry_run'].includes(providerId),
@@ -24,22 +20,20 @@ describe('recipeModuleExamples', () => {
   });
 
   it('builds provider-independent Generation Task Specs from examples', () => {
-    const texture = RECIPE_MODULE_EXAMPLES.find((example) => example.task === 'texture_generate');
-    expect(texture).toBeTruthy();
-
-    const spec = buildRecipeModuleExampleSpec(texture!);
-
+    const spec = buildRecipeModuleExampleSpec(RECIPE_MODULE_EXAMPLES[0]);
     expect(spec).toMatchObject({
-      id: 'texture-material-tile-v1',
-      task: 'texture_generate',
+      id: 'styles-study-v1',
+      task: 'image_generate',
       providerId: null,
-      recipeId: 'texture-material',
+      recipeId: 'styles',
+      stylePresetId: 'fixture-style',
       output: {
         aspectRatio: '1:1',
-        imageSize: '1K',
+        imageSize: '1024x1024',
         requiresCatalogEntry: true,
       },
       metadata: {
+        recipeProviderDirectives: { recipeId: 'styles' },
         recipeModuleExample: {
           activation: 'example_only',
           providerBoundary: 'provider_independent',
@@ -52,12 +46,11 @@ describe('recipeModuleExamples', () => {
   it('rejects non Codex-first provider examples', () => {
     const invalid = {
       ...RECIPE_MODULE_EXAMPLES[0],
-      id: 'sprite-sheet-grid-v1' as const,
-      supportedProviders: ['fal'],
+      supportedProviders: ['fal' as const],
     };
 
     expect(validateRecipeModuleExamples([invalid]).errors).toContain(
-      'Recipe Module example sprite-sheet-grid-v1 uses non Codex-first provider: fal.',
+      'Recipe Module example styles-study-v1 uses non Codex-first provider: fal.',
     );
   });
 });

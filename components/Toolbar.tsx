@@ -744,9 +744,7 @@ function useToolbarController(props: ToolbarProps) {
     if (form || kind !== 'images') outputDetails.push(t('create.output.files', { count }));
   }
   const outputSummary = [outputLabel, ...outputDetails].join(' · ');
-  const formatOrientation = t(
-    `ratio.group.${getRatioOrientation(generationConfig.aspectRatio)}`,
-  );
+  const formatOrientation = t(`ratio.group.${getRatioOrientation(generationConfig.aspectRatio)}`);
   const shortcutHint =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.userAgent)
       ? '⌘ ↵'

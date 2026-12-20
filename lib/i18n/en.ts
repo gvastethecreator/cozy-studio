@@ -1197,14 +1197,24 @@ export const en = {
     'Downloaded workflows stay off until you review their permissions and turn them on.',
   'workflows.offer.review':
     'Choose the workflows to add to Create. Review the permissions before enabling them.',
+  'workflows.offer.starters': 'Review starter workflows',
+  'workflows.offer.starterHint':
+    'Review the permissions for the preselected workflows. Uncheck any you don’t want or skip to leave them all off.',
+  'workflows.offer.skip': 'Skip',
   'workflows.offer.upgrade': 'Keep your workflows',
   'workflows.offer.upgradeHint':
-    'These workflows are now extensions. Your images, jobs and saved recipes stay in Studio even if you skip this step.',
+    'These workflows were on before the update. Choose which to enable as extensions. You keep your images, jobs and recipes even if you skip.',
+  'workflows.offer.decline': 'Don’t ask again',
+  'workflows.offer.saveFailed': 'Studio couldn’t save your choice. Try again before closing.',
+  'workflows.offer.unavailable':
+    '{name} is unavailable. Check your connection and retry, or look for it later in Add workflows.',
   'workflows.offer.installed': 'Installed · Off',
   'workflows.offer.download': 'Download required',
   'workflows.offer.loading': 'Checking available workflows…',
   'workflows.offer.offline':
-    'Studio could not reach the workflow catalog. Installed workflows are still available.',
+    'Catalog offline. Reconnect and retry. You can still enable installed workflows.',
+  'workflows.offer.noStarters':
+    'No compatible starter workflows found. Retry later or use Add workflows in Create.',
   'workflows.offer.none': 'There are no more workflows to add right now.',
   'workflows.offer.zip': 'Install from ZIP',
   'workflows.offer.zipHint':
@@ -1215,6 +1225,7 @@ export const en = {
     'Choose a valid workflow ZIP with its own ID. It cannot replace an installed workflow or use a reserved ID.',
   'workflows.offer.later': 'Not now',
   'workflows.offer.close': 'Close',
+  'workflows.offer.enable': 'Enable',
   'workflows.offer.installEnable': 'Install and enable',
   'workflows.offer.enableAll': 'Enable all',
   'workflows.offer.enableSelected': 'Enable selected',
@@ -1229,7 +1240,7 @@ export const en = {
   'workflows.offer.enabling': 'Enabling {name}…',
   'workflows.offer.enabled': { one: 'Enabled {names}.', other: 'Enabled {names}.' },
   'workflows.offer.changed':
-    'Could not enable {names}. Review the remaining choices or check Settings → Extensions.',
+    'Couldn’t enable {names}. Review the remaining permissions and try again.',
   'create.workflow.name': 'Workflow',
   'create.workflow.value': 'Workflow: {title}',
   'create.workflow.desc.default': 'Turn a prompt and references into an image.',
@@ -3559,7 +3570,8 @@ export const en = {
   'imageRecipe.noMetadata': 'No generation setup was found in this image.',
   'imageRecipe.loadFailed': 'Could not read generation setup from this image.',
   'imageRecipe.partialRestore': 'Setup restored. Missing: {details}.',
-  'imageRecipe.missingWorkflow': 'workflow "{id}" (not available)',
+  'imageRecipe.missingWorkflow':
+    'workflow “{id}” (unavailable — add or enable it and load the setup again)',
   'imageRecipe.disabledWorkflow': 'workflow "{id}", which is turned off in Settings → Extensions',
   'imageRecipe.workflowOff': 'workflow "{name}", which is turned off ({extension})',
   'imageRecipe.workflowGet': 'workflow "{name}", which is not installed',
@@ -3567,7 +3579,7 @@ export const en = {
   'imageRecipe.enableWorkflow': 'Enable {name}',
   'imageRecipe.workflowDropped': 'Not restored: {keys}.',
   'imageRecipe.workflowUpgradeFailed':
-    "{name} could not update this image's settings ({reason}); only the ones that still fit were restored.",
+    '{name} restored only compatible settings ({reason}). Update the extension and retry.',
   'imageRecipe.workflowOlder':
     '{name} has changed since this image was made; check its settings before you generate.',
   'imageRecipe.workflowNewer':
@@ -4817,6 +4829,8 @@ export const en = {
   'recipe.list.choose': 'Choose a guided workflow.',
   'create.workflow.controlsLabel': '{workflow} controls',
   'recipe.router.turnedOff': '{workflow} is turned off',
+  'recipe.router.unavailable':
+    '{workflow} is unavailable. Add or enable it in Create, then reopen this link.',
   'styleBrowser.loading.named': 'Loading {name}',
   'recipe.workbench.closePanel': 'Close {title}',
   'styleBrowser.advanced.weightLabel': '{field} weight {preset}',
@@ -5494,6 +5508,16 @@ export const en = {
   'server.extension.toolConflict':
     'Turn off the extension that already uses the tool prefix {prefix}.',
   'server.extension.workflowConflict': 'Turn off {id} first. It already provides this workflow.',
+  'server.extension.runCopyBusy':
+    'Wait for the current work in {label} to finish, then try enabling it again.',
+  'server.extension.runCopyActive':
+    '{label} has an unfinished run. Follow the upgrade guide to recover the previous installation and finish the run, then retry.',
+  'server.extension.runCopyPending':
+    'Studio couldn’t copy all runs for {label}. The originals are intact. Check the run folders against your backup, restore missing files and check the workspace and Library references. Then try again.',
+  'server.extension.runCopyConflict':
+    'The original runs for {label} changed after the first copy. Studio kept both versions. Compare them with your backup and resolve the differences before trying again.',
+  'server.extension.runCopyUnverified':
+    'Studio couldn’t verify the run copy for {label}. The extension is off. Check the selected Library, original runs and backup, then try again.',
   'server.update.invalidPortable': 'The portable version or target is invalid.',
   'server.update.releaseDownload':
     'Cannot download the Studio release. Check your connection and try again.',

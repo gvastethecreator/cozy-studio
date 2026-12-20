@@ -1231,14 +1231,25 @@ export const es: Dictionary = {
     'Los flujos descargados quedan desactivados hasta que revises sus permisos y los actives.',
   'workflows.offer.review':
     'Elige qué flujos añadir a Crear. Revisa los permisos antes de activarlos.',
+  'workflows.offer.starters': 'Revisa los flujos iniciales',
+  'workflows.offer.starterHint':
+    'Revisa los permisos de los flujos preseleccionados. Desmarca los que no quieras u omite este paso para dejarlos todos desactivados.',
+  'workflows.offer.skip': 'Omitir',
   'workflows.offer.upgrade': 'Conserva tus flujos',
   'workflows.offer.upgradeHint':
-    'Estos flujos ahora son extensiones. Aunque omitas este paso, tus imágenes, trabajos y recetas guardadas seguirán en Studio.',
+    'Estos flujos estaban activos. Elige cuáles activar como extensiones. Aunque omitas este paso, conservas tus imágenes, trabajos y recetas.',
+  'workflows.offer.decline': 'No volver a preguntar',
+  'workflows.offer.saveFailed':
+    'Studio no pudo guardar tu elección. Vuelve a intentarlo antes de cerrar.',
+  'workflows.offer.unavailable':
+    '{name} no está disponible. Comprueba tu conexión y vuelve a intentarlo o búscalo más tarde en Añadir flujos.',
   'workflows.offer.installed': 'Instalado · Inactivo',
   'workflows.offer.download': 'Requiere descarga',
   'workflows.offer.loading': 'Buscando flujos disponibles…',
   'workflows.offer.offline':
-    'Studio no pudo conectar con el catálogo. Los flujos instalados siguen disponibles.',
+    'Sin conexión al catálogo. Reconéctate y reintenta. Puedes activar los flujos instalados.',
+  'workflows.offer.noStarters':
+    'No hay flujos iniciales compatibles. Vuelve a intentarlo más tarde o usa Añadir flujos en Crear.',
   'workflows.offer.none': 'Por ahora no hay más flujos para añadir.',
   'workflows.offer.zip': 'Instalar desde ZIP',
   'workflows.offer.zipHint':
@@ -1249,6 +1260,7 @@ export const es: Dictionary = {
     'Elige un ZIP de flujo válido con ID propio. No puede sustituir un flujo instalado ni usar un ID reservado.',
   'workflows.offer.later': 'Ahora no',
   'workflows.offer.close': 'Cerrar',
+  'workflows.offer.enable': 'Activar',
   'workflows.offer.installEnable': 'Instalar y activar',
   'workflows.offer.enableAll': 'Activar todos',
   'workflows.offer.enableSelected': 'Activar selección',
@@ -1263,7 +1275,7 @@ export const es: Dictionary = {
   'workflows.offer.enabling': 'Activando {name}…',
   'workflows.offer.enabled': { one: 'Se activó {names}.', other: 'Se activaron {names}.' },
   'workflows.offer.changed':
-    'No se pudo activar {names}. Revisa la selección pendiente o consulta Ajustes → Extensiones.',
+    'Falló la activación de {names}. Revisa los permisos y vuelve a intentarlo.',
   'create.workflow.name': 'Flujo',
   'create.workflow.value': 'Flujo: {title}',
   'create.workflow.desc.default': 'Crea una imagen a partir de un prompt y referencias.',
@@ -3648,7 +3660,8 @@ export const es: Dictionary = {
   'imageRecipe.noMetadata': 'No se encontró configuración de generación en esta imagen.',
   'imageRecipe.loadFailed': 'No se pudo leer la configuración de generación de esta imagen.',
   'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',
-  'imageRecipe.missingWorkflow': 'flujo "{id}" (no disponible)',
+  'imageRecipe.missingWorkflow':
+    'flujo «{id}» (no disponible — añádelo o actívalo y vuelve a cargar la configuración)',
   'imageRecipe.disabledWorkflow': 'flujo "{id}", que está desactivado en Ajustes → Extensiones',
   'imageRecipe.workflowOff': 'flujo "{name}", que está desactivado ({extension})',
   'imageRecipe.workflowGet': 'flujo "{name}", que no está instalado',
@@ -3656,7 +3669,7 @@ export const es: Dictionary = {
   'imageRecipe.enableWorkflow': 'Activar {name}',
   'imageRecipe.workflowDropped': 'No se restauró: {keys}.',
   'imageRecipe.workflowUpgradeFailed':
-    '{name} no pudo actualizar los ajustes de esta imagen ({reason}); solo se restauraron los que aún encajan.',
+    '{name} solo restauró ajustes compatibles ({reason}). Actualiza la extensión y reintenta.',
   'imageRecipe.workflowOlder':
     '{name} cambió desde que se hizo esta imagen; revisa sus ajustes antes de generar.',
   'imageRecipe.workflowNewer':
@@ -4935,6 +4948,8 @@ export const es: Dictionary = {
   'recipe.list.choose': 'Elige un flujo guiado.',
   'create.workflow.controlsLabel': 'Controles de {workflow}',
   'recipe.router.turnedOff': '{workflow} está desactivado',
+  'recipe.router.unavailable':
+    '{workflow} no está disponible. Añádelo o actívalo en Crear y vuelve a abrir este enlace.',
   'styleBrowser.loading.named': 'Cargando {name}',
   'recipe.workbench.closePanel': 'Cerrar {title}',
   'styleBrowser.advanced.weightLabel': 'Peso de {field} {preset}',
@@ -5637,6 +5652,16 @@ export const es: Dictionary = {
   'server.extension.toolConflict':
     'Desactiva primero la extensión que ya usa el prefijo de herramientas {prefix}.',
   'server.extension.workflowConflict': 'Desactiva primero {id}. Ya ofrece este flujo de trabajo.',
+  'server.extension.runCopyBusy':
+    'Espera a que termine el trabajo en curso en {label} y vuelve a activar el flujo.',
+  'server.extension.runCopyActive':
+    'Quedó una ejecución de {label} sin terminar. Sigue la guía de actualización para recuperar la instalación anterior y terminar la ejecución. Luego vuelve a intentarlo.',
+  'server.extension.runCopyPending':
+    'Studio no pudo copiar todas las ejecuciones de {label}. Los originales siguen intactos. Compara las carpetas con tu copia de seguridad, restaura los archivos que falten y revisa las referencias del espacio de trabajo y de la Biblioteca. Luego vuelve a intentarlo.',
+  'server.extension.runCopyConflict':
+    'Las ejecuciones originales de {label} cambiaron después de la primera copia. Studio conservó ambas versiones. Compáralas con tu copia de seguridad y resuelve las diferencias antes de volver a intentarlo.',
+  'server.extension.runCopyUnverified':
+    'Studio no pudo verificar la copia de las ejecuciones de {label}. La extensión está desactivada. Revisa la Biblioteca seleccionada, las ejecuciones originales y la copia de seguridad. Luego vuelve a intentarlo.',
   'server.update.invalidPortable': 'La versión portable o la plataforma de destino no es válida.',
   'server.update.releaseDownload':
     'No se pudo descargar la versión de Studio. Revisa tu conexión e inténtalo de nuevo.',

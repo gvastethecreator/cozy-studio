@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { useCodeExtensions } from './codeExtensionState';
 import { codeExtensionUrl } from '../services/studio-api/codeExtensions';
-import type { PreferredWorkflow } from '../packages/shared/src/workflowCatalog';
-import { t, useT, type TranslationKey } from './i18n';
+import { useT } from './i18n';
 import { getRecipeShellTitle } from './recipeShellMetadata';
 import {
   isExtensionDiscoveryEntry,

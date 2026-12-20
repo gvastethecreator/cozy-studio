@@ -49,7 +49,10 @@ function shouldCopy(source: string) {
     relative === 'dist' ||
     relative.startsWith('dist/') ||
     relative === 'node_modules' ||
-    relative.startsWith('assets/recipes/character-lab/sources/') ||
+    (relative.startsWith('assets/recipes/') &&
+      !/^assets\/recipes\/cards\/(?:responsive\/\d+\/)?recipe-styles\.webp$/.test(relative)) ||
+    (relative.startsWith('assets/workflow-cards/') &&
+      relative !== 'assets/workflow-cards/default.webp') ||
     relative.startsWith('node_modules/')
   ) {
     return false;

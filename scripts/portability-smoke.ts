@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import type { Job, JobDetailResponse } from '../packages/shared/src';
 import { tmpdir } from 'node:os';
@@ -7,17 +7,29 @@ import path from 'node:path';
 
 const temporaryRoot = mkdtempSync(path.join(tmpdir(), 'cozy-studio-portability-'));
 const libraryDir = path.join(temporaryRoot, 'library');
+const imagesDir = path.join(temporaryRoot, 'images');
 const reservation = Bun.serve({ port: 0, fetch: () => new Response('reserved') });
 const serverPort = reservation.port;
 await reservation.stop(true);
 if (!serverPort) throw new Error('Unable to reserve a local port for the smoke test.');
 
+// An empty Studio must work without the user's extensions or the optional starter pack.
+const profile = path.join(temporaryRoot, 'profile');
+const extensions = path.join(profile, 'Extensions');
+mkdirSync(extensions, { recursive: true });
+writeFileSync(path.join(extensions, '.default-pack-offered'), 'portability smoke\n');
+
 const server = Bun.spawn(['bun', 'apps/local-server/src/index.ts'], {
   cwd: process.cwd(),
   env: {
     ...process.env,
+    LOCALAPPDATA: profile,
+    XDG_DATA_HOME: profile,
+    XDG_STATE_HOME: profile,
+    STUDIO_EXTENSION_INSTALL_DIR: extensions,
+    STUDIO_EXTENSION_SOURCES: extensions,
     STUDIO_LIBRARY_DIR: libraryDir,
-    STUDIO_IMAGES_DIR: path.join(temporaryRoot, 'images'),
+    STUDIO_IMAGES_DIR: imagesDir,
     STUDIO_SERVER_PORT: String(serverPort),
     STUDIO_CODEX_WS_PORT: String(serverPort + 1),
   },
@@ -89,7 +101,7 @@ try {
     assert.equal(detail?.job.providerId, 'dry_run');
     assert.equal(detail?.catalogImages.length, 1);
     const asset = detail!.catalogImages[0];
-    const relativeAsset = path.relative(libraryDir, path.resolve(asset.filePath));
+    const relativeAsset = path.relative(imagesDir, path.resolve(asset.filePath));
     assert.ok(relativeAsset && !relativeAsset.startsWith('..') && !path.isAbsolute(relativeAsset));
     const bytes = readFileSync(asset.filePath);
     assert.ok(bytes.toString('utf8').includes('Isolated workflow verification'));

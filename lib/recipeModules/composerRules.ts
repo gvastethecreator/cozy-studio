@@ -7,14 +7,13 @@ import type { RecipeBackgroundBehavior, RecipeBehavior } from './types';
 
 type RecipeReferenceRules = Pick<RecipeBehavior, 'maxReferences' | 'referenceStrength'>;
 
-/** Sequence and identity workflows send at most four images. */
-export const sequenceReferenceRules: RecipeReferenceRules = { maxReferences: 4 };
-
 export const stylesReferenceRules: RecipeReferenceRules = {
   referenceStrength(params) {
     const styleMode = params.styleReferenceMode ?? params.intentionalMode;
     return styleMode === 'preserve' ? 0.85 : styleMode === 'reinterpret' ? 0.35 : 0.15;
   },
+};
+
 export function getRecipeReferenceRules(
   recipeId: string | null | undefined,
 ): RecipeReferenceRules | undefined {

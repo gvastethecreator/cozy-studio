@@ -32,4 +32,3 @@ export * from './styleAuthoring';
 export * from './libraryArchive';
 export * from './chatgptUsage';
 export * from './antigravityUsage';
-export * from './visualPerceptionContract';

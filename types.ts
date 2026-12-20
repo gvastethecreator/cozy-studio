@@ -53,9 +53,39 @@ export type BuiltInRecipeId = 'styles';
  */
 export type RecipeId = string | null;
 
+/** Frozen local storage shape consumed by the per-view draft migration. */
+type LegacyDraftMode =
+  | 'poses'
+  | 'spritesheets'
+  | 'scenes'
+  | 'special'
+  | 'effects'
+  | 'motion'
+  | 'profile';
+
+interface CharacterLabViewDraft {
+  outputBackground?: 'workflow' | 'transparent';
+  actionId: string;
+  prompt: string;
+  style: string;
+  clothing: string;
+  bodyType: string;
+  expression: string;
+  backgroundColor: string;
+  labAspectRatio: string;
+  batchCount: number;
+}
+
+interface CharacterLabDraft {
+  subject: string;
+  activeMode: LegacyDraftMode;
+  views: Partial<Record<LegacyDraftMode, CharacterLabViewDraft>>;
+}
+
 export interface ImageGenerationConfig {
   outputMimeType?: 'image/png' | 'image/jpeg' | 'image/gif';
   outputBackground?: 'workflow' | 'transparent';
+  characterLabDraft?: CharacterLabDraft;
   /** Local composer state. Only the current view's projection belongs in a request. */
   workflowViews?: Record<
     string,

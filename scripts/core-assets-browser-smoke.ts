@@ -18,7 +18,10 @@ const screenshot = process.argv
 if (!libraryDir) throw new Error('Missing isolated --library-dir for Library URL smoke');
 
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const context = await browser.newContext({
+  viewport: { width: 1650, height: 962 },
+  deviceScaleFactor: 2,
+});
 await context.addInitScript(() => {
   window.localStorage.setItem('studio-onboarding-complete', 'true');
 });
@@ -49,9 +52,9 @@ const routes = [
     selector: '[data-route-key="recipes-list"] [data-compact-style-selector]',
   },
   {
-    name: 'Character Lab',
-    hash: '#recipe-character-lab',
-    selector: '[data-route-key="recipe-character-lab"] [data-character-lab-generate-button]',
+    name: 'Styles',
+    hash: '#styles',
+    selector: '[data-route-key="styles"] [data-style-browser-root]',
   },
 ];
 const observations: Array<{ name: string; brokenImages: string[] }> = [];
@@ -93,12 +96,12 @@ async function verifyLibraryUrl() {
   await seedDryRun('url-alpha', 'Library amber', true);
   await seedDryRun('url-alpha', 'Library blue');
   await seedDryRun('url-beta', 'Library beta');
-  await api('/api/settings', 'PATCH', { preferredWorkflow: 'character-lab' });
+  await api('/api/settings', 'PATCH', { preferredWorkflow: 'default' });
 
   // A plain start still opens the saved workflow after workspace URL normalization.
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-  await page.locator(routes[1].selector).waitFor({ state: 'attached' });
-  await page.waitForURL((url) => url.hash === '#recipe-character-lab');
+  await page.locator(routes[0].selector).waitFor({ state: 'attached' });
+  await page.waitForURL((url) => url.hash === '#recipes');
 
   // An explicit Library link takes priority and keeps foreign parameters.
   await page.goto(`${baseUrl}/?workspace=url-alpha&foreign=kept`, {

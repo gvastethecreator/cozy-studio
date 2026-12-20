@@ -1,11 +1,5 @@
 // Spanish texts of the workflow dock. Same keys as en.ts (typecheck fails if one is missing).
 import type { PluralForms } from '../../../../lib/i18n/en';
-import { cameraEs } from '../../camera/i18n/es';
-import { characterEs } from '../../character/i18n/es';
-import { perceptionEs } from '../../perception/i18n/es';
-import { remasterEs } from '../../remaster/i18n/es';
-import { spritesheetEs } from '../../spritesheet/i18n/es';
-import { timelineEs } from '../../timeline/i18n/es';
 import type { DockMessages } from './en';
 
 export const dockEs: {

@@ -2,15 +2,11 @@ import React from 'react';
 import { IconArrowRight as ArrowRight } from '@tabler/icons-react';
 import { resolveWorkflowAlias, type RecipeAliasId } from '../../lib/recipeAliases';
 
-import { RECIPE_CARD_IMAGES } from '../../lib/recipeCardCatalog';
-import { isPreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
-import { WorkflowCardArt, WorkflowCardDescription } from '../create/WorkflowCardArt';
+import defaultArt from '../../assets/workflow-cards/default.webp';
+import { stylesCard } from '../../lib/recipeCardCatalog';
+import { WorkflowCardArt } from '../create/WorkflowCardArt';
 import { useT } from '../../lib/i18n';
-import {
-  useWorkflowCards,
-  workflowCardDescription,
-  workflowCardTitle,
-} from '../../lib/workflowCardMeta';
+import { useWorkflowCards, workflowCardTitle } from '../../lib/workflowCardMeta';
 import {
   groupRecipeDiscoveryEntries,
   isExtensionDiscoveryEntry,
@@ -56,7 +52,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
     (!normalizedQuery ||
       'default'.includes(normalizedQuery) ||
       t('create.workflow.default').toLowerCase().includes(normalizedQuery) ||
-      workflowCardDescription('default').toLowerCase().includes(normalizedQuery));
+      t('create.workflow.desc.default').toLowerCase().includes(normalizedQuery));
 
   const groups = normalizedQuery
     ? baseGroups
@@ -71,7 +67,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
               recipe.title.toLowerCase().includes(normalizedQuery) ||
               workflowCardTitle(recipe).toLowerCase().includes(normalizedQuery) ||
               t(`create.workflow.group.${group.id}`).toLowerCase().includes(normalizedQuery) ||
-              desc.toLowerCase().includes(normalizedQuery) ||
+              recipe.description.toLowerCase().includes(normalizedQuery) ||
               (group.label ?? '').toLowerCase().includes(normalizedQuery)
             );
           }),
@@ -115,34 +111,28 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
               aria-label={t('create.workflow.default')}
               aria-selected={isCompact ? !selectedId || selectedId === 'default' : undefined}
               tabIndex={isCompact ? -1 : undefined}
-              data-tooltip={isCompact ? workflowCardDescription('default') : undefined}
+              data-tooltip={isCompact ? t('create.workflow.desc.default') : undefined}
               className={isCompact ? 'create-workflow-option' : 'studio-control text-left'}
               onClick={onSelectDefault}
             >
-              {isCompact && <WorkflowCardArt id="default" />}
+              {isCompact && <WorkflowCardArt src={defaultArt} />}
               <span className="create-workflow-option-text">
                 <strong>{t('create.workflow.default')}</strong>
-                {!isCompact && (
-                  <small className="block">
-                    <WorkflowCardDescription id="default" />
-                  </small>
-                )}
+                {!isCompact && <small className="block">{t('create.workflow.desc.default')}</small>}
               </span>
             </button>
           )}
           {group.entries.map((recipe) => {
             const extension = isExtensionDiscoveryEntry(recipe) ? recipe : null;
-            const builtIn = isExtensionDiscoveryEntry(recipe) ? null : recipe;
-            const image = builtIn
-              ? RECIPE_CARD_IMAGES[builtIn.cardImageKey]
-              : extension?.cardUrl
+            const image = extension
+              ? extension.cardUrl
                 ? { src: extension.cardUrl, srcSet: undefined }
-                : null;
-            const cardId = builtIn && isPreferredWorkflow(builtIn.id) ? builtIn.id : null;
+                : null
+              : stylesCard;
             // Extension titles come as written in their manifest.
             const title = workflowCardTitle(recipe);
-            const description = cardId ? workflowCardDescription(cardId) : recipe.description;
-            const preview = builtIn ? () => onPreviewRecipe(builtIn.targetRecipeId) : undefined;
+            const description = recipe.description;
+            const preview = extension ? undefined : () => onPreviewRecipe(recipe.targetRecipeId);
             return (
               <button
                 key={recipe.id}
@@ -162,9 +152,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                     : 'flex min-w-0 items-center gap-3 rounded-xl bg-white/[0.035] p-2 text-left transition-colors hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-accent-400'
                 }
               >
-                {isCompact && cardId ? (
-                  <WorkflowCardArt id={cardId} />
-                ) : extension && !image ? (
+                {extension && !image ? (
                   <span
                     className={
                       isCompact
@@ -176,15 +164,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                     <WorkflowIcon id={extension.id} icon={extension.icon} />
                   </span>
                 ) : isCompact && extension?.cardUrl ? (
-                  <img
-                    className="create-workflow-card-art"
-                    src={extension.cardUrl}
-                    width={640}
-                    height={480}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <WorkflowCardArt src={extension.cardUrl} />
                 ) : (
                   image && (
                     <img

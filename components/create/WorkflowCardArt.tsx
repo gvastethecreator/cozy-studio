@@ -1,17 +1,10 @@
 import React from 'react';
-import type { PreferredWorkflow } from '../../packages/shared/src/workflowCatalog';
-import { workflowCardDescription } from '../../lib/workflowCardMeta';
-import defaultArt from '../../assets/workflow-cards/default.webp';
 
-const WORKFLOW_CARDS: Record<PreferredWorkflow, string> = {
-  default: defaultArt,
-};
-
-export function WorkflowCardArt({ id }: { id: PreferredWorkflow }) {
+export function WorkflowCardArt({ src }: { src: string }) {
   return (
     <img
       className="create-workflow-card-art"
-      src={WORKFLOW_CARDS[id]}
+      src={src}
       width={640}
       height={480}
       alt=""
@@ -19,8 +12,4 @@ export function WorkflowCardArt({ id }: { id: PreferredWorkflow }) {
       decoding="async"
     />
   );
-}
-
-export function WorkflowCardDescription({ id }: { id: PreferredWorkflow }) {
-  return <>{workflowCardDescription(id)}</>;
 }

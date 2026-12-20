@@ -165,12 +165,12 @@ export function DockGroup({
 
 /** The one card of an empty stage: what the workflow does, and how to give it a picture. */
 export function StageEmpty({
-  workflow,
+  art,
   title,
   onFiles,
   allowPrompt = false,
 }: {
-  workflow: React.ComponentProps<typeof WorkflowCardArt>['id'];
+  art: string;
   title: string;
   onFiles: (files: File[]) => void;
   allowPrompt?: boolean;
@@ -179,7 +179,7 @@ export function StageEmpty({
   return (
     <div className="workflow-empty">
       <div className="workflow-empty-art">
-        <WorkflowCardArt id={workflow} />
+        <WorkflowCardArt src={art} />
       </div>
       <StageUpload title={title} onFiles={onFiles} />
       <div className="workflow-empty-actions">

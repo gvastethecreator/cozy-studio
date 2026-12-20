@@ -1,4 +1,5 @@
 import { ExtensionDock, ExtensionViews } from './extensions/ExtensionSurfaces';
+import { RemovedWorkflowsDialog } from './extensions/RemovedWorkflowsDialog';
 import { ExtensionComparison } from './extensions/ExtensionComparison';
 import type { ImageGenerationConfig } from '../types';
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
@@ -304,6 +305,10 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     hasActiveOverlay,
   } = model;
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [upgradeSettled, setUpgradeSettled] = useState(false);
+  const finishUpgrade = useCallback(() => setUpgradeSettled(true), []);
+  const { onboarding } = shell.overlays.systemOverlays;
+  const readyForUpdates = onboarding.isReady && !onboarding.isOffline && !hasActiveOverlay;
   const activeWorkspaceId = shell.headerToolbar.props.activeWorkspaceId;
   const {
     handleLoadRecipe,
@@ -523,12 +528,11 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
           <AnimatePresence>
             {hasActiveOverlay ? <AppOverlayBoundary key="studio-overlays" model={model} /> : null}
           </AnimatePresence>
+          {!upgradeSettled && (
+            <RemovedWorkflowsDialog ready={readyForUpdates} onSettled={finishUpgrade} />
+          )}
           <StudioUpdateGuideHost
-            ready={
-              shell.overlays.systemOverlays.onboarding.isReady &&
-              !shell.overlays.systemOverlays.onboarding.isOffline &&
-              !hasActiveOverlay
-            }
+            ready={readyForUpdates && upgradeSettled}
             openStudioView={shell.overlays.systemOverlays.openStudioView}
             openSettings={shell.overlays.systemOverlays.settingsModule.open}
           />

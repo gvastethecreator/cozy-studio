@@ -17,14 +17,20 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useT } from '../../lib/i18n';
-import { refreshCodeExtensions } from '../../lib/codeExtensionState';
+import { extensionWorkflowTitle, refreshCodeExtensions } from '../../lib/codeExtensionState';
 import { isRegisteredRecipeId } from '../../lib/recipeIds';
 import { localizeExtension } from '../../packages/shared/src/extensionApi/manifest';
-import type { WorkflowOffer } from '../../packages/shared/src/extensions';
+import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
+import type {
+  WorkflowOffer,
+  WorkflowOffersResponse,
+  WorkflowUpgradeReview,
+} from '../../packages/shared/src/extensions';
 import { enableCodeExtension, listCodeExtensions } from '../../services/studio-api/codeExtensions';
 import {
   installWorkflowOffer,
   installWorkflowZip,
+  reviewWorkflowUpgrade,
   workflowOffers,
 } from '../../services/studio-api/extensions';
 import { PERMISSION_KEYS } from './permissionKeys';
@@ -36,15 +42,17 @@ function choiceKey(choice: WorkflowOffer) {
   return JSON.stringify([choice.id, choice.version, choice.source, choice.sha256]);
 }
 
-async function readChoices(retired?: readonly string[]) {
-  const [{ extensions }, result] = await Promise.all([
-    listCodeExtensions(),
-    workflowOffers(true).catch(() => ({ state: 'offline', available: [] })),
-  ]);
+function reviewChoices(
+  extensions: readonly CodeExtensionListItem[],
+  result: Pick<WorkflowOffersResponse, 'available' | 'state'>,
+  retired?: readonly string[],
+) {
   const starters = new Set(result.available.filter((offer) => offer.default).map(choiceKey));
   const known = new Set(extensions.map(({ id }) => id));
   const wanted = ({ recipeIds }: WorkflowOffer) =>
-    !retired || recipeIds.every((id) => retired.includes(id) && !isRegisteredRecipeId(id));
+    !retired ||
+    (recipeIds.length > 0 &&
+      recipeIds.every((id) => retired.includes(id) && !isRegisteredRecipeId(id)));
   const local: Choice[] = extensions
     .flatMap((item) => {
       if (
@@ -71,10 +79,17 @@ async function readChoices(retired?: readonly string[]) {
     .filter(wanted)
     .map((choice) => ({ ...choice, default: starters.has(choiceKey(choice)) }));
   const other = result.available
-    .filter((offer) => !known.has(offer.id) && wanted(offer))
+    .filter(
+      (offer) =>
+        !known.has(offer.id) &&
+        wanted(offer) &&
+        (!retired ||
+          !local.some((item) => item.recipeIds.some((id) => offer.recipeIds.includes(id)))),
+    )
     .map((offer) => ({ ...offer, installed: false }));
   return {
     choices: [...local, ...other],
+    checking: false,
     installing: false,
     offline: result.state === 'offline' || result.state === 'failed',
   };
@@ -84,15 +99,23 @@ export function useWorkflowReview({
   onboarding = false,
   firstRun = false,
   retired,
+  installed,
 }: {
   onboarding?: boolean;
   firstRun?: boolean;
   retired?: readonly string[];
+  installed?: readonly CodeExtensionListItem[];
 }) {
   const { t, language } = useT();
   const file = useRef<HTMLInputElement>(null);
   const [attempt, retry] = useState(0);
-  const [review, setReview] = useState<Awaited<ReturnType<typeof readChoices>> | null>(null);
+  const [review, setReview] = useState<ReturnType<typeof reviewChoices> | null>(null);
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [unsaved, setUnsaved] = useState<{
+    decision: WorkflowUpgradeReview;
+    close: boolean;
+  } | null>(null);
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const [progress, setProgress] = useState<{
     label: string;
@@ -105,10 +128,11 @@ export function useWorkflowReview({
     reasons?: string[];
   } | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
-  const busy = progress !== null;
+  const busy = progress !== null || saving;
+  const locked = busy || !!unsaved;
   useEffect(() => {
-    if (notice) feedback.current?.focus();
-  }, [notice]);
+    if (notice || unsaved) feedback.current?.focus();
+  }, [notice, unsaved]);
 
   useEffect(() => {
     let active = true;
@@ -116,17 +140,39 @@ export function useWorkflowReview({
     const deadline = Date.now() + 10_000;
     const read = async () => {
       try {
+        if (retired) {
+          // The upgrade list and verified local copies are usable while the catalog is offline.
+          const owners =
+            attempt === 0 && installed ? installed : (await listCodeExtensions()).extensions;
+          if (!active) return;
+          const remaining = retired.filter((id) => !completed.includes(id));
+          const local = reviewChoices(owners, { state: 'idle', available: [] }, remaining);
+          const missing = remaining.some(
+            (id) => !local.choices.some((choice) => choice.recipeIds.includes(id)),
+          );
+          setReview({ ...local, checking: missing });
+          if (!missing) return;
+          const result = await workflowOffers(true).catch(() => null);
+          if (active)
+            setReview(
+              result ? reviewChoices(owners, result, remaining) : { ...local, offline: true },
+            );
+          return;
+        }
         const result = await workflowOffers().catch(() => null);
         if (!active) return;
         if (result?.state === 'installing') {
           if (Date.now() < deadline) timer = setTimeout(read, 750);
-          else setReview({ choices: [], offline: false, installing: true });
+          else setReview({ choices: [], offline: false, installing: true, checking: false });
           return;
         }
-        const available = await readChoices(retired);
-        if (active) setReview(available);
+        const [{ extensions }, offers] = await Promise.all([
+          listCodeExtensions(),
+          workflowOffers(true).catch(() => ({ state: 'offline' as const, available: [] })),
+        ]);
+        if (active) setReview(reviewChoices(extensions, offers));
       } catch {
-        if (active) setReview({ choices: [], offline: true, installing: false });
+        if (active) setReview({ choices: [], offline: true, installing: false, checking: false });
       }
     };
     void read();
@@ -134,9 +180,14 @@ export function useWorkflowReview({
       active = false;
       clearTimeout(timer);
     };
-  }, [attempt, retired]);
+  }, [attempt, retired, installed, completed]);
 
   const choices = (review?.choices ?? []).map((choice) => localizeExtension(choice, language));
+  const unavailable =
+    retired?.filter(
+      (id) => !completed.includes(id) && !choices.some((choice) => choice.recipeIds.includes(id)),
+    ) ?? [];
+  const missingNames = unavailable.map((id) => extensionWorkflowTitle(id) ?? id);
   const selected = choices.filter((choice) =>
     selection ? selection.has(choiceKey(choice)) : firstRun && choice.default,
   );
@@ -156,12 +207,28 @@ export function useWorkflowReview({
     retry((n) => n + 1);
   }
 
+  // Retrying a failed save must never repeat the install or activation.
+  async function saveDecision(decision: WorkflowUpgradeReview, close: boolean) {
+    setSaving(true);
+    try {
+      await reviewWorkflowUpgrade(decision);
+      setUnsaved(null);
+      return close;
+    } catch {
+      setUnsaved({ decision, close });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function confirm() {
-    if (busy || !selected.length) return false;
+    if (locked || !selected.length) return false;
     setNotice(null);
     const failed: Choice[] = [];
     const reasons: string[] = [];
     const enabled: string[] = [];
+    const activated: string[] = [];
     try {
       for (const [index, choice] of selected.entries()) {
         // Keep the reviewed version and digest. Each enable may claim an ID needed by the next one.
@@ -177,6 +244,7 @@ export function useWorkflowReview({
           setProgress({ ...step, label: t('workflows.offer.enabling', { name: choice.title }) });
           await enableCodeExtension(choice, choice.sha256);
           enabled.push(choice.title);
+          activated.push(...choice.recipeIds);
         } catch (error) {
           failed.push(choice);
           if (error instanceof Error && error.message)
@@ -188,17 +256,25 @@ export function useWorkflowReview({
         }
       }
       await refreshCodeExtensions();
-      if (!failed.length) return true;
+      if (retired && activated.length) {
+        const close = retired.every((id) => completed.includes(id) || activated.includes(id));
+        const shouldClose = await saveDecision({ action: 'complete', recipeIds: activated }, close);
+        setCompleted([...completed, ...activated]);
+        if (shouldClose) return true;
+      }
+      if (!failed.length && !retired) return true;
       setNotice({
         reasons,
-        error: true,
+        error: failed.length > 0,
         message: [
           enabled.length
             ? t('workflows.offer.enabled', { count: enabled.length, names: enabled.join(', ') })
             : '',
-          t('workflows.offer.changed', {
-            names: failed.map((choice) => choice.title).join(', '),
-          }),
+          failed.length
+            ? t('workflows.offer.changed', {
+                names: failed.map((choice) => choice.title).join(', '),
+              })
+            : '',
         ]
           .join(' ')
           .trim(),
@@ -213,7 +289,7 @@ export function useWorkflowReview({
   }
 
   async function importZip(zip: File) {
-    if (busy) return;
+    if (locked) return;
     setProgress({ label: t('workflows.offer.installing', { name: zip.name }) });
     setNotice(null);
     try {
@@ -229,9 +305,21 @@ export function useWorkflowReview({
 
   const body = (
     <>
-      {notice && (
+      {unsaved && (
         <div
           ref={feedback}
+          tabIndex={-1}
+          role="alert"
+          className="workflow-feedback"
+          data-tone="warning"
+        >
+          <Alert aria-hidden="true" size={18} />
+          <span>{t('workflows.offer.saveFailed')}</span>
+        </div>
+      )}
+      {notice && (
+        <div
+          ref={unsaved ? undefined : feedback}
           tabIndex={-1}
           role={notice.error ? 'alert' : 'status'}
           className="workflow-feedback"
@@ -252,27 +340,49 @@ export function useWorkflowReview({
           </div>
         </div>
       )}
-      {!review && (
+      {(!review || review.checking) && (
         <div role="status" className="workflow-feedback">
           <Loading className="workflow-spinner" aria-hidden="true" size={18} />
-          {t('workflows.offer.loading')}
+          <span>
+            {t('workflows.offer.loading')}
+            {review && <strong className="block font-medium">{missingNames.join(' · ')}</strong>}
+          </span>
         </div>
       )}
-      {retryMessage && (
+      {review && !review.checking && (retryMessage || missingNames.length > 0) && (
         <div role="status" className="workflow-feedback">
-          {review?.offline ? (
+          {review.offline ? (
             <Offline aria-hidden="true" size={18} />
           ) : (
             <Alert aria-hidden="true" size={18} />
           )}
-          <span>{t(retryMessage)}</span>
-          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={reload}>
-            <Refresh aria-hidden="true" size={15} />
-            {t('startup.retry')}
-          </Button>
+          <span>
+            {retryMessage ? (
+              <>
+                {t(retryMessage)}
+                {missingNames.length > 0 && (
+                  <strong className="block font-medium">{missingNames.join(' · ')}</strong>
+                )}
+              </>
+            ) : missingNames.length === 1 ? (
+              t('workflows.offer.unavailable', { name: missingNames[0] })
+            ) : (
+              missingNames.map((name, index) => (
+                <span className="block" key={unavailable[index]}>
+                  {t('extensions.view.workflowMissing', { name })}
+                </span>
+              ))
+            )}
+          </span>
+          {!unsaved && (
+            <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={reload}>
+              <Refresh aria-hidden="true" size={15} />
+              {t('startup.retry')}
+            </Button>
+          )}
         </div>
       )}
-      {review && !retryMessage && !choices.length && !notice && (
+      {!retired && review && !retryMessage && !choices.length && !notice && (
         <div role="status" className="workflow-feedback">
           <Check aria-hidden="true" size={18} />
           {t('workflows.offer.none')}
@@ -318,7 +428,7 @@ export function useWorkflowReview({
                 type="button"
                 size="sm"
                 variant="ghost"
-                disabled={busy}
+                disabled={locked}
                 onClick={() => setSelection(new Set(allSelected ? [] : choices.map(choiceKey)))}
               >
                 {t(allSelected ? 'workflows.offer.clear' : 'workflows.offer.selectAll')}
@@ -332,11 +442,11 @@ export function useWorkflowReview({
                 key={choice.id}
                 className="workflow-choice"
                 data-selected={checked}
-                data-busy={busy}
+                data-busy={locked}
               >
                 <Checkbox
                   aria-label={choice.title}
-                  disabled={busy}
+                  disabled={locked}
                   checked={checked}
                   onCheckedChange={(next) => {
                     const ids = new Set(selected.map(choiceKey));
@@ -389,7 +499,7 @@ export function useWorkflowReview({
           <Button
             type="button"
             variant="secondary"
-            disabled={busy}
+            disabled={locked}
             onClick={() => file.current?.click()}
           >
             <Archive size={16} aria-hidden="true" />
@@ -408,12 +518,17 @@ export function useWorkflowReview({
     : choices.length
       ? t('workflows.offer.selected', { count: selected.length, total: choices.length })
       : '';
+  const needsInstall = selected.length
+    ? selected.some((item) => !item.installed)
+    : retired && choices.every((item) => !item.installed);
   const label = t(
-    selected.some((item) => !item.installed)
+    needsInstall
       ? 'workflows.offer.installEnable'
-      : allSelected
-        ? 'workflows.offer.enableAll'
-        : 'workflows.offer.enableSelected',
+      : retired
+        ? 'workflows.offer.enable'
+        : allSelected
+          ? 'workflows.offer.enableAll'
+          : 'workflows.offer.enableSelected',
   );
   return {
     body,
@@ -421,21 +536,31 @@ export function useWorkflowReview({
     busy,
     hasChoices: choices.length > 0,
     hasStarters: hasStarters && !notice,
-    action: { label, disabled: busy || !selected.length, confirm },
+    action: { label, disabled: locked || !selected.length, confirm },
+    decline: () => saveDecision({ action: 'dismiss' }, true),
+    retrySave: unsaved ? () => saveDecision(unsaved.decision, unsaved.close) : null,
   };
 }
 
 export default function WorkflowOfferDialog({
   onClose,
   retired,
+  installed,
 }: {
   onClose: () => void;
   /** Set by the upgrade screen only, for enabled workflows actually removed by that release. */
   retired?: readonly string[];
+  installed?: readonly CodeExtensionListItem[];
 }) {
   const { t } = useT();
   const [open, setOpen] = useState(true);
-  const { body, status, busy, hasChoices, action } = useWorkflowReview({ retired });
+  const { body, status, busy, hasChoices, action, decline, retrySave } = useWorkflowReview({
+    retired,
+    installed,
+  });
+  async function run(operation: () => Promise<boolean>) {
+    if (await operation()) setOpen(false);
+  }
   return (
     <Dialog
       open={open}
@@ -469,23 +594,36 @@ export default function WorkflowOfferDialog({
         <div className="workflow-offer-body custom-scrollbar">{body}</div>
 
         <footer className="workflow-offer-footer">
-          <div role="status" aria-atomic="true" className="workflow-offer-status">
-            {busy && <Loading className="workflow-spinner" size={16} aria-hidden="true" />}
-            <span>{status}</span>
+          <div
+            className={
+              retired && hasChoices && !retrySave
+                ? 'flex w-full items-center justify-between gap-2 sm:contents'
+                : 'contents'
+            }
+          >
+            <div role="status" aria-atomic="true" className="workflow-offer-status">
+              {busy && <Loading className="workflow-spinner" size={16} aria-hidden="true" />}
+              {status && <span>{status}</span>}
+            </div>
+            {retired && !retrySave && (
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => run(decline)}>
+                {t('workflows.offer.decline')}
+              </Button>
+            )}
           </div>
           <Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>
-            {t(hasChoices ? 'workflows.offer.later' : 'workflows.offer.close')}
+            {t(retired || hasChoices ? 'workflows.offer.later' : 'workflows.offer.close')}
           </Button>
-          {hasChoices && (
-            <Button
-              type="button"
-              disabled={action.disabled}
-              onClick={async () => {
-                if (await action.confirm()) setOpen(false);
-              }}
-            >
-              {action.label}
+          {retrySave ? (
+            <Button type="button" disabled={busy} onClick={() => run(retrySave)}>
+              {t('startup.retry')}
             </Button>
+          ) : (
+            hasChoices && (
+              <Button type="button" disabled={action.disabled} onClick={() => run(action.confirm)}>
+                {action.label}
+              </Button>
+            )
           )}
         </footer>
       </DialogContent>

@@ -19,7 +19,7 @@ Two things are different this time:
 ### Back up
 
 1. Note the Studio data folder (**Settings → Data folder & imports**) and the images folder (**Settings → Files & naming**).
-2. Finish or cancel your jobs, then close Studio. Copy files only while Studio is closed.
+2. Finish any Animation Sequence or Sprite Atlas runs in the old version. Finish or cancel your jobs, then close Studio. Copy files only while Studio is closed.
 3. Copy these folders to another place. [Platform support](PLATFORMS.md#default-paths) lists the macOS and Linux paths.
 
 | What                                        | Portable ZIP on Windows                | Git checkout on Windows                                                           |
@@ -120,8 +120,9 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 - A Default workspace that you never renamed is now named **Outputs**.
 - Your language, Agent access and other saved choices stay.
 - New installations turn on tagging, the Library details panel and result thumbnails on the right. Cozy Organizer is available separately in **Settings → Extensions**.
-- The new workflows are on. Turn them off in **Settings → Extensions**.
-- Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard stay on if you made a job, an image or a run with them in 0.3.0. If you did not, they are off. Turn them on in **Settings → Extensions**.
+- **Keep your workflows** offers named workflows that were on before the update. Studio respects earlier opt-outs. When upgrading directly from 0.3.0, it checks earlier jobs, images and runs for Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard if it has no saved choice for them.
+- Choose the workflows to keep and review their permissions. Enable the selection only if you trust it. **Not now** defers the review. **Don’t ask again** dismisses the remaining offer. You keep your Library, jobs and recipes either way.
+- A missing download can wait until you reconnect. Completed choices are saved separately. Return to **Create → Workflow → Add workflows** for missing copies or **Settings → Extensions** for installed ones.
 - **Settings → Maintenance** can offer to move old input files into one place. Nothing moves until you select it.
 
 ### Check after the update
@@ -134,9 +135,17 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 
 If Studio does not start, see [Troubleshooting](TROUBLESHOOTING.md#studio-does-not-start-after-an-update).
 
+### Recover earlier runs
+
+When you first enable the official Animation Sequence or Sprite Atlas extension, Studio backs up the old runs and verifies a copy for the extension. The originals stay in place. Check that the runs open in the right workspace before discarding any backup.
+
+- **Work in progress.** Wait for jobs to finish. If Studio reports an unfinished old run, [restore the previous app and data together](#go-back-to-030), finish the run there and take a fresh backup before upgrading again.
+- **Incomplete copy.** Check the selected Library and workspace, files saved outside the run folder and older runs in the output folder. Restore missing files and the original folder layout from backup. Retry enabling the extension.
+- **Conflicting or unverified copies.** Keep both versions and the backup. Compare the originals with the backup and resolve differences before retrying. Do not overwrite one copy with the other.
+
 ### Go back to 0.3.0
 
-Close Studio. Restore the app and the data together.
+Close Studio. Save a separate copy of the updated data, including new extension runs. Restore the matching app and data backup together. The old version cannot pick up changes made to the extension copies.
 
 - **Portable ZIP:** rename `app` to `app.1.0.0`, rename `app.previous` (or `app.0.3.0`) to `app`, then replace `Cozy Studio Library` with your backup. Keep the changed copy until you are sure.
 - **Git checkout:** save new changes, then run `git reset --hard backup/before-1.0` and `bun install --frozen-lockfile`. Replace the Studio data folder with your backup.
@@ -175,7 +184,7 @@ When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any u
 
 - A style pack installed with 0.3.0 loads in 1.0.0. You do not need to remove or install it again.
 - A newer release of a pack can add its own collections, names and icons. Update it in **Settings → Styles**.
-- Code extensions are new, so there is nothing old to update. 1.0.0 has Extension API 1.23.0. The first official extension is Cozy Organizer, in beta. Studio does not install it for you.
+- Code extensions use a versioned Extension API. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
 - Pack authors: a pack declares its own collections and presentation in its manifest. See [architecture](ARCHITECTURE.md).
 
 ## For agents
@@ -188,6 +197,7 @@ When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any u
 - When `git cherry-pick` or `git stash pop` has a conflict.
 - When a check below does not match.
 - Before you delete anything, including `app.previous`, `app.0.3.0`, `backup/before-1.0` or a stash.
+- Leave workflow downloads, permission review and enablement to the user. If a run copy is blocked, report the reason and follow [Recover earlier runs](#recover-earlier-runs).
 
 ### Do not touch
 
@@ -242,9 +252,9 @@ A browser agent in the open Studio page also gets page tools (`page_state`, `pag
 | `studio_generate`                                           | New: `expectedProviderApprovalId`, for extension providers                                                                                                                                                             |
 | `studio_import_reference`, `studio_import_reference_file`   | New: `preservePng`. An image the workspace already has is not imported twice                                                                                                                                           |
 | `studio_save_smart_collection`                              | New rule field: `color`                                                                                                                                                                                                |
-| `studio_update_settings`                                    | New keys (below); `disabledWorkflowModules` accepts `visual-perception` and `relight`, besides the built-in workflows that 0.3.0 had                                                                                   |
+| `studio_update_settings`                                    | Use an enabled workflow ID or view alias for startup. The old `disabledWorkflowModules` setting is no longer editable.                                                                                                 |
 | `studio_providers`                                          | Adds models, live usage, custom and extension providers                                                                                                                                                                |
-| `studio_recipes`                                            | Adds `enabled` and extension workflows                                                                                                                                                                                 |
+| `studio_recipes`                                            | Lists one row per ID, including disabled extensions. Inspect `enabled`, `mcp`, the schema and provider requirements before planning.                                                                                   |
 | `studio_batch`, `studio_job`                                | Add credit and provider details                                                                                                                                                                                        |
 | `studio_find_styles`, `studio_onboarding`, `studio_updates` | Add helpers, the guided setup steps and release notes                                                                                                                                                                  |
 | `studio_organize_images`                                    | With collection folders on, it can move the files of the images it organizes                                                                                                                                           |
@@ -257,7 +267,8 @@ Agents can now also change `autoTagGenerated`, `createThumbnailPosition`, `wildc
 
 ### HTTP routes
 
-Agents use the tools, not raw HTTP, except for the [allowed routes](agents/mcp.md#agent-http-routes). No route was removed. `GET /api/providers/chatgpt/usage` now answers in the common shape of `GET /api/providers/:id/usage`.
+Agents use the tools, not raw HTTP, except for the [allowed routes](agents/mcp.md#agent-http-routes). Built-in run and depth routes have been retired. Use the enabled workflow’s declared tools or its Create editor. `GET /api/providers/chatgpt/usage` now answers in the common shape of `GET /api/providers/:id/usage`.
 
 New route families, most of them for the Studio interface only:
 
+`/api/agents/connect`, `/api/auth/google/credentials`, `/api/catalog/{ids,semantic,rename,recipe,collection-folders}`, `/api/catalog/commands/{move,rename,apply-collection-folders,undo-file-moves}`, `/api/comfy/*`, `/api/ext/*`, `/api/ext-host/*`, `/api/extensions/default-workflows*`, `/api/helpers*`, `/api/maintenance/{inputs,library/growth}`, `/api/mcp/{status,extension-tools}`, `/api/providers/custom*`, `/api/providers/secrets`, `/api/providers/:id/secrets/:slot`, `/api/providers/antigravity/{login,refresh}`, `/api/references/drafts`, `/api/styles/mixes*`, `/api/system/pick-folder`, `/api/updates/showcase`, `/api/wildcards*`, `/api/workspaces/{order,:id/appearance}`.

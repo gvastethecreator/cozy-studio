@@ -80,6 +80,14 @@ Fix leaks only in commits that are not public yet. Rewriting changes their hashe
 
 4. Restore the remotes if `filter-repo` removed them, rerun the audit, then push the rewritten branches to `origin` with `git push --force-with-lease origin main release/vX.Y.Z`. That force push goes only to the private repository and still needs the owner's approval.
 
+## Workflow release checks
+
+1. Check the candidate workflow archives against the release build of Studio. Verify the minimum API version, manifest, permissions, hashes and starter flags in the official index. Publish only approved archives. Confirm the compatible downloads are available before publishing Studio.
+2. Inspect the UI build and portable ZIP. Default and Styles must work without extensions. Check that named editors and their assets are absent. Use an isolated profile, Library and extension folder for each installation test.
+3. Test a first start online and offline. Confirm verified starters install disabled, deselection and **Skip** leave them off, and a failed download can be retried. Test **Add workflows**, re-enabling an installed copy offline and removal across a restart. A changed archive must require review again.
+4. Upgrade a copy of an earlier installation. Check opt-outs, deferral, dismissal and partial completion. Load old recipes and drafts with the owner present and missing. Verify both [run copies and rollback](UPGRADING.md#recover-earlier-runs) against the backup. Stop the release on missing data, an unverified copy or an unexpected grant.
+5. Check `studio_recipes` and the free `studio_plan_generation` path. Disabled or UI-only workflows must not generate. Verify that only the user can enable code. Include download requirements, review and the rollback link in the release notes.
+
 ## Release steps
 
 Commands are PowerShell, run from the checkout root. Replace `X.Y.Z` with the release version.

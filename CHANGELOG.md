@@ -42,9 +42,9 @@ Cozy Organizer is an optional extension in beta. Install and enable it when you 
 
 ### Create and workflows
 
-- New workflows: Visual Perception and Relight (workflow picker).
-- Remaster, Character Sheet, Camera View, Sprite Sheet, Timeline Frame, Visual Perception and Relight use the new workflow dock, with one advanced panel beside it (Create).
-- Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation. They stay on if you used them before; turn them on in Settings → Extensions.
+- **Add workflows** in Create lets you choose extensions for tasks such as Visual Perception and Relight. Default and Styles stay built in.
+- On first start, Studio downloads compatible starters and installs them turned off. Review the permissions for Remaster, Character Sheet, Camera View, Sprite Sheet, Timeline Frame, Visual Perception and Relight. Uncheck any you don’t want or choose **Skip**.
+- Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard are separate downloads. Enable installed workflows in **Settings → Extensions**. You can do that offline, though a model or provider may still need a connection.
 - Camera View has a new 3D studio stage (Create → Camera View).
 - Wildcards: chips, a list browser, your own lists, imports, favorites, variables, preview, prompt templates and combination batches (Create; Settings → Wildcards).
 - Helpers: short prompt guides that you can apply or pin (book button beside the prompt).
@@ -144,13 +144,13 @@ For people:
 
 - Back up first, then follow [Update a portable ZIP](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-portable-zip) by hand: 0.3.0 does not offer a prerelease in Settings.
 - From 1.0.0-beta.1, **Settings → Updates** offers 1.0.0 when it is out. Keep your backup until then.
-- Cozy Organizer stays uninstalled until you install it. The four older workflows stay on if you used them.
+- **Keep your workflows** offers previously enabled workflows for review and respects opt-outs. The first time you enable the official run extensions, Studio verifies copies of earlier runs and keeps the originals. [Recover earlier runs](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#recover-earlier-runs) before retrying a blocked copy. Cozy Organizer remains optional.
 
 For agents that update a setup:
 
 - Follow the [agent checklist](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#for-agents). After the first start, `GET /api/health` reports `storage.schemaVersion: 47`.
 - MCP: `studio_status` reports usage in `usage`. The `organizer_` tools exist only while Cozy Organizer is installed and on. See [MCP changes](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#mcp-changes-since-030).
-- Settings: new keys for tagging, thumbnails, wildcards, helpers and duplicate imports; on a new installation, `disabledWorkflowModules` already holds the workflows that start off. See [Settings keys](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#settings-keys).
+- Settings: new keys for tagging, thumbnails, wildcards, helpers and duplicate imports. The old workflow switches are no longer editable. See [Settings keys](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#settings-keys).
 - Data: input images move to `.studio/inputs/` only when the user selects **Move images**; the database backup is in `.studio/state/pre-migration/`. Do not move, delete or restore Library data on your own.
 
 ## [0.3.0] - 2026-11-23

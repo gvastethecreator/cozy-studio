@@ -19,7 +19,7 @@ An invalid or empty filename template blocks Save and stays visible in the foote
 | Styles              | Install style packs; your own styles and the styles of each workspace                       |
 | Wildcards           | Wildcard options and the list sources                                                       |
 | Helpers             | Turn prompt guides on or off and pin them                                                   |
-| Extensions          | Turn built-in workflows and code extensions on or off; permissions and local models         |
+| Extensions          | Install and manage code extensions, workflow permissions and local models                   |
 | Maintenance         | Agent access, allowed import folders, diagnostics and repair                                |
 | Updates             | Installed version, updates, update channel, notifications and managed restart               |
 | About               | Version, links, licences, support and the Cozy guide                                        |
@@ -212,7 +212,7 @@ When a starter or compilation pack copies styles from full packs (`copiedFrom`),
 
 ## Code extensions
 
-A code extension adds a view in the rail and tools for agents. It runs its own code in a separate process on this computer, so Studio installs every one turned off. **Settings → Extensions** lists them in one place with the built-in workflows. When an extension replaces a built-in workflow, both share one row; the details of that row hold the switch of the built-in version.
+A code extension can add workflows in Create, views in the rail or tools for agents. Studio installs code extensions turned off. Review what an extension can do before you enable it. Its interface runs in the Studio page and its server code runs in a separate process on this computer.
 
 - **Available from your sources** lists the code extensions your sources publish. **Install** only copies the files. Agents cannot install, remove or turn on a code extension.
 - **Cozy Organizer** (beta) plans tags and collections for Library images. Studio does not install it for you: install it here when you want it. You review each plan before it changes anything, and every applied plan can be undone.
@@ -301,12 +301,24 @@ Google's Gemini API key and optional OAuth client settings are saved from their 
 
 ## Workflows
 
-Open the workflow picker in Create to switch between image, character, camera, animation and game-asset tools. The picker uses the active workflow's icon and accent color. Choose a preferred workflow for startup and for new workspaces in **General**.
+Open **Create → Workflow**. Choose **Default** for an ordinary image or add styles to it. The picker shows named workflows once you enable their extensions. Choose startup and new workspace preferences in **Settings → General**.
+
+### Add or re-enable a workflow
+
+1. On a new installation, Studio downloads compatible starters from its official catalog. It verifies them and installs them turned off. **Review starter workflows** preselects the available starters. Uncheck any you don't want and read the permissions for your selection. Enable only code you trust, or choose **Skip** to leave everything off.
+2. To add a workflow later, choose **Add workflows** in the picker. **Installed · Off** needs only your approval. **Download required** needs a connection first. Select the workflows you want, review their permissions and choose **Enable selected** or **Install and enable**. If a download changes before you confirm, review the new version.
+3. Turn a workflow off or back on in **Settings → Extensions**. Turning it off hides its editor and preserves images, jobs and saved recipes. If you remove a starter, Studio won't reinstall it at every launch.
+
+If the catalog is offline or no compatible starter is available, keep using Default and Styles. You can enable installed copies offline. Some workflows still need a model download or an online provider. Reconnect and retry **Add workflows** for missing copies.
+
+After an update, **Keep your workflows** offers previously enabled workflows for review. For earlier runs, follow [the upgrade guide](UPGRADING.md#recover-earlier-runs).
+
+### Examples once enabled
 
 - Visual Perception makes segmentation, depth, normals and G-buffer sheets from an image. For **Points and boxes** and **Described objects**, press on the picture to add a point, or drag to draw a box. Drag a mark's number to move it; with the number in focus, the arrow keys move it, Shift with the arrows resizes a box, and Delete removes it.
 - Relight changes the key light of an image.
 - Camera View composes a subject from a described camera angle and takes no reference image.
-- Timeline Frame prepares neighboring storyboard frames. **Before** and **After** say on which side of the selected frame the new one goes, and the strip shows its place. Animation Sequence owns frame sequences and GIF export. Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard start off on a new installation and stay on if you used them before; turn them on in Settings → Extensions.
+- Timeline Frame prepares neighboring storyboard frames. **Before** and **After** say on which side of the selected frame the new one goes, and the strip shows its place. Animation Sequence owns frame sequences and GIF export. Sprite Atlas assembles frames into a sheet for games.
 - Sprite Sheet: press a cell on the sheet to say what goes in it; Enter goes to the next cell. While the page is open, a smaller grid keeps the prompts of the cells it hides and gives them back with the larger grid. Without a picture, choose a style: Studio then uses a front view until you choose another.
 - Character views share the source character within a workspace. Each keeps its own action, prompt, appearance, format and background drafts.
 - Style packs can ship wildcard lists (`files.wildcards`); they show in the `@` menu and the wildcard browser.

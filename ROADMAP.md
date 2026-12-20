@@ -13,13 +13,11 @@ Cozy Studio is an open-source preview: a local-first, library-backed image studi
 
 These are directions, not a completion checklist or release promise. [GitHub Issues](https://github.com/gvastethecreator/cozy-studio/issues) and [Project #8](https://github.com/users/gvastethecreator/projects/8) hold live work state. The [user guide](docs/USER_GUIDE.md) describes available behavior; [Architecture](docs/ARCHITECTURE.md) describes its contracts.
 
-## Scope of 1.0.0
+## Workflow extensions
 
-- On from the first start: Remaster, Character Sheet, Camera View, Sprite Sheet, Timeline Frame, Visual Perception and Relight.
-- Off on a new installation, and still on for people who used them: Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard.
-- Extensions in the first release: Cozy Organizer, Cutout and ComfyUI.
+Default and Styles stay in Studio. Named workflows ship separately. A new installation offers compatible starter workflows for permission review. Users can skip them, add others later and turn installed workflows off or back on.
 
-After 1.0.0, more workflows and extensions arrive in small releases, one group at a time.
+Release checks cover offline startup, review after an upgrade and recovery of earlier runs. See [Workflows](docs/USER_GUIDE.md#workflows) for the current choices.
 
 ## Product boundaries
 

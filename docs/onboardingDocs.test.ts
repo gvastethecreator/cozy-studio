@@ -23,6 +23,12 @@ describe('onboarding docs contract', () => {
     expect(readme).toContain('`codex login`');
     expect(readme).toContain('bun run studio:onboard --setup');
     expect(readme).toContain('bun run dev');
+    expect(readme).toMatch(
+      /downloads compatible starter workflows.*installs them \*\*turned off\*\*/,
+    );
+    expect(readme).toContain('**Skip** to leave them all off');
+    expect(readme).toContain('Create → Workflow → Add workflows');
+    expect(readme).toContain('**Settings → Extensions** to turn an installed workflow back on');
     expect(readme).toContain('http://localhost:17222');
     expect(readme).toContain('{timestampUtc}_{generation}_{style}_{prompt}');
     expect(readme).not.toMatch(/as `AI-Studio-Library`/);

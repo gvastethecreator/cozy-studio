@@ -24,7 +24,7 @@
 - **Your ChatGPT plan, no API key.** Sign in from Studio Settings and generate with GPT Image models over ChatGPT's own HTTP path. You do not need `OPENAI_API_KEY`, and ordinary jobs do not start `codex app-server`.
 - **Files you can find.** Images go to a `Cozy Studio` folder in your Pictures folder, all in one place, named `{timestampUtc}_{generation}_{style}_{prompt}`, for example `2026-10-03_183042Z_000127_kodak-portra-400_retired-lighthouse-keeper-selling-handmade-kites.png`. Sorting by name follows the generation date, time and sequence.
 - **Private by default.** The database, thumbnails, logs and sign-in tokens stay in a private app-data folder on your machine. Nothing goes to a hosted library.
-- **Workflows beyond a prompt box.** Remaster, Visual Perception, Relight, Character Sheet, Camera View, Timeline Frame and Sprite Sheet, with Character Lab, Cinematic Storyboard, Animation Sequence with GIF export and Sprite Atlas available to turn on.
+- **Workflow extensions.** Choose tools for photo restoration, lighting, character sheets, storyboards and game art. Add only the workflows you want from Create.
 - **Other providers when you want them.** Codex app-server, Grok Imagine, Google Nano Banana and Antigravity sit behind the same backend.
 
 | Create                                                                                                                                      | Styles                                                                                                                                                  |
@@ -33,7 +33,7 @@
 | **Style packs**                                                                                                                             | **Generation and output**                                                                                                                               |
 | <img src="docs/assets/screenshots/packs.webp" alt="Installed style packs in Settings, Styles" />                                            | <img src="docs/assets/screenshots/output.webp" alt="Generation and output settings with output folder and filename preview" />                          |
 | **Workflow picker**                                                                                                                         | **Image viewer**                                                                                                                                        |
-| <img src="docs/assets/screenshots/workflows.webp" alt="Visual workflow picker for creation, relighting and character tools" />              | <img src="docs/assets/screenshots/viewer.webp" alt="Image viewer with a stained-glass cat illustration, inspector details, tags and reusable prompt" /> |
+| <img src="docs/assets/screenshots/workflows.webp" alt="Workflow picker with Default and Add workflows" />                                   | <img src="docs/assets/screenshots/viewer.webp" alt="Image viewer with a stained-glass cat illustration, inspector details, tags and reusable prompt" /> |
 
 Screenshots show the desktop interface on December 16, 2026. Installed packs and results depend on your local library.
 
@@ -57,7 +57,7 @@ bun run studio:init
 bun run dev
 ```
 
-On Windows, keep `-c core.longpaths=true`. Some workflow asset paths are about 160 characters long, and a clone into a deep folder fails without it.
+On Windows, keep `-c core.longpaths=true`. This allows Git to check out long paths in deeply nested folders.
 
 Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → Updates**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
 
@@ -72,6 +72,12 @@ Set up Cozy Studio for first run.
 ```
 
 After setup, an agent can drive Studio through the `cozy-studio-mcp` server: check readiness, organize Library images with tags and collections, install or update style packs, change settings, generate images and apply app updates. [Agent tools (MCP)](docs/agents/mcp.md) lists the tools and how to register the server.
+
+## Choose your workflows
+
+Default and Styles are built in. On first start, Studio downloads compatible starter workflows from the official catalog and installs them **turned off**. In **Review starter workflows**, uncheck any you don’t want, review the permissions and enable your selection. Choose **Skip** to leave them all off.
+
+To add one later, open **Create → Workflow → Add workflows**. Use **Settings → Extensions** to turn an installed workflow back on. Offline, you can use installed workflows with their available local resources. Downloads need a connection. See [Workflows](docs/USER_GUIDE.md#workflows) or [Upgrading](docs/UPGRADING.md#what-changes-on-the-first-start).
 
 ## First image
 

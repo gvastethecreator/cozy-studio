@@ -4,7 +4,7 @@ import schema from '../apps/local-server/test-fixtures/extensions/example.fixtur
 import * as catalog from '../services/studio-api/extensions';
 import { restoredWorkflowGuide } from '../lib/workflowSources';
 import * as state from '../lib/codeExtensionState';
-import { buildImageRecipeRestorePlan } from './useLoadImageRecipe';
+import { buildImageRecipeRestorePlan, formatImageRecipeRestoreWarning } from './useLoadImageRecipe';
 
 const workflow = { ...manifest.code.contributes.workflows[1]!, paramsVersion: 2, schema };
 const extension = (state: string) =>
@@ -64,6 +64,13 @@ describe('load recipe of a workflow extension', () => {
     );
     expect(equal?.config).toMatchObject({ recipeId: workflow.recipeId, recipeParams: controls });
     expect(equal?.warnings.workflow).toBeNull();
+    const partial = await buildImageRecipeRestorePlan(
+      inspection({ workflow: { ...saved, paramsVersion: 2 }, controls: { ...controls, power: 5 } }),
+      config,
+      deps,
+    );
+    expect(partial?.config.recipeParams).toEqual(controls);
+    expect(formatImageRecipeRestoreWarning(partial!.warnings)).toBe('Not restored: power.');
     const newer = await buildImageRecipeRestorePlan(
       inspection({ workflow: { ...saved, paramsVersion: 3 } }),
       config,

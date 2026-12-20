@@ -7,6 +7,7 @@ import type { StudioImageSize } from '../packages/shared/src';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { getLanguage, t } from '../lib/i18n';
 import { cachedWorkflowLabel, currentCodeExtensions } from '../lib/codeExtensionState';
+import { checkedWorkflowControls } from '../lib/workflowControls';
 import { pairWorkflowGuide } from '../lib/workflowSources';
 import { workflowLabelTitle } from '../packages/shared/src/extensionApi/workflowLabels';
 import { openStudioSettingsExtension } from '../lib/studioSettingsDomains';
@@ -69,8 +70,9 @@ export interface ImageRecipeWorkflowNotice {
   /**
    * `off`: installed but not on, so the setup opens in Default. `get`: not installed, but a source
    * publishes the extension. `older` and `newer`: the settings come from another params version.
+   * `partial`: the version matches but some saved controls no longer fit.
    */
-  kind: 'off' | 'get' | 'older' | 'newer';
+  kind: 'off' | 'get' | 'older' | 'newer' | 'partial';
   name: string;
   /** The extension's title. */
   extension: string;
@@ -188,9 +190,8 @@ export async function buildImageRecipeRestorePlan(
     resolvedRecipeId = owner.workflow.recipeId;
     const saved = recipe.workflow?.paramsVersion ?? 1;
     const current = owner.workflow.paramsVersion;
-    if (saved !== current) {
-      // Another params version: an older one goes through the workflow's `upgradeParams`; either
-      // way, only the keys the schema accepts are restored, and the rest are named.
+    // Images from a built-in workflow can share the extension's version but not its schema.
+    if (saved !== current || !checkedWorkflowControls(owner.workflow, recipe.controls)) {
       let controls = recipe.controls;
       let upgradeFailure: string | null = null;
       if (saved < current && Object.keys(controls).length > 0) {
@@ -207,14 +208,15 @@ export async function buildImageRecipeRestorePlan(
       }
       const fit = fitExtensionWorkflowParams(owner.workflow, controls);
       restoredControls = fit.params;
-      workflowNotice = {
-        kind: saved < current ? 'older' : 'newer',
-        name: extensionWorkflowLabel(owner.workflow, getLanguage()).title,
-        extension: owner.extension.title,
-        extensionId: owner.extension.id,
-        dropped: fit.dropped,
-        upgradeFailure,
-      };
+      if (saved !== current || fit.dropped.length)
+        workflowNotice = {
+          kind: saved === current ? 'partial' : saved < current ? 'older' : 'newer',
+          name: extensionWorkflowLabel(owner.workflow, getLanguage()).title,
+          extension: owner.extension.title,
+          extensionId: owner.extension.id,
+          dropped: fit.dropped,
+          upgradeFailure,
+        };
     }
   } else if (recipe.recipeId && (owner || !isRegisteredRecipeId(recipe.recipeId))) {
     // Only the shared draft belongs in Default. Do not carry workflow controls into Styles.
@@ -432,25 +434,22 @@ export function formatImageRecipeRestoreWarning(
   if (notice?.kind === 'off')
     parts.push(t('imageRecipe.workflowOff', { name: notice.name, extension: notice.extension }));
   if (notice?.kind === 'get') parts.push(t('imageRecipe.workflowGet', { name: notice.name }));
-  const changed =
-    notice?.kind === 'older' || notice?.kind === 'newer'
-      ? [
-          t(notice.kind === 'older' ? 'imageRecipe.workflowOlder' : 'imageRecipe.workflowNewer', {
-            name: notice.name,
-          }),
-          notice.upgradeFailure
-            ? t('imageRecipe.workflowUpgradeFailed', {
-                name: notice.name,
-                reason: notice.upgradeFailure,
-              })
-            : null,
-          notice.dropped.length
-            ? t('imageRecipe.workflowDropped', { keys: notice.dropped.join(', ') })
-            : null,
-        ]
-          .filter(Boolean)
-          .join(' ')
-      : null;
+  const changes: string[] = [];
+  if (notice?.kind === 'older' || notice?.kind === 'newer')
+    changes.push(
+      t(notice.kind === 'older' ? 'imageRecipe.workflowOlder' : 'imageRecipe.workflowNewer', {
+        name: notice.name,
+      }),
+    );
+  if (notice?.upgradeFailure)
+    changes.push(
+      t('imageRecipe.workflowUpgradeFailed', {
+        name: notice.name,
+        reason: notice.upgradeFailure,
+      }),
+    );
+  if (notice?.dropped.length)
+    changes.push(t('imageRecipe.workflowDropped', { keys: notice.dropped.join(', ') }));
   if (warnings.missingStylePacks.length > 0) {
     parts.push(
       t('imageRecipe.missingStylePacks', { packs: warnings.missingStylePacks.join(', ') }),
@@ -472,7 +471,7 @@ export function formatImageRecipeRestoreWarning(
   const partial = parts.length
     ? t('imageRecipe.partialRestore', { details: parts.join('; ') })
     : null;
-  return [partial, changed].filter(Boolean).join(' ') || null;
+  return [partial, ...changes].filter(Boolean).join(' ') || null;
 }
 
 async function findAvailableExtension(recipeId: string, extensionId?: string) {

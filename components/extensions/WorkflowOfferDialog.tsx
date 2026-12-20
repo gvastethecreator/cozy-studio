@@ -17,7 +17,11 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useT } from '../../lib/i18n';
-import { extensionWorkflowTitle, refreshCodeExtensions } from '../../lib/codeExtensionState';
+import {
+  enableReviewedExtension,
+  extensionWorkflowTitle,
+  refreshCodeExtensions,
+} from '../../lib/codeExtensionState';
 import { isRegisteredRecipeId } from '../../lib/recipeIds';
 import { localizeExtension } from '../../packages/shared/src/extensionApi/manifest';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
@@ -26,7 +30,7 @@ import type {
   WorkflowOffersResponse,
   WorkflowUpgradeReview,
 } from '../../packages/shared/src/extensions';
-import { enableCodeExtension, listCodeExtensions } from '../../services/studio-api/codeExtensions';
+import { listCodeExtensions } from '../../services/studio-api/codeExtensions';
 import {
   installWorkflowOffer,
   installWorkflowZip,
@@ -242,7 +246,7 @@ export function useWorkflowReview({
             await installWorkflowOffer(choice);
           }
           setProgress({ ...step, label: t('workflows.offer.enabling', { name: choice.title }) });
-          await enableCodeExtension(choice, choice.sha256);
+          await enableReviewedExtension(choice, choice.sha256);
           enabled.push(choice.title);
           activated.push(...choice.recipeIds);
         } catch (error) {

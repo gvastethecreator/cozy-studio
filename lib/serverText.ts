@@ -35,6 +35,19 @@ export function localizedServerText(
             }
           : params,
       );
+      if (code === 'extension.runCopyPending' && params) {
+        const { older, external, missing, invalid } = params;
+        return [
+          message,
+          older && t('extensions.runCopyOlder', { runs: older }),
+          external && t('extensions.runCopyExternal', { runs: external }),
+          missing && t('extensions.runCopyMissing', { runs: missing }),
+          invalid && t('extensions.runCopyInvalid', { runs: invalid }),
+          t('extensions.runCopyRetry'),
+        ]
+          .filter(Boolean)
+          .join(' ');
+      }
       return typeof reviewPrefixLength === 'number'
         ? t('server.job.reviewed', { detail: message })
         : message;

@@ -1,3 +1,4 @@
+import type { Database } from 'bun:sqlite';
 import {
   serverText,
   withServerText,
@@ -157,15 +158,8 @@ export interface ExtensionHostOptions {
     library: () => { id: string; path: string };
     busy: (recipeId: MigratedWorkflowId) => boolean;
     drain: () => Promise<void>;
-    workspaceForRun: (
-      recipeId: MigratedWorkflowId,
-      runId: string,
-      workspaceId?: string,
-    ) => string | null;
-    hasCatalogReference: (
-      reference: { id: string } | { publicUrl: string },
-      workspaceId: string,
-    ) => boolean;
+    getDb: () => Database;
+    language: () => 'en' | 'es';
   };
   studioVersion: string;
   publishEvent(type: string, payload: unknown): void;
@@ -1750,6 +1744,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       }
       const files = origin === 'installed' ? await filesHash(installed) : null;
       let runLibraryId: string | undefined;
+      let missingRuns: string[] = [];
       if (transfer) {
         const { recipeId, label } = transfer;
         const migration = options.runMigration;
@@ -1789,41 +1784,47 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             dataDir: dataDirOf(id),
             libraryId,
             backupDir: path.resolve(options.dataDir, '..', 'ExtensionBackups'),
-            workspaceForRun: (runId, workspaceId) =>
-              migration.workspaceForRun(recipeId, runId, workspaceId),
-            hasCatalogReference: migration.hasCatalogReference,
+            db: migration.getDb(),
+            language: migration.language(),
             isAuthorized,
           });
+          if (result?.status === 'copied') missingRuns = result.missingRuns;
           if (result?.status === 'active')
             throw withServerText(
               new ExtensionHostError(
                 'workflow_in_use',
                 label +
-                  ' has an unfinished run. Follow the upgrade guide to recover the previous installation and finish the run before retrying.',
+                  ' (' +
+                  result.runId +
+                  ') has an unfinished run. Follow the upgrade guide to recover the previous installation and finish the run before retrying.',
                 409,
               ),
-              serverText('extension.runCopyActive', { label }),
+              serverText('extension.runCopyActive', { label, run: result.runId }),
             );
-          if (result?.status === 'pending')
+          if (result?.status === 'pending') {
+            const names = (ids: string[]) => [...new Set(ids)].join(', ');
+            const older = names(result.blockedRuns.older);
+            const external = names(result.blockedRuns.external);
+            const missing = names(result.blockedRuns.missing);
+            const invalid = names(result.blockedRuns.invalid);
             throw withServerText(
               new ExtensionHostError(
                 'workflow_in_use',
                 [
                   label + ' could not copy all runs. Studio kept the originals.',
-                  result.legacyRuns &&
-                    'Check the older runs in the outputs folder against your backup.',
-                  result.externalAssets &&
-                    'Check files saved outside their run folders and restore the original folder layout.',
-                  result.missingAssets && 'Restore missing run files from backup.',
-                  result.unresolvedCatalogRefs && 'Check the workspace and Library references.',
+                  older && 'Compare older runs in outputs (' + older + ') with your backup.',
+                  external && 'Put external files back in their run folders (' + external + ').',
+                  missing && 'Restore missing run files from backup (' + missing + ').',
+                  invalid && 'Restore invalid Library links from backup (' + invalid + ').',
                   'Then try enabling again.',
                 ]
                   .filter(Boolean)
                   .join(' '),
                 409,
               ),
-              serverText('extension.runCopyPending', { label }),
+              serverText('extension.runCopyPending', { label, older, external, missing, invalid }),
             );
+          }
           if (result?.status === 'conflict')
             throw withServerText(
               new ExtensionHostError(
@@ -1903,7 +1904,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       });
       supervisors.get(id)?.supervisor.resetFailures();
       options.log('info', `[${id}] enabled ${manifest.version} (${origin})`);
-      return toListItem(await evaluate(installed));
+      const item = await toListItem(await evaluate(installed));
+      return missingRuns.length ? { ...item, missingRuns } : item;
     },
     async disable(id) {
       invalidateTransfer(id);

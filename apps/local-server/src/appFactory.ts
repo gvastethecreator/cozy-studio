@@ -491,23 +491,8 @@ export async function createStudioApp(
         AND CASE WHEN json_valid(source_spec_json) THEN json_type(source_spec_json,'$.metadata.extensionRun') IS NULL ELSE 1 END
         LIMIT 1`)
           .get(recipeId),
-      workspaceForRun: (recipeId, runId, workspaceId) => {
-        const rows = getDb()
-          .query(`SELECT DISTINCT workspace_id FROM jobs
-          WHERE recipe_id = ? AND json_valid(source_spec_json)
-          AND json_type(source_spec_json,'$.metadata.extensionRun') IS NULL
-          AND json_extract(source_spec_json,'$.recipeParams.runId') = ? LIMIT 2`)
-          .all(recipeId, runId) as { workspace_id: string }[];
-        const id = workspaceId ?? rows[0]?.workspace_id;
-        return id && rows.every((row) => row.workspace_id === id) && getWorkspace(id) ? id : null;
-      },
-      hasCatalogReference: (reference, workspaceId) => {
-        const byId = 'id' in reference;
-        return !!getDb()
-          .query(`SELECT 1 FROM catalog_images WHERE library_id = ? AND workspace_id = ? AND is_deleted = 0
-          AND ${byId ? 'id' : 'public_url'} = ? LIMIT 1`)
-          .get(ensureDefaultLibrary().id, workspaceId, byId ? reference.id : reference.publicUrl);
-      },
+      getDb,
+      language: () => readEditableStudioSettings(settingsStorage).language,
     },
     catalog: extensionCatalog,
     studioVersion: studioPackage.version,

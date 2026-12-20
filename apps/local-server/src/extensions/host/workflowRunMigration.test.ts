@@ -1,12 +1,33 @@
+import type { Database } from 'bun:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 import { existsSync } from 'node:fs';
 import { link, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished as afterTest } from 'vitest';
 import { migrateWorkflowRuns, type MigratedWorkflowId } from './workflowRunMigration';
 
+function fixtureDb() {
+  const db = new DatabaseSync(':memory:');
+  afterTest(() => db.close());
+  db.exec(`
+    CREATE TABLE jobs(recipe_id, workspace_id, source_spec_json);
+    CREATE TABLE workspaces(id);
+    INSERT INTO workspaces VALUES ('default'), ('fixture-space'), ('moved');
+    CREATE TABLE libraries(id, is_default, kind);
+    INSERT INTO libraries VALUES ('home', 1, 'library'), ('other', 0, 'output');
+    CREATE TABLE catalog_images(id, public_url, library_id, workspace_id, is_deleted);
+    INSERT INTO catalog_images VALUES ('fixture-image', '/library/other/image.png', 'other', 'moved', 0),
+      ('local', '/library/home/local.png', 'home', 'fixture-space', 0),
+      ('deleted', '/library/home/old.png', 'home', 'fixture-space', 1);
+  `);
+  return db;
+}
+
 function options(root: string, recipeId: MigratedWorkflowId) {
+  const db = fixtureDb();
   return {
+    db: { query: (sql: string) => db.prepare(sql) } as unknown as Database,
     sourceDir: path.join(root, '.studio', 'state', recipeId),
     recipeId,
     dataDir: path.join(root, 'ExtensionData', 'fixture.' + recipeId),
@@ -17,7 +38,7 @@ function options(root: string, recipeId: MigratedWorkflowId) {
 
 // Frozen, pre-extension records. Only the old writer used absolute Library paths.
 async function legacySequence(root: string, id = 'anim-first') {
-  const runDir = path.join(options(root, 'animation-sequence').sourceDir, id);
+  const runDir = path.join(root, '.studio', 'state', 'animation-sequence', id);
   const exportsDir = path.join(root, 'outputs');
   const paths = {
     runDir,
@@ -94,6 +115,7 @@ it('backs up legacy runs unchanged and publishes independently verified, portabl
   await writeFile(path.join(animation.paths.rawDir, 'frame.png'), pixels);
   animation.frames[0].rawPath = path.join(animation.paths.rawDir, 'frame.png');
   animation.frames[0].catalogImageId = 'fixture-image';
+  animation.frames[1].catalogImageId = 'deleted';
   // A moved Library can still contain paths from a different OS.
   const old = 'C:\\archive\\.studio\\state\\animation-sequence\\' + animation.id;
   await writeFile(
@@ -104,20 +126,33 @@ it('backs up legacy runs unchanged and publishes independently verified, portabl
         : value,
     ),
   );
-  const config = {
-    ...options(root, 'animation-sequence'),
-    hasCatalogReference: (ref: { id: string } | { publicUrl: string }, workspaceId: string) =>
-      workspaceId === 'fixture-space' && 'id' in ref && ref.id === 'fixture-image',
-  };
+  const relocated = await legacySequence(root, 'anim-relocated');
+  relocated.workspaceId = 'gone';
+  relocated.frames[0].catalogImageId = 'fixture-image';
+  await writeFile(relocated.paths.statusPath, JSON.stringify(relocated));
+  const split = await legacySequence(root, 'anim-split');
+  split.workspaceId = 'gone';
+  split.frames[0].catalogImageId = 'fixture-image';
+  await writeFile(split.paths.statusPath, JSON.stringify(split));
+  await writeFile(
+    split.paths.requestPath,
+    JSON.stringify({ publicUrl: '/library/home/local.png' }),
+  );
+  const config = options(root, 'animation-sequence');
   const original = await readFile(animation.paths.statusPath);
   const correcting = JSON.parse(original.toString());
   correcting.frames[0].status = 'correcting';
   await writeFile(animation.paths.statusPath, JSON.stringify(correcting));
-  expect(await migrateWorkflowRuns(config)).toEqual({ status: 'active' });
+  expect(await migrateWorkflowRuns(config)).toEqual({ status: 'active', runId: animation.id });
   expect(existsSync(config.backupDir)).toBe(false);
   await writeFile(animation.paths.statusPath, original);
   const result = await migrateWorkflowRuns(config);
-  expect(result).toMatchObject({ status: 'copied', runs: 1, files: 6 });
+  expect(result).toMatchObject({
+    status: 'copied',
+    runs: 3,
+    files: 16,
+    missingRuns: [animation.id],
+  });
   const [folder] = await readdir(config.backupDir);
   const backup = path.join(config.backupDir, folder, 'original', animation.id);
   const statusFile = path.basename(animation.paths.statusPath);
@@ -128,6 +163,17 @@ it('backs up legacy runs unchanged and publishes independently verified, portabl
   expect(status.frames[0]).toMatchObject({
     catalogImageId: 'fixture-image',
     rawPath: 'runs/' + animation.id + '/raw/frame.png',
+  });
+  const workspaceOf = async (id: string) =>
+    JSON.parse(await readFile(path.join(config.dataDir, 'runs', id, statusFile), 'utf8'))
+      .workspaceId;
+  expect(await workspaceOf(relocated.id)).toBe('moved');
+  expect(await workspaceOf(split.id)).toBe('default');
+  expect(status.workspaceId).toBe(animation.workspaceId);
+  expect(status.frames[1]).toMatchObject({
+    status: 'blocked',
+    catalogImageId: null,
+    blocked: { reasonKind: 'source_missing' },
   });
   expect(status.paths.framePlanPath).toBe('runs/' + animation.id + '/frame-plan.json');
   expect(await readFile(path.join(copied, 'prompts', 'frame-0001.txt'), 'utf8')).toBe(
@@ -153,7 +199,7 @@ it('backs up legacy runs unchanged and publishes independently verified, portabl
 
 async function legacyAtlas(root: string) {
   const id = 'atlas-first';
-  const runDir = path.join(options(root, 'sprite-atlas').sourceDir, id);
+  const runDir = path.join(root, '.studio', 'state', 'sprite-atlas', id);
   const paths = {
     runDir,
     requestPath: path.join(runDir, 'sprite-request.json'),
@@ -230,19 +276,14 @@ it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) =>
   const sprite = {
     ...options(root, 'sprite-atlas'),
     libraryId: 'fixture-library',
-    workspaceForRun: (id: string) => (id === atlas.id ? 'fixture-space' : null),
   };
   const original = await readFile(atlas.paths.statusPath);
   const running = JSON.parse(original.toString());
   running.rows[0].status = 'generating';
   await writeFile(atlas.paths.statusPath, JSON.stringify(running));
-  expect(await migrateWorkflowRuns(sprite)).toEqual({ status: 'active' });
+  expect(await migrateWorkflowRuns(sprite)).toEqual({ status: 'active', runId: atlas.id });
   expect(existsSync(sprite.dataDir)).toBe(false);
   await writeFile(atlas.paths.statusPath, original);
-  expect(await migrateWorkflowRuns({ ...sprite, workspaceForRun: () => null })).toMatchObject({
-    status: 'pending',
-    unresolvedCatalogRefs: 1,
-  });
   expect(await migrateWorkflowRuns(sprite)).toMatchObject({ status: 'copied', runs: 1 });
   await expect(migrateWorkflowRuns({ ...sprite, libraryId: 'other' })).rejects.toThrow(
     'could not be verified',
@@ -250,7 +291,8 @@ it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) =>
   const record = JSON.parse(
     await readFile(path.join(sprite.dataDir, 'runs', atlas.id, 'status.json'), 'utf8'),
   );
-  expect(record.workspaceId).toBe('fixture-space');
+  expect(record.workspaceId).toBe('default');
+  expect(record.status).toBe('draft');
   expect(record.rows[0].layoutGuidePath).toBe(
     'runs/' + atlas.id + '/references/layout-guides/' + atlas.rows[0].id + '.png',
   );
@@ -292,7 +334,13 @@ it('reports legacy runs, foreign assets and unverifiable Catalog references with
     legacyRuns: 1,
     externalAssets: 1,
     missingAssets: 1,
-    unresolvedCatalogRefs: 2,
+    unresolvedCatalogRefs: 1,
+    blockedRuns: {
+      older: ['anim-old'],
+      external: ['anim-new'],
+      missing: ['anim-new'],
+      invalid: ['anim-new'],
+    },
   });
   expect(existsSync(config.dataDir)).toBe(false);
   expect(existsSync(config.backupDir)).toBe(false);

@@ -1,3 +1,4 @@
+import type { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import {
@@ -30,12 +31,8 @@ interface Migration {
   backupDir: string;
   /** Host checks official origin, effective ownership and current grants before any access. */
   isAuthorized: () => boolean;
-  /** Match an authorized, live Catalog Entry. A missing resolver never approves a reference. */
-  hasCatalogReference?(
-    reference: { id: string } | { publicUrl: string },
-    workspaceId: string,
-  ): boolean;
-  workspaceForRun?(runId: string, workspaceId?: string): string | null;
+  db: Database;
+  language?: 'en' | 'es';
 }
 
 interface Pending {
@@ -44,6 +41,12 @@ interface Pending {
   externalAssets: number;
   missingAssets: number;
   unresolvedCatalogRefs: number;
+  blockedRuns: {
+    older: string[];
+    external: string[];
+    missing: string[];
+    invalid: string[];
+  };
 }
 
 function check(condition: unknown): asserts condition {
@@ -76,17 +79,17 @@ function safeName(name: string) {
 async function legacyRuns(library: string, recipeId: MigratedWorkflowId) {
   const outputs = path.join(library, 'outputs');
   const legacy = path.join(outputs, recipeId);
-  if (!(await directory(outputs)) || !(await directory(legacy))) return 0;
-  let count = 0;
+  if (!(await directory(outputs)) || !(await directory(legacy))) return [];
+  const ids: string[] = [];
   for (const entry of await readdir(legacy, { withFileTypes: true })) {
     check(!entry.isSymbolicLink());
     if (!entry.isDirectory()) continue;
     safeName(entry.name);
     const dir = path.join(legacy, entry.name);
     check(await directory(dir));
-    if (await inspect(path.join(dir, statusFiles[recipeId]))) count++;
+    if (await inspect(path.join(dir, statusFiles[recipeId]))) ids.push(entry.name);
   }
-  return count;
+  return ids;
 }
 
 async function inventory(root: string) {
@@ -177,6 +180,90 @@ function validStudioUrl(url: string) {
   }
 }
 
+function resolveRunCatalog(
+  runId: string,
+  record: Record<string, unknown>,
+  options: Migration,
+  pending: Pending,
+  missingRuns: Set<string>,
+) {
+  // Only the checked JSON is inspected. Catalog locations are evidence, never paths to open.
+  const { db, recipeId } = options;
+  const animation = recipeId === 'animation-sequence';
+  const saved = typeof record.workspaceId === 'string' && record.workspaceId;
+  const jobs = saved
+    ? []
+    : (db
+        .query(`SELECT DISTINCT workspace_id FROM jobs
+          WHERE recipe_id = ? AND json_valid(source_spec_json)
+          AND json_type(source_spec_json,'$.metadata.extensionRun') IS NULL
+          AND json_extract(source_spec_json,'$.recipeParams.runId') = ? LIMIT 2`)
+        .all(recipeId, runId) as { workspace_id: string }[]);
+  const original = saved || (jobs.length === 1 && jobs[0].workspace_id);
+  const workspaces = new Set<string>();
+  const items = new Set((animation ? record.frames : record.rows) as unknown[]);
+  const exists = (id: string) => db.query('SELECT 1 FROM workspaces WHERE id = ?').get(id);
+  const draft = !animation && !saved && !jobs.length && record.status === 'prepared';
+
+  function resolveReferences(value: unknown) {
+    if (!value || typeof value !== 'object') return;
+    const entry = value as Record<string, unknown>;
+    for (const [key, ref] of Object.entries(entry)) {
+      if (key === 'outputContext' || ref === null) continue;
+      if (key !== 'catalogImageId' && key !== 'publicUrl') {
+        resolveReferences(ref);
+        continue;
+      }
+      check(typeof ref === 'string');
+      const byId = key === 'catalogImageId';
+      if (!(byId ? isSafeExtensionPath(ref) && !ref.includes('/') : validStudioUrl(ref))) {
+        pending.unresolvedCatalogRefs++;
+        pending.blockedRuns.invalid.push(runId);
+        continue;
+      }
+      const image = db
+        .query(`SELECT i.workspace_id FROM catalog_images i
+        JOIN libraries l ON l.id = i.library_id
+        WHERE (l.is_default = 1 OR l.kind = 'output') AND i.is_deleted = 0
+        AND i.${byId ? 'id' : 'public_url'} = ? LIMIT 1`)
+        .get(ref) as { workspace_id: string | null } | null;
+      if (image) {
+        workspaces.add(image.workspace_id ?? 'default');
+        continue;
+      }
+      missingRuns.add(runId);
+      if (items.has(entry)) {
+        entry[key] = null;
+        record.status = 'blocked';
+        entry.status = 'blocked';
+        const es = options.language === 'es';
+        entry.blocked = {
+          status: 'blocked',
+          reasonKind: animation ? 'source_missing' : 'unknown',
+          userMessage: es ? 'Falta la imagen en la Biblioteca.' : 'The Library image is missing.',
+          suggestion: es
+            ? 'Restaura la imagen o adjunta otra.'
+            : 'Restore the image or attach another one.',
+        };
+      }
+    }
+  }
+
+  return (document: unknown) => {
+    resolveReferences(document);
+    // The status file comes last, after all companion documents contributed their references.
+    if (document !== record) return;
+    const [shared] = workspaces;
+    record.workspaceId =
+      original && exists(original)
+        ? original
+        : !draft && !missingRuns.has(runId) && workspaces.size === 1 && exists(shared)
+          ? shared
+          : 'default';
+    if (draft && record.status === 'prepared') record.status = 'draft';
+  };
+}
+
 // The original location may use another OS or a previous Library root. It is metadata only:
 // never open a path from a record. A planned external destination is not a finished export.
 function portableRun(
@@ -185,6 +272,7 @@ function portableRun(
   options: Migration,
   pending: Pending,
   files: Set<string>,
+  missingRuns: Set<string>,
 ) {
   const paths = record.paths as Record<string, unknown>;
   const origin = paths.runDir;
@@ -196,12 +284,6 @@ function portableRun(
       api.basename(api.dirname(origin)) === options.recipeId,
   );
   const animation = options.recipeId === 'animation-sequence';
-  const savedWorkspace = typeof record.workspaceId === 'string' ? record.workspaceId : undefined;
-  const workspaceId = options.workspaceForRun
-    ? options.workspaceForRun(runId, savedWorkspace)
-    : savedWorkspace;
-  if (options.workspaceForRun && !workspaceId) pending.unresolvedCatalogRefs++;
-  if (workspaceId) record.workspaceId = workspaceId;
   check(
     animation
       ? Array.isArray(record.frames) && Array.isArray(record.exports)
@@ -217,6 +299,10 @@ function portableRun(
     (record.status === 'exported' ||
       record.status === 'qa_passed' ||
       (Array.isArray(record.exports) && record.exports.length > 0));
+  const missingFile = () => {
+    pending.missingAssets++;
+    pending.blockedRuns.missing.push(runId);
+  };
   const requiredFiles = [
     'promptPath',
     'layoutGuidePath',
@@ -230,7 +316,7 @@ function portableRun(
   const finalFiles = composed ? ['atlasPath', 'manifestPath'] : exported ? ['gifPath'] : [];
   if (record.qa) finalFiles.push('qaReportPath');
   for (const key of finalFiles) {
-    if (!paths[key]) pending.missingAssets++;
+    if (!paths[key]) missingFile();
     requiredFiles.push(key);
   }
   const local = (value: string) => {
@@ -241,24 +327,16 @@ function portableRun(
     typeof paths.statusPath === 'string' &&
       local(paths.statusPath) === runId + '/' + statusFiles[options.recipeId],
   );
-  return function portable(key: string, value: unknown) {
+  const resolveReferences = resolveRunCatalog(runId, record, options, pending, missingRuns);
+  return function serialize(document: unknown) {
+    resolveReferences(document);
+    return JSON.stringify(document, portable, 2);
+  };
+  function portable(key: string, value: unknown) {
     if (key === 'outputContext') return undefined;
     if (key === 'runDir') return 'runs/' + runId;
     if (value === null) return value;
-    if (key === 'catalogImageId' || key === 'publicUrl') {
-      check(typeof value === 'string');
-      const valid =
-        workspaceId &&
-        (key === 'catalogImageId'
-          ? Boolean(
-              isSafeExtensionPath(value) &&
-              !value.includes('/') &&
-              options.hasCatalogReference?.({ id: value }, workspaceId),
-            )
-          : validStudioUrl(value) &&
-            options.hasCatalogReference?.({ publicUrl: value }, workspaceId));
-      if (!valid) pending.unresolvedCatalogRefs++;
-    } else if (/Path$|Dir$|^path$/.test(key)) {
+    if (/Path$|Dir$|^path$/.test(key)) {
       check(typeof value === 'string');
       const relative = local(value);
       if (!relative) {
@@ -268,13 +346,14 @@ function portableRun(
         )
           return undefined;
         pending.externalAssets++;
+        pending.blockedRuns.external.push(runId);
         return undefined;
       }
-      if (requiredFiles.includes(key) && !files.has(relative)) pending.missingAssets++;
+      if (requiredFiles.includes(key) && !files.has(relative)) missingFile();
       return 'runs/' + relative;
     }
     return value;
-  };
+  }
 }
 
 type Tree = Awaited<ReturnType<typeof inventory>>;
@@ -293,7 +372,13 @@ async function planCopy(options: Migration, tree: Tree, pending: Pending) {
     documents.set(name, { hash: input.hash });
     return JSON.parse(input.text);
   }
-  const serializers = new Map<string, ReturnType<typeof portableRun>>();
+  const missingRuns = new Set<string>();
+  const companions = new Map(runs.map((id) => [id, [] as string[]]));
+  for (const name of tree.files) {
+    const id = name.split('/')[0];
+    if (name.toLowerCase().endsWith('.json') && name !== id + '/' + statusFiles[options.recipeId])
+      companions.get(id)!.push(name);
+  }
   for (const id of runs) {
     const name = id + '/' + statusFiles[options.recipeId];
     check(/^[a-zA-Z0-9_.-]+$/.test(id));
@@ -304,18 +389,17 @@ async function planCopy(options: Migration, tree: Tree, pending: Pending) {
     check(Array.isArray(items));
     const active = (item: { status?: string }) =>
       item.status === 'generating' || item.status === 'correcting';
-    if (active(record) || items.some(active)) return null;
-    const portable = portableRun(id, record, options, pending, files);
-    serializers.set(id, portable);
-    documents.get(name)!.updated = JSON.stringify(record, portable, 2) + '\n';
+    if (active(record) || items.some(active)) return { active: id };
+    const portable = portableRun(id, record, options, pending, files, missingRuns);
+    for (const file of companions.get(id)!) {
+      const document = await load(file);
+      const original = JSON.stringify(document, null, 2);
+      const updated = portable(document);
+      if (updated !== original) documents.get(file)!.updated = updated + '\n';
+    }
+    documents.get(name)!.updated = portable(record) + '\n';
   }
-  for (const name of tree.files) {
-    if (!name.toLowerCase().endsWith('.json') || documents.has(name)) continue;
-    const record = await load(name);
-    const updated = JSON.stringify(record, serializers.get(name.split('/')[0]), 2);
-    if (updated !== JSON.stringify(record, null, 2)) documents.get(name)!.updated = updated + '\n';
-  }
-  return { documents, runs: runs.length };
+  return { documents, runs: runs.length, missingRuns: [...missingRuns] };
 }
 
 // A second, independent pass over the written tree must match all file hashes, sizes and names,
@@ -400,24 +484,26 @@ async function migrate(options: Migration) {
     check((await snapshot(raw, await inventory(raw), options)).hash === original.hash);
     // The extension can edit its own tree. Never replace it on reactivation.
     if (
-      (await legacyRuns(library, recipeId)) ||
+      (await legacyRuns(library, recipeId)).length ||
       (await snapshot(sourceDir, await inventorySource(), options)).hash !== original.hash
     )
       return { status: 'conflict' as const };
     return null;
   }
 
+  const older = await legacyRuns(library, recipeId);
   const pending: Pending = {
     status: 'pending',
-    legacyRuns: await legacyRuns(library, recipeId),
+    legacyRuns: older.length,
+    blockedRuns: { older, external: [], missing: [], invalid: [] },
     externalAssets: 0,
     missingAssets: 0,
     unresolvedCatalogRefs: 0,
   };
   const tree = await inventorySource();
   const plan = await planCopy(options, tree, pending);
-  if (!plan) return { status: 'active' as const };
-  const { documents, runs } = plan;
+  if (plan.active !== undefined) return { status: 'active' as const, runId: plan.active };
+  const { documents, runs, missingRuns } = plan;
   if (
     pending.legacyRuns ||
     pending.externalAssets ||
@@ -442,12 +528,13 @@ async function migrate(options: Migration) {
   const copy = await snapshot(raw, tree, options, stage, documents, true);
   check((await snapshot(stage, await inventory(stage), options)).hash === copy.hash);
   check((await snapshot(sourceDir, await inventorySource(), options)).hash === original.hash);
-  check(!(await legacyRuns(library, recipeId)));
+  check(!(await legacyRuns(library, recipeId)).length);
   const receipt = JSON.stringify({
     recipe: recipeId,
     libraryId: options.libraryId,
     backup: path.basename(backup),
     runs,
+    missingRuns,
     original,
     copy,
   });
@@ -458,7 +545,7 @@ async function migrate(options: Migration) {
   await prepareRoot(dataDir);
   check(!(await inspect(target)) && isAuthorized());
   await rename(stage, target);
-  return { status: 'copied' as const, runs, files: copy.files, bytes: copy.bytes };
+  return { status: 'copied' as const, runs, missingRuns, files: copy.files, bytes: copy.bytes };
 }
 
 /** ADR 0019. Verify the run handover before enabling the extension. */

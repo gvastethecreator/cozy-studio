@@ -16,8 +16,9 @@ import {
   type WorkflowLabel,
   type WorkflowLabels,
 } from '../packages/shared/src/extensionApi/workflowLabels';
-import { listCodeExtensions } from '../services/studio-api/codeExtensions';
-import { getLanguage, useT } from './i18n';
+import { addToastToStore } from '../contexts/toastStore';
+import { enableCodeExtension, listCodeExtensions } from '../services/studio-api/codeExtensions';
+import { getLanguage, t, useT } from './i18n';
 import { getExtensionRecipe, setExtensionRecipes } from './recipeIds';
 
 // The code extensions Studio knows about (ADR 0016), shared by the rail, the extension view and
@@ -31,6 +32,21 @@ let loading: Promise<void> | null = null;
 let loadedOnce = false;
 let requestSequence = 0;
 const listeners = new Set<() => void>();
+
+export async function enableReviewedExtension(...args: Parameters<typeof enableCodeExtension>) {
+  const extension = await enableCodeExtension(...args);
+  if (extension.missingRuns?.length) {
+    addToastToStore(
+      t('extensions.missingRunImages', {
+        label: extension.title,
+        runs: extension.missingRuns.join(', '),
+      }),
+      'warning',
+      12000,
+    );
+  }
+  return extension;
+}
 
 export function refreshCodeExtensions() {
   const sequence = ++requestSequence;

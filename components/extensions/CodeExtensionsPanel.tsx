@@ -18,6 +18,7 @@ import { formatBytes, useT } from '../../lib/i18n';
 import { extensionIcon } from '../../lib/extensionIcons';
 import { invalidateGenerationProviderReads } from '../../services/studio-api/providers';
 import {
+  enableReviewedExtension,
   refreshCodeExtensions,
   useCodeExtensionKeptData,
   useInvalidExtensionFolders,
@@ -32,7 +33,6 @@ import type { AvailableExtension } from '../../packages/shared/src/extensions';
 import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
 import {
   disableCodeExtension,
-  enableCodeExtension,
   eraseCodeExtensionData,
   reloadCodeExtension,
   removeCodeExtension,
@@ -524,7 +524,7 @@ function ExtensionRow({
                 disabled={busy}
                 onCheckedChange={(next) =>
                   void run(() =>
-                    next ? enableCodeExtension(extension) : disableCodeExtension(extension.id),
+                    next ? enableReviewedExtension(extension) : disableCodeExtension(extension.id),
                   )
                 }
               />

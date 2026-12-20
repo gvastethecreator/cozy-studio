@@ -1415,6 +1415,8 @@ describe('workflow extensions', () => {
     manifest.code.contributes.workflows = [workflow];
     writeFileSync(file, JSON.stringify(manifest));
     const approval = { version: manifest.version, permissions: manifest.code.permissions };
+    const locations = new Database(':memory:');
+    migrateDatabase(locations);
     const library = { id: 'space-library', path: path.join(root, 'transfer', 'library') };
     let busy = false;
     let revoke = false;
@@ -1431,8 +1433,8 @@ describe('workflow extensions', () => {
         drain: async () => {
           if (revoke) await owner.disable(id);
         },
-        hasCatalogReference: () => false,
-        workspaceForRun: (_recipeId, _runId, workspaceId) => workspaceId || null,
+        getDb: () => locations,
+        language: () => 'en',
       },
     );
     const enabled = async (recipeId: string) =>
@@ -1471,26 +1473,29 @@ describe('workflow extensions', () => {
       workspaceId: '',
       id: 'sample',
       paths: { runDir: originalDir, statusPath },
-      frames: [{ status: 'generating' }],
+      frames: [{ status: 'generating', catalogImageId: '../unsafe' }],
       exports: [],
     };
     writeFileSync(statusPath, JSON.stringify(original));
     expect(await blockedEnable()).toMatchObject({
       code: 'workflow_in_use',
       error: expect.stringContaining('finish the run before retrying'),
-      errorText: { code: 'extension.runCopyActive', params },
+      errorText: { code: 'extension.runCopyActive', params: { ...params, run: 'sample' } },
     });
     original.frames[0].status = 'planned';
     writeFileSync(statusPath, JSON.stringify(original));
     expect(await blockedEnable()).toMatchObject({
       code: 'workflow_in_use',
-      error: expect.stringContaining('Check the workspace and Library references'),
-      errorText: { code: 'extension.runCopyPending', params },
+      error: expect.stringContaining('Restore invalid Library links'),
+      errorText: { code: 'extension.runCopyPending', params: { ...params, invalid: 'sample' } },
     });
     expect(await enabled('animation-sequence')).toBe(false);
-    original.workspaceId = 'fixture-space';
+    original.frames[0].catalogImageId = 'absent';
     writeFileSync(statusPath, JSON.stringify(original));
-    expect((await owner.enable(id, approval)).state).toBe('enabled');
+    expect(await owner.enable(id, approval)).toMatchObject({
+      state: 'enabled',
+      missingRuns: ['sample'],
+    });
     expect(await enabled('animation-sequence')).toBe(true);
     const own = path.join(root, 'transfer', 'data', id, 'runs', 'example-data.txt');
     writeFileSync(own, 'mine');
@@ -1543,6 +1548,7 @@ describe('workflow extensions', () => {
     expect(await enabled('animation-sequence')).toBe(false);
     expect(await enabled('sprite-atlas')).toBe(false);
     library.id = 'space-library';
+    locations.close();
     await owner.disable(atlasId);
     expect(await enabled('sprite-atlas')).toBe(false);
     expect(await enabled('animation-sequence')).toBe(true);

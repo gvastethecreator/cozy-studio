@@ -877,6 +877,8 @@ export type CodeExtensionState =
 export type CodeExtensionProcessState = 'none' | 'stopped' | 'starting' | 'running' | 'failed';
 
 export interface CodeExtensionListItem {
+  /** Only on enable, when copied runs need replacement Library images. */
+  missingRuns?: string[];
   /** API 1.17.0. Only verified provider declarations may be reviewed. */
   providerReview?: ExtensionProviderReview;
   id: string;

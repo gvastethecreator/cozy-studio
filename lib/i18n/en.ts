@@ -5509,9 +5509,16 @@ export const en = {
   'server.extension.runCopyBusy':
     'Wait for the current work in {label} to finish, then try enabling it again.',
   'server.extension.runCopyActive':
-    '{label} has an unfinished run. Follow the upgrade guide to recover the previous installation and finish the run, then retry.',
+    '{label} has an unfinished run ({run}). Follow the upgrade guide to recover the previous installation and finish the run, then retry.',
   'server.extension.runCopyPending':
-    'Studio couldn’t copy all runs for {label}. The originals are intact. Check the run folders against your backup, restore missing files and check the workspace and Library references. Then try again.',
+    'Studio couldn’t copy all {label} runs. The originals are intact.',
+  'extensions.runCopyOlder': 'Compare older runs in outputs ({runs}) with your backup.',
+  'extensions.runCopyExternal': 'Put external files back in their run folders ({runs}).',
+  'extensions.runCopyMissing': 'Restore missing run files from backup ({runs}).',
+  'extensions.runCopyInvalid': 'Restore invalid Library links from backup ({runs}).',
+  'extensions.runCopyRetry': 'Then try enabling again.',
+  'extensions.missingRunImages':
+    '{label} copied these runs with missing images: {runs}. Restore the images from Trash and reattach them, or attach replacements.',
   'server.extension.runCopyConflict':
     'The original runs for {label} changed after the first copy. Studio kept both versions. Compare them with your backup and resolve the differences before trying again.',
   'server.extension.runCopyUnverified':

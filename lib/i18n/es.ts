@@ -5653,9 +5653,20 @@ export const es: Dictionary = {
   'server.extension.runCopyBusy':
     'Espera a que termine el trabajo en curso en {label} y vuelve a activar el flujo.',
   'server.extension.runCopyActive':
-    'Quedó una ejecución de {label} sin terminar. Sigue la guía de actualización para recuperar la instalación anterior y terminar la ejecución. Luego vuelve a intentarlo.',
+    'Quedó una ejecución de {label} sin terminar ({run}). Sigue la guía de actualización para recuperar la instalación anterior y terminar la ejecución. Luego vuelve a intentarlo.',
   'server.extension.runCopyPending':
-    'Studio no pudo copiar todas las ejecuciones de {label}. Los originales siguen intactos. Compara las carpetas con tu copia de seguridad, restaura los archivos que falten y revisa las referencias del espacio de trabajo y de la Biblioteca. Luego vuelve a intentarlo.',
+    'Studio no pudo copiar todas las ejecuciones de {label}. Los originales siguen intactos.',
+  'extensions.runCopyOlder':
+    'Compara las ejecuciones antiguas de outputs ({runs}) con tu copia de seguridad.',
+  'extensions.runCopyExternal':
+    'Devuelve los archivos externos a las carpetas de sus ejecuciones ({runs}).',
+  'extensions.runCopyMissing':
+    'Restaura los archivos que faltan ({runs}) desde tu copia de seguridad.',
+  'extensions.runCopyInvalid':
+    'Restaura los enlaces dañados de la Biblioteca ({runs}) desde tu copia de seguridad.',
+  'extensions.runCopyRetry': 'Luego vuelve a intentar la activación.',
+  'extensions.missingRunImages':
+    '{label} copió estas ejecuciones con imágenes faltantes: {runs}. Restáuralas de la papelera y vuelve a adjuntarlas o elige otras imágenes.',
   'server.extension.runCopyConflict':
     'Las ejecuciones originales de {label} cambiaron después de la primera copia. Studio conservó ambas versiones. Compáralas con tu copia de seguridad y resuelve las diferencias antes de volver a intentarlo.',
   'server.extension.runCopyUnverified':

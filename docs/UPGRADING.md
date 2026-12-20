@@ -139,6 +139,8 @@ If Studio does not start, see [Troubleshooting](TROUBLESHOOTING.md#studio-does-n
 
 When you first enable the official Animation Sequence or Sprite Atlas extension, Studio backs up the old runs and verifies a copy for the extension. The originals stay in place. Check that the runs open in the right workspace before discarding any backup.
 
+- **Where to look.** Studio keeps the original workspace if it exists. Otherwise it uses the workspace shared by all referenced images, or the default workspace if there is no single match. Prepared runs without a workspace or jobs open as drafts in the default workspace.
+- **Missing images.** Studio lists the affected runs and still enables the extension. Open each run and reattach the missing images after restoring them from Trash, or choose replacements.
 - **Work in progress.** Wait for jobs to finish. If Studio reports an unfinished old run, [restore the previous app and data together](#go-back-to-030), finish the run there and take a fresh backup before upgrading again.
 - **Incomplete copy.** Check the selected Library and workspace, files saved outside the run folder and older runs in the output folder. Restore missing files and the original folder layout from backup. Retry enabling the extension.
 - **Conflicting or unverified copies.** Keep both versions and the backup. Compare the originals with the backup and resolve differences before retrying. Do not overwrite one copy with the other.

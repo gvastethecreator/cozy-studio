@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
-import { enableCodeExtension } from '../../services/studio-api/codeExtensions';
+import { enableReviewedExtension } from '../../lib/codeExtensionState';
 import { WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
 import { ActiveExtensionKey, type ExtensionKeyState } from './ExtensionProviderKeys';
 import { PERMISSION_KEYS } from './permissionKeys';
@@ -211,7 +211,7 @@ export function ExtensionTrustDialog({
     setBusy(true);
     setError(null);
     try {
-      await enableCodeExtension(
+      await enableReviewedExtension(
         extension,
         undefined,
         review?.status === 'review' ? review.approvalId : undefined,

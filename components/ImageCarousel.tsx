@@ -51,7 +51,9 @@ import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { ViewerPicture } from './ViewerPicture';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import { buildCarouselThumbnailWindow } from '../lib/imageCarouselThumbnails';
-import { libraryCardTitle } from '../lib/libraryCardTitle';
+import { libraryCardTitle, storedWorkflowTitle } from '../lib/libraryCardTitle';
+import { canUseRecipe } from '../lib/recipeIdentity';
+import { useCodeExtensions } from '../lib/codeExtensionState';
 import { resolveStudioCarouselDisplaySrc } from '../lib/studioCarouselImage';
 import { isPictureLifted } from '../lib/viewerFlight';
 import { keepPicturesReady, preferPicture, resolveViewerThumbnail } from '../lib/viewerPictures';
@@ -1388,8 +1390,18 @@ function KeepCreating({
   planVariation,
 }: ViewerSectionProps & { planVariation: ImageCarouselProps['planVariation'] }) {
   const isSvg = image.mimeType === 'image/svg+xml';
-  const plan = planVariation?.(image.config) ?? null;
-  const blocked = plan?.blocked ?? null;
+  useCodeExtensions();
+  const { recipeId } = image.config;
+  const unavailable = recipeId && !canUseRecipe(recipeId);
+  const plan = unavailable ? null : planVariation?.(image.config);
+  const blocked = unavailable
+    ? {
+        field: 'workflow',
+        message: t('extensions.view.workflowMissing', {
+          name: storedWorkflowTitle(recipeId) ?? recipeId,
+        }),
+      }
+    : plan?.blocked;
   const waitingForPrompt = blocked?.field === 'prompt' && isPromptPending(image);
   return (
     <section className="viewer-section" aria-labelledby="viewer-create-heading">

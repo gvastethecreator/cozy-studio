@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { PreferredWorkflow } from '../packages/shared/src/workflowCatalog';
 import { resolveWorkflowAlias, type RecipeAliasId } from '../lib/recipeAliases';
-import type { RecipeId } from '../types';
-import { isWorkflowEnabled } from '../lib/workflowModuleState';
+import { canUseRecipe } from '../lib/recipeIdentity';
 import { currentCodeExtensions } from '../lib/codeExtensionState';
+import { storedWorkflowTitle } from '../lib/libraryCardTitle';
+import { addToastToStore } from '../contexts/toastStore';
+import { t } from '../lib/i18n';
 
 export function usePreferredWorkflow(
-  preferred: PreferredWorkflow | undefined,
+  preferred: string | undefined,
   navigateToDefault: () => void,
   navigateToRecipe: (id: string, aliasId?: RecipeAliasId | null) => void,
   hasInitialLibraryLink: boolean,
@@ -26,12 +27,16 @@ export function usePreferredWorkflow(
       return;
     }
     waiting.current = false;
-    // A preferred workflow with no active owner falls back to Create.
-    if (id === 'default' || !isWorkflowEnabled(id)) navigateToDefault();
-    else {
-      const alias = resolveWorkflowAlias(id);
-      navigateToRecipe(alias?.targetRecipeId ?? (id as string), alias?.id);
+    if (id === 'default') return navigateToDefault();
+    const alias = resolveWorkflowAlias(id);
+    const target = alias?.targetRecipeId ?? id;
+    if (!canUseRecipe(target)) {
+      navigateToDefault();
+      const name = storedWorkflowTitle(target);
+      if (name) addToastToStore(t('extensions.view.workflowMissing', { name }), 'warning');
+      return;
     }
+    navigateToRecipe(target, alias?.id);
   }, [navigateToDefault, navigateToRecipe]);
   useEffect(() => {
     const cancel = () => {
@@ -42,11 +47,11 @@ export function usePreferredWorkflow(
   }, []);
   useEffect(() => {
     if (!preferred || !waiting.current || window.location.hash !== initialHash.current) return;
-    if (isWorkflowEnabled(preferred)) {
+    if (preferred === 'default') {
       open();
       return;
     }
-    // A disabled module can have an extension owner that is still loading at startup.
+    // Both the preferred id and its view may come from the first extension list.
     let cancelled = false;
     void currentCodeExtensions().then(() => {
       if (!cancelled && waiting.current && window.location.hash === initialHash.current) open();

@@ -1,7 +1,5 @@
-import { getActiveRecipeIndicator } from '../../lib/activeRecipeIndicator';
+import { storedWorkflowTitle } from '../../lib/libraryCardTitle';
 import { getProviderFacts } from '../../packages/shared/src/providerCapabilities';
-import { isRegisteredRecipeId } from '../../lib/recipeIds';
-import { extensionWorkflowTitle } from '../../lib/codeExtensionState';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import type { WorkerStatus } from '../../packages/shared/src/workerContracts';
 import { formatDate, formatTime, t, type TranslationKey } from '../../lib/i18n';
@@ -84,11 +82,7 @@ export function resolveQueueRecipeLabel(
   recipeId: string | null | undefined,
   fallbackTask?: string | null,
 ) {
-  return (
-    getActiveRecipeIndicator(isRegisteredRecipeId(recipeId) ? recipeId : null)?.title ??
-    extensionWorkflowTitle(recipeId) ??
-    formatQueueTaskLabel(fallbackTask)
-  );
+  return storedWorkflowTitle(recipeId) ?? formatQueueTaskLabel(fallbackTask);
 }
 
 export function jobTimeLabel(job: StudioJob, nowMs: number, createdAtMs: number | null) {

@@ -1,8 +1,14 @@
 import { t } from './i18n';
 import type { GeneratedImageWithConfig } from '../types';
 import { getActiveRecipeIndicator } from './activeRecipeIndicator';
-import { isRegisteredRecipeId } from './recipeIds';
+import { isStoredRecipeId } from './recipeIds';
 import { extensionWorkflowTitle } from './codeExtensionState';
+
+/** A removed workflow keeps its last known name, or its stored id if the label has expired. */
+export function storedWorkflowTitle(recipeId: string | null | undefined) {
+  if (!isStoredRecipeId(recipeId) || recipeId === 'default') return null;
+  return extensionWorkflowTitle(recipeId) ?? getActiveRecipeIndicator(recipeId)?.title ?? recipeId;
+}
 
 // Output files are named from a date, a time and a counter, and imported references from a hash.
 const GENERATED_FILE_NAME =
@@ -49,10 +55,7 @@ export function libraryCardTitle(
   const fileTitle = readableFileTitle(image.importedFrom?.file ?? image.localPath);
   if (fileTitle) return fileTitle;
   const recipeId = image.config.recipeId;
-  const recipe =
-    recipeId && recipeId !== 'styles' && isRegisteredRecipeId(recipeId)
-      ? getActiveRecipeIndicator(recipeId)?.title
-      : extensionWorkflowTitle(recipeId);
+  const recipe = recipeId === 'styles' ? null : storedWorkflowTitle(recipeId);
   const styles = image.styleName ? [image.styleName] : styleNames(image.config.recipeParams);
   if (styles.length) return [styles.join(' + '), recipe].filter(Boolean).join(' · ');
   return recipe ? `${recipe} · ${prompt}` : prompt;

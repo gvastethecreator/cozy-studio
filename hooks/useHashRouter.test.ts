@@ -109,7 +109,11 @@ describe('resolveHashRouterState', () => {
     registerDisabledWorkflowModules(['camera']);
     try {
       expect(resolveHashRouterState(studioRoute, '#recipe-camera').view).toBe('recipes');
+      const workflows = [{ recipeId: 'camera' }] as CodeExtensionListWorkflow[];
+      setExtensionRecipes([{ state: 'enabled', workflows }]);
+      expect(resolveHashRouterState(studioRoute, '#recipe-camera-angles')).toEqual(next);
     } finally {
+      setExtensionRecipes([]);
       registerDisabledWorkflowModules([]);
     }
   });
@@ -129,6 +133,11 @@ describe('resolveHashRouterState', () => {
       {
         recipeId: 'character-lab',
         aliases: CHARACTER_LAB_RECIPE_ALIASES.map((a) => a.id),
+        views: CHARACTER_LAB_RECIPE_ALIASES.map((a) => ({
+          alias: a.id,
+          mode: a.view,
+          labels: { en: { title: a.title, description: a.description } },
+        })),
       } as CodeExtensionListWorkflow,
     ];
     const synthetic = {
@@ -155,7 +164,14 @@ describe('resolveHashRouterState', () => {
             ...next,
             activeRecipeAliasId: alias.id,
           });
-      setExtensionRecipes([{ state: 'disabled', workflows }]);
+      expect(
+        resolveHashRouterState(studioRoute, '#recipe-example.fixture-workflow%2Fsketch')
+          .activeRecipeId,
+      ).toBe(synthetic.recipeId);
+      setExtensionRecipes([{ state: 'disabled', workflows: [...workflows, synthetic] }]);
+      expect(resolveHashRouterState(studioRoute, '#recipe-' + synthetic.recipeId).view).toBe(
+        'recipes',
+      );
       expect(resolveHashRouterState(studioRoute, '#recipe-character-poses').view).toBe('recipes');
       registerDisabledWorkflowModules([]);
       expect(resolveHashRouterState(studioRoute, '#recipe-character-lab/spritesheets')).toEqual(

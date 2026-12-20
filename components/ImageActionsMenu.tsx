@@ -1,5 +1,6 @@
 import { extensionActions, runExtensionAction, useCodeExtensions } from '../lib/codeExtensionState';
 import { extensionIcon } from '../lib/extensionIcons';
+import { canUseRecipe } from '../lib/recipeIdentity';
 import React from 'react';
 import {
   IconClipboardFilled as CopyText,
@@ -121,8 +122,12 @@ export function ImageActionsMenu({
   const originalHref = originalImageHref(image);
   const hasOriginal = image.sourceExists !== false;
   const isSvg = image.mimeType === 'image/svg+xml';
-  const promptImage = usePromptImage(image, open && Boolean(onCopyPrompt || onLoadConfig));
+  const promptImage = usePromptImage(
+    image,
+    open && Boolean(onCopyPrompt || onLoadConfig || onRegenerate),
+  );
   const promptPending = isPromptPending(promptImage);
+  const regenerate = canUseRecipe(promptImage.config.recipeId) ? onRegenerate : undefined;
   const hasPrompt =
     Boolean(promptImage.config.prompt?.trim()) ||
     promptPending ||
@@ -356,7 +361,7 @@ export function ImageActionsMenu({
             {t('imageMenu.convert')}
           </MenuItem>
         )}
-        {(hasPrompt && onLoadConfig) || (onLoadFromImage && !isSvg) || onRegenerate ? (
+        {(hasPrompt && onLoadConfig) || (onLoadFromImage && !isSvg) || regenerate ? (
           <MenuSeparator />
         ) : null}
         {hasPrompt && onLoadConfig ? (
@@ -371,8 +376,8 @@ export function ImageActionsMenu({
             {t('imageMenu.loadFromImage')}
           </MenuItem>
         ) : null}
-        {onRegenerate ? (
-          <MenuItem onSelect={() => run(onRegenerate)}>
+        {regenerate ? (
+          <MenuItem disabled={promptPending} onSelect={() => run(regenerate)}>
             <Refresh width={15} />
             {t('imageMenu.regenerate')}
           </MenuItem>

@@ -1,10 +1,7 @@
 import type { GeneratedImageWithConfig } from '../types';
 import { formatBytes } from './i18n';
-import { getActiveRecipeIndicator } from './activeRecipeIndicator';
-import { libraryImageStyleNames } from './libraryCardTitle';
+import { libraryImageStyleNames, storedWorkflowTitle } from './libraryCardTitle';
 import { providerBrandChipLabel } from './providerBrand';
-import { isRegisteredRecipeId } from './recipeIds';
-import { extensionWorkflowTitle } from './codeExtensionState';
 
 type MetaImage = Pick<
   GeneratedImageWithConfig,
@@ -38,10 +35,7 @@ export interface LibraryImageFacts {
 
 export function readLibraryImageFacts(image: MetaImage): LibraryImageFacts {
   const recipeId = image.config.recipeId;
-  const recipe =
-    recipeId && recipeId !== 'styles' && isRegisteredRecipeId(recipeId)
-      ? (getActiveRecipeIndicator(recipeId)?.title ?? null)
-      : extensionWorkflowTitle(recipeId);
+  const recipe = recipeId === 'styles' ? null : storedWorkflowTitle(recipeId);
   const styles = image.styleName ? [image.styleName] : libraryImageStyleNames(image.config);
   return {
     resolution:

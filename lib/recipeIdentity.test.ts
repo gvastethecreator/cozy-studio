@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ImageGenerationConfig } from '../types';
 import {
+  canUseRecipe,
   getRecipeNumberParam,
   hasRecipeIdentity,
   hasStylePresetIdentity,
@@ -29,6 +30,11 @@ describe('recipeIdentity', () => {
 
     expect(resolveRecipeIdentity(config)).toMatchObject({ recipeId: 'styles' });
     expect(hasStylePresetIdentity(config, 'SPZB-001')).toBe(true);
+    const saved = { recipeId: 'example.studio/sketch', recipeParams: { weight: 2 } };
+    expect(resolveRecipeIdentity(saved)).toEqual(saved);
+    expect(getRecipeNumberParam(saved, 'weight')).toBe(2);
+    expect(canUseRecipe(saved.recipeId)).toBe(false);
+    expect(resolveRecipeIdentity({ recipeId: '../invalid' })).toBeNull();
   });
 
   it('matches style identity from multi-style selected slots', () => {

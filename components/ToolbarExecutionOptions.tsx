@@ -44,6 +44,8 @@ import type {
 import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { getRecipeOutputFidelity } from '../lib/recipeModules';
+import { useCodeExtensions } from '../lib/codeExtensionState';
+import { canUseRecipe } from '../lib/recipeIdentity';
 import {
   VISUAL_PERCEPTION_QUICK_PRESETS,
   VISUAL_PERCEPTION_RECOMMENDED_EXECUTION,
@@ -388,22 +390,28 @@ export function ToolbarNanoBananaAdvanced({
               onClick: () => appendPrompt(prompt),
             }))}
           />
-          <TemplateChips
-            label={t('composer.options.perception')}
-            hint={t('composer.options.perceptionHint')}
-            items={VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => ({
-              key: preset.id,
-              label: t(`composer.preset.${preset.id}` as TranslationKey),
-              title: t(`composer.preset.${preset.id}.hint` as TranslationKey),
-              onClick: () => {
-                if (onApplyPerceptionPreset) onApplyPerceptionPreset(preset.prompt);
-                else appendPrompt(preset.prompt);
-              },
-            }))}
-          />
+          <PerceptionPresets onApply={onApplyPerceptionPreset ?? appendPrompt} />
         </>
       ) : null}
     </>
+  );
+}
+
+function PerceptionPresets({ onApply }: { onApply: (prompt: string) => void }) {
+  useCodeExtensions();
+  const { t } = useT();
+  if (!canUseRecipe('visual-perception')) return null;
+  return (
+    <TemplateChips
+      label={t('composer.options.perception')}
+      hint={t('composer.options.perceptionHint')}
+      items={VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => ({
+        key: preset.id,
+        label: t(`composer.preset.${preset.id}` as TranslationKey),
+        title: t(`composer.preset.${preset.id}.hint` as TranslationKey),
+        onClick: () => onApply(preset.prompt),
+      }))}
+    />
   );
 }
 
@@ -1270,25 +1278,16 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                     )
                   }
                 />
-                <TemplateChips
-                  label={t('composer.options.perception')}
-                  hint={t('composer.options.perceptionHint')}
-                  items={VISUAL_PERCEPTION_QUICK_PRESETS.map((preset) => ({
-                    key: preset.id,
-                    label: t(`composer.preset.${preset.id}` as TranslationKey),
-                    title: t(`composer.preset.${preset.id}.hint` as TranslationKey),
-                    onClick: () => {
-                      const current = model.localPrompt.trim();
-                      model.setLocalPrompt(
-                        current ? `${current}\n\n${preset.prompt}` : preset.prompt,
+                <PerceptionPresets
+                  onApply={(prompt) => {
+                    const current = model.localPrompt.trim();
+                    model.setLocalPrompt(current ? `${current}\n\n${prompt}` : prompt);
+                    if (!generationConfig.antigravityReasoningEffort?.trim()) {
+                      handleSelectAntigravityEffort(
+                        VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.antigravityReasoningEffort,
                       );
-                      if (!generationConfig.antigravityReasoningEffort?.trim()) {
-                        handleSelectAntigravityEffort(
-                          VISUAL_PERCEPTION_RECOMMENDED_EXECUTION.antigravityReasoningEffort,
-                        );
-                      }
-                    },
-                  }))}
+                    }
+                  }}
                 />
               </>
             ) : null}

@@ -1,11 +1,17 @@
 import { prefersReducedMotion } from '../lib/motionPreference';
-import { isRecipeEnabled, isWorkflowEnabled } from '../lib/workflowModuleState';
+import { canUseRecipe } from '../lib/recipeIdentity';
+import { storedWorkflowTitle } from '../lib/libraryCardTitle';
+import { addToastToStore } from '../contexts/toastStore';
+import { t } from '../lib/i18n';
+import { isBareWorkflowRecipeId } from '../packages/shared/src/extensionApi/manifest';
 import {
+  enabledExtensionWorkflow,
   isRegisteredRecipeId,
+  isStoredRecipeId,
   matchExtensionRecipeId,
-  type RegisteredRecipeId,
 } from '../lib/recipeIds';
 import {
+  currentCodeExtensions,
   parseExtensionHash,
   useCodeExtensions,
   type ExtensionViewId,
@@ -42,18 +48,29 @@ const DEFAULT_ROUTE: HashRouterState = {
   overlay: 'none',
 };
 
-const RECIPE_ROUTE_SEGMENT_REDIRECTS: Record<string, RegisteredRecipeId> = {
-  'camera-angles': 'camera',
-};
-
-function resolveRegisteredRecipeId(segment: string): RegisteredRecipeId | null {
-  const baseSegment = segment.split('/')[0]?.trim().toLowerCase() ?? '';
-  if (!baseSegment) return null;
-  if (isRegisteredRecipeId(baseSegment)) return baseSegment;
-  if (Object.prototype.hasOwnProperty.call(RECIPE_ROUTE_SEGMENT_REDIRECTS, baseSegment)) {
-    return RECIPE_ROUTE_SEGMENT_REDIRECTS[baseSegment]!;
+function recipeTarget(segment: string) {
+  let path: string;
+  try {
+    path = decodeURIComponent(segment).trim().toLowerCase();
+  } catch {
+    return null;
   }
-  return null;
+  const alias = resolveRecipeAliasHashSegment(segment);
+  if (alias) return { id: alias.targetRecipeId, aliasId: alias.id };
+  const base = path.split('/')[0];
+  let id = matchExtensionRecipeId(path);
+  if (!id) {
+    // Without its manifest a saved view can still name its parent in the label cache.
+    if (base === 'camera-angles') id = 'camera';
+    else if (isRegisteredRecipeId(base)) id = base;
+    else {
+      const slash = path.lastIndexOf('/');
+      const parent =
+        slash > 0 && isBareWorkflowRecipeId(path.slice(slash + 1)) ? path.slice(0, slash) : null;
+      id = isStoredRecipeId(path) ? path : parent;
+    }
+  }
+  return isStoredRecipeId(id) && id !== 'default' ? { id, aliasId: null } : null;
 }
 
 export function areHashRouterStatesEqual(left: HashRouterState, right: HashRouterState) {
@@ -133,31 +150,13 @@ export function resolveHashRouterState(
   }
 
   if (hash.startsWith('recipe-')) {
-    const routeSegment = hash.replace('recipe-', '');
-    const alias = resolveRecipeAliasHashSegment(routeSegment);
-    // A workflow extension's id wins over a built-in one: an extension may own a built-in id, and
-    // Create says when it is off (ADR 0019).
-    const extensionRecipeId = alias ? null : matchExtensionRecipeId(routeSegment);
-    const recipeId =
-      alias?.targetRecipeId ?? extensionRecipeId ?? resolveRegisteredRecipeId(routeSegment);
-
-    // An unknown or turned-off workflow opens the picker, which lists what is on.
-    if (
-      !recipeId ||
-      (alias ? !isWorkflowEnabled(alias.id) : !extensionRecipeId && !isRecipeEnabled(recipeId))
-    ) {
-      return {
-        view: 'recipes',
-        activeRecipeId: null,
-        activeRecipeAliasId: null,
-        overlay: 'none',
-      };
-    }
+    const target = recipeTarget(hash.slice('recipe-'.length));
+    if (!target || !canUseRecipe(target.id)) return { ...DEFAULT_ROUTE, view: 'recipes' };
 
     return {
       view: 'recipe',
-      activeRecipeId: recipeId,
-      activeRecipeAliasId: alias?.id ?? null,
+      activeRecipeId: target.id,
+      activeRecipeAliasId: target.aliasId,
       overlay: 'none',
     };
   }
@@ -191,6 +190,7 @@ export function useHashRouter() {
   );
   const routeRef = useRef(route);
   const pendingRouteRef = useRef<HashRouterState | null>(null);
+  const warnedHash = useRef('');
 
   const commitRoute = useCallback((nextRoute: HashRouterState, beforeCommit?: () => void) => {
     // The hash event can arrive before the native transition commits its route.
@@ -255,9 +255,27 @@ export function useHashRouter() {
   const syncRoute = useCallback(() => {
     const hash = window.location.hash;
     const nextRoute = resolveHashRouterState(routeRef.current, hash);
+    if (nextRoute.view === 'recipes' && hash.startsWith('#recipe-')) {
+      // An empty list at startup is not evidence that the workflow was removed.
+      void currentCodeExtensions().then((extensions) => {
+        if (window.location.hash !== hash || warnedHash.current === hash) return;
+        const target = recipeTarget(hash.slice('#recipe-'.length));
+        if (!target || canUseRecipe(target.id)) return;
+        const owner = extensions
+          .flatMap((item) => item.workflows)
+          .find((workflow) => workflow.aliases?.includes(target.id));
+        const workflow = storedWorkflowTitle(owner?.recipeId ?? target.id);
+        if (!workflow) return;
+        warnedHash.current = hash;
+        addToastToStore(t('recipe.router.unavailable', { workflow }), 'warning');
+      });
+    } else {
+      warnedHash.current = '';
+    }
     // From one workflow to another, the open one stays until the next one can draw.
     if (
       nextRoute.view === 'recipe' &&
+      !enabledExtensionWorkflow(nextRoute.activeRecipeId) &&
       (routeRef.current.view === 'recipe' || routeRef.current.view === 'recipes') &&
       !isRecipeComponentLoaded(nextRoute.activeRecipeId)
     ) {

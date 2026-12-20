@@ -13,6 +13,9 @@ import { useLatestRef } from '../hooks/useLatestRef';
 import { useHelperSuggestions } from '../hooks/useHelpers';
 import { HelperButton } from './prompt/HelperPopover';
 import { enabledExtensionWorkflow } from '../lib/recipeIds';
+import { useCodeExtensions } from '../lib/codeExtensionState';
+import { canUseRecipe } from '../lib/recipeIdentity';
+import { storedWorkflowTitle } from '../lib/libraryCardTitle';
 import { getRecipePromptPlaceholder } from '../lib/recipeShellMetadata';
 import {
   RecipeWorkbenchContext,
@@ -205,6 +208,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
 
 function useToolbarController(props: ToolbarProps) {
   const { t, language } = useT();
+  useCodeExtensions();
   const draftPersistence = useGenerationDraft();
   const workbench = React.useContext(RecipeWorkbenchContext);
   const {
@@ -380,6 +384,7 @@ function useToolbarController(props: ToolbarProps) {
     ownsReferences,
     trackedAction,
   } = getRecipeComposerLayout(activeRecipe);
+  const unavailable = activeRecipe && !canUseRecipe(activeRecipe);
   // Setting up an incompatible provider would still leave this workflow blocked.
   const providerMismatch =
     !serverLost &&
@@ -387,10 +392,9 @@ function useToolbarController(props: ToolbarProps) {
     mode === 'full' &&
     providerGenerateBlock &&
     providerGenerateBlock.code !== 'provider_settings_unknown' &&
-    (activeRecipe === 'camera' ||
-      activeRecipe === 'character' ||
-      trackedAction ||
-      activeRecipe === 'remaster')
+    activeRecipe &&
+    !unavailable &&
+    !ownsRail
       ? resolveRecipeProviderBlock(activeProviderId, activeRecipe)
       : null;
   const generateBlock = serverLost
@@ -399,9 +403,16 @@ function useToolbarController(props: ToolbarProps) {
         message: t('statusBar.serverOfflineTooltip'),
         short: t('statusBar.serverOffline'),
       }
-    : providerMismatch
-      ? { ...providerMismatch, short: t('create.block.incompatible') }
-      : (providerGenerateBlock ?? comfyModelBlock);
+    : unavailable
+      ? {
+          code: 'workflow_unavailable',
+          message: t('extensions.view.workflowMissing', {
+            name: storedWorkflowTitle(activeRecipe) ?? activeRecipe,
+          }),
+        }
+      : providerMismatch
+        ? { ...providerMismatch, short: t('create.block.incompatible') }
+        : (providerGenerateBlock ?? comfyModelBlock);
   // The ComfyUI provider whose model download dialog is open.
   const [comfySetupFor, setComfySetupFor] = useState<string | null>(null);
   // The composer kind from the manifest decides which provider fields a job carries.

@@ -1,11 +1,12 @@
 import type { ImageGenerationConfig } from '../types';
-import { isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
+import { enabledExtensionWorkflow, isRegisteredRecipeId, isStoredRecipeId } from './recipeIds';
+import { isRecipeEnabled } from './workflowModuleState';
 import { isRecord } from '../packages/shared/src/types';
 
 export type { RegisteredRecipeId } from './recipeIds';
 
 export interface RecipeIdentity {
-  recipeId: RegisteredRecipeId;
+  recipeId: string;
   recipeParams: Record<string, unknown>;
 }
 
@@ -13,7 +14,7 @@ export function resolveRecipeIdentity(
   config: Pick<ImageGenerationConfig, 'recipeId' | 'recipeParams'>,
 ): RecipeIdentity | null {
   const recipeId = config.recipeId;
-  if (!isRegisteredRecipeId(recipeId)) {
+  if (!isStoredRecipeId(recipeId)) {
     return null;
   }
 
@@ -25,9 +26,18 @@ export function resolveRecipeIdentity(
 
 export function hasRecipeIdentity(
   config: Pick<ImageGenerationConfig, 'recipeId' | 'recipeParams'>,
-  recipeId: RegisteredRecipeId,
+  recipeId: string,
 ) {
   return resolveRecipeIdentity(config)?.recipeId === recipeId;
+}
+
+/** Reading a saved recipe does not give it an owner for a new generation. */
+export function canUseRecipe(recipeId: string | null | undefined) {
+  return (
+    !recipeId ||
+    Boolean(enabledExtensionWorkflow(recipeId)) ||
+    (isRegisteredRecipeId(recipeId) && isRecipeEnabled(recipeId))
+  );
 }
 
 function getRecipeParam(

@@ -454,6 +454,19 @@ describe('Toolbar composer chrome', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Use Google' }));
     expect(view.props.onSelectProvider).toHaveBeenCalledWith('google');
+    // A saved workflow can outlive its owner. The keyboard shortcut must stop too.
+    view.rerender(
+      <Toolbar
+        {...view.props}
+        activeRecipe="example.studio/sketch"
+        generationConfig={config({ recipeId: 'example.studio/sketch' })}
+      />,
+    );
+    expect(screen.getByText('Workflow example.studio/sketch is not available')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Prompt input' }), {
+      key: 'Enter',
+      ctrlKey: true,
+    });
     expect(onGenerate).toHaveBeenCalledTimes(2);
   });
 

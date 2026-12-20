@@ -1442,13 +1442,6 @@ describe('workflow extensions', () => {
       source: 'example/official',
       archiveSha256: 'a'.repeat(64),
     });
-    busy = true;
-    expect(await errorCode(owner.enable(id, approval))).toBe('workflow_in_use');
-    busy = false;
-    revoke = true;
-    expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
-    expect(await builtin()).toBe(true);
-    revoke = false;
     const routes = createExtensionHostRoutes(owner);
     const blockedEnable = async () => {
       const response = await routes.request('/extensions/' + id + '/enable', {
@@ -1460,6 +1453,17 @@ describe('workflow extensions', () => {
       expect((await owner.findWorkflow('animation-sequence'))?.enabled).toBe(false);
       return response.json();
     };
+    const params = { label: 'Animation Sequence' };
+    busy = true;
+    expect(await blockedEnable()).toMatchObject({
+      code: 'workflow_in_use',
+      errorText: { code: 'extension.runCopyBusy', params },
+    });
+    busy = false;
+    revoke = true;
+    expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
+    expect(await builtin()).toBe(true);
+    revoke = false;
     const originalDir = path.join(library.path, '.studio', 'state', 'animation-sequence', 'sample');
     const statusPath = path.join(originalDir, 'animation-sequence-run.json');
     mkdirSync(originalDir, { recursive: true });
@@ -1474,12 +1478,14 @@ describe('workflow extensions', () => {
     expect(await blockedEnable()).toMatchObject({
       code: 'workflow_in_use',
       error: expect.stringContaining('finish the run before retrying'),
+      errorText: { code: 'extension.runCopyActive', params },
     });
     original.frames[0].status = 'planned';
     writeFileSync(statusPath, JSON.stringify(original));
     expect(await blockedEnable()).toMatchObject({
       code: 'workflow_in_use',
       error: expect.stringContaining('Check the workspace and Library references'),
+      errorText: { code: 'extension.runCopyPending', params },
     });
     expect(await builtin()).toBe(true);
     original.workspaceId = 'fixture-space';
@@ -1500,6 +1506,7 @@ describe('workflow extensions', () => {
     expect(await blockedEnable()).toMatchObject({
       code: 'workflow_in_use',
       error: expect.stringContaining('Compare them with the backup'),
+      errorText: { code: 'extension.runCopyConflict', params },
     });
     expect(readFileSync(own, 'utf8')).toBe('mine');
     expect(readFileSync(statusPath, 'utf8')).toBe(originalText + ' ');
@@ -1508,6 +1515,7 @@ describe('workflow extensions', () => {
     expect(await blockedEnable()).toMatchObject({
       code: 'extension_blocked',
       error: expect.stringContaining('Check the selected Library'),
+      errorText: { code: 'extension.runCopyUnverified', params },
     });
     library.id = 'space-library';
     expect((await owner.enable(id, approval)).state).toBe('enabled');

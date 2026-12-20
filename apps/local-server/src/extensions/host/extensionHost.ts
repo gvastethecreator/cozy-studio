@@ -1776,10 +1776,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             409,
           );
         const inUse = () =>
-          new ExtensionHostError(
-            'workflow_in_use',
-            label + ' still has work in progress. Wait for it to finish, then try enabling again.',
-            409,
+          withServerText(
+            new ExtensionHostError(
+              'workflow_in_use',
+              label +
+                ' still has work in progress. Wait for it to finish, then try enabling again.',
+              409,
+            ),
+            serverText('extension.runCopyBusy', { label }),
           );
         if (transfer.transferring || revision !== transfer.revision || migration.busy(recipeId))
           throw inUse();
@@ -1806,34 +1810,43 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             isAuthorized,
           });
           if (result?.status === 'active')
-            throw new ExtensionHostError(
-              'workflow_in_use',
-              label +
-                ' has an unfinished run. Follow the upgrade guide to recover the previous installation and finish the run before retrying.',
-              409,
+            throw withServerText(
+              new ExtensionHostError(
+                'workflow_in_use',
+                label +
+                  ' has an unfinished run. Follow the upgrade guide to recover the previous installation and finish the run before retrying.',
+                409,
+              ),
+              serverText('extension.runCopyActive', { label }),
             );
           if (result?.status === 'pending')
-            throw new ExtensionHostError(
-              'workflow_in_use',
-              [
-                label + ' could not copy all runs. Studio kept the originals.',
-                result.legacyRuns &&
-                  'Check the older runs in the outputs folder against your backup.',
-                result.externalAssets &&
-                  'Check files saved outside their run folders and restore the original folder layout.',
-                result.missingAssets && 'Restore missing run files from backup.',
-                result.unresolvedCatalogRefs && 'Check the workspace and Library references.',
-                'Then try enabling again.',
-              ]
-                .filter(Boolean)
-                .join(' '),
-              409,
+            throw withServerText(
+              new ExtensionHostError(
+                'workflow_in_use',
+                [
+                  label + ' could not copy all runs. Studio kept the originals.',
+                  result.legacyRuns &&
+                    'Check the older runs in the outputs folder against your backup.',
+                  result.externalAssets &&
+                    'Check files saved outside their run folders and restore the original folder layout.',
+                  result.missingAssets && 'Restore missing run files from backup.',
+                  result.unresolvedCatalogRefs && 'Check the workspace and Library references.',
+                  'Then try enabling again.',
+                ]
+                  .filter(Boolean)
+                  .join(' '),
+                409,
+              ),
+              serverText('extension.runCopyPending', { label }),
             );
           if (result?.status === 'conflict')
-            throw new ExtensionHostError(
-              'workflow_in_use',
-              'The original runs changed after the first copy. Studio kept both versions. Compare them with the backup and resolve the differences before enabling again.',
-              409,
+            throw withServerText(
+              new ExtensionHostError(
+                'workflow_in_use',
+                'The original runs changed after the first copy. Studio kept both versions. Compare them with the backup and resolve the differences before enabling again.',
+                409,
+              ),
+              serverText('extension.runCopyConflict', { label }),
             );
           if (
             !isAuthorized() ||
@@ -1847,12 +1860,15 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           transfer.revision++;
         } catch (error) {
           if (error instanceof ExtensionHostError) throw error;
-          throw new ExtensionHostError(
-            'extension_blocked',
-            'Studio could not verify the ' +
-              label +
-              ' run copy. Check the selected Library, original runs and backup, then try enabling again.',
-            409,
+          throw withServerText(
+            new ExtensionHostError(
+              'extension_blocked',
+              'Studio could not verify the ' +
+                label +
+                ' run copy. Check the selected Library, original runs and backup, then try enabling again.',
+              409,
+            ),
+            serverText('extension.runCopyUnverified', { label }),
           );
         } finally {
           transfer.transferring = false;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { createRecipeProviderDirectives } from '../../packages/shared/src/recipeProviderDirectives';
 import { DEFAULT_GENERATION_CONFIG } from '../../constants';
 import { applyWorkflowContribution } from '../../packages/shared/src/extensionApi/workflows';
 import {
@@ -7,11 +8,10 @@ import {
   type ProviderFeature,
 } from '../../packages/shared/src/providers/manifest';
 import {
+  builtInProvidersFor,
   buildGenerationTaskSpecFromRecipe,
-  buildRecipeProviderDirectives,
   createRecipeDefaultParams,
   getRecipeModule,
-  getRecipeParameterOptions,
   isRecipeProviderSupported,
   isRecipeTaskSupported,
   listRecipeModules,
@@ -62,20 +62,13 @@ describe('recipeModules', () => {
           ],
         },
       });
-        // A sprite sheet keeps its chosen sheet fill. The reference sets identity only.
-        expect(maintained.output.background).toBe('opaque');
-        expect(maintained.quality?.constraints.join(' ')).toContain(
-          'use the explicitly selected solid background',
-        );
-      } else {
-        expect(maintained.output.background).toBe('auto');
-        expect(maintained.quality?.constraints.join(' ')).toContain(
-          'maintain the primary input background',
-        );
-        expect(maintained.quality?.constraints.join(' ')).toContain(
-          'Follow explicit background or environment changes',
-        );
-      }
+      expect(maintained.output.background).toBe('auto');
+      expect(maintained.quality?.constraints.join(' ')).toContain(
+        'maintain the primary input background',
+      );
+      expect(maintained.quality?.constraints.join(' ')).toContain(
+        'Follow explicit background or environment changes',
+      );
       expect(
         JSON.stringify([maintained.metadata.recipeProviderDirectives, maintained.quality]),
       ).not.toMatch(
@@ -86,6 +79,10 @@ describe('recipeModules', () => {
         providerId,
         config: { ...config, outputBackground: 'workflow', prompt: 'A castle on a moonlit hill' },
       });
+      expect(textOnly.output.background).toBe('auto');
+      expect(textOnly.quality?.constraints.join(' ')).toContain(
+        'follow the background or environment described in the user request',
+      );
       expect(config).toEqual(saved);
     }
     const edit = buildGenerationTaskSpecFromRecipe({
@@ -104,34 +101,32 @@ describe('recipeModules', () => {
     expect(gif.quality?.constraints.join(' ')).toContain('animated GIF');
   });
 
-
-  it('exposes defaults, controls, and ranges as part of the Recipe Module interface', () => {
-
-    expect(remaster && createRecipeDefaultParams(remaster)).toMatchObject({
-      style: 'Archive Restoration',
-      lighting: 'Preserve Lighting',
-      camera: 'Preserve Detail',
-      anatomy: 'Preserve Geometry and Identity',
-      text: 'Keep Original',
-      color: 'Preserve Colors',
-      fidelity: 100,
+  it('exposes declarative recipe modules with stable metadata', () => {
+    const [styles] = listRecipeModules();
+    expect(styles).toMatchObject({
+      id: 'styles',
+      title: 'Styles',
+      defaultTask: 'image_generate',
+      supportedTasks: ['image_generate', 'image_edit', 'style_preset_card'],
+      supportedProviders: ['codex', 'chatgpt', 'grok', 'google', 'antigravity', 'dry_run'],
     });
-    expect(camera?.parameters.find((parameter) => parameter.id === 'azimuth')).toMatchObject({
-      control: 'slider',
-      group: 'orbit',
-      min: -180,
-      max: 180,
-    });
+    expect(styles?.parameters.map((parameter) => parameter.id)).toContain('presetId');
   });
 
-  it('validates recipe params before building a Generation Task Spec', () => {
-    const styles = getRecipeModule('styles');
-
-    expect(camera && validateRecipeParams(camera, { azimuth: 400 }).errors).toEqual([
-      'Workflow camera parameter azimuth is above maximum 180.',
-    ]);
-    expect(spritesheet && validateRecipeParams(spritesheet, { grid: '13x13' }).errors).toEqual([
-      'Workflow spritesheet parameter grid has unsupported option: 13x13.',
+  it('validates ranges, options and required params before building a task', () => {
+    const styles = getRecipeModule('styles')!;
+    const sample = {
+      ...styles,
+      id: 'example.fixture-workflow/board',
+      parameters: [
+        { id: 'count', label: 'Count', kind: 'number' as const, min: 1, max: 4, defaultValue: 2 },
+        { id: 'layout', label: 'Layout', kind: 'enum' as const, options: ['wide', 'tall'] },
+      ],
+    };
+    expect(createRecipeDefaultParams(sample)).toEqual({ count: 2 });
+    expect(validateRecipeParams(sample, { count: 5, layout: 'square' }).errors).toEqual([
+      'Workflow example.fixture-workflow/board parameter count is above maximum 4.',
+      'Workflow example.fixture-workflow/board parameter layout has unsupported option: square.',
     ]);
     expect(styles && validateRecipeParams(styles, { presetId: 'SPXA-001' }).errors).toEqual([
       'Workflow styles requires parameter presetName.',
@@ -153,35 +148,32 @@ describe('recipeModules', () => {
     expect(styles && isRecipeProviderSupported(styles, 'codex')).toBe(true);
     expect(styles && isRecipeProviderSupported(styles, 'grok')).toBe(true);
     expect(styles && isRecipeProviderSupported(styles, 'fal')).toBe(false);
-    expect(visualPerception).toBeTruthy();
-    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'google')).toBe(true);
-    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'antigravity')).toBe(
-      true,
-    );
-    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'chatgpt')).toBe(false);
-    expect(visualPerception && isRecipeProviderSupported(visualPerception, 'codex')).toBe(false);
   });
 
   it('derives workflow availability from editing, identity, layout and map support', () => {
-    const editProviders = ['chatgpt', 'dry_run', 'google'];
-    const multiImageProviders = ['antigravity', 'chatgpt', 'codex', 'dry_run', 'google'];
-    const layoutProviders = ['chatgpt', 'codex', 'dry_run', 'google'];
-    const expected: Record<string, string[]> = {
-      spritesheet: layoutProviders,
-      camera: multiImageProviders,
-      character: multiImageProviders,
-      cinematic: multiImageProviders,
-      remaster: multiImageProviders,
-      timeline: multiImageProviders,
-      layers: editProviders,
-      relight: editProviders,
-      styles: ['antigravity', 'chatgpt', 'codex', 'dry_run', 'google', 'grok'],
-    };
-    expect(
-      Object.fromEntries(
-        listRecipeModules().map((module) => [module.id, [...module.supportedProviders].sort()]),
-      ),
-    ).toEqual(expected);
+    expect(builtInProvidersFor({ features: ['precise_edit'] }).sort()).toEqual([
+      'chatgpt',
+      'dry_run',
+      'google',
+    ]);
+    expect(builtInProvidersFor({ features: ['multi_reference'] }).sort()).toEqual([
+      'antigravity',
+      'chatgpt',
+      'codex',
+      'dry_run',
+      'google',
+    ]);
+    expect(builtInProvidersFor({ features: ['exact_layout'] }).sort()).toEqual([
+      'chatgpt',
+      'codex',
+      'dry_run',
+      'google',
+    ]);
+    expect(builtInProvidersFor({ features: ['perception_maps'] }).sort()).toEqual([
+      'antigravity',
+      'dry_run',
+      'google',
+    ]);
     // A custom provider has only the features it declares.
     const custom = {
       tested: true,
@@ -267,54 +259,38 @@ describe('recipeModules', () => {
     });
   });
 
-  it('builds a provider-independent Generation Task Spec from recipe params', () => {
+  it('keeps a stored id and controls without supplying an implementation', () => {
+    const recipeId = 'example.fixture-workflow/board';
+    const recipeParams = { count: 3 };
     const spec = buildGenerationTaskSpecFromRecipe({
       id: 'spec-1',
       providerId: 'codex',
       config: {
         ...DEFAULT_GENERATION_CONFIG,
-        prompt: 'a careful camera study of a ceramic bird',
-        recipeParams: {
-          azimuth: 45,
-          elevation: 15,
-          distance: 120,
-        },
+        prompt: 'a ceramic bird',
+        recipeId,
+        recipeParams,
         negativePrompt: 'text, watermark',
         aspectRatio: '2:3',
         imageSize: '1K',
       },
     });
-
     expect(spec).toMatchObject({
       id: 'spec-1',
       task: 'image_generate',
       providerId: 'codex',
-      prompt: 'a careful camera study of a ceramic bird',
+      prompt: 'a ceramic bird',
       negativePrompt: 'text, watermark',
-      recipeParams: {
-        azimuth: 45,
-        elevation: 15,
-        distance: 120,
-      },
+      recipeId,
+      recipeParams,
       output: {
         aspectRatio: '2:3',
         imageSize: '1024x1536',
         requiresCatalogEntry: true,
+        fidelity: 'standard',
       },
-    });
-    expect(spec.metadata.recipeProviderDirectives).toMatchObject({
-      protocol: 'recipe-provider-directives/v1',
-      title: 'Camera View',
-    });
-    expect(spec.metadata.recipeModule).toMatchObject({
-      id: 'camera',
-      defaultTask: 'image_generate',
-      supportedProviders: ['codex', 'chatgpt', 'google', 'antigravity', 'dry_run'],
-    });
-    expect(spec.quality).toMatchObject({
-      qualityPresetId: 'image_general',
-      subject: null,
-      negative: [],
+      metadata: { recipeProviderDirectives: null, recipeModule: null },
+      quality: { qualityPresetId: 'image_general', subject: null, negative: [] },
     });
   });
 
@@ -342,7 +318,32 @@ describe('recipeModules', () => {
       },
     });
     expect(wide4k.output.imageSize).toBe('3840x2160');
+  });
 
+  it('derives workflow availability from editing, identity, layout and map support', () => {
+    expect(builtInProvidersFor({ features: ['precise_edit'] }).sort()).toEqual([
+      'chatgpt',
+      'dry_run',
+      'google',
+    ]);
+    expect(builtInProvidersFor({ features: ['multi_reference'] }).sort()).toEqual([
+      'antigravity',
+      'chatgpt',
+      'codex',
+      'dry_run',
+      'google',
+    ]);
+    expect(builtInProvidersFor({ features: ['exact_layout'] }).sort()).toEqual([
+      'chatgpt',
+      'codex',
+      'dry_run',
+      'google',
+    ]);
+    expect(builtInProvidersFor({ features: ['perception_maps'] }).sort()).toEqual([
+      'antigravity',
+      'dry_run',
+      'google',
+    ]);
     // A custom provider sizes from the tier, so 512px stays 512px.
     const custom = buildGenerationTaskSpecFromRecipe({
       id: 'spec-custom',
@@ -472,172 +473,79 @@ describe('recipeModules', () => {
     );
   });
 
-  it('uses recipe-specific default tasks without encoding providers into task names', () => {
-    const spec = buildGenerationTaskSpecFromRecipe({
-      id: 'spec-sprite',
-      providerId: 'codex',
-      config: {
-        ...DEFAULT_GENERATION_CONFIG,
-        prompt: 'a tiny side-view hero run cycle',
-        recipeParams: {
-          grid: '4x2',
-        },
-      },
-    });
-
-    expect(spec.task).toBe('sprite_sheet');
-    expect(spec.providerId).toBe('codex');
-    expect(spec.quality?.qualityPresetId).toBe('sprite_sheet');
-
-    // Create starts with Default. A checked contribution must change its quality and fill too.
+  it('applies the extension task, reference roles, dimensions and sheet fill to Default', () => {
+    const recipeId = 'example.fixture-workflow/board';
     const base = buildGenerationTaskSpecFromRecipe({
-      id: spec.id,
-      providerId: spec.providerId,
-      config: { ...DEFAULT_GENERATION_CONFIG, prompt: spec.prompt, recipeId: null },
-    });
-    const contributed = applyWorkflowContribution(
-      base,
-      {
-        recipeId: module.id,
-        labels: { en: { title: module.title, description: module.description } },
-        paramsVersion: 1,
-        parameters: 'schemas/sheet.json',
-        tasks: { default: module.defaultTask, supported: module.supportedTasks },
-        requires: module.requires,
-        output: { fidelity: 'source', sheetFill: true },
-        mcp: 'generate',
-      },
-      spec.recipeParams!,
-      {
-        task: 'sprite_sheet',
-        prompt: spec.prompt,
-        directives: buildRecipeProviderDirectives(module, spec.recipeParams)!,
-      },
-    );
-    expect(contributed).toEqual(spec);
-  });
-
-  it('builds Sprite Atlas specs with normalized atlas metadata and directives', () => {
-    const spec = buildGenerationTaskSpecFromRecipe({
-      id: 'spec-sprite-atlas',
+      id: 'sheet',
       providerId: 'codex',
       config: {
         ...DEFAULT_GENERATION_CONFIG,
-        prompt: 'a side-view courier with crisp readable motion',
-        recipeParams: {
-          presetId: 'platformer-character',
-          stylePreset: 'pixel-art',
-          backgroundRemoval: 'chroma',
-          chromaKey: '#00FF00',
-        },
-      },
-    });
-
-    expect(spec.task).toBe('sprite_sheet');
-    expect(spec.metadata.spriteAtlas).toMatchObject({
-      presetId: 'platformer-character',
-      assetKind: 'sprite',
-      extractionMode: 'components',
-    });
-    expect(
-      (spec.metadata.spriteAtlas as { rows: Array<{ id: string; frames: number }> }).rows,
-    ).toContainEqual(expect.objectContaining({ id: 'idle', frames: 6 }));
-    expect(spec.metadata.recipeProviderDirectives).toMatchObject({
-      title: 'Sprite Atlas',
-    });
-    expect(spec.quality).toMatchObject({
-      qualityPresetId: 'sprite_sheet',
-      style: 'pixel-art',
-      color: '#00FF00',
-      materials: 'sprite',
-    });
-  });
-
-  it('builds Animation Sequence specs with selected frame metadata and no video task', () => {
-    const spec = buildGenerationTaskSpecFromRecipe({
-      id: 'spec-animation-sequence',
-      providerId: 'codex',
-      config: {
-        ...DEFAULT_GENERATION_CONFIG,
-        prompt: 'a ceramic fox waves in a tiny loop',
-        recipeParams: {
-          runId: 'anim-1',
-          frameCount: 5,
-          fps: 10,
-          method: 'recursive',
-          continuity: 'strict',
-          frameIndex: 2,
-        },
-      },
-    });
-
-    expect(spec.task).toBe('image_generate');
-    expect(spec.metadata.animationSequence).toMatchObject({
-      contract: {
-        frameCount: 5,
-        fps: 10,
-        method: 'recursive',
-        continuity: 'strict',
-      },
-      frame: {
-        id: 'frame-0003',
-        ordinal: 3,
-      },
-    });
-    expect(spec.metadata.recipeProviderDirectives).toMatchObject({
-      title: 'Animation Sequence',
-    });
-    expect(spec.quality).toMatchObject({
-      qualityPresetId: 'image_general',
-      style: 'Style-locked animation frame sequence',
-    });
-    expect(spec.quality?.constraints.join(' ')).toContain('single frame');
-  });
-
-  it('lets Character Lab actions request supported task kinds and source/reference roles', () => {
-    const spec = buildGenerationTaskSpecFromRecipe({
-      id: 'spec-character-lab-sprite',
-      providerId: 'codex',
-      config: {
-        ...DEFAULT_GENERATION_CONFIG,
-        prompt: 'a compact walk cycle',
-        recipeParams: {
-          mode: 'spritesheets',
-          actionId: 'spritesheets:walk',
-          actionLabel: 'Walk',
-          category: 'Movement',
-          actionPrompt: 'a concise, 4-frame walking cycle showing the key poses of the movement.',
-          task: 'sprite_sheet',
-          frames: 4,
-          isCouplesPose: false,
-          capability: 'ready',
-          subject: 'compact courier',
-          style: 'Pixel Art (16-bit): Retro console style, limited palette.',
-          backgroundColor: '#000000',
-          referencesCount: 1,
-          hasSource: true,
-        },
+        prompt: 'A bird',
         attachments: [
-          { id: 'source', name: 'source.png', dataUrl: 'data:image/png;base64,aaa', strength: 0.8 },
-          { id: 'ref', name: 'style.png', dataUrl: 'data:image/png;base64,bbb', strength: 0.5 },
+          {
+            id: 'source',
+            name: 'source.png',
+            dataUrl: 'data:image/png;base64,fixture',
+            strength: 1,
+          },
         ],
       },
     });
-
-    expect(spec.task).toBe('sprite_sheet');
-    expect(spec.assets.map((asset) => asset.role)).toEqual(['input', 'reference']);
-    // The Lab prompt carries subject, style, and color once; quality intent does not repeat them.
-    expect(spec.quality).toMatchObject({
-      qualityPresetId: 'sprite_sheet',
-      subject: null,
-      style: null,
-      color: null,
+    const directives = createRecipeProviderDirectives({
+      recipeId,
+      title: 'Board',
+      sections: [{ title: 'Layout', directives: [{ label: 'Columns', value: '2' }] }],
     });
-    expect(spec.quality?.referenceRoles.map((role) => role.instruction)).toEqual([
-      'Use as the primary character identity source.',
-      'Style, detail, or accessory reference for the same character.',
-    ]);
-    expect(JSON.stringify(spec.metadata.recipeProviderDirectives)).toContain('spritesheets:walk');
+    const spec = applyWorkflowContribution(
+      base,
+      {
+        recipeId,
+        labels: { en: { title: 'Board', description: 'Arrange a board' } },
+        paramsVersion: 1,
+        parameters: 'schemas/board.json',
+        tasks: { default: 'sprite_sheet', supported: ['sprite_sheet'] },
+        references: { max: 1 },
+        requires: { features: ['exact_layout'] },
+        output: { fidelity: 'source', sheetFill: true },
+        mcp: 'generate',
+      },
+      { columns: 2 },
+      {
+        task: 'sprite_sheet',
+        prompt: 'Two views',
+        directives,
+        dimensions: { width: 1024, height: 512 },
+        references: [{ role: 'input', instruction: 'Use the source subject.' }],
+      },
+    );
+    expect(spec).toMatchObject({
+      recipeId,
+      recipeParams: { columns: 2 },
+      task: 'sprite_sheet',
+      providerId: 'codex',
+      prompt: 'Two views',
+      assets: [{ role: 'input' }],
+      quality: {
+        qualityPresetId: 'sprite_sheet',
+        referenceRoles: [{ role: 'input', instruction: 'Use the source subject.' }],
+      },
+      output: {
+        background: 'opaque',
+        fidelity: 'source',
+        dimensions: { width: 1024, height: 512 },
+      },
+      metadata: {
+        recipeProviderDirectives: directives,
+        recipeModule: {
+          id: recipeId,
+          title: 'Board',
+          supportedProviders: ['codex', 'chatgpt', 'google', 'dry_run'],
+        },
+      },
+    });
+    expect(spec.quality?.constraints.join(' ')).toContain(
+      'use the explicitly selected solid background',
+    );
   });
 
   it('rejects unsupported provider pairings before provider compilation', () => {

@@ -7,27 +7,10 @@ import type { BuiltInRecipeId } from '../types';
 
 export type RegisteredRecipeId = BuiltInRecipeId;
 
-const REGISTERED_RECIPE_ID_FLAGS = {
-  remaster: true,
-  relight: true,
-  layers: true,
-  spritesheet: true,
-  cinematic: true,
-  character: true,
-  styles: true,
-  camera: true,
-  timeline: true,
-} as const satisfies Record<RegisteredRecipeId, true>;
+export const REGISTERED_RECIPE_IDS: readonly RegisteredRecipeId[] = ['styles'];
 
-export const REGISTERED_RECIPE_IDS = Object.keys(
-  REGISTERED_RECIPE_ID_FLAGS,
-) as RegisteredRecipeId[];
-
-const KNOWN_RECIPE_IDS = new Set<RegisteredRecipeId>(REGISTERED_RECIPE_IDS);
-
-/** A built-in workflow id. */
 export function isRegisteredRecipeId(value: unknown): value is RegisteredRecipeId {
-  return typeof value === 'string' && KNOWN_RECIPE_IDS.has(value as RegisteredRecipeId);
+  return value === 'styles';
 }
 
 // Recipe ids that installed workflow extensions declare (ADR 0019), on or off. The extension list

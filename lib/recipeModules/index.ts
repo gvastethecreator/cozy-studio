@@ -27,7 +27,6 @@ export {
   isRecipeUiOnly,
   listRecipeModules,
 } from './registry';
-export { replaceWorkflowDefinition, type WorkflowReplacement } from './workflowReplacements';
 export {
   buildGenerationTaskSpecFromRecipe,
   buildRecipeProviderDirectives,

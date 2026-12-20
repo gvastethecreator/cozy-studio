@@ -46,42 +46,9 @@ export function composerRequirement(
       short: t('composer.require.addSource'),
     };
   const issue = getGenerationRequirement(input, t('composer.ui.addPrompt'));
-  if (!issue || workflow) return issue;
-  let key: TranslationKey | undefined;
-  if (issue.field === 'source') {
-    switch (recipeId) {
-      case 'remaster':
-        return {
-          ...issue,
-          message: t('composer.require.remaster'),
-          short: t('composer.require.addSource'),
-        };
-      case 'spritesheet':
-        return {
-          ...issue,
-          message: t('composer.require.spritesheet'),
-          short: t('composer.require.chooseLook'),
-        };
-      case 'character-lab':
-        key = 'composer.require.characterLab';
-        break;
-      case 'timeline':
-        key = 'composer.require.timeline';
-        break;
-      case 'styles':
-        key = 'composer.require.preserve';
-        break;
-    }
-  } else if (issue.field === 'styles' && recipeId === 'styles') {
-    if (!input.recipeParams?.intentionalCompileError) key = 'composer.require.styles';
-  } else if (issue.field === 'prompt' && !input.unknownWildcards?.length) {
-    if (recipeId === 'camera')
-      return {
-        ...issue,
-        message: t('composer.require.camera'),
-        short: t('composer.require.describeSubject'),
-      };
-    if (recipeId === 'animation-sequence') key = 'composer.require.motion';
-  }
-  return key ? { ...issue, message: t(key) } : issue;
+  if (!issue || recipeId !== 'styles') return issue;
+  if (issue.field === 'source') return { ...issue, message: t('composer.require.preserve') };
+  if (issue.field === 'styles' && !input.recipeParams?.intentionalCompileError)
+    return { ...issue, message: t('composer.require.styles') };
+  return issue;
 }

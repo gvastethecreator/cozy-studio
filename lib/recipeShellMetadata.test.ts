@@ -9,8 +9,9 @@ describe('recipeShellMetadata', () => {
     }
   });
 
-  it('parses only registered recipe IDs from context envelopes', () => {
-    expect(parseRecipeIdFromContext('CAMERA VIEW PROMPT')).toBeNull();
+  it('parses stored recipe IDs from context envelopes', () => {
+    expect(parseRecipeIdFromContext('--- CODEX RECIPE CONTEXT ---\nrecipe: styles')).toBe('styles');
+    expect(parseRecipeIdFromContext('PLAIN PROMPT')).toBeNull();
     expect(
       parseRecipeIdFromContext('--- CODEX RECIPE CONTEXT ---\nrecipe: constructor'),
     ).toBeNull();

@@ -8,7 +8,6 @@ import {
   useHashRouter,
 } from './useHashRouter';
 import { setIsGlobalTransitioning } from '../utils/transitionUtils';
-import { registerDisabledWorkflowModules } from '../lib/workflowModuleState';
 import { setExtensionRecipes } from '../lib/recipeIds';
 import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
 
@@ -97,24 +96,20 @@ describe('resolveHashRouterState', () => {
     expect(resolveHashRouterState(studioRoute, '#recipes/fixture_a')).toEqual(next);
   });
 
-  it('maps recipe hashes to the concrete recipe page', () => {
-    const next = resolveHashRouterState(studioRoute, '#recipe-camera');
-
-    expect(next).toEqual({
-      view: 'recipe',
-      activeRecipeId: 'camera',
-      activeRecipeAliasId: null,
-      overlay: 'none',
-    });
-    registerDisabledWorkflowModules(['camera']);
+  it('opens an old link only with an enabled owner', () => {
+    expect(resolveHashRouterState(studioRoute, '#recipe-camera').view).toBe('recipes');
     try {
-      expect(resolveHashRouterState(studioRoute, '#recipe-camera').view).toBe('recipes');
       const workflows = [{ recipeId: 'camera' }] as CodeExtensionListWorkflow[];
       setExtensionRecipes([{ state: 'enabled', workflows }]);
-      expect(resolveHashRouterState(studioRoute, '#recipe-camera-angles')).toEqual(next);
+      for (const hash of ['#recipe-camera', '#recipe-camera-angles'])
+        expect(resolveHashRouterState(studioRoute, hash)).toEqual({
+          view: 'recipe',
+          activeRecipeId: 'camera',
+          activeRecipeAliasId: null,
+          overlay: 'none',
+        });
     } finally {
       setExtensionRecipes([]);
-      registerDisabledWorkflowModules([]);
     }
   });
 
@@ -129,6 +124,7 @@ describe('resolveHashRouterState', () => {
     });
   });
 
+  it('maps old and namespaced links to views declared by the enabled owner', () => {
     const workflows = [
       {
         recipeId: 'character-lab',
@@ -136,7 +132,7 @@ describe('resolveHashRouterState', () => {
         views: CHARACTER_LAB_RECIPE_ALIASES.map((a) => ({
           alias: a.id,
           mode: a.view,
-          labels: { en: { title: a.title, description: a.description } },
+          labels: { en: { title: a.id, description: a.view } },
         })),
       } as CodeExtensionListWorkflow,
     ];
@@ -159,9 +155,11 @@ describe('resolveHashRouterState', () => {
           activeRecipeAliasId: 'fixture-outline',
         });
       for (const alias of CHARACTER_LAB_RECIPE_ALIASES)
-        for (const segment of alias.hashSegments)
+        for (const segment of [alias.id, 'character-lab/' + alias.view])
           expect(resolveHashRouterState(studioRoute, '#recipe-' + segment)).toEqual({
-            ...next,
+            view: 'recipe',
+            activeRecipeId: 'character-lab',
+            overlay: 'none',
             activeRecipeAliasId: alias.id,
           });
       expect(
@@ -173,13 +171,11 @@ describe('resolveHashRouterState', () => {
         'recipes',
       );
       expect(resolveHashRouterState(studioRoute, '#recipe-character-poses').view).toBe('recipes');
-      registerDisabledWorkflowModules([]);
-      expect(resolveHashRouterState(studioRoute, '#recipe-character-lab/spritesheets')).toEqual(
-        next,
+      expect(resolveHashRouterState(studioRoute, '#recipe-character-lab/spritesheets').view).toBe(
+        'recipes',
       );
     } finally {
       setExtensionRecipes([]);
-      registerDisabledWorkflowModules([]);
     }
   });
 
@@ -245,7 +241,7 @@ describe('resolveHashRouterState', () => {
 describe('resolveHashRouterTransition', () => {
   it('moves forward from studio to recipes and recipe detail', () => {
     const recipesRoute = resolveHashRouterState(studioRoute, '#recipes');
-    const recipeRoute = resolveHashRouterState(recipesRoute, '#recipe-camera');
+    const recipeRoute = resolveHashRouterState(recipesRoute, '#recipe-styles');
 
     expect(resolveHashRouterTransition(studioRoute, recipesRoute)).toBe('forward');
     expect(resolveHashRouterTransition(recipesRoute, recipeRoute)).toBe('forward');
@@ -253,14 +249,14 @@ describe('resolveHashRouterTransition', () => {
 
   it('moves back from recipe detail to recipes and studio', () => {
     const recipesRoute = resolveHashRouterState(studioRoute, '#recipes');
-    const recipeRoute = resolveHashRouterState(recipesRoute, '#recipe-camera');
+    const recipeRoute = resolveHashRouterState(recipesRoute, '#recipe-styles');
 
     expect(resolveHashRouterTransition(recipeRoute, recipesRoute)).toBe('back');
     expect(resolveHashRouterTransition(recipesRoute, studioRoute)).toBe('back');
   });
 
   it('keeps overlay-only changes out of page route transitions', () => {
-    const recipeRoute = resolveHashRouterState(studioRoute, '#recipe-timeline');
+    const recipeRoute = resolveHashRouterState(studioRoute, '#recipe-styles');
     const modalRoute = resolveHashRouterState(recipeRoute, '#modal');
 
     expect(resolveHashRouterTransition(recipeRoute, modalRoute)).toBeUndefined();

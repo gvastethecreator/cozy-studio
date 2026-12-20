@@ -19,7 +19,8 @@ import {
 import type { GenerationVariationScope } from '../generationVariation';
 import { isRecipeProviderSupported, isRecipeTaskSupported, validateRecipeParams } from './params';
 import { defaultRecipe } from './default';
-import { getRecipeBehavior, getRecipeModule } from './registry';
+import { enabledExtensionWorkflow } from '../recipeIds';
+import { getRecipeBehavior, getRecipeOutputFidelity } from './registry';
 import type {
   RecipeBehavior,
   RecipeDirectiveContext,
@@ -72,9 +73,12 @@ export function buildRecipeProviderDirectives(
 }
 
 export function resolveRecipeVariationScope(config: RecipeConfig): GenerationVariationScope {
-  const module = getRecipeModule(config.recipeId ?? null);
-  if (!module) return 'open';
-  return resolveBehavior(module.id).variationScope?.(config.recipeParams ?? {}) ?? module.variation;
+  const workflow = enabledExtensionWorkflow(config.recipeId);
+  if (workflow) return workflow.variation ?? 'open';
+  const behavior = getRecipeBehavior(config.recipeId);
+  return (
+    behavior?.variationScope?.(config.recipeParams ?? {}) ?? behavior?.module.variation ?? 'open'
+  );
 }
 
 /** The first attachment is the image being edited, or the identity source, for some recipes. */
@@ -138,8 +142,9 @@ export function buildGenerationTaskSpecFromRecipe({
   config,
   task,
 }: BuildGenerationTaskSpecFromRecipeArgs) {
-  const module = getRecipeModule(config.recipeId ?? null);
-  const behavior = resolveBehavior(config.recipeId);
+  const definition = getRecipeBehavior(config.recipeId);
+  const module = definition?.module;
+  const behavior: RecipeBehavior = definition ?? defaultRecipe;
   const referenceCount = config.attachments.length;
   const mimeType = config.outputMimeType ?? 'image/png';
   const params = projectGenerationBackgroundParams(config);
@@ -260,7 +265,7 @@ export function buildGenerationTaskSpecFromRecipe({
       requiresCatalogEntry: true,
       requiresLocalAsset: true,
       requiresExactPath: true,
-      fidelity: module?.outputFidelity ?? 'standard',
+      fidelity: getRecipeOutputFidelity(config.recipeId),
     },
     metadata: {
       recipeProviderDirectives: plan.directives,

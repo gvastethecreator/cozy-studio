@@ -1,10 +1,8 @@
-import type { RecipeId, BuiltInRecipeId } from '../types';
+import type { RecipeId } from '../types';
 import { enabledExtensionWorkflow, getExtensionAlias } from './recipeIds';
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
 import { workflowCategoryId } from '../packages/shared/src/workflowCatalog';
-import { getLanguage, t, type TranslationKey } from './i18n';
-
-type RegisteredRecipeId = BuiltInRecipeId;
+import { getLanguage, t } from './i18n';
 
 export interface ActiveRecipeIndicator {
   id: string;
@@ -31,7 +29,12 @@ export function getActiveRecipeIndicator(
       dotClassName: 'bg-[color:var(--wb-accent-fill)]',
     };
   }
-  if (!Object.hasOwn(ACTIVE_RECIPE_INDICATORS, recipeId ?? '')) return null;
-  const indicator = ACTIVE_RECIPE_INDICATORS[recipeId as RegisteredRecipeId];
-  return { ...indicator, title: t(indicator.title), summary: t(indicator.summary) };
+  if (recipeId !== 'styles') return null;
+  return {
+    id: 'styles',
+    title: t('nav.styles'),
+    summary: t('composer.indicator.summary.styles'),
+    toneClassName: 'border-fuchsia-400/2 bg-fuchsia-500/10 text-fuchsia-100',
+    dotClassName: 'bg-fuchsia-300',
+  };
 }

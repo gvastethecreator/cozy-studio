@@ -2,9 +2,8 @@
 // stays light, so it must not import recipe modules, their catalogs, or their prompt builders.
 import { workflowOutputBackground } from '../../packages/shared/src/extensionApi/workflows';
 import { checkedWorkflowControls } from '../workflowControls';
-import { enabledExtensionWorkflow, type RegisteredRecipeId } from '../recipeIds';
+import { enabledExtensionWorkflow } from '../recipeIds';
 import type { RecipeBackgroundBehavior, RecipeBehavior } from './types';
-import { getWorkflowReplacement } from './workflowReplacements';
 
 type RecipeReferenceRules = Pick<RecipeBehavior, 'maxReferences' | 'referenceStrength'>;
 
@@ -16,26 +15,17 @@ export const stylesReferenceRules: RecipeReferenceRules = {
     const styleMode = params.styleReferenceMode ?? params.intentionalMode;
     return styleMode === 'preserve' ? 0.85 : styleMode === 'reinterpret' ? 0.35 : 0.15;
   },
-};
-
 export function getRecipeReferenceRules(
   recipeId: string | null | undefined,
 ): RecipeReferenceRules | undefined {
-  if (!recipeId) return undefined;
+  if (recipeId === 'styles') return stylesReferenceRules;
   const workflow = enabledExtensionWorkflow(recipeId);
-  if (workflow) return { maxReferences: workflow.references?.max ?? 0 };
-  const replacement = getWorkflowReplacement(recipeId);
-  if (replacement) return replacement;
-  return Object.hasOwn(RECIPE_REFERENCE_RULES, recipeId)
-    ? RECIPE_REFERENCE_RULES[recipeId as RegisteredRecipeId]
-    : undefined;
+  return workflow ? { maxReferences: workflow.references?.max ?? 0 } : undefined;
 }
 
-/** Output background rules of a workflow; a replaced workflow uses its replacement's. */
 export function getRecipeBackground(
   recipeId: string | null | undefined,
 ): RecipeBackgroundBehavior | undefined {
-  if (!recipeId) return undefined;
   const workflow = enabledExtensionWorkflow(recipeId);
   if (workflow?.output?.backgroundRules) {
     const checked = (params: unknown) => checkedWorkflowControls(workflow, params ?? {}) ?? {};
@@ -51,15 +41,9 @@ export function getRecipeBackground(
         workflowOutputBackground(workflow, 'auto', checked(params)) === 'opaque',
     };
   }
-  if (workflow?.views)
+  if (workflow?.views || workflow?.output?.sheetFill)
     return {
       usesSheetFill: (params) => workflowOutputBackground(workflow, 'auto', params) === 'opaque',
     };
-  if (workflow && !workflow.aliases)
-    return workflow.output?.sheetFill ? spritesheetBackground : undefined;
-  const replacement = getWorkflowReplacement(recipeId);
-  if (replacement) return replacement.background;
-  return Object.hasOwn(RECIPE_BACKGROUNDS, recipeId)
-    ? RECIPE_BACKGROUNDS[recipeId as RegisteredRecipeId]
-    : undefined;
+  return undefined;
 }

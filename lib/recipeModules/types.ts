@@ -14,7 +14,6 @@ import type { Attachment, GeneratedImageWithConfig, ImageGenerationConfig } from
 import type { MessageKey } from '../i18n/en';
 import type { RecipeAliasId } from '../recipeAliases';
 import type { GenerationVariationScope } from '../generationVariation';
-import type { RegisteredRecipeId } from '../recipeIds';
 
 export type RecipeParameterKind = 'string' | 'number' | 'boolean' | 'record' | 'enum' | 'color';
 export type RecipeParameterControlKind =
@@ -40,7 +39,7 @@ export interface RecipeParameterDescriptor {
 }
 
 export interface RecipeModule {
-  id: RegisteredRecipeId;
+  id: string;
   title: string;
   description: string;
   defaultTask: GenerationTaskKind;

@@ -44,21 +44,8 @@ export type AspectRatio =
 
 export type ImageSize = StudioImageSize;
 
-/** A workflow that ships inside Studio. Built-in tables key on these ids. */
-export type BuiltInRecipeId =
-  | 'animation-sequence'
-  | 'remaster'
-  | 'visual-perception'
-  | 'relight'
-  | 'layers'
-  | 'sprite-atlas'
-  | 'spritesheet'
-  | 'cinematic'
-  | 'character-lab'
-  | 'character'
-  | 'styles'
-  | 'camera'
-  | 'timeline';
+/** Only Styles has a core definition. Default has no recipe id. */
+export type BuiltInRecipeId = 'styles';
 
 /**
  * A stored workflow id: a built-in id, or one a workflow extension declares (ADR 0019), such as

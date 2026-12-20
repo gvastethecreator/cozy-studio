@@ -635,7 +635,7 @@ describe('Studio MCP boundary', () => {
       withoutWorkspace,
       { ...input, workspaceName: 'Comic' },
       { ...input, workspaceId: 'missing' },
-      { ...input, recipeId: 'sprite-atlas' },
+      { ...input, recipeId: sketch.recipeId },
       { ...input, recipeParams: { selectedStyles: [] } },
     ])
       expect((await call('studio_generate', rejected)).status).toBe(400);
@@ -715,10 +715,11 @@ describe('Studio MCP boundary', () => {
         ],
       });
     }
+    installed.push({ ...disabled, enabled: true, reason: null });
     const batchesBefore = requests.filter(({ path }) => path === '/api/jobs/batches').length;
     for (const [rejected, error] of [
       [{ ...styled, styles: [{ ...styles[0], presetId: 'missing' }] }, 'is not installed'],
-      [{ ...styled, recipeId: 'remaster' }, 'styles uses the styles workflow'],
+      [{ ...styled, recipeId: poster.recipeId }, 'styles uses the styles workflow'],
       [{ ...styled, model: 'gpt-image-9' }, 'Unknown ChatGPT image model'],
       [{ ...styled, providerId: 'grok' }, 'This provider uses its Settings default model'],
     ] as const) {
@@ -728,6 +729,7 @@ describe('Studio MCP boundary', () => {
     }
     expect(requests.filter(({ path }) => path === '/api/jobs/batches')).toHaveLength(batchesBefore);
 
+    installed.pop();
     // A plan runs at Read only and never queues a batch or creates a workspace.
     settings.mcpAccess = 'read';
     const {
@@ -892,25 +894,22 @@ describe('Studio MCP boundary', () => {
         .map(({ path }) => path),
     ).toEqual(['/api/jobs/batches/plan']);
 
-    const disabledModules = settings.disabledWorkflowModules;
-    settings.disabledWorkflowModules = ['camera'];
+    installed.pop();
     const { recipes } = await (await call('studio_recipes')).json();
-    settings.disabledWorkflowModules = disabledModules;
-    expect(recipes.find(({ id }: { id: string }) => id === 'sprite-atlas')).toMatchObject({
-      uiOnly: true,
+    expect(recipes.find(({ id }: { id: string }) => id === sketch.recipeId)).toMatchObject({
+      enabled: true,
+      mcp: 'ui-only',
     });
-    expect(recipes.find(({ id }: { id: string }) => id === 'camera')).toMatchObject({
+    expect(recipes.find(({ id }: { id: string }) => id === poster.recipeId)).toMatchObject({
       enabled: false,
     });
-    expect(recipes.find(({ id }: { id: string }) => id === 'sprite-atlas')).not.toHaveProperty(
-      'enabled',
-    );
+    expect(recipes.find(({ id }: { id: string }) => id === 'styles')).not.toHaveProperty('enabled');
     expect(recipes.some((recipe: object) => 'parameters' in recipe)).toBe(false);
     expect(
-      (await (await call('studio_recipes', { q: 'poses' })).json()).recipes.map(
+      (await (await call('studio_recipes', { q: 'sketch' })).json()).recipes.map(
         ({ id }: { id: string }) => id,
       ),
-    ).toContain('character-poses');
+    ).toEqual([sketch.recipeId]);
     expect(await (await call('studio_recipes', { id: 'styles' })).json()).toHaveProperty(
       'parameters',
     );

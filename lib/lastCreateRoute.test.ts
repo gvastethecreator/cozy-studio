@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   LAST_CREATE_ROUTE_KEY,
@@ -7,6 +7,9 @@ import {
   resolveCreateTabAction,
   writeLastCreateRoute,
 } from './lastCreateRoute';
+import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
+import { setExtensionRecipes } from './recipeIds';
 import type { HashRouterState } from '../hooks/useHashRouter';
 
 const studio: HashRouterState = {
@@ -30,18 +33,30 @@ const styles: HashRouterState = {
   overlay: 'none',
 };
 
-const sprites: HashRouterState = {
+const outline: HashRouterState = {
   view: 'recipe',
-  activeRecipeAliasId: 'character-sprites',
+  activeRecipeId: 'example.fixture-workflow/sketch',
+  activeRecipeAliasId: 'fixture-outline',
   overlay: 'none',
 };
 
 describe('lastCreateRoute', () => {
+  beforeEach(() => {
+    const sketch = manifest.code.contributes.workflows[1]!;
+    const workflow = {
+      ...sketch,
+      schema: null,
+      aliases: ['fixture-outline'],
+      views: [{ alias: 'fixture-outline', mode: 'outline', labels: sketch.labels }],
+    } as CodeExtensionListWorkflow;
+    setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+    return () => setExtensionRecipes([]);
+  });
   it('stores Default and recipe identity without catalog subpaths', () => {
     expect(persistableCreateRouteSegment(studio)).toBeNull();
     expect(persistableCreateRouteSegment(recipes)).toBe('recipes');
     expect(persistableCreateRouteSegment(styles)).toBe('recipe-styles');
-    expect(persistableCreateRouteSegment(sprites)).toBe('recipe-character-sprites');
+    expect(persistableCreateRouteSegment(outline)).toBe('recipe-fixture-outline');
   });
 
   it('leaves Create as a no-op while a workflow is already open', () => {
@@ -56,9 +71,10 @@ describe('lastCreateRoute', () => {
       recipeId: 'styles',
       aliasId: null,
     });
-    expect(resolveCreateTabAction(studio, 'recipes', 'recipe-character-sprites')).toEqual({
+    expect(resolveCreateTabAction(studio, 'recipes', 'recipe-fixture-outline')).toEqual({
       kind: 'recipe',
-      aliasId: 'character-sprites',
+      recipeId: 'example.fixture-workflow/sketch',
+      aliasId: 'fixture-outline',
     });
     expect(resolveCreateTabAction(studio, 'recipes', null)).toEqual({ kind: 'recipes' });
   });

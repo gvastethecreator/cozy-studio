@@ -6,6 +6,7 @@ import {
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getLanguage, setLanguage } from '../lib/i18n';
+import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
 import { setExtensionRecipes } from '../lib/recipeIds';
 import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
 
@@ -263,10 +264,25 @@ describe('Toolbar composer chrome', () => {
     expect(rail.scrollTop).toBe(0);
   });
 
-  it('projects the active atlas background before the draft has a recipe id', async () => {
+  it('projects the active workflow background before the draft has a recipe id', async ({
+    onTestFinished,
+  }) => {
+    const workflow = {
+      ...manifest.code.contributes.workflows[0],
+      schema: {
+        type: 'object',
+        properties: { cutout: { type: 'boolean', default: true } },
+        additionalProperties: false,
+      },
+      output: {
+        backgroundRules: [{ when: { cutout: true }, background: 'transparent', ifUnset: true }],
+      },
+    } as CodeExtensionListWorkflow;
+    setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+    onTestFinished(() => setExtensionRecipes([]));
     const updateConfig = vi.fn();
     const view = renderToolbar({
-      activeRecipe: 'sprite-atlas',
+      activeRecipe: workflow.recipeId,
       activeProviderId: 'chatgpt',
       generationConfig: config({ recipeId: null }),
       updateConfig,
@@ -278,7 +294,7 @@ describe('Toolbar composer chrome', () => {
     expect(updateConfig).toHaveBeenCalledWith('outputBackground', 'workflow');
     view.unmount();
     renderToolbar({
-      activeRecipe: 'sprite-atlas',
+      activeRecipe: workflow.recipeId,
       activeProviderId: 'chatgpt',
       generationConfig: config({ recipeId: null, outputBackground: 'workflow' }),
     });
@@ -393,14 +409,24 @@ describe('Toolbar composer chrome', () => {
     await expectSizeOnly();
   });
 
-  it('blocks Remaster click and shortcut until a source is attached', () => {
+  it('blocks click and shortcut until the workflow has its required source', ({
+    onTestFinished,
+  }) => {
+    const workflow = {
+      ...manifest.code.contributes.workflows[0],
+      schema: null,
+      requires: { features: ['multi_reference'] },
+      composer: { sourceRequired: { en: 'Add a source image to restore.' } },
+    } as CodeExtensionListWorkflow;
+    setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+    onTestFinished(() => setExtensionRecipes([]));
     const onGenerate = vi.fn();
     const view = renderToolbar({
-      activeRecipe: 'remaster',
+      activeRecipe: workflow.recipeId,
       activeProviderId: 'chatgpt',
       codexTransport: 'subscription_http',
       codexAvailableTransports: ['subscription_http'],
-      generationConfig: config({ recipeId: 'remaster' }),
+      generationConfig: config({ recipeId: workflow.recipeId }),
       onGenerate,
     });
     fireEvent.click(screen.getByRole('button', { name: /generate 4 images/i }));
@@ -414,7 +440,7 @@ describe('Toolbar composer chrome', () => {
       <Toolbar
         {...view.props}
         generationConfig={config({
-          recipeId: 'remaster',
+          recipeId: workflow.recipeId,
           attachments: [
             {
               id: 'source',
@@ -433,7 +459,7 @@ describe('Toolbar composer chrome', () => {
       ctrlKey: true,
     });
     expect(onGenerate).toHaveBeenCalledTimes(2);
-    // A key cannot make fal.ai run Remaster. Offer a ready provider instead.
+    // A key cannot supply a missing feature. Offer a ready provider instead.
     view.rerender(
       <Toolbar
         {...view.props}
@@ -450,7 +476,7 @@ describe('Toolbar composer chrome', () => {
     );
     const reason = screen.getByText('Incompatible provider');
     expect(reason.closest('[data-tooltip]')?.getAttribute('data-tooltip')).toContain(
-      'Remaster does not run on fal.ai',
+      'Fixture Poster does not run on fal.ai',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Use Google' }));
     expect(view.props.onSelectProvider).toHaveBeenCalledWith('google');

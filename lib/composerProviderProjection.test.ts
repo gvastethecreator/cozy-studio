@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
+import { setExtensionRecipes } from './recipeIds';
 import { CODEX_HTTP_MODEL } from '../packages/shared/src/codexExecutionContract';
 import {
   buildComposerProviderProjection,
@@ -9,6 +11,17 @@ import {
 } from './composerProviderProjection';
 
 const emptyAttachments: never[] = [];
+const maps: CodeExtensionListWorkflow = {
+  recipeId: 'example.fixture-workflow/maps',
+  labels: { en: { title: 'Maps', description: 'Prepare maps' } },
+  tasks: { default: 'image_generate', supported: ['image_generate'] },
+  requires: { features: ['perception_maps'] },
+  output: { fidelity: 'registered' },
+  paramsVersion: 1,
+  parameters: 'maps.json',
+  schema: { type: 'object' },
+  mcp: 'generate',
+};
 
 describe('composerProviderProjection', () => {
   it('keeps Codex generate unblocked and shows Codex chrome', () => {
@@ -59,7 +72,7 @@ describe('composerProviderProjection', () => {
   it('blocks Grok generate for an unsupported recipe and hides Codex chrome', () => {
     const projection = buildComposerProviderProjection({
       providerId: 'grok',
-      recipeId: 'camera',
+      recipeId: 'example.fixture-workflow/sketch',
       aspectRatio: '1:1',
       attachments: emptyAttachments,
       providerReadiness: { canExecute: true },
@@ -156,7 +169,11 @@ describe('composerProviderProjection', () => {
     ).toBe('codex_transport_unavailable');
   });
 
-  it('blocks Generate before the job when the recipe does not run on the provider', () => {
+  it('blocks Generate before the job when the recipe does not run on the provider', ({
+    onTestFinished,
+  }) => {
+    onTestFinished(() => setExtensionRecipes([]));
+    setExtensionRecipes([{ state: 'enabled', workflows: [maps] }]);
     const input = {
       providerId: 'fal' as const,
       recipeId: 'styles' as const,
@@ -179,12 +196,11 @@ describe('composerProviderProjection', () => {
         ...input,
         providerId: 'chatgpt',
         codexAvailableTransports: ['subscription_http'],
-        recipeId: 'visual-perception',
+        recipeId: maps.recipeId,
       }).generateBlock,
     ).toEqual({
       code: 'unsupported_recipe_provider',
-      message:
-        'Visual Perception does not run on ChatGPT. Switch provider to Google or Antigravity.',
+      message: 'Maps does not run on ChatGPT. Switch provider to Google or Antigravity.',
     });
     const defaultProjection = buildComposerProviderProjection({
       ...input,
@@ -234,10 +250,14 @@ describe('composerProviderProjection', () => {
     ).toBe(1);
   });
 
-  it('projects Google image models, resolution tiers, and readiness blocks', () => {
+  it('projects Google image models, resolution tiers, and readiness blocks', ({
+    onTestFinished,
+  }) => {
+    onTestFinished(() => setExtensionRecipes([]));
+    setExtensionRecipes([{ state: 'enabled', workflows: [maps] }]);
     const ready = buildComposerProviderProjection({
       providerId: 'google',
-      recipeId: 'camera',
+      recipeId: 'example.fixture-workflow/sketch',
       aspectRatio: '16:9',
       attachments: emptyAttachments,
       providerReadiness: { canExecute: true },
@@ -261,19 +281,22 @@ describe('composerProviderProjection', () => {
     expect(resolveProviderImageSize('google', '8K', 'gemini-nano-banana-3')).toBe('8K');
     expect(resolveProviderImageSize('google', '8K', 'gemini-nano-banana-2.1')).toBe('1K');
     expect(resolveProviderMaxInputImages('google', 'gemini-nano-banana-3')).toBe(14);
+    expect(resolveRecipeProviderBlock('google', maps.recipeId, 'gemini-3-pro-image')).toMatchObject(
+      {
+        code: 'google_map_model',
+        message: expect.stringContaining('Nano Banana 3'),
+      },
+    );
+    expect(resolveRecipeProviderBlock('google', maps.recipeId, 'gemini-nano-banana-3')).toBeNull();
     expect(
-      resolveRecipeProviderBlock('google', 'visual-perception', 'gemini-3-pro-image'),
-    ).toMatchObject({
-      code: 'google_map_model',
-      message: expect.stringContaining('Nano Banana 3'),
-    });
-    expect(
-      resolveRecipeProviderBlock('google', 'visual-perception', 'gemini-nano-banana-3'),
-    ).toBeNull();
-    expect(
-      resolveRecipeProviderBlock('google', 'spritesheet', 'gemini-nano-banana-3', {
-        operation: 'upscale',
-      }),
+      resolveRecipeProviderBlock(
+        'google',
+        'example.fixture-workflow/board',
+        'gemini-nano-banana-3',
+        {
+          operation: 'upscale',
+        },
+      ),
     ).toMatchObject({ code: 'google_workflow_operation' });
     expect(resolveProviderSupportsTransparentBackground('google', 'gemini-nano-banana-3')).toBe(
       true,
@@ -299,8 +322,9 @@ describe('composerProviderProjection', () => {
     expect(unready.generateBlock?.code).toBe('google_not_ready');
     expect(unready.tuningControls).toContain('outputFormat');
     expect(
-      buildComposerProviderProjection({ ...google, recipeId: 'relight' }).tuningControls,
-    ).not.toContain('outputFormat');
+      buildComposerProviderProjection({ ...google, recipeId: 'example.fixture-workflow/board' })
+        .tuningControls,
+    ).toContain('outputFormat');
   });
 
   it('projects Antigravity CLI models, reasoning effort, and quota exhaustion blocks', () => {

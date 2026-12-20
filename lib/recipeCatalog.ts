@@ -1,5 +1,4 @@
 import type { GenerationProviderId, GenerationTaskKind } from '../packages/shared/src';
-import type { RecipeId, BuiltInRecipeId } from '../types';
 import {
   createRecipeDefaultParams,
   listRecipeModules,
@@ -8,20 +7,9 @@ import {
 } from './recipeModules';
 import type { WorkflowProviderRequirements } from '../packages/shared/src/providers/manifest';
 
-type RegisteredRecipeId = BuiltInRecipeId;
-
-export interface RecipeCatalogCardMetadata {
-  id: RegisteredRecipeId;
-  subtitle: string;
-  tag: string;
-  buttonText: string;
-  accentColor: string;
-  cardImageKey: RecipeCardImageKey;
-}
-
 export interface RecipeCatalogEntry {
-  id: RegisteredRecipeId;
-  targetRecipeId: RegisteredRecipeId;
+  id: string;
+  targetRecipeId: string;
   routeAliasId: null;
   isAlias: false;
   title: string;
@@ -30,7 +18,7 @@ export interface RecipeCatalogEntry {
   tag: string;
   buttonText: string;
   accentColor: string;
-  cardImageKey: RecipeCardImageKey;
+  cardImageKey: string;
   defaultTask: GenerationTaskKind;
   supportedTasks: GenerationTaskKind[];
   supportedProviders: GenerationProviderId[];
@@ -41,29 +29,7 @@ export interface RecipeCatalogEntry {
   requiredParameterIds: string[];
 }
 
-export interface RecipeCatalogAliasEntry {
-  id: RecipeAliasId;
-  targetRecipeId: RegisteredRecipeId;
-  routeAliasId: RecipeAliasId;
-  isAlias: true;
-  title: string;
-  subtitle: string;
-  description: string;
-  tag: string;
-  buttonText: string;
-  accentColor: string;
-  cardImageKey: RecipeCardImageKey;
-  defaultTask: GenerationTaskKind;
-  supportedTasks: GenerationTaskKind[];
-  supportedProviders: GenerationProviderId[];
-  requires: WorkflowProviderRequirements;
-  parameters: RecipeParameterDescriptor[];
-  defaultParams: Record<string, unknown>;
-  parameterGroups: string[];
-  requiredParameterIds: string[];
-}
-
-export type RecipeCatalogDisplayEntry = RecipeCatalogEntry | RecipeCatalogAliasEntry;
+export type RecipeCatalogDisplayEntry = RecipeCatalogEntry;
 
 export interface RecipeCatalogSearchFilters {
   query?: string;
@@ -94,19 +60,18 @@ function getParameterGroups(parameters: RecipeParameterDescriptor[]) {
 
 function createRecipeCatalog(modules: RecipeModule[] = listRecipeModules()) {
   return modules.map((module): RecipeCatalogEntry => {
-    const card = RECIPE_CARD_METADATA[module.id];
     return {
       id: module.id,
       targetRecipeId: module.id,
       routeAliasId: null,
       isAlias: false,
       title: toDisplayTitle(module),
-      subtitle: card.subtitle,
+      subtitle: 'Style Transfer',
       description: module.description,
-      tag: card.tag,
-      buttonText: card.buttonText,
-      accentColor: card.accentColor,
-      cardImageKey: card.cardImageKey,
+      tag: 'Fast',
+      buttonText: 'Open Styles',
+      accentColor: 'purple',
+      cardImageKey: module.id,
       defaultTask: module.defaultTask,
       supportedTasks: module.supportedTasks,
       supportedProviders: module.supportedProviders,
@@ -124,20 +89,8 @@ function createRecipeCatalog(modules: RecipeModule[] = listRecipeModules()) {
 
 export const RECIPE_CATALOG = createRecipeCatalog();
 
-
-export const RECIPE_ALIAS_CATALOG = createRecipeAliasCatalog();
-
-function createRecipeDiscoveryCatalog(
-  catalog: RecipeCatalogEntry[] = RECIPE_CATALOG,
-  aliases: RecipeCatalogAliasEntry[] = RECIPE_ALIAS_CATALOG,
-) {
-  return catalog.flatMap((entry): RecipeCatalogDisplayEntry[] => [
-    entry,
-    ...aliases.filter((alias) => alias.targetRecipeId === entry.id),
-  ]);
-}
-
-export const RECIPE_DISCOVERY_CATALOG = createRecipeDiscoveryCatalog();
+// Extension views are discovered from the installed manifests, never from the core catalog.
+export const RECIPE_DISCOVERY_CATALOG = RECIPE_CATALOG;
 
 export function validateRecipeCatalog(catalog: RecipeCatalogEntry[] = RECIPE_CATALOG) {
   const errors: string[] = [];

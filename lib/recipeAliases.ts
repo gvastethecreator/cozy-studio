@@ -1,10 +1,23 @@
-import type { GenerationTaskKind } from '../packages/shared/src';
-import type { RecipeId, BuiltInRecipeId } from '../types';
-import { enabledExtensionWorkflow, getExtensionAlias, isRegisteredRecipeId } from './recipeIds';
-
-type RegisteredRecipeId = BuiltInRecipeId;
+import { getExtensionAlias } from './recipeIds';
 
 export type RecipeAliasId = string;
+
+// These saved links identify the view inside the original editor. Only a manifest can open one.
+export const CHARACTER_LAB_RECIPE_ALIASES = [
+  { id: 'character-poses', view: 'poses' },
+  { id: 'character-sprites', view: 'spritesheets' },
+  { id: 'character-scenes', view: 'scenes' },
+  { id: 'character-variants', view: 'special' },
+  { id: 'character-transforms', view: 'effects' },
+] as const;
+
+export function resolveRecipeAlias(aliasId: string | null | undefined) {
+  const alias = getExtensionAlias(aliasId);
+  return (
+    alias &&
+    CHARACTER_LAB_RECIPE_ALIASES.find((item) => item.id === alias.id && item.view === alias.view)
+  );
+}
 
 function normalizeHashSegment(segment: string) {
   try {
@@ -20,27 +33,12 @@ function normalizeHashSegment(segment: string) {
   }
 }
 
-function builtInAlias(alias: RecipeAlias | undefined) {
-  return alias &&
-    isRegisteredRecipeId(alias.targetRecipeId) &&
-    !enabledExtensionWorkflow(alias.targetRecipeId)
-    ? alias
-    : null;
-}
-
-export function resolveRecipeAlias(aliasId: string | null | undefined) {
-  if (!aliasId) return null;
-  return builtInAlias(RECIPE_ALIAS_BY_ID.get(aliasId as BuiltInRecipeAliasId));
-}
-
-export function resolveWorkflowAlias(aliasId: string | null | undefined) {
-  return getExtensionAlias(aliasId) ?? resolveRecipeAlias(aliasId);
-}
+export const resolveWorkflowAlias = getExtensionAlias;
 
 export function resolveRecipeAliasHashSegment(segment: string | null | undefined) {
   if (!segment) return null;
   const key = normalizeHashSegment(segment);
-  return getExtensionAlias(key) ?? builtInAlias(RECIPE_ALIAS_BY_HASH_SEGMENT.get(key));
+  return getExtensionAlias(key) ?? null;
 }
 
 export function resolveRecipeRouteHashSegment(recipeId: string, aliasId?: string | null) {

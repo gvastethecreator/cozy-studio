@@ -1,3 +1,6 @@
+import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
+import { setExtensionRecipes } from './recipeIds';
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
@@ -16,8 +19,21 @@ function attachment(id: string): Attachment {
   };
 }
 
+const poster = {
+  ...manifest.code.contributes.workflows[0],
+  schema: null,
+  references: { max: 4 },
+} as CodeExtensionListWorkflow;
+
 describe('prepareStudioGenerationRequest', () => {
-  it('matches Google sheet and sequence requests to the selected model and run', () => {
+  it('limits references by the workflow and selected Google model', ({ onTestFinished }) => {
+    const board = {
+      ...poster,
+      recipeId: 'example.fixture-workflow/board',
+      references: { max: 14 },
+    };
+    setExtensionRecipes([{ state: 'enabled', workflows: [poster, board] }]);
+    onTestFinished(() => setExtensionRecipes([]));
     const config = {
       ...DEFAULT_GENERATION_CONFIG,
       prompt: 'A walk cycle',
@@ -27,11 +43,10 @@ describe('prepareStudioGenerationRequest', () => {
       googleImageOptions: { thinkingLevel: 'high' as const },
       outputBackground: 'workflow' as const,
     };
-    for (const recipeId of [
-      'spritesheet',
-      'character-lab',
-      'animation-sequence',
-      'sprite-atlas',
+    for (const [recipeId, limit] of [
+      [null, 10],
+      [poster.recipeId, 4],
+      [board.recipeId, 10],
     ] as const) {
       const request = prepareStudioGenerationRequest({
         providerId: 'google',
@@ -42,13 +57,11 @@ describe('prepareStudioGenerationRequest', () => {
         ok: true,
         finalConfig: { aspectRatio: '21:9', imageSize: '1K', googleImageOptions: undefined },
       });
-      expect(request.ok && request.finalConfig.attachments).toHaveLength(
-        recipeId === 'character-lab' || recipeId === 'animation-sequence' ? 4 : 10,
-      );
+      expect(request.ok && request.finalConfig.attachments).toHaveLength(limit);
     }
     const atlas = {
       ...config,
-      recipeId: 'sprite-atlas' as const,
+      recipeId: board.recipeId,
       outputBackground: 'transparent' as const,
       outputMimeType: 'image/jpeg' as const,
     };
@@ -185,12 +198,14 @@ describe('prepareStudioGenerationRequest', () => {
     });
     expect(explicit.ok && explicit.finalConfig.codexTransport).toBe('codex_app_server');
   });
-  it('keeps source plus three references for Character Lab requests', () => {
+  it('keeps the source plus three references and omits private drafts', ({ onTestFinished }) => {
+    setExtensionRecipes([{ state: 'enabled', workflows: [poster] }]);
+    onTestFinished(() => setExtensionRecipes([]));
     const request = prepareStudioGenerationRequest({
       generationConfig: {
         ...DEFAULT_GENERATION_CONFIG,
-        prompt: 'generate a character lab action',
-        recipeId: 'character-lab',
+        prompt: 'Draw a poster',
+        recipeId: poster.recipeId,
         characterLabDraft: { subject: 'draft-only', activeMode: 'poses', views: {} },
         workflowViews: { other: { prompt: 'private draft', aspectRatio: '1:1', batchCount: 2 } },
         attachments: ['source', 'ref-1', 'ref-2', 'ref-3', 'extra'].map(attachment),

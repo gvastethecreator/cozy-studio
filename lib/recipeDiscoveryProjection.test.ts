@@ -12,93 +12,106 @@ import {
   workflowDiscoveryEntries,
 } from './recipeDiscoveryProjection';
 import { RECIPE_DISCOVERY_CATALOG } from './recipeCatalog';
-import { registerDisabledWorkflowModules } from './workflowModuleState';
 
 describe('recipeDiscoveryProjection', () => {
-  it('keeps aliases as discovery entries without creating recipe modules', () => {
-    const projection = createRecipeDiscoveryProjection(RECIPE_DISCOVERY_CATALOG);
-
-    expect(projection.entries.find((entry) => entry.id === 'character-sprites')).toMatchObject({
-      isAlias: true,
-      routeAliasId: 'character-sprites',
-    });
+  it('keeps Styles outside workflow discovery and search', () => {
+    expect(createRecipeDiscoveryProjection().entries).toEqual([]);
+    expect(searchRecipeDiscoveryProjection({ query: 'styles' })).toEqual([]);
+    const catalog = createRecipeDiscoveryProjection(RECIPE_DISCOVERY_CATALOG);
+    expect(
+      searchRecipeDiscoveryProjection({ query: 'styles', task: 'image_generate' }, catalog),
+    ).toEqual(RECIPE_DISCOVERY_CATALOG);
+    expect(searchRecipeDiscoveryProjection({ task: 'sprite_sheet' }, catalog)).toEqual([]);
   });
 
-  it('searches modules and aliases through one discovery contract', () => {
-    expect(searchRecipeDiscoveryProjection({ query: 'sprites' }).map((entry) => entry.id)).toEqual(
-    );
-    expect(
-      searchRecipeDiscoveryProjection({ task: 'sprite_sheet' }).map((entry) => entry.id),
-  });
-
-  it('groups all Character workflows identically in the Recipes grid and picker', () => {
-    const groups = groupRecipeDiscoveryEntries(workflowDiscoveryEntries([], 'en', () => ''));
-    expect(groups).toEqual(groupRecipeDiscoveryEntries(createRecipeDiscoveryProjection().entries));
-    expect(
-    ).toEqual([
-      'character-poses',
-      'character-sprites',
-      'character-scenes',
-      'character-variants',
-      'character-transforms',
-    ]);
-    expect(groups.flatMap((group) => group.entries)).toHaveLength(
-      RECIPE_DISCOVERY_CATALOG.length - 1,
-    );
-    expect(createRecipeDiscoveryProjection().entries.some((entry) => entry.id === 'styles')).toBe(
-      false,
-    );
-    expect(groups.map((group) => group.label)).toEqual([
-      'Create & Edit',
-      'Character',
-      'Camera & Story',
-      'Animation',
-      'Game Assets',
-    ]);
-    expect(
-      searchRecipeDiscoveryProjection({ query: 'Camera & Story' }).map((entry) => entry.id),
-  });
-
-  it('hides disabled modules and aliases unless an enabled extension owns the workflow', () => {
+  it('lists and groups only the workflows and aliases declared by an enabled owner', () => {
     const labels = {
       en: { title: 'Studio', description: 'Build a scene' },
       es: { title: 'Taller', description: 'Crea una escena' },
     };
+    const views = ['pose', 'walk', 'scene', 'outfit', 'effect'].map((mode) => ({
+      alias: 'fixture-' + mode,
+      mode,
+      labels,
+      card: 'assets/' + mode + '.webp',
+    }));
     const owner = {
       id: 'example.workshop',
       state: 'enabled',
       workflows: [
+        { recipeId: 'fixture-game', labels, category: 'game-assets' },
+        { recipeId: 'fixture-story', labels, category: 'story', icon: 'clock' },
+        { recipeId: 'fixture-create', labels, category: 'create' },
+        { recipeId: 'fixture-animation', labels, category: 'animation' },
         {
+          recipeId: 'fixture-studio',
           category: 'character',
           labels,
-          aliases: ['character-poses'],
-          views: [{ alias: 'character-poses', mode: 'poses', labels, card: 'assets/pose.webp' }],
+          aliases: views.map((view) => view.alias),
+          views,
         },
       ],
     } as CodeExtensionListItem;
     const cards = () => workflowDiscoveryEntries([owner], 'es', (id, path) => id + '/' + path);
     try {
-      const ids = workflowDiscoveryEntries([], 'en', () => '').map((entry) => entry.id);
-      expect(ids).not.toContain('styles');
-
+      expect(workflowDiscoveryEntries([], 'en', () => '')).toEqual([]);
       setExtensionRecipes([owner]);
       const active = cards();
-      expect(active.find((card) => card.id === 'character-poses')).toMatchObject({
-        routeAliasId: 'character-poses',
+      const groups = groupRecipeDiscoveryEntries(active);
+      expect(groups.map((group) => group.label)).toEqual([
+        'Create & Edit',
+        'Character',
+        'Camera & Story',
+        'Animation',
+        'Game Assets',
+      ]);
+      const studio = [
+        'fixture-studio',
+        'fixture-pose',
+        'fixture-walk',
+        'fixture-scene',
+        'fixture-outfit',
+        'fixture-effect',
+      ];
+      expect(groups.map((group) => group.entries.map((entry) => entry.id))).toEqual([
+        ['fixture-create'],
+        studio,
+        ['fixture-story'],
+        ['fixture-animation'],
+        ['fixture-game'],
+      ]);
+      expect(
+        active.filter((card) => card.targetRecipeId === 'fixture-studio').map((card) => card.id),
+      ).toEqual(studio);
+      expect(active.find((card) => card.id === 'fixture-studio')).toMatchObject({
+        routeAliasId: null,
+      });
+      expect(createRecipeDiscoveryProjection().entries).toEqual([]);
+      expect(active.find((card) => card.id === 'fixture-pose')).toMatchObject({
+        routeAliasId: 'fixture-pose',
         title: 'Taller',
         description: 'Crea una escena',
         cardUrl: 'example.workshop/assets/pose.webp',
       });
-      expect(resolveRecipeAliasHashSegment('character-lab/poses')).toMatchObject({
-        id: 'character-poses',
+      expect(active.filter((card) => card.id === 'fixture-story')).toEqual([
+        expect.objectContaining({ kind: 'extension', icon: 'clock', title: 'Taller' }),
+      ]);
+      expect(getRecipeShellTitle('fixture-story')).toBe('Studio');
+      expect(getActiveRecipeIndicator('fixture-story')).toMatchObject({
+        title: 'Studio',
+        summary: 'Build a scene',
       });
-      expect(resolveRecipeAliasHashSegment('character-sprites')).toBeNull();
+      expect(resolveRecipeRouteHashSegment('fixture-studio', 'fixture-pose')).toBe('fixture-pose');
+      expect(resolveRecipeAliasHashSegment('fixture-studio/pose')).toMatchObject({
+        id: 'fixture-pose',
+      });
+      expect(resolveRecipeAliasHashSegment('fixture-undeclared')).toBeNull();
       owner.state = 'disabled';
       setExtensionRecipes([owner]);
-      expect(cards().map((card) => card.id)).toEqual(ids);
+      expect(cards()).toEqual([]);
+      expect(resolveRecipeAliasHashSegment('fixture-pose')).toBeNull();
     } finally {
       setExtensionRecipes([]);
-      registerDisabledWorkflowModules([]);
     }
   });
 });

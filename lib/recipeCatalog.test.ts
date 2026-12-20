@@ -10,6 +10,8 @@ import {
 describe('recipeCatalog', () => {
   it('materializes UI catalog entries from Recipe Modules without duplicating module descriptions', () => {
     expect(validateRecipeCatalog().errors).toEqual([]);
+    expect(RECIPE_CATALOG.map((recipe) => recipe.id)).toEqual(['styles']);
+    expect(RECIPE_DISCOVERY_CATALOG).toEqual(RECIPE_CATALOG);
     expect(RECIPE_CATALOG.find((recipe) => recipe.id === 'styles')).toMatchObject({
       title: 'STYLES',
       description: 'Browse and apply styles, or generate style-card assets.',
@@ -22,36 +24,14 @@ describe('recipeCatalog', () => {
   });
 
   it('searches recipes by task, provider, text, and parameter', () => {
+    expect(searchRecipeCatalog({ task: 'sprite_sheet' })).toEqual([]);
+    expect(searchRecipeCatalog({ task: 'style_preset_card' })).toEqual(RECIPE_CATALOG);
     expect(searchRecipeCatalog({ providerId: 'dry_run' })).toHaveLength(RECIPE_CATALOG.length);
     expect(searchRecipeCatalog({ providerId: 'grok' }).map((recipe) => recipe.id)).toEqual([
       'styles',
     ]);
-    expect(searchRecipeCatalog({ query: 'storyboard' }).map((recipe) => recipe.id)).toEqual([
-    ]);
-    expect(searchRecipeCatalog({ parameterId: 'presetId' }).map((recipe) => recipe.id)).toEqual([
-      'styles',
-    ]);
-  });
-
-  it('adds Character Lab aliases only to the discovery catalog', () => {
-    expect(RECIPE_CATALOG.map((recipe) => recipe.id)).not.toContain('character-sprites');
-    expect(
-        (recipe) => recipe.id,
-      ),
-    ).toEqual([
-      'character-poses',
-      'character-sprites',
-      'character-scenes',
-      'character-variants',
-      'character-transforms',
-    ]);
-    expect(
-      RECIPE_DISCOVERY_CATALOG.find((recipe) => recipe.id === 'character-sprites'),
-    ).toMatchObject({
-      routeAliasId: 'character-sprites',
-      cardImageKey: 'character-sprites',
-      defaultTask: 'sprite_sheet',
-      defaultParams: expect.objectContaining({ mode: 'spritesheets' }),
-    });
+    expect(searchRecipeCatalog({ query: 'Transfer' })).toEqual(RECIPE_CATALOG);
+    expect(searchRecipeCatalog({ parameterId: 'presetId' })).toEqual(RECIPE_CATALOG);
+    expect(searchRecipeCatalog({ parameterId: 'missing' })).toEqual([]);
   });
 });

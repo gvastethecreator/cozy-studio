@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BatchSubmissionUncertainError, createStudioJobBatch } from './studio-api/jobs';
 
+import { createGenerationTaskSpec } from '../packages/shared/src/generationContracts';
+import { applyWorkflowContribution } from '../packages/shared/src/extensionApi/workflows';
+import { parseCodeExtensionManifest } from '../packages/shared/src/extensionApi/manifest';
+import fixture from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { JobNeedsReviewError, JobObservationError } from './studioEventSource';
 import type { ImageGenerationConfig } from '../types';
@@ -329,11 +333,14 @@ describe('localGenerationRun', () => {
     ]);
   });
 
-  it('preserves Character Lab source and reference roles for backend task assets', async () => {
-    const assets = await buildJobAssets({
+  it('preserves workflow source and reference roles for backend task assets', async () => {
+    const parsed = parseCodeExtensionManifest(fixture);
+    if (!parsed.ok) throw new Error(parsed.issues.join(', '));
+    const poster = parsed.manifest.code.contributes!.workflows![0]!;
+    const baseAssets = await buildJobAssets({
       config: {
         ...DEFAULT_GENERATION_CONFIG,
-        recipeId: 'character-lab',
+        recipeId: poster.recipeId,
         attachments: [
           {
             id: 'source',
@@ -351,6 +358,30 @@ describe('localGenerationRun', () => {
       },
     });
 
+    const { assets } = applyWorkflowContribution(
+      createGenerationTaskSpec({
+        id: 'poster',
+        task: 'image_generate',
+        prompt: 'A lamp',
+        assets: baseAssets,
+      }),
+      { ...poster, references: { max: 2 } },
+      {},
+      {
+        task: 'image_edit',
+        prompt: 'A lamp',
+        directives: {
+          protocol: 'recipe-provider-directives/v1',
+          recipeId: poster.recipeId,
+          title: 'Poster',
+          sections: [],
+        },
+        references: [
+          { role: 'input', instruction: 'Edit this image.' },
+          { role: 'reference', instruction: 'Match this style.' },
+        ],
+      },
+    );
     expect(assets).toEqual([
       {
         role: 'input',

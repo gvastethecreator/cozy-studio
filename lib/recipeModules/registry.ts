@@ -1,29 +1,16 @@
-import { enabledExtensionWorkflow, type RegisteredRecipeId } from '../recipeIds';
+import { enabledExtensionWorkflow, isRegisteredRecipeId } from '../recipeIds';
 import { workflowDraft } from '../workflowDraft';
 import { stylesRecipe } from './styles';
 import type { RecipeComposerLayout, RecipeDefinition, RecipeModule } from './types';
-import { getWorkflowReplacement } from './workflowReplacements';
 
-const RECIPE_DEFINITIONS: Record<RegisteredRecipeId, RecipeDefinition> = {
-  styles: stylesRecipe,
-};
-
-
-/** The workflow definition for a recipe id: its replacement when one is registered, else the built-in. */
+/** Core definitions only. A workflow extension supplies its own behavior through the host. */
 export function getRecipeBehavior(recipeId: string | null | undefined): RecipeDefinition | null {
-  if (!recipeId) return null;
-  return (
-    getWorkflowReplacement(recipeId) ??
-    (Object.hasOwn(RECIPE_DEFINITIONS, recipeId)
-      ? RECIPE_DEFINITIONS[recipeId as RegisteredRecipeId]
-      : null)
-  );
+  return isRegisteredRecipeId(recipeId) ? stylesRecipe : null;
 }
 
 export function getRecipeDraft(recipeId: string | null | undefined) {
   const workflow = enabledExtensionWorkflow(recipeId);
-  if (workflow?.views) return workflowDraft(workflow);
-  return getRecipeBehavior(recipeId)?.draft;
+  return workflow?.views ? workflowDraft(workflow) : undefined;
 }
 
 export function getRecipeModule(recipeId: string | null | undefined): RecipeModule | null {
@@ -33,13 +20,12 @@ export function getRecipeModule(recipeId: string | null | undefined): RecipeModu
 /** How closely a workflow's outputs keep the input's pixels; `standard` without a workflow. */
 export function getRecipeOutputFidelity(recipeId: string | null | undefined) {
   const workflow = enabledExtensionWorkflow(recipeId);
-  if (workflow) return workflow.output?.fidelity ?? 'standard';
-  return getRecipeBehavior(recipeId)?.module.outputFidelity ?? 'standard';
+  return workflow?.output?.fidelity ?? 'standard';
 }
 
 /** True when the workflow runs only in the Studio UI, so studio_generate refuses it. */
 export function isRecipeUiOnly(recipeId: string | null | undefined) {
-  return getRecipeBehavior(recipeId)?.module.mcp === 'ui-only';
+  return enabledExtensionWorkflow(recipeId)?.mcp === 'ui-only';
 }
 
 const NO_COMPOSER_LAYOUT: RecipeComposerLayout = Object.freeze({});
@@ -64,9 +50,9 @@ export function getRecipeComposerLayout(recipeId: string | null | undefined): Re
       ...(trackedAction && { trackedAction }),
     };
   }
-  return getRecipeBehavior(recipeId)?.module.composer ?? NO_COMPOSER_LAYOUT;
+  return NO_COMPOSER_LAYOUT;
 }
 
 export function listRecipeModules() {
-  return RECIPE_LIST_ORDER.map((recipeId) => getRecipeModule(recipeId)!);
+  return [stylesRecipe.module];
 }

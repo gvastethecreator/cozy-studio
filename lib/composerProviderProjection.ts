@@ -1,5 +1,5 @@
 import { providerImageInputs } from '../packages/shared/src/providerImageInputs';
-import { t, getLanguage } from './i18n';
+import { t } from './i18n';
 import { effortLabel } from './composerOptionLabels';
 import { getRecipeShellTitle } from './recipeShellMetadata';
 import {
@@ -162,23 +162,15 @@ export function resolveRecipeProviderBlock(
         short: t('composer.notice.googleOperationShort'),
       };
   }
-  // An enabled extension that owns the id brings its own requirements (ADR 0019).
-  const extensionWorkflow = enabledExtensionWorkflow(recipeId);
-  const recipeModule = extensionWorkflow ? null : getRecipeModule(recipeId);
-  const requirement = extensionWorkflow
-    ? extensionWorkflow.requires && {
-        title: extensionWorkflow.labels[getLanguage()]?.title ?? extensionWorkflow.labels.en.title,
-        requires: extensionWorkflow.requires,
-      }
-    : recipeModule && {
-        title:
-          recipeId && getLanguage() === 'es' ? getRecipeShellTitle(recipeId) : recipeModule.title,
-        requires: recipeModule.requires,
-      };
-  if (!requirement) return null;
+  if (!recipeId) return null;
+  const requires =
+    recipeId === 'styles'
+      ? getRecipeModule(recipeId)?.requires
+      : enabledExtensionWorkflow(recipeId)?.requires;
+  if (!requires) return null;
   const manifest = getProviderManifest(providerId);
-  if (manifest && providerMeetsRequirements(manifest, requirement.requires)) return null;
-  const choices = workflowProvidersFor(requirement.requires)
+  if (manifest && providerMeetsRequirements(manifest, requires)) return null;
+  const choices = workflowProvidersFor(requires)
     .filter((id) => id !== 'dry_run')
     .map(providerBrandChipLabel);
   const choiceList =
@@ -191,7 +183,7 @@ export function resolveRecipeProviderBlock(
   return {
     code: 'unsupported_recipe_provider',
     message: t('composer.notice.unsupported', {
-      recipe: requirement.title,
+      recipe: getRecipeShellTitle(recipeId),
       provider: providerBrandChipLabel(providerId),
       choices: choiceList,
     }),
@@ -557,18 +549,11 @@ export function buildComposerProviderProjection({
           }),
         }
       : null;
-  // The built-in Relight workflow always requests PNG and shows it in Advanced.
-  const fixedFormat = recipeId === 'relight' && !enabledExtensionWorkflow(recipeId);
-  const tuningControls = resolveProviderTuningControls(controls).filter((control) => {
-    if (
-      control === 'size' &&
-      providerId === 'openai' &&
-      providerModel &&
-      !providerModel.startsWith('gpt-image-2')
-    )
-      return false;
-    return !fixedFormat || control !== 'outputFormat';
-  });
+  const hideSize =
+    providerId === 'openai' && providerModel && !providerModel.startsWith('gpt-image-2');
+  const tuningControls = resolveProviderTuningControls(controls).filter(
+    (control) => control !== 'size' || !hideSize,
+  );
 
   return {
     kind,

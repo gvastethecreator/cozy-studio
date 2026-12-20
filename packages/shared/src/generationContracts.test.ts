@@ -316,16 +316,13 @@ describe('generationContracts', () => {
     expect(presetCard).toBeNull();
   });
 
-  it('asks for a source image before a Character Lab transform', () => {
+  it('does not infer source requirements from a stored workflow id', () => {
     const input = {
       recipeId: 'character-lab',
       prompt: 'a courier',
       recipeParams: { mode: 'effects' },
     };
-    expect(getGenerationRequirement({ ...input, referenceCount: 0 })).toEqual({
-      field: 'source',
-      message: 'Add a source image to apply this transform.',
-    });
+    expect(getGenerationRequirement({ ...input, referenceCount: 0 })).toBeNull();
     expect(getGenerationRequirement({ ...input, referenceCount: 1 })).toBeNull();
   });
 });

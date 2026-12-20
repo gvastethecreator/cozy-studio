@@ -178,7 +178,12 @@ describe('buildGenerationConfigFromCatalogImage', () => {
       createCatalogImage({
         generationConfig: {
           prompt: 'Restore it',
-          recipeId: 'remaster',
+          recipeId: 'styles',
+          recipeParams: {
+            presetId: 'fixture',
+            presetName: 'Fixture',
+            styleReferenceMode: 'preserve',
+          },
           attachments: [
             {
               role: 'input',

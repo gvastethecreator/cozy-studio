@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RecipeId, BuiltInRecipeId } from '../types';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
+import fixture from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
+import { REGISTERED_RECIPE_IDS, setExtensionRecipes } from './recipeIds';
 import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 
 describe('activeRecipeIndicator', () => {
@@ -15,17 +17,23 @@ describe('activeRecipeIndicator', () => {
     }
   });
 
-  it('keeps each recipe visually distinct', () => {
-    const indicators = REGISTERED_RECIPE_IDS.map((recipeId) => getActiveRecipeIndicator(recipeId)!);
-    const toneClasses = new Set(indicators.map((indicator) => indicator.toneClassName));
-    const dotClasses = new Set(indicators.map((indicator) => indicator.dotClassName));
-
-    expect(indicators).toHaveLength(REGISTERED_RECIPE_IDS.length);
-    expect(toneClasses.size).toBe(indicators.length);
-    expect(dotClasses.size).toBe(indicators.length);
+  it('keeps the extension indicator visually distinct from Styles', ({ onTestFinished }) => {
+    const poster = {
+      ...fixture.code.contributes.workflows[0],
+      schema: null,
+    } as CodeExtensionListWorkflow;
+    setExtensionRecipes([{ state: 'enabled', workflows: [poster] }]);
+    onTestFinished(() => setExtensionRecipes([]));
+    const indicators = [...REGISTERED_RECIPE_IDS, poster.recipeId].map((id) =>
+      getActiveRecipeIndicator(id)!,
+    );
+    expect(indicators).toHaveLength(2);
+    expect(new Set(indicators.map((item) => item.toneClassName)).size).toBe(indicators.length);
+    expect(new Set(indicators.map((item) => item.dotClassName)).size).toBe(indicators.length);
   });
 
   it('stays hidden without active recipe', () => {
+    expect(getActiveRecipeIndicator('example.fixture-workflow/sketch')).toBeNull();
     expect(getActiveRecipeIndicator(null)).toBeNull();
     expect(getActiveRecipeIndicator(undefined)).toBeNull();
   });

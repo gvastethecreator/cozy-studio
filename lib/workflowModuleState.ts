@@ -1,28 +1,15 @@
-// Which optional workflow modules are on (ADR 0011). main.tsx registers them before React mounts so
-// navigation, routing and chunk preloading can check a module synchronously. A change in
-// Settings > Extensions takes effect after a reload.
-import {
-  findWorkflowModuleForRecipe,
-  findWorkflowModuleForWorkflow,
-  WORKFLOW_MODULES,
-  type WorkflowModuleId,
-} from '../packages/shared/src/workflowModules';
-import { getExtensionRecipe } from './recipeIds';
+import { WORKFLOW_MODULES, type WorkflowModuleId } from '../packages/shared/src/workflowModules';
+import { enabledExtensionWorkflow, getExtensionAlias, isRegisteredRecipeId } from './recipeIds';
 
 export function isRecipeEnabled(recipeId: string | null | undefined) {
-  const workflowModule = findWorkflowModuleForRecipe(recipeId);
-  return !workflowModule || !disabledModules.has(workflowModule.id);
+  return (
+    !recipeId ||
+    recipeId === 'default' ||
+    isRegisteredRecipeId(recipeId) ||
+    Boolean(enabledExtensionWorkflow(recipeId))
+  );
 }
 
-/** Navigation can still open an extension that owns the id of a disabled built-in module. */
 export function isWorkflowEnabled(workflowId: string | null | undefined) {
-  const workflowModule = findWorkflowModuleForWorkflow(workflowId);
-  if (!workflowModule || !disabledModules.has(workflowModule.id)) return true;
-  return workflowModule.recipeIds.some((recipeId) => {
-    const entry = getExtensionRecipe(recipeId);
-    return (
-      entry?.enabled &&
-      (recipeId === workflowId || (workflowId && entry.workflow.aliases?.includes(workflowId)))
-    );
-  });
+  return isRecipeEnabled(getExtensionAlias(workflowId)?.targetRecipeId ?? workflowId);
 }

@@ -10,6 +10,10 @@ import {
   useGenerationConfig,
 } from './useGenerationConfig';
 import { createReferenceHandoff } from '../services/studio-api/jobs';
+import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
+import { setExtensionRecipes } from '../lib/recipeIds';
+import * as modules from '../lib/recipeModules';
 import { workflowDraft } from '../lib/workflowDraft';
 import { prepareStudioGenerationRequest } from '../lib/studioGenerationRequest';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
@@ -435,7 +439,16 @@ describe('normalizeGenerationConfigForCodexModels', () => {
 });
 
 describe('workspace recipe drafts', () => {
-  it('hydrates, restores and persists Character views without mixing workspaces or losing identity', async () => {
+  it('hydrates, restores and persists Character views without mixing workspaces or losing identity', async ({
+    onTestFinished,
+  }) => {
+    // Exercise the original editor's persisted draft before migrating it to the extension.
+    const getDraft = modules.getRecipeDraft;
+    const draft = vi
+      .spyOn(modules, 'getRecipeDraft')
+      .mockImplementation((id) =>
+      );
+    onTestFinished(() => draft.mockRestore());
     const oldDraft: ImageGenerationConfig = {
       ...DEFAULT_GENERATION_CONFIG,
       recipeId: 'character-lab',
@@ -529,6 +542,7 @@ describe('workspace recipe drafts', () => {
       prompt: 'Warm colors',
       recipeParams: { expression: 'Happy' },
     });
+    draft.mockRestore();
     const migrated = workflowDraft({
       recipeId: 'character-lab',
       labels: { en: { title: 'Example', description: '' } },
@@ -596,8 +610,17 @@ describe('workspace recipe drafts', () => {
   });
 });
 
-describe('Remaster source ratio ownership', () => {
-  it('matches a new source after dimensions arrive and preserves a manual ratio across workflow and reload', async () => {
+describe('Extension source ratio ownership', () => {
+  it('matches a new source after dimensions arrive and preserves a manual ratio across workflow and reload', async ({
+    onTestFinished,
+  }) => {
+    const workflow = {
+      ...manifest.code.contributes.workflows[0],
+      schema: null,
+      composer: { sourceFirst: true, aspectFromSource: true },
+    } as CodeExtensionListWorkflow;
+    setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+    onTestFinished(() => setExtensionRecipes([]));
     const stored = new Map<IDBValidKey, unknown>();
     vi.mocked(get).mockImplementation(async (key) => structuredClone(stored.get(key)) as never);
     vi.mocked(set).mockImplementation(async (key, value) => {
@@ -613,23 +636,23 @@ describe('Remaster source ratio ownership', () => {
         { id: 'ratio-source', name: 'photo.webp', dataUrl: '/photo.webp', strength: 1 },
       ]),
     );
-    rerender({ scopeKey: 'ratio:remaster' });
+    rerender({ scopeKey: `ratio:${workflow.recipeId}` });
     act(() => result.current.updateAttachment('ratio-source', { width: 1536, height: 1024 }));
     expect(result.current.generationConfig.aspectRatio).toBe('3:2');
     act(() => result.current.updateGenerationConfig('aspectRatio', '1:1'));
     rerender({ scopeKey: 'ratio:studio' });
-    rerender({ scopeKey: 'ratio:remaster' });
+    rerender({ scopeKey: `ratio:${workflow.recipeId}` });
     expect(result.current.generationConfig.aspectRatio).toBe('1:1');
     await waitFor(() =>
       expect(
         (stored.get('generation-drafts') as Record<string, ImageGenerationConfig>)?.[
-          'ratio:remaster'
+          `ratio:${workflow.recipeId}`
         ].aspectRatio,
       ).toBe('1:1'),
     );
     unmount();
     const reloaded = renderHook(() =>
-      useGenerationConfig({ log: vi.fn(), scopeKey: 'ratio:remaster' }),
+      useGenerationConfig({ log: vi.fn(), scopeKey: `ratio:${workflow.recipeId}` }),
     );
     await waitFor(() => expect(reloaded.result.current.isDraftReady).toBe(true));
     expect(reloaded.result.current.generationConfig.aspectRatio).toBe('1:1');

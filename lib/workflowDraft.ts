@@ -111,10 +111,32 @@ export function workflowDraft(workflow: CodeExtensionListWorkflow) {
       // Load Recipe starts with the open composer. Its draft cache must not override the
       // saved image's ratio and additional prompt, or replace the other modes in this workspace.
       const { workflowViews } = migrateViews(stored, workflow);
-      const restored = activate({
-        ...loaded,
-        workflowViews: undefined,
-      });
+      const { characterLabDraft: _legacy, ...image } = loaded;
+      const params = image.recipeParams;
+      // Old jobs stored empty strings for controls hidden by the selected action. Keep the
+      // workspace's choices for those fields, without importing the old editor or action table.
+      if (
+        workflow.recipeId === 'character-lab' &&
+        image.recipeId === workflow.recipeId &&
+        typeof params?.mode === 'string' &&
+        workflowViews &&
+        Object.hasOwn(workflowViews, params.mode)
+      ) {
+        const saved = workflowViews[params.mode]?.recipeParams;
+        image.recipeParams = { ...params };
+        for (const key of [
+          'style',
+          'clothing',
+          'bodyType',
+          'expression',
+          'backgroundColor',
+          'labAspectRatio',
+        ]) {
+          if (!params[key] && typeof saved?.[key] === 'string')
+            image.recipeParams[key] = saved[key];
+        }
+      }
+      const restored = activate({ ...image, workflowViews: undefined });
       return { ...restored, workflowViews: { ...workflowViews, ...restored.workflowViews } };
     },
     actions: {

@@ -125,11 +125,19 @@ describe('resolveHashRouterState', () => {
   });
 
   it('maps old and namespaced links to views declared by the enabled owner', () => {
+    const savedAliases = [
+      { id: 'character-poses', view: 'poses' },
+      { id: 'character-sprites', view: 'spritesheets' },
+      { id: 'character-scenes', view: 'scenes' },
+      { id: 'character-variants', view: 'special' },
+      { id: 'character-transforms', view: 'effects' },
+    ] as const;
+
     const workflows = [
       {
         recipeId: 'character-lab',
-        aliases: CHARACTER_LAB_RECIPE_ALIASES.map((a) => a.id),
-        views: CHARACTER_LAB_RECIPE_ALIASES.map((a) => ({
+        aliases: savedAliases.map((a) => a.id),
+        views: savedAliases.map((a) => ({
           alias: a.id,
           mode: a.view,
           labels: { en: { title: a.id, description: a.view } },
@@ -154,7 +162,7 @@ describe('resolveHashRouterState', () => {
           activeRecipeId: synthetic.recipeId,
           activeRecipeAliasId: 'fixture-outline',
         });
-      for (const alias of CHARACTER_LAB_RECIPE_ALIASES)
+      for (const alias of savedAliases)
         for (const segment of [alias.id, 'character-lab/' + alias.view])
           expect(resolveHashRouterState(studioRoute, '#recipe-' + segment)).toEqual({
             view: 'recipe',

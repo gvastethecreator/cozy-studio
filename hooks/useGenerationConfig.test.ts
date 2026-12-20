@@ -13,7 +13,6 @@ import { createReferenceHandoff } from '../services/studio-api/jobs';
 import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
 import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
 import { setExtensionRecipes } from '../lib/recipeIds';
-import * as modules from '../lib/recipeModules';
 import { workflowDraft } from '../lib/workflowDraft';
 import { prepareStudioGenerationRequest } from '../lib/studioGenerationRequest';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
@@ -442,23 +441,86 @@ describe('workspace recipe drafts', () => {
   it('hydrates, restores and persists Character views without mixing workspaces or losing identity', async ({
     onTestFinished,
   }) => {
-    // Exercise the original editor's persisted draft before migrating it to the extension.
-    const getDraft = modules.getRecipeDraft;
-    const draft = vi
-      .spyOn(modules, 'getRecipeDraft')
-      .mockImplementation((id) =>
-      );
-    onTestFinished(() => draft.mockRestore());
+    // Persisted identifiers are part of the old browser storage format.
+    const workflow: CodeExtensionListWorkflow = {
+      recipeId: 'character-lab',
+      labels: { en: { title: 'Example', description: '' } },
+      paramsVersion: 1,
+      parameters: 'schema.json',
+      tasks: { default: 'image_generate', supported: ['image_generate'] },
+      mcp: 'generate',
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          mode: { type: 'string' },
+          actionId: { type: 'string' },
+          subject: { type: 'string' },
+          expression: { type: 'string' },
+          style: { type: 'string' },
+          labAspectRatio: { type: 'string' },
+          additionalPrompt: { type: 'string' },
+          clothing: { type: 'string' },
+          bodyType: { type: 'string' },
+        },
+      },
+      views: [
+        {
+          mode: 'poses',
+          actions: ['poses:front', 'poses:expressions'],
+          aspectParam: 'labAspectRatio',
+          defaults: { actionId: 'poses:front', labAspectRatio: '2:3', subject: '', expression: '' },
+        },
+        {
+          mode: 'scenes',
+          actions: ['scenes:char_home', 'scenes:char_workplace'],
+          aspectParam: 'labAspectRatio',
+        },
+        {
+          mode: 'effects',
+          actions: ['effects:bg_remove'],
+          requiresSource: true,
+          defaults: { subject: '' },
+        },
+        { mode: 'special', actions: ['special:transform_child'] },
+      ],
+    };
+    setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+    onTestFinished(() => setExtensionRecipes([]));
+    const draft = workflowDraft(workflow)!;
+    const saved = {
+      actionId: 'scenes:char_workplace',
+      prompt: 'Rain outside',
+      style: 'Watercolor',
+      labAspectRatio: '16:9',
+      batchCount: 2,
+      outputBackground: 'workflow' as const,
+      expression: '',
+      clothing: '',
+      bodyType: '',
+      backgroundColor: '',
+    };
     const oldDraft: ImageGenerationConfig = {
       ...DEFAULT_GENERATION_CONFIG,
       recipeId: 'character-lab',
-      prompt: 'Rain outside',
-      recipeParams: {
-        mode: 'scenes',
-        actionId: 'scenes:char_workplace',
+      characterLabDraft: {
         subject: 'A traveler',
-        style: 'Watercolor',
-        labAspectRatio: '16:9',
+        activeMode: 'scenes',
+        views: {
+          scenes: saved,
+          poses: {
+            ...saved,
+            actionId: 'poses:retired',
+            labAspectRatio: '2:3',
+            prompt: 'Pose instructions',
+          },
+          special: {
+            ...saved,
+            actionId: 'special:transform_child',
+            clothing: 'Wizard Robes',
+            bodyType: 'Thinner',
+          },
+        },
       },
       attachments: [
         {
@@ -469,6 +531,21 @@ describe('workspace recipe drafts', () => {
         },
       ],
     };
+    const restored = draft.restore(oldDraft, {
+      ...DEFAULT_GENERATION_CONFIG,
+      recipeId: 'character-lab',
+      recipeParams: {
+        mode: 'special',
+        actionId: 'special:transform_child',
+        clothing: '',
+        bodyType: '',
+      },
+    });
+    expect(restored.workflowViews?.special.recipeParams).toMatchObject({
+      actionId: 'special:transform_child',
+      clothing: 'Wizard Robes',
+      bodyType: 'Thinner',
+    });
     const stored = new Map<IDBValidKey, unknown>([
       ['generation-drafts', { 'workspace:character-lab': oldDraft }],
     ]);
@@ -481,25 +558,36 @@ describe('workspace recipe drafts', () => {
       { initialProps: { scopeKey: 'workspace:character-lab' } },
     );
     expect(result.current.isDraftReady).toBe(false);
-    act(() =>
-    );
+    act(() => result.current.setGenerationConfig((current) => draft.activate(current, 'poses')));
     await waitFor(() => expect(result.current.isDraftReady).toBe(true));
-    expect(result.current.generationConfig.recipeParams?.actionId).toBe('scenes:char_workplace');
-    act(() =>
-    );
-    expect(result.current.generationConfig.aspectRatio).toBe('2:3');
+    expect(result.current.generationConfig).toMatchObject({
+      prompt: 'Rain outside',
+      aspectRatio: '16:9',
+      batchCount: 2,
+      recipeParams: {
+        actionId: 'scenes:char_workplace',
+        subject: 'A traveler',
+        style: 'Watercolor',
+      },
+    });
+    expect(result.current.generationConfig).not.toHaveProperty('characterLabDraft');
+    act(() => result.current.setGenerationConfig((current) => draft.activate(current, 'poses')));
+    expect(result.current.generationConfig).toMatchObject({
+      prompt: 'Pose instructions',
+      aspectRatio: '2:3',
+      recipeParams: { actionId: 'poses:front' },
+    });
     act(() =>
       result.current.setGenerationConfig((current) =>
-          current,
-          'poses',
-          { expression: 'Happy' },
-          'A traveler with a red scarf',
-        ),
+        draft.actions!.edit(current, {
+          ...current.recipeParams,
+          expression: 'Happy',
+          subject: 'A traveler with a red scarf',
+        }),
       ),
     );
     act(() => result.current.updateGenerationConfig('prompt', 'Warm colors'));
-    act(() =>
-    );
+    act(() => result.current.setGenerationConfig((current) => draft.activate(current, 'scenes')));
     expect(result.current.generationConfig).toMatchObject({
       prompt: 'Rain outside',
       recipeParams: { style: 'Watercolor', subject: 'A traveler with a red scarf' },
@@ -509,29 +597,36 @@ describe('workspace recipe drafts', () => {
         ...oldDraft,
         prompt: 'Compiled image prompt',
         recipeParams: {
-          ...oldDraft.recipeParams,
+          mode: 'scenes',
+          subject: 'A traveler',
+          labAspectRatio: '16:9',
           actionId: 'scenes:char_home',
           additionalPrompt: 'Evening light',
         },
       }),
     );
     expect(result.current.generationConfig.prompt).toBe('Evening light');
-    act(() =>
-    );
+    act(() => result.current.setGenerationConfig((current) => draft.activate(current, 'poses')));
     expect(result.current.generationConfig).toMatchObject({
       prompt: 'Warm colors',
       recipeParams: { expression: 'Happy' },
     });
     expect(result.current.generationConfig.attachments[0]?.id).toBe('source');
     rerender({ scopeKey: 'another:character-lab' });
-    expect(result.current.generationConfig.prompt).toBe('');
+    expect(result.current.generationConfig).toMatchObject({
+      prompt: '',
+      recipeParams: { subject: '', expression: '' },
+      workflowViews: { poses: { prompt: '', recipeParams: { expression: '' } } },
+    });
+    expect(result.current.generationConfig.workflowViews?.scenes).toBeUndefined();
     expect(result.current.generationConfig.attachments).toEqual([]);
-    act(() =>
-    );
+    act(() => result.current.setGenerationConfig((current) => draft.activate(current, 'effects')));
     expect(result.current.generationConfig.recipeParams?.subject).toBe('');
+    expect(draft.actions!.project(result.current.generationConfig, 'effects:bg_remove')).toBeNull();
     rerender({ scopeKey: 'workspace:character-lab' });
     await waitFor(() => {
       const drafts = stored.get('generation-drafts') as Record<string, ImageGenerationConfig>;
+      expect(drafts['workspace:character-lab'].workflowViews?.poses?.prompt).toBe('Warm colors');
     });
     unmount();
     const reloaded = renderHook(() =>
@@ -542,34 +637,17 @@ describe('workspace recipe drafts', () => {
       prompt: 'Warm colors',
       recipeParams: { expression: 'Happy' },
     });
-    draft.mockRestore();
-    const migrated = workflowDraft({
-      recipeId: 'character-lab',
-      labels: { en: { title: 'Example', description: '' } },
-      paramsVersion: 1,
-      parameters: 'schema.json',
-      tasks: { default: 'image_generate', supported: ['image_generate'] },
-      mcp: 'generate',
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          mode: { type: 'string' },
-          subject: { type: 'string' },
-          expression: { type: 'string' },
-          additionalPrompt: { type: 'string' },
-        },
-      },
-      views: [{ mode: 'poses' }, { mode: 'scenes' }],
-    })!;
-    const scenes = migrated.activate(reloaded.result.current.generationConfig, 'scenes');
+    expect(reloaded.result.current.generationConfig.workflowViews?.scenes?.prompt).toBe(
+      'Evening light',
+    );
+    const scenes = draft.activate(reloaded.result.current.generationConfig, 'scenes');
     expect(scenes).toMatchObject({
       prompt: 'Evening light',
       aspectRatio: '16:9',
-      recipeParams: { subject: oldDraft.recipeParams?.subject },
+      recipeParams: { subject: oldDraft.characterLabDraft!.subject },
     });
     expect(scenes).not.toHaveProperty('characterLabDraft');
-    expect(migrated.activate(scenes, 'poses')).toMatchObject({
+    expect(draft.activate(scenes, 'poses')).toMatchObject({
       prompt: 'Warm colors',
       recipeParams: { expression: 'Happy' },
     });

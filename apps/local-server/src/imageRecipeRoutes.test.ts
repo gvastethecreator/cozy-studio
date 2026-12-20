@@ -78,7 +78,8 @@ describe('imageRecipeRoutes', () => {
       prompt: 'A quiet lighthouse at dusk',
       negativePrompt: 'blurry',
       model: 'fixture-model',
-      recipeId: 'styles',
+      recipeId: 'example.fixture-workflow/sketch',
+      workflow: null,
       aspectRatio: '16:9',
       imageSize: '2K',
       styles: [
@@ -125,7 +126,10 @@ describe('imageRecipeRoutes', () => {
 
     const routes = createImageRecipeRoutes({
       getCatalogImage: (id) => catalog.get(id) ?? null,
-      listCatalogImagesBySize: (bytes) => (bytes === refBytes.length ? [refImageA, refImageB] : []),
+      listCatalogImagesBySize: (bytes) =>
+        bytes === refBytes.length
+          ? [{ ...refImageB, id: 'missing', sourceExists: false }, refImageA, refImageB]
+          : [],
     });
 
     const droppedBytes = readFileSync(outputPath);
@@ -140,7 +144,8 @@ describe('imageRecipeRoutes', () => {
       source: 'cozy',
       prompt: 'A quiet lighthouse at dusk',
       negativePrompt: 'blurry',
-      recipeId: 'styles',
+      recipeId: 'example.fixture-workflow/sketch',
+      workflow: null,
       aspectRatio: '16:9',
       imageSize: '2K',
     });
@@ -155,7 +160,7 @@ describe('imageRecipeRoutes', () => {
     const catalogRes = await routes.request('/out-1/recipe');
     expect(catalogRes.status).toBe(200);
     const fromCatalog = (await catalogRes.json()) as ImageRecipeInspection;
-    expect(fromCatalog.recipe?.prompt).toBe('A quiet lighthouse at dusk');
+    expect(fromCatalog.recipe).toEqual(inspected.recipe);
     expect(fromCatalog.references[0]?.catalogImage?.id).toBe('ref-b');
 
     const badType = await routes.request('/recipe/inspect', {

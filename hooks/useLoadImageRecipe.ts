@@ -10,6 +10,7 @@ import { cachedWorkflowLabel, currentCodeExtensions } from '../lib/codeExtension
 import { workflowLabelTitle } from '../packages/shared/src/extensionApi/workflowLabels';
 import { openStudioSettingsExtension } from '../lib/studioSettingsDomains';
 import {
+  findInstalledExtensionWorkflow,
   fitExtensionWorkflowParams,
   upgradeExtensionWorkflowParams,
   type ExtensionWorkflowClaim,
@@ -19,11 +20,8 @@ import {
   localizeExtension,
 } from '../packages/shared/src/extensionApi/manifest';
 import { isRegisteredRecipeId } from '../lib/recipeIds';
-import type {
-  CodeExtensionListItem,
-  CodeExtensionListWorkflow,
-} from '../packages/shared/src/extensionApi/api';
-import { listAvailableExtensions } from '../services/studio-api/extensions';
+import type { CodeExtensionListItem } from '../packages/shared/src/extensionApi/api';
+import { listAvailableExtensions, workflowOffers } from '../services/studio-api/extensions';
 import { isRecipeEnabled } from '../lib/workflowModuleState';
 import { materializeCatalogEntryImage } from '../lib/studioCatalogImageAdapter';
 import {
@@ -110,8 +108,6 @@ export interface BuildImageRecipeRestorePlanDeps {
     controls: Record<string, unknown>,
     fromVersion: number,
   ) => Promise<Record<string, unknown> | null>;
-  /** The title of an extension a source publishes, or null. */
-  findAvailableExtension?: (extensionId: string) => Promise<string | null>;
   loadPack?: (packId: string) => Promise<StyleRuntimePack | null>;
   loadPacks?: () => Promise<StyleRuntimePack[]>;
   maxAttachments?: number;
@@ -184,7 +180,7 @@ export async function buildImageRecipeRestorePlan(
   let workflowNotice: ImageRecipeWorkflowNotice | null = null;
   let restoredControls: Record<string, unknown> = recipe.controls;
   const extensions = recipe.recipeId ? (deps.extensions ?? (await currentCodeExtensions())) : [];
-  const owner = findWorkflowOwner(extensions, recipe.recipeId);
+  const owner = findInstalledExtensionWorkflow(extensions, recipe.recipeId);
   if (owner && owner.extension.state === 'enabled') {
     // The enabled owner runs the id, built-in or not; older params get the schema defaults.
     resolvedRecipeId = owner.workflow.recipeId;
@@ -218,14 +214,14 @@ export async function buildImageRecipeRestorePlan(
         upgradeFailure,
       };
     }
-  } else if (recipe.recipeId && !isRegisteredRecipeId(recipe.recipeId)) {
-    // Without its extension, the prompt, styles, size and references open in Default.
-    const available =
-      !owner && recipe.workflow
-        ? await (deps.findAvailableExtension ?? findAvailableExtension)(
-            recipe.workflow.extensionId,
-          ).catch(() => null)
-        : null;
+  } else if (recipe.recipeId && (owner || !isRegisteredRecipeId(recipe.recipeId))) {
+    // Only the shared draft belongs in Default. Do not carry workflow controls into Styles.
+    restoredControls = {};
+    const available = owner
+      ? null
+      : await findAvailableExtension(recipe.recipeId, recipe.workflow?.extensionId).catch(
+          () => null,
+        );
     const cached = cachedWorkflowLabel(recipe.recipeId);
     const cachedName = cached ? workflowLabelTitle(cached, getLanguage()) : null;
     if (owner)
@@ -237,12 +233,12 @@ export async function buildImageRecipeRestorePlan(
         dropped: [],
         upgradeFailure: null,
       };
-    else if (available && recipe.workflow)
+    else if (available)
       workflowNotice = {
         kind: 'get',
-        name: cachedName ?? available,
-        extension: available,
-        extensionId: recipe.workflow.extensionId,
+        name: cachedName ?? available.title,
+        extension: available.title,
+        extensionId: available.id,
         dropped: [],
         upgradeFailure: null,
       };
@@ -262,7 +258,10 @@ export async function buildImageRecipeRestorePlan(
   const restoredSlots: SelectedStyleSlot[] = [];
 
   for (const style of recipe.styles) {
-    if (restoredSlots.length >= MAX_STYLE_MIX_SLOTS) break;
+    if (restoredSlots.length >= MAX_STYLE_MIX_SLOTS) {
+      missingStylePresets.add(style.presetName || style.presetId);
+      continue;
+    }
     let pack: StyleRuntimePack | null = null;
     let preset: StyleRuntimePack['presets'][number] | undefined;
 
@@ -332,14 +331,14 @@ export async function buildImageRecipeRestorePlan(
   const matchedAttachments: Attachment[] = [];
   let unmatchedReferences = 0;
   for (const reference of inspection.references) {
-    if (reference.catalogImage && reference.catalogImage.sourceExists !== false) {
-      if (matchedAttachments.length < maxAttachments) {
-        matchedAttachments.push(
-          buildGeneratedImageContextAttachment(
-            materializeCatalogEntryImage(reference.catalogImage),
-          ),
-        );
-      }
+    if (
+      reference.catalogImage &&
+      reference.catalogImage.sourceExists !== false &&
+      matchedAttachments.length < maxAttachments
+    ) {
+      matchedAttachments.push(
+        buildGeneratedImageContextAttachment(materializeCatalogEntryImage(reference.catalogImage)),
+      );
     } else {
       unmatchedReferences += 1;
     }
@@ -376,7 +375,7 @@ export async function buildImageRecipeRestorePlan(
     attachments: matchedAttachments,
   };
 
-  if (restoredSlots.length > 0 && (resolvedRecipeId === null || resolvedRecipeId === 'styles')) {
+  if (restoredSlots.length > 0 && (!recipe.recipeId || resolvedRecipeId === 'styles')) {
     nextConfig = projectStyleCompositionDraft(nextConfig);
   }
   const missingWildcardLists = recipe.prompt.includes('@{')
@@ -458,25 +457,18 @@ export function formatImageRecipeRestoreWarning(
   return [partial, changed].filter(Boolean).join(' ') || null;
 }
 
-/** The installed extension that declares a recipe id: the enabled owner first. */
-function findWorkflowOwner(extensions: readonly CodeExtensionListItem[], recipeId: string | null) {
-  if (!recipeId) return null;
-  let owner: { extension: CodeExtensionListItem; workflow: CodeExtensionListWorkflow } | null =
-    null;
-  for (const extension of extensions) {
-    const workflow = extension.workflows.find((item) => item.recipeId === recipeId);
-    if (workflow && (!owner || extension.state === 'enabled')) owner = { extension, workflow };
+async function findAvailableExtension(recipeId: string, extensionId?: string) {
+  if (!extensionId) {
+    // Older images identify only the workflow. Only official offers attest to that mapping.
+    const { available } = await workflowOffers(true);
+    const offer = available.find((entry) => entry.recipeIds.includes(recipeId));
+    return offer ? localizeExtension(offer, getLanguage()) : null;
   }
-  return owner;
-}
-
-/** The title of an extension that a source publishes and that is not installed. */
-async function findAvailableExtension(extensionId: string) {
   const { sources } = await listAvailableExtensions();
   for (const source of sources)
     for (const entry of source.extensions)
       if (entry.id === extensionId && !entry.installedVersion)
-        return localizeExtension(entry, getLanguage()).title;
+        return localizeExtension(entry, getLanguage());
   return null;
 }
 

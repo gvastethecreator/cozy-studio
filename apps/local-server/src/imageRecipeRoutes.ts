@@ -76,7 +76,10 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
         );
       const catalogImage =
         candidates.find(
-          (image) => fileSha256(image.filePath, reference.bytes) === reference.sha256,
+          (image) =>
+            !image.isDeleted &&
+            image.sourceExists !== false &&
+            fileSha256(image.filePath, reference.bytes) === reference.sha256,
         ) ?? null;
       return { ...reference, catalogImage };
     });

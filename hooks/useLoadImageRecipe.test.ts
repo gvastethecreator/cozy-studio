@@ -1,20 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
+import schema from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/schemas/sketch.params.json';
+import * as catalog from '../services/studio-api/extensions';
+import * as state from '../lib/codeExtensionState';
 import { buildImageRecipeRestorePlan } from './useLoadImageRecipe';
 
-const workflow = {
-  recipeId: 'fixture.tool',
-  labels: { en: { title: 'Fixture Tool', description: 'Synthetic' } },
-  paramsVersion: 2,
-  schema: {
-    type: 'object',
-    properties: { strength: { type: 'number', default: 1 }, mode: { enum: ['a', 'b'] } },
-  },
-};
+const workflow = { ...manifest.code.contributes.workflows[1]!, paramsVersion: 2, schema };
 const extension = (state: string) =>
-  [{ id: 'fixture.ext', title: 'Fixture Ext', state, workflows: [workflow] }] as never;
-const inspection = (recipe: Record<string, unknown>) =>
+  [{ id: manifest.id, title: manifest.title, state, workflows: [workflow] }] as never;
+const saved = { extensionId: manifest.id, version: manifest.version, paramsVersion: 1 };
+const inspection = (recipe: Record<string, unknown>, references: unknown[] = []) =>
   ({
-    references: [],
+    references,
     recipe: {
       prompt: 'a lamp',
       negativePrompt: null,
@@ -22,15 +19,19 @@ const inspection = (recipe: Record<string, unknown>) =>
       aspectRatio: null,
       imageSize: null,
       background: null,
-      recipeId: 'fixture.tool',
-      workflow: { extensionId: 'fixture.ext', version: '1.0.0', paramsVersion: 1 },
-      controls: { power: 3, mode: 'a' },
+      recipeId: workflow.recipeId,
+      workflow: saved,
+      controls: { power: 3, mode: 'outline' },
       ...recipe,
     },
   }) as never;
 const config = { prompt: '', attachments: [], aspectRatio: '1:1' } as never;
 
 describe('load recipe of a workflow extension', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('runs upgradeParams for an older image and names the keys it drops', async () => {
     const plan = await buildImageRecipeRestorePlan(inspection({}), config, {
       extensions: extension('enabled'),
@@ -47,20 +48,99 @@ describe('load recipe of a workflow extension', () => {
         throw new Error('boom');
       },
     });
-    expect(plan?.config.recipeParams).toEqual({ mode: 'a' });
+    expect(plan?.config.recipeParams).toEqual({ mode: 'outline' });
     expect(plan?.warnings.workflow).toMatchObject({ upgradeFailure: 'boom', dropped: ['power'] });
   });
 
-  it('offers Get for a published extension and names an unknown workflow plainly', async () => {
-    const get = await buildImageRecipeRestorePlan(inspection({}), config, {
-      extensions: [],
-      findAvailableExtension: async () => 'Fixture Ext',
+  it('keeps matching settings and filters newer ones without trying to upgrade', async () => {
+    const upgradeParams = vi.fn();
+    const deps = { extensions: extension('enabled'), upgradeParams };
+    const controls = { strength: 3, mode: 'shade' };
+    const equal = await buildImageRecipeRestorePlan(
+      inspection({ workflow: { ...saved, paramsVersion: 2 }, controls }),
+      config,
+      deps,
+    );
+    expect(equal?.config).toMatchObject({ recipeId: workflow.recipeId, recipeParams: controls });
+    expect(equal?.warnings.workflow).toBeNull();
+    const newer = await buildImageRecipeRestorePlan(
+      inspection({ workflow: { ...saved, paramsVersion: 3 } }),
+      config,
+      deps,
+    );
+    expect(newer?.config.recipeParams).toEqual({ mode: 'outline' });
+    expect(newer?.warnings.workflow).toMatchObject({ kind: 'newer', dropped: ['power'] });
+    expect(upgradeParams).not.toHaveBeenCalled();
+  });
+
+  it('opens Default with shared settings and offers Enable before looking for a download', async () => {
+    const offers = vi.spyOn(catalog, 'workflowOffers');
+    const style = { packId: 'example.pack-a', presetId: 'fixture', enabled: true };
+    const ref = { catalogImage: { id: 'ref', publicUrl: '/library/ref.png' } };
+    const plan = await buildImageRecipeRestorePlan(
+      inspection(
+        {
+          workflow: null,
+          imageSize: '2K',
+          aspectRatio: '16:9',
+          styles: [style, { ...style, packId: 'example.absent' }],
+        },
+        [ref, { catalogImage: null }],
+      ),
+      config,
+      {
+        extensions: extension('disabled'),
+        loadPack: async (id) =>
+          id === style.packId
+            ? ({ id, name: 'Fixture', presets: [{ id: style.presetId }] } as never)
+            : null,
+      },
+    );
+    expect(offers).not.toHaveBeenCalled();
+    expect(plan?.config).toMatchObject({
+      recipeId: null,
+      prompt: 'a lamp',
+      imageSize: '2K',
+      aspectRatio: '16:9',
+      attachments: [{ catalogImageId: 'ref' }],
+      recipeParams: { selectedStyleDraft: [{ packId: style.packId }] },
     });
-    expect(get?.warnings.workflow).toMatchObject({ kind: 'get', extensionId: 'fixture.ext' });
-    const unknown = await buildImageRecipeRestorePlan(inspection({}), config, {
-      extensions: [],
-      findAvailableExtension: async () => null,
+    expect(plan?.config.recipeParams).not.toHaveProperty('power');
+    expect(plan?.warnings).toMatchObject({
+      workflow: { kind: 'off', extensionId: manifest.id },
+      missingStylePacks: ['example.absent'],
+      unmatchedReferences: 1,
     });
-    expect(unknown?.warnings).toMatchObject({ workflow: null, missingWorkflow: 'fixture.tool' });
+  });
+
+  it('offers Get after uninstall by saved id or exact official recipe id, and names offline workflows', async () => {
+    vi.spyOn(catalog, 'listAvailableExtensions').mockResolvedValue({
+      sources: [{ extensions: [{ id: manifest.id, title: manifest.title }] }],
+    } as never);
+    const get = await buildImageRecipeRestorePlan(inspection({}), config, { extensions: [] });
+    expect(get?.warnings.workflow).toMatchObject({ kind: 'get', extensionId: manifest.id });
+
+    const legacy = inspection({ recipeId: 'fixture-sketch', workflow: null });
+    const offers = vi.spyOn(catalog, 'workflowOffers').mockResolvedValue({
+      state: 'ready',
+      available: [
+        { id: 'example.fixture-sketch', recipeIds: ['fixture-sketch-extra'] },
+        { id: manifest.id, title: manifest.title, recipeIds: ['fixture-sketch'] },
+      ],
+    } as never);
+    const found = await buildImageRecipeRestorePlan(legacy, config, { extensions: [] });
+    expect(offers).toHaveBeenCalledWith(true);
+    expect(found?.warnings.workflow).toMatchObject({ kind: 'get', extensionId: manifest.id });
+    offers.mockRejectedValue(new Error('offline'));
+    const unknown = await buildImageRecipeRestorePlan(legacy, config, { extensions: [] });
+    expect(unknown?.warnings).toMatchObject({ workflow: null, missingWorkflow: 'fixture-sketch' });
+    vi.spyOn(state, 'cachedWorkflowLabel').mockReturnValue({
+      title: { en: 'Saved sketch' },
+      extensionId: manifest.id,
+      extensionTitle: manifest.title,
+      seenAt: 1,
+    });
+    const cached = await buildImageRecipeRestorePlan(legacy, config, { extensions: [] });
+    expect(cached?.warnings).toMatchObject({ workflow: null, missingWorkflow: 'Saved sketch' });
   });
 });

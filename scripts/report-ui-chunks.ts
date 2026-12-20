@@ -90,10 +90,11 @@ export const uiChunkBudgets: UiChunkBudget[] = [
     note: 'Catalog search surface should be a small UI shell.',
   },
   {
-    id: 'camera-recipe',
+    id: 'extension-workflow-view',
+    pattern: /^ExtensionWorkflowView-[\w-]+\.js$/,
     maxBytes: 40 * KIB,
     required: true,
-    note: 'Camera UI should not statically import Three.js.',
+    note: 'The shared workflow slot loads separately from extension bundles.',
   },
   {
     id: 'model-scene-demand-chunk',
@@ -107,7 +108,7 @@ export const uiChunkBudgets: UiChunkBudget[] = [
     pattern: /^three\.module-[\w-]+\.js$/,
     maxBytes: 800 * KIB,
     required: true,
-    note: 'Only the Camera viewport and 3D model viewer load Three.js on demand.',
+    note: 'Only the 3D model viewer loads Three.js on demand.',
   },
   {
     id: 'zip-export-demand-chunk',

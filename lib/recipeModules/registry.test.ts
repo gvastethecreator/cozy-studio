@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { getRecipePolicy, RECIPE_POLICIES } from '../../packages/shared/src/recipePolicies';
 import { REGISTERED_RECIPE_IDS, setExtensionRecipes } from '../recipeIds';
-import { getWorkflowView } from '../recipeRouteModules';
 import { getRecipeBackground, getRecipeReferenceRules } from './composerRules';
 import {
   getRecipeBehavior,

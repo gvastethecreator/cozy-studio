@@ -63,6 +63,18 @@ export default defineConfig({
               name: 'react-runtime',
               test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
             },
+            // The model viewer is the sole consumer. Keep its renderer and core on demand
+            // and separate from the scene and GLB loader.
+            {
+              name: 'three.core',
+              includeDependenciesRecursively: false,
+              test: /[\\/]three[\\/]build[\\/]three\.core\.js$/,
+            },
+            {
+              name: 'three.module',
+              includeDependenciesRecursively: false,
+              test: /[\\/]three[\\/]build[\\/]three\.module\.js$/,
+            },
             // These viewer controls also appear on other surfaces. Share one file across them.
             {
               name: 'viewer-icons',

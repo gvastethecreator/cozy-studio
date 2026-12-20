@@ -16,16 +16,12 @@ import type { EditableStudioSettings, GenerationProviderId } from '../packages/s
 import type { RecipeAliasId } from '../lib/recipeAliases';
 import { LazySurfaceFallback } from './ui/LazySurfaceFallback';
 import { PROVIDER_NOT_READY, type ProviderReadiness } from '../lib/providerReadiness';
-import { getWorkflowView, StylesRecipe } from '../lib/recipeRouteModules';
+import { StylesRecipe } from '../lib/recipeRouteModules';
 import { getRecipeComposerLayout, type WorkflowViewProps } from '../lib/recipeModules';
 import { useCodeExtensions } from '../lib/codeExtensionState';
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
-import {
-  findExtensionWorkflow,
-  findInstalledExtensionWorkflow,
-  type ExtensionWorkflowClaim,
-} from '../lib/workflowExtensions';
-import { isRegisteredRecipeId } from '../lib/recipeIds';
+import { findInstalledExtensionWorkflow } from '../lib/workflowExtensions';
+import { storedWorkflowTitle } from '../lib/libraryCardTitle';
 import { useT } from '../lib/i18n';
 
 const ExtensionWorkflowView = React.lazy(() => import('./extensions/ExtensionWorkflowView'));
@@ -77,7 +73,7 @@ function WorkflowStatus({ title, hint }: { title: string; hint?: string }) {
       role="status"
       className="grid h-full min-h-[420px] place-items-center p-6 text-center text-[color:var(--wb-muted)]"
     >
-      <div className="grid max-w-sm gap-2">
+      <div className="grid min-w-0 max-w-sm gap-2 [overflow-wrap:anywhere]">
         <strong className="text-sm text-[color:var(--wb-ink)]">{title}</strong>
         {hint ? <span className="text-xs">{hint}</span> : null}
       </div>
@@ -131,17 +127,6 @@ function WorkflowFailure({ panel }: { panel: string }) {
   );
 }
 
-function ActiveRecipePanel({
-  activeRecipe,
-  claim,
-  ...viewProps
-}: { activeRecipe: RecipeId | null; claim: ExtensionWorkflowClaim | null } & WorkflowViewProps) {
-  // An enabled workflow extension that owns the recipe id replaces the built-in view (ADR 0019).
-  if (claim) return <ExtensionWorkflowView key={claim.extension.id} claim={claim} {...viewProps} />;
-  const View = getWorkflowView(activeRecipe);
-  return View ? <View {...viewProps} /> : null;
-}
-
 export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   activeRecipe,
   standaloneCatalog = false,
@@ -167,9 +152,11 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
 }) => {
   const extensions = useCodeExtensions();
   const { t, language } = useT();
-  const claim = findExtensionWorkflow(extensions, activeRecipe);
+  const workflowId = activeRecipe === 'styles' || activeRecipe === 'default' ? null : activeRecipe;
+  const installed = findInstalledExtensionWorkflow(extensions, workflowId);
+  const claim = installed?.extension.state === 'enabled' ? installed : null;
   const panel =
-    activeRecipe && !getRecipeComposerLayout(activeRecipe).ownsBatchStatus
+    (claim || activeRecipe === 'styles') && !getRecipeComposerLayout(activeRecipe).ownsBatchStatus
       ? JSON.stringify([workspaceId, activeRecipe, activeRecipeAliasId, claim?.extension.id])
       : undefined;
   const generateFromPanel = useCallback<WorkflowViewProps['onGenerate']>(
@@ -178,8 +165,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
     [handleGenerate, panel],
   );
   // An extension workflow without an enabled owner has no view; say what is missing.
-  if (!claim && activeRecipe && !isRegisteredRecipeId(activeRecipe)) {
-    const installed = findInstalledExtensionWorkflow(extensions, activeRecipe);
+  if (workflowId && !claim) {
     return installed ? (
       <WorkflowStatus
         title={t('extensions.view.workflowOff', {
@@ -188,22 +174,14 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
         hint={t('extensions.view.workflowOffHint', { extension: installed.extension.title })}
       />
     ) : (
-      <WorkflowStatus title={t('extensions.view.workflowMissing', { name: activeRecipe })} />
-    );
-  }
-  // A turned-off workflow module never loads its code; say how to turn it back on.
-  if (!claim && !isRecipeEnabled(activeRecipe)) {
-    return (
       <WorkflowStatus
-        title={t('recipe.router.turnedOff', {
-          workflow: String(workflowModule?.title ?? activeRecipe ?? ''),
+        title={t('extensions.view.workflowMissing', {
+          name: storedWorkflowTitle(workflowId) ?? workflowId,
         })}
       />
     );
   }
-
-  const catalogOnly = Boolean(activeRecipe && activeRecipe !== 'styles');
-  const stylesKey = standaloneCatalog ? 'standalone' : catalogOnly ? 'catalog' : 'styles';
+  const stylesKey = standaloneCatalog ? 'standalone' : claim ? 'catalog' : 'styles';
 
   return (
     <ErrorBoundary fallbackMessage={t('errorBoundary.workflow')}>
@@ -221,7 +199,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
           onReturnToCreate={onReturnToCreate}
           onApplyWorkflowStyle={onApplyWorkflowStyle}
           consumePendingWorkflowStyle={consumePendingWorkflowStyle}
-          catalogOnly={catalogOnly}
+          catalogOnly={Boolean(claim)}
           config={generationConfig}
           updateConfig={updateGenerationConfig}
           updateAttachment={updateAttachment}
@@ -236,22 +214,25 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
           defaultStyleReferenceMode={defaultStyleReferenceMode}
           onSelectImage={openModal}
         />
-        <ActiveRecipePanel
-          activeRecipe={activeRecipe}
-          claim={claim}
-          recipeAliasId={activeRecipeAliasId}
-          workspaceId={workspaceId}
-          config={generationConfig}
-          updateConfig={updateGenerationConfig}
-          setConfig={setGenerationConfig}
-          updateAttachment={updateAttachment}
-          onFileSelect={handlePastedFiles}
-          onGenerate={generateFromPanel}
-          isGenerating={isGenerating}
-          images={imagesWithConfig}
-          onSelectImage={openModal}
-          activeProviderId={activeProviderId}
-        />
+        {claim && (
+          <ErrorBoundary key={claim.extension.id} fallbackMessage={t('errorBoundary.workflow')}>
+            <ExtensionWorkflowView
+              claim={claim}
+              recipeAliasId={activeRecipeAliasId}
+              workspaceId={workspaceId}
+              config={generationConfig}
+              updateConfig={updateGenerationConfig}
+              setConfig={setGenerationConfig}
+              updateAttachment={updateAttachment}
+              onFileSelect={handlePastedFiles}
+              onGenerate={generateFromPanel}
+              isGenerating={isGenerating}
+              images={imagesWithConfig}
+              onSelectImage={openModal}
+              activeProviderId={activeProviderId}
+            />
+          </ErrorBoundary>
+        )}
         {panel ? <WorkflowFailure panel={panel} /> : null}
       </React.Suspense>
     </ErrorBoundary>

@@ -1,4 +1,3 @@
-import type { RecipeId, BuiltInRecipeId } from '../../types';
 import {
   createRecipeDefaultParams,
   getRecipeModule,
@@ -7,9 +6,7 @@ import {
   type RecipeModule,
 } from '../../lib/recipeModules';
 
-type RegisteredRecipeId = BuiltInRecipeId;
-
-export function getRecipeModuleUiModel(recipeId: RegisteredRecipeId) {
+export function getRecipeModuleUiModel(recipeId: string) {
   const module = getRecipeModule(recipeId);
   if (!module) {
     throw new Error(`Workflow ${recipeId} is not registered.`);

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { getRecipeParameterOptions } from '../../lib/recipeModules';
+import {
+  createRecipeDefaultParams,
+  getRecipeParameterOptions,
+  type RecipeModule,
+} from '../../lib/recipeModules';
 import {
   getRecipeModuleUiModel,
   getRecipeNumberDefault,
@@ -10,22 +14,25 @@ import {
 } from './recipeModuleUi';
 
 describe('recipeModuleUi', () => {
-  it('projects Recipe Module defaults and options for recipe surfaces', () => {
-    const { module, defaults } = getRecipeModuleUiModel('cinematic');
-
-    expect(getRecipeNumberDefault(defaults, 'frames', 3)).toBe(9);
-    expect(getRecipeStringDefault(defaults, 'genre', 'Manual')).toBe('Auto-Detect');
-    expect(getRecipeParameterOptions(module, 'lens')).toContain('Anamorphic');
-    expect(getRecipeNumberOptions(module, 'frames')).toEqual([3, 6, 9]);
-  });
-
-  it('projects numeric range controls from Recipe Module parameters', () => {
-    const { module } = getRecipeModuleUiModel('camera');
-
-    expect(getRecipeRange(module, 'azimuth', { min: 0, max: 0 })).toEqual({
-      min: -180,
-      max: 180,
-      step: 1,
+  it('projects defaults, options and ranges from module parameters', () => {
+    const styles = getRecipeModuleUiModel('styles');
+    expect(getRecipeParameterOptions(styles.module, 'mode')).toContain('PRESERVE_REFERENCE');
+    const module: RecipeModule = {
+      ...styles.module,
+      parameters: [
+        { id: 'count', label: 'Count', kind: 'number', defaultValue: 3, options: ['1', '2', '3'] },
+        { id: 'tone', label: 'Tone', kind: 'string', defaultValue: 'Neutral' },
+        { id: 'amount', label: 'Amount', kind: 'number', min: 0, max: 100, step: 5 },
+      ],
+    };
+    const defaults = createRecipeDefaultParams(module);
+    expect(getRecipeNumberDefault(defaults, 'count', 1)).toBe(3);
+    expect(getRecipeStringDefault(defaults, 'tone', '')).toBe('Neutral');
+    expect(getRecipeNumberOptions(module, 'count')).toEqual([1, 2, 3]);
+    expect(getRecipeRange(module, 'amount', { min: 0, max: 0 })).toEqual({
+      min: 0,
+      max: 100,
+      step: 5,
     });
   });
 });

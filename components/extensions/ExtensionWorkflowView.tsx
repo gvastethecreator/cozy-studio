@@ -1,15 +1,15 @@
+import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import type { ExtensionDockOwner } from '../../packages/shared/src/extensionApi/manifest';
 import { RATIO_MAP } from '../../constants';
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
-import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import { useT } from '../../lib/i18n';
 import { workflowOutputBackground } from '../../packages/shared/src/extensionApi/workflows';
 import { refreshCodeExtensions } from '../../lib/codeExtensionState';
 import type { WorkflowViewProps } from '../../lib/recipeModules/types';
-import { getRecipeBehavior } from '../../lib/recipeModules';
-import { resolveRecipeAlias } from '../../lib/recipeAliases';
+import { getRecipeDraft } from '../../lib/recipeModules';
+import { resolveWorkflowAlias } from '../../lib/recipeAliases';
 import {
   readExtensionWorkflowParams,
   type ExtensionWorkflowClaim,
@@ -49,6 +49,17 @@ export function ExtensionWorkflowView({
   const { t, language } = useT();
   const { extension, workflow } = claim;
   const dock = workflow.composer?.dock;
+  const recipeId = workflow.recipeId as string;
+  const alias = resolveWorkflowAlias(recipeAliasId);
+  const aliasView =
+    alias && alias.targetRecipeId === recipeId && workflow.aliases?.includes(alias.id)
+      ? alias.view
+      : undefined;
+  const granted =
+    extension.state === 'enabled' &&
+    extension.permissions.includes('workflows.contribute') &&
+    (!workflow.views || !recipeAliasId || !!aliasView);
+
   const { generateBlock } = useContext(RecipeWorkbenchContext);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
@@ -59,7 +70,7 @@ export function ExtensionWorkflowView({
   const loadKey = `${extension.id}@${extension.version}#${attempt}`;
 
   useEffect(() => {
-    if (!extension.ui) return;
+    if (!granted || !extension.ui) return;
     let cancelled = false;
     loadExtensionUi(extension).then(
       (parts) => {
@@ -77,10 +88,9 @@ export function ExtensionWorkflowView({
     return () => {
       cancelled = true;
     };
-  }, [loadKey]);
+  }, [loadKey, granted]);
 
   // Like a built-in view, the slot keeps the recipe id and the checked params in Create's config.
-  const recipeId = workflow.recipeId as string;
   const savedKey = JSON.stringify(config.recipeId === recipeId ? (config.recipeParams ?? {}) : {});
   const params = useMemo(
     () => readExtensionWorkflowParams(workflow, JSON.parse(savedKey)),
@@ -90,6 +100,7 @@ export function ExtensionWorkflowView({
   const outputBackground = workflowOutputBackground(
     workflow,
     config.outputBackground === 'transparent' ? 'transparent' : 'auto',
+    params,
   );
   const View = loaded?.parts?.workflows?.[workflow.recipeId]?.View;
   const registeredMaps =
@@ -106,18 +117,42 @@ export function ExtensionWorkflowView({
   );
   const source = workflow.references?.max ? config.attachments[0] : undefined;
   const sourceImage = source?.dataUrl || source?.sourceUrl;
-  const ready = extension.state === 'enabled' && loaded?.key === loadKey && !!View;
+  const ready = granted && loaded?.key === loadKey && !!View;
   const run = !!workflow.runs && ready;
-  const draft = ready && workflow.aliases ? getRecipeBehavior(recipeId)?.draft : undefined;
-  const aliasView =
-    recipeAliasId && workflow.aliases?.includes(recipeAliasId)
-      ? resolveRecipeAlias(recipeAliasId)?.view
-      : undefined;
+  const draft =
+    ready && (workflow.aliases || workflow.views) ? getRecipeDraft(recipeId) : undefined;
   const sourceSlots =
     draft && workflow.composer?.sourceFirst ? workflow.references?.max : undefined;
+  const canReplace =
+    ready &&
+    workspaceId &&
+    !run &&
+    !workflow.composer?.sequence &&
+    (workflow.composer?.sourceFirst || dock === 'studio') &&
+    workflow.references?.max;
   const active = useMemo(
-    () => ({ workspaceId, loadKey, draft, aliasView, config }),
-    [workspaceId, loadKey, draft, aliasView, config],
+    () => ({
+      workspaceId,
+      loadKey,
+      workflow,
+      ready,
+      draft,
+      aliasView,
+      config,
+      isGenerating,
+      activeProviderId,
+    }),
+    [
+      workspaceId,
+      loadKey,
+      workflow,
+      ready,
+      draft,
+      aliasView,
+      config,
+      isGenerating,
+      activeProviderId,
+    ],
   );
   const session = useRef<typeof active | null>(null);
   useLayoutEffect(() => {
@@ -162,8 +197,8 @@ export function ExtensionWorkflowView({
     () => ({
       params: draft?.actions?.editorParams(config) ?? params,
       setParams: (next) => {
-        if (!draft) return updateConfig('recipeParams', next);
         if (session.current !== active) return;
+        if (!draft) return updateConfig('recipeParams', next);
         setConfig((current) => {
           if (typeof next.mode === 'string' && next.mode !== current.recipeParams?.mode) {
             return aliasView ? current : draft.activate(current, next.mode);
@@ -187,7 +222,7 @@ export function ExtensionWorkflowView({
             if (images.length) onFileSelect(images);
           },
         }),
-      ...(sourceSlots && {
+      ...(canReplace && {
         replaceSource: (file: File) => {
           if (
             session.current === active &&
@@ -197,6 +232,8 @@ export function ExtensionWorkflowView({
           )
             onFileSelect([file], source?.id);
         },
+      }),
+      ...(sourceSlots && {
         addReferences: (files: File[]) => {
           if (session.current !== active || isGenerating || !source || !Array.isArray(files))
             return;
@@ -208,7 +245,8 @@ export function ExtensionWorkflowView({
       }),
       prompt: config.prompt ?? '',
       setPrompt: (next) => {
-        if (!draft || session.current === active) updateConfig('prompt', next);
+        if (session.current !== active || typeof next !== 'string') return;
+        updateConfig('prompt', next);
       },
       references: config.attachments.length,
       ...(registeredMaps && { perception }),
@@ -234,7 +272,14 @@ export function ExtensionWorkflowView({
       isGenerating,
       generateBlock: generateBlock ?? null,
       generate: () => {
-        if (!workflow.runs && !workflow.aliases) void onGenerate();
+        if (
+          session.current === active &&
+          !workflow.runs &&
+          !workflow.aliases &&
+          !workflow.views &&
+          !workflow.composer?.trackedAction
+        )
+          void onGenerate();
       },
       workspaceId: workspaceId ?? null,
       providerId: activeProviderId,
@@ -251,6 +296,9 @@ export function ExtensionWorkflowView({
       onFileSelect,
       reviewActions,
       workflow.aliases,
+      workflow.views,
+      workflow.composer?.trackedAction,
+      canReplace,
       dock,
       updateConfig,
       config.prompt,
@@ -298,7 +346,7 @@ export function ExtensionWorkflowView({
     </>
   );
 
-  if (extension.ui && (!loaded || loaded.key !== loadKey))
+  if (granted && extension.ui && (!loaded || loaded.key !== loadKey))
     return (
       <div className="grid h-full place-items-center">
         <CozyLoader
@@ -308,7 +356,7 @@ export function ExtensionWorkflowView({
         />
       </div>
     );
-  if (!View || loaded?.error)
+  if (!granted || !View || loaded?.error)
     return (
       <ExtensionCard
         tone="error"
@@ -370,6 +418,7 @@ export function ExtensionWorkflowView({
               updateConfig,
               sourceImage,
               sourceSlots,
+              replaceSource: canReplace ? (file) => viewProps.replaceSource?.(file) : undefined,
               reviewedAction,
               reviewStatus,
             }}

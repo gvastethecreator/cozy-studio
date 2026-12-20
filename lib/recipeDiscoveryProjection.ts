@@ -11,7 +11,7 @@ import {
 } from '../packages/shared/src/workflowCatalog';
 import type { CodeExtensionListItem } from '../packages/shared/src/extensionApi/api';
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
-import { isRegisteredRecipeId } from './recipeIds';
+import { isRegisteredRecipeId, workflowAliases, getExtensionAlias } from './recipeIds';
 import { isWorkflowEnabled } from './workflowModuleState';
 
 export interface RecipeDiscoveryProjection {
@@ -23,7 +23,7 @@ export interface ExtensionDiscoveryEntry {
   kind: 'extension';
   id: string;
   targetRecipeId: string;
-  routeAliasId: null;
+  routeAliasId: string | null;
   extensionId: string;
   title: string;
   description: string;
@@ -50,30 +50,37 @@ export function extensionDiscoveryEntries(
   /** The URL of a file under the extension's folder. */
   fileUrl: (extensionId: string, relativePath: string) => string,
 ): ExtensionDiscoveryEntry[] {
+  const aliases = workflowAliases(extensions);
+  const entries: ExtensionDiscoveryEntry[] = [];
   const seen = new Set<string>();
-  return extensions.flatMap((extension) =>
-    extension.state !== 'enabled'
-      ? []
-      : extension.workflows.flatMap((workflow) => {
-          if (isRegisteredRecipeId(workflow.recipeId) || seen.has(workflow.recipeId)) return [];
-          seen.add(workflow.recipeId);
-          const label = extensionWorkflowLabel(workflow, language);
-          return [
-            {
-              kind: 'extension' as const,
-              id: workflow.recipeId,
-              targetRecipeId: workflow.recipeId,
-              routeAliasId: null,
-              extensionId: extension.id,
-              title: label.title,
-              description: label.description,
-              category: workflowCategoryId(workflow.category),
-              icon: workflow.icon ?? null,
-              cardUrl: workflow.card ? fileUrl(extension.id, workflow.card) : null,
-            },
-          ];
-        }),
-  );
+  for (const extension of extensions) {
+    if (extension.state !== 'enabled') continue;
+    for (const workflow of extension.workflows) {
+      if (seen.has(workflow.recipeId)) continue;
+      seen.add(workflow.recipeId);
+      const views = aliases.filter((alias) => alias.targetRecipeId === workflow.recipeId);
+      const cards = isRegisteredRecipeId(workflow.recipeId)
+        ? views
+        : [{ id: null, labels: workflow.labels, card: workflow.card }, ...views];
+      for (const card of cards) {
+        const label = extensionWorkflowLabel(card, language);
+        const alias = card.id;
+        entries.push({
+          kind: 'extension',
+          id: alias ?? workflow.recipeId,
+          targetRecipeId: workflow.recipeId,
+          routeAliasId: alias,
+          extensionId: extension.id,
+          title: label.title,
+          description: label.description,
+          category: workflowCategoryId(workflow.category),
+          icon: workflow.icon ?? null,
+          cardUrl: card.card ? fileUrl(extension.id, card.card) : null,
+        });
+      }
+    }
+  }
+  return entries;
 }
 
 export function groupRecipeDiscoveryEntries<Entry extends WorkflowDiscoveryEntry>(
@@ -137,7 +144,7 @@ function recipeMatchesFilters(
 /** Recipes and aliases whose workflow module is on. */
 function enabledDiscoveryEntries() {
   return RECIPE_DISCOVERY_CATALOG.filter(
-    (entry) => entry.id !== 'styles' && isWorkflowEnabled(entry.id),
+    (entry) => entry.id !== 'styles' && !getExtensionAlias(entry.id) && isWorkflowEnabled(entry.id),
   );
 }
 

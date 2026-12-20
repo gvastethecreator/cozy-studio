@@ -6,7 +6,6 @@ import {
 import { PROVIDER_FEATURES, type WorkflowProviderRequirements } from '../providers/manifest';
 import { HELPER_ID_PATTERN, HELPER_MAX_IDS } from '../helpers/limits';
 import { isRecord } from '../types';
-import { findWorkflowModuleForRecipe } from '../workflowModules';
 import { parseProviderContributions, type CodeExtensionProvider } from './providers';
 import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 
@@ -15,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.32.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.33.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -183,6 +182,30 @@ export interface CodeExtensionWorkflowLabel {
   description: string;
 }
 
+/** API 1.33.0. One mode of a reviewed workflow. The first mode opens by default. */
+export interface WorkflowMode {
+  mode: string;
+  /** Opens both #recipe-<alias> and #recipe-<recipeId>/<mode>. */
+  alias?: string;
+  labels?: { en: CodeExtensionWorkflowLabel; es?: CodeExtensionWorkflowLabel };
+  card?: string;
+  defaults?: Record<string, string | number | boolean>;
+  /** Only these actions can be reviewed in this mode. Omit for a preview-only mode. */
+  actions?: string[];
+  requiresSource?: boolean;
+  /** Nonempty color control that supplies an opaque sheet fill in this mode. */
+  sheetFillParam?: string;
+  /** Control that follows the Studio canvas ratio. */
+  aspectParam?: string;
+}
+
+export interface WorkflowActionLabels {
+  title: string;
+  single: string;
+  many: string;
+  edit: string;
+}
+
 /**
  * One Create workflow of a code extension (ADR 0019). Studio lists it, checks its specs and
  * labels its images from these fields alone, without starting a process.
@@ -195,6 +218,8 @@ export interface CodeExtensionWorkflow {
   recipeId: string;
   /** API 1.16.0. Open existing navigation aliases of this recipe in the same workflow. */
   aliases?: string[];
+  /** API 1.33.0. Each declared alias opens exactly one mode. */
+  views?: WorkflowMode[];
   labels: { en: CodeExtensionWorkflowLabel; es?: CodeExtensionWorkflowLabel };
   /** Version of the `recipeParams` shape, for load recipe. */
   paramsVersion: number;
@@ -220,11 +245,15 @@ export interface CodeExtensionWorkflow {
     sequence?: boolean;
     /** API 1.24.0. Who supplies the prompt, primary action and results above the dock. */
     dock?: ExtensionDockOwner;
+    /** API 1.33.0. Studio owns the batch, progress, stop and retry. */
+    trackedAction?: { en: WorkflowActionLabels; es?: WorkflowActionLabels };
   };
   /** API 1.8.0: how far a batch can vary, and the prompt for a reference-only draft. */
   variation?: 'open' | 'details' | 'none';
   referencePromptFallback?: string;
   output?: {
+    /** API 1.33.0. Names shown beside the output count. */
+    names?: { en: { one: string; many: string }; es?: { one: string; many: string } };
     fidelity?: GenerationOutputFidelity;
     /** API 1.8.0: use the sheet's own fill, even with references, unless transparent. */
     sheetFill?: boolean;
@@ -374,6 +403,92 @@ const isWorkflowLabel = (value: unknown) =>
   typeof value.description === 'string' &&
   value.description.length <= 400;
 
+const isWorkflowCard = (value: unknown) =>
+  isSafeExtensionPath(value) && value.startsWith('assets/') && CARD_IMAGE.test(value);
+
+function isActionLabels(value: unknown) {
+  return (
+    isRecord(value) &&
+    ['title', 'single', 'many', 'edit'].every((key) => {
+      const label = value[key];
+      return typeof label === 'string' && label.trim() && label.length <= 80;
+    })
+  );
+}
+
+function validWorkflowViews(views: unknown, aliases: string[]) {
+  if (!Array.isArray(views) || !views.length || views.length > MAX_WORKFLOWS) return false;
+  const remaining = new Set(aliases);
+  const modes = new Set<string>();
+  for (const view of views) {
+    if (!isRecord(view)) return false;
+    const { mode, alias, labels, card, defaults, actions, requiresSource, sheetFillParam } = view;
+    if (typeof mode !== 'string' || !WORKFLOW_NAME_PATTERN.test(mode) || modes.has(mode))
+      return false;
+    modes.add(mode);
+    if (alias !== undefined && (typeof alias !== 'string' || !remaining.delete(alias) || !labels))
+      return false;
+    if (
+      labels !== undefined &&
+      (!isRecord(labels) ||
+        !isWorkflowLabel(labels.en) ||
+        (labels.es !== undefined && !isWorkflowLabel(labels.es)))
+    )
+      return false;
+    if (card !== undefined && !isWorkflowCard(card)) return false;
+    if (requiresSource !== undefined && typeof requiresSource !== 'boolean') return false;
+    for (const key of [sheetFillParam, view.aspectParam]) {
+      if (
+        key !== undefined &&
+        (typeof key !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key))
+      )
+        return false;
+    }
+    if (
+      defaults !== undefined &&
+      (!isRecord(defaults) ||
+        Object.keys(defaults).length > 64 ||
+        Object.entries(defaults).some(
+          ([key, value]) =>
+            !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key) ||
+            !(
+              (typeof value === 'string' && value.length <= 2000) ||
+              typeof value === 'boolean' ||
+              Number.isFinite(value)
+            ),
+        ))
+    )
+      return false;
+    if (
+      actions !== undefined &&
+      (!Array.isArray(actions) ||
+        !actions.length ||
+        actions.length > 512 ||
+        new Set(actions).size !== actions.length ||
+        actions.some((id) => typeof id !== 'string' || !id.trim() || id.length > 160))
+    )
+      return false;
+    if (
+      isRecord(defaults) &&
+      defaults.actionId !== undefined &&
+      (!Array.isArray(actions) || !actions.includes(defaults.actionId))
+    )
+      return false;
+  }
+  return remaining.size === 0;
+}
+
+/** All navigation names reserved by one workflow, including the original nested links. */
+export function workflowRouteIds(workflow: CodeExtensionWorkflow) {
+  return [
+    workflow.recipeId,
+    ...(workflow.aliases ?? []),
+    ...(workflow.views ?? []).flatMap((view) =>
+      view.alias ? [workflow.recipeId + '/' + view.mode] : [],
+    ),
+  ];
+}
+
 function parseWorkflows(extensionId: string, code: Record<string, unknown>, issues: string[]) {
   const workflows = isRecord(code.contributes) ? code.contributes.workflows : undefined;
   if (workflows === undefined) return;
@@ -393,25 +508,47 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
     const { recipeId, labels, paramsVersion, tasks, parameters, references, output, mcp } =
       workflow;
     const { category, icon, card, requires, helpers, composer } = workflow;
-    if (workflow.aliases !== undefined) {
-      const aliases = workflow.aliases;
-      const owner = typeof recipeId === 'string' && findWorkflowModuleForRecipe(recipeId);
+    const { aliases, views } = workflow;
+    if (aliases !== undefined) {
       if (
-        !owner ||
         workflow.runs ||
         !Array.isArray(aliases) ||
         !aliases.length ||
-        aliases.length > owner.workflows.length ||
+        aliases.length > MAX_WORKFLOWS ||
         new Set(aliases).size !== aliases.length ||
         aliases.some(
           (id) =>
             typeof id !== 'string' ||
-            (owner.recipeIds as readonly string[]).includes(id) ||
-            !(owner.workflows as readonly string[]).includes(id),
+            !isWorkflowRecipeIdOf(extensionId, id) ||
+            id.startsWith('recipe-') ||
+            ['default', 'styles', 'studio'].includes(id) ||
+            ids.has(id),
         )
       ) {
-        issues.push(`${at}.aliases must list distinct navigation aliases of this recipe`);
+        issues.push(`${at}.aliases must list distinct navigation ids`);
+      } else {
+        for (const id of aliases) ids.add(id);
       }
+    }
+    if (
+      views !== undefined &&
+      (workflow.runs || !validWorkflowViews(views, Array.isArray(aliases) ? aliases : []))
+    )
+      issues.push(`${at}.views needs distinct modes and a labeled view for each alias`);
+    if (isRecord(composer) && composer.trackedAction !== undefined) {
+      const labels = composer.trackedAction;
+      if (
+        workflow.runs ||
+        aliases ||
+        views ||
+        composer.dock !== 'studio' ||
+        !isRecord(labels) ||
+        !isActionLabels(labels.en) ||
+        (labels.es !== undefined && !isActionLabels(labels.es))
+      )
+        issues.push(
+          `${at}.composer.trackedAction needs a Studio dock and localized title, single, many and edit labels`,
+        );
     }
     if (typeof recipeId !== 'string' || !isWorkflowRecipeIdOf(extensionId, recipeId))
       issues.push(`${at}.recipeId must be a lowercase name or ${extensionId}/<name>`);
@@ -514,6 +651,19 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       issues.push(`${at}.output.fidelity must be ${WORKFLOW_FIDELITIES.join(', ')}`);
     if (isRecord(output) && output.sheetFill !== undefined && typeof output.sheetFill !== 'boolean')
       issues.push(`${at}.output.sheetFill must be a boolean`);
+    if (isRecord(output) && output.names !== undefined) {
+      const valid = (names: unknown) =>
+        isRecord(names) &&
+        [names.one, names.many].every(
+          (name) => typeof name === 'string' && name.trim() && name.length <= 80,
+        );
+      if (
+        !isRecord(output.names) ||
+        !valid(output.names.en) ||
+        (output.names.es !== undefined && !valid(output.names.es))
+      )
+        issues.push(`${at}.output.names needs singular and plural names`);
+    }
     const { variation, referencePromptFallback } = workflow;
     if (
       variation !== undefined &&
@@ -541,10 +691,7 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       issues.push(`${at}.category must be a lowercase key`);
     if (icon !== undefined && !(typeof icon === 'string' && PRESENTATION_KEY.test(icon)))
       issues.push(`${at}.icon must be a lowercase key`);
-    if (
-      card !== undefined &&
-      !(isSafeExtensionPath(card) && card.startsWith('assets/') && CARD_IMAGE.test(card))
-    )
+    if (card !== undefined && !isWorkflowCard(card))
       issues.push(`${at}.card must be a .webp, .png or .jpg path under assets/`);
     if (
       requires !== undefined &&

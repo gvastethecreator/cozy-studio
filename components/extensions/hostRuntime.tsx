@@ -98,6 +98,7 @@ export const WorkflowSlot = React.createContext<
       isGenerating: boolean;
       dock?: ExtensionDockOwner;
       upload?: (files: File[]) => void;
+      replaceSource?: (file: File) => void;
       sourceImage?: string;
       sourceSlots?: number;
       reviewedAction?: React.ReactNode;
@@ -111,11 +112,13 @@ function SourceImage({
   alt,
   className,
   index = 0,
+  onError,
   removeLabel,
 }: {
   alt: string;
   className?: string;
   index?: number;
+  onError?: () => void;
   removeLabel?: string;
 }) {
   const slot = React.useContext(WorkflowSlot);
@@ -126,7 +129,13 @@ function SourceImage({
   if (!src) return null;
   return (
     <>
-      <img src={src} alt={alt} className={className} draggable={false} />
+      <img
+        src={src}
+        alt={alt}
+        className={className}
+        draggable={false}
+        onError={() => onError?.()}
+      />
       {!!slot.sourceSlots && removeLabel && (
         <Button
           type="button"

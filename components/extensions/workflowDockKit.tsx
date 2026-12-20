@@ -1,7 +1,9 @@
-import { IconPencil } from '@tabler/icons-react';
+import { IconReplace, IconPencil } from '@tabler/icons-react';
 import React, { useContext, useRef, useState } from 'react';
 import type { ExtensionDockKit } from '../../packages/shared/src/extensionApi/api';
-import { useModuleMessagesReady } from '../../lib/i18n';
+import { Button } from '@/components/ui/button';
+import { focusFramePrompt } from '../recipes/useFrameSequence';
+import { useT, useModuleMessagesReady } from '../../lib/i18n';
 import { RecipeControls, RecipePrimaryAction } from '../recipes/RecipeWorkbenchContext';
 import { WorkflowSlot } from './hostRuntime';
 import { registerDockMessages } from '../recipes/dock/i18n/register';
@@ -14,6 +16,7 @@ import {
 import {
   DockGroup,
   DockRow,
+  StagePicture,
   StageUpload,
   WorkflowDockLayout,
 } from '../recipes/dock/WorkflowDockLayout';
@@ -113,7 +116,70 @@ function Upload({ title }: { title: string }) {
   return slot?.upload ? <StageUpload title={title} onFiles={slot.upload} /> : null;
 }
 
+function SourceStage({
+  title,
+  alt,
+  allowPrompt,
+}: Parameters<NonNullable<ExtensionDockKit['SourceStage']>>[0]) {
+  const slot = useContext(WorkflowSlot);
+  const { t } = useT();
+  const input = useRef<HTMLInputElement>(null);
+  if (!slot?.replaceSource) return null;
+  const replace = (files: File[]) => {
+    if (files.length && !slot.isGenerating) slot.replaceSource?.(files[0]);
+  };
+  if (slot.sourceImage)
+    return (
+      <StagePicture src={slot.sourceImage} label={alt} onReplace={replace}>
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          ref={input}
+          onChange={(event) => {
+            replace(Array.from(event.currentTarget.files ?? []));
+            event.currentTarget.value = '';
+          }}
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon-sm"
+          className="absolute top-2 right-2"
+          aria-label={t('dock.picture.replace')}
+          data-tooltip={t('dock.picture.replace')}
+          disabled={slot.isGenerating}
+          onClick={() => input.current?.click()}
+        >
+          <IconReplace aria-hidden="true" size={16} />
+        </Button>
+      </StagePicture>
+    );
+  return (
+    <div className="workflow-empty">
+      <StageUpload title={title} onFiles={replace} />
+      <div className="workflow-empty-actions">
+        {allowPrompt && (
+          <button type="button" className="workflow-empty-action" onClick={focusFramePrompt}>
+            {t('dock.empty.prompt')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="workflow-empty-action"
+          onClick={() => {
+            window.location.hash = 'library';
+          }}
+        >
+          {t('dock.empty.library')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export const workflowDockKit = {
+  SourceStage,
   Layout,
   StageUpload: Upload,
   Group: DockGroup,

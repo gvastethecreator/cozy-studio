@@ -8,6 +8,7 @@ import {
   findWorkflowLabel,
   type WorkflowLabel,
 } from '../../../../../packages/shared/src/extensionApi/workflowLabels';
+import { findWorkflowModuleForWorkflow } from '../../../../../packages/shared/src/workflowModules';
 import type { WorkflowLabelStore } from '../../workflowLabelStore';
 import { existsSync, statSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -30,6 +31,7 @@ import type {
 import {
   extensionPublisher,
   isBareWorkflowRecipeId,
+  workflowRouteIds,
   STUDIO_EXTENSION_API_VERSION,
   type CodeExtensionManifest,
   type CodeExtensionPermission,
@@ -630,13 +632,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       };
     // Bare workflow ids belong to first-party extensions: official copies and dev sources.
     if (
-      manifest.code.contributes?.workflows?.some((workflow) =>
-        isBareWorkflowRecipeId(workflow.recipeId),
+      shadowsRoute ||
+      (manifest.code.contributes?.workflows?.some((workflow) =>
+        workflowRouteIds(workflow).some(isBareWorkflowRecipeId),
       ) &&
-      !(
-        extensionPublisher(manifest.id) === options.official.publisher &&
-        (origin === 'dev' || base.official)
-      )
+        !(
+          extensionPublisher(manifest.id) === options.official.publisher &&
+          (origin === 'dev' || base.official)
+        ))
     )
       return {
         ...base,
@@ -1741,14 +1744,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       }
       // One enabled extension owns each workflow recipe id.
       const recipeIds = new Set(
-        (manifest.code.contributes?.workflows ?? []).map((workflow) => workflow.recipeId),
+        (manifest.code.contributes?.workflows ?? []).flatMap(workflowRouteIds),
       );
       if (recipeIds.size > 0) {
         const owner = (await listWorkflows()).find(
           (listing) =>
             listing.enabled &&
             listing.extensionId !== id &&
-            recipeIds.has(listing.workflow.recipeId),
+            workflowRouteIds(listing.workflow).some((route) => recipeIds.has(route)),
         );
         if (owner)
           throw withServerText(

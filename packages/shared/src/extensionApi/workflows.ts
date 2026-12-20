@@ -220,8 +220,14 @@ export function workflowReferences(
 export function workflowOutputBackground(
   workflow: CodeExtensionWorkflow,
   background: GenerationOutputContract['background'] = 'auto',
+  params: Record<string, unknown> = {},
 ) {
-  return workflow.output?.sheetFill && background === 'auto' ? 'opaque' : background;
+  if (background !== 'auto') return background;
+  const key = workflow.views?.find((view) => view.mode === params.mode)?.sheetFillParam;
+  const fill = key && Object.hasOwn(params, key) ? params[key] : undefined;
+  return workflow.output?.sheetFill || (typeof fill === 'string' && fill.trim())
+    ? 'opaque'
+    : background;
 }
 
 /**
@@ -244,7 +250,7 @@ export function applyWorkflowContribution(
   spec.recipeId = workflow.recipeId;
   spec.recipeParams = params;
   spec.output.fidelity = workflow.output?.fidelity ?? 'standard';
-  spec.output.background = workflowOutputBackground(workflow, spec.output.background);
+  spec.output.background = workflowOutputBackground(workflow, spec.output.background, params);
   if (spec.quality) {
     spec.quality.qualityPresetId = resolveQualityPresetId(spec.task);
     spec.quality.constraints[0] = buildGenerationBackgroundInstruction(

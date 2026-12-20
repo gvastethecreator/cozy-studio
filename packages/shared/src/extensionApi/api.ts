@@ -473,7 +473,7 @@ export interface ExtensionFrameSequence {
 export interface ExtensionWorkflowViewProps {
   /** API 1.16.0. The registered view named by the current alias. Absent on the main route. */
   aliasView?: string;
-  /** API 1.16.0. Alias workflows with a primary source can use Create's upload pipeline. */
+  /** API 1.33.0. Editors with a Studio dock or source-first layout replace the first image in place through Create. */
   replaceSource?(file: ExtensionUploadFile): void;
   /** Also available for queued run workflows with declared references. */
   addReferences?(files: ExtensionUploadFile[]): void;
@@ -482,6 +482,8 @@ export interface ExtensionWorkflowViewProps {
   reviewActions?(
     actions: {
       params: Record<string, unknown>;
+      /** API 1.33.0. Localized name shown next to this prompt in the review. */
+      label?: string;
       prompt: string;
       outputBackground?: 'transparent' | 'workflow';
     }[],
@@ -582,6 +584,8 @@ export interface ExtensionDockKit {
     )
   >;
   StageUpload: ExtensionComponent<{ title: string }>;
+  /** API 1.33.0. Studio draws the source and handles replacement, including load errors. */
+  SourceStage?: ExtensionComponent<{ title: string; alt: string; allowPrompt?: boolean }>;
   Group: ExtensionComponent<{ name?: string; children: unknown }>;
   ChoiceTiles: ExtensionComponent<
     DockSelection & {
@@ -615,6 +619,8 @@ export interface ExtensionCreateKit {
     className?: string;
     index?: number;
     removeLabel?: string;
+    /** API 1.33.0. No event, path or image data is exposed. */
+    onError?(): void;
   }>;
   /** API 1.9.0: a loaded frame, or the active reference when frameId is omitted. */
   FrameImage: ExtensionComponent<{

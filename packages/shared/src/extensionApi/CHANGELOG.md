@@ -2,6 +2,13 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.33.0
+
+- Declare `views` for reviewed workflows. Each view has a unique `mode`, optional schema controls in `defaults` and the IDs of its available `actions`. Omit actions for a preview. Use `requiresSource`, `aspectParam` and `sheetFillParam` for a required image, canvas ratio control and nonempty fill color. Explicit transparency wins.
+- Map every navigation ID in `aliases` to one view with `alias`, localized `labels` and an optional `card` under `assets/`. The two names are `#recipe-<alias>` and `#recipe-<recipeId>/<mode>`. Use `setParams({mode})` on the main route. Modes share the subject and references and keep separate controls, prompts, ratios, output backgrounds and counts. Pass a localized `label` with each `reviewActions` request. Studio checks the mode, action and schema before review.
+- A workflow using the Studio dock can declare `composer.trackedAction` with `title`, `single`, `many` and `edit` under `en` and optionally `es`. Use `output.names` with `one` and `many` in the same languages for the output count.
+- Ordinary Studio docks with references can use `replaceSource(file)` and `host.create.dock.SourceStage` with `title`, `alt` and optional `allowPrompt`. Replacement preserves subsequent references. The stage offers recovery after an image fails to load. Custom previews can use `SourceImage.onError()`. These additions return no image data.
+
 ## 1.32.0
 
 - Declare `code.contributes.viewActions` with an `id`, `labels` in English and Spanish, `target` (`main` or `dock`) and `placements` (`header`, `create`, `reference`, `image`, `viewer`, `selection`, `drop` or `page`). The UI returns `views.main` and optionally `views.dock`. Read `handoff.id` once per action. The dock receives the current selection and a close callback. A view with `keepMounted: true` stays mounted after its first visit until disabled. Check `active` before showing dialogs.

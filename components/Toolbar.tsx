@@ -204,7 +204,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
 });
 
 function useToolbarController(props: ToolbarProps) {
-  const { t } = useT();
+  const { t, language } = useT();
   const draftPersistence = useGenerationDraft();
   const workbench = React.useContext(RecipeWorkbenchContext);
   const {
@@ -719,14 +719,18 @@ function useToolbarController(props: ToolbarProps) {
       generationConfig.recipeParams,
       currentBatch,
     );
-    outputLabel = t(`create.output.${kind}`, { count });
+    const names = enabledExtensionWorkflow(activeRecipe)?.output?.names;
+    const form = (language === 'es' ? names?.es : undefined) ?? names?.en;
+    outputLabel = form
+      ? count + ' ' + (count === 1 ? form.one : form.many)
+      : t(`create.output.${kind}`, { count });
     if (cells)
       outputDetails.push(
         t(kind === 'storyboards' ? 'create.output.scenes' : 'create.output.cells', {
           count: cells,
         }),
       );
-    if (kind !== 'images') outputDetails.push(t('create.output.files', { count }));
+    if (form || kind !== 'images') outputDetails.push(t('create.output.files', { count }));
   }
   const outputSummary = [outputLabel, ...outputDetails].join(' · ');
   const formatOrientation = t(

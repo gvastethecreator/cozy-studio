@@ -841,12 +841,14 @@ describe('workflow extensions', () => {
     });
 
   /** A dev copy of the fixture under another id whose one workflow claims `recipeId`. */
-  function devCopy(host: string, id: string, recipeId: string) {
+  function devCopy(host: string, id: string, recipeId: string, aliases?: string[]) {
     const target = path.join(root, host, 'dev', id);
     cpSync(WORKFLOW_FIXTURE, target, { recursive: true });
     const manifest = JSON.parse(readFileSync(path.join(target, 'extension.json'), 'utf8'));
     manifest.id = id;
-    manifest.code.contributes.workflows = [{ ...manifest.code.contributes.workflows[0], recipeId }];
+    manifest.code.contributes.workflows = [
+      { ...manifest.code.contributes.workflows[0], recipeId, aliases },
+    ];
     writeFileSync(path.join(target, 'extension.json'), JSON.stringify(manifest));
   }
 
@@ -1230,11 +1232,19 @@ describe('workflow extensions', () => {
     devCopy('owners', 'example.flow-a', 'fixture-poster');
     devCopy('owners', 'example.flow-b', 'fixture-poster');
     devCopy('owners', 'other.flow-c', 'fixture-poster');
+    devCopy('owners', 'example.flow-d', 'example.flow-d/sketch', ['fixture-poster']);
+    devCopy('owners', 'other.flow-e', 'other.flow-e/sketch', ['fixture-ink']);
     const host = makeHost('owners');
     expect((await host.list()).extensions.find((item) => item.id === 'other.flow-c')).toMatchObject(
       { state: 'blocked', reason: 'uses a workflow id reserved for first-party extensions' },
     );
+    expect((await host.list()).extensions.find((item) => item.id === 'other.flow-e')?.state).toBe(
+      'blocked',
+    );
     await host.enable('example.flow-a', WORKFLOW_APPROVAL);
+    expect(await errorCode(host.enable('example.flow-d', WORKFLOW_APPROVAL))).toBe(
+      'workflow_in_use',
+    );
     expect(await errorCode(host.enable('example.flow-b', WORKFLOW_APPROVAL))).toBe(
       'workflow_in_use',
     );

@@ -10,7 +10,7 @@ import {
   projectStyleCompositionDraft,
   readSelectedStyleDraft,
 } from '../components/recipes/styleCompositionDraft';
-import { getRecipeBehavior, getRecipeComposerLayout } from '../lib/recipeModules';
+import { getRecipeDraft, getRecipeComposerLayout } from '../lib/recipeModules';
 
 const EMPTY_DRAFTS: Record<string, ImageGenerationConfig> = {};
 const recoverDrafts = (
@@ -132,7 +132,7 @@ export function useScopedGenerationDraft(
         notify?.(t('recentStyles.saveError'));
       });
   }, [draftsReady, studioDraft, workspace, notify]);
-  const scopeDraft = getRecipeBehavior(getScopeRecipe(scope))?.draft;
+  const scopeDraft = getRecipeDraft(getScopeRecipe(scope));
   const config = useMemo(() => {
     const active = drafts[scope] ?? DEFAULT_GENERATION_CONFIG;
     const shared = withWorkspaceAttachments(
@@ -166,7 +166,7 @@ export function useScopedGenerationDraft(
           updated,
           getAspectRecipe(scope, updated.recipeId),
         );
-        const updatedDraft = getRecipeBehavior(updated.recipeId)?.draft;
+        const updatedDraft = getRecipeDraft(updated.recipeId);
         if (updatedDraft) updated = updatedDraft.commit(updated);
         if (scope.endsWith(':studio')) updated = projectStyleCompositionDraft(updated);
         return {
@@ -183,10 +183,8 @@ export function useScopedGenerationDraft(
       setDrafts((current) => {
         const key = `${workspace}:${recipeId === 'styles' ? 'studio' : (recipeId ?? 'studio')}`;
         const restored =
-          getRecipeBehavior(recipeId)?.draft?.restore(
-            current[key] ?? DEFAULT_GENERATION_CONFIG,
-            value,
-          ) ?? value;
+          getRecipeDraft(recipeId)?.restore(current[key] ?? DEFAULT_GENERATION_CONFIG, value) ??
+          value;
         return {
           ...shareWorkspaceAttachments(current, workspace, restored.attachments),
           [key]: restored,

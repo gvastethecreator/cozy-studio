@@ -62,6 +62,14 @@ function paramsSchema(workflow: CodeExtensionListWorkflow) {
   return compiled.get(workflow) ?? null;
 }
 
+/** A proposal must pass the schema unchanged by any draft repair. */
+export function checkedWorkflowControls(workflow: CodeExtensionListWorkflow, controls: unknown) {
+  const schema = paramsSchema(workflow);
+  if (!schema || !isRecord(controls)) return null;
+  const result = checkWorkflowParams(schema, controls);
+  return result.ok ? result.value : null;
+}
+
 /** The view's params: the saved ones with the schema defaults, or the defaults when they fail. */
 export function readExtensionWorkflowParams(
   workflow: CodeExtensionListWorkflow,
@@ -71,6 +79,11 @@ export function readExtensionWorkflowParams(
   if (!schema) return isRecord(saved) ? saved : {};
   const checked = checkWorkflowParams(schema, saved);
   if (checked.ok) return checked.value;
+  if (isRecord(saved)) {
+    const fitted = partitionWorkflowParams(schema, workflow.schema, saved);
+    const partial = checkWorkflowParams(schema, fitted.params);
+    if (partial.ok) return partial.value;
+  }
   const defaults = checkWorkflowParams(schema, {});
   return defaults.ok ? defaults.value : {};
 }
@@ -118,7 +131,11 @@ export async function applyExtensionWorkflowSpec(
     task: spec.task === 'image_edit' || spec.task === 'model_generate' ? spec.task : null,
     prompt,
     negativePrompt: spec.negativePrompt ?? null,
-    outputBackground: workflowOutputBackground(workflow, spec.output.background),
+    outputBackground: workflowOutputBackground(
+      workflow,
+      spec.output.background,
+      checkedParams.value,
+    ),
     params: checkedParams.value,
     references: workflowReferences(workflow, attachments),
   };

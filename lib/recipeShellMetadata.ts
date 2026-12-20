@@ -1,9 +1,10 @@
 import type { RecipeId } from '../types';
 import { extractRecipeIdFromRecipeContext } from '../packages/shared/src/promptTransport';
 import type { WORKFLOW_MODULES } from '../packages/shared/src/workflowModules';
-import { isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
+import { getExtensionAlias, isRegisteredRecipeId, type RegisteredRecipeId } from './recipeIds';
 import { extensionWorkflowTitle } from './codeExtensionState';
-import { t, type TranslationKey } from './i18n';
+import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
+import { getLanguage, t, type TranslationKey } from './i18n';
 
 const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, TranslationKey>> = {
   remaster: 'composer.placeholder.remaster',
@@ -17,6 +18,8 @@ const RECIPE_PROMPT_PLACEHOLDERS: Partial<Record<RegisteredRecipeId, Translation
 };
 
 export function getRecipeShellTitle(recipeId: string, aliasId?: string | null) {
+  const view = getExtensionAlias(aliasId);
+  if (view?.targetRecipeId === recipeId) return extensionWorkflowLabel(view, getLanguage()).title;
   if (!isRegisteredRecipeId(recipeId)) return extensionWorkflowTitle(recipeId) ?? recipeId;
   return recipeId === 'styles' ? t('nav.styles') : t(`create.workflow.title.${recipeId}`);
 }

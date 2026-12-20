@@ -1,5 +1,6 @@
 // Recipe rules the composer needs on startup: output background and reference limits. This file
 // stays light, so it must not import recipe modules, their catalogs, or their prompt builders.
+import { workflowOutputBackground } from '../../packages/shared/src/extensionApi/workflows';
 import { enabledExtensionWorkflow, type RegisteredRecipeId } from '../recipeIds';
 import type { RecipeBackgroundBehavior, RecipeBehavior } from './types';
 import { getWorkflowReplacement } from './workflowReplacements';
@@ -35,6 +36,10 @@ export function getRecipeBackground(
 ): RecipeBackgroundBehavior | undefined {
   if (!recipeId) return undefined;
   const workflow = enabledExtensionWorkflow(recipeId);
+  if (workflow?.views)
+    return {
+      usesSheetFill: (params) => workflowOutputBackground(workflow, 'auto', params) === 'opaque',
+    };
   if (workflow && !workflow.aliases)
     return workflow.output?.sheetFill ? spritesheetBackground : undefined;
   const replacement = getWorkflowReplacement(recipeId);

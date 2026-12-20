@@ -12,12 +12,11 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useT } from '../../lib/i18n';
-import characterLabLabelsEs from '../../lib/characterLabLabels.es.json';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 import { resolveProviderMaxInputImages } from '../../lib/composerProviderProjection';
 import type { RecipeDraftBehavior, WorkflowViewProps } from '../../lib/recipeModules/types';
-import { readExtensionWorkflowParams } from '../../lib/workflowExtensions';
+import { checkedWorkflowControls } from '../../lib/workflowExtensions';
 import { isCodexHttpImageSizeTier } from '../../packages/shared/src/codexExecutionContract';
 import type {
   CodeExtensionListWorkflow,
@@ -50,7 +49,6 @@ type Review = {
   actionLabels?: { id: string; label: string }[];
   variants: number;
   correction?: boolean;
-  queued?: boolean;
   sourceFirst?: boolean;
   answer: (confirm: boolean) => void;
 };
@@ -204,13 +202,19 @@ export function useWorkflowRunGeneration({
         if (!Array.isArray(input) || !input.length || input.length > 8) throw new Error();
         const seen = new Set<string>();
         const requests = structuredClone(input);
-        const actions = requests.map(({ params: proposed, prompt, outputBackground }) => {
-          const params = readExtensionWorkflowParams(workflow, proposed);
+        const actions = requests.map(({ params: proposed, label, prompt, outputBackground }) => {
+          const params = checkedWorkflowControls(workflow, proposed);
+          if (
+            !params ||
+            (label !== undefined &&
+              (typeof label !== 'string' || !label.trim() || label.length > 160))
+          )
+            throw new Error();
           const restored =
             typeof params.actionId === 'string'
               ? projection.project(config, params.actionId)
               : null;
-          const effective = restored?.recipeParams;
+          const effective = workflow.views ? params : restored?.recipeParams;
           if (
             typeof prompt !== 'string' ||
             !prompt.trim() ||
@@ -222,7 +226,12 @@ export function useWorkflowRunGeneration({
             effective.actionId !== params.actionId ||
             effective.mode !== config.recipeParams?.mode ||
             params.mode !== effective.mode ||
-            effective.capability !== 'ready' ||
+            (effective.capability !== undefined && effective.capability !== 'ready') ||
+            (workflow.views &&
+              (effective.subject ?? '') !== (config.recipeParams?.subject ?? '')) ||
+            (workflow.views &&
+              scope.aliasView !== undefined &&
+              effective.mode !== scope.aliasView) ||
             (outputBackground !== undefined &&
               outputBackground !== 'workflow' &&
               outputBackground !== 'transparent')
@@ -232,6 +241,11 @@ export function useWorkflowRunGeneration({
           return {
             prompt,
             params: effective,
+            label:
+              label ??
+              (typeof effective.actionLabel === 'string'
+                ? effective.actionLabel.slice(0, 160)
+                : params.actionId),
             aspectRatio: restored.aspectRatio,
             outputBackground: outputBackground ?? config.outputBackground,
           };
@@ -254,9 +268,9 @@ export function useWorkflowRunGeneration({
           !(await confirm({
             attachments,
             prompts: actions.map((action) => action.prompt),
-            actionLabels: actions.map(({ params }) => ({
+            actionLabels: actions.map(({ params, label }) => ({
               id: String(params.actionId),
-              label: String(params.actionLabel),
+              label,
             })),
             variants: batchCount * actions.length,
             sourceFirst: workflow.composer?.sourceFirst,
@@ -407,7 +421,6 @@ export function useWorkflowRunGeneration({
         const jobs = new Set<string>();
         if (
           !(await confirm({
-            queued: true,
             attachments,
             prompts: items.map((i) => i.prompt),
             actionLabels: items.map((i) => ({ id: i.id, label: i.id })),
@@ -436,8 +449,9 @@ export function useWorkflowRunGeneration({
             const handoff = structuredClone(await prepare(item.id));
             if (!live()) return false;
             const { prompt, variants, referenceImageIds } = handoff;
-            const params = readExtensionWorkflowParams(scope.workflow, handoff.params);
+            const params = checkedWorkflowControls(scope.workflow, handoff.params);
             if (
+              !params ||
               handoff.runId !== scope.runId ||
               params.runId !== scope.runId ||
               params.runItemId !== item.id ||
@@ -525,9 +539,10 @@ export function useWorkflowRunGeneration({
       try {
         const handoff: Handoff = structuredClone(input);
         const { referenceImageIds: ids, variants, prompt } = handoff;
-        const params = readExtensionWorkflowParams(scope.workflow, handoff.params);
+        const params = checkedWorkflowControls(scope.workflow, handoff.params);
         const max = scope.workflow.references?.max ?? 0;
         if (
+          !params ||
           handoff.runId !== scope.runId ||
           params.runId !== scope.runId ||
           !params.runItemId ||
@@ -609,25 +624,32 @@ export function useWorkflowRunGeneration({
       ) : run?.phase === 'done' || run?.phase === 'stopped' ? (
         <span role="status">{t(run.phase === 'done' ? 'dock.run.done' : 'dock.run.stopped')}</span>
       ) : null),
-    dialog: review && <RunDialog review={review} provider={provider} />,
+    dialog: review && (
+      <RunDialog review={review} provider={provider} names={workflow.output?.names} />
+    ),
   };
 }
 
 function RunDialog({
-  review: { answer, queued, prompts, actionLabels, variants, correction, sourceFirst, attachments },
+  review: { answer, prompts, actionLabels, variants, correction, sourceFirst, attachments },
   provider,
+  names,
 }: {
+  names?: NonNullable<CodeExtensionListWorkflow['output']>['names'];
   review: Review;
   provider: string;
 }) {
   const { t, language } = useT();
-  const labels: Readonly<Record<string, string>> = characterLabLabelsEs;
+  const output = (language === 'es' ? names?.es : undefined) ?? names?.en;
   const [ready, setReady] = useState(0);
   const [failed, setFailed] = useState(false);
   const wildcards = prompts.some((prompt) => hasWildcardSyntax(prompt));
-  const count = t(wildcards ? 'extensions.run.variants' : 'create.output.images', {
-    count: variants,
-  });
+  const count =
+    output && !wildcards
+      ? variants + ' ' + (variants === 1 ? output.one : output.many)
+      : t(wildcards ? 'extensions.run.variants' : 'create.output.images', {
+          count: variants,
+        });
   return (
     <Dialog
       open
@@ -652,10 +674,10 @@ function RunDialog({
         </div>
         {actionLabels && prompts.length > 1 ? (
           <div className="max-h-[40vh] overflow-y-auto text-sm">
-            {actionLabels.map(({ id, label }, i) => (
+            {actionLabels.map(({ label }, i) => (
               <details key={label + i} className="border-b border-[var(--wb-line)] last:border-0">
                 <summary className="cursor-pointer rounded-[var(--wb-radius)] px-2 py-2 font-medium hover:bg-[var(--wb-well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring-color)]">
-                  {i + 1}. {!queued && language === 'es' ? (labels[id] ?? label) : label}
+                  {i + 1}. {label}
                 </summary>
                 <p className="px-2 pb-3 whitespace-pre-wrap break-words text-[var(--wb-muted)]">
                   {prompts[i]}

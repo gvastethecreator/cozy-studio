@@ -19,7 +19,7 @@ import type { RecipeId } from '../types';
 import { isRecipeComponentLoaded, preloadRecipeComponent } from '../lib/recipeRouteModules';
 import { isGlobalTransitioning, startViewTransition } from '../utils/transitionUtils';
 import {
-  resolveRecipeAlias,
+  resolveWorkflowAlias,
   resolveRecipeAliasHashSegment,
   resolveRecipeRouteHashSegment,
   type RecipeAliasId,
@@ -330,7 +330,7 @@ export function useHashRouter() {
         typeof aliasIdOrBeforeCommit === 'function' ? null : (aliasIdOrBeforeCommit ?? null);
       const beforeCommit =
         typeof aliasIdOrBeforeCommit === 'function' ? aliasIdOrBeforeCommit : beforeCommitArg;
-      const alias = resolveRecipeAlias(aliasId);
+      const alias = resolveWorkflowAlias(aliasId);
       const activeRecipeAliasId = alias?.targetRecipeId === recipeId ? alias.id : null;
 
       commitRoute(

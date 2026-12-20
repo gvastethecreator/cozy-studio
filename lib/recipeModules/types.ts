@@ -1,3 +1,4 @@
+import type { WorkflowActionLabels } from '../../packages/shared/src/extensionApi/manifest';
 import type {
   GenerationOutputContract,
   GenerationOutputFidelity,
@@ -74,12 +75,14 @@ export interface RecipeComposerLayout {
   /** The view has its own source and reference controls. */
   ownsReferences?: boolean;
   /** Studio tracks the composer's batch and offers stop and retry. */
-  trackedAction?: {
-    title: MessageKey;
-    single: MessageKey;
-    many: MessageKey;
-    edit: MessageKey;
-  };
+  trackedAction?:
+    | { en: WorkflowActionLabels; es?: WorkflowActionLabels }
+    | {
+        title: MessageKey;
+        single: MessageKey;
+        many: MessageKey;
+        edit: MessageKey;
+      };
 }
 
 export type RecipeParams = Record<string, unknown>;

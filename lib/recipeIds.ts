@@ -2,7 +2,7 @@ import type {
   CodeExtensionListItem,
   CodeExtensionListWorkflow,
 } from '../packages/shared/src/extensionApi/api';
-import { isWorkflowRecipeId } from '../packages/shared/src/extensionApi/manifest';
+import { isWorkflowRecipeId, workflowRouteIds } from '../packages/shared/src/extensionApi/manifest';
 import type { BuiltInRecipeId } from '../types';
 
 export type RegisteredRecipeId = BuiltInRecipeId;
@@ -37,9 +37,55 @@ const extensionRecipes = new Map<
   { workflow: CodeExtensionListWorkflow; enabled: boolean }
 >();
 
-export function setExtensionRecipes(
-  extensions: readonly Pick<CodeExtensionListItem, 'state' | 'workflows'>[],
-) {
+type WorkflowList = readonly Pick<CodeExtensionListItem, 'state' | 'workflows'>[];
+
+export function workflowAliases(extensions: WorkflowList) {
+  const owners = extensions
+    .filter((item) => item.state === 'enabled')
+    .flatMap((item) => item.workflows);
+  const routes = new Set<string>();
+  const conflicts = new Set<string>();
+  for (const workflow of owners) {
+    for (const id of workflowRouteIds(workflow)) {
+      if (routes.has(id)) conflicts.add(id);
+      routes.add(id);
+    }
+  }
+  return owners.flatMap((workflow) =>
+    (workflow.views ?? []).flatMap((view) => {
+      if (
+        !view.alias ||
+        !view.labels ||
+        conflicts.has(workflow.recipeId) ||
+        isRegisteredRecipeId(view.alias)
+      )
+        return [];
+      const hashSegments = [view.alias, workflow.recipeId + '/' + view.mode];
+      if (hashSegments.some((id) => conflicts.has(id))) return [];
+      return [
+        {
+          id: view.alias,
+          targetRecipeId: workflow.recipeId,
+          view: view.mode,
+          hashSegments,
+          labels: view.labels,
+          card: view.card ?? workflow.card,
+        },
+      ];
+    }),
+  );
+}
+
+const extensionAliases = new Map<string, ReturnType<typeof workflowAliases>[number]>();
+export function getExtensionAlias(segment: string | null | undefined) {
+  return segment ? extensionAliases.get(segment) : undefined;
+}
+
+export function setExtensionRecipes(extensions: WorkflowList) {
+  extensionAliases.clear();
+  for (const alias of workflowAliases(extensions)) {
+    for (const segment of alias.hashSegments) extensionAliases.set(segment, alias);
+  }
   extensionRecipes.clear();
   for (const extension of extensions) {
     const enabled = extension.state === 'enabled';

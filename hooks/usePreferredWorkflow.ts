@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { PreferredWorkflow } from '../packages/shared/src/workflowCatalog';
-import { resolveRecipeAlias, type RecipeAliasId } from '../lib/recipeAliases';
+import { resolveWorkflowAlias, type RecipeAliasId } from '../lib/recipeAliases';
 import type { RecipeId } from '../types';
 import { isWorkflowEnabled } from '../lib/workflowModuleState';
 import { currentCodeExtensions } from '../lib/codeExtensionState';
@@ -29,7 +29,7 @@ export function usePreferredWorkflow(
     // A preferred workflow with no active owner falls back to Create.
     if (id === 'default' || !isWorkflowEnabled(id)) navigateToDefault();
     else {
-      const alias = resolveRecipeAlias(id);
+      const alias = resolveWorkflowAlias(id);
       navigateToRecipe(alias?.targetRecipeId ?? (id as string), alias?.id);
     }
   }, [navigateToDefault, navigateToRecipe]);

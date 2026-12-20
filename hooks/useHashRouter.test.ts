@@ -131,8 +131,24 @@ describe('resolveHashRouterState', () => {
         aliases: CHARACTER_LAB_RECIPE_ALIASES.map((a) => a.id),
       } as CodeExtensionListWorkflow,
     ];
+    const synthetic = {
+      recipeId: 'example.fixture-workflow/sketch',
+      aliases: ['fixture-outline'],
+      views: [
+        {
+          mode: 'outline',
+          alias: 'fixture-outline',
+          labels: { en: { title: 'Outline', description: '' } },
+        },
+      ],
+    } as CodeExtensionListWorkflow;
     try {
-      setExtensionRecipes([{ state: 'enabled', workflows }]);
+      setExtensionRecipes([{ state: 'enabled', workflows: [...workflows, synthetic] }]);
+      for (const path of ['fixture-outline', 'example.fixture-workflow/sketch/outline'])
+        expect(resolveHashRouterState(studioRoute, '#recipe-' + path)).toMatchObject({
+          activeRecipeId: synthetic.recipeId,
+          activeRecipeAliasId: 'fixture-outline',
+        });
       for (const alias of CHARACTER_LAB_RECIPE_ALIASES)
         for (const segment of alias.hashSegments)
           expect(resolveHashRouterState(studioRoute, '#recipe-' + segment)).toEqual({

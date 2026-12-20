@@ -97,6 +97,47 @@ describe('parseCodeExtensionManifest', () => {
       ),
     ).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(workflowFixture)).toMatchObject({ ok: true });
+    const sketch = readFixtureFile('example.fixture-workflow', 'sketch.aliases.json');
+    const views = ['outline', 'shade'].map((mode) => ({
+      mode,
+      alias: 'fixture-' + mode,
+      labels: poster.labels,
+      card: 'assets/' + mode + '.webp',
+      defaults: { strength: 1 },
+      actions: ['draw'],
+      sheetFillParam: 'color',
+    }));
+    const workflows = (workflowFixture.code.contributes as { workflows: Record<string, unknown>[] })
+      .workflows;
+    const updated = workflows.map((item) =>
+      item.recipeId === sketch.recipeId ? { ...item, ...sketch, views } : item,
+    );
+    expect(
+      parseCodeExtensionManifest(
+        withCode({ contributes: { workflows: updated } }, workflowFixture),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      parseCodeExtensionManifest(withWorkflow({ ...sketch, views: [views[0], views[0]] })).ok,
+    ).toBe(false);
+    expect(
+      parseCodeExtensionManifest(
+        withWorkflow({ ...sketch, views: [views[0], { ...views[1], card: '../file.png' }] }),
+      ).ok,
+    ).toBe(false);
+    const action = { title: 'Drawing', single: 'Draw', many: 'Draw several', edit: 'Edit' };
+    expect(
+      parseCodeExtensionManifest(
+        withWorkflow({ composer: { dock: 'studio', trackedAction: { en: action } } }),
+      ).ok,
+    ).toBe(true);
+    expect(
+      parseCodeExtensionManifest(
+        withWorkflow({
+          composer: { dock: 'studio', trackedAction: { en: { ...action, edit: '' } } },
+        }),
+      ).ok,
+    ).toBe(false);
     for (const dock of ['studio', 'workflow']) {
       expect(parseCodeExtensionManifest(withWorkflow({ composer: { dock } }))).toMatchObject({
         ok: true,
@@ -149,7 +190,14 @@ describe('parseCodeExtensionManifest', () => {
       withWorkflow({ tasks: { default: 'model_generate', supported: ['model_generate'] } }),
       'model_output',
     ],
-    ['aliases of another workflow', withWorkflow({ aliases: ['character-scenes'] }), 'aliases'],
+    [
+      'aliases of another publisher',
+      withWorkflow({ aliases: ['other.example/outline'] }),
+      'aliases',
+    ],
+    ['duplicate aliases', withWorkflow({ aliases: ['fixture-shade', 'fixture-shade'] }), 'aliases'],
+    ['alias shadows a recipe', withWorkflow({ aliases: [poster.recipeId] }), 'duplicate'],
+    ['core route alias', withWorkflow({ aliases: ['styles'] }), 'aliases'],
     [
       'saving to the Library without a source to read',
       withCode({ permissions: ['library.save'] }),

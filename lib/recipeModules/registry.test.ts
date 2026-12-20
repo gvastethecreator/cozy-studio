@@ -26,11 +26,20 @@ describe('recipe registry', () => {
         .sort(),
     ).toEqual([...REGISTERED_RECIPE_IDS].sort());
     expect(getRecipeBehavior('toString')).toBeNull();
+    const recipeId = 'example.fixture-workflow/board';
+    const en = { title: 'Board', single: 'Draw scene', many: 'Draw scenes', edit: 'Edit' };
+    const trackedAction = { en, es: { ...en, many: 'Dibujar escenas' } };
+    const workflow = { recipeId, composer: { dock: 'studio', trackedAction } } as Parameters<
+      typeof setExtensionRecipes
+    >[0][number]['workflows'][number];
     try {
       setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+      expect(getRecipeModule(recipeId)).toBeNull();
+      expect(getRecipeComposerLayout(recipeId).trackedAction).toEqual(trackedAction);
       setExtensionRecipes([
         { state: 'enabled', workflows: [{ ...workflow, composer: { dock: 'workflow' } }] },
       ]);
+      expect(getRecipeComposerLayout(recipeId).trackedAction).toBeUndefined();
     } finally {
       setExtensionRecipes([]);
     }

@@ -25,19 +25,28 @@ export default function TrackedBatchAction({
   draftKey: string;
   onGenerate: (run: { count: number; onJobCreated: (job: Job) => void }) => void;
 }) {
-  const { t } = useT();
+  const { t, language } = useT();
   const ready = useModuleMessagesReady(MESSAGES, registerDockMessages);
-  const state = useWorkflowRun(t(labels.title));
+  const text =
+    'en' in labels
+      ? ((language === 'es' ? labels.es : undefined) ?? labels.en)
+      : {
+          title: t(labels.title),
+          single: t(labels.single),
+          many: t(labels.many),
+          edit: t(labels.edit),
+        };
+  const state = useWorkflowRun(text.title);
   const { clear } = state;
   useEffect(() => clear(), [clear, draftKey]);
   if (!ready) return null;
   return (
     <WorkflowRunAction
-      label={t(count === 1 ? labels.single : labels.many)}
+      label={count === 1 ? text.single : text.many}
       icon={<IconSparklesFilled size={16} aria-hidden="true" />}
       cost={count}
       provider={provider}
-      need={need && { ...need, fix: { label: t(labels.edit), onClick: focusFramePrompt } }}
+      need={need && { ...need, fix: { label: text.edit, onClick: focusFramePrompt } }}
       state={state}
       onRun={(total) => {
         state.begin(total);

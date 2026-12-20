@@ -26,7 +26,7 @@ import {
   isInlineImageDataUrl,
 } from '../lib/browserPersistenceBudget';
 import { createContextImageDataUrl } from '../utils/imageUtils';
-import { resolveRecipeAlias, type RecipeAliasId } from '../lib/recipeAliases';
+import { resolveWorkflowAlias, type RecipeAliasId } from '../lib/recipeAliases';
 import { exportToJson, readAsDataUrl } from '../utils/fileUtils';
 import { t } from '../lib/i18n';
 
@@ -189,7 +189,7 @@ export const useGenerationConfig = ({
     useScopedGenerationDraft(
       scopeKey,
       prepareGenerationConfigForPersist,
-      resolveRecipeAlias(recipeAliasId)?.view,
+      resolveWorkflowAlias(recipeAliasId)?.view,
       notify,
     );
   const [codexModelCatalogState, setCodexModelCatalogState] = useState<CodexModelCatalogState>({

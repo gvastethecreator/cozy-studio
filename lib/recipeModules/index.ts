@@ -20,6 +20,7 @@ export {
 } from './params';
 export {
   getRecipeBehavior,
+  getRecipeDraft,
   getRecipeComposerLayout,
   getRecipeModule,
   getRecipeOutputFidelity,

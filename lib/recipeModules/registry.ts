@@ -1,4 +1,5 @@
 import { enabledExtensionWorkflow, type RegisteredRecipeId } from '../recipeIds';
+import { workflowDraft } from '../workflowDraft';
 import { stylesRecipe } from './styles';
 import type { RecipeComposerLayout, RecipeDefinition, RecipeModule } from './types';
 import { getWorkflowReplacement } from './workflowReplacements';
@@ -17,6 +18,12 @@ export function getRecipeBehavior(recipeId: string | null | undefined): RecipeDe
       ? RECIPE_DEFINITIONS[recipeId as RegisteredRecipeId]
       : null)
   );
+}
+
+export function getRecipeDraft(recipeId: string | null | undefined) {
+  const workflow = enabledExtensionWorkflow(recipeId);
+  if (workflow?.views) return workflowDraft(workflow);
+  return getRecipeBehavior(recipeId)?.draft;
 }
 
 export function getRecipeModule(recipeId: string | null | undefined): RecipeModule | null {
@@ -42,8 +49,10 @@ export function getRecipeComposerLayout(recipeId: string | null | undefined): Re
   const workflow = enabledExtensionWorkflow(recipeId);
   if (workflow) {
     const { sourceFirst, aspectFromSource, dock } = workflow.composer ?? {};
-    const ownsGenerate = Boolean(workflow.runs || workflow.aliases || dock === 'workflow');
-    const trackedAction = !ownsGenerate && getRecipeModule(recipeId)?.composer?.trackedAction;
+    const ownsGenerate = Boolean(
+      workflow.runs || workflow.aliases || workflow.views || dock === 'workflow',
+    );
+    const trackedAction = !ownsGenerate && workflow.composer?.trackedAction;
     return {
       sourceFirst,
       aspectFromSource,
@@ -51,7 +60,7 @@ export function getRecipeComposerLayout(recipeId: string | null | undefined): Re
       ...(dock === 'workflow' && { ownsRail: true }),
       ...(ownsGenerate && { ownsGenerate: true }),
       ...(workflow.runs?.queue && { ownsBatchStatus: true }),
-      ...(sourceFirst && workflow.aliases && { ownsReferences: true }),
+      ...(sourceFirst && (workflow.aliases || workflow.views) && { ownsReferences: true }),
       ...(trackedAction && { trackedAction }),
     };
   }

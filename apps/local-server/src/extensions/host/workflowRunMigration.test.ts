@@ -15,12 +15,80 @@ function options(root: string, recipeId: MigratedWorkflowId) {
   };
 }
 
-it('backs up actual runs unchanged and publishes independently verified, portable copies only once', async ({
+// Frozen, pre-extension records. Only the old writer used absolute Library paths.
+async function legacySequence(root: string, id = 'anim-first') {
+  const runDir = path.join(options(root, 'animation-sequence').sourceDir, id);
+  const exportsDir = path.join(root, 'outputs');
+  const paths = {
+    runDir,
+    requestPath: path.join(runDir, 'animation-request.json'),
+    statusPath: path.join(runDir, 'animation-sequence-run.json'),
+    framePlanPath: path.join(runDir, 'frame-plan.json'),
+    promptsDir: path.join(runDir, 'prompts'),
+    rawDir: path.join(runDir, 'raw'),
+    framesDir: path.join(runDir, 'frames'),
+    referencesDir: path.join(runDir, 'references'),
+    qaReportPath: path.join(runDir, 'qa', 'report.json'),
+    exportsDir,
+    gifPath: path.join(exportsDir, 'reserved.gif'),
+    outputContext: { libraryId: '', rootPath: root },
+  };
+  const contract = { prompt: 'A lantern pulses', frameCount: 2, fps: 12 };
+  const framePlan = {
+    frames: ['frame-0001', 'frame-0002'].map((frameId, index) => ({
+      id: frameId,
+      index,
+      ordinal: index + 1,
+      prompt: contract.prompt,
+    })),
+  };
+  const frames = framePlan.frames.map(({ id, index, ordinal }) => ({
+    id,
+    index,
+    ordinal,
+    status: 'prompt_ready',
+    promptPath: path.join(paths.promptsDir, id + '.txt'),
+    rawPath: null as string | null,
+    catalogImageId: null as string | null,
+    framePath: null,
+    dispatch: null,
+    jobId: null,
+  }));
+  const run = {
+    id,
+    workspaceId: 'fixture-space',
+    status: 'planned',
+    paths,
+    contract,
+    framePlan,
+    frames,
+    exports: [],
+    qa: null,
+  };
+  for (const dir of [
+    paths.promptsDir,
+    paths.rawDir,
+    paths.framesDir,
+    paths.referencesDir,
+    path.dirname(paths.qaReportPath),
+  ])
+    await mkdir(dir, { recursive: true });
+  await writeFile(
+    paths.requestPath,
+    JSON.stringify({ version: 1, prompt: contract.prompt, contract }),
+  );
+  await writeFile(paths.framePlanPath, JSON.stringify(framePlan));
+  for (const frame of frames) await writeFile(frame.promptPath, contract.prompt);
+  await writeFile(paths.statusPath, JSON.stringify(run));
+  return run;
+}
+
+it('backs up legacy runs unchanged and publishes independently verified, portable copies only once', async ({
   onTestFinished,
 }) => {
   const root = await mkdtemp(path.join(tmpdir(), 'migration-'));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
-  const service = { readLibraryDir: () => root, allocateOutputGeneration: () => 1 };
+  const animation = await legacySequence(root);
   const pixels = Buffer.alloc(600000, 65);
   pixels[pixels.length - 1] = 255;
   await writeFile(path.join(animation.paths.rawDir, 'frame.png'), pixels);
@@ -61,6 +129,10 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
     catalogImageId: 'fixture-image',
     rawPath: 'runs/' + animation.id + '/raw/frame.png',
   });
+  expect(status.paths.framePlanPath).toBe('runs/' + animation.id + '/frame-plan.json');
+  expect(await readFile(path.join(copied, 'prompts', 'frame-0001.txt'), 'utf8')).toBe(
+    animation.contract.prompt,
+  );
   expect(status.paths.outputContext).toBeUndefined();
   expect(status.paths.gifPath).toBeUndefined();
   expect((await readFile(path.join(copied, 'raw', 'frame.png'))).equals(pixels)).toBe(true);
@@ -74,6 +146,7 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
   expect(await readFile(animation.paths.statusPath)).toEqual(original);
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
   await writeFile(path.join(backup, statusFile), original);
+  await legacySequence(root, 'anim-next');
   expect(await migrateWorkflowRuns(config)).toEqual({ status: 'conflict' });
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
 });
@@ -162,6 +235,7 @@ it('fails closed on revoked authorization, linked files and preexisting destinat
   const root = await mkdtemp(path.join(tmpdir(), 'refuse-'));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   const config = options(root, 'animation-sequence');
+  const run = await legacySequence(root);
   const target = path.join(config.dataDir, 'runs');
   await expect(
     migrateWorkflowRuns({ ...config, isAuthorized: () => !existsSync(config.backupDir) }),

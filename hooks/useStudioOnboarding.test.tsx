@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   createDefaultOnboardingProgress,
   type EditableStudioSettings,
+  type EditableStudioSettingsPatch,
 } from '../packages/shared/src';
 
 vi.mock('../components/settings/SubscriptionAuthControls', () => ({
@@ -46,7 +47,6 @@ function makeSettings(progress = createDefaultOnboardingProgress()) {
   return {
     language: 'en',
     onboardingProgress: progress,
-    disabledWorkflowModules: [],
     updatedAt: '2026-12-18T00:00:00.000Z',
   } as unknown as EditableStudioSettings;
 }
@@ -60,9 +60,8 @@ function createDeferred<T>() {
 }
 
 function renderOnboarding(initialSettings: EditableStudioSettings) {
-  const saveSettings = vi.fn(async () => true);
+  const saveSettings = vi.fn(async (_patch: EditableStudioSettingsPatch) => true);
   const props = {
-    addToast: vi.fn(),
     shouldAutoOpen: false,
     health: null,
     probe: null,
@@ -79,14 +78,37 @@ function renderOnboarding(initialSettings: EditableStudioSettings) {
   return { ...view, saveSettings };
 }
 
-it('skip after going back drops the step from visited so the skip counts', async () => {
-  const { result } = renderOnboarding(makeSettings());
-  act(() => result.current.advance('done'));
-  expect(result.current.progress.visited).toContain('welcome');
-  act(() => result.current.goTo('welcome'));
-  act(() => result.current.advance('skip'));
-  expect(result.current.progress.skipped).toContain('welcome');
-  expect(result.current.progress.visited).not.toContain('welcome');
+it('keeps a failed review open and records a later skip even after a successful retry', async () => {
+  const settings = makeSettings();
+  const { result, saveSettings } = renderOnboarding(settings);
+  saveSettings.mockImplementation(async (patch) => {
+    Object.assign(settings, patch);
+    return true;
+  });
+  await act(async () => result.current.goTo('workflows'));
+  const pending = createDeferred<boolean>();
+  let confirmation!: Promise<void>;
+  act(() => {
+    confirmation = result.current.confirmWorkflows(() => pending.promise);
+    result.current.goTo('agents');
+  });
+  expect(result.current.step).toBe('workflows');
+  await act(async () => {
+    pending.resolve(false);
+    await confirmation;
+  });
+  expect(result.current.step).toBe('workflows');
+  expect(result.current.progress.visited).not.toContain('workflows');
+  await act(async () => result.current.confirmWorkflows(async () => true));
+  expect(result.current.step).toBe('agents');
+  expect(result.current.progress.visited).toContain('workflows');
+  expect(result.current.model.steps.workflows.summary).toEqual({ key: 'onboarding.state.done' });
+  await act(async () => result.current.goTo('workflows'));
+  await act(async () => result.current.advance('skip'));
+  expect(result.current.progress.skipped).toContain('workflows');
+  expect(result.current.progress.visited).not.toContain('workflows');
+  for (const call of saveSettings.mock.calls)
+    expect(call[0]).not.toHaveProperty('disabledWorkflowModules');
 });
 
 it('adopts fresh server progress after a reset instead of keeping the finished local copy', async () => {
@@ -114,7 +136,6 @@ it('keeps local progress while its save is still in flight', async () => {
   let resolveSave!: (ok: boolean) => void;
   const saveSettings = vi.fn(() => new Promise<boolean>((resolve) => (resolveSave = resolve)));
   const props = {
-    addToast: vi.fn(),
     shouldAutoOpen: false,
     health: null,
     probe: null,
@@ -141,120 +162,6 @@ it('keeps local progress while its save is still in flight', async () => {
     resolveSave(true);
     await Promise.resolve();
   });
-});
-
-it('drops the workflow draft when its save fails so a close does not reload for nothing', async () => {
-  const first = makeSettings();
-  const saveSettings = vi.fn(async () => false);
-  const props = {
-    addToast: vi.fn(),
-    shouldAutoOpen: false,
-    health: null,
-    probe: null,
-    healthError: null,
-    isCheckingHealth: false,
-    refreshHealth: vi.fn(async () => {}),
-    chatgptUsage: null,
-    saveSettings,
-    providers: [] as never[],
-  };
-  const { result } = renderHook(({ settings }) => useStudioOnboarding({ ...props, settings }), {
-    initialProps: { settings: first },
-  });
-  act(() => result.current.workflows.setEnabled('sprite-atlas', false));
-  expect(result.current.workflows.needsReload).toBe(true);
-  // The save settles with a failure: nothing changed on the server, nothing to reload for.
-  await act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
-  });
-  expect(result.current.workflows.needsReload).toBe(false);
-});
-
-it.each(['close', 'finish'] as const)(
-  'does not schedule a reload when a workflow save fails after %s',
-  async (action) => {
-    const first = makeSettings();
-    let resolveSave!: (saved: boolean) => void;
-    const saveSettings = vi
-      .fn(async () => true)
-      .mockImplementationOnce(
-        () =>
-          new Promise<boolean>((resolve) => {
-            resolveSave = resolve;
-          }),
-      );
-    const props = {
-      addToast: vi.fn(),
-      shouldAutoOpen: false,
-      health: null,
-      probe: null,
-      healthError: null,
-      isCheckingHealth: false,
-      refreshHealth: vi.fn(async () => {}),
-      chatgptUsage: null,
-      saveSettings,
-      providers: [] as never[],
-    };
-    const { result } = renderHook(({ settings }) => useStudioOnboarding({ ...props, settings }), {
-      initialProps: { settings: first },
-    });
-    act(() => result.current.workflows.setEnabled('sprite-atlas', false));
-    const timeoutSpy = vi
-      .spyOn(window, 'setTimeout')
-      .mockImplementation(() => 0 as unknown as ReturnType<typeof window.setTimeout>);
-    try {
-      act(() => result.current[action]());
-      await act(async () => {
-        resolveSave(false);
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-      expect(props.addToast).not.toHaveBeenCalled();
-      expect(timeoutSpy.mock.calls.filter(([, delay]) => delay === 600)).toHaveLength(0);
-    } finally {
-      timeoutSpy.mockRestore();
-    }
-  },
-);
-
-it('keeps the workflow draft after a successful save so the reload still happens', async () => {
-  const first = makeSettings();
-  const saveSettings = vi.fn(async () => true);
-  const props = {
-    addToast: vi.fn(),
-    shouldAutoOpen: false,
-    health: null,
-    probe: null,
-    healthError: null,
-    isCheckingHealth: false,
-    refreshHealth: vi.fn(async () => {}),
-    chatgptUsage: null,
-    saveSettings,
-    providers: [] as never[],
-  };
-  const { result, rerender } = renderHook(
-    ({ settings }) => useStudioOnboarding({ ...props, settings }),
-    { initialProps: { settings: first } },
-  );
-  act(() => result.current.workflows.setEnabled('sprite-atlas', false));
-  // The server echo lands with the module disabled, matching the draft.
-  const echoed = makeSettings();
-  (echoed as { disabledWorkflowModules: string[] }).disabledWorkflowModules = ['sprite-atlas'];
-  await act(async () => {
-    rerender({ settings: echoed });
-    await Promise.resolve();
-  });
-  expect(result.current.workflows.needsReload).toBe(true);
-  vi.useFakeTimers();
-  try {
-    saveSettings.mockResolvedValueOnce(false);
-    await act(async () => result.current.finish());
-    expect(props.addToast).toHaveBeenCalledTimes(1);
-    expect(vi.getTimerCount()).toBe(1);
-  } finally {
-    vi.useRealTimers();
-  }
 });
 
 it('ignores a stale quiet Comfy answer after a newer probe answer', async () => {

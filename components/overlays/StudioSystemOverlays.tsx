@@ -155,7 +155,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               onOpenSettings={(section) => {
                 requestStudioSettingsDomain(section);
                 settingsModule.open();
-                onboarding.closeForSettings();
+                onboarding.close();
               }}
               onOpenStudioView={openStudioView}
             />
@@ -176,10 +176,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               onExportLegacyWorkspaceSnapshot={handleExportLegacyWorkspaceSnapshot}
               isOpen={isSettingsModalOpen}
               onOpenChangeComplete={(open) => completed('settings', open)}
-              onClose={() => {
-                closeSettings();
-                onboarding.reloadIfNeeded();
-              }}
+              onClose={closeSettings}
               onOpenNews={() => {
                 closeSettings();
                 openStudioUpdateGuide();

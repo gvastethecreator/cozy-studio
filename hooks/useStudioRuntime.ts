@@ -116,7 +116,6 @@ export function useStudioRuntime({
     await readinessState.refresh();
   }, [readinessState.refresh]);
   const onboarding = useStudioOnboarding({
-    addToast,
     shouldAutoOpen,
     health: readinessState.health,
     probe: readinessState.onboardingProbe,

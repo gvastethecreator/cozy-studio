@@ -14,8 +14,6 @@ import {
   type OnboardingProgress,
   type OnboardingStepId,
 } from '../packages/shared/src';
-import { type WorkflowModuleId } from '../packages/shared/src/workflowModules';
-import { t } from '../lib/i18n';
 import {
   getInstalledStylePacksVersion,
   hasRegisteredInstalledStylePacks,
@@ -26,13 +24,11 @@ import {
   subscribeInstalledStylePacks,
 } from '../lib/installedStylePacks';
 import { deriveOnboardingSteps, type OnboardingStepsModel } from '../lib/onboardingSteps';
-import { isWorkflowModuleEnabled, listVisibleWorkflowModules } from '../lib/workflowModuleState';
 import { useSubscriptionAuth } from '../components/settings/SubscriptionAuthControls';
 import { requestDefaultStylePack } from '../services/studio-api/extensions';
 import { getStudioApiBase, studioOfflineMessage } from '../services/studio-api/http';
 import { getExternalOutputSources } from '../services/studio-api/outputSources';
 import { resolveStudioRuntime } from '../services/studioRuntime';
-import type { Toast } from '../types';
 import { useDefaultStylePack } from './useDefaultStylePack';
 import { useLibrarySetup } from './useLibrarySetup';
 
@@ -63,12 +59,6 @@ const withStep = (list: OnboardingStepId[], step: OnboardingStepId) =>
 const sameStepList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((entry) => b.includes(entry));
 
-function requiresWorkflowReload(disabled: readonly WorkflowModuleId[]) {
-  return listVisibleWorkflowModules().some(
-    (module) => disabled.includes(module.id) === isWorkflowModuleEnabled(module.id),
-  );
-}
-
 function sameOnboardingProgress(a: OnboardingProgress, b: OnboardingProgress) {
   return (
     a.startedAt === b.startedAt &&
@@ -85,7 +75,6 @@ export type OnboardingReminder =
   | { kind: 'attention'; step: 'library' | 'providers' };
 
 interface UseStudioOnboardingProps {
-  addToast: (message: string, type?: Toast['type']) => void;
   /** True only once Studio knows it has no images and shows the Library view. */
   shouldAutoOpen: boolean;
   health: HealthResponse | null;
@@ -100,7 +89,6 @@ interface UseStudioOnboardingProps {
 }
 
 export function useStudioOnboarding({
-  addToast,
   shouldAutoOpen,
   health,
   probe,
@@ -221,49 +209,19 @@ export function useStudioOnboarding({
 
   const librarySetup = useLibrarySetup({ apiBase, saveSettings: save, refresh: refreshHealth });
 
-  const [workflowDraft, setWorkflowDraft] = useState<WorkflowModuleId[] | null>(null);
-  // Once no save is in flight the settings prop is the server truth. A progress or a workflow
-  // choice that no longer matches it was written elsewhere (a reset, another tab) or never
-  // landed: adopt the truth instead of keeping the local copy.
+  // Once saves settle, adopt a reset or a change from another tab.
   useEffect(() => {
     if (savesInFlight !== 0 || !settings) return;
     setLocalProgress((local) =>
       local && !sameOnboardingProgress(local, settings.onboardingProgress) ? null : local,
     );
-    setWorkflowDraft((draft) =>
-      draft && !sameStepList(draft, settings.disabledWorkflowModules) ? null : draft,
-    );
   }, [savesInFlight, settings]);
-
-  const disabledWorkflows = workflowDraft ?? settings?.disabledWorkflowModules ?? [];
-  const setWorkflowEnabled = (id: WorkflowModuleId, enabled: boolean) => {
-    const next = enabled
-      ? disabledWorkflows.filter((entry) => entry !== id)
-      : [...disabledWorkflows, id];
-    setWorkflowDraft(next);
-    void save({ disabledWorkflowModules: next });
-  };
-  // Workflow modules are read once before React mounts, so a change needs a reload.
-  const needsReload = workflowDraft !== null && requiresWorkflowReload(workflowDraft);
-  const [reloadRequested, setReloadRequested] = useState(false);
-  const reloadIfNeeded = () => {
-    if (needsReload) setReloadRequested(true);
-  };
-  // Finish may queue a progress save after the workflow change. Only the persisted modules
-  // tell us whether a reload is needed once both writes have settled.
-  useEffect(() => {
-    if (!reloadRequested || savesInFlight !== 0) return;
-    setReloadRequested(false);
-    if (!settings || !requiresWorkflowReload(settings.disabledWorkflowModules)) return;
-    addToast(t('onboarding.workflows.reloadToast'), 'info');
-    window.setTimeout(() => window.location.reload(), 600);
-  }, [addToast, reloadRequested, savesInFlight, settings]);
 
   const model: OnboardingStepsModel = deriveOnboardingSteps({
     probe,
     libraryRunning: librarySetup.status === 'running',
     libraryFailed: librarySetup.status === 'failed',
-    settings: settings && { ...settings, disabledWorkflowModules: disabledWorkflows },
+    settings,
     chatgptStatus,
     chatgptUsage: chatgptUsage?.state ?? null,
     providers,
@@ -275,8 +233,10 @@ export function useStudioOnboarding({
   const modelRef = useRef(model);
   modelRef.current = model;
 
+  const enablingWorkflows = useRef(false);
   const goTo = useCallback(
     (next: OnboardingStepId) => {
+      if (enablingWorkflows.current) return;
       setStep((current) => {
         setDirection(
           ONBOARDING_STEP_IDS.indexOf(next) >= ONBOARDING_STEP_IDS.indexOf(current) ? 1 : -1,
@@ -312,6 +272,17 @@ export function useStudioOnboarding({
     }));
   };
 
+  // Keep the review mounted until the approved batch settles, including any retry notice.
+  const confirmWorkflows = async (confirm: () => Promise<boolean>) => {
+    if (enablingWorkflows.current) return;
+    enablingWorkflows.current = true;
+    try {
+      if (await confirm()) advance('done');
+    } finally {
+      enablingWorkflows.current = false;
+    }
+  };
+
   const open = useCallback(
     (options?: { step?: OnboardingStepId }) => {
       setDirection(1);
@@ -324,13 +295,7 @@ export function useStudioOnboarding({
 
   /** Finish later, Escape and the close button: progress stays, the status bar keeps a reminder. */
   const close = () => {
-    setDismissed(true);
-    setOpen(false);
-    reloadIfNeeded();
-  };
-
-  /** Hand over to Settings: a pending workflow reload waits until Settings closes or setup finishes. */
-  const closeForSettings = () => {
+    if (enablingWorkflows.current) return;
     setDismissed(true);
     setOpen(false);
   };
@@ -343,7 +308,6 @@ export function useStudioOnboarding({
       finishedAt: current.finishedAt ?? new Date().toISOString(),
     }));
     setOpen(false);
-    reloadIfNeeded();
   };
 
   const hideReminder = () => updateProgress((current) => ({ ...current, reminderHidden: true }));
@@ -395,11 +359,10 @@ export function useStudioOnboarding({
     direction,
     open,
     close,
-    closeForSettings,
-    reloadIfNeeded,
     finish,
     goTo,
     advance,
+    confirmWorkflows,
     progress,
     model,
     stepCount: ONBOARDING_SETUP_STEP_IDS.length,
@@ -420,7 +383,6 @@ export function useStudioOnboarding({
     comfy: { ...comfy, refresh: refreshComfy },
     styles: { listing, install: defaultPack, installing: stylesInstalling, retry: retryStyles },
     librarySetup,
-    workflows: { disabled: disabledWorkflows, setEnabled: setWorkflowEnabled, needsReload },
   };
 }
 

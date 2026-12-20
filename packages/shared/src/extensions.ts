@@ -172,10 +172,9 @@ function isSafeRelativePath(value: unknown): value is string {
   );
 }
 
-/**
- * `index.json` on the default branch of an Extension Source. `archive` names a zip asset of
- * the GitHub release `tag`; the zip holds the extension root.
- */
+// Shared with the release packer. Change only when older readers cannot parse new entries.
+export const OFFICIAL_CODE_INDEX = 'index-api-1.38.json';
+
 /** Optional download layers of an extension; `cards` holds the full-quality style cards. */
 export const EXTENSION_LAYERS = ['cards'] as const;
 export type ExtensionLayerName = (typeof EXTENSION_LAYERS)[number];
@@ -340,7 +339,7 @@ export type ExtensionReleaseIndexParseResult =
   | { ok: false; issues: string[] };
 
 export function parseExtensionReleaseIndex(value: unknown): ExtensionReleaseIndexParseResult {
-  if (!isRecord(value)) return { ok: false, issues: ['index.json must be an object'] };
+  if (!isRecord(value)) return { ok: false, issues: ['release index must be an object'] };
   if (value.schemaVersion !== EXTENSION_SCHEMA_VERSION)
     return { ok: false, issues: ['unsupported schemaVersion'] };
   if (!Array.isArray(value.extensions))

@@ -49,6 +49,25 @@ describe('GitHub extension source client', () => {
     expect(client.tokenConfigured).toBe(true);
   });
 
+  it('never retries the official code catalog with the legacy index', async () => {
+    const [styles, code] = resolveRemoteExtensionSources({});
+    const fetchImpl = vi.fn(async (url: string) =>
+      url.endsWith('/contents/index.json')
+        ? Response.json({ schemaVersion: 1, extensions: [entry] })
+        : new Response('', { status: 404 }),
+    );
+    const client = createGitHubExtensionSourceClient({
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      apiBase: 'https://api.test',
+    });
+    await expect(client.fetchIndex(styles)).resolves.toMatchObject({ extensions: [entry] });
+    await expect(client.fetchIndex(code)).rejects.toMatchObject({ status: 404 });
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+      'https://api.test/repos/gvastethecreator/cozy-styles/contents/index.json',
+      'https://api.test/repos/gvastethecreator/cozy-extensions/contents/index-api-1.38.json',
+    ]);
+  });
+
   it('rejects an invalid index and explains a missing private repository', async () => {
     const invalid = createGitHubExtensionSourceClient({
       fetchImpl: (async () =>

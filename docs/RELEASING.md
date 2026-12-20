@@ -166,7 +166,7 @@ If the run fails for a network error, rerun the job. If the tagged commit is wro
 ### 7. After the release
 
 - Update the landing page when it describes features or versions.
-- Publish the `cozy-extensions` and `cozy-styles` releases that the new version needs, and add them to their `index.json`. Check that each extension and pack declares an API version that the release supports.
+- Publish the required releases before Studio. Update `index-api-1.38.json` in `cozy-extensions` and keep its legacy `index.json` unchanged ([catalog compatibility](adr/0016-code-extensions.md)). Update `index.json` in `cozy-styles` for style packs. Check that each extension and pack declares an API version that the release supports.
 - Close the issues the release fixed, with a link to the release.
 - Announce the release.
 

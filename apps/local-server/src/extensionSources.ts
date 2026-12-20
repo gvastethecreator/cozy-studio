@@ -1,5 +1,6 @@
 import { withServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import {
+  OFFICIAL_CODE_INDEX,
   parseExtensionReleaseIndex,
   type ExtensionReleaseIndex,
 } from '../../../packages/shared/src/extensions';
@@ -99,8 +100,7 @@ export function isOfficialCodeSource(client: ExtensionSourceClient, source: Remo
 }
 
 /**
- * Reads `index.json` and release assets through the GitHub API, so public and private
- * repositories use the same path. The token comes from `COZY_STYLES_GITHUB_TOKEN`.
+ * Reads release indexes and assets through the GitHub API. The token comes from `COZY_STYLES_GITHUB_TOKEN`.
  */
 export function createGitHubExtensionSourceClient({
   fetchImpl = fetch,
@@ -142,13 +142,19 @@ export function createGitHubExtensionSourceClient({
     officialGitHub: apiBase === 'https://api.github.com',
     tokenConfigured: Boolean(token),
     async fetchIndex(source) {
+      // Select the catalog by repository, independently of whether this endpoint is trusted.
+      const indexFile = OFFICIAL_CODE_EXTENSIONS.sources.some(
+        (repo) => repo === source.repo.toLowerCase(),
+      )
+        ? OFFICIAL_CODE_INDEX
+        : 'index.json';
       const response = await get(
-        `${apiBase}/repos/${source.repo}/contents/index.json`,
+        `${apiBase}/repos/${source.repo}/contents/${indexFile}`,
         'application/vnd.github.raw+json',
       );
       const parsed = parseExtensionReleaseIndex(await response.json());
       if (!parsed.ok)
-        throw new ExtensionSourceError(`${source.repo} index.json: ${parsed.issues.join('; ')}`);
+        throw new ExtensionSourceError(`${source.repo} ${indexFile}: ${parsed.issues.join('; ')}`);
       return parsed.index;
     },
     async downloadAsset(source, tag, assetName, maxBytes) {

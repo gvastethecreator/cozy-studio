@@ -2,8 +2,6 @@ import { existsSync, readdirSync } from 'node:fs';
 import type { Database } from 'bun:sqlite';
 import { resolveLibraryPathFromRoot } from './library';
 
-/** The unpublished modules of this server: all of them unless the developer switch is on. */
-
 interface UsageSources {
   db: Database;
   libraryDirs: readonly string[];

@@ -4,7 +4,6 @@ import { Hono } from 'hono';
 import type { ComfyStartEnv } from './comfyStatusRoutes';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
-import { serverHiddenWorkflowModules } from './workflowModuleUsage';
 import { RECIPE_DISCOVERY_CATALOG, searchRecipeCatalog } from '../../../lib/recipeCatalog';
 import { getRecipeOutputFidelity, isRecipeUiOnly } from '../../../lib/recipeModules/registry';
 import {
@@ -86,11 +85,7 @@ import type {
 import { roundCredits } from '../../../packages/shared/src/chatgptUsage';
 import { showcaseText, type UpdateShowcase } from '../../../packages/shared/src/updateShowcase';
 import type { EditableStudioSettings } from '../../../packages/shared/src/studioSettings';
-import {
-  getWorkflowCategory,
-  workflowCategoryId,
-} from '../../../packages/shared/src/workflowCatalog';
-import { findWorkflowModuleForRecipe } from '../../../packages/shared/src/workflowModules';
+import { workflowCategoryId } from '../../../packages/shared/src/workflowCatalog';
 import type {
   WorkflowBuildInput,
   WorkflowSpecContribution,
@@ -191,8 +186,7 @@ async function mcpRecipeCatalog(host: WorkflowDoor | undefined) {
     [...owners.values()].flatMap(({ workflow }) => workflowRouteIds(workflow)),
   );
   const builtIns = RECIPE_DISCOVERY_CATALOG.filter(
-    ({ id, targetRecipeId }) =>
-      !reserved.has(id) && !reserved.has(targetRecipeId) && !isUnpublishedRecipe(targetRecipeId),
+    ({ id, targetRecipeId }) => !reserved.has(id) && !reserved.has(targetRecipeId),
   );
   return { owners, builtIns };
 }
@@ -1326,15 +1320,8 @@ export function createMcpRoutes({
       }
       case 'studio_recipes': {
         const { id: recipeId, q } = studioMcpTools.studio_recipes.schema.parse(args);
-        const disabledModules = new Set(settings.disabledWorkflowModules);
-        // Flags appear only when set, so an ordinary workflow keeps its summary shape.
-        const flags = (targetRecipeId: string) => {
-          const workflowModule = findWorkflowModuleForRecipe(targetRecipeId);
-          return {
-            ...(isRecipeUiOnly(targetRecipeId) ? { uiOnly: true } : {}),
-            ...(workflowModule && disabledModules.has(workflowModule.id) ? { enabled: false } : {}),
-          };
-        };
+        const flags = (targetRecipeId: string) =>
+          isRecipeUiOnly(targetRecipeId) ? { uiOnly: true } : {};
         const { owners, builtIns } = await mcpRecipeCatalog(extensionHost);
         const extensionSummary = (listing: ExtensionWorkflowListing) => ({
           id: listing.workflow.recipeId,
@@ -1347,6 +1334,10 @@ export function createMcpRoutes({
           version: listing.version,
           enabled: listing.enabled,
           mcp: listing.workflow.mcp,
+          ...(listing.workflow.views &&
+            listing.workflow.aliases?.length && {
+              aliases: listing.workflow.aliases,
+            }),
           paramsVersion: listing.workflow.paramsVersion,
           maxReferences: listing.workflow.references?.max ?? 0,
           ...(listing.workflow.requires && {
@@ -1400,7 +1391,6 @@ export function createMcpRoutes({
               title: recipe.title,
               description: recipe.description,
               targetRecipeId: recipe.targetRecipeId,
-              // Absent for workflows outside the picker groups, such as styles.
               supportedTasks: recipe.supportedTasks,
               supportedProviders: recipe.supportedProviders,
               requires: recipe.requires,
@@ -2307,8 +2297,24 @@ export function createMcpRoutes({
       }
       case 'studio_settings':
         return get('/api/settings');
-      case 'studio_update_settings':
+      case 'studio_update_settings': {
+        const preferred = args.preferredWorkflow;
+        if (preferred && preferred !== 'default') {
+          const { owners } = await mcpRecipeCatalog(extensionHost);
+          const available = Array.from(owners.values()).some(
+            ({ enabled, workflow }) =>
+              enabled &&
+              (workflow.recipeId === preferred ||
+                workflow.views?.some((view) => view.alias === preferred)),
+          );
+          if (!available)
+            return c.json(
+              { error: 'Choose default or an enabled workflow or view from studio_recipes.' },
+              400,
+            );
+        }
         return send('PATCH', '/api/settings', args);
+      }
       case 'studio_available_extensions':
         return get('/api/extensions/available');
       case 'studio_install_extension': {

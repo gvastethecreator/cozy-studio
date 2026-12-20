@@ -33,8 +33,6 @@ describe('studioSettings', () => {
       chatgptCreditSpend: 'ask',
       commandCenterCompactMode: false,
       intentionalStylesV1: false,
-      disabledWorkflowModules: [],
-      hiddenWorkflowModules: [],
       wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
       helpers: { disabled: [], pinned: [] },
       duplicateImports: { sameWorkspace: 'link', otherWorkspace: 'import', trash: 'restore' },
@@ -86,7 +84,9 @@ describe('studioSettings', () => {
       updateChannel: 'nightly',
       toolsPanelSide: 'invalid',
       jobsPanelSide: null,
-      disabledWorkflowModules: ['timeline', 'not-a-module', 'remaster', 'timeline'],
+      preferredWorkflow: 'example.fixture/sketch',
+      disabledWorkflowModules: ['timeline'],
+      hiddenWorkflowModules: ['timeline'],
       mcpAllowedImportRoots: [' C:/Images ', '', 42, 'C:/Images', 'bad\0folder'],
       providerDefaults: {
         fal: {
@@ -99,7 +99,7 @@ describe('studioSettings', () => {
 
     expect(patch).toEqual({
       defaultProviderId: 'fal',
-      disabledWorkflowModules: ['remaster', 'timeline'],
+      preferredWorkflow: 'example.fixture/sketch',
       mcpAllowedImportRoots: ['C:/Images'],
       providerDefaults: {
         fal: {
@@ -108,6 +108,22 @@ describe('studioSettings', () => {
         },
       },
     });
+  });
+
+  it('preserves saved workflow views without accepting malformed or reserved routes', () => {
+    for (const preferredWorkflow of ['fixture-sketch', 'fixture-outline', 'example.fixture/sketch'])
+      expect(normalizeEditableStudioSettings({ preferredWorkflow }).preferredWorkflow).toBe(
+        preferredWorkflow,
+      );
+    for (const preferredWorkflow of [
+      'styles',
+      'studio',
+      'recipe-sketch',
+      'constructor',
+      'bad/id',
+      '../local',
+    ])
+      expect(sanitizeEditableStudioSettingsPatch({ preferredWorkflow })).toEqual({});
   });
 
   it('merges patches while preserving safe provider defaults', () => {

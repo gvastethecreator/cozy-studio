@@ -2,7 +2,6 @@ import type { CodexServiceTier } from './types';
 import { HELPER_ID_PATTERN } from './helpers/limits';
 import type { GenerationProviderId } from './generationContracts';
 import { isPreferredWorkflow, type PreferredWorkflow } from './workflowCatalog';
-import { normalizeDisabledWorkflowModules, type WorkflowModuleId } from './workflowModules';
 import { isRecord } from './types';
 import type { WildcardDefaultMode } from './wildcards/types';
 import type { RepositoryUpdateChannel } from './repositoryUpdates';
@@ -74,11 +73,6 @@ export interface EditableStudioSettings {
   autoTagGenerated: boolean;
   /** Library: selecting images opens the details panel on the right. */
   libraryDetailsPanel: boolean;
-  /** Optional workflow modules the user turned off (ADR 0011). */
-  /**
-   * Modules that are not published: always off and absent from every list. Set by the server from
-   * the developer switch; never stored and not part of a patch.
-   */
   /** Wildcard lists (ADR 0021): the `@` menu, sources the user turned off, the batch mode. */
   wildcards: WildcardSettings;
   /** Helpers (ADR 0021): helpers the user turned off and the ones pinned in Create. */
@@ -122,7 +116,6 @@ export interface EditableStudioSettingsPatch {
   intentionalStylesV1?: boolean;
   autoTagGenerated?: boolean;
   libraryDetailsPanel?: boolean;
-  disabledWorkflowModules?: WorkflowModuleId[];
   wildcards?: Partial<WildcardSettings>;
   helpers?: Partial<HelperSettings>;
   duplicateImports?: Partial<DuplicateImportPolicy>;
@@ -354,8 +347,6 @@ export function createDefaultEditableStudioSettings(): EditableStudioSettings {
     intentionalStylesV1: false,
     autoTagGenerated: true,
     libraryDetailsPanel: true,
-    disabledWorkflowModules: [],
-    hiddenWorkflowModules: [],
     wildcards: { enabled: true, disabledSources: [], batchMode: 'perImage' },
     helpers: { disabled: [], pinned: [] },
     duplicateImports: { ...DEFAULT_DUPLICATE_IMPORT_POLICY },
@@ -603,8 +594,6 @@ export function mergeEditableStudioSettingsPatch(
     intentionalStylesV1: patch.intentionalStylesV1 ?? current.intentionalStylesV1,
     autoTagGenerated: patch.autoTagGenerated ?? current.autoTagGenerated ?? true,
     libraryDetailsPanel: patch.libraryDetailsPanel ?? current.libraryDetailsPanel ?? true,
-    disabledWorkflowModules: patch.disabledWorkflowModules ?? current.disabledWorkflowModules ?? [],
-    hiddenWorkflowModules: normalizeDisabledWorkflowModules(current.hiddenWorkflowModules),
     wildcards: {
       enabled: patch.wildcards?.enabled ?? current.wildcards?.enabled ?? true,
       disabledSources: patch.wildcards?.disabledSources ?? current.wildcards?.disabledSources ?? [],

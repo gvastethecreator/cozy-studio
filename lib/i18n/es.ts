@@ -1426,11 +1426,6 @@ export const es: Dictionary = {
   'extensions.runtime.error.generic': 'Algo salió mal.',
   'extensions.row.extension': 'Extensión',
   'extensions.row.details': 'Detalles de {name}',
-  'extensions.row.usesBuiltIn': 'Crear usa la versión integrada',
-  'extensions.row.builtIn': 'Versión integrada',
-  'extensions.row.builtInNote':
-    'Crear la usa mientras esta extensión está desactivada. El cambio necesita recargar Studio.',
-  'extensions.row.builtInSwitch': 'Versión integrada de {name}',
   'extensions.origin.notOfficial': 'No oficial',
   'extensions.action.reloadNote': 'Vuelve a iniciar su proceso',
   'extensions.row.lastError': 'Último error',
@@ -1942,7 +1937,7 @@ export const es: Dictionary = {
   'settings.general.startupWorkflow': 'Flujo de inicio',
   'settings.general.startupWorkflowHint': 'Al iniciar y en espacios nuevos.',
   'settings.general.defaultWorkflow': 'Predeterminado',
-  'settings.general.workflowTurnedOff': '{name} (desactivado)',
+  'settings.general.workflowUnavailable': '{name} (no disponible)',
   'settings.general.styleDefaults': 'Valores para estilos nuevos',
   'settings.general.styleIntensity': 'Intensidad de estilo predeterminada',
   'settings.general.styleIntensityHint': 'Solo se aplica a los estilos nuevos.',
@@ -2941,7 +2936,6 @@ export const es: Dictionary = {
   'composer.options.perception': 'Mapas de percepción',
   'composer.options.perceptionHint':
     'Cada mapa añade un prompt de percepción visual. Se ejecuta a 2K, esfuerzo alto, en PNG.',
-  'settings.modules.switch': '{name} activado',
   'settings.packs.invalid': {
     one: 'No se pudo leer {count} carpeta como pack',
     other: 'No se pudieron leer {count} carpetas como packs',
@@ -3026,8 +3020,8 @@ export const es: Dictionary = {
   'settings.modules.filterAll': 'Todas ({count})',
   'settings.modules.filterOn': 'Activadas ({count})',
   'settings.modules.filterOff': 'Desactivadas ({count})',
-  'settings.modules.reloadHint': 'Recarga Studio para aplicar el cambio.',
   'settings.modules.reloadNow': 'Recargar ahora',
+  'settings.modules.empty': 'No hay extensiones de código instaladas.',
   'settings.modules.noneOn': 'No hay nada activado.',
   'settings.modules.noneOff': 'Todo está activado.',
   'settings.guide.workflowTitle': 'Elige un flujo',

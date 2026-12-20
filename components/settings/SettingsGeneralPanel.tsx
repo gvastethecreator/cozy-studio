@@ -11,12 +11,9 @@ import {
 import { Slider } from '@/components/ui/Slider';
 import { Switch } from '@/components/ui/switch';
 import type { Dispatch, SetStateAction } from 'react';
-import {
-  WORKFLOW_CATEGORIES,
-  type PreferredWorkflow,
-} from '../../packages/shared/src/workflowCatalog';
-import { isWorkflowEnabled } from '../../lib/workflowModuleState';
-import { RECIPE_DISCOVERY_CATALOG } from '../../lib/recipeCatalog';
+import { extensionWorkflowTitle } from '../../lib/codeExtensionState';
+import { groupRecipeDiscoveryEntries } from '../../lib/recipeDiscoveryProjection';
+import { useWorkflowCards, workflowCardTitle } from '../../lib/workflowCardMeta';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
 import type { StudioLanguage } from '../../packages/shared/src/studioSettings';
 import { formatPercent, useT } from '../../lib/i18n';
@@ -39,6 +36,18 @@ export function SettingsGeneralPanel({
   onOpenSetup?: () => void;
 }) {
   const { t } = useT();
+  const groups = groupRecipeDiscoveryEntries(useWorkflowCards(), true).map(({ id, entries }) => ({
+    type: 'group' as const,
+    label: t(`create.workflow.group.${id}`),
+    items: [
+      ...(id === 'create'
+        ? [{ value: 'default', label: t('settings.general.defaultWorkflow') }]
+        : []),
+      ...entries.map((entry) => ({ value: entry.id, label: workflowCardTitle(entry) })),
+    ],
+  }));
+  const preferred = value.preferredWorkflow;
+  const available = groups.some((group) => group.items.some((item) => item.value === preferred));
   return (
     <div className="settings-form-stack">
       <SettingsGroup id="general.language">
@@ -80,62 +89,32 @@ export function SettingsGeneralPanel({
         <SettingsRow id="startupWorkflow">
           <Select<string>
             modal={false}
-            value={String(value.preferredWorkflow)}
-            onValueChange={(nextValue: string | null) =>
-              onChange((current) => ({
-                ...current,
-                preferredWorkflow: (nextValue ?? '') as PreferredWorkflow,
-              }))
-            }
-            items={[
-              ...[
-                WORKFLOW_CATEGORIES.map((category) => {
-                  // Workflows of turned-off modules are hidden, except the current choice.
-                  const workflows = category.workflows.filter(
-                    (id) => isWorkflowEnabled(id) || id === value.preferredWorkflow,
-                  );
-                  if (workflows.length === 0) return null;
-                  return {
-                    type: 'group' as const,
-                    label: category.label,
-                    items: [
-                      ...[
-                        workflows.map((id) => ({
-                          value: String(id),
-                          label: String(formatWorkflowOption(id, t)),
-                        })),
-                      ]
-                        .flat()
-                        .filter((item) => item != null && typeof item === 'object'),
-                    ],
-                  };
-                }),
-              ]
-                .flat()
-                .filter((item) => item != null && typeof item === 'object'),
-            ]}
+            value={preferred}
+            onValueChange={(next: string | null) => {
+              if (next) onChange((current) => ({ ...current, preferredWorkflow: next }));
+            }}
+            items={groups}
           >
             <SelectTrigger aria-label={t('settings.general.startupWorkflow')}>
-              <SelectValue />
+              <SelectValue>
+                {available
+                  ? undefined
+                  : t('settings.general.workflowUnavailable', {
+                      name: extensionWorkflowTitle(preferred) ?? preferred,
+                    })}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {WORKFLOW_CATEGORIES.map((category) => {
-                // Workflows of turned-off modules are hidden, except the current choice.
-                const workflows = category.workflows.filter(
-                  (id) => isWorkflowEnabled(id) || id === value.preferredWorkflow,
-                );
-                if (workflows.length === 0) return null;
-                return (
-                  <SelectGroup key={category.id}>
-                    <SelectLabel>{category.label}</SelectLabel>
-                    {workflows.map((id) => (
-                      <SelectItem key={id} value={String(id)}>
-                        {formatWorkflowOption(id, t)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                );
-              })}
+              {groups.map((group) => (
+                <SelectGroup key={group.label}>
+                  <SelectLabel>{group.label}</SelectLabel>
+                  {group.items.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
             </SelectContent>
           </Select>
         </SettingsRow>
@@ -211,12 +190,4 @@ export function SettingsGeneralPanel({
       </SettingsGroup>
     </div>
   );
-}
-
-function formatWorkflowOption(id: PreferredWorkflow, t: ReturnType<typeof useT>['t']) {
-  const name =
-    id === 'default'
-      ? t('settings.general.defaultWorkflow')
-      : (RECIPE_DISCOVERY_CATALOG.find((entry) => entry.id === id)?.title ?? id);
-  return isWorkflowEnabled(id) ? name : t('settings.general.workflowTurnedOff', { name });
 }

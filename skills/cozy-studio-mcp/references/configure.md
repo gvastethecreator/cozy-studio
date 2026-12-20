@@ -20,8 +20,7 @@ Rules:
 `studio_update_settings` needs Full control. It accepts only these fields. Any other field rejects the whole call with `Invalid tool arguments`. The user sees each field at the Settings path in brackets.
 
 - `language`: `en` or `es`. [General > Language]
-- `preferredWorkflow`: `default`, `remaster`, `character-poses`, `character-sprites`, `character-scenes`, `character-variants`, `character-transforms`, `character`, `character-lab`, `camera`, `cinematic`, `timeline`, `animation-sequence`, `spritesheet` or `sprite-atlas`. [General > Startup workflow]
-- `disabledWorkflowModules`: module ids from the tool schema, for example `camera` or `sprite-atlas`. The list replaces the saved list. Create (`default`) is not a module and stays on. [Extensions]
+- `preferredWorkflow`: use `default` or an enabled extension workflow's `id` or view alias from `studio_recipes`. Only the user can enable an extension in Settings. [General > Startup workflow]
 - `defaultStyleIntensity`: 0.1 to 1, the `strength` of styles that do not set one. [General > Default style intensity]
 - `defaultStyleReferenceMode`: `preserve` or `reinterpret`. [General > Default style reference mode]
 - `intentionalStylesV1`: `true` or `false`. It picks the style compiler: see [styles-and-packs.md](styles-and-packs.md). [General > Detailed style instructions]
@@ -46,7 +45,7 @@ Rules:
 
 2. Send the change.
    - Send only the fields the user asked to change. In `outputOrganization`, send only the subfield that changes.
-   - For a list field, send the whole new list. To turn one workflow module on, send the saved `disabledWorkflowModules` without its id.
+   - For a list field, send the whole new list.
    - Done when the call returns the saved settings.
 
 3. Report.

@@ -14,7 +14,6 @@ import {
   setBootstrapRuntimeSnapshot,
   setBootstrapSettings,
 } from '../../lib/startupBootstrapCache';
-import { registerDisabledWorkflowModules } from '../../lib/workflowModuleState';
 import { getLibraryLocation } from '../../services/studio-api/libraryLocation';
 import { reloadWhenLibraryWaits } from '../../services/studio-api/http';
 import {
@@ -54,7 +53,6 @@ export async function mountStudioFrontend(root: HTMLElement, Surface: ComponentT
   const location = readWaitingLibraryLocation();
   const settings = getEditableStudioSettings(AbortSignal.timeout(4_000)).then((next) => {
     setBootstrapSettings(next);
-    registerDisabledWorkflowModules(next.disabledWorkflowModules, next.hiddenWorkflowModules);
     setLanguage(next.language);
   });
   const warmShell = [

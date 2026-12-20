@@ -1389,11 +1389,6 @@ export const en = {
   'extensions.runtime.error.generic': 'Something went wrong.',
   'extensions.row.extension': 'Extension',
   'extensions.row.details': 'Details of {name}',
-  'extensions.row.usesBuiltIn': 'Create uses the built-in version',
-  'extensions.row.builtIn': 'Built-in version',
-  'extensions.row.builtInNote':
-    'Create uses it while this extension is off. A change needs a reload.',
-  'extensions.row.builtInSwitch': 'Built-in version of {name}',
   'extensions.origin.notOfficial': 'Not official',
   'extensions.action.reloadNote': 'Starts its process again',
   'extensions.row.lastError': 'Last error',
@@ -1890,7 +1885,7 @@ export const en = {
   'settings.general.startupWorkflow': 'Startup workflow',
   'settings.general.startupWorkflowHint': 'At startup and in new workspaces.',
   'settings.general.defaultWorkflow': 'Default',
-  'settings.general.workflowTurnedOff': '{name} (turned off)',
+  'settings.general.workflowUnavailable': '{name} (unavailable)',
   'settings.general.styleDefaults': 'New style defaults',
   'settings.general.styleIntensity': 'Default style intensity',
   'settings.general.styleIntensityHint': 'Applies to new styles only.',
@@ -2868,7 +2863,6 @@ export const en = {
   'composer.options.perception': 'Perception maps',
   'composer.options.perceptionHint':
     'Each map adds a Visual Perception prompt. It runs at 2K, High effort, as PNG.',
-  'settings.modules.switch': '{name} on',
   'settings.packs.invalid': {
     one: '{count} folder could not be read as a pack',
     other: '{count} folders could not be read as a pack',
@@ -2947,8 +2941,8 @@ export const en = {
   'settings.modules.filterAll': 'All ({count})',
   'settings.modules.filterOn': 'On ({count})',
   'settings.modules.filterOff': 'Off ({count})',
-  'settings.modules.reloadHint': 'Reload Studio to apply the change.',
   'settings.modules.reloadNow': 'Reload now',
+  'settings.modules.empty': 'No code extensions installed.',
   'settings.modules.noneOn': 'Nothing is on.',
   'settings.modules.noneOff': 'Everything is on.',
   'settings.guide.workflowTitle': 'Choose a workflow',

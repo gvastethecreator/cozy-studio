@@ -8,7 +8,6 @@ import {
   findWorkflowLabel,
   type WorkflowLabel,
 } from '../../../../../packages/shared/src/extensionApi/workflowLabels';
-import { findWorkflowModuleForWorkflow } from '../../../../../packages/shared/src/workflowModules';
 import type { WorkflowLabelStore } from '../../workflowLabelStore';
 import { existsSync, statSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -615,14 +614,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       };
     // Bare workflow ids belong to first-party extensions: official copies and dev sources.
     if (
-      shadowsRoute ||
-      (manifest.code.contributes?.workflows?.some((workflow) =>
+      manifest.code.contributes?.workflows?.some((workflow) =>
         workflowRouteIds(workflow).some(isBareWorkflowRecipeId),
       ) &&
-        !(
-          extensionPublisher(manifest.id) === options.official.publisher &&
-          (origin === 'dev' || base.official)
-        ))
+      !(
+        extensionPublisher(manifest.id) === options.official.publisher &&
+        (origin === 'dev' || base.official)
+      )
     )
       return {
         ...base,

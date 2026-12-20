@@ -4,9 +4,7 @@ import {
   normalizeEditableStudioSettings,
   type EditableStudioSettings,
 } from '../../../packages/shared/src/studioSettings';
-import { serverHiddenWorkflowModules } from './workflowModuleUsage';
 import { validateOutputTemplate } from '../../../packages/shared/src/outputLayout';
-import { normalizeDisabledWorkflowModules } from '../../../packages/shared/src/workflowModules';
 
 export const EDITABLE_STUDIO_SETTINGS_KEY = 'editable_studio_settings';
 
@@ -25,11 +23,8 @@ function parseStoredSettings(value: string | null): EditableStudioSettings {
   }
 }
 
-function readStoredStudioSettings(storage: StudioSettingsStorage): EditableStudioSettings {
-  return parseStoredSettings(storage.getSetting(EDITABLE_STUDIO_SETTINGS_KEY));
-}
 export function readEditableStudioSettings(storage: StudioSettingsStorage): EditableStudioSettings {
-  return withHiddenModules(readStoredStudioSettings(storage));
+  return parseStoredSettings(storage.getSetting(EDITABLE_STUDIO_SETTINGS_KEY));
 }
 
 export function updateEditableStudioSettings(
@@ -38,7 +33,7 @@ export function updateEditableStudioSettings(
   updatedAt = new Date().toISOString(),
   outputDestination?: { id: string; path: string } | null,
 ): EditableStudioSettings {
-  const current = readStoredStudioSettings(storage);
+  const current = readEditableStudioSettings(storage);
   const next = mergeEditableStudioSettingsPatch(current, patch, updatedAt);
   const rawTemplate = (patch as { outputOrganization?: { fileNameTemplate?: unknown } } | null)
     ?.outputOrganization?.fileNameTemplate;
@@ -50,16 +45,6 @@ export function updateEditableStudioSettings(
     next.outputDirectoryId = outputDestination?.id ?? null;
     next.outputDirectory = outputDestination?.path ?? null;
   }
-  // The hidden modules are not the user's choice: the Settings page sends them back as off.
-  const hidden = serverHiddenWorkflowModules();
-  storage.setSetting(
-    EDITABLE_STUDIO_SETTINGS_KEY,
-    JSON.stringify({
-      ...next,
-      hiddenWorkflowModules: [],
-      disabledWorkflowModules: next.disabledWorkflowModules.filter((id) => !hidden.includes(id)),
-    }),
-    updatedAt,
-  );
-  return withHiddenModules(next);
+  storage.setSetting(EDITABLE_STUDIO_SETTINGS_KEY, JSON.stringify(next), updatedAt);
+  return next;
 }

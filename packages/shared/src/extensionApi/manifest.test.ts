@@ -97,6 +97,23 @@ describe('parseCodeExtensionManifest', () => {
       ),
     ).toMatchObject({ ok: true });
     expect(parseCodeExtensionManifest(workflowFixture)).toMatchObject({ ok: true });
+    // Stored Character Lab links are validated by their manifest, without a Studio module list.
+    const labViews = [
+      ['character-poses', 'poses'],
+      ['character-sprites', 'spritesheets'],
+      ['character-scenes', 'scenes'],
+      ['character-variants', 'special'],
+      ['character-transforms', 'effects'],
+    ].map(([alias, mode]) => ({ alias, mode, labels: poster.labels }));
+    const lab = {
+      recipeId: 'character-lab',
+      aliases: labViews.map((view) => view.alias),
+      views: labViews,
+    };
+    expect(parseCodeExtensionManifest(withWorkflow(lab))).toMatchObject({ ok: true });
+    expect(parseCodeExtensionManifest(withWorkflow({ ...lab, views: lab.views.slice(1) })).ok).toBe(
+      false,
+    );
     const sketch = readFixtureFile('example.fixture-workflow', 'sketch.aliases.json');
     const views = ['outline', 'shade'].map((mode) => ({
       mode,

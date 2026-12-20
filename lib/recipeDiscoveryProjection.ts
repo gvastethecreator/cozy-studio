@@ -5,7 +5,6 @@ import {
 } from './recipeCatalog';
 import {
   WORKFLOW_CATEGORIES,
-  getWorkflowCategory,
   workflowCategoryId,
   type WorkflowCategoryId,
 } from '../packages/shared/src/workflowCatalog';
@@ -98,12 +97,9 @@ export function groupRecipeDiscoveryEntries<Entry extends WorkflowDiscoveryEntry
   includeDefault = false,
 ) {
   return WORKFLOW_CATEGORIES.map((category) => {
-    const order = new Map<string, number>(category.workflows.map((id, index) => [id, index]));
     const group = entries.filter((entry) =>
-      isExtensionDiscoveryEntry(entry) ? entry.category === category.id : order.has(entry.id),
+      isExtensionDiscoveryEntry(entry) ? entry.category === category.id : category.id === 'create',
     );
-    // Keep established positions. New cards in a group follow manifest order.
-    group.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
     return { id: category.id, label: category.label, entries: group };
   }).filter((group) => group.entries.length > 0 || (includeDefault && group.id === 'create'));
 }
@@ -130,7 +126,6 @@ function recipeMatchesFilters(
   if (!query) return true;
 
   const searchableText = [
-    getWorkflowCategory(entry.id)?.label ?? '',
     entry.id,
     entry.targetRecipeId,
     entry.routeAliasId ?? '',
@@ -149,7 +144,6 @@ function recipeMatchesFilters(
   return searchableText.includes(query);
 }
 
-/** Recipes and aliases whose workflow module is on. */
 function enabledDiscoveryEntries() {
   return RECIPE_DISCOVERY_CATALOG.filter(
     (entry) => entry.id !== 'styles' && !getExtensionAlias(entry.id) && isWorkflowEnabled(entry.id),

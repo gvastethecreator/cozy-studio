@@ -15,7 +15,6 @@ import { EXTENSION_LAYERS } from './extensions';
 import { HELPER_ID_PATTERN, HELPER_MAX_BUDGET, HELPER_MAX_IDS } from './helpers/limits';
 import { ALREADY_IN_LIBRARY, CATALOG_SORT_OPTIONS, JOB_LIST_STATUS_FILTERS } from './types';
 import { isPreferredWorkflow } from './workflowCatalog';
-import { WORKFLOW_MODULES } from './workflowModules';
 import { WORKSPACE_ACCENTS } from './workspaceContracts';
 import type { StudioMcpAccess } from './studioSettings';
 
@@ -313,11 +312,7 @@ export type StudioGenerationInput = z.infer<typeof generationInput>;
 export const studioMcpSettingsPatch = z
   .strictObject({
     language: z.enum(['en', 'es']).optional(),
-    preferredWorkflow: z.string().max(100).refine(isPreferredWorkflow).optional(),
-    disabledWorkflowModules: z
-      .array(z.enum(WORKFLOW_MODULES.map(({ id }) => id)))
-      .max(WORKFLOW_MODULES.length)
-      .optional(),
+    preferredWorkflow: z.string().max(200).refine(isPreferredWorkflow).optional(),
     defaultStyleIntensity: z.number().min(0.1).max(1).optional(),
     defaultStyleReferenceMode: z.enum(['preserve', 'reinterpret']).optional(),
     intentionalStylesV1: z.boolean().optional(),
@@ -893,7 +888,7 @@ export const studioMcpTools = {
   studio_update_settings: {
     access: 'write',
     description:
-      'Change agent-safe Studio Settings: language (en or es), preferredWorkflow, disabledWorkflowModules, defaultStyleIntensity (0.1 to 1), defaultStyleReferenceMode, intentionalStylesV1, outputOrganization, createThumbnailPosition (right or below: where Create shows the result thumbnails), notifyOnUpdates, updateChannel (commits or releases; portable installs always use releases) autoTagGenerated (tag new images from their workflow, styles, opted-in wildcard picks and existing workspace tags their prompt names, up to eight tags without a model call) and wildcards (enabled: the @ menu in prompts; disabledSources: wildcard source ids from studio_wildcards to leave out; batchMode: perImage or perBatch, the default for batches) and helpers (disabled: helper ids from studio_helpers the user wants off; pinned: up to 10 helper ids Create keeps active) and duplicateImports (what an External Output Source import does with bytes the Library already holds: sameWorkspace link or import, otherWorkspace import or skip, trash restore or import; sameWorkspace import also lets a Trash restore go ahead next to a live copy). Needs Full control access. Provider settings, the output folder, Agent access and import folders stay user-only; use the studio_generate model field to pick a model for one call. Returns the saved settings.',
+      'Change agent-safe Studio Settings: language (en or es), preferredWorkflow (default or an enabled extension workflow id or view alias), defaultStyleIntensity (0.1 to 1), defaultStyleReferenceMode, intentionalStylesV1, outputOrganization, createThumbnailPosition (right or below: where Create shows the result thumbnails), notifyOnUpdates, updateChannel (commits or releases; portable installs always use releases) autoTagGenerated (tag new images from their workflow, styles, opted-in wildcard picks and existing workspace tags their prompt names, up to eight tags without a model call) and wildcards (enabled: the @ menu in prompts; disabledSources: wildcard source ids from studio_wildcards to leave out; batchMode: perImage or perBatch, the default for batches) and helpers (disabled: helper ids from studio_helpers the user wants off; pinned: up to 10 helper ids Create keeps active) and duplicateImports (what an External Output Source import does with bytes the Library already holds: sameWorkspace link or import, otherWorkspace import or skip, trash restore or import; sameWorkspace import also lets a Trash restore go ahead next to a live copy). Needs Full control access. Provider settings, the output folder, Agent access and import folders stay user-only; use the studio_generate model field to pick a model for one call. Returns the saved settings.',
     schema: studioMcpSettingsPatch,
   },
   studio_available_extensions: {

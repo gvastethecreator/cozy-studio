@@ -417,6 +417,8 @@ describe('Studio MCP boundary', () => {
     const parsed = parseCodeExtensionManifest(fixture);
     if (!parsed.ok) throw new Error(parsed.issues.join(', '));
     const [poster, sketch] = parsed.manifest.code.contributes!.workflows!;
+    sketch.aliases = ['fixture-outline'];
+    sketch.views = [{ mode: 'outline', alias: 'fixture-outline', labels: sketch.labels }];
     const owner = {
       extensionId: fixture.id,
       extensionTitle: fixture.title,
@@ -898,6 +900,7 @@ describe('Studio MCP boundary', () => {
     const { recipes } = await (await call('studio_recipes')).json();
     expect(recipes.find(({ id }: { id: string }) => id === sketch.recipeId)).toMatchObject({
       enabled: true,
+      aliases: ['fixture-outline'],
       mcp: 'ui-only',
     });
     expect(recipes.find(({ id }: { id: string }) => id === poster.recipeId)).toMatchObject({
@@ -1020,6 +1023,16 @@ describe('Studio MCP boundary', () => {
     expect((await call('studio_workspaces', { workspaceId: 'missing' })).status).toBe(400);
 
     settings.mcpAccess = 'write';
+    const beforePreferences = requests.length;
+    expect(
+      (await call('studio_update_settings', { preferredWorkflow: poster.recipeId })).status,
+    ).toBe(400);
+    expect(requests).toHaveLength(beforePreferences);
+    for (const preferredWorkflow of [sketch.recipeId, 'fixture-outline']) {
+      const body = { preferredWorkflow };
+      expect((await call('studio_update_settings', body)).status).toBe(200);
+      expect(requests.at(-1)).toEqual({ path: '/api/settings', body });
+    }
     expect((await call('studio_cancel', { jobId: 'job-1' })).status).toBe(200);
     expect(requests.at(-1)?.path).toBe('/api/jobs/job-1/cancel');
     settings.mcpAccess = 'off';
@@ -1232,7 +1245,7 @@ describe('Studio MCP boundary', () => {
     const patch = {
       language: 'es',
       updateChannel: 'releases',
-      disabledWorkflowModules: ['camera'],
+      preferredWorkflow: 'default',
       outputOrganization: { subfolderTokens: ['date'] },
     };
     expect((await call('studio_update_settings', patch)).status).toBe(200);

@@ -1,4 +1,3 @@
-import { WORKFLOW_MODULES, type WorkflowModuleId } from '../packages/shared/src/workflowModules';
 import { enabledExtensionWorkflow, getExtensionAlias, isRegisteredRecipeId } from './recipeIds';
 
 export function isRecipeEnabled(recipeId: string | null | undefined) {

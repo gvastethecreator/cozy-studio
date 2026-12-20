@@ -11,8 +11,8 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { ConfirmationModal } from '../ConfirmationModal';
 import WorkflowIcon from '../create/WorkflowIcon';
-import { ComfyIcon } from '../comfy/comfyParts';
 import { SettingsInfo } from '../settings/SettingsLayout';
+import { ComfyIcon } from '../comfy/comfyParts';
 import { WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
 import { formatBytes, useT } from '../../lib/i18n';
 import { extensionIcon } from '../../lib/extensionIcons';
@@ -29,8 +29,6 @@ import {
   localizeExtension,
 } from '../../packages/shared/src/extensionApi/manifest';
 import type { AvailableExtension } from '../../packages/shared/src/extensions';
-import type { WORKFLOW_MODULES } from '../../packages/shared/src/workflowModules';
-import { isWorkflowModuleEnabled, listVisibleWorkflowModules } from '../../lib/workflowModuleState';
 import { installExtension, listAvailableExtensions } from '../../services/studio-api/extensions';
 import {
   disableCodeExtension,
@@ -61,12 +59,6 @@ import {
   useExtensionKeys,
   type ExtensionKeyState,
 } from './ExtensionProviderKeys';
-
-// Settings → Extensions: one list of what adds to Studio. A built-in workflow module (ADR 0011) and
-// the code extension that replaces it (ADR 0016, ADR 0019) share one row. Facts, models and the
-// seldom used actions open on demand; a state that needs the user stays in the row.
-
-type Module = (typeof WORKFLOW_MODULES)[number];
 
 /** A short state under the description. `ask` opens the row: an agent waits for an answer. */
 export interface ExtensionNotice {
@@ -270,12 +262,10 @@ function ExtensionGlyph({ extension }: { extension: CodeExtensionListItem }) {
 function extensionNotices({
   extension,
   reason,
-  usesBuiltIn,
   t,
 }: {
   extension: CodeExtensionListItem;
   reason: string | null;
-  usesBuiltIn: boolean;
   t: ReturnType<typeof useT>['t'];
 }) {
   const notices: ExtensionNotice[] = [];
@@ -289,7 +279,6 @@ function extensionNotices({
       text: `${t('extensions.row.lastError')}: ${extension.lastError}`,
       tone: 'danger',
     });
-  if (usesBuiltIn) notices.push({ text: t('extensions.row.usesBuiltIn'), tone: 'muted' });
   return notices;
 }
 
@@ -328,8 +317,6 @@ function ExtensionFacts({ extension }: { extension: CodeExtensionListItem }) {
 
 function ExtensionRow({
   extension,
-  module,
-  modules,
   update,
   keys,
   requested,
@@ -337,8 +324,6 @@ function ExtensionRow({
   onChanged,
 }: {
   extension: CodeExtensionListItem;
-  /** The built-in workflow this extension replaces while it is on. */
-  module?: Module;
   update?: React.ReactNode;
   keys: ExtensionKeyState;
   requested: boolean;
@@ -400,12 +385,9 @@ function ExtensionRow({
   const notices = extensionNotices({
     extension,
     reason,
-    usesBuiltIn: Boolean(!enabled && module && modules.isOn(module.id)),
     t,
   });
   if (busy) notices.push({ text: t('extensions.action.working'), tone: 'muted' });
-  if (module && modules.failed === module.id && modules.error)
-    notices.push({ text: modules.error, tone: 'danger' });
   if (actionError) notices.push({ text: actionError, tone: 'danger' });
   if (enabled) {
     if (runtimeNotice) notices.push(runtimeNotice);
@@ -461,23 +443,6 @@ function ExtensionRow({
           added={extension.state === 'needs_approval' ? extension.newPermissions : []}
         />
       </section>
-      {module ? (
-        <div className="flex items-center justify-between gap-(--space-3) border-t border-[color:var(--wb-line)] pt-(--space-3)">
-          <span className="flex min-w-0 items-center gap-1.5 text-[color:var(--wb-ink)]">
-            {t('extensions.row.builtIn')}
-            <SettingsInfo
-              text={t('extensions.row.builtInNote')}
-              label={t('extensions.row.builtIn')}
-            />
-          </span>
-          <Switch
-            aria-label={t('extensions.row.builtInSwitch', { name: label.name })}
-            checked={modules.isOn(module.id)}
-            disabled={modules.locked}
-            onCheckedChange={(next) => void modules.toggle(module.id, next)}
-          />
-        </div>
-      ) : null}
       <div className="flex flex-wrap gap-(--space-2) empty:hidden">
         {!stopped ? reload : null}
         {extension.dataBytes > 0 ? (
@@ -747,7 +712,6 @@ export function CodeExtensionsPanel({
   const extensions = useCodeExtensions();
   const keptData = useCodeExtensionKeptData();
   const invalid = useInvalidExtensionFolders();
-  const modules = useWorkflowModules();
   const [filter, setFilter] = useState<ListFilter>('all');
   const [erasing, setErasing] = useState<string | null>(null);
   const [trusting, setTrusting] = useState<CodeExtensionListItem | null>(null);
@@ -787,30 +751,8 @@ export function CodeExtensionsPanel({
     setError(t('extensions.provider.changed'));
   }
 
-  // One row for a built-in workflow and the extension that replaces it.
-  const replaces = new Map<string, Module>();
-  const visibleModules = listVisibleWorkflowModules();
-  for (const module of visibleModules) {
-    const owners = extensions.filter((item) =>
-      item.workflows.some((workflow) =>
-        (module.recipeIds as readonly string[]).includes(workflow.recipeId),
-      ),
-    );
-    const owner = owners.find((item) => item.state === 'enabled') ?? owners[0];
-    if (owner && !replaces.has(owner.id)) replaces.set(owner.id, module);
-  }
-  const replaced = new Set(replaces.values());
-  const entries = [
-    ...visibleModules
-      .filter((module) => !replaced.has(module))
-      .map((module) => ({
-        key: `module:${module.id}`,
-        name: getWorkflowModuleTitle(module),
-        on: modules.isOn(module.id),
-        due: false,
-        row: <ModuleRow module={module} modules={modules} />,
-      })),
-    ...extensions.map((extension) => {
+  const entries = extensions
+    .map((extension) => {
       const update = offers.items.find(
         (item) => item.extension.id === extension.id && item.extension.updateAvailable,
       );
@@ -822,8 +764,6 @@ export function CodeExtensionsPanel({
         row: (
           <ExtensionRow
             extension={extension}
-            module={replaces.get(extension.id)}
-            modules={modules}
             update={update ? <InstallButton item={update} offers={offers} /> : null}
             keys={keys}
             requested={requestedId === extension.id}
@@ -832,11 +772,11 @@ export function CodeExtensionsPanel({
           />
         ),
       };
-    }),
-  ].sort(
-    (left, right) =>
-      Number(right.due) - Number(left.due) || left.name.localeCompare(right.name, language),
-  );
+    })
+    .sort(
+      (left, right) =>
+        Number(right.due) - Number(left.due) || left.name.localeCompare(right.name, language),
+    );
   const onCount = entries.filter((entry) => entry.on).length;
   // A requested row shows whatever the filter says.
   const visible = entries.filter(
@@ -873,7 +813,6 @@ export function CodeExtensionsPanel({
           </Button>
         ))}
       </div>
-      {modules.needsReload ? <ModulesReloadNotice /> : null}
       {invalid.length ? (
         <WidgetNotice tone="warning">
           <details className="text-xs">
@@ -890,13 +829,11 @@ export function CodeExtensionsPanel({
           </details>
         </WidgetNotice>
       ) : null}
-      {[error, modules.failed ? null : modules.error].map((message) =>
-        message ? (
-          <WidgetNotice key={message} tone="danger" alert>
-            <span className="text-xs">{message}</span>
-          </WidgetNotice>
-        ) : null,
-      )}
+      {error ? (
+        <WidgetNotice tone="danger" alert>
+          <span className="text-xs">{error}</span>
+        </WidgetNotice>
+      ) : null}
       {visible.length ? (
         <div className={LIST}>
           {visible.map((entry) => (
@@ -905,7 +842,13 @@ export function CodeExtensionsPanel({
         </div>
       ) : (
         <p role="status" className="py-(--space-4) text-xs text-[color:var(--wb-muted)]">
-          {t(filter === 'on' ? 'settings.modules.noneOn' : 'settings.modules.noneOff')}
+          {t(
+            !entries.length
+              ? 'settings.modules.empty'
+              : filter === 'on'
+                ? 'settings.modules.noneOn'
+                : 'settings.modules.noneOff',
+          )}
         </p>
       )}
       <RetiredExtensionKeys state={keys} />

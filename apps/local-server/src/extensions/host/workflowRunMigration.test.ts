@@ -42,6 +42,12 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
       workspaceId === 'fixture-space' && 'id' in ref && ref.id === 'fixture-image',
   };
   const original = await readFile(animation.paths.statusPath);
+  const correcting = JSON.parse(original.toString());
+  correcting.frames[0].status = 'correcting';
+  await writeFile(animation.paths.statusPath, JSON.stringify(correcting));
+  expect(await migrateWorkflowRuns(config)).toEqual({ status: 'active' });
+  expect(existsSync(config.backupDir)).toBe(false);
+  await writeFile(animation.paths.statusPath, original);
   const result = await migrateWorkflowRuns(config);
   expect(result).toMatchObject({ status: 'copied', runs: 1, files: 6 });
   const [folder] = await readdir(config.backupDir);
@@ -62,6 +68,12 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
   expect(await migrateWorkflowRuns(config)).toBeNull();
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
   expect(await readdir(config.backupDir)).toEqual([folder]);
+  // A matching receipt cannot stand in for a damaged backup.
+  await writeFile(path.join(backup, statusFile), 'damaged');
+  await expect(migrateWorkflowRuns(config)).rejects.toThrow('could not be verified');
+  expect(await readFile(animation.paths.statusPath)).toEqual(original);
+  expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
+  await writeFile(path.join(backup, statusFile), original);
   expect(await migrateWorkflowRuns(config)).toEqual({ status: 'conflict' });
   expect(await readFile(path.join(copied, 'new.txt'), 'utf8')).toBe('new extension state');
 });
@@ -69,11 +81,30 @@ it('backs up actual runs unchanged and publishes independently verified, portabl
 it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) => {
   const root = await mkdtemp(path.join(tmpdir(), 'migration-'));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
-  const sprite = options(root, 'sprite-atlas');
+  const sprite = {
+    ...options(root, 'sprite-atlas'),
+    libraryId: 'fixture-library',
+    workspaceForRun: (id: string) => (id === atlas.id ? 'fixture-space' : null),
+  };
+  const original = await readFile(atlas.paths.statusPath);
+  const running = JSON.parse(original.toString());
+  running.rows[0].status = 'generating';
+  await writeFile(atlas.paths.statusPath, JSON.stringify(running));
+  expect(await migrateWorkflowRuns(sprite)).toEqual({ status: 'active' });
+  expect(existsSync(sprite.dataDir)).toBe(false);
+  await writeFile(atlas.paths.statusPath, original);
+  expect(await migrateWorkflowRuns({ ...sprite, workspaceForRun: () => null })).toMatchObject({
+    status: 'pending',
+    unresolvedCatalogRefs: 1,
+  });
   expect(await migrateWorkflowRuns(sprite)).toMatchObject({ status: 'copied', runs: 1 });
+  await expect(migrateWorkflowRuns({ ...sprite, libraryId: 'other' })).rejects.toThrow(
+    'could not be verified',
+  );
   const record = JSON.parse(
     await readFile(path.join(sprite.dataDir, 'runs', atlas.id, 'status.json'), 'utf8'),
   );
+  expect(record.workspaceId).toBe('fixture-space');
   expect(record.rows[0].layoutGuidePath).toBe(
     'runs/' + atlas.id + '/references/layout-guides/' + atlas.rows[0].id + '.png',
   );

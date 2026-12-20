@@ -298,6 +298,13 @@ async function planCopy(options: Migration, tree: Tree, pending: Pending) {
     const name = id + '/' + statusFiles[options.recipeId];
     check(/^[a-zA-Z0-9_.-]+$/.test(id));
     const record = await load(name);
+    // An interrupted upgrade can leave an active frame or row even when the queue is empty.
+    // Waiting for another frame or a manual import alone does not mean a job is running.
+    const items = options.recipeId === 'animation-sequence' ? record.frames : record.rows;
+    check(Array.isArray(items));
+    const active = (item: { status?: string }) =>
+      item.status === 'generating' || item.status === 'correcting';
+    if (active(record) || items.some(active)) return null;
     const portable = portableRun(id, record, options, pending, files);
     serializers.set(id, portable);
     documents.get(name)!.updated = JSON.stringify(record, portable, 2) + '\n';
@@ -386,8 +393,12 @@ async function migrate(options: Migration) {
         backup.startsWith(recipeId + '-'),
     );
     safeName(backup);
-    check((await readChecked(path.join(backupDir, backup, marker))).hash === receipt.hash);
-    // The copy belongs to the extension now. Recheck the source only, never replace a modified copy.
+    const saved = path.join(backupDir, backup);
+    check((await readChecked(path.join(saved, marker))).hash === receipt.hash);
+    // Matching receipts alone do not prove the recovery files are still intact.
+    const raw = path.join(saved, 'original');
+    check((await snapshot(raw, await inventory(raw), options)).hash === original.hash);
+    // The extension can edit its own tree. Never replace it on reactivation.
     if (
       (await legacyRuns(library, recipeId)) ||
       (await snapshot(sourceDir, await inventorySource(), options)).hash !== original.hash
@@ -404,7 +415,9 @@ async function migrate(options: Migration) {
     unresolvedCatalogRefs: 0,
   };
   const tree = await inventorySource();
-  const { documents, runs } = await planCopy(options, tree, pending);
+  const plan = await planCopy(options, tree, pending);
+  if (!plan) return { status: 'active' as const };
+  const { documents, runs } = plan;
   if (
     pending.legacyRuns ||
     pending.externalAssets ||
@@ -448,12 +461,14 @@ async function migrate(options: Migration) {
   return { status: 'copied' as const, runs, files: copy.files, bytes: copy.bytes };
 }
 
-/** ADR 0019. Run before the extension starts. Only a verified copy can replace the built-in reader. */
+/** ADR 0019. Verify the run handover before enabling the extension. */
 export async function migrateWorkflowRuns(options: Migration) {
   try {
     return await migrate(options);
   } catch {
     // Filesystem errors contain absolute user paths.
-    throw new Error('Workflow run migration could not be verified. Keep the original runs active.');
+    throw new Error(
+      'Workflow run migration could not be verified. Check the original runs and backup, then retry.',
+    );
   }
 }

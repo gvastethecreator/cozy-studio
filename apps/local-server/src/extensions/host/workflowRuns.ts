@@ -43,7 +43,7 @@ export function runHandoff(params?: Record<string, unknown> | null) {
   };
 }
 
-/** A run id alone can also name a built-in run. Never use it to infer the owner. */
+/** A copied run folder is data only. Job authority requires the original installation binding. */
 export function ownerOf(job: Job): RunOwner | null {
   const spec = job.sourceSpec;
   const value = spec?.metadata?.extensionRun;
@@ -118,6 +118,8 @@ export function createExtensionRuns(
       method: 'validateDispatch',
       input: { ...scope, task: spec.task, providerId: spec.providerId, params },
     });
+    // A disable or reinstall can invalidate the binding while the child checks the dispatch.
+    if (!active.isCurrent()) return 'The workflow is no longer enabled.';
     if (reply !== null)
       return typeof reply === 'string' && reply.trim() && reply.length <= 500
         ? reply

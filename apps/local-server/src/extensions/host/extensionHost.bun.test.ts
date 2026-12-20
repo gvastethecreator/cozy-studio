@@ -1346,6 +1346,29 @@ describe('workflow extensions', () => {
       await host.disable(WORKFLOW_ID);
       await host.enable(WORKFLOW_ID, approval);
       expect((await review({ reviewId: stale.reviewId, accept: true })).status).toBe(403);
+
+      // Even identical files and a matching run id do not give another installation the old jobs.
+      cpSync(target, path.join(root, 'other-runs', 'installed', WORKFLOW_ID), { recursive: true });
+      const other = makeHost('other-runs', 3, undefined, undefined, db);
+      await other.repinAfterInstall(WORKFLOW_ID, {
+        source: 'example/official',
+        archiveSha256: 'c'.repeat(64),
+      });
+      expect((await other.enable(WORKFLOW_ID, approval)).state).toBe('enabled');
+      expect(await other.runs.retryGuard(job)).toBeUndefined();
+      await other.runs.participant.recover([job]);
+      expect(await other.runs.participant.settle(completed)).toBe(false);
+      expect(other.processPid(WORKFLOW_ID)).toBeNull();
+      const response = await other.proxy(
+        WORKFLOW_ID,
+        new Request('http://studio.local/run?space=default'),
+        'run',
+      );
+      expect(await response.json()).toMatchObject({
+        accepted: [],
+        settled: [],
+        page: { jobs: [] },
+      });
     } finally {
       db.close();
     }
@@ -1410,7 +1433,7 @@ describe('workflow extensions', () => {
           if (revoke) await owner.disable(id);
         },
         hasCatalogReference: () => false,
-        workspaceForRun: () => null,
+        workspaceForRun: (_recipeId, _runId, workspaceId) => workspaceId || null,
       },
     );
     const builtin = async () => (await owner.builtinRunGuard('animation-sequence'))();
@@ -1426,6 +1449,41 @@ describe('workflow extensions', () => {
     expect(await errorCode(owner.enable(id, approval))).toBe('extension_blocked');
     expect(await builtin()).toBe(true);
     revoke = false;
+    const routes = createExtensionHostRoutes(owner);
+    const blockedEnable = async () => {
+      const response = await routes.request('/extensions/' + id + '/enable', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(approval),
+      });
+      expect(response.status).toBe(409);
+      expect((await owner.findWorkflow('animation-sequence'))?.enabled).toBe(false);
+      return response.json();
+    };
+    const originalDir = path.join(library.path, '.studio', 'state', 'animation-sequence', 'sample');
+    const statusPath = path.join(originalDir, 'animation-sequence-run.json');
+    mkdirSync(originalDir, { recursive: true });
+    const original = {
+      workspaceId: '',
+      id: 'sample',
+      paths: { runDir: originalDir, statusPath },
+      frames: [{ status: 'generating' }],
+      exports: [],
+    };
+    writeFileSync(statusPath, JSON.stringify(original));
+    expect(await blockedEnable()).toMatchObject({
+      code: 'workflow_in_use',
+      error: expect.stringContaining('finish the run before retrying'),
+    });
+    original.frames[0].status = 'planned';
+    writeFileSync(statusPath, JSON.stringify(original));
+    expect(await blockedEnable()).toMatchObject({
+      code: 'workflow_in_use',
+      error: expect.stringContaining('Check the workspace and Library references'),
+    });
+    expect(await builtin()).toBe(true);
+    original.workspaceId = 'fixture-space';
+    writeFileSync(statusPath, JSON.stringify(original));
     const before = await owner.builtinRunGuard('animation-sequence');
     expect((await owner.enable(id, approval)).state).toBe('enabled');
     expect(before()).toBe(false);
@@ -1436,6 +1494,23 @@ describe('workflow extensions', () => {
     expect(await builtin()).toBe(true);
     expect((await owner.enable(id, approval)).state).toBe('enabled');
     expect(readFileSync(own, 'utf8')).toBe('mine');
+    await owner.disable(id);
+    const originalText = readFileSync(statusPath, 'utf8');
+    appendFileSync(statusPath, ' ');
+    expect(await blockedEnable()).toMatchObject({
+      code: 'workflow_in_use',
+      error: expect.stringContaining('Compare them with the backup'),
+    });
+    expect(readFileSync(own, 'utf8')).toBe('mine');
+    expect(readFileSync(statusPath, 'utf8')).toBe(originalText + ' ');
+    writeFileSync(statusPath, originalText);
+    library.id = 'other';
+    expect(await blockedEnable()).toMatchObject({
+      code: 'extension_blocked',
+      error: expect.stringContaining('Check the selected Library'),
+    });
+    library.id = 'space-library';
+    expect((await owner.enable(id, approval)).state).toBe('enabled');
     const atlasId = 'example.sprite-atlas';
     const atlas = path.join(root, 'transfer', 'installed', atlasId);
     cpSync(installed, atlas, { recursive: true });

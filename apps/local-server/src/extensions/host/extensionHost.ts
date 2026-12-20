@@ -1775,46 +1775,55 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             label + ' requires a verified installation.',
             409,
           );
-        if (transfer.transferring || revision !== transfer.revision || migration.busy(recipeId))
-          throw new ExtensionHostError(
+        const inUse = () =>
+          new ExtensionHostError(
             'workflow_in_use',
-            'Wait for the current ' + label + ' work to finish.',
+            label + ' still has work in progress. Wait for it to finish, then try enabling again.',
             409,
           );
-        const library = migration.library();
-        const isAuthorized = () =>
-          !closed && revision === transfer.revision && migration.library().id === library.id;
+        if (transfer.transferring || revision !== transfer.revision || migration.busy(recipeId))
+          throw inUse();
+        const { id: libraryId, path: libraryPath } = migration.library();
+        const isAuthorized = () => {
+          if (closed || revision !== transfer.revision) return false;
+          const current = migration.library();
+          return current.id === libraryId && current.path === libraryPath;
+        };
         transfer.transferring = true;
         try {
           await migration.drain();
-          if (!isAuthorized() || migration.busy(recipeId)) throw new Error();
+          if (!isAuthorized()) throw new Error();
+          if (migration.busy(recipeId)) throw inUse();
           const result = await migrateWorkflowRuns({
             recipeId,
-            sourceDir: path.join(library.path, '.studio', 'state', recipeId),
+            sourceDir: path.join(libraryPath, '.studio', 'state', recipeId),
             dataDir: dataDirOf(id),
-            libraryId: library.id,
+            libraryId,
             backupDir: path.resolve(options.dataDir, '..', 'ExtensionBackups'),
             workspaceForRun: (runId, workspaceId) =>
               migration.workspaceForRun(recipeId, runId, workspaceId),
             hasCatalogReference: migration.hasCatalogReference,
             isAuthorized,
           });
+          if (result?.status === 'active')
+            throw new ExtensionHostError(
+              'workflow_in_use',
+              label +
+                ' has an unfinished run. Follow the upgrade guide to recover the previous installation and finish the run before retrying.',
+              409,
+            );
           if (result?.status === 'pending')
             throw new ExtensionHostError(
               'workflow_in_use',
               [
-                label + ' could not copy all runs.',
-                result.legacyRuns && 'Older runs are outside the current run folder.',
+                label + ' could not copy all runs. Studio kept the originals.',
+                result.legacyRuns &&
+                  'Check the older runs in the outputs folder against your backup.',
                 result.externalAssets &&
-                  (recipeId === 'sprite-atlas'
-                    ? 'A file, such as the atlas or manifest, is outside its run folder.'
-                    : 'Some files are outside their run folder.'),
-                result.missingAssets &&
-                  (recipeId === 'sprite-atlas'
-                    ? 'A required file, such as the atlas or manifest, is missing.'
-                    : 'Some required files are missing.'),
+                  'Check files saved outside their run folders and restore the original folder layout.',
+                result.missingAssets && 'Restore missing run files from backup.',
                 result.unresolvedCatalogRefs && 'Check the workspace and Library references.',
-                'Studio kept the originals and the built-in workflow available.',
+                'Then try enabling again.',
               ]
                 .filter(Boolean)
                 .join(' '),
@@ -1823,24 +1832,26 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           if (result?.status === 'conflict')
             throw new ExtensionHostError(
               'workflow_in_use',
-              'Built-in runs changed after the first copy. Studio kept both versions. Keep using the built-in workflow until the two copies are reconciled.',
+              'The original runs changed after the first copy. Studio kept both versions. Compare them with the backup and resolve the differences before enabling again.',
               409,
             );
           if (
             !isAuthorized() ||
-            migration.busy(recipeId) ||
-            record.runOwnerKey !== options.trust.install(id)?.runOwnerKey ||
             files !== (await hashExtensionFiles(installed.root)) ||
-            !isAuthorized()
+            !isAuthorized() ||
+            record.runOwnerKey !== options.trust.install(id)?.runOwnerKey
           )
             throw new Error();
-          runLibraryId = library.id;
+          if (migration.busy(recipeId)) throw inUse();
+          runLibraryId = libraryId;
           transfer.revision++;
         } catch (error) {
           if (error instanceof ExtensionHostError) throw error;
           throw new ExtensionHostError(
             'extension_blocked',
-            'Studio could not verify the ' + label + ' run copy.',
+            'Studio could not verify the ' +
+              label +
+              ' run copy. Check the selected Library, original runs and backup, then try enabling again.',
             409,
           );
         } finally {

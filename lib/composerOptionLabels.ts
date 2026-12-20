@@ -32,11 +32,11 @@ export function outputFormatLabel(
   return label;
 }
 
-/** Localize fixed built-in requirements only. Extensions and compilation errors supply their own text. */
+/** Studio owns the empty prompt hint. Preserve messages from extensions and compilation errors. */
 export function composerRequirement(
   input: GenerationRequirementInput,
 ): (GenerationRequirement & { short?: string }) | null {
-  const issue = getGenerationRequirement(input);
+  const issue = getGenerationRequirement(input, t('composer.ui.addPrompt'));
   const { recipeId } = input;
   if (!issue || enabledExtensionWorkflow(recipeId)) return issue;
   let key: TranslationKey | undefined;
@@ -73,7 +73,7 @@ export function composerRequirement(
         message: t('composer.require.camera'),
         short: t('composer.require.describeSubject'),
       };
-    key = recipeId === 'animation-sequence' ? 'composer.require.motion' : 'composer.ui.addPrompt';
+    if (recipeId === 'animation-sequence') key = 'composer.require.motion';
   }
   return key ? { ...issue, message: t(key) } : issue;
 }

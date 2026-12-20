@@ -44,6 +44,7 @@ export function resolveEffectivePrompt(input: GenerationRequirementInput): strin
 /** Form requirements only. Provider availability and job progress have separate owners. */
 export function getGenerationRequirement(
   input: GenerationRequirementInput,
+  missingPromptMessage = 'Add a prompt or image.',
 ): GenerationRequirement | null {
   const policy = getRecipePolicy(input.recipeId);
   const prompt = resolveEffectivePrompt(input);
@@ -53,7 +54,7 @@ export function getGenerationRequirement(
     return { field: 'prompt', message: unknownWildcardMessage(input.unknownWildcards) };
   }
   if (!prompt && !hasRecipeSource(input) && !policy.promptOptional) {
-    return { field: 'prompt', message: 'Add a prompt or image.' };
+    return { field: 'prompt', message: missingPromptMessage };
   }
   return null;
 }

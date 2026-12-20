@@ -5,6 +5,9 @@ import {
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getLanguage, setLanguage } from '../lib/i18n';
+import { setExtensionRecipes } from '../lib/recipeIds';
+import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
 
 /** Types into the prompt editor the way a browser does: new text, then an input event. */
 function typePrompt(editor: HTMLElement, text: string) {
@@ -522,7 +525,7 @@ describe('Toolbar composer chrome', () => {
 
   it('shows one generate requirement next to Generate and keeps the action usable', () => {
     const onGenerate = vi.fn();
-    const { container } = renderToolbar({
+    const { container, props, unmount } = renderToolbar({
       activeProviderId: 'chatgpt',
       codexTransport: 'subscription_http',
       codexAvailableTransports: ['subscription_http'],
@@ -559,6 +562,34 @@ describe('Toolbar composer chrome', () => {
       },
       { preventModal: true },
     );
+    unmount();
+
+    const language = getLanguage();
+    const recipeId = 'example.fixture/board';
+    const workflow: CodeExtensionListWorkflow = {
+      recipeId,
+      labels: { en: { title: 'Board', description: 'Example' } },
+      tasks: { default: 'image_generate', supported: ['image_generate'] },
+      paramsVersion: 1,
+      parameters: 'schema.json',
+      schema: null,
+      mcp: 'generate',
+    };
+    try {
+      setLanguage('es');
+      setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+      const view = renderToolbar({
+        ...props,
+        activeRecipe: recipeId,
+        generationConfig: config({ recipeId, prompt: '' }),
+      });
+      const hint = view.container.querySelector('#generation-requirement')?.parentElement;
+      view.unmount();
+      expect(hint?.dataset.tooltip).toBe('Añade un prompt o una imagen.');
+    } finally {
+      setExtensionRecipes([]);
+      setLanguage(language);
+    }
   });
 
   it('groups provider and Codex execution in the same Create rail row', async () => {

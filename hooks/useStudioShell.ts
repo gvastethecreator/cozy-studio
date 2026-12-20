@@ -43,7 +43,7 @@ import { buildStudioShellOverlayController } from './useStudioOverlayController'
 import { useStudioReset } from './useStudioReset';
 import { useStudioRuntime } from './useStudioRuntime';
 import { useStudioSettings } from './useStudioSettings';
-import { useStudioWebMcp } from './useStudioWebMcp';
+import { useStudioWebMcp, webMcpRoute } from './useStudioWebMcp';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { currentActiveHelpers } from './useHelpers';
 import {
@@ -1399,13 +1399,7 @@ export function useStudioShell(): StudioShellController {
   // Browser agents see the open page through WebMCP; the tools read these values on each call.
   useStudioWebMcp(studioSettings.data.settingsDomain.settings?.mcpAccess, {
     readState: () => ({
-      view: isTrashScopeActive
-        ? 'trash'
-        : route.view === 'studio'
-          ? 'library'
-          : route.view === 'recipes' || route.view === 'recipe'
-            ? 'create'
-            : route.view,
+      ...webMcpRoute(route, isTrashScopeActive),
       settingsOpen: viewState.overlays.settings.isOpen,
       activeWorkspace: isAllWorkspacesScope
         ? { id: null, name: 'All workspaces' }
@@ -1427,7 +1421,6 @@ export function useStudioShell(): StudioShellController {
       selectedImageIds: selectedImageIds.slice(0, 100),
       selectedCount: selectedImageIds.length,
       openImageId: modal.isModalOpen ? (modal.modalImage?.id ?? null) : null,
-      activeRecipeId: route.activeRecipeId,
       activeHelpers: (() => {
         const active = currentActiveHelpers();
         return { ids: active.ids.slice(0, 20), pinned: active.pinned };

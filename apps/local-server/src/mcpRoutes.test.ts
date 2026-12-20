@@ -1,6 +1,12 @@
 import { projectAntigravityUsage } from '../../../packages/shared/src/providerUsage';
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { parseCodeExtensionManifest } from '../../../packages/shared/src/extensionApi/manifest';
+import { compileWorkflowParamsSchema } from '../../../packages/shared/src/extensionApi/workflows';
+import fixture from '../test-fixtures/extensions/example.fixture-workflow/extension.json';
+import posterSchema from '../test-fixtures/extensions/example.fixture-workflow/schemas/poster.params.json';
+import type { ExtensionWorkflowListing } from './extensions/host/extensionHost';
+import { ExtensionHostError } from './extensions/host/supervisor';
 import { Hono } from 'hono';
 import catalog from '../../../packages/shared/src/styles/intentional-v1/catalog.fixture.json';
 import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
@@ -408,6 +414,24 @@ describe('Studio MCP boundary', () => {
     };
     let workspacesDown = false;
     let runtimeBody = JSON.stringify(runtimePack);
+    const parsed = parseCodeExtensionManifest(fixture);
+    if (!parsed.ok) throw new Error(parsed.issues.join(', '));
+    const [poster, sketch] = parsed.manifest.code.contributes!.workflows!;
+    const owner = {
+      extensionId: fixture.id,
+      extensionTitle: fixture.title,
+      version: fixture.version,
+    };
+    const disabled = { ...owner, enabled: false, reason: 'is off', workflow: poster };
+    const installed: ExtensionWorkflowListing[] = [
+      disabled,
+      { ...owner, enabled: true, reason: null, workflow: sketch },
+    ];
+    const buildWorkflowSpec = vi.fn();
+    const workflowSchema = vi.fn(async () => ({
+      json: posterSchema,
+      schema: compileWorkflowParamsSchema(posterSchema)!,
+    }));
     const jobsSummary = {
       counts: { queued: 2, running: 1, needs_review: 0 },
       active: [{ batchId: 'batch-1', jobId: 'job-3', counts: { queued: 2, running: 1 } }],
@@ -418,6 +442,16 @@ describe('Studio MCP boundary', () => {
       '/api/mcp',
       createMcpRoutes({
         readSettings: () => settings,
+        extensionHost: {
+          listWorkflows: async () => installed,
+          workflowSchema,
+          buildWorkflowSpec,
+          findWorkflow: vi.fn(),
+          listTools: vi.fn(),
+          findTool: vi.fn(),
+          callTool: vi.fn(),
+          isCodeExtension: vi.fn(),
+        },
         request: async (path, init) => {
           const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
           requests.push({ path, body });
@@ -588,7 +622,12 @@ describe('Studio MCP boundary', () => {
     expect(
       (await call('studio_extension_json', { extensionId: 'test', path: '../secret.json' })).status,
     ).toBe(400);
-    expect((await call('studio_generate', { ...input, recipeId: 'missing' })).status).toBe(400);
+    const missing = await call('studio_generate', {
+      ...input,
+      recipeId: 'example.fixture-workflow/missing',
+    });
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({ code: 'workflow_unavailable' });
     const { workspaceId: _workspaceId, ...withoutWorkspace } = input;
     const { tags: _tags, ...withoutTags } = input;
     for (const rejected of [
@@ -771,6 +810,87 @@ describe('Studio MCP boundary', () => {
     });
     expect(await sent.json()).toMatchObject({ items: [{ prompt: 'sol' }, { prompt: 'luna' }] });
     settings.mcpAccess = 'read';
+
+    const recipeId = poster.recipeId;
+    const plan = {
+      prompt: 'A poster',
+      recipeId,
+      workspaceId: 'default',
+      tags: [],
+      collection: null,
+    };
+    const summaries = await (await call('studio_recipes', { q: fixture.id })).json();
+    expect(summaries.recipes).toMatchObject([
+      {
+        id: recipeId,
+        extensionId: fixture.id,
+        version: fixture.version,
+        enabled: false,
+        mcp: 'generate',
+        maxReferences: 1,
+      },
+      { id: sketch.recipeId, enabled: true, mcp: 'ui-only', maxReferences: 0 },
+    ]);
+    expect(workflowSchema).not.toHaveBeenCalled();
+    const details = await (await call('studio_recipes', { id: recipeId })).json();
+    expect(details).toMatchObject({
+      enabled: false,
+      hint: expect.stringContaining('Settings > Extensions'),
+      parameters: posterSchema,
+      defaultParams: { mood: 'calm', columns: 1 },
+      paramsVersion: 1,
+    });
+    const start = requests.length;
+    expect(await (await call('studio_plan_generation', plan)).json()).toMatchObject({
+      code: 'workflow_unavailable',
+    });
+    expect(
+      (await call('studio_plan_generation', { ...plan, recipeId: sketch.recipeId })).status,
+    ).toBe(400);
+    installed.push({ ...disabled, extensionId: 'example.owner', reason: null, enabled: true });
+    expect((await (await call('studio_recipes', { q: recipeId })).json()).recipes).toMatchObject([
+      { id: recipeId, extensionId: 'example.owner', enabled: true },
+    ]);
+    expect(
+      await (
+        await call('studio_plan_generation', { ...plan, recipeParams: { columns: 5 } })
+      ).json(),
+    ).toMatchObject({ code: 'workflow_params_invalid' });
+    const generatePoster = { ...plan, requestId: 'batch-fixture-poster' };
+    expect((await call('studio_generate', generatePoster)).status).toBe(403);
+    expect(buildWorkflowSpec).not.toHaveBeenCalled();
+    settings.mcpAccess = 'write';
+    buildWorkflowSpec.mockResolvedValueOnce({ providerId: 'unexpected' });
+    expect(await (await call('studio_generate', generatePoster)).json()).toMatchObject({
+      code: 'workflow_spec_invalid',
+    });
+    buildWorkflowSpec.mockRejectedValueOnce(
+      new ExtensionHostError('deadline_exceeded', 'Timeout', 504),
+    );
+    expect(await (await call('studio_generate', generatePoster)).json()).toMatchObject({
+      code: 'deadline_exceeded',
+    });
+    expect(requests).toHaveLength(start);
+    settings.mcpAccess = 'read';
+    buildWorkflowSpec.mockResolvedValueOnce({
+      task: 'image_generate',
+      prompt: plan.prompt,
+      directives: {
+        protocol: 'recipe-provider-directives/v1',
+        recipeId,
+        title: 'Poster',
+        sections: [],
+      },
+    });
+    expect(await (await call('studio_plan_generation', plan)).json()).toMatchObject({
+      ready: true,
+    });
+    expect(
+      requests
+        .slice(start)
+        .filter(({ path }) => path.startsWith('/api/jobs/'))
+        .map(({ path }) => path),
+    ).toEqual(['/api/jobs/batches/plan']);
 
     const disabledModules = settings.disabledWorkflowModules;
     settings.disabledWorkflowModules = ['camera'];

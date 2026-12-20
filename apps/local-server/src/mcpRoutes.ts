@@ -102,6 +102,7 @@ import {
   workflowOutputBackground,
   workflowReferences,
 } from '../../../packages/shared/src/extensionApi/workflows';
+import { workflowRouteIds } from '../../../packages/shared/src/extensionApi/manifest';
 import type { ExtensionHost, ExtensionWorkflowListing } from './extensions/host/extensionHost';
 import { ExtensionHostError } from './extensions/host/supervisor';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
@@ -177,10 +178,25 @@ type WorkflowDoor = Pick<
 > &
   Partial<Pick<ExtensionHost, 'workflowLabel'>>;
 
-/**
- * What an agent says when a workflow id has no installed extension: the saved name when Studio
- * saw it before, and what the user can do. Agents cannot install or enable extensions.
- */
+// Resolve once per request, with the same preference as ExtensionHost.findWorkflow. A disabled
+// installation still owns its entry. Neither it nor a view alias may invoke a legacy definition.
+async function mcpRecipeCatalog(host: WorkflowDoor | undefined) {
+  const owners = new Map<string, ExtensionWorkflowListing>();
+  for (const listing of (await host?.listWorkflows()) ?? []) {
+    const id = listing.workflow.recipeId;
+    const current = owners.get(id);
+    if (!current || (listing.enabled && !current.enabled)) owners.set(id, listing);
+  }
+  const reserved = new Set(
+    [...owners.values()].flatMap(({ workflow }) => workflowRouteIds(workflow)),
+  );
+  const builtIns = RECIPE_DISCOVERY_CATALOG.filter(
+    ({ id, targetRecipeId }) =>
+      !reserved.has(id) && !reserved.has(targetRecipeId) && !isUnpublishedRecipe(targetRecipeId),
+  );
+  return { owners, builtIns };
+}
+
 function missingWorkflowMessage(workflows: WorkflowDoor | undefined, recipeId: string) {
   const label = workflows?.workflowLabel?.(recipeId);
   return label
@@ -357,17 +373,14 @@ async function buildGenerationRequest(
     googleOptions: input.googleOptions ?? input.providerOptions?.google,
     antigravityOptions: input.antigravityOptions ?? input.providerOptions?.antigravity,
   };
-  const builtIn = input.recipeId
-    ? RECIPE_DISCOVERY_CATALOG.find(
-        (entry) => entry.id === input.recipeId && !isUnpublishedRecipe(entry.targetRecipeId),
-      )
-    : null;
-  const claimed = input.recipeId && workflows ? await workflows.findWorkflow(input.recipeId) : null;
-  // An enabled workflow extension replaces the built-in workflow with the same id (ADR 0019).
-  const workflow = claimed && (claimed.enabled || !builtIn) ? claimed : null;
-  const recipe = workflow ? null : builtIn;
+  const catalog = input.recipeId ? await mcpRecipeCatalog(workflows) : null;
+  const workflow = input.recipeId ? catalog?.owners.get(input.recipeId) : undefined;
+  const recipe = catalog?.builtIns.find((entry) => entry.id === input.recipeId);
   if (input.recipeId && !recipe && !workflow)
-    return { error: missingWorkflowMessage(workflows, input.recipeId) };
+    return {
+      error: missingWorkflowMessage(workflows, input.recipeId),
+      code: 'workflow_unavailable',
+    };
   if (workflow && !workflow.enabled)
     return {
       error: `Workflow "${workflow.workflow.labels.en.title}" (${workflow.extensionTitle}) ${workflow.reason ?? 'is turned off'}. Ask the user to enable it in Settings > Extensions. Agents cannot enable extensions.`,
@@ -423,7 +436,7 @@ async function buildGenerationRequest(
   if (workflow?.workflow.mcp === 'ui-only' || (recipe && isRecipeUiOnly(recipe.targetRecipeId)))
     return {
       error:
-        'This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images.',
+        'Open this workflow in Create. It does not support studio_plan_generation or studio_generate.',
     };
   if (COMPILED_STYLE_FIELDS.some((key) => Object.hasOwn(input.recipeParams ?? {}, key)))
     return { error: 'Pass styles instead of compiled style fields.' };
@@ -1322,17 +1335,7 @@ export function createMcpRoutes({
             ...(workflowModule && disabledModules.has(workflowModule.id) ? { enabled: false } : {}),
           };
         };
-        // Workflow extensions (ADR 0019), from manifests: listing never starts a process. An
-        // enabled one replaces the built-in workflow with the same id.
-        const extensionWorkflows = (await extensionHost?.listWorkflows()) ?? [];
-        const replaced = new Set(
-          extensionWorkflows
-            .filter((listing) => listing.enabled)
-            .map((listing) => listing.workflow.recipeId),
-        );
-        const builtIns = RECIPE_DISCOVERY_CATALOG.filter(
-          (recipe) => !replaced.has(recipe.id) && !isUnpublishedRecipe(recipe.targetRecipeId),
-        );
+        const { owners, builtIns } = await mcpRecipeCatalog(extensionHost);
         const extensionSummary = (listing: ExtensionWorkflowListing) => ({
           id: listing.workflow.recipeId,
           title: listing.workflow.labels.en.title,
@@ -1344,6 +1347,8 @@ export function createMcpRoutes({
           version: listing.version,
           enabled: listing.enabled,
           mcp: listing.workflow.mcp,
+          paramsVersion: listing.workflow.paramsVersion,
+          maxReferences: listing.workflow.references?.max ?? 0,
           ...(listing.workflow.requires && {
             requires: listing.workflow.requires,
             supportedProviders: workflowProvidersFor(listing.workflow.requires),
@@ -1353,37 +1358,34 @@ export function createMcpRoutes({
             hint: 'The user enables it in Settings > Extensions. Agents cannot enable extensions.',
           }),
         });
-        // One entry per recipe id: the enabled owner, else the first claimant, unless a
-        // built-in workflow with that id still runs.
-        const listedIds = new Set<string>(builtIns.map((recipe) => recipe.id));
-        const extensionEntries = extensionWorkflows.filter((listing) => {
-          const id = listing.workflow.recipeId;
-          if (listedIds.has(id) || (replaced.has(id) && !listing.enabled)) return false;
-          listedIds.add(id);
-          return true;
-        });
         if (recipeId) {
-          const listing = extensionEntries.find((entry) => entry.workflow.recipeId === recipeId);
-          if (listing) {
-            const schema = await extensionHost!.workflowSchema(listing);
-            const defaults = schema ? checkWorkflowParams(schema.schema, {}) : null;
+          const listing = owners.get(recipeId);
+          if (listing && extensionHost) {
+            const schema = await extensionHost.workflowSchema(listing);
+            if (!schema)
+              return c.json(
+                {
+                  code: 'workflow_unavailable',
+                  error: `${listing.extensionTitle} has no readable parameter schema for ${recipeId}.`,
+                },
+                400,
+              );
+            const defaults = checkWorkflowParams(schema.schema, {});
             const helpers = await helperHints(helperQuery({ recipeId }));
             return c.json({
               ...extensionSummary(listing),
               ...(helpers && { helpers }),
               defaultTask: listing.workflow.tasks.default,
-              maxReferences: listing.workflow.references?.max ?? 0,
-              parameters: schema?.json ?? null,
-              defaultParams: defaults?.ok ? defaults.value : {},
+              parameters: schema.json,
+              defaultParams: defaults.ok ? defaults.value : {},
             });
           }
           const entry = builtIns.find((recipe) => recipe.id === recipeId);
           if (!entry)
             return c.json(
               {
-                error: extensionHost
-                  ? missingWorkflowMessage(extensionHost, recipeId)
-                  : 'Unknown workflow. Call studio_recipes without id.',
+                code: 'workflow_unavailable',
+                error: missingWorkflowMessage(extensionHost, recipeId),
               },
               400,
             );
@@ -1405,13 +1407,13 @@ export function createMcpRoutes({
               requiredParameterIds: recipe.requiredParameterIds,
               ...flags(recipe.targetRecipeId),
             })),
-            ...extensionEntries
-              .map(extensionSummary)
-              .filter(
-                (entry) =>
-                  !query ||
-                  `${entry.id} ${entry.title} ${entry.description}`.toLowerCase().includes(query),
-              ),
+            ...Array.from(owners.values(), extensionSummary).filter(
+              (entry) =>
+                !query ||
+                `${entry.id} ${entry.extensionId} ${entry.title} ${entry.description}`
+                  .toLowerCase()
+                  .includes(query),
+            ),
           ],
         });
       }

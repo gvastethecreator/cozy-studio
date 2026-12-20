@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { webMcpRoute } from '../hooks/useStudioWebMcp';
 import type { ModelContextTool, StudioWebMcpPage } from './webMcp';
 import { registerStudioWebMcp } from './webMcp';
 
@@ -53,7 +54,7 @@ function fakeModelContext() {
 
 function fakePage(confirmed: boolean): StudioWebMcpPage {
   return {
-    readState: () => ({ view: 'library' }),
+    readState: () => ({ view: 'library', activeRecipeId: null, activeRecipeAliasId: null }),
     navigate: vi.fn(),
     showLibrary: () => null,
     selectImages: vi.fn(),
@@ -88,7 +89,8 @@ describe('WebMCP page tools', () => {
     ).toEqual([]);
 
     const read = new AbortController();
-    await registerStudioWebMcp(modelContext, 'read', () => fakePage(true), read.signal);
+    const browser = fakePage(true);
+    await registerStudioWebMcp(modelContext, 'read', () => browser, read.signal);
     expect(modelContext.tools.has('studio_recent_styles')).toBe(true);
     expect(modelContext.tools.has('example_read')).toBe(true);
     expect(modelContext.tools.has('example_organize')).toBe(false);
@@ -99,7 +101,46 @@ describe('WebMCP page tools', () => {
       readOnlyHint: true,
       consequentialHint: false,
     });
-    expect(modelContext.tools.has('page_navigate')).toBe(true);
+    const navigate = modelContext.tools.get('page_navigate')!;
+    const state = modelContext.tools.get('page_state')!;
+    expect(await state.execute({})).toMatchObject({ view: 'library', activeRecipeId: null });
+    const id = 'example.fixture-workflow/sketch';
+    browser.navigate = (view, section) => {
+      browser.readState = () => ({
+        ...webMcpRoute(
+          {
+            view: 'recipe',
+            activeRecipeId: id,
+            activeRecipeAliasId: 'fixture-outline',
+            overlay: 'none',
+          },
+          false,
+        ),
+        settingsOpen: view === 'settings' && section === 'extensions',
+      });
+    };
+    expect(await navigate.execute({ view: 'create' })).toMatchObject({
+      activeRecipeId: id,
+      activeRecipeAliasId: 'fixture-outline',
+    });
+    expect(await state.execute({})).toMatchObject({ view: 'create', activeRecipeId: id });
+    expect(
+      await navigate.execute({ view: 'settings', settingsSection: 'extensions' }),
+    ).toMatchObject({
+      settingsOpen: true,
+      activeRecipeId: id,
+    });
+    const recipes = modelContext.tools.get('studio_recipes')!;
+    expect(recipes.annotations).toMatchObject({
+      readOnlyHint: true,
+      untrustedContentHint: true,
+      consequentialHint: false,
+    });
+    callStudioMcpTool.mockResolvedValueOnce({ id, enabled: false, mcp: 'ui-only' });
+    expect(await recipes.execute({ id })).toMatchObject({ id, enabled: false, mcp: 'ui-only' });
+    expect(callStudioMcpTool).toHaveBeenCalledWith('studio_recipes', { id }, undefined);
+    expect(browser.confirm).not.toHaveBeenCalled();
+    callStudioMcpTool.mockClear();
     const open = modelContext.tools.get('page_open_notes_chat')!;
     expect(await open.execute({ intent: 'send' })).toHaveProperty('error');
     expect(await open.execute({ intent: 'ask', imageIds: ['ref'] })).not.toHaveProperty('error');

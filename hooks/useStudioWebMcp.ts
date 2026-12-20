@@ -1,8 +1,26 @@
 import { useCodeExtensions } from '../lib/codeExtensionState';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
+import type { HashRouterState } from './useHashRouter';
 import type { StudioMcpAccess } from '../packages/shared/src/studioSettings';
 import type { ModelContextLike, StudioWebMcpPage } from '../lib/webMcp';
+
+// Page navigation and page_state must report the same committed route, including alias views.
+export function webMcpRoute(route: HashRouterState, trash: boolean) {
+  const selected = route.view === 'recipe';
+  return {
+    view:
+      route.view === 'studio'
+        ? trash
+          ? 'trash'
+          : 'library'
+        : selected || route.view === 'recipes'
+          ? 'create'
+          : route.view,
+    activeRecipeId: selected ? route.activeRecipeId : null,
+    activeRecipeAliasId: selected ? route.activeRecipeAliasId : null,
+  };
+}
 
 /** document.modelContext, or navigator.modelContext on Chrome 150-151; null where WebMCP is missing. */
 export function readModelContext(): ModelContextLike | null {
@@ -30,7 +48,8 @@ export function useStudioWebMcp(
     )
     .map((ext) => ext.id + '@' + ext.version)
     .join(',');
-  useEffect(() => {
+  // Publish the committed route before a page tool checks whether navigation has settled.
+  useLayoutEffect(() => {
     pageRef.current = page;
   });
 

@@ -57,7 +57,10 @@ export interface StudioPageConfirmation {
 
 /** What the open page can show and do. The shell supplies the current values on every call. */
 export interface StudioWebMcpPage {
-  readState: () => Record<string, unknown>;
+  readState: () => Record<string, unknown> & {
+    activeRecipeId: string | null;
+    activeRecipeAliasId: string | null;
+  };
   navigate: (view: StudioPageView, settingsSection?: string) => void;
   /** Returns an error message, or null when the Library now shows the request. */
   showLibrary: (input: {
@@ -91,6 +94,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_suggest_groups', untrusted: true },
   { name: 'studio_jobs', untrusted: true },
   { name: 'studio_job', untrusted: true },
+  { name: 'studio_recipes', untrusted: true },
   { name: 'studio_plan_generation', untrusted: true },
   { name: 'studio_generate' },
   { name: 'studio_preview_rename', untrusted: true },
@@ -110,14 +114,14 @@ export const PAGE_TOOLS = [
   {
     name: 'page_state',
     description:
-      'Read what the user sees in Studio: the view, the active workspace, Library filters, selected image ids (up to 100) with the count, the image open in the viewer, the active workflow, whether Settings is open, and activeHelpers: the helper ids Create suggests for its prompt (pinned ones also in pinned); read them with studio_helpers.',
+      'Read what the user sees in Studio: the view, the active workspace, Library filters, selected image ids (up to 100) with the count, the image open in the viewer, activeRecipeId (the canonical id for studio_recipes, null without a selected workflow), activeRecipeAliasId (the navigation alias or null), whether Settings is open, and activeHelpers: the helper ids Create suggests for its prompt (pinned ones also in pinned); read them with studio_helpers.',
     schema: z.strictObject({}),
     run: (page: StudioWebMcpPage) => page.readState(),
   },
   {
     name: 'page_navigate',
     description:
-      'Open a view in Studio: create, library, trash, styles, jobs, or settings with an optional settingsSection. Changes what the user sees, not data.',
+      'Open a view in Studio: create, library, trash, styles, jobs, or settings with an optional settingsSection. For workflow review, open settings with settingsSection extensions. This only opens the view.',
     schema: z.strictObject({
       view: z.enum(['create', 'library', 'trash', 'styles', 'jobs', 'settings']),
       settingsSection: z

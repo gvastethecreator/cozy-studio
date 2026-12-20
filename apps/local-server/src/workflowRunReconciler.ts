@@ -215,7 +215,9 @@ export function createWorkflowRunReconciler({
     onStudioEvent(event) {
       try {
         const job = readEventJob(event);
-        if (!job || !participantForJob(job)) return;
+        if (!job) return;
+        // A compact event may omit the run binding. Only the stored job can name its extension.
+        if (!participantForJob(job) && !(extension && (!job.sourceSpec || readRunId(job)))) return;
         // Listeners run inside the publisher's write; settle in a later microtask.
         void track(Promise.resolve().then(() => settle(job)));
       } catch {

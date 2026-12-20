@@ -498,6 +498,7 @@ export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
       json_type(source_spec_json,'$.recipeParams.correctionMode') AS correction
     FROM jobs WHERE workspace_id = ? AND recipe_id = ? AND id > ?
       AND json_valid(source_spec_json)
+      AND json_extract(source_spec_json,'$.recipeId') = recipe_id
       AND json_extract(source_spec_json,'$.metadata.extensionRun.extensionId') = ?
       AND json_extract(source_spec_json,'$.metadata.extensionRun.ownerKey') = ?
       AND json_extract(source_spec_json,'$.metadata.extensionRun.workspaceId') = workspace_id

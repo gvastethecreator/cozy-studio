@@ -1,6 +1,6 @@
 import type { GenerationTaskSpec } from '../../../../../packages/shared/src/generationContracts';
 import { checkExtensionWorkflowSpec } from '../../../../../packages/shared/src/extensionApi/workflows';
-import { getRecipeBehavior } from '../../../../../lib/recipeModules/registry';
+import { isRegisteredRecipeId } from '../../../../../lib/recipeIds';
 import type { ExtensionHost } from './extensionHost';
 import type { RunApproval } from './workflowRuns';
 
@@ -9,11 +9,20 @@ export interface ExtensionWorkflowIssue {
   message: string;
 }
 
-/**
- * Job intake's check for workflow extensions (ADR 0019), for every spec whoever built it. Null when
- * no extension takes the recipe id, so the built-in checks apply; otherwise the issue, if any.
- * A built-in workflow keeps working while the extension that claims its id is off.
- */
+/** Only Default and registered recipes can proceed without an extension (ADR 0019). */
+export function checkUnclaimedWorkflow(
+  recipeId: string | null | undefined,
+): { issue: ExtensionWorkflowIssue } | null {
+  if (!recipeId || isRegisteredRecipeId(recipeId)) return null;
+  return {
+    issue: {
+      code: 'workflow_unavailable',
+      message: `Workflow ${recipeId} is unavailable. Check Settings → Extensions.`,
+    },
+  };
+}
+
+/** Null hands the spec to the built-in checks. An enabled owner always takes precedence. */
 export async function checkExtensionWorkflowIntake(
   host: Pick<ExtensionHost, 'findWorkflow' | 'workflowSchema'> &
     Partial<Pick<ExtensionHost, 'runs'>>,
@@ -22,9 +31,9 @@ export async function checkExtensionWorkflowIntake(
 ): Promise<{ issue: ExtensionWorkflowIssue | null; run?: RunApproval } | null> {
   if (!spec.recipeId) return null;
   const listing = await host.findWorkflow(spec.recipeId);
-  if (!listing) return null;
+  if (!listing) return checkUnclaimedWorkflow(spec.recipeId);
   if (!listing.enabled) {
-    if (getRecipeBehavior(spec.recipeId)?.module) return null;
+    if (isRegisteredRecipeId(spec.recipeId)) return null;
     return {
       issue: {
         code: 'workflow_unavailable',

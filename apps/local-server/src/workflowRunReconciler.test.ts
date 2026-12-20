@@ -3,13 +3,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { createGenerationTaskSpec, type Job } from '../../../packages/shared/src';
 import { publishEvent as publishStudioEvent, subscribeEvents } from './events';
 import { createWorkflowRunReconciler, type WorkflowRunParticipant } from './workflowRunReconciler';
+import { createPersistentJobIntake } from './persistentJobIntake';
+import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
 import { createExtensionRuns } from './extensions/host/workflowRuns';
 import type { ExtensionSupervisor } from './extensions/host/supervisor';
+
+const POSTER = 'example.fixture-workflow/poster';
+const SKETCH = 'example.fixture-workflow/sketch';
 
 function createJob(
   overrides: Partial<Job> & { recipeId?: string | null; runId?: string } = {},
 ): Job {
-  const { recipeId = 'sprite-atlas', runId = 'run-1', ...jobOverrides } = overrides;
+  const { recipeId = POSTER, runId = 'run-1', ...jobOverrides } = overrides;
   return {
     id: 'job-1',
     workspaceId: 'default',
@@ -62,14 +67,14 @@ function setup(participants: WorkflowRunParticipant[], storedJobs: Job[] = []) {
 
 describe('workflowRunReconciler', () => {
   it('routes jobs to the participant of their recipe and ignores other recipes', async () => {
-    const sprite = createParticipant('sprite-atlas');
-    const animation = createParticipant('animation-sequence');
+    const sprite = createParticipant(POSTER);
+    const animation = createParticipant(SKETCH);
     const { reconciler } = setup([sprite, animation]);
     const spriteJob = createJob({ id: 'sprite-job', status: 'queued' });
     const animationJob = createJob({
       id: 'animation-job',
       status: 'queued',
-      recipeId: 'animation-sequence',
+      recipeId: SKETCH,
     });
     const plainJob = createJob({ id: 'plain-job', status: 'queued', recipeId: null });
 
@@ -83,14 +88,16 @@ describe('workflowRunReconciler', () => {
   });
 
   it('settles only terminal and requeued jobs, from their stored state', async () => {
-    const sprite = createParticipant('sprite-atlas', false);
+    const sprite = createParticipant(POSTER, false);
     const stored = createJob({ id: 'job-1', status: 'failed', error: 'stored' });
     const { reconciler } = setup([sprite], [stored]);
 
     reconciler.onStudioEvent(jobEvent('job.running', createJob({ status: 'running' })));
     reconciler.onStudioEvent(jobEvent('job.progress', createJob({ status: 'running' })));
     reconciler.onStudioEvent(jobEvent('job.created', createJob({ status: 'queued' })));
-    reconciler.onStudioEvent(jobEvent('job.completed', createJob({ recipeId: 'timeline' })));
+    reconciler.onStudioEvent(
+      jobEvent('job.completed', createJob({ recipeId: 'example.unrelated/plain' })),
+    );
     for (const status of ['completed', 'failed', 'cancelled', 'needs_review', 'queued'] as const) {
       reconciler.onStudioEvent(
         jobEvent('job.progress', createJob({ id: `job-${status}`, status })),
@@ -112,25 +119,25 @@ describe('workflowRunReconciler', () => {
   });
 
   it('publishes a run update only when settling changed the run', async () => {
-    const changed = createParticipant('sprite-atlas', true);
-    const unchanged = createParticipant('animation-sequence', false);
+    const changed = createParticipant(POSTER, true);
+    const unchanged = createParticipant(SKETCH, false);
     const { reconciler, publishEvent } = setup([changed, unchanged]);
 
     reconciler.onStudioEvent(jobEvent('job.completed', createJob()));
     reconciler.onStudioEvent(
-      jobEvent('job.completed', createJob({ id: 'job-2', recipeId: 'animation-sequence' })),
+      jobEvent('job.completed', createJob({ id: 'job-2', recipeId: SKETCH })),
     );
     await reconciler.drain();
 
     expect(publishEvent).toHaveBeenCalledTimes(1);
     expect(publishEvent).toHaveBeenCalledWith('workflow-run.updated', {
-      recipeId: 'sprite-atlas',
+      recipeId: POSTER,
       runId: 'run-1',
     });
   });
 
   it('never throws into the publisher and logs failed participant work', async () => {
-    const sprite = createParticipant('sprite-atlas');
+    const sprite = createParticipant(POSTER);
     sprite.settle.mockRejectedValueOnce(new Error('run file locked'));
     sprite.recordDispatch.mockRejectedValueOnce(new Error('run file missing'));
     const { reconciler, logger } = setup([sprite]);
@@ -164,7 +171,7 @@ describe('workflowRunReconciler', () => {
 
   it('drain waits for settles that start while it is waiting', async () => {
     let release!: () => void;
-    const sprite = createParticipant('sprite-atlas');
+    const sprite = createParticipant(POSTER);
     sprite.settle.mockImplementationOnce(
       () =>
         new Promise<boolean>((resolve) => {
@@ -189,7 +196,7 @@ describe('workflowRunReconciler', () => {
 
   it('serializes a settle behind recording participant dispatch', async () => {
     let release!: () => void;
-    const sprite = createParticipant('sprite-atlas');
+    const sprite = createParticipant(POSTER);
     sprite.recordDispatch.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
@@ -213,7 +220,7 @@ describe('workflowRunReconciler', () => {
 
   it('does not block the settle of another run behind a slow dispatch', async () => {
     let release!: () => void;
-    const sprite = createParticipant('sprite-atlas');
+    const sprite = createParticipant(POSTER);
     sprite.recordDispatch.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
@@ -241,39 +248,82 @@ describe('workflowRunReconciler', () => {
       setRunJobActive,
       runCallback,
     } as unknown as ExtensionSupervisor;
+    let enabled = true;
     const runs = createExtensionRuns(async () => ({
       ownerKey: 'owner-1',
       supervisor,
-      isCurrent: () => true,
+      isCurrent: () => enabled,
     }));
     const job = createJob({ status: 'completed' });
     job.sourceSpec!.metadata = {
       extensionRun: {
-        extensionId: 'cozy.test',
+        extensionId: 'example.fixture-workflow',
         ownerKey: 'owner-1',
         runId: 'run-1',
-        recipeId: 'sprite-atlas',
+        recipeId: POSTER,
         workspaceId: 'default',
       },
     };
 
-    await runs.participant.recordDispatch([job]);
+    const reconciler = createWorkflowRunReconciler({
+      participants: [],
+      extension: runs.participant,
+      getJob: () => job,
+      logger: vi.fn(),
+      publishEvent: vi.fn(),
+    });
+    await reconciler.jobsAccepted([job]);
 
     expect(setRunJobActive).not.toHaveBeenCalledWith(job.id, true);
-    expect(runCallback).toHaveBeenCalledWith('sprite-atlas', {
+    expect(runCallback).toHaveBeenCalledWith(POSTER, {
       method: 'onJobsAccepted',
       input: [expect.objectContaining({ id: job.id, status: 'completed' })],
     });
+
+    const compact = jobEvent('job.completed', { ...job, sourceSpec: null });
+    enabled = false;
+    reconciler.onStudioEvent(compact);
+    await reconciler.drain();
+    expect(runCallback).toHaveBeenCalledTimes(1);
+    enabled = true;
+    reconciler.onStudioEvent(compact);
+    await reconciler.drain();
+    expect(runCallback).toHaveBeenLastCalledWith(POSTER, {
+      method: 'onJobSettled',
+      input: expect.objectContaining({ id: job.id, status: 'completed' }),
+    });
   });
 
-  it('asks only the participant of the recipe to validate a dispatch', async () => {
-    const issue = { code: 'sprite_atlas_run_missing', message: 'Run not found.' };
-    const sprite = { ...createParticipant('sprite-atlas'), validateDispatch: vi.fn(() => issue) };
-    const { reconciler } = setup([sprite, createParticipant('animation-sequence')]);
-    const spriteSpec = createJob().sourceSpec!;
-    const animationSpec = createJob({ recipeId: 'animation-sequence' }).sourceSpec!;
+  it('rejects new jobs without an owner but keeps stored specs retryable outside runs', async () => {
+    const host = { findWorkflow: async () => null, workflowSchema: async () => null };
+    const job = createJob({ status: 'failed' });
+    const spec = job.sourceSpec!;
+    expect(await checkExtensionWorkflowIntake(host, spec)).toMatchObject({
+      issue: { code: 'workflow_unavailable' },
+    });
+    expect(await checkExtensionWorkflowIntake(host, { ...spec, recipeId: null })).toBeNull();
 
-    await expect(reconciler.validateDispatch(spriteSpec)).resolves.toEqual(issue);
-    expect(sprite.validateDispatch).toHaveBeenCalledTimes(1);
+    const intake = createPersistentJobIntake({
+      createJobId: () => job.id,
+      createJob: vi.fn(),
+      updateJobFinalPrompt: vi.fn(),
+      processReferences: vi.fn(),
+      hydrateSourceSpecAssetPaths: vi.fn(),
+      readLibraryDir: vi.fn(),
+      resolveProviderExecutionBlocker: vi.fn(),
+      isReferenceProcessingError: (_error): _error is never => false,
+      publishEvent: vi.fn(),
+      logJobCreated: vi.fn(),
+      enqueueJob: vi.fn(),
+    });
+    expect(
+      await intake.prepareJob({ kind: 'dry_run', prompt: spec.prompt, sourceSpec: spec }),
+    ).toMatchObject({
+      ok: false,
+      error: { status: 400, body: { code: 'workflow_unavailable' } },
+    });
+    const standalone = { ...job, sourceSpec: { ...spec, recipeParams: {} } };
+    expect((await intake.prepareRetry([standalone]))()).toBe(true);
+    expect((await intake.prepareRetry([standalone, job]))()).toBe(false);
   });
 });

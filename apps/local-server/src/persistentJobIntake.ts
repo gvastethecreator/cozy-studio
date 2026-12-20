@@ -21,7 +21,7 @@ import {
 } from '../../../packages/shared/src/autoLibraryOrganization';
 import { collectDirectGifJobIssues } from '../../../packages/shared/src/openaiImageContract';
 import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
-import { findWorkflowModuleForRecipe } from '../../../packages/shared/src/workflowModules';
+import { isRegisteredRecipeId } from '../../../lib/recipeIds';
 import { validateWorkflowSpec } from '../../../lib/recipeModules/taskSpec';
 import { validateGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import {
@@ -31,6 +31,7 @@ import {
 } from '../../../packages/shared/src/workspaceContracts';
 import type { publishEvent } from './events';
 import type { WorkflowRunReconciler } from './workflowRunReconciler';
+import { checkUnclaimedWorkflow } from './extensions/host/workflowIntake';
 import type { RunApproval } from './extensions/host/workflowRuns';
 import { validateManagedGenerationAssets } from './managedAssetPolicy';
 import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
@@ -440,14 +441,16 @@ export function createPersistentJobIntake({
     const extensionWorkflow = sourceSpec
       ? await checkExtensionWorkflow(sourceSpec, workspaceId)
       : null;
-    if (extensionWorkflow?.issue) {
+    // A missing host or a null claim cannot authorize an unregistered recipe.
+    const ownerIssue = (extensionWorkflow ?? checkUnclaimedWorkflow(sourceSpec?.recipeId))?.issue;
+    if (ownerIssue) {
       return {
         ok: false,
         error: {
           status: 400,
           body: {
-            error: extensionWorkflow.issue.message,
-            code: extensionWorkflow.issue.code,
+            error: ownerIssue.message,
+            code: ownerIssue.code,
             field: 'sourceSpec',
           },
         },
@@ -785,24 +788,23 @@ export function createPersistentJobIntake({
     resolveWildcards,
     checkSpend,
     async prepareRetry(jobs: Job[]) {
-      const guards = await Promise.all(
-        jobs
-          .filter((job) => Object.hasOwn(job.sourceSpec?.metadata ?? {}, 'extensionRun'))
-          .map((job) => runRetryGuard?.(job) ?? Promise.resolve(undefined)),
-      );
-      const previous = new Set(
-        jobs.flatMap(({ sourceSpec }) =>
-          sourceSpec?.recipeId && !Object.hasOwn(sourceSpec.metadata ?? {}, 'extensionRun')
-            ? [sourceSpec.recipeId]
-            : [],
-        ),
-      );
-      if (builtinRunGuard)
-        guards.push(
-          ...(await Promise.all(
-            [...previous].flatMap((recipeId) => builtinRunGuard(recipeId) ?? []),
-          )),
-        );
+      const bound: Job[] = [];
+      const previous = new Set<string>();
+      for (const job of jobs) {
+        const spec = job.sourceSpec;
+        if (Object.hasOwn(spec?.metadata ?? {}, 'extensionRun')) {
+          bound.push(job);
+        } else if (spec?.recipeParams?.runId) {
+          // Only a still-registered built-in can own a run without an extension binding.
+          if (!isRegisteredRecipeId(spec.recipeId)) return () => false;
+          previous.add(spec.recipeId);
+        }
+        // A stored spec without a run replays independently of today's workflow catalog.
+      }
+      const guards = await Promise.all([
+        ...bound.map((job) => runRetryGuard?.(job) ?? Promise.resolve(undefined)),
+        ...[...previous].map((id) => builtinRunGuard?.(id) ?? Promise.resolve(undefined)),
+      ]);
       // A disable during another owner's lookup must win. Check all guards at the write.
       return () =>
         guards.every((guard) => guard?.() === true) &&

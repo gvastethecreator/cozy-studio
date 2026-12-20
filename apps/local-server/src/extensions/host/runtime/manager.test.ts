@@ -8,7 +8,10 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createExtensionProxyRoutes } from '../proxyRoutes';
 import type { ExtensionHost } from '../extensionHost';
-import { parseRuntimeCatalog } from '../../../../../../packages/shared/src/extensionApi/runtime';
+import {
+  parseRuntimeCatalog,
+  parseRuntimeFilesCatalog,
+} from '../../../../../../packages/shared/src/extensionApi/runtime';
 import { EngineProcess, stopStaleEngine } from './engine';
 import { createExtensionRuntimeManager, recommendedModelId } from './manager';
 import { processMark } from '../processMark';
@@ -131,6 +134,19 @@ describe('extension runtime manager', () => {
       schemaVersion: 1,
       models: [{ id: 'model-a', label: 'Model A', license: 'MIT', files: [fileEntry] }],
     };
+    const revision = 'a'.repeat(40);
+    const pinned = `https://huggingface.co/example/model/resolve/${revision}/Small%20model/weights.bin`;
+    for (const url of [
+      pinned.replace(revision, 'main'),
+      pinned.replace('example', 'some%20owner'),
+      pinned.replace('%20', '%2f'),
+      pinned.replace('Small%20model', '..'),
+      fileEntry.url.replace('weights', 'some%20weights'),
+    ]) {
+      fileEntry.url = url;
+      expect(parseRuntimeFilesCatalog(files).ok).toBe(false);
+    }
+    fileEntry.url = pinned;
     const { manager, ext, fetchImpl, root: base } = await setup({ files });
     // An earlier download stopped halfway: Studio resumes from the part file.
     const dir = path.join(base, 'ExtensionRuntime', ext.id, 'models');

@@ -100,7 +100,7 @@ export interface RuntimeCatalog {
  * release asset on GitHub. Studio checks every redirect of the download again.
  */
 const PINNED_URLS = [
-  /^https:\/\/huggingface\.co\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/resolve\/[0-9a-f]{40}\/[A-Za-z0-9_.\-/]+$/,
+  /^https:\/\/huggingface\.co\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/resolve\/[0-9a-f]{40}\/(?:[A-Za-z0-9_.\-/]|%20)+$/,
   /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
 ];
 const isPinnedUrl = (value: string) =>

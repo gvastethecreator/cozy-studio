@@ -4,12 +4,32 @@ import type { CodeExtensionListWorkflow } from '../packages/shared/src/extension
 import type { RecipeDraftBehavior } from './recipeModules/types';
 import { checkedWorkflowControls, readExtensionWorkflowParams } from './workflowControls';
 
-type ModeState = Pick<
-  ImageGenerationConfig,
-  'recipeParams' | 'prompt' | 'batchCount' | 'aspectRatio' | 'outputBackground'
->;
-interface WorkflowConfig extends ImageGenerationConfig {
-  workflowViews?: Record<string, ModeState>;
+// Migrate the browser's previous per-mode drafts once, without loading the old action catalog.
+function migrateViews(config: ImageGenerationConfig, workflow: CodeExtensionListWorkflow) {
+  if (
+    !config.characterLabDraft ||
+    config.workflowViews ||
+    config.recipeId !== 'character-lab' ||
+    workflow.recipeId !== config.recipeId
+  )
+    return config;
+
+  const { characterLabDraft: legacy, ...current } = config;
+  const workflowViews: NonNullable<ImageGenerationConfig['workflowViews']> = {};
+  for (const [mode, saved] of Object.entries(legacy.views)) {
+    if (!saved || !workflow.views?.some((item) => item.mode === mode)) continue;
+    const { prompt, batchCount, outputBackground, ...controls } = saved;
+    workflowViews[mode] = {
+      recipeParams: { ...controls, mode, subject: legacy.subject, additionalPrompt: prompt },
+      prompt,
+      batchCount,
+      outputBackground,
+      aspectRatio: Object.hasOwn(RATIO_MAP, saved.labAspectRatio)
+        ? (saved.labAspectRatio as AspectRatio)
+        : '1:1',
+    };
+  }
+  return { ...current, ...workflowViews[legacy.activeMode], workflowViews };
 }
 
 const drafts = new WeakMap<CodeExtensionListWorkflow, RecipeDraftBehavior>();
@@ -21,7 +41,7 @@ export function workflowDraft(workflow: CodeExtensionListWorkflow) {
   const cached = drafts.get(workflow);
   if (cached) return cached;
 
-  function commit(config: WorkflowConfig): WorkflowConfig {
+  function commit(config: ImageGenerationConfig): ImageGenerationConfig {
     const { recipeParams, prompt, aspectRatio, batchCount, outputBackground } = config;
     const view = views?.find((item) => item.mode === recipeParams?.mode);
     if (!view || !recipeParams) return config;
@@ -38,7 +58,8 @@ export function workflowDraft(workflow: CodeExtensionListWorkflow) {
     };
   }
 
-  const activate = (config: WorkflowConfig, requested?: string): WorkflowConfig => {
+  const activate = (input: ImageGenerationConfig, requested?: string): ImageGenerationConfig => {
+    const config = migrateViews(input, workflow);
     const controls = config.recipeId === workflow.recipeId ? config.recipeParams : null;
     const current = views.find((item) => item.mode === controls?.mode);
     const view = views.find((item) => item.mode === requested) ?? current ?? views[0];
@@ -86,9 +107,15 @@ export function workflowDraft(workflow: CodeExtensionListWorkflow) {
   const draft: RecipeDraftBehavior = {
     activate,
     commit,
-    restore(stored: WorkflowConfig, loaded) {
-      const restored = activate(loaded);
-      return { ...restored, workflowViews: { ...stored.workflowViews, ...restored.workflowViews } };
+    restore(stored, loaded) {
+      // Load Recipe starts with the open composer. Its draft cache must not override the
+      // saved image's ratio and additional prompt, or replace the other modes in this workspace.
+      const { workflowViews } = migrateViews(stored, workflow);
+      const restored = activate({
+        ...loaded,
+        workflowViews: undefined,
+      });
+      return { ...restored, workflowViews: { ...workflowViews, ...restored.workflowViews } };
     },
     actions: {
       editorParams: (config) => ({ ...config.recipeParams, batchCount: config.batchCount }),

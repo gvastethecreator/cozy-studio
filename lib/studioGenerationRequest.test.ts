@@ -192,6 +192,7 @@ describe('prepareStudioGenerationRequest', () => {
         prompt: 'generate a character lab action',
         recipeId: 'character-lab',
         characterLabDraft: { subject: 'draft-only', activeMode: 'poses', views: {} },
+        workflowViews: { other: { prompt: 'private draft', aspectRatio: '1:1', batchCount: 2 } },
         attachments: ['source', 'ref-1', 'ref-2', 'ref-3', 'extra'].map(attachment),
       },
     });
@@ -199,6 +200,7 @@ describe('prepareStudioGenerationRequest', () => {
     expect(request.ok).toBe(true);
     if (!request.ok) return;
     expect(request.finalConfig).not.toHaveProperty('characterLabDraft');
+    expect(request.finalConfig).not.toHaveProperty('workflowViews');
     expect(request.finalConfig.attachments.map((item) => item.id)).toEqual([
       'source',
       'ref-1',

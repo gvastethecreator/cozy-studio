@@ -21,6 +21,10 @@ import { resolveGenerationBackground } from './generationBackground';
 import { getRecipeReferenceRules } from './recipeModules/composerRules';
 import { t } from './i18n';
 
+function withoutComposerDrafts<T extends Partial<ImageGenerationConfig>>(config: T) {
+  const { characterLabDraft: _draft, workflowViews: _views, ...request } = config;
+  return request;
+}
 
 export type StudioGenerationRequest =
   | {
@@ -205,6 +209,8 @@ export function prepareStudioGenerationRequest({
   return {
     ok: true,
     finalConfig: {
+      ...withoutComposerDrafts(generationConfig),
+      ...withoutComposerDrafts(configOverrides ?? {}),
       ...(resolvedOutputMimeType ? { outputMimeType: resolvedOutputMimeType } : {}),
       codexTransport:
         configOverrides?.codexTransport ?? generationConfig.codexTransport ?? defaultCodexTransport,

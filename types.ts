@@ -69,6 +69,14 @@ export type RecipeId = string | null;
 export interface ImageGenerationConfig {
   outputMimeType?: 'image/png' | 'image/jpeg' | 'image/gif';
   outputBackground?: 'workflow' | 'transparent';
+  /** Local composer state. Only the current view's projection belongs in a request. */
+  workflowViews?: Record<
+    string,
+    Pick<
+      ImageGenerationConfig,
+      'recipeParams' | 'prompt' | 'batchCount' | 'aspectRatio' | 'outputBackground'
+    >
+  >;
   prompt?: string;
   recipeId?: RecipeId;
   recipeParams?: Record<string, unknown> | null;

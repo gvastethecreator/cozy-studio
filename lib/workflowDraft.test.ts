@@ -30,6 +30,7 @@ it('keeps reviewed controls per mode and shares only the subject and references'
         actionId: { type: 'string' },
         subject: { type: 'string' },
         color: { type: 'string' },
+        ratio: { type: 'string' },
         strength: { type: 'number', maximum: 4 },
         additionalPrompt: { type: 'string' },
       },
@@ -47,6 +48,7 @@ it('keeps reviewed controls per mode and shares only the subject and references'
         actions: ['fill'],
         requiresSource: true,
         sheetFillParam: 'color',
+        aspectParam: 'ratio',
         defaults: { color: '#fff' },
       },
     ],
@@ -120,6 +122,19 @@ it('keeps reviewed controls per mode and shares only the subject and references'
     recipeParams: { actionId: 'dash', strength: 3, subject: 'fox' },
   });
   expect(restored.attachments).toBe(original.attachments);
+  const loaded = draft.restore(restored, {
+    ...restored,
+    prompt: 'compiled prompt',
+    recipeParams: {
+      mode: 'shade',
+      actionId: 'fill',
+      subject: 'fox',
+      additionalPrompt: 'sunset',
+      ratio: '16:9',
+    },
+  });
+  expect(loaded).toMatchObject({ prompt: 'sunset', aspectRatio: '16:9' });
+  expect(draft.activate(loaded, 'outline')).toMatchObject({ prompt: 'extra', batchCount: 3 });
   expect(workflowOutputBackground(workflow, 'auto', shade.recipeParams!)).toBe('opaque');
   expect(workflowOutputBackground(workflow, 'transparent', shade.recipeParams!)).toBe(
     'transparent',

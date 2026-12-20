@@ -11,6 +11,7 @@ import * as ReactDomClient from 'react-dom/client';
 import {
   IconAlertTriangleFilled,
   IconCheck,
+  IconPhotoOff,
   IconPuzzleFilled,
   IconRefresh,
   IconScissors,
@@ -196,6 +197,7 @@ function SourceImage({
   removeLabel?: string;
 }) {
   const slot = React.useContext(WorkflowSlot);
+  const [failed, setFailed] = React.useState<string>();
   if (!slot || !Number.isInteger(index) || index < 0 || index >= (slot.sourceSlots ?? 1))
     return null;
   const item = slot.attachments[index];
@@ -203,13 +205,28 @@ function SourceImage({
   if (!src) return null;
   return (
     <>
-      <img
-        src={src}
-        alt={alt}
-        className={className}
-        draggable={false}
-        onError={() => onError?.()}
-      />
+      {removeLabel && failed === src ? (
+        <span
+          role="img"
+          aria-label={alt + ' · ' + t('library.card.unavailable')}
+          data-tooltip={t('library.card.unavailable')}
+          className="grid size-full place-items-center text-muted-foreground"
+        >
+          <IconPhotoOff aria-hidden size={20} />
+        </span>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          className={className}
+          draggable={false}
+          onLoad={() => setFailed(undefined)}
+          onError={() => {
+            if (removeLabel) setFailed(src);
+            onError?.();
+          }}
+        />
+      )}
       {!!slot.sourceSlots && removeLabel && (
         <Button
           type="button"

@@ -10,6 +10,7 @@ import {
   useGenerationConfig,
 } from './useGenerationConfig';
 import { createReferenceHandoff } from '../services/studio-api/jobs';
+import { workflowDraft } from '../lib/workflowDraft';
 import { prepareStudioGenerationRequest } from '../lib/studioGenerationRequest';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
 import { get, set } from '../utils/idb';
@@ -525,6 +526,36 @@ describe('workspace recipe drafts', () => {
     );
     await waitFor(() => expect(reloaded.result.current.isDraftReady).toBe(true));
     expect(reloaded.result.current.generationConfig).toMatchObject({
+      prompt: 'Warm colors',
+      recipeParams: { expression: 'Happy' },
+    });
+    const migrated = workflowDraft({
+      recipeId: 'character-lab',
+      labels: { en: { title: 'Example', description: '' } },
+      paramsVersion: 1,
+      parameters: 'schema.json',
+      tasks: { default: 'image_generate', supported: ['image_generate'] },
+      mcp: 'generate',
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          mode: { type: 'string' },
+          subject: { type: 'string' },
+          expression: { type: 'string' },
+          additionalPrompt: { type: 'string' },
+        },
+      },
+      views: [{ mode: 'poses' }, { mode: 'scenes' }],
+    })!;
+    const scenes = migrated.activate(reloaded.result.current.generationConfig, 'scenes');
+    expect(scenes).toMatchObject({
+      prompt: 'Evening light',
+      aspectRatio: '16:9',
+      recipeParams: { subject: oldDraft.recipeParams?.subject },
+    });
+    expect(scenes).not.toHaveProperty('characterLabDraft');
+    expect(migrated.activate(scenes, 'poses')).toMatchObject({
       prompt: 'Warm colors',
       recipeParams: { expression: 'Happy' },
     });

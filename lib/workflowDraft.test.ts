@@ -7,7 +7,7 @@ import type {
 } from '../packages/shared/src/extensionApi/api';
 import { resolveGenerationBackground } from './generationBackground';
 import { workflowDraft } from './workflowDraft';
-import { checkedWorkflowControls, readExtensionWorkflowParams } from './workflowExtensions';
+import { checkedWorkflowControls, readExtensionWorkflowParams } from './workflowControls';
 import { workflowAliases, setExtensionRecipes } from './recipeIds';
 import { extensionDiscoveryEntries } from './recipeDiscoveryProjection';
 import { resolveRecipeAliasHashSegment, resolveRecipeRouteHashSegment } from './recipeAliases';

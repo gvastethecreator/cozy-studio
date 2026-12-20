@@ -24,7 +24,7 @@ import {
   type PixelScope,
 } from '../../lib/workflowEdit';
 import type { ExtensionWorkflowClaim } from '../../lib/workflowExtensions';
-import { checkedWorkflowControls } from '../../lib/workflowExtensions';
+import { checkedWorkflowControls } from '../../lib/workflowControls';
 import { isCodexHttpImageSizeTier } from '../../packages/shared/src/codexExecutionContract';
 import type {
   CodeExtensionListWorkflow,

@@ -10,10 +10,8 @@ import { refreshCodeExtensions } from '../../lib/codeExtensionState';
 import type { WorkflowViewProps } from '../../lib/recipeModules/types';
 import { getRecipeDraft } from '../../lib/recipeModules';
 import { resolveWorkflowAlias } from '../../lib/recipeAliases';
-import {
-  readExtensionWorkflowParams,
-  type ExtensionWorkflowClaim,
-} from '../../lib/workflowExtensions';
+import { readExtensionWorkflowParams } from '../../lib/workflowControls';
+import type { ExtensionWorkflowClaim } from '../../lib/workflowExtensions';
 import type {
   ExtensionUiParts,
   ExtensionWorkflowViewProps,

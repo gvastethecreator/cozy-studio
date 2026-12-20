@@ -1,4 +1,3 @@
-import type { z } from 'zod';
 import type {
   CodeExtensionListItem,
   CodeExtensionListWorkflow,
@@ -8,7 +7,6 @@ import {
   applyWorkflowContribution,
   checkWorkflowContribution,
   checkWorkflowParams,
-  compileWorkflowParamsSchema,
   partitionWorkflowParams,
   workflowOutputBackground,
   workflowReferences,
@@ -16,6 +14,7 @@ import {
 import type { GenerationTaskSpec } from '../packages/shared/src/generationContracts';
 import { isRecord } from '../packages/shared/src/types';
 import { t } from './i18n';
+import { workflowParamsSchema } from './workflowControls';
 
 // Create's side of workflow extensions (ADR 0019 → D-c, D-d). An enabled extension that owns a
 // recipe id replaces that workflow's view, and its UI `buildSpec` proposes the spec; Studio checks
@@ -56,38 +55,6 @@ export function findInstalledExtensionWorkflow(
   return null;
 }
 
-const compiled = new WeakMap<CodeExtensionListWorkflow, z.ZodType | null>();
-function paramsSchema(workflow: CodeExtensionListWorkflow) {
-  if (!compiled.has(workflow)) compiled.set(workflow, compileWorkflowParamsSchema(workflow.schema));
-  return compiled.get(workflow) ?? null;
-}
-
-/** A proposal must pass the schema unchanged by any draft repair. */
-export function checkedWorkflowControls(workflow: CodeExtensionListWorkflow, controls: unknown) {
-  const schema = paramsSchema(workflow);
-  if (!schema || !isRecord(controls)) return null;
-  const result = checkWorkflowParams(schema, controls);
-  return result.ok ? result.value : null;
-}
-
-/** The view's params: the saved ones with the schema defaults, or the defaults when they fail. */
-export function readExtensionWorkflowParams(
-  workflow: CodeExtensionListWorkflow,
-  saved: unknown,
-): Record<string, unknown> {
-  const schema = paramsSchema(workflow);
-  if (!schema) return isRecord(saved) ? saved : {};
-  const checked = checkWorkflowParams(schema, saved);
-  if (checked.ok) return checked.value;
-  if (isRecord(saved)) {
-    const fitted = partitionWorkflowParams(schema, workflow.schema, saved);
-    const partial = checkWorkflowParams(schema, fitted.params);
-    if (partial.ok) return partial.value;
-  }
-  const defaults = checkWorkflowParams(schema, {});
-  return defaults.ok ? defaults.value : {};
-}
-
 function withDeadline<T>(
   value: T | Promise<T>,
   title: string,
@@ -122,7 +89,7 @@ export async function applyExtensionWorkflowSpec(
   },
 ) {
   const title = extension.title;
-  const schema = paramsSchema(workflow);
+  const schema = workflowParamsSchema(workflow);
   if (!schema) throw new Error(t('extensions.run.noSchema', { title }));
   const checkedParams = checkWorkflowParams(schema, params ?? {});
   if (!checkedParams.ok) throw new Error(`${title}: ${checkedParams.message}`);
@@ -207,7 +174,7 @@ export function fitExtensionWorkflowParams(
   workflow: CodeExtensionListWorkflow,
   controls: Record<string, unknown>,
 ) {
-  const schema = paramsSchema(workflow);
+  const schema = workflowParamsSchema(workflow);
   return schema
     ? partitionWorkflowParams(schema, workflow.schema, controls)
     : { params: controls, dropped: [] as string[] };

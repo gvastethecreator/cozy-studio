@@ -18,11 +18,8 @@ import {
 } from './composerProviderProjection';
 import { IMAGE_GEN_RATIO_OPTIONS } from '../utils/imageGenSizing';
 import { RATIO_MAP } from '../constants';
-import {
-  checkedWorkflowControls,
-  proposeWorkflowSpec,
-  type ExtensionWorkflowClaim,
-} from './workflowExtensions';
+import { checkedWorkflowControls } from './workflowControls';
+import { proposeWorkflowSpec, type ExtensionWorkflowClaim } from './workflowExtensions';
 import type { workflowPixelScope } from './workflowSources';
 
 export type PixelScope = ReturnType<typeof workflowPixelScope>;

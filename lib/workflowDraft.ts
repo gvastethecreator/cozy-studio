@@ -2,7 +2,7 @@ import type { AspectRatio, ImageGenerationConfig } from '../types';
 import { RATIO_MAP } from '../constants';
 import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
 import type { RecipeDraftBehavior } from './recipeModules/types';
-import { checkedWorkflowControls, readExtensionWorkflowParams } from './workflowExtensions';
+import { checkedWorkflowControls, readExtensionWorkflowParams } from './workflowControls';
 
 type ModeState = Pick<
   ImageGenerationConfig,

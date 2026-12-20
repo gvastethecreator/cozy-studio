@@ -224,6 +224,8 @@ export interface ExtensionReleaseEntry {
 
 export interface WorkflowOffer {
   id: string;
+  /** Only the official index identifies starters. Installed copies may lack this flag. */
+  default?: boolean;
   title: string;
   labels?: ExtensionTranslations;
   version: string;
@@ -237,7 +239,12 @@ export interface WorkflowOffer {
 export interface WorkflowOffersResponse {
   state: 'idle' | 'installing' | 'ready' | 'offline' | 'failed';
   available: WorkflowOffer[];
+  pendingRecipeIds: string[];
 }
+
+export type WorkflowUpgradeReview =
+  | { action: 'dismiss' }
+  | { action: 'complete'; recipeIds: string[] };
 
 export interface ExtensionReleaseAsset {
   archive: string;

@@ -4,7 +4,7 @@ import {
   errorServerText,
 } from '../../../packages/shared/src/serverMessages';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
@@ -13,6 +13,7 @@ import type {
   ExtensionReleaseEntry,
   WorkflowOffer,
   WorkflowOffersResponse,
+  WorkflowUpgradeReview,
 } from '../../../packages/shared/src/extensions';
 import {
   extensionPublisher,
@@ -31,6 +32,8 @@ import {
 } from './extensionSources';
 import type { ExtensionStore } from './extensionStore';
 import type { CodeExtensionInstallHooks } from './localExtensionInstall';
+import { REMOVED_WORKFLOWS_KEY } from './removedWorkflows';
+import type { StudioSettingsStorage } from './studioSettingsStore';
 
 const PENDING = '.default-workflows-pending';
 const OFFERED = '.default-workflows-offered';
@@ -55,6 +58,7 @@ interface WorkflowInstallContext {
   installDir: string;
   store: ExtensionStore;
   code: CodeExtensionInstallHooks;
+  settingsStorage: StudioSettingsStorage;
   start: boolean;
 }
 
@@ -65,6 +69,7 @@ export function createWorkflowOfferRoutes({
   installDir,
   store,
   code,
+  settingsStorage,
   start,
 }: WorkflowInstallContext) {
   const app = new Hono();
@@ -72,6 +77,19 @@ export function createWorkflowOfferRoutes({
   const pending = path.join(installDir, PENDING);
   const offered = path.join(installDir, OFFERED);
   let state: WorkflowOffersResponse['state'] = 'idle';
+
+  function pendingRecipeIds(): string[] {
+    const raw = settingsStorage.getSetting(REMOVED_WORKFLOWS_KEY);
+    if (!raw) return [];
+    try {
+      const record = JSON.parse(raw);
+      if (record?.reviewed === false && Array.isArray(record.pendingRecipeIds))
+        return record.pendingRecipeIds.filter((id: unknown) => typeof id === 'string');
+    } catch {
+      // A damaged decision must never recreate an offer from the current index.
+    }
+    return [];
+  }
 
   async function releases() {
     if (!source) return [];
@@ -85,6 +103,7 @@ export function createWorkflowOfferRoutes({
         return [];
       const offer: WorkflowOffer = {
         id: entry.id,
+        default: entry.default === true,
         title: entry.title,
         ...(entry.labels && { labels: entry.labels }),
         version: entry.version,
@@ -109,8 +128,9 @@ export function createWorkflowOfferRoutes({
     entry: ExtensionReleaseEntry,
     archive: Uint8Array,
     origin: RemoteExtensionSource | null,
+    target = installDir,
   ) {
-    if ((await installedIds()).has(entry.id))
+    if (target === installDir && (await installedIds()).has(entry.id))
       throw withServerText(
         new ExtensionInstallError('Already installed'),
         serverText('extension.installed'),
@@ -118,7 +138,7 @@ export function createWorkflowOfferRoutes({
     const manifest = await installCodeExtensionArchive({
       archive,
       entry,
-      installDir,
+      installDir: target,
       replaceExisting: false,
       isCompatible: (manifest) => {
         const workflows = manifest.code.contributes?.workflows;
@@ -132,6 +152,11 @@ export function createWorkflowOfferRoutes({
         return code.isCompatible(manifest);
       },
     });
+    if (target === installDir) await recordInstall(entry, origin);
+    return manifest;
+  }
+
+  async function recordInstall(entry: ExtensionReleaseEntry, origin: RemoteExtensionSource | null) {
     await store.list({ refresh: true });
     await code.afterInstall(
       entry.id,
@@ -142,7 +167,6 @@ export function createWorkflowOfferRoutes({
       },
       true,
     );
-    return manifest;
   }
 
   async function download(entry: ExtensionReleaseEntry, from: RemoteExtensionSource) {
@@ -166,34 +190,47 @@ export function createWorkflowOfferRoutes({
   async function firstRun(from: RemoteExtensionSource) {
     state = 'installing';
     const installed = await installedIds();
-    const entries = (await releases()).filter(
-      ({ entry }) => entry.default === true && !installed.has(entry.id),
-    );
-    // A network failure leaves the first-run ticket intact. Only one start can claim it,
-    // before any writes, so retries cannot bring a removed workflow back.
+    const starters = (await releases()).filter(({ offer }) => offer.default);
+    if (!starters.length) throw new ExtensionInstallError('No starter workflows available');
+    const entries = starters.filter(({ entry }) => !installed.has(entry.id));
     if (
       entries.length > 32 ||
       entries.reduce((sum, { entry }) => sum + entry.bytes, 0) > MAX_STARTER_BYTES
     )
       throw new ExtensionInstallError('The starter workflow set exceeds the first-run limit');
-    const archives = [];
-    for (const { entry } of entries) {
-      // One download at a time, bounded by the total above, without writing partial installations.
-      archives.push({ entry, archive: await download(entry, from) });
+    // The store ignores staging folders. Verify the entire batch with the regular installer
+    // before spending the ticket or exposing any copy, including when a later entry fails.
+    const stage = await mkdtemp(path.join(installDir, 'workflows.stage-'));
+    try {
+      for (const { entry } of entries)
+        await install(entry, await download(entry, from), from, stage);
+      if (!(await claimFirstRun())) {
+        state = 'idle';
+        return;
+      }
+      for (const { entry } of entries) {
+        const destination = path.join(installDir, entry.id);
+        if (existsSync(destination) || (await installedIds()).has(entry.id)) continue;
+        await rename(path.join(stage, entry.id), destination);
+        await recordInstall(entry, from);
+      }
+      state = 'ready';
+    } finally {
+      await rm(stage, { recursive: true, force: true });
     }
-    // Two parallel renames of the same open file can both succeed on Windows. Exclusive
-    // creation elects just one installer, even for an empty published set.
+  }
+
+  async function claimFirstRun() {
+    // Exclusive creation elects one installer even on concurrent Windows starts.
     try {
       await writeFile(offered, new Date().toISOString(), { flag: 'wx' });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      state = 'idle';
-      return;
+      return false;
     }
     // The offered marker takes precedence even if a locked ticket cannot be removed.
     await unlink(pending).catch(() => undefined);
-    for (const { entry, archive } of archives) await install(entry, archive, from);
-    state = 'ready';
+    return true;
   }
 
   if (start && source && existsSync(pending) && !existsSync(offered)) {
@@ -203,19 +240,52 @@ export function createWorkflowOfferRoutes({
   }
 
   app.get('/', async (c) => {
-    if (c.req.query('available') !== '1')
-      return c.json<WorkflowOffersResponse>({ state, available: [] });
+    const respond = (status: WorkflowOffersResponse['state'], available: WorkflowOffer[] = []) =>
+      c.json<WorkflowOffersResponse>({
+        state: status,
+        available,
+        pendingRecipeIds: pendingRecipeIds(),
+      });
+    if (c.req.query('available') !== '1') return respond(state);
     try {
       const available = (await releases()).map(({ offer }) => offer);
-      return c.json<WorkflowOffersResponse>({ state: source ? 'ready' : 'offline', available });
+      return respond(source ? 'ready' : 'offline', available);
     } catch {
-      return c.json<WorkflowOffersResponse>({ state: 'offline', available: [] });
+      return respond('offline');
     }
+  });
+
+  // Only record the user's decision. Installing a ZIP alone never completes a review.
+  app.post('/review', async (c) => {
+    const body = await c.req.json<WorkflowUpgradeReview>().catch(() => null);
+    if (
+      body?.action !== 'dismiss' &&
+      (body?.action !== 'complete' ||
+        !Array.isArray(body.recipeIds) ||
+        !body.recipeIds.length ||
+        !body.recipeIds.every((id) => typeof id === 'string' && id.length))
+    )
+      return c.json({ error: 'A workflow upgrade decision is required' }, 400);
+    const current = pendingRecipeIds();
+    const remaining =
+      body.action === 'dismiss' ? [] : current.filter((id) => !body.recipeIds.includes(id));
+    if (remaining.length !== current.length)
+      settingsStorage.setSetting(
+        REMOVED_WORKFLOWS_KEY,
+        JSON.stringify({ pendingRecipeIds: remaining, reviewed: remaining.length === 0 }),
+        new Date().toISOString(),
+      );
+    return c.body(null, 204);
   });
 
   app.post('/install', async (c) => {
     const body = await c.req.json<Record<string, unknown>>().catch(() => null);
-    if (!source || typeof body?.id !== 'string' || typeof body.sha256 !== 'string')
+    if (
+      !source ||
+      typeof body?.id !== 'string' ||
+      typeof body.version !== 'string' ||
+      typeof body.sha256 !== 'string'
+    )
       return c.json(
         {
           error: 'A reviewed official workflow is required',
@@ -225,7 +295,8 @@ export function createWorkflowOfferRoutes({
       );
     try {
       const release = (await releases()).find(
-        ({ entry }) => entry.id === body.id && entry.sha256 === body.sha256,
+        ({ entry }) =>
+          entry.id === body.id && entry.version === body.version && entry.sha256 === body.sha256,
       );
       if (!release)
         return c.json(

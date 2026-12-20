@@ -49,6 +49,8 @@ import {
 } from './localExtensionInstall';
 import { installCodeExtensionArchive } from './extensionInstaller';
 import { createWorkflowOfferRoutes } from './workflowOffers';
+import { getSettingValue, setSettingValue } from './db/settings';
+import type { StudioSettingsStorage } from './studioSettingsStore';
 
 interface ExtensionRoutesDependencies {
   store: ExtensionStore;
@@ -68,6 +70,7 @@ interface ExtensionRoutesDependencies {
    */
   defaultPackId?: string;
   offerDefaultWorkflows?: boolean;
+  settingsStorage?: StudioSettingsStorage;
   /** Code extension installs (ADR 0016); without it, code releases are refused. */
   code?: CodeExtensionInstallHooks;
 }
@@ -92,13 +95,20 @@ export function createExtensionRoutes({
   remote,
   defaultPackId,
   offerDefaultWorkflows = false,
+  settingsStorage = { getSetting: getSettingValue, setSetting: setSettingValue },
   code,
 }: ExtensionRoutesDependencies) {
   const app = new Hono();
   if (remote && code)
     app.route(
       '/default-workflows',
-      createWorkflowOfferRoutes({ ...remote, store, code, start: offerDefaultWorkflows }),
+      createWorkflowOfferRoutes({
+        ...remote,
+        store,
+        code,
+        settingsStorage,
+        start: offerDefaultWorkflows,
+      }),
     );
   if (remote)
     app.post(

@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { embedMetadata } from './metadataEmbedder';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createExtensionRoutes } from './extensionRoutes';
+import type { ExtensionCompatibilityIssue } from './extensionInstaller';
 import { createExtensionHubStore } from './extensionHubStore';
 import {
   ExtensionSourceError,
@@ -15,6 +16,8 @@ import {
 } from './extensionSources';
 import { createExtensionStore } from './extensionStore';
 import { markNewWorkflowInstallation } from './workflowOffers';
+import { REMOVED_WORKFLOWS_KEY } from './removedWorkflows';
+import { serverText } from '../../../packages/shared/src/serverMessages';
 import workflowFixture from '../test-fixtures/extensions/example.fixture-workflow/extension.json';
 import type { ExtensionReleaseEntry } from '../../../packages/shared/src/extensions';
 
@@ -153,6 +156,13 @@ describe('remote extension install', () => {
       workflowOffer: { recipeIds: ['poster'], permissions: ['workflows.contribute'] },
     };
     const afterInstall = vi.fn(async () => undefined);
+    const settings = new Map([
+      [
+        REMOVED_WORKFLOWS_KEY,
+        JSON.stringify({ pendingRecipeIds: ['poster', 'sketch'], reviewed: false }),
+      ],
+    ]);
+    const isCompatible = vi.fn<() => ExtensionCompatibilityIssue | null>(() => null);
     const downloadAsset = vi.fn(async () => archive);
     const manual = {
       ...entry,
@@ -167,20 +177,55 @@ describe('remote extension install', () => {
       createExtensionRoutes({
         store,
         offerDefaultWorkflows: true,
+        settingsStorage: {
+          getSetting: (key) => settings.get(key) ?? null,
+          setSetting: (key, value) => settings.set(key, value),
+        },
         defaultPackId: id,
         remote: {
           installDir: source,
           sources: [{ id: repo, repo }],
           client: { tokenConfigured: false, officialGitHub, fetchIndex, downloadAsset },
         },
-        code: { isCompatible: () => null, afterInstall },
+        code: { isCompatible, afterInstall },
       });
     const state = async (app: ReturnType<typeof routes>) =>
       (await (await app.request('/default-workflows')).json()).state;
     const existing = routes();
+    const post = (action: string, body: unknown) =>
+      existing.request(`/default-workflows/${action}`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
     expect(await state(existing)).toBe('idle');
+    expect(fetchIndex).not.toHaveBeenCalled();
     expect(await (await existing.request('/default-workflows?available=1')).json()).toMatchObject({
-      available: [{ id }, { id: manual.id }],
+      available: [
+        { id, default: true },
+        { id: manual.id, default: false },
+      ],
+      pendingRecipeIds: ['poster', 'sketch'],
+    });
+    const reviewed = { id, version: entry.version, sha256: entry.sha256 };
+    expect((await post('install', { ...reviewed, version: '0.1.0' })).status).toBe(409);
+    expect((await post('install', { ...reviewed, sha256: digest('older') })).status).toBe(409);
+    fetchIndex.mockRejectedValueOnce(new Error('Offline'));
+    expect((await post('install', reviewed)).status).toBe(422);
+    fetchIndex.mockRejectedValueOnce(new Error('Offline'));
+    expect(await (await existing.request('/default-workflows?available=1')).json()).toMatchObject({
+      state: 'offline',
+      available: [],
+      pendingRecipeIds: ['poster', 'sketch'],
+    });
+    expect((await post('review', { action: 'complete', recipeIds: [] })).status).toBe(400);
+    expect((await post('review', { action: 'complete', recipeIds: ['poster'] })).status).toBe(204);
+    expect(await (await routes().request('/default-workflows')).json()).toMatchObject({
+      pendingRecipeIds: ['sketch'],
+    });
+    expect((await post('review', { action: 'dismiss' })).status).toBe(204);
+    expect(JSON.parse(settings.get(REMOVED_WORKFLOWS_KEY)!)).toEqual({
+      pendingRecipeIds: [],
+      reviewed: true,
     });
     expect(
       (
@@ -202,6 +247,24 @@ describe('remote extension install', () => {
     fetchIndex.mockRejectedValueOnce(new Error('Offline'));
     const offline = routes();
     await vi.waitFor(async () => expect(await state(offline)).toBe('offline'));
+    fetchIndex.mockResolvedValueOnce({ schemaVersion: 1, extensions: [manual] });
+    const empty = routes();
+    await vi.waitFor(async () => expect(await state(empty)).toBe('failed'));
+    expect(downloadAsset).not.toHaveBeenCalled();
+    isCompatible.mockReturnValueOnce({
+      reason: 'incompatible',
+      reasonText: serverText('extension.versionRange'),
+    });
+    const incompatible = routes();
+    await vi.waitFor(async () => expect(await state(incompatible)).toBe('failed'));
+    fetchIndex.mockResolvedValueOnce({
+      schemaVersion: 1,
+      extensions: [entry, { ...manual, default: true }],
+    });
+    const mismatched = routes();
+    await vi.waitFor(async () => expect(await state(mismatched)).toBe('failed'));
+    expect((await store.list({ refresh: true })).codeExtensions).toEqual([]);
+    expect(afterInstall).not.toHaveBeenCalled();
     const first = routes(),
       second = routes();
     await vi.waitFor(async () =>

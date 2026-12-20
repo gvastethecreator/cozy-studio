@@ -10,6 +10,7 @@ import {
   type StylePackPreviewResponse,
   type WorkflowOffer,
   type WorkflowOffersResponse,
+  type WorkflowUpgradeReview,
 } from '../../packages/shared/src/extensions';
 import { getStudioApiBase, request } from './http';
 
@@ -51,10 +52,17 @@ export function workflowOffers(available = false) {
   );
 }
 
-export function installWorkflowOffer({ id, sha256 }: WorkflowOffer) {
+export function reviewWorkflowUpgrade(review: WorkflowUpgradeReview) {
+  return request<void>('/api/extensions/default-workflows/review', {
+    method: 'POST',
+    body: JSON.stringify(review),
+  });
+}
+
+export function installWorkflowOffer({ id, version, sha256 }: WorkflowOffer) {
   return request<void>('/api/extensions/default-workflows/install', {
     method: 'POST',
-    body: JSON.stringify({ id, sha256 }),
+    body: JSON.stringify({ id, version, sha256 }),
   });
 }
 

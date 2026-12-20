@@ -31,7 +31,7 @@
     "GET /api/ext/:id/runtime/files/:fileName": "internal: streams a verified model file to the owning extension view only (catalog names, Range, no path); the bytes feed the browser, agents never need them",
     "* /api/ext-host/extensions/:id/runtime/*": "user: the model folder, downloads, cancel, removal and confirming an agent request are the user's clicks in Settings (ADR 0016); agents ask with studio_request_extension_runtime",
     "* /api/extensions/default-pack": "ui: first-run default pack offer in onboarding",
-    "* /api/extensions/default-workflows*": "user: first-run workflow offers and installing code from an official source or local ZIP are user-only actions (ADR 0019)",
+    "* /api/extensions/default-workflows*": "user: only the user can review starter and upgrade offers, complete or dismiss pending workflows, or install code from an official source or local ZIP (ADR 0019). Trust and enablement stay with the extension host.",
     "* /api/extensions/hub": "user: remote pack hub link and password are a trust decision",
     "ALL /api/ext/:id/*": "internal: proxy to a code extension's own routes; agents use the tools its manifest declares",
     "DELETE /api/catalog/:id": "user: Move to Trash. Skill rule 4: agents never delete or archive.",

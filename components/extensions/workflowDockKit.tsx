@@ -20,7 +20,7 @@ import {
   StageUpload,
   WorkflowDockLayout,
 } from '../recipes/dock/WorkflowDockLayout';
-import { ChoiceTiles, TextChoice, OptionList } from '../recipes/dock/dockControls';
+import { ChoiceTiles, TextChoice, OptionList, RangeField } from '../recipes/dock/dockControls';
 
 const messages = ['workflow-dock'];
 type LayoutProps = Parameters<ExtensionDockKit['Layout']>[0];
@@ -180,6 +180,7 @@ function SourceStage({
 
 export const workflowDockKit = {
   SourceStage,
+  RangeField,
   Layout,
   StageUpload: Upload,
   Group: DockGroup,

@@ -143,6 +143,16 @@ describe('parseCodeExtensionManifest', () => {
       permissions: ['workflows.contribute', 'workflows.pixels'],
       ui: { entry: 'ui/index.js', mode: 'module' },
     };
+    const source = { dock: 'studio', sourceFirst: true, sourceRequired: { en: 'Choose an image' } };
+    expect(parseCodeExtensionManifest(withWorkflow({ composer: source })).ok).toBe(true);
+    expect(
+      parseCodeExtensionManifest(withWorkflow({ composer: source, references: { max: 0 } })).ok,
+    ).toBe(false);
+    expect(
+      parseCodeExtensionManifest(
+        withWorkflow({ composer: { ...source, sourceRequired: { en: '' } } }),
+      ).ok,
+    ).toBe(false);
     const editor = { composer: { sourceFirst: true }, sourcePixels: 'input' };
     expect(parseCodeExtensionManifest(withWorkflow(editor, pixels)).ok).toBe(true);
     const edit = { ...editor, references: { max: 2 }, reviewedEdit: { guide: true, mask: true } };

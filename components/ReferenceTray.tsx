@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import React, { useState } from 'react';
 import {
   IconPencilFilled as Pencil,
+  IconPhotoOff,
   IconRefresh as Refresh,
   IconX as X,
 } from '@tabler/icons-react';
@@ -43,9 +44,10 @@ export function ReferenceTray({
             const roleLabel =
               index === 0 ? t('composer.ui.source') : t('composer.ui.detail', { index });
             const previewKey = `${attachment.id}:${attachment.dataUrl}`;
+            const unavailable = failed.has(previewKey);
             const statusLabel = attachment.isProcessing
               ? t('composer.ui.uploading')
-              : failed.has(previewKey)
+              : unavailable
                 ? t('composer.ui.noPreview')
                 : roleLabel;
             return (
@@ -61,9 +63,16 @@ export function ReferenceTray({
                   disabled={attachment.isProcessing}
                   aria-label={t('composer.ui.editName', { name: attachment.name })}
                   data-reference-edit={attachment.name}
-                  className="reference-item-preview"
+                  aria-description={unavailable ? statusLabel : undefined}
+                  className="reference-item-preview relative"
                 >
+                  {unavailable && (
+                    <span className="absolute inset-0 grid place-items-center text-muted-foreground">
+                      <IconPhotoOff aria-hidden size={20} />
+                    </span>
+                  )}
                   <img
+                    className={unavailable ? 'invisible' : undefined}
                     src={attachment.dataUrl}
                     alt=""
                     onLoad={() =>

@@ -94,10 +94,15 @@ describe('ReferenceTray', () => {
     );
     const image = document.querySelector('img')!;
     fireEvent.error(image);
+    const preview = image.closest('button')!;
+    expect(preview.getAttribute('aria-description')).toBe(
+      'Preview unavailable · replace this image',
+    );
     expect(screen.getByText('Preview unavailable · replace this image')).toBeTruthy();
     // Removed and re-added under the same deterministic id and source: the key matches, but
     // the new img element loads fine, so the failure must clear.
     fireEvent.load(image);
+    expect(preview.hasAttribute('aria-description')).toBe(false);
     expect(screen.queryByText('Preview unavailable · replace this image')).toBeNull();
   });
 });

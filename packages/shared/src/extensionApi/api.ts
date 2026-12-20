@@ -652,9 +652,20 @@ export interface ExtensionDockKit {
   StageUpload: ExtensionComponent<{ title: string }>;
   /** API 1.33.0. Studio draws the source and handles replacement, including load errors. */
   SourceStage?: ExtensionComponent<{ title: string; alt: string; allowPrompt?: boolean }>;
+  /** API 1.38.0. An integer slider with an editable number and step buttons. */
+  RangeField?: ExtensionComponent<{
+    label: string;
+    inputLabel?: string;
+    value: number;
+    min: number;
+    max: number;
+    onChange(value: number): void;
+  }>;
   Group: ExtensionComponent<{ name?: string; children: unknown }>;
   ChoiceTiles: ExtensionComponent<
     DockSelection & {
+      /** API 1.38.0. Mark the selected preset when its settings have changed. */
+      changed?: boolean;
       choices: readonly (DockOption & { image: string; hint?: string })[];
     }
   >;
@@ -667,6 +678,8 @@ export interface ExtensionDockKit {
     label: string;
     hint: string;
     stack?: boolean;
+    /** API 1.38.0. Restore the automatic value for this row. */
+    auto?: { active: boolean; onAuto(): void };
     children: unknown;
   }>;
 }

@@ -1,4 +1,4 @@
-import { t, type TranslationKey } from './i18n';
+import { getLanguage, t, type TranslationKey } from './i18n';
 import { enabledExtensionWorkflow } from './recipeIds';
 import {
   getGenerationRequirement,
@@ -36,9 +36,17 @@ export function outputFormatLabel(
 export function composerRequirement(
   input: GenerationRequirementInput,
 ): (GenerationRequirement & { short?: string }) | null {
-  const issue = getGenerationRequirement(input, t('composer.ui.addPrompt'));
   const { recipeId } = input;
-  if (!issue || enabledExtensionWorkflow(recipeId)) return issue;
+  const workflow = enabledExtensionWorkflow(recipeId);
+  const source = workflow?.composer?.sourceRequired;
+  if (source && !input.referenceCount)
+    return {
+      field: 'source',
+      message: (getLanguage() === 'es' ? source.es : undefined) ?? source.en,
+      short: t('composer.require.addSource'),
+    };
+  const issue = getGenerationRequirement(input, t('composer.ui.addPrompt'));
+  if (!issue || workflow) return issue;
   let key: TranslationKey | undefined;
   if (issue.field === 'source') {
     switch (recipeId) {

@@ -596,9 +596,26 @@ describe('Toolbar composer chrome', () => {
         activeRecipe: recipeId,
         generationConfig: config({ recipeId, prompt: '' }),
       });
-      const hint = view.container.querySelector('#generation-requirement')?.parentElement;
+      const hint = () =>
+        view.container.querySelector('#generation-requirement')?.parentElement?.dataset.tooltip;
+      expect(hint()).toBe('Añade un prompt o una imagen.');
+
+      const sourceRequired = { en: 'Choose the original.', es: 'Elige el original.' };
+      setExtensionRecipes([
+        {
+          state: 'enabled',
+          workflows: [
+            {
+              ...workflow,
+              references: { max: 1 },
+              composer: { dock: 'studio', sourceFirst: true, sourceRequired },
+            },
+          ],
+        },
+      ]);
+      view.rerender(<Toolbar {...view.props} generationConfig={config({ recipeId })} />);
+      expect(hint()).toBe(sourceRequired.es);
       view.unmount();
-      expect(hint?.dataset.tooltip).toBe('Añade un prompt o una imagen.');
     } finally {
       setExtensionRecipes([]);
       setLanguage(language);

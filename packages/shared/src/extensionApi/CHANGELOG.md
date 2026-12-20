@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.38.0
+
+- A Studio dock with `composer.sourceFirst` and at least one reference slot can declare `composer.sourceRequired` with a short message in `en` and optionally `es`. Create asks for an image even when the prompt has text. Keep validating the source in `buildSpec` for all callers.
+- Use `dock.RangeField` for an integer slider and number input, `ChoiceTiles.changed` to mark an adjusted preset, and `AdvancedRow.auto` with `active` and `onAuto` to restore one setting.
+
 ## 1.37.0
 
 - Runtime catalogs accept spaces encoded as `%20` in the file path of a Hugging Face URL pinned to a full commit. Keep the local `fileName` free of spaces. The host still checks every redirect, file size and SHA-256.

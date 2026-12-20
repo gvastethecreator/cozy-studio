@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.37.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.38.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -250,6 +250,8 @@ export interface CodeExtensionWorkflow {
   /** API 1.8.0: label the first image as the source and follow a new source's aspect ratio. */
   composer?: {
     sourceFirst?: boolean;
+    /** API 1.38.0. Block the Studio composer until the first picture is present. */
+    sourceRequired?: { en: string; es?: string };
     aspectFromSource?: boolean;
     /** API 1.9.0: a frame strip for this workflow. Requires catalog.read and two reference slots. */
     sequence?: boolean;
@@ -684,6 +686,24 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       composer.dock !== 'workflow'
     )
       issues.push(`${at}.composer.dock must be studio or workflow`);
+    if (isRecord(composer) && composer.sourceRequired !== undefined) {
+      const message = composer.sourceRequired;
+      const valid = (text: unknown) =>
+        typeof text === 'string' && text.trim() !== '' && text.length <= 200;
+      if (
+        composer.dock !== 'studio' ||
+        composer.sourceFirst !== true ||
+        !isRecord(references) ||
+        typeof references.max !== 'number' ||
+        references.max < 1 ||
+        !isRecord(message) ||
+        !valid(message.en) ||
+        (message.es !== undefined && !valid(message.es))
+      )
+        issues.push(
+          `${at}.composer.sourceRequired needs a source-first Studio dock, a reference slot and localized text`,
+        );
+    }
     if (workflow.sourcePixels !== undefined) {
       if (!pixels) issues.push(`${at}.sourcePixels needs the workflows.pixels permission`);
       if (

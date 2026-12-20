@@ -15,6 +15,10 @@ Rules:
 - A 403 returns `access` (the current level) and `required`. Tell the user to set `required` at Settings > Maintenance > Local agents > Agent access (MCP).
 - No tool changes Agent access or Allowed import folders.
 
+## Workflow access
+
+Read `studio_recipes` for installed owners. Only the user can get, trust, enable or disable code extensions. In WebMCP, `page_navigate {view: "settings", settingsSection: "extensions"}` opens the right section. Wait for the user's choice and refresh the listing. Changing the startup workflow never enables code. Old module switches are no longer editable.
+
 ## Change settings
 
 `studio_update_settings` needs Full control. It accepts only these fields. Any other field rejects the whole call with `Invalid tool arguments`. The user sees each field at the Settings path in brackets.

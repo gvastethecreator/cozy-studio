@@ -52,7 +52,10 @@ const WORKFLOW_ICONS: Record<string, CodeExtensionWorkflowIcon> = {
   default: 'image',
   remaster: 'wand',
   'visual-perception': 'sphere',
+  parallax: 'layers',
   relight: 'bulb',
+  layers: 'split',
+  'new-view': 'camera-rotate',
   character: 'user',
   'character-lab': 'users',
   'character-poses': 'run',
@@ -70,7 +73,8 @@ const WORKFLOW_ICONS: Record<string, CodeExtensionWorkflowIcon> = {
 
 /** A built-in workflow's icon, or the icon key an extension workflow names. */
 export default function WorkflowIcon({ id, icon }: { id: string; icon?: string | null }) {
-  const key = icon ?? (Object.hasOwn(WORKFLOW_ICONS, id) ? WORKFLOW_ICONS[id] : null);
+  // An extension without an icon must not borrow one from an old workflow with the same ID.
+  const key = icon === undefined && Object.hasOwn(WORKFLOW_ICONS, id) ? WORKFLOW_ICONS[id] : icon;
   const Icon = key && Object.hasOwn(ICONS, key) ? ICONS[key as CodeExtensionWorkflowIcon] : Network;
   return <Icon width={16} height={16} aria-hidden="true" />;
 }

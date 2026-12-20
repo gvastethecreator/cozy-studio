@@ -11,7 +11,7 @@ import {
 } from '../packages/shared/src/workflowCatalog';
 import type { CodeExtensionListItem } from '../packages/shared/src/extensionApi/api';
 import { extensionWorkflowLabel } from '../packages/shared/src/extensionApi/manifest';
-import { isRegisteredRecipeId, workflowAliases, getExtensionAlias } from './recipeIds';
+import { workflowAliases, getExtensionAlias } from './recipeIds';
 import { isWorkflowEnabled } from './workflowModuleState';
 
 export interface RecipeDiscoveryProjection {
@@ -40,10 +40,7 @@ export function isExtensionDiscoveryEntry(
   return 'kind' in entry && entry.kind === 'extension';
 }
 
-/**
- * Picker entries for the workflows of enabled extensions that no built-in workflow has. An
- * extension that takes over a built-in id keeps that workflow's place and card.
- */
+/** An enabled owner supplies both the main card and its declared views. */
 export function extensionDiscoveryEntries(
   extensions: readonly CodeExtensionListItem[],
   language: string,
@@ -56,20 +53,17 @@ export function extensionDiscoveryEntries(
   for (const extension of extensions) {
     if (extension.state !== 'enabled') continue;
     for (const workflow of extension.workflows) {
-      if (seen.has(workflow.recipeId)) continue;
-      seen.add(workflow.recipeId);
       const views = aliases.filter((alias) => alias.targetRecipeId === workflow.recipeId);
-      const cards = isRegisteredRecipeId(workflow.recipeId)
-        ? views
-        : [{ id: null, labels: workflow.labels, card: workflow.card }, ...views];
-      for (const card of cards) {
+      for (const card of [{ id: null, labels: workflow.labels, card: workflow.card }, ...views]) {
+        const id = card.id ?? workflow.recipeId;
+        if (id === 'default' || id === 'styles' || seen.has(id)) continue;
+        seen.add(id);
         const label = extensionWorkflowLabel(card, language);
-        const alias = card.id;
         entries.push({
           kind: 'extension',
-          id: alias ?? workflow.recipeId,
+          id,
           targetRecipeId: workflow.recipeId,
-          routeAliasId: alias,
+          routeAliasId: card.id,
           extensionId: extension.id,
           title: label.title,
           description: label.description,
@@ -83,21 +77,35 @@ export function extensionDiscoveryEntries(
   return entries;
 }
 
+/** Replacing a recipe also retires every old shortcut the new owner did not declare. */
+export function workflowDiscoveryEntries(
+  extensions: readonly CodeExtensionListItem[],
+  language: string,
+  fileUrl: (extensionId: string, relativePath: string) => string,
+): WorkflowDiscoveryEntry[] {
+  const cards = extensionDiscoveryEntries(extensions, language, fileUrl);
+  const owned = new Set(cards.map((card) => card.id));
+  return [
+    ...enabledDiscoveryEntries().filter(
+      (entry) => !owned.has(entry.targetRecipeId) && !owned.has(entry.id),
+    ),
+    ...cards,
+  ];
+}
+
 export function groupRecipeDiscoveryEntries<Entry extends WorkflowDiscoveryEntry>(
   entries: Entry[],
+  includeDefault = false,
 ) {
-  return WORKFLOW_CATEGORIES.map((category) => ({
-    id: category.id,
-    label: category.label,
-    entries: [
-      ...category.workflows.flatMap((id) =>
-        entries.filter((entry) => !isExtensionDiscoveryEntry(entry) && entry.id === id),
-      ),
-      ...entries.filter(
-        (entry) => isExtensionDiscoveryEntry(entry) && entry.category === category.id,
-      ),
-    ],
-  })).filter((group) => group.entries.length > 0);
+  return WORKFLOW_CATEGORIES.map((category) => {
+    const order = new Map<string, number>(category.workflows.map((id, index) => [id, index]));
+    const group = entries.filter((entry) =>
+      isExtensionDiscoveryEntry(entry) ? entry.category === category.id : order.has(entry.id),
+    );
+    // Keep established positions. New cards in a group follow manifest order.
+    group.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
+    return { id: category.id, label: category.label, entries: group };
+  }).filter((group) => group.entries.length > 0 || (includeDefault && group.id === 'create'));
 }
 
 function normalize(value?: string) {

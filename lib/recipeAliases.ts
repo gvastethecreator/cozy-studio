@@ -1,6 +1,6 @@
 import type { GenerationTaskKind } from '../packages/shared/src';
 import type { RecipeId, BuiltInRecipeId } from '../types';
-import { getExtensionAlias } from './recipeIds';
+import { enabledExtensionWorkflow, getExtensionAlias, isRegisteredRecipeId } from './recipeIds';
 
 type RegisteredRecipeId = BuiltInRecipeId;
 
@@ -20,9 +20,17 @@ function normalizeHashSegment(segment: string) {
   }
 }
 
+function builtInAlias(alias: RecipeAlias | undefined) {
+  return alias &&
+    isRegisteredRecipeId(alias.targetRecipeId) &&
+    !enabledExtensionWorkflow(alias.targetRecipeId)
+    ? alias
+    : null;
+}
+
 export function resolveRecipeAlias(aliasId: string | null | undefined) {
   if (!aliasId) return null;
-  return RECIPE_ALIAS_BY_ID.get(aliasId as BuiltInRecipeAliasId) ?? null;
+  return builtInAlias(RECIPE_ALIAS_BY_ID.get(aliasId as BuiltInRecipeAliasId));
 }
 
 export function resolveWorkflowAlias(aliasId: string | null | undefined) {
@@ -32,7 +40,7 @@ export function resolveWorkflowAlias(aliasId: string | null | undefined) {
 export function resolveRecipeAliasHashSegment(segment: string | null | undefined) {
   if (!segment) return null;
   const key = normalizeHashSegment(segment);
-  return getExtensionAlias(key) ?? RECIPE_ALIAS_BY_HASH_SEGMENT.get(key) ?? null;
+  return getExtensionAlias(key) ?? builtInAlias(RECIPE_ALIAS_BY_HASH_SEGMENT.get(key));
 }
 
 export function resolveRecipeRouteHashSegment(recipeId: string, aliasId?: string | null) {

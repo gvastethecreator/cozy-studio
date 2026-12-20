@@ -11,15 +11,11 @@ import {
 
 import type { RecipeAliasId } from '../../lib/recipeAliases';
 import {
-  createRecipeDiscoveryProjection,
-  extensionDiscoveryEntries,
   groupRecipeDiscoveryEntries,
   isExtensionDiscoveryEntry,
   type WorkflowDiscoveryEntry,
 } from '../../lib/recipeDiscoveryProjection';
-import { useCodeExtensions } from '../../lib/codeExtensionState';
-import { codeExtensionUrl } from '../../services/studio-api/codeExtensions';
-import { workflowCardTitle } from '../../lib/workflowCardMeta';
+import { useWorkflowCards, workflowCardTitle } from '../../lib/workflowCardMeta';
 import { useT } from '../../lib/i18n';
 import { preloadRecipeComponent } from '../../lib/recipeRouteModules';
 import { buildRecipeIntentPreloadPlan } from '../../lib/routePreloadBudget';
@@ -98,17 +94,9 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const listScrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const codeExtensions = useCodeExtensions();
-  const { language, t } = useT();
-  const displayLabel = selectedLabel === 'Default' ? t('create.workflow.default') : selectedLabel;
-  const entries = useMemo<WorkflowDiscoveryEntry[]>(
-    () => [
-      ...createRecipeDiscoveryProjection().entries,
-      ...extensionDiscoveryEntries(codeExtensions, language, codeExtensionUrl),
-    ],
-    [codeExtensions, language],
-  );
-  const categories = useMemo(() => groupRecipeDiscoveryEntries(entries), [entries]);
+  const { t } = useT();
+  const entries = useWorkflowCards();
+  const categories = useMemo(() => groupRecipeDiscoveryEntries(entries, true), [entries]);
   const recentEntries = useMemo(
     () =>
       recentIds
@@ -125,13 +113,21 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
     )?.id;
   const active = entries.find((entry) => entry.id === activeId);
   const activeExtension = active && isExtensionDiscoveryEntry(active) ? active : null;
+  const displayLabel =
+    activeExtension?.title ??
+    (selectedLabel === 'Default' ? t('create.workflow.default') : selectedLabel);
 
   const handlePreviewRecipe = useCallback(
     (recipeId: RecipeId) => {
-      preloadRecipeIntent(recipeId);
+      if (
+        !entries.some(
+          (entry) => isExtensionDiscoveryEntry(entry) && entry.targetRecipeId === recipeId,
+        )
+      )
+        preloadRecipeIntent(recipeId);
       onPreviewRecipe?.(recipeId);
     },
-    [onPreviewRecipe],
+    [entries, onPreviewRecipe],
   );
 
   const closeAndFocus = () => {
@@ -237,7 +233,7 @@ export const CreateWorkflowPicker: React.FC<CreateWorkflowPickerProps> = ({
               activeCategoryId={activeCategoryId}
               onJumpCategory={handleJumpCategory}
               entries={entries}
-              selectedId={selectedLabel === 'Default' ? 'default' : activeId}
+              selectedId={active?.id ?? 'default'}
               onSelectDefault={() => {
                 setRecentIds(recordRecentWorkflowId('default'));
                 closeAndFocus();

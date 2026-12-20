@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
+import type { CodeExtensionListItem } from '../packages/shared/src/extensionApi/api';
 import { setExtensionRecipes } from './recipeIds';
+import { resolveRecipeAliasHashSegment, resolveRecipeRouteHashSegment } from './recipeAliases';
+import { getRecipeShellTitle } from './recipeShellMetadata';
+import { getActiveRecipeIndicator } from './activeRecipeIndicator';
 
 import {
   createRecipeDiscoveryProjection,
   createRecipesGridProjection,
   searchRecipeDiscoveryProjection,
   groupRecipeDiscoveryEntries,
+  workflowDiscoveryEntries,
 } from './recipeDiscoveryProjection';
 import { RECIPE_DISCOVERY_CATALOG } from './recipeCatalog';
 import { registerDisabledWorkflowModules } from './workflowModuleState';
@@ -59,18 +63,42 @@ describe('recipeDiscoveryProjection', () => {
   });
 
   it('hides disabled modules and aliases unless an enabled extension owns the workflow', () => {
-    const workflows = [
-    ] as CodeExtensionListWorkflow[];
+    const labels = {
+      en: { title: 'Studio', description: 'Build a scene' },
+      es: { title: 'Taller', description: 'Crea una escena' },
+    };
+    const owner = {
+      id: 'example.workshop',
+      state: 'enabled',
+      workflows: [
+        {
+          category: 'character',
+          labels,
+          aliases: ['character-poses'],
+          views: [{ alias: 'character-poses', mode: 'poses', labels, card: 'assets/pose.webp' }],
+        },
+      ],
+    } as CodeExtensionListItem;
+    const cards = () => workflowDiscoveryEntries([owner], 'es', (id, path) => id + '/' + path);
     try {
       const ids = createRecipesGridProjection().entries.map((entry) => entry.id);
       expect(ids).not.toContain('styles');
 
-      setExtensionRecipes([{ state: 'enabled', workflows }]);
-      const active = createRecipesGridProjection().entries.map((entry) => entry.id);
-      expect(active).not.toContain('character-sprites');
-      setExtensionRecipes([{ state: 'disabled', workflows }]);
-      expect(
-      ).toBe(false);
+      setExtensionRecipes([owner]);
+      const active = cards();
+      expect(active.find((card) => card.id === 'character-poses')).toMatchObject({
+        routeAliasId: 'character-poses',
+        title: 'Taller',
+        description: 'Crea una escena',
+        cardUrl: 'example.workshop/assets/pose.webp',
+      });
+      expect(resolveRecipeAliasHashSegment('character-lab/poses')).toMatchObject({
+        id: 'character-poses',
+      });
+      expect(resolveRecipeAliasHashSegment('character-sprites')).toBeNull();
+      owner.state = 'disabled';
+      setExtensionRecipes([owner]);
+      expect(cards().map((card) => card.id)).toEqual(ids);
     } finally {
       setExtensionRecipes([]);
       registerDisabledWorkflowModules([]);

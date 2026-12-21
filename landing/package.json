@@ -22,7 +22,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "wrangler": "4.176.0"
+    "wrangler": "4.176.1"
   },
   "overrides": {
     "@modelcontextprotocol/server": "2.4.0"

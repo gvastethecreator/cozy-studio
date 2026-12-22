@@ -34,6 +34,7 @@ import {
   removeCodeExtension,
 } from '../../services/studio-api/codeExtensions';
 import { prefersReducedMotion } from '../../lib/motionPreference';
+import { requestStudioOpen } from '../../hooks/useStudioOpenRequest';
 import {
   peekRequestedExtensionEntry,
   subscribeExtensionEntry,
@@ -474,7 +475,8 @@ function ExtensionRow({
       if (notice && !(open && notice.ask)) notices.push(notice);
   }
   const hasSettings = Boolean(extension.settingsPanel && extension.ui);
-  // Where the extension is used: its view, or the ComfyUI models its presets add.
+  const workflow = extension.workflows[0];
+  // Where the extension is used: its view, Create with its workflow, or the ComfyUI models it adds.
   const openIt = !enabled
     ? null
     : extension.rail && extension.ui
@@ -482,9 +484,14 @@ function ExtensionRow({
           window.location.hash = extensionHash(extension.id);
           onOpenView?.();
         }
-      : extension.permissions.includes('providers.presets')
-        ? () => setModelsOpen(true)
-        : null;
+      : workflow
+        ? () => {
+            requestStudioOpen({ kind: 'workflow', recipeId: workflow.recipeId });
+            onOpenView?.();
+          }
+        : extension.permissions.includes('providers.presets')
+          ? () => setModelsOpen(true)
+          : null;
 
   const reload =
     enabled && extension.hasServer ? (
@@ -875,7 +882,7 @@ export function CodeExtensionsPanel({
   onOpenView,
 }: {
   onRefreshProviders?: () => void | Promise<void>;
-  /** An extension's view opens behind Settings, so Settings closes. */
+  /** An extension's view or its workflow opens behind Settings, so Settings closes. */
   onOpenView?: () => void;
 }) {
   const { t, language } = useT();

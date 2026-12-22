@@ -33,6 +33,7 @@ import {
   useExtensionOpenRequests,
   useExtensionVariationRequests,
 } from './useExtensionOpenRequests';
+import { useStudioOpenRequest } from './useStudioOpenRequest';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
 import { useStudioGallery } from './useStudioGallery';
@@ -588,6 +589,7 @@ export function useStudioShell(): StudioShellController {
       activeProviderReadiness,
     });
   useExtensionVariationRequests(handleLoadRecipe, addToast);
+  useStudioOpenRequest('workflow', ({ recipeId }) => handleRecipeSelection(recipeId as RecipeId));
 
   const { isResettingStudio, resetStudio } = useStudioReset({
     addToast,

@@ -11,6 +11,8 @@ export type StudioOpenRequest =
   | { kind: 'review' }
   /** `imageIds` are the images the viewer browses; the default is only `imageId`. */
   | { kind: 'image'; imageId: string; imageIds?: string[] }
+  /** Opens Create with this workflow selected; the prompt and the references stay. */
+  | { kind: 'workflow'; recipeId: string }
   /** Opens Cozy's Styles browser, optionally prefilled with a search query. */
   | { kind: 'styles'; query?: string }
   /** Create gets this prompt, optional mode ('replace' | 'append'), and references. */

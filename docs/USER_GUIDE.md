@@ -216,7 +216,7 @@ When a starter or compilation pack copies styles from full packs (`copiedFrom`),
 
 A code extension can add workflows in Create, views in the rail or tools for agents. Studio installs code extensions turned off. Review what an extension can do before you enable it. Its interface runs in the Studio page and its server code runs in a separate process on this computer.
 
-- The list groups extensions by what they add: **Workflows**, **Tools** and **Providers**. Point at a name to read what it does, or open its details. An extension that asks for a new permission comes first, with the reason.
+- The list groups extensions by what they add: **Workflows**, **Tools** and **Providers**. Point at a name to read what it does, or open its details. **Open** takes you to the extension's view, or to Create with its workflow selected. An extension that asks for a new permission comes first, with the reason.
 - Extensions your sources publish sit in the same groups with **Install**, which only copies the files. Agents cannot install, remove or turn on a code extension.
 - **Organizer** (beta) tidies loose Library images into collections with tags. Studio does not install it for you: install it here when you want it. Open it to see the plan as cards, take out what you do not want and choose **Tidy**. Undo reverses the whole run. A workspace with many images takes several runs.
 - **Cutout** removes image backgrounds on this computer. Choose **Remove background** on Library images, or open Cutout and drop files. With its model downloaded, it cuts each image as you open it, and you save the ones you like.

@@ -259,7 +259,7 @@ export function ExtensionView({
         })}
       </ExtensionErrorBoundary>
       {ownsDialogs && extension.permissions.includes('generation.submit') && (
-        <GenerationReviewHost key={loadKey} extensionId={extension.id} />
+        <GenerationReviewHost key={`review:${loadKey}`} extensionId={extension.id} />
       )}
       {ownsDialogs && <LibrarySaveHost extensionId={extension.id} />}
     </div>

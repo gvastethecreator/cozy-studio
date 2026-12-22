@@ -7,9 +7,8 @@ import {
   IconHeartFilled as HeartSolid,
   IconMinus as Minus,
   IconPlus as Plus,
-  IconX as X,
 } from '@tabler/icons-react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { TaskDialog, useTaskDialog } from '@/components/ui/task-dialog';
 import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
 import { useImagePanZoom } from '../lib/imagePanZoom';
@@ -186,7 +185,7 @@ export function ImageComparison({
   images,
   workspaceId,
   onToggleFavorite,
-  onClose: onClosed,
+  onClose,
 }: {
   images: GeneratedImageWithConfig[];
   workspaceId: string;
@@ -194,8 +193,7 @@ export function ImageComparison({
   onClose: () => void;
 }) {
   const { t } = useT();
-  const [dialogOpen, setDialogOpen] = React.useState(true);
-  const onClose = () => setDialogOpen(false);
+  const dialog = useTaskDialog(onClose);
   const [single, setSingle] = useState(false);
   const [shownIndex, setShown] = useState(0);
   // Images can leave while the dialog is open; keep the shown index inside the list.
@@ -274,190 +272,158 @@ export function ImageComparison({
     .join(' · ');
 
   return (
-    <Dialog
-      open={dialogOpen}
+    <TaskDialog
+      dialog={dialog}
       closeOnOutsidePress={false}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      onOpenChangeComplete={(open) => {
-        if (!open) onClosed();
-      }}
-    >
-      <DialogContent
-        showCloseButton={false}
-        aria-label={title}
-        className="h-[90vh] w-[94vw] max-w-none sm:max-w-none gap-0 p-0"
-      >
-        <div className="flex h-full flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex min-w-0 items-center gap-1">
-              <h2 className="text-sm font-semibold">{title}</h2>
-              <SettingsInfo
-                label={title}
-                text={`${t(single ? 'compare.singleHint' : 'compare.gridHint')} ${t('compare.gestureHint')}`}
-              />
-            </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              type="button"
-              aria-label={t('compare.close')}
-              data-tooltip={t('compare.close')}
-              onClick={onClose}
-              className="ml-auto sm:order-last"
-            >
-              <X aria-hidden="true" />
-            </Button>
-            {/* On a phone the two switches take their own line, below the title and the close button. */}
-            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <ToggleGroup
-                aria-label={t('compare.layout')}
-                size="sm"
-                required
-                value={[single ? 'single' : 'grid']}
-                onValueChange={(next: string[]) => setSingle(next[0] === 'single')}
-              >
-                <Toggle value="grid" className="h-7 min-w-0 px-2.5 text-xs">
-                  {t('compare.sideBySide')}
-                </Toggle>
-                <Toggle value="single" className="h-7 min-w-0 px-2.5 text-xs">
-                  {t('compare.oneAtATime')}
-                </Toggle>
-              </ToggleGroup>
-              {single && (
-                <ToggleGroup
-                  aria-label={t('compare.shownImage')}
-                  size="sm"
-                  required
-                  value={[String(shown)]}
-                  onValueChange={(next: string[]) => setShown(Number(next[0]))}
-                >
-                  {images.map((image, index) => (
-                    <Toggle
-                      key={image.id}
-                      value={String(index)}
-                      aria-label={t('compare.showImage', { number: index + 1 })}
-                      className="h-7 min-w-7 px-2 text-xs tabular-nums"
-                    >
-                      {index + 1}
-                    </Toggle>
-                  ))}
-                </ToggleGroup>
-              )}
-            </div>
-          </div>
-          {same.length > 0 && (
-            <p
-              className="line-clamp-2 text-xs text-[color:var(--wb-muted)]"
-              data-tooltip={sameText}
-            >
-              <span className="font-medium text-[color:var(--wb-ink)]">
-                {t('compare.sameInAll')}
-              </span>{' '}
-              {sameText}
-            </p>
-          )}
-          {/* Rows never shrink below a usable cell and its caption; this wrapper scrolls instead. */}
-          <div data-pan-zoom-scroll className="min-h-0 flex-1 overflow-y-auto">
-            <div
-              ref={zoom.viewportRef}
-              {...zoom.viewportProps}
-              role="group"
-              tabIndex={0}
-              aria-label={t('compare.viewport')}
-              className={`grid min-h-full auto-rows-[minmax(min-content,1fr)] gap-3 rounded -outline-offset-2 ${columns}`}
+      closeLabel={t('compare.close')}
+      title={title}
+      size="full"
+      bodyClassName="flex flex-col gap-3 overflow-hidden"
+      aside={
+        <div className="flex flex-wrap items-center gap-2">
+          <SettingsInfo
+            label={title}
+            text={`${t(single ? 'compare.singleHint' : 'compare.gridHint')} ${t('compare.gestureHint')}`}
+          />
+          <ToggleGroup
+            aria-label={t('compare.layout')}
+            size="sm"
+            required
+            value={[single ? 'single' : 'grid']}
+            onValueChange={(next: string[]) => setSingle(next[0] === 'single')}
+          >
+            <Toggle value="grid" className="h-7 min-w-0 px-2.5 text-xs">
+              {t('compare.sideBySide')}
+            </Toggle>
+            <Toggle value="single" className="h-7 min-w-0 px-2.5 text-xs">
+              {t('compare.oneAtATime')}
+            </Toggle>
+          </ToggleGroup>
+          {single && (
+            <ToggleGroup
+              aria-label={t('compare.shownImage')}
+              size="sm"
+              required
+              value={[String(shown)]}
+              onValueChange={(next: string[]) => setShown(Number(next[0]))}
             >
               {images.map((image, index) => (
-                <CompareCell
-                  key={`${image.id}:${image.sourceUrl ?? image.src}`}
-                  image={image}
-                  number={index + 1}
-                  caption={captions[index]}
-                  picked={image.id === pickId}
-                  hidden={single && index !== shown}
-                  onPick={pick}
-                />
+                <Toggle
+                  key={image.id}
+                  value={String(index)}
+                  aria-label={t('compare.showImage', { number: index + 1 })}
+                  className="h-7 min-w-7 px-2 text-xs tabular-nums"
+                >
+                  {index + 1}
+                </Toggle>
               ))}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                type="button"
-                onClick={zoom.zoomOut}
-                aria-label={t('compare.zoomOut')}
-                data-tooltip={t('compare.zoomOut')}
-              >
-                <Minus aria-hidden="true" />
-              </Button>
-              <span
-                className="min-w-12 text-center text-xs tabular-nums"
-                data-tooltip={t('compare.zoomHint')}
-              >
-                {formatPercent(zoom.scale * 100)}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                type="button"
-                onClick={zoom.zoomIn}
-                aria-label={t('compare.zoomIn')}
-                data-tooltip={t('compare.zoomIn')}
-              >
-                <Plus aria-hidden="true" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                className="text-xs"
-                onClick={zoom.fit}
-              >
-                {t('compare.fit')}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                className="text-xs"
-                onClick={zoom.actualSize}
-              >
-                {t('compare.actualSize')}
-              </Button>
-            </div>
-            <p role="status" className="ml-auto text-xs text-[color:var(--wb-muted)]">
-              {pickIndex >= 0 ? t('compare.picked', { number: pickIndex + 1 }) : ''}
-            </p>
-            {pickIndex >= 0 && (
-              <details
-                className="relative"
-                onToggle={(event) => setPickerOpen(event.currentTarget.open)}
-              >
-                <summary className="studio-ghost-control cursor-pointer rounded-[var(--wb-radius)] px-3 py-1.5 text-xs">
-                  {t('compare.addPickToCollection')}
-                </summary>
-                {pickerOpen && (
-                  <div
-                    role="menu"
-                    aria-label={t('compare.pickCollections')}
-                    className="absolute right-0 bottom-full z-10 mb-2 w-72 rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2"
-                  >
-                    <ImageOrganizationPicker
-                      key={images[pickIndex].id}
-                      kind="collection"
-                      workspaceId={workspaceId}
-                      images={[images[pickIndex]]}
-                    />
-                  </div>
-                )}
-              </details>
-            )}
-          </div>
+            </ToggleGroup>
+          )}
         </div>
-      </DialogContent>
-    </Dialog>
+      }
+      start={
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            onClick={zoom.zoomOut}
+            aria-label={t('compare.zoomOut')}
+            data-tooltip={t('compare.zoomOut')}
+          >
+            <Minus aria-hidden="true" />
+          </Button>
+          <span
+            className="min-w-12 text-center text-xs tabular-nums"
+            data-tooltip={t('compare.zoomHint')}
+          >
+            {formatPercent(zoom.scale * 100)}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            onClick={zoom.zoomIn}
+            aria-label={t('compare.zoomIn')}
+            data-tooltip={t('compare.zoomIn')}
+          >
+            <Plus aria-hidden="true" />
+          </Button>
+          <Button variant="ghost" size="sm" type="button" className="text-xs" onClick={zoom.fit}>
+            {t('compare.fit')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            className="text-xs"
+            onClick={zoom.actualSize}
+          >
+            {t('compare.actualSize')}
+          </Button>
+        </div>
+      }
+      footer={
+        <>
+          <p role="status" className="text-xs text-[color:var(--wb-muted)]">
+            {pickIndex >= 0 ? t('compare.picked', { number: pickIndex + 1 }) : ''}
+          </p>
+          {pickIndex >= 0 && (
+            <details
+              className="relative"
+              onToggle={(event) => setPickerOpen(event.currentTarget.open)}
+            >
+              <summary className="studio-ghost-control cursor-pointer rounded-[var(--wb-radius)] px-3 py-1.5 text-xs">
+                {t('compare.addPickToCollection')}
+              </summary>
+              {pickerOpen && (
+                <div
+                  role="menu"
+                  aria-label={t('compare.pickCollections')}
+                  className="absolute right-0 bottom-full z-10 mb-2 w-72 rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2"
+                >
+                  <ImageOrganizationPicker
+                    key={images[pickIndex].id}
+                    kind="collection"
+                    workspaceId={workspaceId}
+                    images={[images[pickIndex]]}
+                  />
+                </div>
+              )}
+            </details>
+          )}
+        </>
+      }
+    >
+      {same.length > 0 && (
+        <p className="line-clamp-2 text-xs text-[color:var(--wb-muted)]" data-tooltip={sameText}>
+          <span className="font-medium text-[color:var(--wb-ink)]">{t('compare.sameInAll')}</span>{' '}
+          {sameText}
+        </p>
+      )}
+      {/* Rows never shrink below a usable cell and its caption; this wrapper scrolls instead. */}
+      <div data-pan-zoom-scroll className="min-h-0 flex-1 overflow-y-auto">
+        <div
+          ref={zoom.viewportRef}
+          {...zoom.viewportProps}
+          role="group"
+          tabIndex={0}
+          aria-label={t('compare.viewport')}
+          className={`grid min-h-full auto-rows-[minmax(min-content,1fr)] gap-3 rounded -outline-offset-2 ${columns}`}
+        >
+          {images.map((image, index) => (
+            <CompareCell
+              key={`${image.id}:${image.sourceUrl ?? image.src}`}
+              image={image}
+              number={index + 1}
+              caption={captions[index]}
+              picked={image.id === pickId}
+              hidden={single && index !== shown}
+              onPick={pick}
+            />
+          ))}
+        </div>
+      </div>
+    </TaskDialog>
   );
 }

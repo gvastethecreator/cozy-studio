@@ -428,14 +428,6 @@
 }
 
 /* Reference picker: the Library in a dialog, chosen in order. */
-.library-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(880px, calc(100vw - 24px));
-  max-width: none;
-  height: min(720px, calc(100dvh - 32px));
-}
 .library-picker-search {
   position: relative;
   display: block;
@@ -513,19 +505,6 @@
   color: var(--signal-foreground);
   font-size: 12px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.library-picker-footer {
-  display: flex;
-  flex: none;
-  flex-flow: row nowrap;
-  align-items: center;
-  gap: 8px;
-}
-.library-picker-footer > [role='status'] {
-  margin-inline-end: auto;
-  color: var(--wb-muted);
-  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {

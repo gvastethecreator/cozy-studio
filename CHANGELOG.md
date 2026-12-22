@@ -45,7 +45,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Open** also works for workflows: it takes you to Create with that workflow ready (Settings → Extensions).
 - **Install** continues to the question that turns the extension on, so you no longer look for it in the list. Cancel keeps it installed and off (Settings → Extensions).
 - Six more icons for extensions, so that similar ones no longer look the same. Each extension starts to use its own with its next version.
-- Dialogs share one frame: the title and the main action stay in view while the content scrolls. **Rename** is the first (Library → F2).
+- Dialogs share one frame: the title and the main action stay in view while the content scrolls.
 - **Rename** one image with a name field and Enter. Several images keep the pattern and the preview (Library → F2).
 - **Organize** shows tags and collections as chips: one click adds or removes them, with Undo. The tags you use most are already there (Library, with images selected).
 - **Move** lists your workspaces with their number of images, and can make a new one on the spot (Library, with images selected).

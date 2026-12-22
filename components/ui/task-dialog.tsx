@@ -15,6 +15,7 @@ const WIDTHS = {
   sm: 'sm:max-w-[27.5rem]',
   md: 'sm:max-w-lg',
   lg: 'sm:max-w-2xl',
+  xl: 'sm:max-w-[55rem]',
   full: 'h-[90dvh] w-[94vw] max-w-none sm:max-w-none',
 } as const;
 
@@ -36,6 +37,8 @@ export function TaskDialog({
   aside,
   size = 'sm',
   busy = false,
+  closeLabel,
+  closeOnOutsidePress,
   start,
   cancel,
   action,
@@ -57,6 +60,9 @@ export function TaskDialog({
   size?: keyof typeof WIDTHS;
   /** Work that must finish: it holds the dialog open. */
   busy?: boolean;
+  /** What the cross does, when it is not a plain close. */
+  closeLabel?: string;
+  closeOnOutsidePress?: boolean;
   /** Left side of the footer: a count, or a secondary action. */
   start?: React.ReactNode;
   /** Text of the way out; `null` when the changes are already saved. */
@@ -72,10 +78,12 @@ export function TaskDialog({
     if (!busy) dialog.close();
   };
   const { label, onClick, ...actionProps } = action ?? {};
+  const closeText = closeLabel ?? t('settings.chrome.close');
   const Frame = onSubmit ? 'form' : 'div';
   return (
     <Dialog
       open={dialog.open}
+      closeOnOutsidePress={closeOnOutsidePress}
       onOpenChange={(next) => {
         if (!next) close();
       }}
@@ -111,13 +119,16 @@ export function TaskDialog({
               </DialogTitle>
               {hint ? <DialogDescription className="text-xs">{hint}</DialogDescription> : null}
             </div>
-            {aside}
+            {aside ? (
+              // Its own line on a phone, so the title and the cross stay together.
+              <div className="order-last w-full sm:order-none sm:w-auto">{aside}</div>
+            ) : null}
             <Button
               variant="ghost"
               size="icon-sm"
               type="button"
-              aria-label={t('settings.chrome.close')}
-              data-tooltip={t('settings.chrome.close')}
+              aria-label={closeText}
+              data-tooltip={closeText}
               disabled={busy}
               onClick={close}
               className="text-[color:var(--wb-muted)]"

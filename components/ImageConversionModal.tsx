@@ -15,8 +15,6 @@ import {
   IconAlertTriangleFilled as AlertTriangle,
   IconCheck as Check,
   IconClock as Clock,
-  IconPhotoDown as PhotoDown,
-  IconX as X,
 } from '@tabler/icons-react';
 import type { GeneratedImage } from '../types';
 import {
@@ -28,7 +26,7 @@ import {
   convertCatalogImage,
   downloadConvertedCatalogImage,
 } from '../services/studio-api/imageConversion';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { TaskDialog, useTaskDialog } from '@/components/ui/task-dialog';
 import { downloadBlob } from '../utils/fileUtils';
 import { formatBytes, formatPercent, t } from '../lib/i18n';
 import { WidgetNotice, WidgetRow, WidgetRows } from './shell/widgetParts';
@@ -342,7 +340,7 @@ function ConversionActions({
 }) {
   const canDownload = destination === 'download' && completed.length > 0 && !busy;
   return (
-    <div className="flex flex-wrap justify-end gap-2 border-t border-[color:var(--wb-line)] px-5 py-4">
+    <>
       <Button
         // With nothing left to convert or download, closing is the main action.
         variant={started && !busy && !remaining.length && !canDownload ? 'default' : 'ghost'}
@@ -376,19 +374,18 @@ function ConversionActions({
           {conversionActionLabel(busy, started, failed, remaining, destination, imageCount)}
         </Button>
       )}
-    </div>
+    </>
   );
 }
 
 export default function ImageConversionModal({
   images,
-  onClose: onClosed,
+  onClose,
 }: {
   images: GeneratedImage[];
   onClose: () => void;
 }) {
-  const [dialogOpen, setDialogOpen] = React.useState(true);
-  const onClose = () => setDialogOpen(false);
+  const dialog = useTaskDialog(onClose);
 
   const [options, setOptions] = useState<ImageConversionOptions>(() => ({
     ...DEFAULT_IMAGE_CONVERSION_OPTIONS,
@@ -408,7 +405,7 @@ export default function ImageConversionModal({
     if (runningRef.current) {
       stopRef.current = true;
       setStopping(true);
-    } else if (!preparingDownload) onClose();
+    } else if (!preparingDownload) dialog.close();
   };
   const completed = items.filter((item) => item.status === 'complete');
   const failed = items.filter((item) => item.status === 'error');
@@ -485,81 +482,32 @@ export default function ImageConversionModal({
   };
 
   return (
-    <Dialog
-      open={dialogOpen}
+    <TaskDialog
+      dialog={{ ...dialog, close }}
+      busy={preparingDownload}
       closeOnOutsidePress={false}
-      onOpenChange={(next) => {
-        if (!next) close();
-      }}
-      onOpenChangeComplete={(next) => {
-        if (!next) onClosed();
-      }}
-    >
-      <DialogContent
-        showCloseButton={false}
-        initialFocus={'[name="conversion-format"]'}
-        aria-labelledby="conversion-title"
-        className="max-w-xl sm:max-w-xl max-h-[90vh] overflow-hidden gap-0 p-0"
-      >
-        <div className="flex items-center gap-3 border-b border-[color:var(--wb-line)] px-5 py-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] shadow-[var(--shadow-raised)]">
-            <PhotoDown aria-hidden="true" className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 id="conversion-title" className="text-sm font-semibold">
-              {t('convert.title')}
-            </h2>
-            <p role="status" className="text-xs text-[color:var(--wb-muted)]">
-              {stopping
-                ? t('convert.status.stopping')
-                : busy
-                  ? t('convert.progress.running', { done: completed.length, total: items.length })
-                  : started
-                    ? t(
-                        destination === 'library'
-                          ? 'convert.progress.savedLibrary'
-                          : 'convert.progress.readyDownload',
-                        { done: completed.length, total: items.length },
-                      )
-                    : t('convert.selected', { count: images.length })}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            aria-label={busy ? t('convert.stopAfterCurrentImage') : t('convert.close')}
-            data-tooltip={busy ? t('convert.stopAfterCurrentImage') : t('convert.close')}
-            onClick={close}
-            disabled={preparingDownload}
-            className="self-start"
-          >
-            <X aria-hidden="true" />
-          </Button>
-        </div>
-        <div className="min-h-0 space-y-4 overflow-y-auto p-5">
-          {started ? (
-            <ConversionResults
-              busy={busy}
-              completedCount={completed.length}
-              items={items}
-              options={options}
-              destination={destination}
-            />
-          ) : (
-            <ConversionOptionsFields
-              options={options}
-              setOptions={setOptions}
-              destination={destination}
-              setDestination={setDestination}
-            />
-          )}
-          {downloadError && (
-            <WidgetNotice tone="danger" alert>
-              {downloadError}
-            </WidgetNotice>
-          )}
-        </div>
+      closeLabel={busy ? t('convert.stopAfterCurrentImage') : undefined}
+      title={t('convert.title')}
+      hint={
+        <span role="status">
+          {stopping
+            ? t('convert.status.stopping')
+            : busy
+              ? t('convert.progress.running', { done: completed.length, total: items.length })
+              : started
+                ? t(
+                    destination === 'library'
+                      ? 'convert.progress.savedLibrary'
+                      : 'convert.progress.readyDownload',
+                    { done: completed.length, total: items.length },
+                  )
+                : t('convert.selected', { count: images.length })}
+        </span>
+      }
+      size="md"
+      initialFocus='[name="conversion-format"]'
+      bodyClassName="grid gap-4"
+      footer={
         <ConversionActions
           busy={busy}
           started={started}
@@ -574,7 +522,29 @@ export default function ImageConversionModal({
           download={download}
           convert={convert}
         />
-      </DialogContent>
-    </Dialog>
+      }
+    >
+      {started ? (
+        <ConversionResults
+          busy={busy}
+          completedCount={completed.length}
+          items={items}
+          options={options}
+          destination={destination}
+        />
+      ) : (
+        <ConversionOptionsFields
+          options={options}
+          setOptions={setOptions}
+          destination={destination}
+          setDestination={setDestination}
+        />
+      )}
+      {downloadError && (
+        <WidgetNotice tone="danger" alert>
+          {downloadError}
+        </WidgetNotice>
+      )}
+    </TaskDialog>
   );
 }

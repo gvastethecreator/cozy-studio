@@ -1,16 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconPhotoFilled as Photo, IconSearch as Search } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { TaskDialog, useTaskDialog } from '@/components/ui/task-dialog';
 import { formatErrorMessage } from '../utils/runtimeLogger';
 import { useT } from '../lib/i18n';
 import { materializeCatalogEntryImage } from '../lib/studioCatalogImageAdapter';
@@ -34,7 +26,7 @@ export default function LibraryImagePicker({
   onClose: () => void;
 }) {
   const { t } = useT();
-  const [open, setOpen] = useState(true);
+  const dialog = useTaskDialog(onClose);
   const [query, setQuery] = useState('');
   const [everywhere, setEverywhere] = useState(false);
   const [page, setPage] = useState<{ images: CatalogImage[]; hasMore: boolean } | null>(null);
@@ -89,132 +81,119 @@ export default function LibraryImagePicker({
 
   // The composer rail is its own containing block, so the dialog lives in the page body.
   return createPortal(
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) setOpen(false);
-      }}
-      onOpenChangeComplete={(next) => {
-        if (!next) onClose();
+    <TaskDialog
+      dialog={dialog}
+      title={t('referencePicker.title')}
+      hint={<span className="sr-only">{t('referencePicker.hint', { count: max })}</span>}
+      size="xl"
+      className="h-[min(45rem,calc(100dvh-2rem))]"
+      bodyClassName="flex flex-col gap-3 overflow-hidden"
+      initialFocus="input"
+      start={
+        <span role="status" className="tabular-nums">
+          {t('referencePicker.selected', { count: selected.length, max })}
+        </span>
+      }
+      action={{
+        label: selected.length
+          ? t('referencePicker.add', { count: selected.length })
+          : t('composer.ui.add'),
+        disabled: selected.length === 0,
+        onClick: () => {
+          onAdd(selected);
+          dialog.close();
+        },
       }}
     >
-      <DialogContent className="library-picker" initialFocus="input">
-        <DialogHeader>
-          <DialogTitle>{t('referencePicker.title')}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {t('referencePicker.hint', { count: max })}
-          </DialogDescription>
-        </DialogHeader>
-        <label className="library-picker-search">
-          <Search width={16} height={16} aria-hidden="true" />
-          <Input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            aria-label={t('library.search')}
-            placeholder={t('library.search')}
+      <label className="library-picker-search">
+        <Search width={16} height={16} aria-hidden="true" />
+        <Input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          aria-label={t('library.search')}
+          placeholder={t('library.search')}
+        />
+      </label>
+      <div
+        className="library-picker-scroll custom-scrollbar"
+        aria-busy={page === null && !error}
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          if (page?.hasMore && node.scrollHeight - node.scrollTop - node.clientHeight < 200) {
+            setPage({ ...page, hasMore: false });
+            void load(page.images);
+          }
+        }}
+      >
+        {error ? (
+          <EmptyState
+            icon={<Photo />}
+            title={t('referencePicker.failed')}
+            detail={error}
+            actions={[
+              {
+                label: t('library.retry'),
+                variant: 'default',
+                onClick: () => void load(images),
+              },
+            ]}
           />
-        </label>
-        <div
-          className="library-picker-scroll custom-scrollbar"
-          aria-busy={page === null && !error}
-          onScroll={(event) => {
-            const node = event.currentTarget;
-            if (page?.hasMore && node.scrollHeight - node.scrollTop - node.clientHeight < 200) {
-              setPage({ ...page, hasMore: false });
-              void load(page.images);
+        ) : page && images.length === 0 ? (
+          <EmptyState
+            icon={<Photo />}
+            title={t(query.trim() ? 'library.noMatches' : 'library.emptyWorkspace')}
+            actions={
+              everywhere
+                ? []
+                : [
+                    {
+                      label: t('referencePicker.everywhere'),
+                      variant: 'secondary',
+                      onClick: () => setEverywhere(true),
+                    },
+                  ]
             }
-          }}
-        >
-          {error ? (
-            <EmptyState
-              icon={<Photo />}
-              title={t('referencePicker.failed')}
-              detail={error}
-              actions={[
-                {
-                  label: t('library.retry'),
-                  variant: 'default',
-                  onClick: () => void load(images),
-                },
-              ]}
-            />
-          ) : page && images.length === 0 ? (
-            <EmptyState
-              icon={<Photo />}
-              title={t(query.trim() ? 'library.noMatches' : 'library.emptyWorkspace')}
-              actions={
-                everywhere
-                  ? []
-                  : [
-                      {
-                        label: t('referencePicker.everywhere'),
-                        variant: 'secondary',
-                        onClick: () => setEverywhere(true),
-                      },
-                    ]
-              }
-            />
-          ) : (
-            <div className="library-picker-grid" role="group" aria-label={t('nav.library')}>
-              {page === null
-                ? Array.from({ length: 12 }, (_, index) => (
-                    <span key={index} className="library-picker-tile is-loading" />
-                  ))
-                : images.map((image) => {
-                    const position = selected.findIndex((item) => item.id === image.id) + 1;
-                    const missing = image.sourceExists === false;
-                    const name = image.title || image.prompt || t('referencePicker.image');
-                    return (
-                      <button
-                        key={image.id}
-                        type="button"
-                        className="library-picker-tile"
-                        aria-pressed={position > 0}
-                        aria-label={name.slice(0, 120)}
-                        disabled={missing || (!position && max > 1 && selected.length >= max)}
-                        data-tooltip={
-                          missing ? t('composer.ui.missingOriginal') : name.slice(0, 120)
-                        }
-                        onClick={() => toggle(image)}
-                      >
-                        <img
-                          src={materializeCatalogEntryImage(image).thumbnail}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                        />
-                        {position ? (
-                          <span className="library-picker-order" aria-hidden="true">
-                            {position}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-            </div>
-          )}
-        </div>
-        <DialogFooter className="library-picker-footer">
-          <span role="status">
-            {t('referencePicker.selected', { count: selected.length, max })}
-          </span>
-          <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
-            {t('confirm.cancel')}
-          </Button>
-          <Button
-            type="button"
-            disabled={selected.length === 0}
-            onClick={() => {
-              onAdd(selected);
-              setOpen(false);
-            }}
-          >
-            {t('referencePicker.add', { count: selected.length })}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>,
+          />
+        ) : (
+          <div className="library-picker-grid" role="group" aria-label={t('nav.library')}>
+            {page === null
+              ? Array.from({ length: 12 }, (_, index) => (
+                  <span key={index} className="library-picker-tile is-loading" />
+                ))
+              : images.map((image) => {
+                  const position = selected.findIndex((item) => item.id === image.id) + 1;
+                  const missing = image.sourceExists === false;
+                  const name = image.title || image.prompt || t('referencePicker.image');
+                  return (
+                    <button
+                      key={image.id}
+                      type="button"
+                      className="library-picker-tile"
+                      aria-pressed={position > 0}
+                      aria-label={name.slice(0, 120)}
+                      disabled={missing || (!position && max > 1 && selected.length >= max)}
+                      data-tooltip={missing ? t('composer.ui.missingOriginal') : name.slice(0, 120)}
+                      onClick={() => toggle(image)}
+                    >
+                      <img
+                        src={materializeCatalogEntryImage(image).thumbnail}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      {position ? (
+                        <span className="library-picker-order" aria-hidden="true">
+                          {position}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+          </div>
+        )}
+      </div>
+    </TaskDialog>,
     document.body,
   );
 }

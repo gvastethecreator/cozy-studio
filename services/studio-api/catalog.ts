@@ -60,6 +60,8 @@ export interface CatalogQueryParams {
   hasModel?: boolean;
   /** Only images where this named color covers a real share of the picture. */
   color?: CatalogColorName;
+  /** What a smart collection with this rule would match. */
+  rule?: CatalogSmartRule;
   deleted?: boolean;
   q?: string;
   sort?: CatalogSortOption;
@@ -78,6 +80,7 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
   if (params.unorganized) search.set('unorganized', 'true');
   if (params.hasModel) search.set('has_model', 'true');
   if (params.color) search.set('color', params.color);
+  if (params.rule) search.set('rule', JSON.stringify(params.rule));
   if (params.recipeId !== undefined) search.set('recipe_id', params.recipeId ?? 'default');
   if (params.libraryId) search.set('library_id', params.libraryId);
   if (params.jobId) search.set('job_id', params.jobId);

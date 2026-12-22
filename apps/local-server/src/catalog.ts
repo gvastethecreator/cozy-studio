@@ -131,6 +131,8 @@ export interface QueryCatalogFilters {
   isDeleted?: boolean;
   q?: string | null;
   color?: CatalogColorName;
+  /** A smart collection's rule that is not saved, to see what it would match. */
+  rule?: CatalogSmartRule;
   sort?: CatalogSortOption;
   cursor?: string | null;
   offset?: number;
@@ -934,6 +936,7 @@ function buildCatalogQueryWhere(filters: QueryCatalogFilters, database: Database
       params.push(filters.collectionId);
     }
   }
+  if (filters.rule) pushFilterClauses(filters.rule, clauses, params);
   pushFilterClauses(filters, clauses, params);
   if (filters.scope === 'all') {
     clauses.push('is_deleted = 0');
@@ -1082,10 +1085,10 @@ function queryCatalogInternal(
  */
 /** True when a Library query filters or sorts by color, also through a smart collection's rule. */
 export function catalogQueryUsesColor(
-  filters: Pick<QueryCatalogFilters, 'color' | 'sort' | 'collectionId'>,
+  filters: Pick<QueryCatalogFilters, 'color' | 'rule' | 'sort' | 'collectionId'>,
   db?: Database,
 ) {
-  if (filters.color || filters.sort === 'color') return true;
+  if (filters.color || filters.rule?.color || filters.sort === 'color') return true;
   if (!filters.collectionId) return false;
   const row = getDb(db)
     .query('SELECT rule_json FROM catalog_collections WHERE id = ?')

@@ -1921,7 +1921,8 @@ export function createMcpRoutes({
       case 'studio_batch':
         return get(`/api/jobs/batches/${String(args.batchId)}`);
       case 'studio_catalog': {
-        const { ranked, ...filters } = args;
+        const { ranked, rule, ...filters } = args;
+        if (rule) filters.rule = JSON.stringify(rule);
         if (!ranked) return get(queryPath('/api/catalog', filters));
         if (ranked === 'status')
           return get(queryPath('/api/catalog/ranked', { workspace_id: filters.workspace_id }));

@@ -355,6 +355,19 @@ export const studioMcpSettingsPatch = z
   })
   .refine((patch) => Object.keys(patch).length > 0, 'Provide at least one setting.');
 
+const smartRule = z.strictObject({
+  q: z.string().min(1).max(2000).optional(),
+  favorite: z.boolean().optional(),
+  unorganized: z.boolean().optional(),
+  providerId: z.string().min(1).max(200).optional(),
+  recipeId: z.string().min(1).max(200).optional(),
+  stylePresetId: z.string().min(1).max(200).optional(),
+  withinDays: z.number().int().min(1).max(3650).optional(),
+  createdFrom: z.iso.datetime({ offset: true }).optional(),
+  createdTo: z.iso.datetime({ offset: true }).optional(),
+  color: z.enum(CATALOG_COLORS).optional(),
+});
+
 export const studioMcpTools = {
   studio_status: {
     access: 'read',
@@ -680,6 +693,9 @@ export const studioMcpTools = {
       recipe_id: z.string().max(100).optional(),
       unorganized: z.boolean().optional(),
       color: z.enum(CATALOG_COLORS).optional(),
+      rule: smartRule
+        .optional()
+        .describe('What a smart collection with this rule would match, before you save it.'),
       sort: z.enum(CATALOG_SORT_OPTIONS).optional(),
     }),
   },
@@ -691,18 +707,7 @@ export const studioMcpTools = {
       workspaceId: id,
       name: collectionName,
       emoji: z.string().max(32).nullable().optional(),
-      rule: z.strictObject({
-        q: z.string().min(1).max(2000).optional(),
-        favorite: z.boolean().optional(),
-        unorganized: z.boolean().optional(),
-        providerId: z.string().min(1).max(200).optional(),
-        recipeId: z.string().min(1).max(200).optional(),
-        stylePresetId: z.string().min(1).max(200).optional(),
-        withinDays: z.number().int().min(1).max(3650).optional(),
-        createdFrom: z.iso.datetime({ offset: true }).optional(),
-        createdTo: z.iso.datetime({ offset: true }).optional(),
-        color: z.enum(CATALOG_COLORS).optional(),
-      }),
+      rule: smartRule,
     }),
   },
   studio_organize_images: {

@@ -362,6 +362,10 @@ describe('catalog routes', () => {
     expect(created.status).toBe(201);
     const smart = await created.json();
     expect(smart).toMatchObject({ kind: 'smart', rule, imageCount: 2 });
+    const preview = (value: string) =>
+      routes.request(`/?workspace_id=default&limit=1&rule=${encodeURIComponent(value)}`);
+    expect((await (await preview(JSON.stringify(rule))).json()).total).toBe(2);
+    expect((await preview('{"favourite":true}')).status).toBe(400);
     // Pagination must not remove candidates before ranking. A selection outside the
     // filtered workspace must never be usable as the reference image.
     const rankedFilters = { workspaceId: 'default', collectionId: smart.id, offset: 1, limit: 1 };

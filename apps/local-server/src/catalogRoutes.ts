@@ -157,12 +157,22 @@ function jsonNotFound(c: { json: (payload: unknown, status: 404) => Response }) 
   );
 }
 
+/** A rule as JSON; undefined when it is missing or not a rule. */
+function smartRuleFromQuery(value: string | null) {
+  try {
+    return value ? parseCatalogSmartRule(JSON.parse(value)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function catalogFiltersFromUrl(url: string) {
   const searchParams = new URL(url).searchParams;
   const scope = CATALOG_SCOPES.find((option) => option === searchParams.get('scope'));
   const origin = CATALOG_ORIGIN_FILTERS.find((option) => option === searchParams.get('origin'));
   const cursor = searchParams.get('cursor') || undefined;
   const color = searchParams.get('color');
+  const rule = smartRuleFromQuery(searchParams.get('rule'));
   return {
     ...(searchParams.has('id') ? { id: searchParams.get('id')! } : {}),
     libraryId: searchParams.get('library_id'),
@@ -185,6 +195,7 @@ function catalogFiltersFromUrl(url: string) {
     isDeleted: searchParams.get('deleted') === 'true',
     q: searchParams.get('q'),
     color: isCatalogColorName(color) ? color : undefined,
+    ...(rule && { rule }),
     sort: CATALOG_SORT_OPTIONS.find((option) => option === searchParams.get('sort')),
     ...(cursor ? { cursor } : {}),
     offset: Number(searchParams.get('offset') || 0),
@@ -206,6 +217,9 @@ function validateCatalogQueryParams(
   }
   if (searchParams.has('color') && !filters.color) {
     return 'Invalid catalog color';
+  }
+  if (searchParams.has('rule') && !filters.rule) {
+    return 'Invalid smart collection rule';
   }
   if (searchParams.has('scope') && !filters.scope) {
     return 'Invalid catalog scope';

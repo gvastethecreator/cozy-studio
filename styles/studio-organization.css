@@ -639,6 +639,22 @@
   display: flex;
   align-items: center;
 }
+.library-narrow-only {
+  display: none;
+}
+.library-filter-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 15px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  color: var(--signal-foreground);
+  background: var(--signal);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 15px;
+}
 @media (prefers-reduced-motion: reduce) {
   .library-toolbar :is(.library-tool, .library-filter-chevron) {
     transition: none;
@@ -834,13 +850,53 @@
   }
 }
 @container (max-width: 1000px) {
-  .library-toolbar,
-  .library-filters {
-    flex-wrap: wrap;
+  /* One row on a phone too: the filters fold into one key, and select goes into the menu. */
+  .library-find {
+    max-width: none;
+  }
+  .library-toolbar:not([data-trash]) > .library-filters,
+  .library-toolbar:not([data-trash]) .library-select-key,
+  .library-view-key > .library-filter-chevron {
+    display: none;
+  }
+  .library-narrow-only {
+    display: block;
+  }
+  .library-toolbar .library-tool.library-view-key {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    background: transparent;
+  }
+  .library-toolbar-actions {
+    gap: 0;
+  }
+  .library-toolbar {
+    gap: 0;
   }
   .library-find {
+    margin-right: var(--space-2);
+  }
+  .library-toolbar[data-trash] {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* Its keys flow with the filters, so the Trash takes two rows, or three on a phone. */
+  .library-toolbar[data-trash] .library-toolbar-actions {
+    display: contents;
+  }
+  .library-toolbar[data-trash] .library-toolbar-actions > :first-child {
+    margin-left: auto;
+  }
+  .library-toolbar[data-trash] .library-find {
     flex-basis: 100%;
-    max-width: none;
+    margin-right: 0;
+  }
+}
+
+@container (max-width: 480px) {
+  .library-toolbar[data-trash] .library-toolbar-actions > :last-child:not(.library-actions) {
+    margin-left: auto;
   }
 }
 
@@ -941,6 +997,96 @@
   opacity: 0.55;
 }
 
+/* The narrow panel: one row per filter, that unfolds in place, over the same foot. */
+.organization-toolbar-menu.library-filter-panel {
+  width: min(360px, calc(100vw - 24px));
+}
+.library-filter-sections {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.organization-toolbar-menu > .library-filter-sections {
+  flex-shrink: 1;
+}
+.library-filter-section > summary,
+.library-filter-sections > button[role='menuitemcheckbox'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-control-sm);
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.library-filter-section > summary::-webkit-details-marker {
+  display: none;
+}
+.library-filter-section > summary > span:first-child,
+.library-filter-sections > button svg {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  color: var(--wb-muted);
+}
+.library-filter-section > summary > strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--wb-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.library-filter-section > summary > strong[data-active] {
+  color: var(--wb-ink);
+  font-weight: 500;
+}
+.library-filter-section > summary > .library-filter-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--wb-muted);
+  transition: rotate 160ms var(--wb-ease);
+}
+.library-filter-section > summary > span + .library-filter-chevron {
+  margin-left: auto;
+}
+.library-filter-section[open] > summary > .library-filter-chevron {
+  rotate: 180deg;
+}
+.library-filter-section > summary[aria-disabled='true'] {
+  opacity: 0.5;
+}
+.library-filter-section-body {
+  display: grid;
+  gap: 4px;
+  margin-block: 2px 6px;
+  padding: 6px;
+  border-radius: var(--wb-radius);
+  background: color-mix(in srgb, var(--wb-ink) 5%, transparent);
+}
+.library-filter-section-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.library-filter-section-foot button {
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .library-filter-section > summary > .library-filter-chevron {
+    transition: none;
+  }
+}
 .library-view-modes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

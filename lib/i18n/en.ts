@@ -396,6 +396,7 @@ export const en = {
   'library.filters.saveTip': 'Save these filters as a smart collection',
   'library.filters.saveBlocked':
     'A smart collection cannot keep: {filters}. Remove it to save the rest.',
+  'library.filters.activeCount': { one: 'Filter: {count} on', other: 'Filter: {count} on' },
   'library.filters.remove': 'Remove filter: {filter}',
   'library.filters.shown': '{shown} of {total}',
   'library.filters.hidingWorkspace': {

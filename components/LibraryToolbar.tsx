@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { formatBytes, formatNumber, useT } from '../lib/i18n';
 import { WorkspaceMark } from './workspaces/WorkspaceMark';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   IconDownloadFilled as Download,
   IconRefresh as RefreshCw,
@@ -17,6 +17,7 @@ import {
 } from '@tabler/icons-react';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
 import { LibraryColorMenu } from './LibraryColorMenu';
+import { LibraryFilterPanel, type LibraryFilterResult } from './LibraryFilterMenu';
 import { LibraryOriginMenu } from './LibraryOriginMenu';
 import { LibraryViewMenu } from './LibraryViewMenu';
 import { LibrarySearchField } from './LibrarySearchField';
@@ -63,6 +64,10 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
       ? t('library.filters.saveBlocked', { filters: unsaved.join(', ') })
       : undefined,
   };
+  const favoritesIcon = model.showFavoritesOnly ? <HeartSolid size={16} /> : <Heart size={16} />;
+  const toggleFavorites = () => onLibraryFiltersChange({ favorites: !model.showFavoritesOnly });
+  const clearFilters = () =>
+    onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts));
   return (
     <div
       className="library-toolbar studio-bar"
@@ -177,66 +182,41 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
             </MenuContent>
           </Menu>
         ) : (
-          <>
-            <LibraryOriginMenu
-              scopeKey={model.workspaceId}
-              origin={model.originFilter}
-              unorganized={model.showUnorganizedOnly}
-              models={model.showModelsOnly}
-              revision={String(model.totalCount)}
-              counts={model.viewCounts}
-              result={result}
-              onChange={onLibraryFiltersChange}
-            />
-            <ImageTagsMenu
-              workspaceId={model.workspaceId}
-              query={searchQuery}
-              result={result}
-              onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
-            />
-            <ImageCollectionsMenu
-              workspaceId={model.workspaceId}
-              collectionId={model.collectionId}
-              selectedImageIds={model.selectedImageIds}
-              query={searchQuery}
-              favorites={model.showFavoritesOnly}
-              unorganized={model.showUnorganizedOnly}
-              color={model.colorFilter}
-              result={result}
-              onOpenCollection={(collection) =>
-                model.onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
-              }
-              onCatalogChanged={model.onRetryCatalog}
-            />
-            <LibraryColorMenu
-              color={model.colorFilter}
-              pending={model.colorFilter || sortOrder === 'color' ? model.catalogColorPending : 0}
-              result={result}
-              onColorChange={(color) => onLibraryFiltersChange({ color })}
-            />
-          </>
+          <LibraryFilterMenus model={model} result={result} />
         )}
         <ToolbarToggle
           label={t('library.favorites')}
-          icon={
-            model.showFavoritesOnly ? (
-              <HeartSolid width={16} height={16} />
-            ) : (
-              <Heart width={16} height={16} />
-            )
-          }
+          icon={favoritesIcon}
           pressed={model.showFavoritesOnly}
-          onPress={() => onLibraryFiltersChange({ favorites: !model.showFavoritesOnly })}
+          onPress={toggleFavorites}
         />
         <LibraryFilterStatus
           chips={model.filterChips}
           shown={result.count}
           total={model.viewCounts?.all ?? null}
-          onClear={() =>
-            onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
-          }
+          onClear={clearFilters}
         />
       </div>
+      {!model.isTrash && (
+        <div className="library-narrow-only">
+          <LibraryFilterPanel
+            activeCount={model.filterChips.length}
+            result={result}
+            onClear={clearFilters}
+          >
+            <LibraryFilterMenus model={model} result={result} />
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={model.showFavoritesOnly}
+              onClick={toggleFavorites}
+            >
+              {favoritesIcon}
+              <span>{t('library.favorites')}</span>
+            </button>
+          </LibraryFilterPanel>
+        </div>
+      )}
       <div className="library-toolbar-actions" role="toolbar" aria-label={t('library.actions')}>
         <LibraryViewMenu model={model} />
         <ImageGridActions model={model} />
@@ -313,6 +293,57 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
   );
 }
 
+/** The named filters, as menus on a wide toolbar and as rows inside the narrow panel. */
+function LibraryFilterMenus({
+  model,
+  result,
+}: {
+  model: ImageGridModel;
+  result: LibraryFilterResult;
+}) {
+  const { searchQuery, onLibraryFiltersChange } = model;
+  return (
+    <>
+      <LibraryOriginMenu
+        scopeKey={model.workspaceId}
+        origin={model.originFilter}
+        unorganized={model.showUnorganizedOnly}
+        models={model.showModelsOnly}
+        revision={String(model.totalCount)}
+        counts={model.viewCounts}
+        result={result}
+        onChange={onLibraryFiltersChange}
+      />
+      <ImageTagsMenu
+        workspaceId={model.workspaceId}
+        query={searchQuery}
+        result={result}
+        onQueryChange={(q) => onLibraryFiltersChange({ q, unorganized: false })}
+      />
+      <ImageCollectionsMenu
+        workspaceId={model.workspaceId}
+        collectionId={model.collectionId}
+        selectedImageIds={model.selectedImageIds}
+        query={searchQuery}
+        favorites={model.showFavoritesOnly}
+        unorganized={model.showUnorganizedOnly}
+        color={model.colorFilter}
+        result={result}
+        onOpenCollection={(collection) =>
+          onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
+        }
+        onCatalogChanged={model.onRetryCatalog}
+      />
+      <LibraryColorMenu
+        color={model.colorFilter}
+        pending={model.colorFilter || model.sortOrder === 'color' ? model.catalogColorPending : 0}
+        result={result}
+        onColorChange={(color) => onLibraryFiltersChange({ color })}
+      />
+    </>
+  );
+}
+
 /** A latching icon of the Library toolbar. */
 function ToolbarToggle({
   label,
@@ -360,32 +391,41 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
     // A workspace of references alone has no images in this view: Suggest starts on References.
     (imageCount > 0 || (model.originFilter === 'outputs' && (model.viewCounts?.all ?? 0) > 0));
   const showMenu = !model.isTrash;
+  const selectKeyRef = useRef<HTMLSpanElement>(null);
+  const [selectInMenu, setSelectInMenu] = useState(false);
+  const selectLabel =
+    isAllSelected || totalCount === 0
+      ? t('library.deselectAll')
+      : t('library.selectAll', { count: formatNumber(totalCount) });
+  const toggleSelectAll = () => {
+    if (isAllSelected || totalCount === 0) onDeselectAll();
+    else void onSelectAllByQuery();
+  };
   const canExport = imageCount > 0 && !model.isPartialCatalog;
   return (
     <div className="library-actions">
-      <ToolbarToggle
-        label={
-          isAllSelected || totalCount === 0
-            ? t('library.deselectAll')
-            : t('library.selectAll', { count: formatNumber(totalCount) })
-        }
-        icon={
-          isAllSelected ? <CheckSquare width={16} height={16} /> : <Square width={16} height={16} />
-        }
-        disabled={!canSelect}
-        pressed={isAllSelected}
-        onPress={() => {
-          if (isAllSelected || totalCount === 0) onDeselectAll();
-          else void onSelectAllByQuery();
-        }}
-      />
+      <span ref={selectKeyRef} className="library-select-key">
+        <ToolbarToggle
+          label={selectLabel}
+          icon={isAllSelected ? <CheckSquare size={16} /> : <Square size={16} />}
+          disabled={!canSelect}
+          pressed={isAllSelected}
+          onPress={toggleSelectAll}
+        />
+      </span>
       {showMenu && (
-        <Menu modal={false}>
+        <Menu
+          modal={false}
+          onOpenChange={(next) => {
+            // A narrow toolbar has no room for the select key: the menu holds it.
+            if (next) setSelectInMenu(!selectKeyRef.current?.offsetParent);
+          }}
+        >
           <Tooltip content={t('library.actions')} position="bottom">
             <MenuTrigger
               render={<Button variant="ghost" size="sm" />}
               type="button"
-              disabled={!canExport && !canSuggest}
+              disabled={!canExport && !canSuggest && !canSelect}
               aria-label={t('library.actions')}
               className="library-tool library-icon-key"
             >
@@ -393,6 +433,12 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
             </MenuTrigger>
           </Tooltip>
           <MenuContent side="bottom" align="end" className="w-max p-1.5">
+            {selectInMenu && (
+              <MenuItem disabled={!canSelect} onClick={toggleSelectAll}>
+                <Square size={15} />
+                <span>{selectLabel}</span>
+              </MenuItem>
+            )}
             {showSuggest && (
               <MenuItem
                 disabled={!canSuggest}

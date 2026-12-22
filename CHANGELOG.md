@@ -64,6 +64,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The tags you filter by sit in the search box as chips. Beside the filters you see how many images they leave, such as “8 of 53”, and one click clears them. The second bar is gone (Library).
 - **View** gathers how the images look: grid, mosaic, list or cards, their size, the order, the titles and the details panel (Library).
 - **Save** the filters you have on as a smart collection, from the foot of any filter menu (Library).
+- On a narrow window the Library toolbar is one row: search, filters, view and actions. The filter key opens every filter in one panel (Library).
 
 ### Breaking changes and upgrade
 

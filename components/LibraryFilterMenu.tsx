@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { IconChevronDown } from '@tabler/icons-react';
+import React, { createContext, use, useState } from 'react';
+import { IconChevronDown, IconFilter } from '@tabler/icons-react';
 import Tooltip from './StudioTooltip';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -14,6 +14,9 @@ export interface LibraryFilterResult {
   /** Why these filters cannot be a collection. Save stays visible, and says it. */
   saveBlocked?: string;
 }
+
+/** Set inside the narrow panel, where every filter is a row that unfolds instead of a menu. */
+const StackedFilters = createContext(false);
 
 /**
  * One named filter of the Library toolbar. The key shows the filter's name or its choice; the menu
@@ -52,6 +55,50 @@ export function LibraryFilterMenu({
   result: LibraryFilterResult;
   onClear: () => void;
 }) {
+  const { t } = useT();
+  if (use(StackedFilters))
+    return (
+      <details
+        // One name, so opening a filter folds the one before.
+        name="library-filters"
+        className="library-filter-section"
+        open={open && !disabled}
+        onToggle={(event) => onOpenChange(event.currentTarget.open)}
+      >
+        <summary aria-disabled={disabled || undefined} data-tooltip={disabled ? tip : undefined}>
+          <span aria-hidden="true">{icon}</span>
+          <span>{title}</span>
+          {value !== title && (
+            <strong data-active={active || undefined}>
+              {mark}
+              <span className="truncate">{value.replace(`${title} · `, '')}</span>
+            </strong>
+          )}
+          <IconChevronDown aria-hidden="true" className="library-filter-chevron" />
+        </summary>
+        {open && !disabled && (
+          <div className={`library-filter-section-body ${className}`}>
+            {children}
+            {(headerActions || active) && (
+              <div className="library-filter-section-foot">
+                {active && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    className="mr-auto"
+                    onClick={onClear}
+                  >
+                    {t('library.filters.clear')}
+                  </Button>
+                )}
+                {headerActions}
+              </div>
+            )}
+          </div>
+        )}
+      </details>
+    );
   return (
     <Popover open={open && !disabled} onOpenChange={(next) => !disabled && onOpenChange(next)}>
       <Tooltip content={tip} position="bottom">
@@ -97,6 +144,55 @@ export function LibraryFilterMenu({
           }
           onClear={active ? onClear : undefined}
         />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Every filter behind one key, for a narrow toolbar. */
+export function LibraryFilterPanel({
+  activeCount,
+  children,
+  result,
+  onClear,
+}: {
+  activeCount: number;
+  children: React.ReactNode;
+  result: LibraryFilterResult;
+  onClear: () => void;
+}) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const title = t('library.tools.filter');
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Tooltip content={title} position="bottom">
+        <PopoverTrigger
+          render={<Button variant="ghost" size="sm" />}
+          type="button"
+          aria-label={
+            activeCount > 0 ? t('library.filters.activeCount', { count: activeCount }) : title
+          }
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className="library-tool library-icon-key"
+          data-active={activeCount > 0 ? '' : undefined}
+        >
+          <IconFilter size={18} aria-hidden="true" />
+          {activeCount > 0 && <span className="library-filter-badge">{activeCount}</span>}
+        </PopoverTrigger>
+      </Tooltip>
+      <PopoverContent
+        side="bottom"
+        align="end"
+        initialFocus="content"
+        className="organization-toolbar-menu library-filter-menu library-filter-panel"
+        aria-label={title}
+      >
+        <StackedFilters value={true}>
+          <div className="library-filter-sections">{children}</div>
+        </StackedFilters>
+        <LibraryFilterFoot result={result} onClear={activeCount > 0 ? onClear : undefined} />
       </PopoverContent>
     </Popover>
   );

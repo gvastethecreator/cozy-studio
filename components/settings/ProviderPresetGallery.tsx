@@ -11,7 +11,7 @@ import { ComfyModels } from '../comfy/ComfyModels';
 import { ComfyModelSetupDialog, ModelLicense, useComfyModelsEvents } from './ComfyModelSetupDialog';
 
 /**
- * Settings → Providers → Custom providers → ComfyUI models: the presets of enabled extensions
+ * Settings → Providers → ComfyUI models: the presets of enabled extensions
  * (Extension API 1.4.0), the same list Create opens. Adding one creates an ordinary ComfyUI provider.
  */
 export function ProviderPresetGallery({

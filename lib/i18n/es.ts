@@ -3136,6 +3136,13 @@ export const es: Dictionary = {
   'settings.providers.how.comfy': 'Con tu servidor de ComfyUI',
   'settings.providers.how.token': 'Con tu token de API',
   'settings.providers.how.key': 'Con tu clave de API',
+  'settings.providers.addOther': 'Añadir otro proveedor',
+  'settings.providers.addServer': 'Un servidor o workflow tuyo',
+  'settings.providers.addServerNote':
+    'Una API que funciona como OpenAI Images o un workflow de ComfyUI.',
+  'settings.customProviders.row.price': '{price} {currency} por imagen (tu estimación)',
+  'settings.customProviders.row.lastUse': 'Último uso',
+  'settings.customProviders.row.never': 'Nunca',
   'settings.providers.checkAgain': 'Comprobar otra vez',
   'settings.providers.statusLoading':
     'El estado de los proveedores carga con los ajustes de Studio.',
@@ -4377,15 +4384,9 @@ export const es: Dictionary = {
   'comfySetup.error.network': 'La descarga se cortó. Síguela para continuar.',
   'comfySetup.error.mismatch':
     'El archivo no coincide con su SHA-256 fijado. Studio borró el archivo parcial que escribió; no se añadió nada.',
-  'settings.customProviders.title': 'Proveedores propios',
-  'settings.customProviders.info':
-    'Conecta un servidor de OpenAI Images o un flujo de ComfyUI local o remoto. Las claves se guardan en privado.',
   'settings.customProviders.add': 'Añadir proveedor',
   'settings.customProviders.adding': 'Añadiendo…',
-  'settings.customProviders.import': 'Importar',
   'settings.customProviders.importFile': 'Importar un archivo de proveedor',
-  'settings.customProviders.empty':
-    'Añade un flujo de ComfyUI, un servidor local o una API compatible con OpenAI.',
   'settings.customProviders.loadFailed': 'Studio no pudo listarlos.',
   'settings.customProviders.notProviderFile': 'Este archivo no es un archivo de proveedor.',
   'settings.customProviders.saveFailed': 'Studio no pudo guardarlo.',
@@ -4422,10 +4423,6 @@ export const es: Dictionary = {
   'settings.customProviders.import.priceValue': '{price} {currency} por imagen (su estimación)',
   'settings.customProviders.import.exists':
     'Ya existe un proveedor con este id. Quítalo primero para importar este archivo.',
-  'settings.customProviders.row.lastRun': 'Última ejecución correcta: {date}.',
-  'settings.customProviders.row.notRun':
-    'Aún no se ha usado. Se marca como Untested hasta que termine un trabajo.',
-  'settings.customProviders.row.estimate': 'Tu estimación: {price} {currency} por imagen.',
   'settings.customProviders.row.test': 'Probar conexión',
   'settings.customProviders.row.testing': 'Probando…',
   'settings.customProviders.row.testFailed': 'La prueba falló.',
@@ -4544,7 +4541,6 @@ export const es: Dictionary = {
   'settings.customProviders.page.more': 'Más acciones para {label}',
   'settings.customProviders.row.needsKey': 'Falta la clave',
   'settings.customProviders.row.addKey': 'Añadir clave',
-  'settings.customProviders.row.testShort': 'Probar',
   'settings.customProviders.form.file': 'Archivo',
   'settings.customProviders.form.drop': 'Suelta un PNG de ComfyUI o un workflow API',
   'settings.customProviders.form.dropHint': 'o haz clic para elegir un archivo',

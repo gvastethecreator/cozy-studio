@@ -71,3 +71,12 @@ export function RowDetails({
     </div>
   );
 }
+
+/** Label and value rows inside the details; each row is a `WidgetRow`. */
+export function DetailFacts({ children }: { children: ReactNode }) {
+  return (
+    <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5">
+      {children}
+    </dl>
+  );
+}

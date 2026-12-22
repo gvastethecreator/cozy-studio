@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { ConfirmationModal } from '../ConfirmationModal';
 import WorkflowIcon from '../create/WorkflowIcon';
-import { RowDetails, RowDetailsButton } from '../settings/RowDetails';
+import { DetailFacts, RowDetails, RowDetailsButton } from '../settings/RowDetails';
 import { SettingsInfo } from '../settings/SettingsLayout';
 import { ComfyIcon } from '../comfy/comfyParts';
 import { WidgetNotice, WidgetRow } from '../shell/widgetParts';
@@ -246,14 +246,6 @@ function DetailColumns({ children }: { children: React.ReactNode }) {
     <div className="grid min-w-0 gap-x-(--space-6) gap-y-(--space-3) @min-[44rem]/extensions:grid-cols-2">
       {children}
     </div>
-  );
-}
-
-function DetailFacts({ children }: { children: React.ReactNode }) {
-  return (
-    <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5">
-      {children}
-    </dl>
   );
 }
 

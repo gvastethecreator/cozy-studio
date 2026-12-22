@@ -14,6 +14,7 @@ import {
   createCustomProvider,
   getProviderSecretStatus,
   updateCustomProvider,
+  type CustomProviderView,
 } from '../../services/studio-api/providers';
 import type { CustomProviderIssue } from '../../packages/shared/src/customProviders';
 import type { ChatgptCreditSpendPolicy } from '../../packages/shared/src/chatgptUsage';
@@ -34,7 +35,7 @@ import {
 } from './ProviderExecutionDefaultsFields';
 import { ProviderAccountRow, UseProviderButton } from './ProviderAccountRow';
 import { ProviderRow, type ProviderInUse } from './ProviderRow';
-import { CustomProvidersSection, useCustomProviders } from './CustomProvidersSection';
+import { AddProvider, CustomProviderRow, useCustomProviders } from './CustomProvidersSection';
 import { CustomProviderPage } from './CustomProviderPage';
 
 interface SettingsProvidersPanelProps {
@@ -123,10 +124,9 @@ export function SettingsProvidersPanel({
     if (chosen && chosen === defaultProviderId)
       inUseRow.current?.querySelector<HTMLElement>('button, input')?.focus();
   }, [chosen, defaultProviderId]);
-  // Custom providers have their own group below the built-ins (ADR 0017).
+  // Custom providers have their own row, with Test, Edit and Remove (ADR 0017).
   const isCustom = (providerId: GenerationProviderId) =>
     getProviderManifest(providerId)?.origin === 'custom';
-  // The ones to choose come first, then the ones to connect.
   const otherProviders =
     providerCapabilities?.providers
       .filter(
@@ -135,10 +135,8 @@ export function SettingsProvidersPanel({
           !isCustom(providerId) &&
           !isExtensionProviderId(providerId),
       )
-      .toSorted(
-        (left, right) =>
-          Number(canChoose(right)) - Number(canChoose(left)) ||
-          compareGenerationProviderPresentation(left.providerId, right.providerId),
+      .toSorted((left, right) =>
+        compareGenerationProviderPresentation(left.providerId, right.providerId),
       ) ?? [];
   const otherExtensions = providerOptions.filter(
     (id) => id !== defaultProviderId && isExtensionProviderId(id) && extensionReady(id),
@@ -208,6 +206,35 @@ export function SettingsProvidersPanel({
     customPage && customPage !== 'new'
       ? customProviders.records?.find((record) => record.descriptor.id === customPage)
       : undefined;
+  const isInUse = (record: CustomProviderView) => record.descriptor.id === defaultProviderId;
+  const defaultRecord = customProviders.records?.find(isInUse);
+  const otherRecords = customProviders.records?.filter((record) => !isInUse(record)) ?? [];
+  const customRow = (record: CustomProviderView, use?: ProviderInUse) => {
+    const id = record.descriptor.id;
+    const capability = capabilityByProvider.get(id);
+    return (
+      <CustomProviderRow
+        key={id}
+        record={record}
+        capability={capability}
+        apiKey={apiKeyProps(id).apiKey}
+        inUse={use}
+        onUse={capability && canChoose(capability) ? () => chooseProvider(id) : undefined}
+        onEdit={() => setCustomPage(id)}
+        onRemoved={(label) =>
+          customProviders.afterChange(t('settings.customProviders.removed', { label }))
+        }
+      />
+    );
+  };
+  const accountRow = (provider: ProviderCapability) => (
+    <ProviderAccountRow
+      key={provider.providerId}
+      provider={provider}
+      onUse={canChoose(provider) ? () => chooseProvider(provider.providerId) : undefined}
+      {...accountProps(provider.providerId)}
+    />
+  );
   const withWarnings = (message: string, warnings: CustomProviderIssue[]) =>
     [message, ...warnings.map((warning) => warning.message)].join(' ');
 
@@ -251,7 +278,9 @@ export function SettingsProvidersPanel({
       <SettingsGroup id="providers.default">
         <SettingsRow id="defaultProvider" layout="stack">
           <div ref={inUseRow}>
-            {defaultCapability && !extensionSelected ? (
+            {defaultRecord ? (
+              customRow(defaultRecord, inUse)
+            ) : defaultCapability && !extensionSelected ? (
               <ProviderAccountRow
                 key={defaultProviderId}
                 provider={defaultCapability}
@@ -306,23 +335,15 @@ export function SettingsProvidersPanel({
                     details={<p>{t('extensions.provider.options')}</p>}
                   />
                 ))}
-                {otherProviders.map((provider) => (
-                  <ProviderAccountRow
-                    key={provider.providerId}
-                    provider={provider}
-                    onUse={
-                      canChoose(provider) ? () => chooseProvider(provider.providerId) : undefined
-                    }
-                    {...accountProps(provider.providerId)}
-                  />
-                ))}
+                {/* One list, so a row stays open when its provider becomes ready and moves up. */}
+                {[
+                  ...otherProviders.filter(canChoose).map(accountRow),
+                  ...otherRecords.map((record) => customRow(record)),
+                  ...otherProviders.filter((provider) => !canChoose(provider)).map(accountRow),
+                ]}
               </ul>
-              <CustomProvidersSection
+              <AddProvider
                 providers={customProviders}
-                capabilities={providerCapabilities.providers.filter((provider) =>
-                  isCustom(provider.providerId),
-                )}
-                secretStatus={secretStatus}
                 onOpen={setCustomPage}
                 scrollIntoViewOnMount={cameBack}
               />

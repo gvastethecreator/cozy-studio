@@ -1,7 +1,7 @@
-import { IconPlus, IconUpload } from '@tabler/icons-react';
+import { IconPlus, IconServer, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import {
   customProviderHost,
   type ComfyNodeMapField,
@@ -12,7 +12,6 @@ import {
 import type { GenerationProviderCapabilitiesResponse } from '../../packages/shared/src/providerCapabilities';
 import type { ProviderSecretStatus } from '../../packages/shared/src/providerSecrets';
 import { providerReadyLabel } from '../../lib/subscriptionAuthUi';
-import { providerReadyPillClass } from '../../lib/providerBrand';
 import {
   createCustomProvider,
   exportCustomProvider,
@@ -22,19 +21,26 @@ import {
   type ComfyProviderCheckView,
   type CustomProviderView,
 } from '../../services/studio-api/providers';
-import { ComfyOffLine } from '../ComfyStartButton';
-import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
+import { ComfyStartButton } from '../ComfyStartButton';
+import { ProviderUntestedBadge } from '../ProviderBrandMark';
 import { formatDate, useT, type TranslationKey } from '../../lib/i18n';
 import {
   IssueList,
   NODE_MAP_LABELS,
-  ProviderMenu,
   RemoveConfirm,
   downloadProviderFile,
   issuesFromError,
 } from './CustomProviderPage';
 import { ComfyIcon } from '../comfy/comfyParts';
-import { SettingsInfo } from './SettingsLayout';
+import { WidgetRow } from '../shell/widgetParts';
+import { DetailFacts } from './RowDetails';
+import { UseProviderButton } from './ProviderAccountRow';
+import {
+  ComfyOffState,
+  ProviderRow,
+  type ProviderInUse,
+  type ProviderRowState,
+} from './ProviderRow';
 import { ComfyModelStatus, ProviderPresetGallery } from './ProviderPresetGallery';
 import { ComfySetupRequestCard } from './ComfyModelSetupDialog';
 import type { ServerText } from '../../packages/shared/src/serverMessages';
@@ -78,26 +84,22 @@ export function useCustomProviders(onRefreshProviders?: () => Promise<void> | vo
 export type CustomProviders = ReturnType<typeof useCustomProviders>;
 
 /**
- * Settings → Providers → Custom providers (ADR 0017, level 2): one line per provider, with Test,
- * Edit and a menu for Export and Remove. Add and Edit open the provider's page.
+ * The end of Settings → Providers: one menu for every way to add a provider (ADR 0017, level 2),
+ * and what each opens: the ComfyUI models, a file to review or an agent's question.
  */
-export function CustomProvidersSection({
+export function AddProvider({
   providers,
-  capabilities,
-  secretStatus,
   onOpen,
   scrollIntoViewOnMount = false,
 }: {
   providers: CustomProviders;
-  capabilities: Capability[];
-  secretStatus: ProviderSecretStatus[];
-  /** Opens the page for a provider id, or `'new'` for a new provider. */
+  /** Opens the page for `'new'`. */
   onOpen: (page: string) => void;
   /** Set when the user comes back from a provider page. */
   scrollIntoViewOnMount?: boolean;
 }) {
   const { t } = useT();
-  const { records, loadError, status, afterChange } = providers;
+  const { loadError, status, afterChange } = providers;
   const [imported, setImported] = useState<{
     descriptor: CustomProviderDescriptor;
     warnings: CustomProviderIssue[];
@@ -109,7 +111,7 @@ export function CustomProvidersSection({
   const fileInput = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (scrollIntoViewOnMount) sectionRef.current?.scrollIntoView?.({ block: 'start' });
+    if (scrollIntoViewOnMount) sectionRef.current?.scrollIntoView?.({ block: 'end' });
   }, [scrollIntoViewOnMount]);
 
   const readImport = async (file: File) => {
@@ -135,54 +137,47 @@ export function CustomProvidersSection({
     }
   };
 
-  const capabilityById = new Map(capabilities.map((entry) => [entry.providerId, entry]));
-
   return (
-    <div ref={sectionRef} className="settings-provider-subsection settings-custom-providers">
-      <div className="settings-custom-providers-header">
-        <h4>{t('settings.customProviders.title')}</h4>
-        <SettingsInfo
-          label={t('settings.customProviders.title')}
-          text={t('settings.customProviders.info')}
+    <div ref={sectionRef} className="settings-provider-add">
+      <div>
+        <Menu modal={false}>
+          <MenuTrigger render={<Button variant="ghost" size="sm" />} type="button">
+            <IconPlus aria-hidden="true" />
+            {t('settings.providers.addOther')}
+          </MenuTrigger>
+          <MenuContent side="top" align="start" className="w-72 p-1.5">
+            <MenuItem
+              data-tooltip={t('settings.providers.addServerNote')}
+              onSelect={() => onOpen('new')}
+            >
+              <IconServer className="size-4" aria-hidden="true" />
+              {t('settings.providers.addServer')}
+            </MenuItem>
+            <MenuItem
+              data-tooltip={t('settings.providerPresets.openNote')}
+              onSelect={() => setPresetsOpen(true)}
+            >
+              <ComfyIcon size={16} />
+              {t('comfyModels.title')}
+            </MenuItem>
+            <MenuItem onSelect={() => fileInput.current?.click()}>
+              <IconUpload className="size-4" aria-hidden="true" />
+              {t('settings.customProviders.importFile')}
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          aria-label={t('settings.customProviders.importFile')}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void readImport(file);
+          }}
         />
-        <div className="settings-custom-providers-actions">
-          <Button type="button" variant="secondary" size="xs" onClick={() => onOpen('new')}>
-            <IconPlus className="size-3" aria-hidden="true" />
-            {t('settings.customProviders.add')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            aria-pressed={presetsOpen}
-            data-tooltip={t('settings.providerPresets.openNote')}
-            onClick={() => setPresetsOpen((open) => !open)}
-          >
-            <ComfyIcon size={12} />
-            {t('comfyModels.title')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            onClick={() => fileInput.current?.click()}
-          >
-            <IconUpload className="size-3" aria-hidden="true" />
-            {t('settings.customProviders.import')}
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            aria-label={t('settings.customProviders.importFile')}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file) void readImport(file);
-            }}
-          />
-        </div>
       </div>
 
       <ComfySetupRequestCard
@@ -223,23 +218,6 @@ export function CustomProvidersSection({
         <p role="alert" className="settings-field-error">
           {loadError}
         </p>
-      ) : records && records.length === 0 ? (
-        <p className="settings-note">{t('settings.customProviders.empty')}</p>
-      ) : null}
-
-      {records && records.length > 0 ? (
-        <ul className="settings-custom-provider-list">
-          {records.map((record) => (
-            <CustomProviderRow
-              key={record.descriptor.id}
-              record={record}
-              capability={capabilityById.get(record.descriptor.id)}
-              apiKey={secretStatus.find((secret) => secret.providerId === record.descriptor.id)}
-              onEdit={() => onOpen(record.descriptor.id)}
-              onRemoved={(label) => afterChange(t('settings.customProviders.removed', { label }))}
-            />
-          ))}
-        </ul>
       ) : null}
 
       <p role="status" aria-live="polite" className={status ? 'settings-google-status' : 'sr-only'}>
@@ -348,21 +326,29 @@ function ImportPreview({
   );
 }
 
-function CustomProviderRow({
+/** A custom provider: the same row, with Test, Edit, Export and Remove in its details. */
+export function CustomProviderRow({
   record,
   capability,
   apiKey,
+  inUse,
+  onUse,
   onEdit,
   onRemoved,
 }: {
   record: CustomProviderView;
   capability: Capability | undefined;
   apiKey: ProviderSecretStatus | undefined;
+  /** Set for the provider in use: its model sits in the row. */
+  inUse?: ProviderInUse;
+  /** Set when it can become the provider in use. */
+  onUse?: () => void;
   onEdit: () => void;
   onRemoved: (label: string) => Promise<void>;
 }) {
   const { t } = useT();
   const { descriptor } = record;
+  const { id, label } = descriptor;
   const [test, setTest] = useState<{
     ok: boolean;
     message: string;
@@ -374,155 +360,168 @@ function CustomProviderRow({
   const [modelCheck, setModelCheck] = useState<ComfyProviderCheckView | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const canExecute = capability?.canExecute ?? false;
-  const off = capability?.status === 'off';
+  const status = capability?.status ?? 'active';
+  const off = status === 'off';
   const needsKey = descriptor.auth.type !== 'none' && apiKey !== undefined && !apiKey.configured;
-  const kind =
-    descriptor.kind === 'comfy-workflow'
-      ? t('settings.customProviders.kind.comfyWorkflow')
-      : descriptor.model;
+  const isWorkflow = descriptor.kind === 'comfy-workflow';
+  const lacksModels = !off && modelCheck !== null && modelCheck.code !== 'ready';
   const lastRun = record.lastSuccessAt;
-  const run = lastRun
-    ? t('settings.customProviders.row.lastRun', {
-        date: Number.isNaN(new Date(lastRun).getTime()) ? lastRun : formatDate(lastRun),
-      })
-    : t('settings.customProviders.row.notRun');
-  const estimate = descriptor.cost
-    ? t('settings.customProviders.row.estimate', {
-        price: descriptor.cost.perImage,
-        currency: descriptor.cost.currency,
-      })
-    : null;
-  const summary = [run, estimate].filter(Boolean).join(' ');
   const showsModelStatus =
-    descriptor.kind === 'comfy-workflow' &&
-    Boolean(descriptor.modelFiles?.length || descriptor.requires?.files?.length);
+    isWorkflow && Boolean(descriptor.modelFiles?.length || descriptor.requires?.files?.length);
+  const failed = (error: unknown, fallback: TranslationKey) =>
+    setTest({ ok: false, message: error instanceof Error ? error.message : t(fallback) });
+  const runTest = () => {
+    setTesting(true);
+    testCustomProvider(id)
+      .then((result) => setTest(result))
+      .catch((error: unknown) => failed(error, 'settings.customProviders.row.testFailed'))
+      .finally(() => {
+        setTesting(false);
+        setChecks((count) => count + 1);
+      });
+  };
+  const state: ProviderRowState = needsKey
+    ? { tone: 'warning', text: t('settings.customProviders.row.needsKey') }
+    : off
+      ? { tone: 'muted', text: <ComfyOffState /> }
+      : lacksModels
+        ? { tone: 'warning', text: t('settings.comfyModels.notReady') }
+        : {
+            tone: !canExecute ? 'muted' : status === 'incomplete' ? 'warning' : 'ready',
+            text: providerReadyLabel({ canExecute, status }),
+          };
   return (
-    <li
-      className="settings-custom-provider-item"
-      data-provider={descriptor.id}
-      data-unavailable={canExecute ? undefined : ''}
-    >
-      <div className="settings-custom-provider-item-line">
-        <ProviderBrandMark providerId={descriptor.id} size="sm" />
-        <span className="settings-custom-provider-item-name">
-          <span>
-            {descriptor.label}
-            {/* "Needs key" already says why it is not set up. */}
-            <ProviderUntestedBadge
-              providerId={descriptor.id}
-              status={needsKey ? undefined : capability?.status}
-            />
-          </span>
-          <small>
-            {[customProviderHost(descriptor), kind].filter(Boolean).join(' · ')}
-            <span className="sr-only"> · {summary}</span>
-          </small>
-        </span>
-        <span className="settings-custom-provider-item-actions">
+    <ProviderRow
+      providerId={id}
+      name={label}
+      badge={<ProviderUntestedBadge providerId={id} />}
+      state={state}
+      inUse={Boolean(inUse)}
+      startOpen={Boolean(inUse) && needsKey}
+      action={
+        <>
           {needsKey ? (
-            <Badge className="settings-custom-provider-needs-key">
-              {t('settings.customProviders.row.needsKey')}
-            </Badge>
-          ) : !off && modelCheck && modelCheck.code !== 'ready' ? (
-            <Badge
-              className={providerReadyPillClass({ canExecute: false, status: 'planned' })}
-              data-tooltip={localizedServerText(modelCheck.messageText, modelCheck.message)}
-            >
-              {t('settings.comfyModels.notReady')}
-            </Badge>
-          ) : (
-            <Badge
-              className={providerReadyPillClass({
-                canExecute,
-                status: capability?.status ?? 'active',
-              })}
-              data-tooltip={summary}
-            >
-              {providerReadyLabel({ canExecute, status: capability?.status ?? 'active' })}
-            </Badge>
-          )}
-          {needsKey ? (
-            <Button type="button" variant="secondary" size="xs" onClick={onEdit}>
+            <Button type="button" variant="secondary" size="sm" onClick={onEdit}>
               {t('settings.customProviders.row.addKey')}
             </Button>
-          ) : off ? null : (
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              disabled={testing}
-              data-tooltip={
-                descriptor.kind === 'comfy-workflow'
-                  ? t('settings.customProviders.row.testNoteComfy')
-                  : t('settings.customProviders.row.testNote')
-              }
-              onClick={() => {
-                setTesting(true);
-                testCustomProvider(descriptor.id)
-                  .then((result) => setTest(result))
-                  .catch((error: unknown) =>
-                    setTest({
-                      ok: false,
-                      message:
-                        error instanceof Error
-                          ? error.message
-                          : t('settings.customProviders.row.testFailed'),
-                    }),
-                  )
-                  .finally(() => {
-                    setTesting(false);
-                    setChecks((count) => count + 1);
-                  });
-              }}
+          ) : off ? (
+            <ComfyStartButton short />
+          ) : null}
+          {inUse
+            ? inUse.model
+            : onUse && !needsKey && !off && <UseProviderButton providerId={id} onUse={onUse} />}
+        </>
+      }
+      notice={
+        <>
+          {inUse?.notice}
+          {showsModelStatus && !off ? (
+            <ComfyModelStatus providerId={id} refreshKey={checks} onCheck={setModelCheck} />
+          ) : null}
+        </>
+      }
+      details={
+        <>
+          {inUse?.options}
+          <DetailFacts>
+            <WidgetRow label={t('settings.customProviders.import.server')} className="break-all">
+              {customProviderHost(descriptor) ?? descriptor.baseUrl}
+            </WidgetRow>
+            <WidgetRow
+              label={t('settings.customProviders.form.kind')}
+              className="[overflow-wrap:anywhere]"
             >
-              {testing
-                ? t('settings.customProviders.row.testing')
-                : t('settings.customProviders.row.testShort')}
-            </Button>
+              {t(KIND_LABELS[descriptor.kind])}
+              {isWorkflow ? '' : ` · ${descriptor.model}`}
+            </WidgetRow>
+            {descriptor.cost ? (
+              <WidgetRow label={t('settings.customProviders.import.price')}>
+                {t('settings.customProviders.row.price', {
+                  price: descriptor.cost.perImage,
+                  currency: descriptor.cost.currency,
+                })}
+              </WidgetRow>
+            ) : null}
+            <WidgetRow label={t('settings.customProviders.row.lastUse')}>
+              {!lastRun
+                ? t('settings.customProviders.row.never')
+                : Number.isNaN(new Date(lastRun).getTime())
+                  ? lastRun
+                  : formatDate(lastRun)}
+            </WidgetRow>
+          </DetailFacts>
+          {confirmRemove ? (
+            <RemoveConfirm
+              descriptor={descriptor}
+              onCancel={() => setConfirmRemove(false)}
+              onRemoved={onRemoved}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-(--space-2)">
+              <Button type="button" variant="secondary" size="sm" onClick={onEdit}>
+                {t('settings.customProviders.row.edit')}
+              </Button>
+              {off || needsKey ? null : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={testing}
+                  data-tooltip={t(
+                    isWorkflow
+                      ? 'settings.customProviders.row.testNoteComfy'
+                      : 'settings.customProviders.row.testNote',
+                  )}
+                  onClick={runTest}
+                >
+                  {t(
+                    testing
+                      ? 'settings.customProviders.row.testing'
+                      : 'settings.customProviders.row.test',
+                  )}
+                </Button>
+              )}
+              {off && onUse ? (
+                <Button type="button" variant="secondary" size="sm" onClick={onUse}>
+                  {t('settings.providers.useNamed', { provider: label })}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  void exportCustomProvider(id)
+                    .then(downloadProviderFile)
+                    .catch((error: unknown) =>
+                      failed(error, 'settings.customProviders.row.exportFailed'),
+                    )
+                }
+              >
+                {t('settings.customProviders.row.export')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="settings-auth-remove ml-auto"
+                onClick={() => setConfirmRemove(true)}
+              >
+                {t('settings.customProviders.row.remove')}
+              </Button>
+            </div>
           )}
-          <Button type="button" variant="secondary" size="xs" onClick={onEdit}>
-            {t('settings.customProviders.row.edit')}
-          </Button>
-          <ProviderMenu
-            label={descriptor.label}
-            onExport={() =>
-              exportCustomProvider(descriptor.id)
-                .then(downloadProviderFile)
-                .catch((error: unknown) =>
-                  setTest({
-                    ok: false,
-                    message:
-                      error instanceof Error
-                        ? error.message
-                        : t('settings.customProviders.row.exportFailed'),
-                  }),
-                )
-            }
-            onRemove={() => setConfirmRemove(true)}
-          />
-        </span>
-      </div>
-      {off ? (
-        <ComfyOffLine />
-      ) : showsModelStatus ? (
-        <ComfyModelStatus providerId={descriptor.id} refreshKey={checks} onCheck={setModelCheck} />
-      ) : null}
-      {/* The model status below says the same as a model, node or server answer of Test. */}
-      {test && !off && !(showsModelStatus && test.code?.startsWith('comfy_')) ? (
-        <p
-          role="status"
-          className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}
-        >
-          {localizedServerText(test.messageText, test.message)}
-        </p>
-      ) : null}
-      {confirmRemove ? (
-        <RemoveConfirm
-          descriptor={descriptor}
-          onCancel={() => setConfirmRemove(false)}
-          onRemoved={onRemoved}
-        />
-      ) : null}
-    </li>
+          {/* The model status above says the same as a model, node or server answer of Test. */}
+          {test && !off && !(showsModelStatus && test.code?.startsWith('comfy_')) ? (
+            <p
+              role="status"
+              className={test.ok ? 'settings-google-status' : 'settings-provider-attention'}
+            >
+              {localizedServerText(test.messageText, test.message)}
+            </p>
+          ) : null}
+        </>
+      }
+    />
   );
 }

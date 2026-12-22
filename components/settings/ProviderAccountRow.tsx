@@ -18,13 +18,14 @@ import {
 } from '../../lib/subscriptionAuthUi';
 import { ComfyStartButton } from '../ComfyStartButton';
 import { ProviderUntestedBadge } from '../ProviderBrandMark';
-import { WidgetRow, WidgetRows } from '../shell/widgetParts';
+import { WidgetRow } from '../shell/widgetParts';
 import {
   ProviderAccountAuthControls,
   type ProviderAccountProps as ProviderAccount,
   type ProviderCapability,
   type ProviderPreflight,
 } from './ProviderAccountAuthControls';
+import { DetailFacts } from './RowDetails';
 import {
   ComfyOffState,
   ProviderRow,
@@ -287,7 +288,7 @@ function ProviderConnection({
   ].filter((line): line is string => Boolean(line));
   if (lines.length === 0) return null;
   return (
-    <WidgetRows>
+    <DetailFacts>
       <WidgetRow label={t('settings.providers.connection')} className="grid gap-1">
         {lines.map((line) => (
           <span key={line} className="[overflow-wrap:anywhere]">
@@ -295,6 +296,6 @@ function ProviderConnection({
           </span>
         ))}
       </WidgetRow>
-    </WidgetRows>
+    </DetailFacts>
   );
 }

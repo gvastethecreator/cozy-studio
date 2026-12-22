@@ -454,7 +454,7 @@ export function createComfyStatusRoutes({
         {
           request,
           message:
-            'Studio shows the request in Settings > Providers > Custom providers. The user adds the preset if needed and confirms the download there; nothing downloads until then.',
+            'Studio shows the request in Settings > Providers. The user adds the preset if needed and confirms the download there; nothing downloads until then.',
         },
         201,
       );

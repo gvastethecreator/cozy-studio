@@ -65,7 +65,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **View** gathers how the images look: grid, mosaic, list or cards, their size, the order, the titles and the details panel (Library).
 - **Save** the filters you have on as a smart collection, from the foot of any filter menu (Library).
 - On a narrow window the Library toolbar is one row: search, filters, view and actions. The filter key opens every filter in one panel (Library).
-- Settings → Providers shows one row per provider. The one in use sits at the top with its model beside it. Each of the others has one button: Use, Sign in, Add key or Start. Accounts, keys and other options open under their row.
+- Settings → Providers shows one row per provider. The one in use sits at the top with its model beside it. Each of the others has one button: Use, Sign in, Add key or Start. Accounts, keys and other options open under their row. Your own servers and ComfyUI workflows are in the same list, and **Add another provider** at its end holds every way to add one.
 
 ### Breaking changes and upgrade
 

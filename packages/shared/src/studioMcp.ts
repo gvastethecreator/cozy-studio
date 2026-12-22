@@ -943,7 +943,7 @@ export const studioMcpTools = {
   studio_request_comfy_setup: {
     access: 'organize',
     description:
-      'Ask the user to set up a ComfyUI provider: with providerId, download the model files it misses (studio_comfy missingModels); with extensionId and presetId, add that preset as a provider and then download its files. Nothing is added or downloaded by this call: Studio shows the request in Settings > Providers > Custom providers, and the user confirms there in a dialog that names the ComfyUI models folder, the total size, each license and the free disk space. A new request replaces the pending one. Tell the user the files, their size and any non-commercial license, and that they confirm in Settings. Follow the download with studio_comfy (download). Needs Organize or Full control access.',
+      'Ask the user to set up a ComfyUI provider: with providerId, download the model files it misses (studio_comfy missingModels); with extensionId and presetId, add that preset as a provider and then download its files. Nothing is added or downloaded by this call: Studio shows the request in Settings > Providers, and the user confirms there in a dialog that names the ComfyUI models folder, the total size, each license and the free disk space. A new request replaces the pending one. Tell the user the files, their size and any non-commercial license, and that they confirm in Settings. Follow the download with studio_comfy (download). Needs Organize or Full control access.',
     schema: z.strictObject({
       providerId: z.string().min(1).max(80).optional(),
       extensionId: id.optional(),

@@ -925,21 +925,16 @@
 .settings-provider-accounts-list {
   display: grid;
   min-width: 0;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
-.settings-provider-subsection {
+.settings-provider-add {
   display: grid;
   min-width: 0;
-  gap: var(--space-2);
-}
-.settings-provider-subsection h4 {
-  font-size: var(--type-xs);
-  font-weight: 600;
-  color: var(--wb-muted);
+  gap: var(--space-3);
 }
 .settings-provider-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   gap: var(--space-3);
   min-width: 0;
 }
@@ -953,12 +948,6 @@
 .settings-provider-attention {
   color: var(--wb-warning);
   overflow-wrap: anywhere;
-}
-.settings-provider-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: var(--space-3);
-  min-width: 0;
 }
 .settings-account-auth {
   display: grid;
@@ -1342,26 +1331,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Custom providers (ADR 0017): a group below the built-in providers. */
-.settings-custom-providers-header {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-/* The actions move below the title, then wrap, before a narrow window cuts one off. */
-.settings-custom-providers-actions {
-  display: flex;
-  flex-wrap: wrap;
-  margin-inline-start: auto;
-  gap: var(--space-2);
-}
+/* What adding a provider opens (ADR 0017): ComfyUI models or an imported file to review. */
 .settings-custom-provider-card {
   display: grid;
   min-width: 0;
   gap: var(--space-3);
-  margin-top: var(--space-3);
   padding: var(--space-3);
   border: var(--wb-border-width) solid var(--wb-line);
   border-radius: var(--wb-radius);
@@ -1470,66 +1444,6 @@ ul.settings-comfy-models-list {
   white-space: nowrap;
 }
 
-/* The compact list: one line per provider. */
-.settings-custom-provider-list {
-  display: grid;
-  min-width: 0;
-  margin-top: var(--space-3);
-  padding: 4px var(--space-4);
-  border-radius: calc(var(--wb-radius) + 4px);
-  background: var(--card);
-  box-shadow:
-    var(--control-shadow, none),
-    inset 0 0 0 var(--wb-border-width) var(--wb-line);
-}
-.settings-custom-provider-item {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-block: var(--space-2);
-}
-.settings-custom-provider-item + .settings-custom-provider-item {
-  border-top: var(--wb-border-width) solid var(--wb-line);
-}
-.settings-custom-provider-item-line {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-height-lg);
-}
-.settings-custom-provider-item-name {
-  display: grid;
-  min-width: 0;
-  font-weight: 500;
-  color: var(--wb-ink);
-}
-.settings-custom-provider-item-name > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.settings-custom-provider-item-name small {
-  overflow: hidden;
-  color: var(--wb-muted);
-  font-size: var(--type-xs);
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.settings-custom-provider-item-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.settings-custom-provider-item[data-unavailable] .settings-custom-provider-item-name {
-  color: var(--wb-muted);
-}
-.settings-custom-provider-needs-key {
-  background: var(--accent-tint);
-  color: var(--wb-ink);
-}
 .settings-custom-provider-confirm {
   display: flex;
   flex-wrap: wrap;
@@ -1538,7 +1452,7 @@ ul.settings-comfy-models-list {
   font-size: var(--type-xs);
 }
 
-/* Narrow: the name takes its own line or two; the state and the actions go below it. */
+/* Narrow: actions go below their text. */
 @media (max-width: 640px) {
   .settings-notice {
     grid-template-columns: auto minmax(0, 1fr);
@@ -1547,28 +1461,12 @@ ul.settings-comfy-models-list {
     grid-column: 1 / -1;
     flex-wrap: wrap;
   }
-  .settings-custom-providers-header,
-  .settings-custom-providers-actions,
   .studio-settings-dialog .settings-account-auth-row {
     flex-wrap: wrap;
-  }
-  .settings-custom-providers-actions {
-    margin-inline-start: 0;
   }
   .studio-settings-dialog .settings-google-input-row,
   .studio-settings-dialog .settings-google-form {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .settings-custom-provider-item-line {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .settings-custom-provider-item-name small {
-    white-space: normal;
-  }
-  .settings-custom-provider-item-actions {
-    grid-column: 1 / -1;
-    flex-wrap: wrap;
-    justify-content: flex-end;
   }
 }
 

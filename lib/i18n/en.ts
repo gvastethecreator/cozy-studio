@@ -3058,6 +3058,13 @@ export const en = {
   'settings.providers.how.comfy': 'With your ComfyUI server',
   'settings.providers.how.token': 'With your API token',
   'settings.providers.how.key': 'With your API key',
+  'settings.providers.addOther': 'Add another provider',
+  'settings.providers.addServer': 'Your own server or workflow',
+  'settings.providers.addServerNote':
+    'An API that works like OpenAI Images, or a ComfyUI workflow.',
+  'settings.customProviders.row.price': '{price} {currency} per image (your estimate)',
+  'settings.customProviders.row.lastUse': 'Last used',
+  'settings.customProviders.row.never': 'Never',
   'settings.providers.checkAgain': 'Check again',
   'settings.providers.statusLoading': 'Provider status loads with Studio Settings.',
   'settings.health.lastFullCheck': 'Last full check {time}',
@@ -4271,15 +4278,9 @@ export const en = {
   'comfySetup.error.network': 'The download was interrupted. Resume it to continue.',
   'comfySetup.error.mismatch':
     'The file does not match its pinned SHA-256. Studio deleted the partial file it wrote; nothing was added.',
-  'settings.customProviders.title': 'Custom providers',
-  'settings.customProviders.info':
-    'Connect a local or remote OpenAI Images server or ComfyUI workflow. Keys stay in private storage.',
   'settings.customProviders.add': 'Add provider',
   'settings.customProviders.adding': 'Adding…',
-  'settings.customProviders.import': 'Import',
   'settings.customProviders.importFile': 'Import a provider file',
-  'settings.customProviders.empty':
-    'Add a ComfyUI workflow, local server or OpenAI-compatible API.',
   'settings.customProviders.loadFailed': 'Studio could not list them.',
   'settings.customProviders.notProviderFile': 'This file is not a provider file.',
   'settings.customProviders.saveFailed': 'Studio could not save it.',
@@ -4316,9 +4317,6 @@ export const en = {
   'settings.customProviders.import.priceValue': '{price} {currency} per image (their estimate)',
   'settings.customProviders.import.exists':
     'A provider with this id already exists. Remove it first to import this file.',
-  'settings.customProviders.row.lastRun': 'Last good run: {date}.',
-  'settings.customProviders.row.notRun': 'Not run yet. It shows Untested until one job finishes.',
-  'settings.customProviders.row.estimate': 'Your estimate: {price} {currency} per image.',
   'settings.customProviders.row.test': 'Test connection',
   'settings.customProviders.row.testing': 'Testing…',
   'settings.customProviders.row.testFailed': 'The test failed.',
@@ -4435,7 +4433,6 @@ export const en = {
   'settings.customProviders.page.more': 'More actions for {label}',
   'settings.customProviders.row.needsKey': 'Needs key',
   'settings.customProviders.row.addKey': 'Add key',
-  'settings.customProviders.row.testShort': 'Test',
   'settings.customProviders.form.file': 'File',
   'settings.customProviders.form.drop': 'Drop a ComfyUI PNG or API workflow',
   'settings.customProviders.form.dropHint': 'or click to choose a file',

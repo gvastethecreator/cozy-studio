@@ -9,6 +9,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 ### Create and extensions
 
 - **Default and Styles** are the two built-in workflows. Choose the others you want (Create → Workflow → Add workflows).
+- Enable Animation Sequence or Sprite Atlas to bring your finished GIFs, atlases and manifests into the extension.
 - **Keep your workflows** offers extensions for the workflows you had on. Review their permissions before you enable them. You can decide later and keep your images, jobs and recipes.
 - On a fresh install, Studio downloads starter workflows and leaves them off until you approve them. You can skip the whole selection.
 - **Prompt Wizard** is a separate extension. Install it from the official catalog and turn it on (Settings → Extensions).

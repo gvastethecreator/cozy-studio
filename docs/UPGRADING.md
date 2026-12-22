@@ -16,8 +16,8 @@ Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or
 
 ### Back up
 
-1. Note the Studio data folder (**Settings → Data folder & imports**) and all output folders (**Settings → Generation & output**, or **Files & naming** in 0.3.0). Include custom extension folders and registered output sources in the backup.
-2. Finish any Animation Sequence or Sprite Atlas runs in the old version. Finish or cancel your jobs, then close Studio. Stop the server too. Copy files only while Studio is stopped.
+1. Note the Studio data folder (**Settings → Library → Data folder & discovery** in beta 1) and all output folders (**Settings → Generation & output**, or **Files & naming** in 0.3.0). Include custom extension folders and registered output sources in the backup.
+2. Finish or cancel running jobs. Close Studio. Stop the server too. Copy files only while Studio is stopped.
 3. Copy these folders to another place. [Platform support](PLATFORMS.md#default-paths) lists the macOS and Linux paths.
 
 | What                                        | Portable ZIP on Windows                | Git checkout on Windows                                                           |
@@ -45,7 +45,7 @@ The backup can contain sign-in data. Keep it private. Copy any non-default folde
 ### Update a portable ZIP
 
 1. [Back up](#back-up) and keep Studio stopped. If your Library, extensions or output folders are inside `app`, stop here. Check [portable paths](PLATFORMS.md#releases-and-updates) before you change anything.
-2. Download your system’s ZIP and `SHA256SUMS` from the [beta 2 release](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Compare the ZIP’s SHA-256 with its entry. Stop on any mismatch. Follow the [first-run steps](PLATFORMS.md#releases-and-updates).
+2. Download your system’s ZIP and `SHA256SUMS` from the [beta 2 release](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Compare the ZIP’s SHA-256 with its entry. Stop on any mismatch. Follow the [file preparation steps](PLATFORMS.md#releases-and-updates) for your system. Wait until step 5 to launch Studio.
 3. Extract the ZIP elsewhere. Check that it contains `Cozy Studio/app`. In your original Studio folder, rename `app` to `app.beta1` (or `app.0.3.0`). Stop if that name is already in use.
 4. Move only the new `app` folder into your original Studio folder. If the old app had a `.env.local`, copy it into the new `app` without displaying its contents.
 5. Keep `Cozy Studio Library` where it is. Start Studio with the original launcher.
@@ -57,6 +57,8 @@ The first start after an update can take a few minutes with a large Library, whi
 ### Update a Git checkout
 
 The last public commit before the second history replacement is `148e9084` (`148e90845e5218a0aef6b680669e2eacd8eac390`, beta 1). The new history has no common ancestor with it. Do not pull, merge unrelated histories, force-fetch tags or reset your old checkout.
+
+On **Commits on main**, beta 1 may say **Update available** and report thousands of local commits on an untouched checkout. The update button stays disabled because the histories diverged. Check your own changes with the commands below.
 
 [Back up](#back-up) and stop Studio. Use PowerShell in the old checkout. Run one command at a time and stop on any error. Check that `origin` points to the public Cozy Studio repository. Keep remote credentials private.
 
@@ -132,7 +134,9 @@ When you first enable the official Animation Sequence or Sprite Atlas extension,
 - **Where to look.** Studio keeps the original workspace if it exists. Otherwise it uses the workspace shared by all referenced images, or the default workspace if there is no single match. Prepared runs without a workspace or jobs open as drafts in the default workspace.
 - **Missing images.** Studio can find Library images across workspaces and in registered output folders. It marks missing images in the copy, lists the affected run IDs and still enables the extension. Open each run and reattach the missing images after restoring them from Trash, or choose replacements.
 - **Work in progress.** Wait for jobs to finish. If Studio reports an unfinished old run, [restore the previous app and data together](#go-back-to-the-previous-version), finish the run there and take a fresh backup before upgrading again.
-- **Incomplete copy.** Check the selected Library and workspace, files saved outside the run folder and older runs in the output folder. Restore missing files and the original folder layout from backup. Retry enabling the extension.
+- **Finished exports.** Leave the GIF, atlas PNG and JSON manifest in the output folder where Studio saved them. If an earlier attempt failed on these files, enable the extension again. Studio copies verified exports into the extension. Open the run and download the result to check it. If a file is missing, in Trash or cannot be verified, Studio lists the affected run IDs and keeps the runs without that export. Export the GIF again, or compose the atlas again to recreate its PNG and manifest.
+- **Other external paths.** Studio stops if another run file points outside its folder. Keep the files in place. [Go back to the previous version](#go-back-to-the-previous-version) to recover the run.
+- **Missing run files.** Check the selected Library and workspace. Restore missing files at their original locations from the matching backup and retry enabling the extension.
 - **Conflicting or unverified copies.** Keep both versions and the backup. Compare the originals with the backup and resolve differences before retrying. Do not overwrite one copy with the other.
 
 ### Go back to the previous version
@@ -140,9 +144,9 @@ When you first enable the official Animation Sequence or Sprite Atlas extension,
 Stop Studio. Keep a separate copy of the updated data, including new extension runs. Restore the matching app and data backup together. Never open the updated database with the old app.
 
 - **Portable ZIP.** Keep the new `app` under a different name. Rename `app.beta1` or `app.0.3.0` back to `app`.
-- **Git checkout.** Return to the untouched old checkout and its Bun version. Restore the previous MCP registration.
+- **Git checkout.** Return to the untouched old checkout and its Bun version (1.4.5 for beta 1). Restore the previous MCP registration.
 
-Restore the backed-up Studio data and extension folders to their original paths before starting. The restored Library does not list newer images or changes to extension runs. Keep the newer files.
+Keep the updated folders separate. Restore the full backed-up folders to their original paths, including images, extension data and settings. Copying over the updated folders can leave newer files behind. The restored Library does not list newer images or changes to extension runs. Keep the newer files.
 
 ### Update from the beta
 

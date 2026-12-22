@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
-import { enableReviewedExtension } from '../../lib/codeExtensionState';
+import { enableReviewedExtension, refreshCodeExtensions } from '../../lib/codeExtensionState';
 import { WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
 import { ActiveExtensionKey, type ExtensionKeyState } from './ExtensionProviderKeys';
 import { PERMISSION_KEYS } from './permissionKeys';
@@ -219,7 +219,11 @@ export function ExtensionTrustDialog({
       onEnabled();
     } catch (reason) {
       if (review) onStale();
-      else setError(reason instanceof Error ? reason.message : String(reason));
+      else {
+        setError(reason instanceof Error ? reason.message : String(reason));
+        // The extension may have changed since this review opened: the next one shows it as it is.
+        void refreshCodeExtensions();
+      }
     } finally {
       setBusy(false);
     }

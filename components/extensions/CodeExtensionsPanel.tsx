@@ -380,10 +380,16 @@ function ExtensionRow({
             : 'extensions.provider.unverified',
         )
     : extension.reason && localizedServerText(extension.reasonText, extension.reason);
-  // Even an official editor needs an explicit review before it can read source pixels.
-  const reviewPixels = extension.permissions.includes('workflows.pixels');
-  const inlineSwitch =
-    !review && extension.official && (enabled || (extension.state === 'disabled' && !reviewPixels));
+  // Turning an official extension on is its consent. Every other one, and an official editor that
+  // reads source pixels, opens the review first: the switch moves only after the user accepts.
+  const switchConsents =
+    !review &&
+    extension.official &&
+    extension.state === 'disabled' &&
+    !extension.permissions.includes('workflows.pixels');
+  const canTurnOn =
+    extension.state !== 'blocked' &&
+    (!review || (review.status === 'review' && Boolean(review.approvalId)));
   const canDo = extension.permissions.length
     ? extension.permissions.map((permission) => t(PERMISSION_KEYS[permission])).join(' · ')
     : t('extensions.trust.noPermissions');
@@ -448,8 +454,11 @@ function ExtensionRow({
           <ExtensionSettingsPanel extension={extension} />
         </OnFirstOpen>
       ) : null}
-      {enabled && extension.official && review?.status === 'review' && review.approvalId ? (
-        <ProviderDestinations review={review} keys={keys} />
+      {review?.status === 'review' && ((enabled && extension.official) || !canTurnOn) ? (
+        <ProviderDestinations
+          review={review}
+          keys={enabled && extension.official && review.approvalId ? keys : undefined}
+        />
       ) : null}
       <ExtensionFacts extension={extension} />
       <section className="grid gap-1.5">
@@ -520,7 +529,7 @@ function ExtensionRow({
           <>
             {label.description}
             {/* Turning an official extension on is the consent, so the row says what it may do. */}
-            {inlineSwitch && !enabled ? (
+            {switchConsents ? (
               <span data-extension-can className="mt-1 block text-[color:var(--wb-ink)]">
                 {t('extensions.official.can', { list: canDo })}
               </span>
@@ -548,40 +557,22 @@ function ExtensionRow({
                 <span className="hidden @min-[26rem]:inline">{t('extensions.action.open')}</span>
               </Button>
             ) : null}
-            {inlineSwitch ? (
-              <Switch
-                aria-label={t('extensions.official.toggle', { name: label.name })}
-                checked={enabled}
-                disabled={busy}
-                onCheckedChange={(next) =>
-                  void run(() =>
-                    next ? enableReviewedExtension(extension) : disableCodeExtension(extension.id),
-                  )
-                }
-              />
-            ) : review && review.status !== 'review' ? null : enabled ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                disabled={busy}
-                onClick={() => void run(() => disableCodeExtension(extension.id))}
-              >
-                {t('extensions.action.disable')}
+            {extension.state === 'needs_approval' && canTurnOn ? (
+              <Button type="button" size="xs" disabled={busy} onClick={onTrust}>
+                {t('extensions.action.review')}
               </Button>
-            ) : (
-              <Button
-                type="button"
-                variant={extension.state === 'needs_approval' ? 'default' : 'secondary'}
-                size="xs"
-                disabled={extension.state === 'blocked' && !review}
-                onClick={onTrust}
-              >
-                {review || reviewPixels || extension.state === 'needs_approval'
-                  ? t('extensions.action.review')
-                  : t('extensions.action.enable')}
-              </Button>
-            )}
+            ) : null}
+            <Switch
+              size="sm"
+              aria-label={t('extensions.official.toggle', { name: label.name })}
+              checked={enabled}
+              disabled={busy || (!enabled && !canTurnOn)}
+              onCheckedChange={(next) => {
+                if (!next) void run(() => disableCodeExtension(extension.id));
+                else if (switchConsents) void run(() => enableReviewedExtension(extension));
+                else onTrust();
+              }}
+            />
           </>
         }
       />

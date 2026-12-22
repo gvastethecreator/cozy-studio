@@ -73,6 +73,7 @@ import {
 import { localizedDiagnostics } from './serverText';
 
 const EMPTY_CODEX_MODELS: CodexModel[] = [];
+const NO_MODELS: readonly string[] = [];
 
 export type ComposerProviderKind = ProviderComposerKind;
 
@@ -80,6 +81,18 @@ const FALLBACK_FACTS = PROVIDER_FACTS.dry_run;
 
 function factsFor(providerId: GenerationProviderId | null | undefined) {
   return getProviderFacts(providerId) ?? FALLBACK_FACTS;
+}
+
+/** The models a custom provider lets the user pick from; empty when there is no choice to make. */
+export function customProviderModels(providerId: GenerationProviderId): readonly string[] {
+  const manifest = getProviderManifest(providerId);
+  if (manifest?.origin !== 'custom' || manifest.runtimeKind === 'local_workflow') return NO_MODELS;
+  const { settings } = manifest.ui;
+  const models =
+    settings.kind === 'fields' && settings.fields.model && 'suggestions' in settings.fields.model
+      ? settings.fields.model.suggestions
+      : undefined;
+  return models && models.length > 1 ? models : NO_MODELS;
 }
 
 export function resolveProviderMaxOutputCount(providerId: GenerationProviderId): number {

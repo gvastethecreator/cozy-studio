@@ -35,6 +35,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Restore all** is the main button in the Trash, with Undo. Emptying it asks in one sentence (Trash).
 - **New workspace** asks for its name first and keeps you where you are (workspace menu → New).
 - Empty views offer the next step: an empty workspace starts with **Create an image**, and empty **Inputs** says that your references appear there (Library).
+- **Provider menu:** the providers that are ready come first, and the rest wait under **Connect**, which opens their setup (Create).
+- **Your own providers** let you pick the model and the image size in Create when they offer several.
 
 ### Breaking changes and upgrade
 

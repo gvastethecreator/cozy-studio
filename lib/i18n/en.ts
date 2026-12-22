@@ -2350,6 +2350,8 @@ export const en = {
   'providers.menu.title': 'Image provider',
   'providers.untested': 'Untested',
   'providers.untestedHint': 'This adapter has not been tested against the live service.',
+  'providers.menu.connect': 'Connect',
+  'providers.menu.connectOne': 'Connect {name}: {state}',
   'providers.menu.settings': 'Provider settings and diagnostics',
   'styleCatalog.title': 'Style Catalog',
   'styleCatalog.loaded': '{loaded} loaded / {total} presets',

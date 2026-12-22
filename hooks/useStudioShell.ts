@@ -807,7 +807,7 @@ export function useStudioShell(): StudioShellController {
       const interactionId = image.googleInteractionId?.trim();
       if (!interactionId) return;
       if (activeProviderId !== 'google') {
-        void studioSettings.data.settingsDomain.update({ defaultProviderId: 'google' });
+        void studioSettings.data.settingsDomain.patch({ defaultProviderId: 'google' });
       }
       recipe.setActiveRecipe(null);
       config.setGenerationConfig((prev) => ({
@@ -825,7 +825,7 @@ export function useStudioShell(): StudioShellController {
     },
     [
       activeProviderId,
-      studioSettings.data.settingsDomain.update,
+      studioSettings.data.settingsDomain.patch,
       recipe.setActiveRecipe,
       config.setGenerationConfig,
       handleCloseModal,
@@ -838,7 +838,7 @@ export function useStudioShell(): StudioShellController {
   const handleUpscaleWithGoogle = useCallback(
     (image: Parameters<typeof buildGeneratedImageContextAttachment>[0]) => {
       if (activeProviderId !== 'google') {
-        void studioSettings.data.settingsDomain.update({ defaultProviderId: 'google' });
+        void studioSettings.data.settingsDomain.patch({ defaultProviderId: 'google' });
       }
       const attachment = buildGeneratedImageContextAttachment(image);
       recipe.setActiveRecipe(null);
@@ -858,7 +858,7 @@ export function useStudioShell(): StudioShellController {
     },
     [
       activeProviderId,
-      studioSettings.data.settingsDomain.update,
+      studioSettings.data.settingsDomain.patch,
       recipe.setActiveRecipe,
       config.setGenerationConfig,
       handleCloseModal,
@@ -1217,7 +1217,7 @@ export function useStudioShell(): StudioShellController {
           isQueueOpen: viewState.queue.isOpen,
         }),
         onSelectProvider: async (providerId) => {
-          await studioSettings.data.settingsDomain.update({ defaultProviderId: providerId });
+          await studioSettings.data.settingsDomain.patch({ defaultProviderId: providerId });
         },
         isProviderSaving: studioSettings.data.settingsDomain.isSaving,
         onOpenSettings: viewState.overlays.settings.open,
@@ -1239,7 +1239,7 @@ export function useStudioShell(): StudioShellController {
       openEditorRoute,
       studioRuntime.maintenance.verifyCodexSession,
       studioSettings.data.settingsDomain.settings,
-      studioSettings.data.settingsDomain.update,
+      studioSettings.data.settingsDomain.patch,
       studioSettings.data.settingsDomain.isSaving,
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
@@ -1344,7 +1344,7 @@ export function useStudioShell(): StudioShellController {
       onToggleQueue: () => viewState.queue.setIsOpen((previous) => !previous),
       onOpenSettings: viewState.overlays.settings.open,
       onSelectProvider: async (providerId) => {
-        await studioSettings.data.settingsDomain.update({ defaultProviderId: providerId });
+        await studioSettings.data.settingsDomain.patch({ defaultProviderId: providerId });
       },
       isProviderSaving: studioSettings.data.settingsDomain.isSaving,
     }),
@@ -1379,7 +1379,7 @@ export function useStudioShell(): StudioShellController {
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
       studioSettings.data.settingsDomain.isSaving,
-      studioSettings.data.settingsDomain.update,
+      studioSettings.data.settingsDomain.patch,
       studioRuntime.status.diagnostics.statusItems,
       studioRuntime.activity.studioJobs,
       queueCounts,

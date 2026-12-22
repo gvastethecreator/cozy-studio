@@ -72,61 +72,80 @@ export default function ProviderQuickSwitchMenu({
   const hasModels = useCodeExtensions().some(
     ({ state, permissions }) => state === 'enabled' && permissions.includes('providers.presets'),
   );
+  // Off stays a choice: Create then offers to start it. Offline says nothing about one provider.
+  const canChoose = (option: CommandCenterProviderProjection) =>
+    option.canExecute ||
+    option.status === 'off' ||
+    option.status === 'offline' ||
+    option.id === providerId;
+  const toConnect = onOpenSettings ? providerOptions.filter((option) => !canChoose(option)) : [];
+  const openProviderSettings = () => {
+    onClose();
+    requestStudioSettingsDomain('providers', 'accounts');
+    onOpenSettings?.();
+  };
+  const row = (option: CommandCenterProviderProjection, connect: boolean) => {
+    const isSelected = option.id === providerId;
+    const detailLabel = option.label !== option.shortLabel ? option.label : null;
+    const accessibleName = detailLabel ? `${option.shortLabel}, ${detailLabel}` : option.shortLabel;
+    const optionTooltip =
+      option.tooltip && option.tooltip !== option.statusDetail
+        ? `${option.statusDetail} · ${option.tooltip}`
+        : option.statusDetail;
+    return (
+      <Button
+        key={option.id}
+        variant="ghost"
+        type="button"
+        data-dropdown-item
+        aria-pressed={connect ? undefined : isSelected}
+        aria-label={
+          connect
+            ? t('providers.menu.connectOne', { name: accessibleName, state: option.statusDetail })
+            : isUntestedGenerationProvider(option.id)
+              ? `${accessibleName}, ${t('providers.untested')}`
+              : accessibleName
+        }
+        disabled={isProviderSaving || (!connect && !option.canExecute && option.status !== 'off')}
+        data-tooltip-title={option.label}
+        data-tooltip={optionTooltip}
+        onClick={() => (connect ? openProviderSettings() : selectProvider(option.id))}
+        className="studio-menu-row"
+      >
+        <ProviderBrandMark
+          providerId={option.id}
+          size="xs"
+          canExecute={option.canExecute}
+          status={option.status}
+        />
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="truncate font-medium">{option.shortLabel}</span>
+          {connect ? null : <ProviderUntestedBadge providerId={option.id} />}
+        </span>
+        {option.canExecute ? null : (
+          <span className="max-w-32 shrink-0 truncate text-xs text-muted-foreground">
+            {option.statusDetail}
+          </span>
+        )}
+        {isSelected ? <Check width={15} height={15} aria-hidden="true" /> : null}
+      </Button>
+    );
+  };
   return (
     <>
       <div className="space-y-0.5" role="group" aria-label={t('providers.menu.title')}>
-        {providerOptions.map((option) => {
-          const isSelected = option.id === providerId;
-          // An off provider stays a choice: Create then offers Start ComfyUI.
-          const isUnavailable = !option.canExecute && option.status !== 'off';
-          const detailLabel = option.label !== option.shortLabel ? option.label : null;
-          const accessibleName = detailLabel
-            ? `${option.shortLabel}, ${detailLabel}`
-            : option.shortLabel;
-          const optionTooltip =
-            option.tooltip && option.tooltip !== option.statusDetail
-              ? `${option.statusDetail} · ${option.tooltip}`
-              : option.statusDetail;
-          return (
-            <Button
-              key={option.id}
-              variant="ghost"
-              type="button"
-              data-dropdown-item
-              aria-pressed={isSelected}
-              aria-label={
-                isUntestedGenerationProvider(option.id)
-                  ? `${accessibleName}, ${t('providers.untested')}`
-                  : accessibleName
-              }
-              disabled={isProviderSaving || isUnavailable}
-              data-tooltip-title={option.label}
-              data-tooltip={optionTooltip}
-              onClick={() => selectProvider(option.id)}
-              className="studio-menu-row"
-            >
-              <ProviderBrandMark
-                providerId={option.id}
-                size="xs"
-                canExecute={option.canExecute}
-                status={option.status}
-              />
-              <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                <span className="truncate font-medium">{option.shortLabel}</span>
-                {option.status === 'not_configured' ? null : (
-                  <ProviderUntestedBadge providerId={option.id} />
-                )}
-              </span>
-              {option.canExecute ? null : (
-                <span className="max-w-32 shrink-0 truncate text-xs text-muted-foreground">
-                  {option.statusDetail}
-                </span>
-              )}
-              {isSelected ? <Check width={15} height={15} aria-hidden="true" /> : null}
-            </Button>
-          );
-        })}
+        {providerOptions
+          .filter((option) => !toConnect.includes(option))
+          .map((option) => row(option, false))}
       </div>
+      {toConnect.length ? (
+        <div className="mt-1 space-y-0.5" role="group" aria-label={t('providers.menu.connect')}>
+          <p className="px-2 pt-1.5 pb-1 text-xs text-muted-foreground" aria-hidden="true">
+            {t('providers.menu.connect')}
+          </p>
+          {toConnect.map((option) => row(option, true))}
+        </div>
+      ) : null}
       {hasModels ? (
         <ComfyModelsItem
           onOpen={() => {

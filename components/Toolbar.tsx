@@ -56,6 +56,7 @@ import {
 import { formatAntigravityModelShortLabel } from '../packages/shared/src/antigravityUsage';
 import {
   buildComposerProviderProjection,
+  customProviderModels,
   resolveComposerProviderKind,
   resolveProviderAspectRatio,
   resolveProviderImageSize,
@@ -332,6 +333,12 @@ function useToolbarController(props: ToolbarProps) {
     gateway && generationConfig.imageSize && gateway.sizes.includes(generationConfig.imageSize)
       ? generationConfig.imageSize
       : '1K';
+  const customModels = customProviderModels(activeProviderId);
+  const customModel = customModels.length
+    ? ([generationConfig.customModel, props.providerDefaultImageModel].find(
+        (model) => model && customModels.includes(model),
+      ) ?? customModels[0])
+    : undefined;
   const outputImageModel = props.providerDefaultImageModel;
   const gifModelAvailable = supportsDirectGifGeneration(activeProviderId, outputImageModel);
   const canGenerateGif =
@@ -606,6 +613,7 @@ function useToolbarController(props: ToolbarProps) {
           recipeId: activeRecipe,
           codexTransport: selectedCodexTransport,
           ...(gateway && { neonModel: gateway.id }),
+          customModel,
           imageSize: gateway
             ? gatewaySize
             : composerKind === 'google'
@@ -648,6 +656,7 @@ function useToolbarController(props: ToolbarProps) {
     [
       gateway,
       gatewaySize,
+      customModel,
       localPrompt,
       commitPrompt,
       requirement,
@@ -1060,8 +1069,12 @@ function useToolbarController(props: ToolbarProps) {
     executionButtonRef,
     isExecutionOpen,
     isTuningOpen,
-    executionSummary: gateway ? `${gateway.label} · ${gatewaySize}` : executionSummary,
-    executionChipLabel: gateway?.short ?? executionChipLabel,
+    customModels,
+    customModel,
+    executionSummary: gateway
+      ? `${gateway.label} · ${gatewaySize}`
+      : (customModel ?? executionSummary),
+    executionChipLabel: gateway?.short ?? customModel ?? executionChipLabel,
     isLoadingCodexModelCatalog,
     selectedExecutionModel,
     codexModels,
@@ -1407,11 +1420,12 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
     controls,
   } = model;
   const hasModelChip =
-    controls.includes('model') &&
-    (!!model.gateway ||
-      showCodexModelChrome ||
-      showGoogleModelChrome ||
-      showAntigravityModelChrome);
+    model.customModels.length > 0 ||
+    (controls.includes('model') &&
+      (!!model.gateway ||
+        showCodexModelChrome ||
+        showGoogleModelChrome ||
+        showAntigravityModelChrome));
   return (
     <div className={isRail ? 'create-tool-provider-row' : 'contents'}>
       {commandCenter && onSelectProvider ? (

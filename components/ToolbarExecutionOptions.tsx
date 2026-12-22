@@ -199,6 +199,28 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
       </div>
       <div className="create-execution-warning">{t('neon.cost')}</div>
     </div>
+  ) : model.customModels.length > 0 ? (
+    <div className="create-execution-body min-w-0">
+      <div className="create-execution-options">
+        {model.customModels.map((id) => (
+          <Toggle
+            variant="ghost"
+            key={id}
+            pressed={id === model.customModel}
+            className="studio-menu-row create-execution-choice"
+            onClick={() => {
+              model.updateConfig('customModel', id);
+              setIsExecutionOpen(false);
+            }}
+          >
+            <span className="create-execution-copy">
+              <strong>{id}</strong>
+            </span>
+            {id === model.customModel && <Check width={14} height={14} aria-hidden="true" />}
+          </Toggle>
+        ))}
+      </div>
+    </div>
   ) : kind === 'google' ? (
     <ToolbarGoogleModelOptions model={model} />
   ) : kind === 'antigravity' ? (
@@ -1090,6 +1112,7 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const providerSizes = model.gateway
     ? model.gateway.sizes
     : (manifest?.origin === 'extension' ||
+          manifest?.origin === 'custom' ||
           (activeProviderId === 'openai' && outputMimeType !== 'image/gif')) &&
         show('size')
       ? manifest?.facts.imageSizes

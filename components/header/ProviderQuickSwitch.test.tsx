@@ -32,6 +32,17 @@ const GROK: CommandCenterProviderProjection = {
   statusDetail: 'Ready',
 };
 
+const GOOGLE: CommandCenterProviderProjection = {
+  ...GROK,
+  id: 'google',
+  label: 'Google Gemini',
+  shortLabel: 'Google',
+  toolbarLabel: 'Google',
+  status: 'not_configured',
+  canExecute: false,
+  statusDetail: 'Not set up',
+};
+
 describe('ProviderQuickSwitch', () => {
   it('selects another provider from the menu', async () => {
     const onSelectProvider = vi.fn();
@@ -39,7 +50,7 @@ describe('ProviderQuickSwitch', () => {
     render(
       <ProviderQuickSwitch
         provider={CODEX}
-        providerOptions={[CODEX, GROK]}
+        providerOptions={[GOOGLE, CODEX, GROK]}
         isProviderSaving={false}
         onSelectProvider={onSelectProvider}
         onOpenSettings={onOpenSettings}
@@ -53,5 +64,10 @@ describe('ProviderQuickSwitch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Provider settings and diagnostics' }));
     expect(onOpenSettings).toHaveBeenCalledOnce();
     expect(takeRequestedStudioSettingsDomain()?.section).toBe('providers');
+    // A provider that cannot run yet comes last and leads to its setup instead of being chosen.
+    fireEvent.click(screen.getByRole('button', { name: /change provider/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^connect google/i }));
+    expect(onSelectProvider).toHaveBeenCalledOnce();
+    expect(takeRequestedStudioSettingsDomain()).toMatchObject({ row: 'accounts' });
   });
 });

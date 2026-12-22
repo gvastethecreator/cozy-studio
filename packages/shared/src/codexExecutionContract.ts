@@ -133,6 +133,8 @@ export interface GenerationExecutionChoice {
   executionSpeed: CodexServiceTier;
   codexImageModel?: string | null;
   neonModel?: string;
+  /** One of the models a custom provider declares. */
+  customModel?: string;
   googleImageModel?: string | null;
   googleImageOptions?: GoogleImageExecutionOptions;
   antigravityModel?: string | null;
@@ -191,8 +193,13 @@ export function resolveGenerationExecutionOverride(
   }
   if (providerId.startsWith('custom.')) {
     const values = choice.workflowControls;
-    return values && Object.keys(values).length > 0
-      ? { providerOptions: { workflowControls: values } }
+    const providerOptions =
+      values && Object.keys(values).length > 0 ? { workflowControls: values } : null;
+    return choice.customModel || providerOptions
+      ? {
+          ...(choice.customModel ? { model: choice.customModel } : {}),
+          ...(providerOptions ? { providerOptions } : {}),
+        }
       : undefined;
   }
   if (providerId !== 'codex') return undefined;

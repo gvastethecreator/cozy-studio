@@ -2411,6 +2411,8 @@ export const es: Dictionary = {
   'providers.menu.title': 'Proveedor de imágenes',
   'providers.untested': 'Sin probar',
   'providers.untestedHint': 'Este adaptador aún no se probó con el servicio real.',
+  'providers.menu.connect': 'Conectar',
+  'providers.menu.connectOne': 'Conectar {name}: {state}',
   'providers.menu.settings': 'Ajustes y diagnóstico de proveedores',
   'styleCatalog.title': 'Catálogo de estilos',
   'styleCatalog.loaded': '{loaded} cargados de {total} estilos',

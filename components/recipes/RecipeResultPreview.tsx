@@ -42,6 +42,8 @@ import { useImageConversion } from '../../contexts/ImageConversionContext';
 import type { Attachment, GeneratedImageWithConfig } from '../../types';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../../utils/fileUtils';
 import { formatPercent, t, useT } from '../../lib/i18n';
+import { useLocalStorage } from '../../hooks/useLocalStorage';
+import { useTheme } from '../../hooks/useTheme';
 import { EmptyState } from '../EmptyState';
 import {
   Menu,
@@ -172,7 +174,13 @@ function useRecipeResultPreviewController({
   const { addToast } = useToastUi();
   const openConversion = useImageConversion();
   const [showReference, setShowReference] = useState(false);
-  const [background, setBackground] = useState<StageBackground>('dark');
+  const { appearance } = useTheme();
+  // Until the user picks one, the canvas follows the theme.
+  const [chosenBackground, setBackground] = useLocalStorage<StageBackground | null>(
+    'cozy-studio-canvas-background',
+    null,
+  );
+  const background = chosenBackground ?? (appearance === 'light' ? 'light' : 'dark');
   const { requestedImage, selectedIndex, setSelectedId } = useRecipeResultSelection(
     images,
     history,

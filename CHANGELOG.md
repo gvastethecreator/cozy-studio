@@ -52,6 +52,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **New smart collection** starts with a name and one rule. Add the rules you need and see how many images match before you create it (Library → Collections → New smart collection).
 - After a restart without connection, Studio keeps your language. The quota diagnostic, the storage cards and the names of new automatic collections are translated too.
 - **Your own style** starts with empty fields and says what each one is for (Styles → New style).
+- The Create canvas starts with the background of your theme and remembers the one you pick (Create → Canvas background).
+- Closing the image editor returns to the image you came from, and **Discard draft** appears only when there is a draft (image viewer → Edit area).
+- The selected thumbnail in the image viewer has the same accent tint as in Create.
 
 ### Breaking changes and upgrade
 

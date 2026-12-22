@@ -8,6 +8,7 @@ vi.mock('../../contexts/GlobalContext', () => ({
   useToastUi: () => toast,
 }));
 const { openConversion } = vi.hoisted(() => ({ openConversion: vi.fn() }));
+vi.mock('../../hooks/useTheme', () => ({ useTheme: () => ({ appearance: 'light' }) }));
 vi.mock('../../contexts/ImageConversionContext', () => ({
   useImageConversion: () => openConversion,
 }));
@@ -253,7 +254,12 @@ describe('RecipeResultPreview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next result' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }));
     fireEvent.click(screen.getByRole('button', { name: 'Use as source' }));
+    // The theme gives the first canvas; the browser keeps the one the user picks.
+    expect(
+      screen.getByRole('region', { name: 'Result preview' }).getAttribute('data-stage-background'),
+    ).toBe('light');
     fireEvent.click(screen.getByRole('button', { name: 'Checkered background' }));
+    expect(localStorage.getItem('cozy-studio-canvas-background')).toBe('"checkered"');
     expect(screen.getByRole('toolbar', { name: 'Selected result actions' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open result' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeTruthy();

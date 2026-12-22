@@ -819,22 +819,21 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               <h2 className="truncate text-sm font-semibold text-[color:var(--wb-ink)]">{title}</h2>
               <SettingsInfo label={title} text={t('imageEditor.draftHelp')} />
             </div>
-            <p className="hidden truncate text-xs text-[color:var(--wb-muted)] sm:block">
-              {requireMask ? t('imageEditor.inpaintHelp') : t('imageEditor.promptEditHelp')}
-            </p>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            aria-label={t('imageEditor.discardDraft')}
-            data-tooltip={t('imageEditor.discardDraft')}
-            onClick={discardDraft}
-            disabled={isGenerating}
-          >
-            <Trash aria-hidden="true" />
-            <span className="hidden sm:inline">{t('imageEditor.discardDraft')}</span>
-          </Button>
+          {hasMask || editPrompt.trim() ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              aria-label={t('imageEditor.discardDraft')}
+              data-tooltip={t('imageEditor.discardDraft')}
+              onClick={discardDraft}
+              disabled={isGenerating}
+            >
+              <Trash aria-hidden="true" />
+              <span className="hidden sm:inline">{t('imageEditor.discardDraft')}</span>
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="icon-sm"

@@ -628,14 +628,33 @@
   background: #ffffff0d;
   opacity: 0.55;
   cursor: grab;
-  transition: opacity 150ms var(--wb-ease);
+  transition:
+    opacity 150ms var(--wb-ease),
+    transform 150ms var(--wb-ease);
 }
-.viewer-thumbnail[data-slot='button']:is(:hover, [aria-pressed='true']) {
+.viewer-thumbnail[data-slot='button']:is(:hover, :focus-visible, [aria-pressed='true']) {
   opacity: 1;
 }
+/* The same selection as the results of Create: a tint over the picture and a slight lift. */
+.viewer-thumbnail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--signal) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms var(--wb-ease);
+}
 .viewer-thumbnail[aria-pressed='true'] {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  transform: scale(1.06);
+}
+.viewer-thumbnail[aria-pressed='true']::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-thumbnail[aria-pressed='true'] {
+    transform: none;
+  }
 }
 .viewer-thumbnail img {
   width: 100%;

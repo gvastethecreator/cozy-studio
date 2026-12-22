@@ -9,6 +9,7 @@ vi.mock('../../contexts/GenerationContext', () => ({
   }),
 }));
 
+vi.mock('../../hooks/useTheme', () => ({ useTheme: () => ({ appearance: 'dark' }) }));
 vi.mock('../../contexts/GlobalContext', () => ({
   useToastUi: () => ({ addToast: vi.fn() }),
 }));

@@ -164,7 +164,7 @@ export function CarouselImageDetails({
   idPrefix?: string;
   className?: string;
 }) {
-  const { t } = useT();
+  const { t, language } = useT();
   const {
     tags,
     collections: availableCollections,
@@ -328,6 +328,23 @@ export function CarouselImageDetails({
           </p>
           {favorite}
         </div>
+        {image.imageOutputCost && !pending && (
+          <dl className="viewer-technical-list" data-tooltip={t('viewer.cost.tip')} tabIndex={0}>
+            <div>
+              <dt>{t('viewer.cost.label')}</dt>
+              <dd>
+                {image.imageOutputCost.usd === undefined
+                  ? t('viewer.cost.unknown')
+                  : t(image.imageOutputCost.tokens ? 'viewer.cost.tokens' : 'viewer.cost.size', {
+                      usd: new Intl.NumberFormat(language, { maximumFractionDigits: 8 }).format(
+                        image.imageOutputCost.usd,
+                      ),
+                      tokens: image.imageOutputCost.tokens ?? 0,
+                    })}
+              </dd>
+            </div>
+          </dl>
+        )}
         {!hidden && <DerivedFromLink imageId={image.id} />}
         {prompt?.trim() || pending ? (
           <section className="viewer-section" aria-label={t('viewer.details.fullPrompt')}>

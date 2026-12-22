@@ -135,6 +135,7 @@ export function createWorkerAssetFinalizer({
             const models = checkpoint?.models;
             let modelSha256 = checkpoint?.modelSha256;
             const carriedModel = () => ({
+              ...(checkpoint?.imageOutputCost && { imageOutputCost: checkpoint.imageOutputCost }),
               ...(models?.length ? { models } : {}),
               ...(modelSha256 ? { modelSha256 } : {}),
             });
@@ -381,6 +382,9 @@ export function createWorkerAssetFinalizer({
                 model,
                 generationConfig: {
                   ...resolveCatalogGenerationConfig(job),
+                  ...(checkpoint?.imageOutputCost && {
+                    imageOutputCost: checkpoint.imageOutputCost,
+                  }),
                   ...(multiOutput.outputIndex !== undefined
                     ? {
                         providerOutputIndex: multiOutput.outputIndex,

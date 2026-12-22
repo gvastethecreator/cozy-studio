@@ -430,7 +430,11 @@ export function createWorkerController({
   function captureFinalizationOutputs(
     job: Job,
     sourcePaths: string[],
-    { models = [], modelRejection }: Pick<TurnResult, 'models' | 'modelRejection'>,
+    {
+      models = [],
+      modelRejection,
+      imageOutputCost,
+    }: Pick<TurnResult, 'models' | 'modelRejection' | 'imageOutputCost'>,
   ): Job {
     if (modelRejection) {
       const message = `3D model not saved: ${modelRejection}`;
@@ -440,7 +444,7 @@ export function createWorkerController({
       throw new Error('model_missing: The provider returned no 3D model.');
     // Save the complete list before importing the first result. Only the next local asset
     // is processed on recovery, so the provider is never asked to generate it again.
-    if (sourcePaths.length <= 1 && !models.length) return job;
+    if (sourcePaths.length <= 1 && !models.length && !imageOutputCost) return job;
     const checkpoint: NonNullable<Job['finalization']> = {
       state: 'moving_asset',
       sourcePath: sourcePaths[0]!,
@@ -451,6 +455,7 @@ export function createWorkerController({
         ? { outputIndex: 0, pendingSourcePaths: sourcePaths.slice(1) }
         : {}),
       ...(models.length ? { models } : {}),
+      ...(imageOutputCost && { imageOutputCost }),
     };
     updateJobFinalizationFn(job.id, checkpoint);
     return { ...job, finalization: checkpoint };

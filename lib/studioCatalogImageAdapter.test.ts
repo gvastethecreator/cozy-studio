@@ -44,6 +44,19 @@ function catalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage {
 
 describe('studioCatalogImageAdapter', () => {
   it('materializes one Catalog Entry image without a browser batch lookup', () => {
+    const measured = { tokens: 1120, usdPerToken: 0.00003, usd: 0.0336 };
+    expect(
+      materializeCatalogEntryImage(
+        catalogImage({
+          generationConfig: { imageOutputCost: { ...measured, detail: 'not public' } },
+        }),
+      ).imageOutputCost,
+    ).toEqual(measured);
+    expect(
+      materializeCatalogEntryImage(
+        catalogImage({ generationConfig: { imageOutputCost: { usd: 0 } } }),
+      ).imageOutputCost,
+    ).toEqual({ usd: 0 });
     const image = materializeCatalogEntryImage({
       ...catalogImage({ isFavorite: true, fileSizeBytes: 123456, tags: ['jefe', 'bosque'] }),
       providerId: 'grok',

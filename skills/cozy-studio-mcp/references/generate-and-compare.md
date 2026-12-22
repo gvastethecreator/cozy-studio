@@ -46,6 +46,7 @@ This file runs a generation from plan to report, and compares styles, providers,
 
 6. Collect.
    - Call `studio_catalog` with `{workspace_id, batch_id, limit: 100}`. The batch result has the `workspaceId`. Each row has `id`, `prompt`, `tags`, `thumbnailPath` and `filePath`.
+   - For a finished image use `studio_job` with `detail: true`. In `catalogImages[].imageOutputCost`, report `usd` as an image-only estimate from tokens if `tokens` is present or the size otherwise. An empty object means unknown. Text and thinking cost extra.
    - Call `studio_job` with `{jobId}` for its `notices`, such as a returned size that differs from the request. Add `detail: true` for the model, the filing and the last 20 events.
    - Done when you have the image ids of every completed job.
 

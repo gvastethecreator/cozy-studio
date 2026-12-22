@@ -129,7 +129,7 @@ type Row = {
   owned_by?: string;
   unavailable_reason?: unknown;
   architecture?: { input_modalities?: unknown; output_modalities?: unknown };
-  pricing?: { prompt?: string; completion?: string };
+  pricing?: { prompt?: string; completion?: string; image_output?: string | number };
   structured_output?: boolean;
   image_generation?: boolean;
   supported_parameters?: string[];
@@ -142,12 +142,27 @@ function price(m: Row) {
     ? cost * 1e6
     : (structuredVision.get(m.id.replace(/^databricks-/, '')) ?? Infinity);
 }
+function pricedModel(id: string, rate?: string | number): NeonModel {
+  const model = neonImageFacts(id);
+  if (typeof rate !== 'number' && (typeof rate !== 'string' || !rate.trim())) return model;
+  const usdPerToken = Number(rate);
+  if (!Number.isFinite(usdPerToken) || usdPerToken < 0 || usdPerToken === model.usdPerToken)
+    return model;
+  // The branch can start charging a previously free model.
+  const usd = Object.fromEntries(
+    Object.entries(model.outputTokens ?? {}).map(([size, count]) => [
+      size,
+      Number((count * usdPerToken).toPrecision(8)),
+    ]),
+  );
+  return { ...model, usdPerToken, usd };
+}
 function parse(rows: Row[], echoes: (text: string) => boolean): NeonCatalog {
   const images: NeonModel[] = [],
     vision: NeonAccess[] = [],
     hosts: NeonAccess[] = [];
   const seen = new Set<string>();
-  let tool: NeonAccess | undefined;
+  let tool: NeonModel | undefined;
   for (const row of rows
     .filter(
       (m) =>
@@ -165,7 +180,7 @@ function parse(rows: Row[], echoes: (text: string) => boolean): NeonCatalog {
     const access: NeonAccess =
       row.enabled === true ? { id } : { id, locked: lock(row.unavailable_reason, echoes) };
     if (id === 'gpt-image-2') {
-      tool = access;
+      tool = { ...pricedModel(id, row.pricing?.image_output), ...access };
       continue;
     }
     const inputs = row.architecture?.input_modalities,
@@ -181,7 +196,7 @@ function parse(rows: Row[], echoes: (text: string) => boolean): NeonCatalog {
       (image || (!outputs && neonModels.some((m) => m.id === id))) &&
       (!inputs || has(inputs, 'text'))
     ) {
-      images.push({ ...neonImageFacts(id), ...access });
+      images.push({ ...pricedModel(id, row.pricing?.image_output), ...access });
     }
     const structured =
       row.structured_output ??
@@ -198,7 +213,7 @@ function parse(rows: Row[], echoes: (text: string) => boolean): NeonCatalog {
     hosts[0];
   if (host || tool)
     images.push({
-      ...neonImageFacts('gpt-image-2'),
+      ...(tool ?? neonImageFacts('gpt-image-2')),
       host: host?.id,
       locked: tool?.locked ?? host?.locked ?? (!host ? serverText('neon.host') : undefined),
     });

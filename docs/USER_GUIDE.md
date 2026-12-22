@@ -285,6 +285,8 @@ Studio never reads or copies Antigravity credentials. It runs one sandboxed head
 
 For Styles without references, any enabled image model works. Gemini also runs workflows for multiple references, precise edits and exact layouts. GPT Image 2 can make a sheet from text. Neon cannot supply the registered PNG maps required by Visual Perception. If the selected model cannot run the workflow, choose **Change model** to see compatible options. Studio keeps your choice until you change it.
 
+Open a finished image’s details for the estimated image output cost. Studio uses reported image tokens and the branch rate when available, then the published size price. If neither is available, the price is unknown. Text and thinking tokens can cost extra.
+
 [Published image prices](https://neon.com/docs/ai-gateway/models#image-output-pricing) in USD exclude separately billed tokens.
 
 | Model                  | 512 px | 1K       | 2K    | 4K    | 8K   |

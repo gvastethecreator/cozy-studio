@@ -21,6 +21,8 @@ export interface NeonModel extends NeonAccess {
   sizes: StudioImageSize[];
   ratios: string[];
   maxInputImages: number;
+  usdPerToken?: number;
+  outputTokens?: Partial<Record<StudioImageSize, number>>;
   usd: Partial<Record<StudioImageSize, number>>;
 }
 
@@ -30,6 +32,8 @@ const geminiFeatures = ['multi_reference', 'precise_edit', 'exact_layout'] as co
 export const neonModels: readonly NeonModel[] = [
   {
     id: 'gemini-nano-banana-2-1',
+    usdPerToken: 30 / 1e6,
+    outputTokens: { '1K': 1120, '2K': 1680, '4K': 3780 },
     label: 'Gemini Nano Banana 2.1',
     short: 'Banana 2.1',
     sizes: ['1K', '2K', '4K'],
@@ -40,6 +44,8 @@ export const neonModels: readonly NeonModel[] = [
   },
   {
     id: 'gemini-nano-banana-3',
+    usdPerToken: 0,
+    outputTokens: { '1K': 1120, '2K': 1680, '4K': 3780, '8K': 11340 },
     label: 'Gemini Nano Banana 3',
     short: 'Banana 3',
     sizes: ['1K', '2K', '4K', '8K'],
@@ -50,6 +56,8 @@ export const neonModels: readonly NeonModel[] = [
   },
   {
     id: 'gemini-3-1-flash-image',
+    usdPerToken: 60 / 1e6,
+    outputTokens: { '512px': 747, '1K': 1120, '2K': 1680, '4K': 2520 },
     label: 'Gemini 3.1 Flash Image',
     short: 'Flash 3.1',
     sizes: ['512px', '1K', '2K', '4K'],
@@ -60,6 +68,8 @@ export const neonModels: readonly NeonModel[] = [
   },
   {
     id: 'gemini-3-pro-image',
+    usdPerToken: 120 / 1e6,
+    outputTokens: { '1K': 1120, '2K': 1120, '4K': 2000 },
     label: 'Gemini 3 Pro Image',
     short: 'Pro 3',
     sizes: ['1K', '2K', '4K'],
@@ -99,8 +109,13 @@ export function neonImageFacts(id: string): NeonModel {
 export function selectedNeonModel(models: readonly NeonModel[], id?: string | null) {
   return models.find((m) => m.id === id) ?? models.find((m) => !m.locked) ?? models[0];
 }
-export function neonCost(modelId: string | null | undefined, size: StudioImageSize, count: number) {
-  const perImage = findNeonModel(modelId)?.usd[size];
+export function neonCost(
+  modelId: string | null | undefined,
+  size: StudioImageSize,
+  count: number,
+  models: readonly NeonModel[] = neonModels,
+) {
+  const perImage = models.find((m) => m.id === modelId)?.usd[size];
   return perImage === undefined
     ? {
         costEstimate: null,

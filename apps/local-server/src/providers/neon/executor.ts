@@ -53,9 +53,13 @@ function chatImage(json: unknown) {
   }
   return null;
 }
+function toolTokens(item: Record<string, unknown>) {
+  return isRecord(item.usage) ? item.usage.output_tokens : undefined;
+}
 function responsesImage(body: ReadableStream<Uint8Array>) {
   return providerOperation(
     Effect.gen(function* () {
+      let tokens: unknown;
       let result = '',
         completed = false,
         failed = false;
@@ -68,8 +72,10 @@ function responsesImage(body: ReadableStream<Uint8Array>) {
           isRecord(event.item) &&
           event.item.type === 'image_generation_call' &&
           typeof event.item.result === 'string'
-        )
+        ) {
           result = event.item.result;
+          tokens = toolTokens(event.item);
+        }
         if (event.type === 'response.completed' && isRecord(event.response)) {
           completed = true;
           if (Array.isArray(event.response.output))
@@ -78,13 +84,15 @@ function responsesImage(body: ReadableStream<Uint8Array>) {
                 isRecord(item) &&
                 item.type === 'image_generation_call' &&
                 typeof item.result === 'string'
-              )
+              ) {
                 result = item.result;
+                tokens = toolTokens(item) ?? tokens;
+              }
             }
         }
       });
       if (!completed || failed || !result) throw neonError('failed');
-      return { data: result, mimeType: null };
+      return { data: result, mimeType: null, tokens };
     }),
   );
 }
@@ -151,13 +159,21 @@ export function createNeonExecutor(
           throw neonError(neonIssue(response.status, detail));
         }
         let image;
+        let tokens: unknown;
         if (responses) {
           if (!response.body) throw neonError('failed');
           image = yield* responsesImage(response.body);
+          tokens = image.tokens;
         } else {
           const text = yield* readResponseTextLimited(response, 64 * 1024 * 1024);
           try {
             const json = JSON.parse(text);
+            const details = json?.usageMetadata?.candidatesTokensDetails;
+            tokens = chat
+              ? json?.usage?.image_output_tokens
+              : Array.isArray(details)
+                ? details.find((d) => d?.modality === 'IMAGE')?.tokenCount
+                : undefined;
             image = chat ? chatImage(json) : findFirstInlineImageData(json);
           } catch {
             throw neonError('failed');
@@ -166,7 +182,7 @@ export function createNeonExecutor(
         if (!image || echoesToken(image.data) || echoesToken(image.mimeType))
           throw neonError('failed');
         job.signal?.throwIfAborted();
-        return yield* storeInlineImageResult({
+        const asset = yield* storeInlineImageResult({
           providerId,
           providerSlug: providerId,
           model,
@@ -179,6 +195,18 @@ export function createNeonExecutor(
           startedAt,
           files: { resolveLibraryPath, mkdir: mkdirSync, writeFile: writeFileSync, now: Date.now },
         });
+        const usdPerToken = chosen.usdPerToken;
+        const usd = chosen.usd[chosen.sizes.find((s) => s === size) ?? '1K'];
+        const imageOutputCost =
+          typeof tokens === 'number' &&
+          Number.isSafeInteger(tokens) &&
+          tokens > 0 &&
+          usdPerToken !== undefined
+            ? { tokens, usdPerToken, usd: Number((tokens * usdPerToken).toPrecision(10)) }
+            : usd === undefined
+              ? {}
+              : { usd };
+        return { ...asset, imageOutputCost };
       }),
     );
 }

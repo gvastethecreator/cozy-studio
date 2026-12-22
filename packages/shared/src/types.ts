@@ -116,7 +116,30 @@ export type JobFinalizationState =
   | 'catalog_recorded'
   | 'completed';
 
+// Only numeric output measurements travel with the image. An empty record means unknown.
+export interface ImageOutputCost {
+  usd?: number;
+  tokens?: number;
+  usdPerToken?: number;
+}
+export function readImageOutputCost(config: unknown): ImageOutputCost | undefined {
+  if (!isRecord(config) || !isRecord(config.imageOutputCost)) return;
+  const { usd, tokens, usdPerToken } = config.imageOutputCost;
+  if (typeof usd !== 'number' || !Number.isFinite(usd) || usd < 0) return {};
+  return {
+    usd,
+    ...(typeof tokens === 'number' &&
+    Number.isSafeInteger(tokens) &&
+    tokens > 0 &&
+    typeof usdPerToken === 'number' &&
+    Number.isFinite(usdPerToken) &&
+    usdPerToken >= 0
+      ? { tokens, usdPerToken }
+      : {}),
+  };
+}
 interface JobFinalizationBase {
+  imageOutputCost?: ImageOutputCost;
   sourcePath: string | null;
   /** Present only for provider results with more than one output, in provider order. */
   outputIndex?: number;

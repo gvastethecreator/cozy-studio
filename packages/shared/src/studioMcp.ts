@@ -641,7 +641,7 @@ export const studioMcpTools = {
   studio_job: {
     access: 'read',
     description:
-      'Read job status, error and result notices. With detail: true, includes requested model, reportedImageModel (ChatGPT), googleOptions and googleInteractionId (Nano Banana 3), reasoningEffort (Antigravity), kind, provider, workspace, batch, attempt, libraryOrganization, the last 20 events and saved Library images (with mimeType to distinguish layered SVG vs PNG preview, and hasModel: true when a 3D model was kept; notices say when a model was not saved). Use studio_catalog with job_id and the returned workspaceId as workspace_id to find them.',
+      'Read job status, error and result notices. With detail: true, includes requested model, reportedImageModel (ChatGPT), googleOptions and googleInteractionId (Nano Banana 3), reasoningEffort (Antigravity), kind, provider, workspace, batch, attempt, libraryOrganization, the last 20 events and saved Library images (imageOutputCost in USD when provided, tokens and usdPerToken for measured usage, usd alone for size estimates, empty for unknown, with mimeType to distinguish layered SVG vs PNG preview, and hasModel: true when a 3D model was kept; notices say when a model was not saved). Use studio_catalog with job_id and the returned workspaceId as workspace_id to find them.',
     schema: z.strictObject({ jobId: id, detail: z.boolean().default(false) }),
   },
   studio_batch: {

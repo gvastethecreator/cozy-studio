@@ -1,3 +1,4 @@
+import { readImageOutputCost } from '../../../packages/shared/src/types';
 import { readNeonCatalog } from './providers/neon/catalog';
 import { neonCost, selectedNeonModel } from '../../../packages/shared/src/providers/neon';
 import {
@@ -1905,7 +1906,8 @@ export function createMcpRoutes({
             .slice(-20)
             .map(({ type, message, createdAt }) => ({ type, message, createdAt })),
           catalogImages: catalogImages.map(
-            ({ id, filePath, thumbnailPath, mimeType, tags, hasModel }) => ({
+            ({ id, filePath, thumbnailPath, mimeType, tags, hasModel, generationConfig }) => ({
+              imageOutputCost: readImageOutputCost(generationConfig),
               id,
               filePath,
               thumbnailPath,
@@ -2202,7 +2204,13 @@ export function createMcpRoutes({
           model: plan.model,
           imageInputs: providerImageInputs(plan.providerId, plan.model),
           task: plan.kind,
-          ...(plan.providerId === 'neon' && neonCost(plan.model, input.imageSize, jobCount)),
+          ...(plan.providerId === 'neon' &&
+            neonCost(
+              plan.model,
+              input.imageSize,
+              jobCount,
+              (await readNeonCatalog()).catalog.images,
+            )),
           ...(customRecord && customProviderCostEstimate(customRecord.descriptor.cost, jobCount)),
           ...(isExtensionProviderId(plan.providerId) && {
             providerApprovalId: built.items[0].expectedProviderApprovalId,

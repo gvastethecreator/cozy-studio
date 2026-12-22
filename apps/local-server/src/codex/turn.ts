@@ -41,6 +41,7 @@ export interface TurnParams {
 }
 
 export interface TurnResult {
+  imageOutputCost?: import('../../../../packages/shared/src/types').ImageOutputCost;
   assets: { type: 'file'; sourcePath: string; mimeType: string }[];
   /** GLB files of a `model_generate` result; `previewIndex` names the asset of its picture (ADR 0023). */
   models?: { sourcePath: string; previewIndex: number }[];

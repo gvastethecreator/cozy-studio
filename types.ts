@@ -126,6 +126,7 @@ export interface ImageGenerationConfig {
 }
 
 export interface GeneratedImage {
+  imageOutputCost?: import('./packages/shared/src/types').ImageOutputCost;
   id: string;
   providerId?: string | null;
   providerModel?: string | null;

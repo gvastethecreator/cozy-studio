@@ -1,3 +1,4 @@
+import { readImageOutputCost } from '../packages/shared/src/types';
 import type { CatalogImage } from '../packages/shared/src';
 import type { GeneratedImage, GeneratedImageWithConfig } from '../types';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
@@ -113,6 +114,7 @@ export function materializeCatalogEntryImage(
   return {
     id: entry.id,
     providerId: entry.providerId,
+    imageOutputCost: readImageOutputCost(entry.generationConfig),
     ...(providerModel ? { providerModel } : {}),
     ...(googleInteractionId ? { googleInteractionId } : {}),
     mimeType: entry.mimeType,

@@ -1,15 +1,7 @@
 import { IconRefresh } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select';
 import type { GenerationProviderId } from '../../packages/shared/src/generationContracts';
 import {
   getProviderFacts,
@@ -41,18 +33,15 @@ import {
   providerRuntimeStatusDotClass,
 } from '../../lib/providerBrand';
 import { useT } from '../../lib/i18n';
-import { SettingsGroup, SettingsInfo, SettingsRow } from './SettingsLayout';
+import { SettingsGroup, SettingsRow } from './SettingsLayout';
 import { ComfyOffLine, ComfyStartButton } from '../ComfyStartButton';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
-import { AntigravityProviderControls } from './AntigravityProviderControls';
-import { GoogleProviderAuthControls } from './GoogleProviderAuthControls';
-import { SubscriptionAuthControls } from './SubscriptionAuthControls';
+import { ProviderAccountAuthControls } from './ProviderAccountAuthControls';
 import {
   ProviderDefaultsNotice,
   ProviderModelControl,
   ProviderRunOptions,
 } from './ProviderExecutionDefaultsFields';
-import { ProviderApiKeyControls } from './ProviderApiKeyControls';
 import { CustomProvidersSection, useCustomProviders } from './CustomProvidersSection';
 import { CustomProviderPage } from './CustomProviderPage';
 import {
@@ -61,17 +50,8 @@ import {
   isExtensionProviderId,
 } from '../../packages/shared/src/providers/registry';
 import { selectProviderReadiness } from '../../lib/providerReadiness';
-import {
-  CHATGPT_CREDIT_SPEND_POLICIES,
-  type ChatgptCreditSpendPolicy,
-} from '../../packages/shared/src/chatgptUsage';
+import type { ChatgptCreditSpendPolicy } from '../../packages/shared/src/chatgptUsage';
 import { localizedDiagnostics, localizedServerText } from '../../lib/serverText';
-
-const CREDIT_POLICY_LABEL_KEYS = {
-  ask: 'settings.providers.creditPolicy.ask',
-  use: 'settings.providers.creditPolicy.use',
-  stop: 'settings.providers.creditPolicy.stop',
-} as const satisfies Record<ChatgptCreditSpendPolicy, string>;
 
 interface SettingsProvidersPanelProps {
   formState: StudioSettingsFormState;
@@ -644,97 +624,5 @@ function UnavailableProviderRow(props: ProviderAccountProps) {
         </details>
       ) : null}
     </li>
-  );
-}
-
-function ProviderAccountAuthControls({
-  provider,
-  preflight,
-  subscriptionId,
-  chatgptCreditSpend,
-  onChangeChatgptCreditSpend,
-  onRefreshProviders,
-  apiKey,
-  onApiKeyChanged,
-  statusHint,
-}: {
-  provider: ProviderCapability;
-  preflight: ProviderPreflight | undefined;
-  subscriptionId: ReturnType<typeof subscriptionProviderIdForGeneration>;
-  statusHint?: string;
-  chatgptCreditSpend: ChatgptCreditSpendPolicy;
-  onChangeChatgptCreditSpend: (policy: ChatgptCreditSpendPolicy) => void;
-  onRefreshProviders?: () => Promise<void> | void;
-  apiKey?: ProviderSecretStatus;
-  onApiKeyChanged?: (next: ProviderSecretStatusResponse) => void;
-}) {
-  const { t } = useT();
-  return (
-    <>
-      {apiKey && onApiKeyChanged ? (
-        <ProviderApiKeyControls
-          status={apiKey}
-          initialResult={preflight?.connectionMessage}
-          onChanged={onApiKeyChanged}
-          onChecked={onRefreshProviders}
-        />
-      ) : null}
-      {provider.providerId === 'google' ? (
-        <GoogleProviderAuthControls onCredentialsChanged={onRefreshProviders} />
-      ) : subscriptionId ? (
-        <SubscriptionAuthControls
-          providerId={subscriptionId}
-          compact
-          optional={provider.canExecute}
-          statusHint={statusHint}
-        />
-      ) : null}
-      {provider.providerId === 'antigravity' ? (
-        <AntigravityProviderControls
-          canExecute={provider.canExecute}
-          localRuntimeState={preflight?.localRuntimeState}
-          cliVersion={preflight?.cliVersion}
-          defaultModel={preflight?.defaultModel}
-          availableModelOptions={preflight?.availableModelOptions}
-          onRefreshProviders={onRefreshProviders}
-        />
-      ) : null}
-      {provider.providerId === 'chatgpt' ? (
-        <Field className="settings-row settings-provider-credit-policy">
-          <FieldLabel
-            aria-label={t('settings.providers.creditPolicy.title')}
-            className="block min-w-0"
-          >
-            <strong>{t('settings.providers.creditPolicy.title')}</strong>
-            <SettingsInfo
-              label={t('settings.providers.creditPolicy.title')}
-              text={t('settings.providers.creditPolicy.info')}
-            />
-          </FieldLabel>
-          <Select<string>
-            modal={false}
-            value={String(chatgptCreditSpend)}
-            onValueChange={(nextValue: string | null) =>
-              onChangeChatgptCreditSpend((nextValue ?? '') as ChatgptCreditSpendPolicy)
-            }
-            items={CHATGPT_CREDIT_SPEND_POLICIES.map((policy) => ({
-              value: String(policy),
-              label: t(CREDIT_POLICY_LABEL_KEYS[policy]),
-            }))}
-          >
-            <SelectTrigger aria-label={t('settings.providers.creditPolicy.title')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CHATGPT_CREDIT_SPEND_POLICIES.map((policy) => (
-                <SelectItem key={policy} value={String(policy)}>
-                  {t(CREDIT_POLICY_LABEL_KEYS[policy])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      ) : null}
-    </>
   );
 }

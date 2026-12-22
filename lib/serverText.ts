@@ -43,7 +43,7 @@ export function localizedServerText(
           external && t('extensions.runCopyExternal', { runs: external }),
           missing && t('extensions.runCopyMissing', { runs: missing }),
           invalid && t('extensions.runCopyInvalid', { runs: invalid }),
-          t('extensions.runCopyRetry'),
+          !external && t('extensions.runCopyRetry'),
         ]
           .filter(Boolean)
           .join(' ');

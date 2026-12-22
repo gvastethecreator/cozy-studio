@@ -481,6 +481,12 @@ export async function createStudioApp(
       publishEvent,
     }),
     runMigration: {
+      outputRoots: () => [
+        ...listLibraries()
+          .filter((entry) => entry.kind === 'output')
+          .map((entry) => entry.path),
+        ...readExternalOutputSourceRegistry(settingsStorage).sources.map((source) => source.path),
+      ],
       library: () => ensureDefaultLibrary(),
       drain: (): Promise<void> => workflowRuns.drain(),
       busy: (recipeId) =>

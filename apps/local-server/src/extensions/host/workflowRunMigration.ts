@@ -12,6 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
+import { cleanOutputPathPart } from '../../../../../packages/shared/src/outputLayout';
 import { isSafeExtensionPath } from '../../../../../packages/shared/src/extensionApi/manifest';
 import { isPathInside } from '../../pathContainment';
 import { sha256Hex } from './files';
@@ -32,6 +33,7 @@ interface Migration {
   /** Host checks official origin, effective ownership and current grants before any access. */
   isAuthorized: () => boolean;
   db: Database;
+  outputRoots?: string[];
   language?: 'en' | 'es';
 }
 
@@ -117,12 +119,13 @@ async function inventory(root: string) {
 }
 
 // Pin the checked file for both hashing and copying. Never load full images into memory.
-async function readChecked(file: string, destination?: string, json = false) {
+async function readChecked(file: string, destination?: string, json = false, limit = Infinity) {
   const before = await inspect(file);
   check(
     before &&
       before.isFile() &&
       before.nlink === 1n &&
+      before.size <= limit &&
       (!json || before.size <= 16n * 1024n * 1024n),
   );
   const input = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -139,6 +142,16 @@ async function readChecked(file: string, destination?: string, json = false) {
     const hash = createHash('sha256');
     const bytes = Number(info.size);
     const buffer = Buffer.alloc(json ? bytes : Math.min(bytes, 256 * 1024));
+    // The bounded image reads also check the format and end marker on this same handle.
+    const header = Buffer.alloc(Number.isFinite(limit) && !json ? 24 : 0);
+    const footer = Buffer.alloc(header.length ? 12 : 0);
+    if (footer.length) {
+      check(bytes > header.length);
+      check(
+        (await input.read(footer, 0, footer.length, bytes - footer.length)).bytesRead ===
+          footer.length,
+      );
+    }
     const out = destination ? await open(destination, 'wx', 0o600) : null;
     try {
       if (destination) check(!path.relative(destination, await realpath(destination)));
@@ -152,6 +165,8 @@ async function readChecked(file: string, destination?: string, json = false) {
         );
         check(bytesRead);
         const chunk = buffer.subarray(start, start + bytesRead);
+        if (offset < header.length) chunk.copy(header, offset);
+
         hash.update(chunk);
         if (out) await out.writeFile(chunk);
         offset += bytesRead;
@@ -161,7 +176,13 @@ async function readChecked(file: string, destination?: string, json = false) {
     }
     const after = await input.stat({ bigint: true });
     check(after.size === info.size && after.nlink === 1n && after.ctimeNs === info.ctimeNs);
-    return { hash: hash.digest('hex'), bytes, text: json ? buffer.toString('utf8') : '' };
+    return {
+      hash: hash.digest('hex'),
+      bytes,
+      header,
+      footer,
+      text: json ? buffer.toString('utf8') : '',
+    };
   } finally {
     await input.close();
   }
@@ -264,14 +285,63 @@ function resolveRunCatalog(
   };
 }
 
-// The original location may use another OS or a previous Library root. It is metadata only:
-// never open a path from a record. A planned external destination is not a finished export.
-function portableRun(
+type Output = { source: string; hash: string; limit: number };
+
+// Check from the volume root down, before opening even a reservation. A junction can
+// redirect a parent back into the same output tree and still be unsafe.
+async function checkParents(file: string) {
+  const root = path.parse(file).root;
+  let dir = root;
+  for (const part of path.dirname(file).slice(root.length).split(path.sep).filter(Boolean)) {
+    dir = path.join(dir, part);
+    check(await directory(dir));
+  }
+}
+
+async function finishedOutput(options: Migration, id: string, file: unknown, ext: string) {
+  check(typeof file === 'string' && path.isAbsolute(file) && path.resolve(file) === file);
+  const name = path.basename(file, ext);
+  // reserveOutputPath can append a collision number after the 120-character stem.
+  const stem = name.length > 120 ? name.replace(/-[1-9]\d{0,3}$/, '') : name;
+  check(file.endsWith(ext) && stem && cleanOutputPathPart(stem, '') === stem);
+  const state = path.dirname(options.sourceDir);
+  const roots = [path.resolve(state, '../../outputs'), ...(options.outputRoots ?? [])];
+  check(
+    roots.some(
+      (root) =>
+        path.isAbsolute(root) &&
+        isSafeExtensionPath(path.relative(root, file).split(path.sep).join('/')),
+    ),
+  );
+  for (const part of file.slice(path.parse(file).root.length).split(path.sep)) safeName(part);
+  // Both old writers reserved the exact name (including custom templates and collision
+  // suffixes) for this run. Never trust outputContext or guess a replacement by basename.
+  const reservation = path.join(
+    state,
+    'output-reservations',
+    sha256Hex(file.toLowerCase()) + '.json',
+  );
+  check(options.isAuthorized());
+  await checkParents(reservation);
+  const saved = JSON.parse((await readChecked(reservation, undefined, true, 16 * 1024)).text);
+  check(saved.jobId === id && saved.path === file);
+  const json = ext === '.json';
+  const limit = (json ? 1 : 32) * 1024 * 1024;
+  await checkParents(file);
+  check(options.isAuthorized());
+  const { hash, bytes, text, header, footer } = await readChecked(file, undefined, json, limit);
+  return { output: { source: file, hash, limit }, bytes, text, header, footer };
+}
+
+// Only the status document owns finished outputs. Companion documents and all other
+// references still go through the ordinary run-local check.
+async function portableRun(
   runId: string,
   record: Record<string, unknown>,
   options: Migration,
   pending: Pending,
   files: Set<string>,
+  outputs: Map<string, Output>,
   missingRuns: Set<string>,
 ) {
   const paths = record.paths as Record<string, unknown>;
@@ -313,12 +383,6 @@ function portableRun(
     'sourcePath',
     'path',
   ];
-  const finalFiles = composed ? ['atlasPath', 'manifestPath'] : exported ? ['gifPath'] : [];
-  if (record.qa) finalFiles.push('qaReportPath');
-  for (const key of finalFiles) {
-    if (!paths[key]) missingFile();
-    requiredFiles.push(key);
-  }
   const local = (value: string) => {
     const relative = api.relative(origin, value).split(api.sep).join('/');
     return api.isAbsolute(value) && isSafeExtensionPath(relative) ? runId + '/' + relative : null;
@@ -327,22 +391,122 @@ function portableRun(
     typeof paths.statusPath === 'string' &&
       local(paths.statusPath) === runId + '/' + statusFiles[options.recipeId],
   );
+  const finalFiles = composed ? ['atlasPath', 'manifestPath'] : exported ? ['gifPath'] : [];
+  const external =
+    finalFiles.length > 0 &&
+    finalFiles.every((key) => typeof paths[key] === 'string' && !local(paths[key]));
+  let omitted = false;
+  if (external) {
+    const add = (name: string, output: Output) => {
+      const relative = runId + '/exports/' + name;
+      check(!files.has(relative));
+      files.add(relative);
+      outputs.set(relative, output);
+      return api.join(origin, 'exports', name);
+    };
+    const gif = Array.isArray(record.exports) && record.exports.length === 1 && record.exports[0];
+    if (animation) {
+      check(
+        gif &&
+          gif.format === 'gif' &&
+          gif.path === paths.gifPath &&
+          paths.exportsDir === api.dirname(gif.path),
+      );
+    }
+    // A missing or unusable derivative is recoverable. A destination collision, a
+    // changed source during copy or lost authorization must still abort publication.
+    const validate = async () => {
+      if (animation) {
+        const dimensions = (record.contract as { dimensions: { width: number; height: number } })
+          .dimensions;
+        const image = await finishedOutput(options, runId, paths.gifPath, '.gif');
+        check(
+          image.header.subarray(0, 6).toString('latin1') === 'GIF89a' &&
+            image.footer.at(-1) === 0x3b &&
+            image.bytes === gif.fileSizeBytes &&
+            image.header.readUInt16LE(6) === dimensions.width &&
+            image.header.readUInt16LE(8) === dimensions.height,
+        );
+        return { gif: image.output };
+      }
+      const image = await finishedOutput(options, runId, paths.atlasPath, '.png');
+      check(image.header.subarray(0, 16).toString('hex') === '89504e470d0a1a0a0000000d49484452');
+      check(image.footer.toString('hex') === '0000000049454e44ae426082');
+      const manifest = await finishedOutput(options, runId, paths.manifestPath, '.json');
+      const data = JSON.parse(manifest.text);
+      check(
+        data.version === 1 &&
+          data.mode === 'generated_art' &&
+          Array.isArray(data.frame_layout) &&
+          Array.isArray(record.rows) &&
+          data.frame_layout.length === record.rows.length &&
+          record.rows.every(
+            (row, i) =>
+              data.frame_layout[i].id === row.id &&
+              data.frame_layout[i].frames.length === row.frames,
+          ) &&
+          data.atlas.file === path.basename(image.output.source) &&
+          data.atlas.width === image.header.readUInt32BE(16) &&
+          data.atlas.height === image.header.readUInt32BE(20),
+      );
+      return { atlas: image.output, manifest: manifest.output };
+    };
+    const deleted = options.db.query(
+      'SELECT 1 FROM catalog_images WHERE is_deleted = 1 AND file_path = ? LIMIT 1',
+    );
+    const result = finalFiles.some((key) => deleted.get(paths[key] as string))
+      ? null
+      : await validate().catch(() => null);
+    check(options.isAuthorized());
+    if (result?.gif) {
+      paths.gifPath = gif.path = add('animation.gif', result.gif);
+      paths.exportsDir = api.join(origin, 'exports');
+      gif.publicUrl = null;
+    } else if (result?.atlas) {
+      paths.atlasPath = add('atlas.png', result.atlas);
+      paths.manifestPath = add('manifest.json', result.manifest);
+    } else {
+      omitted = true;
+      for (const key of finalFiles) delete paths[key];
+      if (animation) {
+        delete paths.exportsDir;
+        record.exports = [];
+      } else {
+        record.visualReview = { status: 'pending', acceptedAt: null };
+      }
+      record.qa = null;
+      if (
+        record.status === 'exported' ||
+        record.status === 'composed' ||
+        record.status === 'qa_passed'
+      )
+        record.status = animation ? 'ready_for_review' : 'ready_to_extract';
+      finalFiles.length = 0;
+    }
+  }
+  if (record.qa) finalFiles.push('qaReportPath');
+  for (const key of finalFiles) {
+    if (!paths[key]) missingFile();
+    requiredFiles.push(key);
+  }
   const resolveReferences = resolveRunCatalog(runId, record, options, pending, missingRuns);
   return function serialize(document: unknown) {
     resolveReferences(document);
+    if (document === record && omitted) missingRuns.add(runId);
     return JSON.stringify(document, portable, 2);
   };
-  function portable(key: string, value: unknown) {
-    if (key === 'outputContext') return undefined;
-    if (key === 'runDir') return 'runs/' + runId;
+  function portable(this: unknown, key: string, value: unknown) {
+    if (this === paths && key === 'outputContext') return undefined;
+    if (key === 'runDir' && value === origin) return 'runs/' + runId;
     if (value === null) return value;
     if (/Path$|Dir$|^path$/.test(key)) {
       check(typeof value === 'string');
       const relative = local(value);
       if (!relative) {
         if (
-          (!animation && !composed && (key === 'atlasPath' || key === 'manifestPath')) ||
-          (animation && !exported && (key === 'gifPath' || key === 'exportsDir'))
+          this === paths &&
+          ((!animation && !composed && (key === 'atlasPath' || key === 'manifestPath')) ||
+            (animation && !exported && (key === 'gifPath' || key === 'exportsDir')))
         )
           return undefined;
         pending.externalAssets++;
@@ -360,6 +524,7 @@ type Tree = Awaited<ReturnType<typeof inventory>>;
 type Document = { hash: string; updated?: string };
 
 async function planCopy(options: Migration, tree: Tree, pending: Pending) {
+  const outputs = new Map<string, Output>();
   const documents = new Map<string, Document>();
   const files = new Set(tree.files);
   const runs = tree.dirs.filter((name) => !name.includes('/'));
@@ -390,7 +555,7 @@ async function planCopy(options: Migration, tree: Tree, pending: Pending) {
     const active = (item: { status?: string }) =>
       item.status === 'generating' || item.status === 'correcting';
     if (active(record) || items.some(active)) return { active: id };
-    const portable = portableRun(id, record, options, pending, files, missingRuns);
+    const portable = await portableRun(id, record, options, pending, files, outputs, missingRuns);
     for (const file of companions.get(id)!) {
       const document = await load(file);
       const original = JSON.stringify(document, null, 2);
@@ -399,7 +564,7 @@ async function planCopy(options: Migration, tree: Tree, pending: Pending) {
     }
     documents.get(name)!.updated = portable(record) + '\n';
   }
-  return { documents, runs: runs.length, missingRuns: [...missingRuns] };
+  return { outputs, documents, runs: runs.length, missingRuns: [...missingRuns] };
 }
 
 // A second, independent pass over the written tree must match all file hashes, sizes and names,
@@ -410,7 +575,7 @@ async function snapshot(
   options: Migration,
   destination?: string,
   documents?: Map<string, Document>,
-  rewrite = false,
+  outputs?: Map<string, Output>,
 ) {
   const hash = createHash('sha256').update(JSON.stringify(tree.dirs));
   let bytes = 0;
@@ -424,8 +589,19 @@ async function snapshot(
     check(options.isAuthorized());
     const target = destination && path.join(destination, file);
     const document = documents?.get(file);
-    const updated = rewrite && document?.updated;
-    const source = await readChecked(path.join(root, file), updated ? undefined : target);
+    const updated = outputs && document?.updated;
+    const output = outputs?.get(file);
+    if (output) {
+      await checkParents(output.source);
+      check(options.isAuthorized());
+    }
+    const source = await readChecked(
+      output?.source ?? path.join(root, file),
+      updated ? undefined : target,
+      false,
+      output?.limit,
+    );
+    if (output) check(source.hash === output.hash);
     if (document) check(document.hash === source.hash);
     if (updated && target) {
       await writeFile(target, updated, { flag: 'wx', mode: 0o600 });
@@ -525,7 +701,13 @@ async function migrate(options: Migration) {
   // Never expose a partial tree under ExtensionData, including on revocation or failed checks.
   const stage = path.join(backup, 'staging');
   await mkdir(stage);
-  const copy = await snapshot(raw, tree, options, stage, documents, true);
+  const dirs = new Set(tree.dirs);
+  for (const name of plan.outputs.keys()) dirs.add(path.posix.dirname(name));
+  const expanded = {
+    dirs: [...dirs].sort(),
+    files: [...tree.files, ...plan.outputs.keys()].sort(),
+  };
+  const copy = await snapshot(raw, expanded, options, stage, documents, plan.outputs);
   check((await snapshot(stage, await inventory(stage), options)).hash === copy.hash);
   check((await snapshot(sourceDir, await inventorySource(), options)).hash === original.hash);
   check(!(await legacyRuns(library, recipeId)).length);

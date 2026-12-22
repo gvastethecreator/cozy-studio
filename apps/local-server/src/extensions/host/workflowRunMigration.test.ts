@@ -5,6 +5,7 @@ import { link, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, onTestFinished as afterTest } from 'vitest';
+import { sha256Hex } from './files';
 import { migrateWorkflowRuns, type MigratedWorkflowId } from './workflowRunMigration';
 
 function fixtureDb() {
@@ -16,8 +17,8 @@ function fixtureDb() {
     INSERT INTO workspaces VALUES ('default'), ('fixture-space'), ('moved');
     CREATE TABLE libraries(id, is_default, kind);
     INSERT INTO libraries VALUES ('home', 1, 'library'), ('other', 0, 'output');
-    CREATE TABLE catalog_images(id, public_url, library_id, workspace_id, is_deleted);
-    INSERT INTO catalog_images VALUES ('fixture-image', '/library/other/image.png', 'other', 'moved', 0),
+    CREATE TABLE catalog_images(id, public_url, library_id, workspace_id, is_deleted, file_path);
+    INSERT INTO catalog_images(id, public_url, library_id, workspace_id, is_deleted) VALUES ('fixture-image', '/library/other/image.png', 'other', 'moved', 0),
       ('local', '/library/home/local.png', 'home', 'fixture-space', 0),
       ('deleted', '/library/home/old.png', 'home', 'fixture-space', 1);
   `);
@@ -302,6 +303,97 @@ it('copies sprite atlas runs with portable paths', async ({ onTestFinished }) =>
     await readFile(atlas.rows[0].layoutGuidePath),
   );
   expect(await readFile(atlas.paths.statusPath)).toEqual(original);
+});
+
+it('copies only reserved finished outputs and keeps other runs usable without a missing or foreign export', async ({
+  onTestFinished,
+}) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'migration-'));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const images = path.join(root, 'Images');
+  const reservations = path.join(root, '.studio', 'state', 'output-reservations');
+  await mkdir(reservations, { recursive: true });
+  const reserve = async (id: string, file: string) => {
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(
+      path.join(reservations, sha256Hex(file.toLowerCase()) + '.json'),
+      JSON.stringify({ jobId: id, path: file }),
+    );
+  };
+  const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
+  const config = { ...options(root, 'animation-sequence'), outputRoots: [images] };
+  for (const id of ['good', 'missing', 'foreign']) {
+    const run = await legacySequence(root, id);
+    const dir = path.join(id === 'foreign' ? root : images, id);
+    const file = path.join(dir, '2026-12-22_134505Z_000010.gif');
+    await reserve(id, file);
+    if (id !== 'missing') await writeFile(file, gif);
+    const exported = {
+      ...run,
+      contract: { ...run.contract, dimensions: { width: 1, height: 1 } },
+      status: 'exported',
+      paths: { ...run.paths, gifPath: file, exportsDir: dir },
+      exports: [
+        {
+          path: file,
+          format: 'gif',
+          fileSizeBytes: gif.length,
+          publicUrl: '/library/other/result.gif',
+        },
+      ],
+    };
+    await writeFile(run.paths.statusPath, JSON.stringify(exported));
+  }
+  expect(await migrateWorkflowRuns(config)).toMatchObject({
+    status: 'copied',
+    runs: 3,
+    files: 16,
+    missingRuns: ['foreign', 'missing'],
+  });
+  for (const id of ['good', 'missing', 'foreign']) {
+    const copy = path.join(config.dataDir, 'runs', id);
+    const record = JSON.parse(
+      await readFile(path.join(copy, 'animation-sequence-run.json'), 'utf8'),
+    );
+    if (id === 'good') {
+      expect(record.exports[0]).toMatchObject({ path: record.paths.gifPath, publicUrl: null });
+      expect(record.paths.gifPath).toBe('runs/good/exports/animation.gif');
+      expect(await readFile(path.join(config.dataDir, record.paths.gifPath))).toEqual(gif);
+    } else {
+      expect(record).toMatchObject({ status: 'ready_for_review', exports: [], qa: null });
+      expect(record.paths.gifPath).toBeUndefined();
+      expect(existsSync(path.join(copy, 'exports'))).toBe(false);
+    }
+  }
+  const atlas = await legacyAtlas(root);
+  atlas.status = 'composed';
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const manifest = JSON.stringify({
+    version: 1,
+    mode: 'generated_art',
+    atlas: { file: 'reserved.png', width: 1, height: 1 },
+    frame_layout: atlas.rows.map(({ id, frames }) => ({ id, frames: Array(frames).fill({}) })),
+  });
+  for (const file of [atlas.paths.atlasPath, atlas.paths.manifestPath])
+    await reserve(atlas.id, file);
+  await writeFile(atlas.paths.atlasPath, png);
+  await writeFile(atlas.paths.manifestPath, manifest);
+  await writeFile(atlas.paths.statusPath, JSON.stringify(atlas));
+  const sprite = options(root, 'sprite-atlas');
+  expect(await migrateWorkflowRuns(sprite)).toMatchObject({ status: 'copied', missingRuns: [] });
+  const record = JSON.parse(
+    await readFile(path.join(sprite.dataDir, 'runs', atlas.id, 'status.json'), 'utf8'),
+  );
+  expect(record.status).toBe('composed');
+  expect(record.paths.atlasPath).toBe('runs/atlas-first/exports/atlas.png');
+  expect(record.paths.manifestPath).toBe('runs/atlas-first/exports/manifest.json');
+  expect(await readFile(path.join(sprite.dataDir, record.paths.atlasPath))).toEqual(png);
+  expect(await readFile(path.join(sprite.dataDir, record.paths.manifestPath), 'utf8')).toBe(
+    manifest,
+  );
 });
 
 it('reports legacy runs, foreign assets and unverifiable Catalog references without opening an external target', async ({

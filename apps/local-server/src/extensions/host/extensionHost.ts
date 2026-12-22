@@ -155,6 +155,7 @@ export interface ExtensionHostOptions {
   librarySave?: LibrarySave;
   analysis?: AnalysisJobIntake;
   runMigration?: {
+    outputRoots?: () => string[];
     library: () => { id: string; path: string };
     busy: (recipeId: MigratedWorkflowId) => boolean;
     drain: () => Promise<void>;
@@ -1785,6 +1786,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             libraryId,
             backupDir: path.resolve(options.dataDir, '..', 'ExtensionBackups'),
             db: migration.getDb(),
+            outputRoots: migration.outputRoots?.(),
             language: migration.language(),
             isAuthorized,
           });
@@ -1813,10 +1815,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
                 [
                   label + ' could not copy all runs. Studio kept the originals.',
                   older && 'Compare older runs in outputs (' + older + ') with your backup.',
-                  external && 'Put external files back in their run folders (' + external + ').',
+                  external &&
+                    'These runs reference unsupported files outside their folders (' +
+                      external +
+                      '). Keep the files in place. See the upgrade guide to restore the previous version.',
                   missing && 'Restore missing run files from backup (' + missing + ').',
                   invalid && 'Restore invalid Library links from backup (' + invalid + ').',
-                  'Then try enabling again.',
+                  !external && 'Then try enabling again.',
                 ]
                   .filter(Boolean)
                   .join(' '),

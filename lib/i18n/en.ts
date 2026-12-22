@@ -5513,12 +5513,13 @@ export const en = {
   'server.extension.runCopyPending':
     'Studio couldn’t copy all {label} runs. The originals are intact.',
   'extensions.runCopyOlder': 'Compare older runs in outputs ({runs}) with your backup.',
-  'extensions.runCopyExternal': 'Put external files back in their run folders ({runs}).',
+  'extensions.runCopyExternal':
+    'These runs reference unsupported files outside their folders ({runs}). Leave the files in place and follow the upgrade guide to recover the runs.',
   'extensions.runCopyMissing': 'Restore missing run files from backup ({runs}).',
   'extensions.runCopyInvalid': 'Restore invalid Library links from backup ({runs}).',
   'extensions.runCopyRetry': 'Then try enabling again.',
   'extensions.missingRunImages':
-    '{label} copied these runs with missing images: {runs}. Restore the images from Trash and reattach them, or attach replacements.',
+    '{label} copied these runs with missing images or exports: {runs}. Reattach missing images or export again.',
   'server.extension.runCopyConflict':
     'The original runs for {label} changed after the first copy. Studio kept both versions. Compare them with your backup and resolve the differences before trying again.',
   'server.extension.runCopyUnverified':

@@ -5659,14 +5659,14 @@ export const es: Dictionary = {
   'extensions.runCopyOlder':
     'Compara las ejecuciones antiguas de outputs ({runs}) con tu copia de seguridad.',
   'extensions.runCopyExternal':
-    'Devuelve los archivos externos a las carpetas de sus ejecuciones ({runs}).',
+    'Estas ejecuciones usan archivos externos no admitidos ({runs}). Deja los archivos en su lugar y sigue la guía de actualización para recuperar las ejecuciones.',
   'extensions.runCopyMissing':
     'Restaura los archivos que faltan ({runs}) desde tu copia de seguridad.',
   'extensions.runCopyInvalid':
     'Restaura los enlaces dañados de la Biblioteca ({runs}) desde tu copia de seguridad.',
   'extensions.runCopyRetry': 'Luego vuelve a intentar la activación.',
   'extensions.missingRunImages':
-    '{label} copió estas ejecuciones con imágenes faltantes: {runs}. Restáuralas de la papelera y vuelve a adjuntarlas o elige otras imágenes.',
+    '{label} copió estas ejecuciones sin algunas imágenes o exportaciones: {runs}. Vuelve a adjuntar las imágenes que faltan o exporta de nuevo.',
   'server.extension.runCopyConflict':
     'Las ejecuciones originales de {label} cambiaron después de la primera copia. Studio conservó ambas versiones. Compáralas con tu copia de seguridad y resuelve las diferencias antes de volver a intentarlo.',
   'server.extension.runCopyUnverified':

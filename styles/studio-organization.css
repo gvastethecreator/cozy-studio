@@ -1226,3 +1226,93 @@
     flex-basis: 100%;
   }
 }
+
+/* A tag or a collection as a switch for the whole selection. */
+.organize-chip {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-height);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+  color: var(--wb-ink);
+}
+.organize-chip > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 12px;
+  border-radius: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast, 120ms) ease;
+}
+.organize-chip > button:hover:not([aria-disabled='true']) {
+  background: color-mix(in oklab, var(--wb-ink) 8%, transparent);
+}
+.organize-chip > button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+.organize-chip > button[aria-disabled='true'] {
+  cursor: progress;
+}
+.organize-chip[data-state='all'] {
+  background: var(--accent-tint);
+  font-weight: 600;
+}
+.organize-chip[data-state='some'] > button:first-child {
+  padding-right: 4px;
+}
+.organize-chip-count {
+  color: var(--wb-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.organize-chip-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chip-color);
+}
+.organize-chip > .organize-chip-remove {
+  padding: 4px 9px 4px 5px;
+  color: var(--wb-muted);
+}
+.organize-chip-remove > svg {
+  width: 12px;
+  height: 12px;
+}
+.organize-chip-new {
+  align-items: center;
+  padding-left: 5px;
+}
+.organize-chip-new input {
+  width: 9.5rem;
+  min-width: 6rem;
+  max-width: 100%;
+  min-height: 0;
+  height: 100%;
+  padding: 4px 12px 4px 4px;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: inherit;
+}
+@supports (field-sizing: content) {
+  .organize-chip-new input {
+    width: auto;
+    field-sizing: content;
+  }
+}
+.organize-chip-new input:is(:focus, :focus-visible) {
+  outline: 0;
+}
+.organize-chip-new:focus-within {
+  outline: var(--focus-ring-width) solid var(--signal);
+  outline-offset: 0;
+}

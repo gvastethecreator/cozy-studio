@@ -47,6 +47,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Six more icons for extensions, so that similar ones no longer look the same. Each extension starts to use its own with its next version.
 - Dialogs share one frame: the title and the main action stay in view while the content scrolls. **Rename** is the first (Library → F2).
 - **Rename** one image with a name field and Enter. Several images keep the pattern and the preview (Library → F2).
+- **Organize** shows tags and collections as chips: one click adds or removes them, with Undo. The tags you use most are already there (Library, with images selected).
 
 ### Breaking changes and upgrade
 

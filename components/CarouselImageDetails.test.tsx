@@ -394,7 +394,7 @@ it('adds and removes collection membership for a mixed selection and preserves f
   fireEvent.change(input, { target: { value: 'New album' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create' }));
   expect(screen.getByRole('status').textContent).toBe('Saving collections…');
-  expect(input.disabled).toBe(true);
+  expect(input.readOnly).toBe(true);
   expect((screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement).disabled).toBe(true);
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Offline'));
   expect(screen.queryByRole('status')).toBeNull();
@@ -453,7 +453,7 @@ it('adds multiple normalized hashtags without losing existing metadata and remov
     alreadyUndone: false,
     skippedImageIds: [],
   });
-  const dialog = screen.getByRole('dialog', { name: 'Tags and collections' });
+  const dialog = screen.getByRole('dialog', { name: 'Organize image' });
   const undo = screen.getByRole('button', { name: 'Undo' });
   expect(dialog.contains(undo)).toBe(true);
   undo.focus();
@@ -461,7 +461,7 @@ it('adds multiple normalized hashtags without losing existing metadata and remov
   fireEvent.click(undo);
   await waitFor(() => expect(screen.getByText('#jefe')).toBeDefined());
   expect(onClose).not.toHaveBeenCalled();
-  expect(screen.getByRole('dialog', { name: 'Tags and collections' })).toBe(dialog);
+  expect(screen.getByRole('dialog', { name: 'Organize image' })).toBe(dialog);
   expect(undoCatalogOrganize).toHaveBeenLastCalledWith(
     'organize-00000000-0000-0000-0000-000000000001',
   );
@@ -513,7 +513,7 @@ it('blocks overlapping saves and isolates a late result after navigating to anot
   const remove = screen.getByRole('button', {
     name: 'Remove tag imported reference',
   }) as HTMLButtonElement;
-  expect(remove.disabled).toBe(true);
+  expect(remove.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(remove);
   expect(update).toHaveBeenCalledTimes(1);
   view.rerender(

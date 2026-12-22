@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Hono } from 'hono';
 import { createExtensionProxyRoutes } from '../proxyRoutes';
 import type { ExtensionHost } from '../extensionHost';
 import {
@@ -119,6 +120,22 @@ describe('stale engine cleanup', () => {
       await rm(dir, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+it('keeps the search index controls on the local page for every spelling of the path', async () => {
+  const proxy = vi.fn(async () => new Response('ok'));
+  const app = new Hono().route(
+    '/api/ext',
+    createExtensionProxyRoutes({ proxy } as unknown as ExtensionHost),
+  );
+  const post = (rest: string, headers = {}) =>
+    app.request(`http://localhost/api/ext/test.search/${rest}`, { method: 'POST', headers });
+  for (const rest of ['search/action', 'search%5Caction', 'search/act%09ion', '/search/action'])
+    expect((await post(rest)).status).toBe(403);
+  expect(proxy).not.toHaveBeenCalled();
+  const local = { Origin: 'http://localhost:17222', 'X-Requested-With': 'CozyStudio' };
+  expect((await post('search/action', local)).status).toBe(200);
+  expect((await post('search/status')).status).toBe(200);
 });
 
 describe('extension runtime manager', () => {

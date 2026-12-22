@@ -799,6 +799,7 @@ export function createExtensionRuntimeManager(
       const full = await status(ext);
       return {
         available: full.available,
+        job: full.job,
         models: full.models.map(({ id, label, installed, recommended }) => ({
           id,
           label,

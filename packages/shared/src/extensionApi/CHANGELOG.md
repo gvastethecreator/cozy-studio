@@ -2,6 +2,12 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.39.0
+
+- A server with `catalog.read` can set `contributes.librarySearch`. Studio posts a workspaceId, query (text or imageId), candidateIds and limit to `search/rank`. Return an array of ranked IDs. The first enabled contributor serves the Library. Return [RankedStatus](../catalogRanked.ts) from POST `search/status` with a workspaceId, and POST `search/action` with workspaceId and action. Require `confirm: "purge-index"` to purge. An optional modelId prompts the user to download before activation. Emit `index_changed` with workspaceId and changedCount after an indexing batch.
+- Use `ctx.catalog.indexPage(workspaceId, offsetOrId)` for file identities and `rgb(workspaceId, id, edge)` for square pixels. Search contributors with storage can call `ctx.storage.searchStore()` for a catalog-specific index file.
+- Files runtimes can pin exact npm release archives. The owning server can read a verified file with `ctx.runtime.file(name)` and follow the download job in `ctx.runtime.status()`. The existing official catalog baseline stays at 1.38.
+
 ## 1.38.0
 
 - When present, `neonModels` and `neonModel` on the Neon generation provider describe available choices and the default. Pass the selected `neonModel` with the generation request. Use the analysis client list for chat and vision models. Studio holds both credentials.

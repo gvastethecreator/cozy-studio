@@ -100,6 +100,7 @@ export interface RuntimeCatalog {
  * release asset on GitHub. Studio checks every redirect of the download again.
  */
 const PINNED_URLS = [
+  /^https:\/\/registry\.npmjs\.org\/(?:@[a-z0-9-]+\/)?([a-z0-9-]+)\/-\/\1-\d+\.\d+\.\d+\.tgz$/,
   /^https:\/\/huggingface\.co\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/resolve\/[0-9a-f]{40}\/(?:[A-Za-z0-9_.\-/]|%20)+$/,
   /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
 ];
@@ -442,6 +443,7 @@ export interface ExtensionRuntimeFolderOptions {
 
 /** What `ctx.runtime.status()` returns to the extension: no paths, no requests. */
 export interface ExtensionRuntimeSummary {
+  job?: ExtensionRuntimeJob | null;
   available: boolean;
   models: { id: string; label: string; installed: boolean; recommended: boolean }[];
   engineInstalled: boolean;

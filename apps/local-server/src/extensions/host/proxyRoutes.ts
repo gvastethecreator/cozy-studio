@@ -9,6 +9,7 @@ import type { ComfyStartEnv } from '../../comfyStatusRoutes';
 import type { ExtensionHost } from './extensionHost';
 import { RuntimeError } from './runtime/errors';
 import type { ExtensionRuntimeManager, RuntimeExtension } from './runtime/manager';
+import { isLocalStudioAction } from '../../localApiSecurity';
 import { answerError, EXTENSION_ID } from './routes';
 
 /** One `bytes=` range of a file of `size` bytes: `null` when absent or not understood, `'bad'` when unsatisfiable. */
@@ -156,6 +157,10 @@ export function createExtensionProxyRoutes(host: ExtensionHost, runtime?: Extens
       return c.json({ error: 'Unknown extension', code: 'extension_not_found' }, 404);
     const prefix = `/api/ext/${id}/`;
     const rest = c.req.path.startsWith(prefix) ? c.req.path.slice(prefix.length) : '';
+    // Read the path as the child's URL parser does: `search%5Caction` reaches `search/action` too.
+    const target = new URL(`http://localhost/${rest}`).pathname;
+    if (target.endsWith('/search/action') && !isLocalStudioAction(c.req))
+      return c.json({ error: 'Use the local Library controls.' }, 403);
     try {
       if (c.req.method === 'GET' && (rest.startsWith('ui/') || rest.startsWith('assets/'))) {
         const file = await host.staticFile(id, decodeURIComponent(rest));

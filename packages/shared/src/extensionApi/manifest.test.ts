@@ -87,6 +87,16 @@ describe('parseCodeExtensionManifest', () => {
         .ok,
     ).toBe(true);
     expect(parseCodeExtensionManifest(withProvider({}))).toMatchObject({ ok: true });
+    expect(
+      parseCodeExtensionManifest(
+        withCode({
+          ui: undefined,
+          permissions: ['catalog.read', 'storage', 'runtime'],
+          contributes: { librarySearch: true },
+          runtime: { kind: 'files', catalog: 'runtime/catalog.json', downloadsOnInstall: false },
+        }),
+      ).ok,
+    ).toBe(true);
     // API 1.19.0: a files runtime has no engine, so it needs only the permission and a UI.
     expect(
       parseCodeExtensionManifest(

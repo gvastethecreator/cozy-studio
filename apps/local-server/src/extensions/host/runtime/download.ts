@@ -17,6 +17,7 @@ const REDIRECT_HOST_SUFFIXES = ['.hf.co', '.huggingface.co'];
 export function isAllowedRuntimeUrl(url: URL, redirect: boolean): boolean {
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
   const host = url.hostname.toLowerCase();
+  if (host === 'registry.npmjs.org') return !redirect;
   if (DOWNLOAD_HOSTS.includes(host)) return true;
   if (!redirect) return false;
   return (

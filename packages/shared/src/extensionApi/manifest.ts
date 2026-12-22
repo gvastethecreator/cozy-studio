@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.38.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.39.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -136,6 +136,8 @@ export interface CodeExtensionContributions {
   rail?: CodeExtensionRail;
   settingsPanel?: boolean;
   libraryActions?: string[];
+  /** API 1.39.0. The server answers Library ranking and status requests. */
+  librarySearch?: boolean;
   /**
    * API 1.2.0: one of the extension's own tools with `read` access that proposes image names.
    * Studio's rename dialog calls it with `{imageIds}` (at most 4) and reads
@@ -1141,14 +1143,27 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
       );
     else if (!Array.isArray(permissions) || !permissions.includes('runtime'))
       issues.push('code.runtime needs the runtime permission');
-    else if (runtime.kind === 'files' && ui === undefined)
-      issues.push('a files runtime needs a ui entry to read its files');
+    else if (
+      runtime.kind === 'files' &&
+      ui === undefined &&
+      !(server && isRecord(code.contributes) && code.contributes.librarySearch === true)
+    )
+      issues.push('a files runtime needs a ui entry or Library search server to read its files');
   }
   parseTools(code, issues);
   parseContributes(code.contributes, issues);
   if (isRecord(code.contributes)) parseViewContributions(code.contributes, code, issues);
   if (isRecord(code.contributes) && code.contributes.settingsPanel === true && !ui)
     issues.push('code.contributes.settingsPanel needs a UI entry');
+  if (
+    isRecord(code.contributes) &&
+    code.contributes.librarySearch !== undefined &&
+    (code.contributes.librarySearch !== true ||
+      !server ||
+      !Array.isArray(permissions) ||
+      !permissions.includes('catalog.read'))
+  )
+    issues.push('librarySearch needs a server and catalog.read');
   const imageNames = isRecord(code.contributes) ? code.contributes.imageNames : undefined;
   if (imageNames !== undefined) {
     const tool = Array.isArray(code.tools)

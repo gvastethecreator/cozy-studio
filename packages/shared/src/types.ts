@@ -734,7 +734,13 @@ export interface CatalogBatchCommandResult {
 }
 
 export interface CatalogBatchChangedEventPayload {
-  action: CatalogBatchCommandResult['action'] | 'organize' | 'import' | 'move' | 'rename';
+  action:
+    | CatalogBatchCommandResult['action']
+    | 'ranked'
+    | 'organize'
+    | 'import'
+    | 'move'
+    | 'rename';
   changedCount: number;
   scope:
     | { kind: 'all' }

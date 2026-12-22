@@ -249,6 +249,7 @@ export interface ExtensionHost {
     reviewId: string,
     accept: boolean,
   ): Promise<{ catalogId: string } | null>;
+  librarySearch(): Promise<string | undefined>;
   list(): Promise<CodeExtensionsResponse>;
   /** Verified, enabled first-party providers. No extension process starts here. */
   listApprovedProviders(): Promise<ApprovedProviders[]>;
@@ -268,6 +269,7 @@ export interface ExtensionHost {
     },
   ): Promise<CodeExtensionListItem>;
   disable(id: string): Promise<void>;
+  stopServer(id: string): Promise<void>;
   reload(id: string): Promise<void>;
   remove(id: string): Promise<void>;
   eraseData(id: string): Promise<{ backup: string; files: number }>;
@@ -924,6 +926,29 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         await writeFile(settingsFileOf(id), text, 'utf8');
         return null;
       }
+      case 'storage.searchStore':
+        if (
+          !evaluated.installed.manifest.code.contributes?.librarySearch ||
+          !evaluated.granted.includes('catalog.read')
+        )
+          throw invalidArgs('Library search only');
+        return (await import('../../catalogIndex')).searchStore(id, dataDirOf(id));
+      case 'runtime.file':
+        return (
+          (await runtimeManager().verifiedFile(runtimeOf(evaluated), asString(args[0], 'fileName')))
+            ?.path ?? null
+        );
+      case 'catalog.indexPage':
+        return (await import('../../catalogIndex')).indexPage(
+          asString(args[0], 'workspace'),
+          args[1],
+        );
+      case 'catalog.rgb':
+        return (await import('../../catalogIndex')).rgb(
+          asString(args[0], 'workspace'),
+          asString(args[1], 'imageId'),
+          args[2],
+        );
       case 'catalog.workspaces':
         return catalog.workspaces();
       case 'catalog.page': {
@@ -984,6 +1009,17 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       case 'events.emit': {
         const name = asString(args[0], 'name');
         if (!EVENT_NAME.test(name)) throw invalidArgs('event names are lowercase words');
+        if (
+          name === 'index_changed' &&
+          evaluated.installed.manifest.code.contributes?.librarySearch
+        ) {
+          const payload = asObject(args[1], 'index');
+          options.publishEvent('catalog.batch_changed', {
+            action: 'ranked',
+            scope: { kind: 'workspace', workspaceId: asString(payload.workspaceId, 'workspaceId') },
+            changedCount: Number(payload.changedCount) || 0,
+          });
+        }
         options.publishEvent(`ext.${id}.${name}`, args[1] ?? null);
         return null;
       }
@@ -1212,6 +1248,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       ...(manifest.code.contributes?.settingsPanel ? { settingsPanel: true } : {}),
       ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
+      librarySearch: manifest.code.contributes?.librarySearch,
       libraryActions: manifest.code.contributes?.libraryActions ?? [],
       viewActions: manifest.code.contributes?.viewActions,
       keepMounted: manifest.code.contributes?.keepMounted,
@@ -1543,6 +1580,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         ? { listing: entry.listing, descriptor: entry.descriptor, workflow: entry.workflow }
         : null;
     },
+    async librarySearch() {
+      const { evaluated } = await listEvaluated();
+      return evaluated.find(
+        (item) =>
+          item.state === 'enabled' && item.installed.manifest.code.contributes?.librarySearch,
+      )?.installed.manifest.id;
+    },
     async list() {
       const { listing, evaluated } = await listEvaluated(true);
       const installedIds = new Set(listing.codeExtensions.map((item) => item.manifest.id));
@@ -1563,6 +1607,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         : [];
       return {
         apiVersion: STUDIO_EXTENSION_API_VERSION,
+        previousSearchIndex: existsSync((await import('../../catalogIndex')).previousIndex()),
         extensions: await Promise.all(evaluated.map(toListItem)),
         keptData: await Promise.all(
           keptIds.map(async (id) => ({ id, bytes: await folderBytes(dataDirOf(id)) })),
@@ -1919,6 +1964,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       await Promise.all([stopSupervisor(id), stopComfyFor(id, true)]);
       options.log('info', `[${id}] disabled`);
     },
+    stopServer: stopSupervisor,
     async reload(id) {
       invalidateTransfer(id);
       hashCache.clear();

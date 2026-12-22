@@ -87,6 +87,7 @@ const ctx: ExtensionServerContext = {
     fetch: (slot, request) => credentialCall('credentials.fetch', slot, request) as never,
   },
   storage: {
+    searchStore: () => callHost('storage.searchStore') as never,
     get dir() {
       if (!dataDir) throw new Error('This extension does not have the storage permission.');
       return dataDir;
@@ -124,6 +125,8 @@ const ctx: ExtensionServerContext = {
     },
   },
   catalog: {
+    indexPage: (workspace, cursor) => callHost('catalog.indexPage', workspace, cursor) as never,
+    rgb: (workspace, id, edge) => callHost('catalog.rgb', workspace, id, edge) as never,
     workspaces: () => callHost('catalog.workspaces') as never,
     page: (query) => callHost('catalog.page', query) as never,
     image: (imageId) => callHost('catalog.image', imageId) as never,
@@ -151,6 +154,7 @@ const ctx: ExtensionServerContext = {
     },
   },
   runtime: {
+    file: (name) => callHost('runtime.file', name) as never,
     status: () => callHost('runtime.status') as never,
     start: (modelId, options) =>
       callHost('runtime.start', modelId ?? null, options?.cpuExperts ?? false) as never,

@@ -200,6 +200,8 @@ export interface ExtensionServerContext {
   readonly credentials: ExtensionCredentialsApi;
   /** The extension's own data folder `ExtensionData/<id>/`. Needs `storage`. */
   readonly storage: {
+    /** Per-catalog search store. Previous assets are read-only. */
+    searchStore(): Promise<{ file: string; previousAssets: string | null }>;
     readonly dir: string;
     /** A path inside the data folder; throws for a name that escapes it. */
     file(name: string): string;
@@ -226,6 +228,13 @@ export interface ExtensionServerContext {
   /** Needs `catalog.read`; `organize`, `undo` and `checkUndo` need `catalog.organize`. */
   readonly catalog: {
     workspaces(): Promise<{ id: string; name: string }[]>;
+    /** API 1.39.0. Live files in pages of 128, or one image. No Library paths. */
+    indexPage(
+      workspaceId: string,
+      cursor: number | string,
+    ): Promise<{ id: string; stamp: string | null }[]>;
+    /** Upright, sRGB, square linear resize, no alpha. Edge from 16 through 512. */
+    rgb(workspaceId: string, id: string, edge: number): Promise<Uint8Array | null>;
     page(query: ExtensionCatalogPageQuery): Promise<ExtensionCatalogPage>;
     image(id: string): Promise<ExtensionCatalogImage | null>;
     /** API 1.30.0. An imported input has no generation prompt. */
@@ -265,6 +274,8 @@ export interface ExtensionServerContext {
    */
   readonly runtime: {
     status(): Promise<ExtensionRuntimeSummary>;
+    /** API 1.39.0. Read-only, receipt-checked files in this extension's catalog. */
+    file(name: string): Promise<string | null>;
     /** Without `modelId`: the recommended installed model, else the first installed one. */
     /** API 1.30.0. Set cpuExperts only when the user chooses CPU offload. */
     start(
@@ -917,6 +928,7 @@ export interface CodeExtensionListItem {
   rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
   /** Action ids that open the view from a Library selection or a workspace menu. */
   libraryActions: string[];
+  librarySearch?: boolean;
   viewActions?: CodeExtensionContributions['viewActions'];
   keepMounted?: boolean;
   imageBadge?: CodeExtensionContributions['imageBadge'];
@@ -934,6 +946,7 @@ export interface CodeExtensionListWorkflow extends CodeExtensionWorkflow {
 }
 
 export interface CodeExtensionsResponse {
+  previousSearchIndex?: boolean;
   apiVersion: string;
   extensions: CodeExtensionListItem[];
   /** Data folders of extensions that are no longer installed. */

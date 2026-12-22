@@ -48,6 +48,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Dialogs share one frame: the title and the main action stay in view while the content scrolls. **Rename** is the first (Library → F2).
 - **Rename** one image with a name field and Enter. Several images keep the pattern and the preview (Library → F2).
 - **Organize** shows tags and collections as chips: one click adds or removes them, with Undo. The tags you use most are already there (Library, with images selected).
+- **Move** lists your workspaces with their number of images, and can make a new one on the spot (Library, with images selected).
 
 ### Breaking changes and upgrade
 

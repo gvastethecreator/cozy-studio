@@ -571,19 +571,17 @@ export const es: Dictionary = {
   'library.compareLimit': 'Comparar hasta {count} imágenes',
   'library.compare': 'Comparar lado a lado',
   'library.moveSelected': 'Mover a otro espacio…',
-  'library.move.heading': 'Mover a otro espacio',
+  'library.move.heading': { one: 'Mover imagen', other: 'Mover {count} imágenes' },
   'library.move.description': {
-    one: 'Mueve {count} imagen y su archivo a otro espacio. Conserva sus etiquetas y sale de las colecciones de este espacio.',
-    other:
-      'Mueve {count} imágenes y sus archivos a otro espacio. Conservan sus etiquetas y salen de las colecciones de este espacio.',
+    one: 'Conserva sus etiquetas y sale de sus colecciones.',
+    other: 'Conservan sus etiquetas y salen de sus colecciones.',
   },
   'library.move.target': 'Espacio',
+  'library.move.new': 'Nuevo espacio…',
   'library.move.loadFailed': 'No se pudieron cargar los espacios.',
   'library.move.loading': 'Cargando espacios…',
-  'library.move.noTargets': 'No hay otro espacio. Crea uno primero.',
   'library.move.submit': 'Mover',
   'library.move.moving': 'Moviendo…',
-  'library.move.cancel': 'Cancelar',
   'library.move.done': {
     one: 'Se movió {count} imagen a {workspace}.',
     other: 'Se movieron {count} imágenes a {workspace}.',

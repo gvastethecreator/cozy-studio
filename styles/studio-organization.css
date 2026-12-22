@@ -1227,6 +1227,39 @@
   }
 }
 
+/* One choice of a list inside a dialog: the row is the radio. */
+.task-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  color: var(--wb-ink);
+  cursor: pointer;
+  transition: background-color var(--motion-fast, 120ms) ease;
+}
+.task-option:hover {
+  background: color-mix(in oklab, var(--wb-ink) 5%, transparent);
+}
+.task-option:has(input:checked) {
+  background: var(--accent-tint);
+  font-weight: 600;
+}
+.task-option:has(> [type='radio']:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+.task-option:has(input:disabled) {
+  cursor: default;
+  opacity: var(--disabled-opacity);
+}
+.task-option-count {
+  color: var(--wb-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A tag or a collection as a switch for the whole selection. */
 .organize-chip {
   display: inline-flex;

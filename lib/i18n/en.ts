@@ -555,19 +555,17 @@ export const en = {
   'library.compareLimit': 'Compare up to {count} images',
   'library.compare': 'Compare side by side',
   'library.moveSelected': 'Move to workspace…',
-  'library.move.heading': 'Move to workspace',
+  'library.move.heading': { one: 'Move image', other: 'Move {count} images' },
   'library.move.description': {
-    one: 'Move {count} image and its file to another workspace. It keeps its tags and leaves the collections of this workspace.',
-    other:
-      'Move {count} images and their files to another workspace. They keep their tags and leave the collections of this workspace.',
+    one: 'It keeps its tags and leaves its collections.',
+    other: 'They keep their tags and leave their collections.',
   },
   'library.move.target': 'Workspace',
+  'library.move.new': 'New workspace…',
   'library.move.loadFailed': 'Could not load workspaces.',
   'library.move.loading': 'Loading workspaces…',
-  'library.move.noTargets': 'There is no other workspace. Create one first.',
   'library.move.submit': 'Move',
   'library.move.moving': 'Moving…',
-  'library.move.cancel': 'Cancel',
   'library.move.done': {
     one: 'Moved {count} image to {workspace}.',
     other: 'Moved {count} images to {workspace}.',

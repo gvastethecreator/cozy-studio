@@ -1,28 +1,34 @@
-import { Field, FieldLabel } from '@/components/ui/field';
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { IconFolderShare } from '@tabler/icons-react';
-import React, { useEffect, useState } from 'react';
+import { IconPlus as Plus } from '@tabler/icons-react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { CatalogMoveResult, StudioWorkspace } from '../packages/shared/src';
+import {
+  pickNextWorkspaceAccent,
+  type CatalogMoveResult,
+  type StudioWorkspace,
+} from '../packages/shared/src';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { TaskDialog, useTaskDialog } from '@/components/ui/task-dialog';
 import { useToastUi } from '../contexts/GlobalContext';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { useT } from '../lib/i18n';
+import { useWorkspaceState } from '../contexts/WorkspaceContext';
+import { useCatalogWorkspaceSummaries } from '../hooks/useCatalogWorkspaceSummaries';
+import { formatNumber, useT } from '../lib/i18n';
 import { moveCatalogImages } from '../services/studio-api/catalog';
-import { listWorkspaces } from '../services/studio-api/workspaces';
+import {
+  createWorkspace,
+  listWorkspaces,
+  mapStudioWorkspaceToUi,
+} from '../services/studio-api/workspaces';
 import { WorkspaceMark } from './workspaces/WorkspaceMark';
 
-/** Moves the selected images, file and catalog entry, to another existing workspace. */
+/** Not a workspace id: the row that makes one. */
+const NEW = '+new';
+
+/** Moves the selected images, file and catalog entry, to another workspace, or to a new one. */
 export function MoveToWorkspaceDialog({
   imageIds,
   workspaceId,
-  onClose: onClosed,
+  onClose,
   onMoved,
 }: {
   imageIds: string[];
@@ -30,43 +36,60 @@ export function MoveToWorkspaceDialog({
   onClose: () => void;
   onMoved: (result: CatalogMoveResult, targetName: string) => void;
 }) {
-  const [dialogOpen, setDialogOpen] = React.useState(true);
-  const onClose = () => setDialogOpen(false);
-
+  const dialog = useTaskDialog(onClose);
   const { t } = useT();
   const { addToast } = useToastUi();
-  const [targets, setTargets] = useState<StudioWorkspace[] | null>(null);
+  const { adoptWorkspace } = useWorkspaceState();
+  const { summaries, isLoaded: counted } = useCatalogWorkspaceSummaries();
+  const [workspaces, setWorkspaces] = useState<StudioWorkspace[] | null>(null);
   const [target, setTarget] = useState('');
+  const [newName, setNewName] = useState('');
   const [moving, setMoving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const newNameRef = useRef<HTMLInputElement>(null);
+  const others = (list: StudioWorkspace[]) =>
+    workspaceId === '@all' ? list : list.filter(({ id }) => id !== workspaceId);
   useEffect(() => {
-    setTargets(null);
-    setTarget('');
-    setLoadError(null);
     let active = true;
+    setLoadError(null);
     listWorkspaces().then(
-      (workspaces) => {
+      (list) => {
         if (!active) return;
-        const others =
-          workspaceId === '@all' ? workspaces : workspaces.filter(({ id }) => id !== workspaceId);
-        setTargets(others);
-        setTarget(others[0]?.id ?? '');
+        setWorkspaces(list);
+        setTarget(others(list)[0]?.id ?? NEW);
       },
       (error: unknown) => {
-        if (!active) return;
-        setLoadError(error instanceof Error ? error.message : '');
+        if (active) setLoadError(error instanceof Error ? error.message : '');
       },
     );
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `others` depends on workspaceId only.
   }, [workspaceId, attempt]);
+  const creating = target === NEW;
+  useEffect(() => {
+    if (creating) newNameRef.current?.focus();
+  }, [creating]);
+
   const move = async () => {
-    const name = targets?.find(({ id }) => id === target)?.name ?? target;
+    if (moving || !workspaces || !target || (creating && !newName.trim())) return;
     setMoving(true);
     try {
-      const result = await moveCatalogImages(target, imageIds);
+      let destination = workspaces.find(({ id }) => id === target);
+      if (!destination) {
+        destination = await createWorkspace({
+          name: newName.trim(),
+          accent: pickNextWorkspaceAccent(workspaces.map(({ accent }) => accent)),
+        });
+        adoptWorkspace(mapStudioWorkspaceToUi(destination), { activate: false });
+        // If the move fails now, the next try uses the workspace that this one made.
+        setWorkspaces([...workspaces, destination]);
+        setTarget(destination.id);
+      }
+      const { id, name } = destination;
+      const result = await moveCatalogImages(id, imageIds);
       if (result.skipped.length || result.failed.length)
         addToast(
           t('library.move.partial', {
@@ -77,132 +100,99 @@ export function MoveToWorkspaceDialog({
           }),
           result.failed.length ? 'error' : 'info',
         );
-      else
-        addToast(
-          t('library.move.done', { count: result.moved.length, workspace: name }),
-          'success',
-        );
+      // The Library's own message says a full move, with Undo.
       onMoved(result, name);
-      onClose();
+      dialog.close();
     } catch (error) {
       addToast(error instanceof Error ? error.message : t('library.move.failed'), 'error');
       setMoving(false);
     }
   };
+  const row = (id: string) => ({
+    type: 'radio' as const,
+    name: 'move-target',
+    value: id,
+    checked: target === id,
+    disabled: moving,
+    onChange: () => setTarget(id),
+  });
   return createPortal(
-    <Dialog
-      open={dialogOpen}
-      onOpenChange={(next) => {
-        if (!next && !moving) onClose();
-      }}
-      onOpenChangeComplete={(next) => {
-        if (!next) onClosed();
+    <TaskDialog
+      dialog={dialog}
+      title={t('library.move.heading', { count: imageIds.length })}
+      hint={t('library.move.description', { count: imageIds.length })}
+      busy={moving}
+      initialFocus="input:checked"
+      bodyClassName="px-3"
+      onSubmit={() => void move()}
+      action={{
+        label: t('library.move.submit'),
+        disabled: !workspaces || !target || (creating && !newName.trim()),
+        status: moving ? 'pending' : undefined,
+        pendingLabel: t('library.move.moving'),
       }}
     >
-      <DialogContent
-        showCloseButton={false}
-        initialFocus={'select'}
-        aria-label={t('library.move.heading')}
-        onClick={(event) => event.stopPropagation()}
-        className="max-w-md sm:max-w-md gap-0 p-5"
-      >
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <IconFolderShare aria-hidden="true" className="size-5" />
-          {t('library.move.heading')}
-        </h2>
-        <p className="mt-1 text-xs text-[color:var(--wb-muted)]">
-          {t('library.move.description', { count: imageIds.length })}
-        </p>
-        {loadError !== null ? (
-          <div className="mt-4 space-y-2">
-            <p
-              role="alert"
-              className="text-xs text-[color:var(--wb-warning)] [overflow-wrap:anywhere]"
-            >
-              {t('library.move.loadFailed')} {loadError}
-            </p>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setAttempt((n) => n + 1)}
-            >
-              {t('library.retry')}
-            </Button>
-          </div>
-        ) : targets === null ? (
-          <p role="status" className="mt-4 text-xs">
-            {t('library.move.loading')}
+      {loadError !== null ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2">
+          <p
+            role="alert"
+            className="min-w-0 [overflow-wrap:anywhere] text-[color:var(--wb-warning)]"
+          >
+            {t('library.move.loadFailed')} {loadError}
           </p>
-        ) : targets.length === 0 ? (
-          <p className="mt-4 text-xs">{t('library.move.noTargets')}</p>
-        ) : (
-          (() => {
-            const selectedWorkspace = targets.find(({ id }) => id === target) ?? null;
-            return (
-              <Field className="mt-4 block text-xs">
-                <FieldLabel className="block">{t('library.move.target')}</FieldLabel>
-                <Select<string>
-                  modal={false}
-                  value={String(target)}
-                  disabled={moving}
-                  onValueChange={(nextValue: string | null) => setTarget(nextValue ?? '')}
-                  items={targets.map(({ id, name }) => ({ value: id, label: name }))}
-                >
-                  <SelectTrigger className="studio-well mt-1 h-auto w-full py-1.5">
-                    <span className="flex min-w-0 items-center gap-2">
-                      {selectedWorkspace ? (
-                        <WorkspaceMark
-                          accent={selectedWorkspace.accent}
-                          emoji={selectedWorkspace.emoji}
-                          size="xs"
-                        />
-                      ) : null}
-                      <SelectValue className="whitespace-normal [overflow-wrap:anywhere]" />
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {targets.map(({ id, name, accent, emoji }) => (
-                      <SelectItem
-                        key={id}
-                        value={id}
-                        label={name}
-                        className="[&_[data-slot=select-item-text]]:whitespace-normal [overflow-wrap:anywhere]"
-                      >
-                        <span className="flex items-center gap-2">
-                          <WorkspaceMark accent={accent} emoji={emoji} size="xs" />
-                          <span>{name}</span>
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            );
-          })()
-        )}
-        <div className="mt-5 flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={onClose}
-            disabled={moving}
-            className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
-          >
-            {t('library.move.cancel')}
-          </Button>
-          <Button
-            variant="default"
-            type="button"
-            onClick={() => void move()}
-            disabled={moving || !target}
-            className=" rounded px-3 py-2 text-xs font-semibold"
-          >
-            {moving ? t('library.move.moving') : t('library.move.submit')}
+          <Button type="button" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            {t('library.retry')}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>,
+      ) : !workspaces ? (
+        <p role="status" className="px-2 text-[color:var(--wb-muted)]">
+          {t('library.move.loading')}
+        </p>
+      ) : (
+        <fieldset className="grid min-w-0 gap-0.5">
+          <legend className="sr-only">{t('library.move.target')}</legend>
+          {others(workspaces).map(({ id, name, accent, emoji }) => (
+            <label key={id} className="task-option">
+              <input {...row(id)} className="sr-only" />
+              <WorkspaceMark accent={accent} emoji={emoji} keepEmpty />
+              <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
+              {counted ? (
+                <span className="task-option-count">
+                  {formatNumber(
+                    summaries.find((summary) => summary.workspaceId === id)?.imageCount ?? 0,
+                  )}
+                </span>
+              ) : null}
+            </label>
+          ))}
+          <label className="task-option">
+            <input {...row(NEW)} className="sr-only" />
+            <span className="grid size-6 shrink-0 place-items-center">
+              <Plus aria-hidden="true" className="size-4" />
+            </span>
+            {creating ? (
+              <>
+                <span id="move-new-name" className="sr-only">
+                  {t('workspaces.nameLabel')}
+                </span>
+                <Input
+                  aria-labelledby="move-new-name"
+                  ref={newNameRef}
+                  placeholder={t('workspaces.nameLabel')}
+                  className="min-w-0 flex-1"
+                  maxLength={80}
+                  value={newName}
+                  disabled={moving}
+                  onChange={(event) => setNewName(event.target.value)}
+                />
+              </>
+            ) : (
+              <span className="min-w-0 flex-1">{t('library.move.new')}</span>
+            )}
+          </label>
+        </fieldset>
+      )}
+    </TaskDialog>,
     document.body,
   );
 }

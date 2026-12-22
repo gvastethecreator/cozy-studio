@@ -805,96 +805,122 @@
   text-align: center;
 }
 
-/* Providers: one line per provider, options only for the default. */
-.settings-provider-list,
-.settings-provider-subsection ul {
+/* Providers: one row each. The model of the one in use sits in its row. */
+.settings-provider-rows {
   display: grid;
-  gap: var(--space-1, 4px);
   min-width: 0;
 }
-.settings-provider-option,
-.settings-provider-row-line {
-  display: flex;
+.settings-provider-row {
+  container-type: inline-size;
   min-width: 0;
-  min-height: var(--control-height-lg);
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-1, 4px) var(--space-3);
   font-size: var(--type-xs);
-  color: var(--wb-ink);
 }
-.settings-provider-option {
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-panel);
-  cursor: pointer;
-}
-.settings-provider-option[data-selected='true'] {
-  background: var(--accent-tint);
-}
-.settings-provider-option:focus-within {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: 2px;
-}
-.settings-provider-option-name {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-.settings-provider-option-meta {
-  min-width: 0;
-  flex: 1;
-  color: var(--wb-muted);
-  overflow-wrap: anywhere;
-}
-/* Runtime state sits with its text, not on the logo, so it never reads as a second radio. */
-.settings-provider-status-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-inline-end: 6px;
-  border-radius: 50%;
-  vertical-align: 1px;
-}
-/* The reason is the fix for that provider: it wraps, so no language cuts it off. */
-.settings-provider-reason {
-  overflow: visible;
-  color: var(--wb-muted);
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-}
-.settings-provider-selected {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-panel);
-}
-.settings-provider-selected h4,
-.settings-provider-subsection h4 {
-  font-size: var(--type-xs);
-  font-weight: 600;
-  color: var(--wb-muted);
-}
-.settings-provider-model {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
+.settings-provider-row + .settings-provider-row {
   border-top: var(--wb-border-width) solid var(--wb-line);
 }
-.settings-provider-selected > .settings-provider-attention,
-.settings-provider-selected > .settings-provider-details,
-.settings-provider-selected .settings-account-auth {
-  margin-top: 0;
-  padding-top: 0;
+.settings-provider-row[data-in-use] {
+  padding-inline: var(--space-2);
+  border-radius: var(--wb-radius);
+  background: var(--accent-tint);
 }
-.settings-provider-selected .settings-account-auth {
-  border-top: 0;
+.settings-provider-row-line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto 1.75rem;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.5rem;
+  padding-block: var(--space-2);
+}
+.settings-provider-row-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--wb-radius);
+  background: color-mix(in srgb, var(--wb-ink) 9%, transparent);
+  color: var(--wb-ink);
+}
+/* A custom provider's letter is its tile. */
+.settings-provider-row-icon[data-custom] > span {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: inherit;
+  font-size: var(--type-sm) !important;
+}
+.settings-provider-row-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.settings-provider-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--wb-ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.settings-provider-row-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--wb-muted);
+  line-height: 1.5;
+}
+.settings-provider-row-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.settings-provider-row-model {
+  display: block;
+  width: 16rem;
+  max-width: 45cqi;
+}
+.settings-provider-row > .settings-provider-attention {
+  margin: 0 0 var(--space-2);
+}
+.settings-provider-row .settings-account-auth {
+  margin-top: 0;
+}
+.settings-provider-row .settings-provider-attention {
+  margin-top: 0;
+  font-size: var(--type-xs);
+}
+/* Narrow: the model, then every action, takes its own line, so no name is squeezed. */
+@container (max-width: 30rem) {
+  .settings-provider-row[data-in-use] .settings-provider-row-line {
+    grid-template-columns: 2rem minmax(0, 1fr) 1.75rem;
+  }
+  .settings-provider-row[data-in-use] .settings-provider-row-action {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .settings-provider-row-model {
+    flex: 1 1 10rem;
+    width: auto;
+    max-width: none;
+  }
+}
+@container (max-width: 20rem) {
+  .settings-provider-row-line {
+    grid-template-columns: 2rem minmax(0, 1fr) 1.75rem;
+  }
+  .settings-provider-row-action {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+  .settings-provider-row-action:empty {
+    display: none;
+  }
 }
 .settings-provider-accounts-list {
   display: grid;
@@ -906,29 +932,18 @@
   min-width: 0;
   gap: var(--space-2);
 }
-.settings-provider-row {
-  min-width: 0;
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-panel);
-}
-.settings-provider-row[data-unavailable] {
-  border-style: dashed;
-}
-.settings-provider-row-details {
-  padding: 0 var(--space-3) var(--space-2);
-  font-size: var(--type-sm);
+.settings-provider-subsection h4 {
+  font-size: var(--type-xs);
+  font-weight: 600;
   color: var(--wb-muted);
 }
-.settings-provider-row-details summary {
-  cursor: pointer;
-  font-size: var(--type-xs);
-}
-.settings-provider-row-details[open] {
-  padding-bottom: var(--space-3);
+.settings-provider-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
 }
 .settings-provider-attention,
-.settings-provider-details,
 .settings-account-note {
   margin-top: var(--space-3);
   font-size: var(--type-sm);
@@ -938,16 +953,6 @@
 .settings-provider-attention {
   color: var(--wb-warning);
   overflow-wrap: anywhere;
-}
-.settings-provider-details {
-  margin-top: auto;
-  padding-top: var(--space-4);
-}
-.settings-provider-details summary {
-  cursor: pointer;
-}
-.settings-provider-details p {
-  margin-top: var(--space-2);
 }
 .settings-provider-options {
   display: grid;
@@ -1433,10 +1438,6 @@
   background: var(--wb-panel);
   font-size: var(--type-xs);
 }
-.settings-provider-selected > .settings-comfy-models {
-  padding-inline: 0;
-  background: transparent;
-}
 .settings-comfy-models-line {
   display: flex;
   min-width: 0;
@@ -1546,23 +1547,6 @@ ul.settings-comfy-models-list {
     grid-column: 1 / -1;
     flex-wrap: wrap;
   }
-  .settings-provider-option,
-  .settings-provider-row-line {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-    padding-block: var(--space-2);
-  }
-  .settings-provider-option-name {
-    flex: 1 1 6rem;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-  .settings-provider-option-meta {
-    flex-basis: 100%;
-  }
-  .settings-provider-option-meta:empty {
-    display: none;
-  }
   .settings-custom-providers-header,
   .settings-custom-providers-actions,
   .studio-settings-dialog .settings-account-auth-row {
@@ -1574,18 +1558,6 @@ ul.settings-comfy-models-list {
   .studio-settings-dialog .settings-google-input-row,
   .studio-settings-dialog .settings-google-form {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .settings-provider-row-line {
-    flex-wrap: wrap;
-    row-gap: var(--space-1);
-  }
-  .settings-provider-row-line .settings-provider-reason {
-    flex-basis: 100%;
-  }
-  /* The fix button takes its own line at the end, so a long label stays inside the card. */
-  .settings-provider-row-line .settings-provider-reason ~ * {
-    max-width: 100%;
-    margin-inline-start: auto;
   }
   .settings-custom-provider-item-line {
     grid-template-columns: auto minmax(0, 1fr);

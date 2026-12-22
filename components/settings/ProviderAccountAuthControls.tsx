@@ -14,7 +14,7 @@ import type {
   ProviderSecretStatus,
   ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
-import type { subscriptionProviderIdForGeneration } from '../../packages/shared/src/subscriptionAuth';
+import type { SubscriptionProviderId } from '../../packages/shared/src/subscriptionAuth';
 import {
   CHATGPT_CREDIT_SPEND_POLICIES,
   type ChatgptCreditSpendPolicy,
@@ -24,7 +24,7 @@ import { AntigravityProviderControls } from './AntigravityProviderControls';
 import { GoogleProviderAuthControls } from './GoogleProviderAuthControls';
 import { ProviderApiKeyControls } from './ProviderApiKeyControls';
 import { SettingsInfo } from './SettingsLayout';
-import { SubscriptionAuthControls } from './SubscriptionAuthControls';
+import { SubscriptionAuthView, type SubscriptionAuth } from './SubscriptionAuthControls';
 
 export type ProviderCapability = GenerationProviderCapabilitiesResponse['providers'][number];
 export type ProviderPreflight = GenerationProviderRuntimePreflightResponse['providers'][number];
@@ -35,26 +35,32 @@ const CREDIT_POLICY_LABEL_KEYS = {
   stop: 'settings.providers.creditPolicy.stop',
 } as const satisfies Record<ChatgptCreditSpendPolicy, string>;
 
-export function ProviderAccountAuthControls({
-  provider,
-  preflight,
-  subscriptionId,
-  chatgptCreditSpend,
-  onChangeChatgptCreditSpend,
-  onRefreshProviders,
-  apiKey,
-  onApiKeyChanged,
-  statusHint,
-}: {
+export interface ProviderAccountProps {
   provider: ProviderCapability;
   preflight: ProviderPreflight | undefined;
-  subscriptionId: ReturnType<typeof subscriptionProviderIdForGeneration>;
-  statusHint?: string;
   chatgptCreditSpend: ChatgptCreditSpendPolicy;
   onChangeChatgptCreditSpend: (policy: ChatgptCreditSpendPolicy) => void;
   onRefreshProviders?: () => Promise<void> | void;
   apiKey?: ProviderSecretStatus;
   onApiKeyChanged?: (next: ProviderSecretStatusResponse) => void;
+}
+
+/** What a provider needs to connect: its key, its sign-in or its program, and how it may spend. */
+export function ProviderAccountAuthControls({
+  provider,
+  preflight,
+  chatgptCreditSpend,
+  onChangeChatgptCreditSpend,
+  onRefreshProviders,
+  apiKey,
+  onApiKeyChanged,
+  signIn,
+  signInId,
+  signInOutside,
+}: ProviderAccountProps & {
+  signIn?: SubscriptionAuth;
+  signInId?: SubscriptionProviderId;
+  signInOutside: boolean;
 }) {
   const { t } = useT();
   return (
@@ -69,12 +75,13 @@ export function ProviderAccountAuthControls({
       ) : null}
       {provider.providerId === 'google' ? (
         <GoogleProviderAuthControls onCredentialsChanged={onRefreshProviders} />
-      ) : subscriptionId ? (
-        <SubscriptionAuthControls
-          providerId={subscriptionId}
+      ) : signIn && signInId ? (
+        <SubscriptionAuthView
+          auth={signIn}
+          providerId={signInId}
           compact
           optional={provider.canExecute}
-          statusHint={statusHint}
+          signInOutside={signInOutside}
         />
       ) : null}
       {provider.providerId === 'antigravity' ? (

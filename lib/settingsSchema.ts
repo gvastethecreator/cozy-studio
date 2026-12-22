@@ -278,6 +278,8 @@ type RowDefinition = {
   tooltipKey?: MessageKey;
   /** Row to focus when this row is conditionally hidden (for example while its toggle is off). */
   fallbackRow?: string;
+  /** The group heading stands for this row: its own label is for search and screen readers. */
+  namesGroup?: true;
   /** Extra English search words (synonyms); labels and tooltips are searched already. */
   keywords?: readonly string[];
 };
@@ -465,6 +467,7 @@ export const SETTINGS_ROWS = [
     group: 'providers.default',
     labelKey: 'settings.row.defaultProvider',
     tooltipKey: 'settings.tip.defaultProvider',
+    namesGroup: true,
     keywords: ['chatgpt', 'codex', 'google', 'comfyui'],
   },
   {
@@ -479,6 +482,7 @@ export const SETTINGS_ROWS = [
     group: 'providers.accounts',
     labelKey: 'settings.row.accounts',
     tooltipKey: 'settings.tip.accounts',
+    namesGroup: true,
     keywords: ['sign in', 'login', 'credits', 'usage'],
   },
   {

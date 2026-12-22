@@ -141,13 +141,12 @@ export function SettingsIcon({
  * A row whose label says the same as its group heading. The heading already names it, so the row
  * shows only its control and its explanation moves next to the heading.
  */
-function rowRepeatsGroup(
-  t: (key: TranslationKey) => string,
-  rowLabelKey: TranslationKey,
-  groupId: SettingsGroupId,
-) {
+function rowRepeatsGroup(t: (key: TranslationKey) => string, id: SettingsRowId) {
+  const row = settingsRow(id);
   return (
-    t(rowLabelKey).trim().toLowerCase() === t(settingsGroup(groupId).labelKey).trim().toLowerCase()
+    row.namesGroup ||
+    t(row.labelKey).trim().toLowerCase() ===
+      t(settingsGroup(row.group).labelKey).trim().toLowerCase()
   );
 }
 
@@ -165,9 +164,7 @@ export function SettingsGroup({
   const group = settingsGroup(id);
   const headingId = useId();
   const label = t(group.labelKey);
-  const repeatedRow = SETTINGS_ROWS.find(
-    (row) => row.group === id && rowRepeatsGroup(t, row.labelKey, id),
-  );
+  const repeatedRow = SETTINGS_ROWS.find((row) => row.group === id && rowRepeatsGroup(t, row.id));
   const tip = repeatedRow && 'tooltipKey' in repeatedRow ? t(repeatedRow.tooltipKey) : null;
   return (
     <section className="settings-group" data-settings-group={id} aria-labelledby={headingId}>
@@ -225,7 +222,7 @@ export function SettingsRow({
   const row = settingsRow(id);
   const label = t(row.labelKey);
   const tip = row.tooltipKey ? t(row.tooltipKey) : null;
-  const repeatsGroup = rowRepeatsGroup(t, row.labelKey, row.group);
+  const repeatsGroup = rowRepeatsGroup(t, id);
   return (
     <div
       className="settings-row"

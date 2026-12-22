@@ -84,7 +84,7 @@ Read `studio_recipes` for installed owners. Only the user can get, trust, enable
 
 ## Key-based providers
 
-Some providers need an API key: fal, Neon, OpenAI, Replicate, Google and xAI. The user saves it in **Settings → Providers** (open **Set up** on the provider), or sets a variable such as `OPENAI_API_KEY`, `FAL_KEY`, `REPLICATE_API_TOKEN`, `GOOGLE_API_KEY` or `XAI_API_KEY` in `.env.local`. The Providers section of `docs/USER_GUIDE.md` lists each provider's variables. No tool reads or writes a key.
+Some providers need an API key: fal, Neon, OpenAI, Replicate, Google and xAI. The user saves it in **Settings → Providers** (**Add key** on the provider), or sets a variable such as `OPENAI_API_KEY`, `FAL_KEY`, `REPLICATE_API_TOKEN`, `GOOGLE_API_KEY` or `XAI_API_KEY` in `.env.local`. The Providers section of `docs/USER_GUIDE.md` lists each provider's variables. No tool reads or writes a key.
 
 1. Ask the user to add the key (**Leave user-only actions to the user**).
    - A key saved in Settings works at once.
@@ -101,7 +101,7 @@ Agents cannot do these. Tell the user where to do them.
 
 | Action                                                              | Where                                                                                     |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Sign in or out (ChatGPT, xAI, Google)                               | Settings > Providers > Accounts                                                           |
+| Sign in or out (ChatGPT, xAI, Google)                               | Settings > Providers                                                                      |
 | Default provider, model defaults, execution settings                | Settings > Providers                                                                      |
 | Output directory                                                    | Settings > Generation & output > Output folder                                            |
 | Data folder, import sources, Library ZIP backup and export          | Settings > Library                                                                        |
@@ -114,7 +114,7 @@ Agents cannot do these. Tell the user where to do them.
 | Move images to the Trash                                            | Select them in the Library, then **Move to Trash**, or **Move to Trash** in an image menu |
 | Delete images permanently                                           | **Trash** in the navigation rail, select images, then **Delete permanently**              |
 | Private pack hub password                                           | Settings > Extensions > Style packs                                                       |
-| Provider keys                                                       | Settings > Providers > **Set up**, or `.env.local` and a restart                          |
+| Provider keys                                                       | Settings > Providers > **Add key**, or `.env.local` and a restart                         |
 | Ports, Studio data folder, pack sources, worker limits              | `.env.local`, then restart Studio                                                         |
 
 Removing a style pack and applying an app update are agent tools, but they need the user's agreement first: see [SKILL.md](../SKILL.md).

@@ -235,7 +235,7 @@ Use the provider control in the Create footer to choose the provider for the nex
 
 ### ChatGPT (recommended)
 
-Sign in from Settings → Providers. In **Model and execution settings**, choose an image model for ChatGPT. The default stays GPT Image 2.5 Flare. The composer can override it for a draft; choose **Account default** to use Settings again. Regenerate keeps the result's requested image model.
+Sign in from Settings → Providers. With ChatGPT **In use**, choose its image model in the same row. The default stays GPT Image 2.5 Flare. The composer can override it for a draft; choose **Account default** to use Settings again. Regenerate keeps the result's requested image model.
 
 The static-image choices include `gpt-image-2.6-flare` and `gpt-image-2.6-sunburst` as requested aliases. ChatGPT may report a generic identifier such as `gpt-image-2-codex`, which does not confirm the exact variant. Job details show **Requested image model** and **Image model reported by ChatGPT** separately; older jobs may have no report. GIF generation remains available only through the OpenAI Images API.
 
@@ -254,7 +254,7 @@ Grok Build keeps its CLI login under `GROK_HOME`. Grok Build 2.x and Agents Wind
 
 ### Google Nano Banana (Untested)
 
-1. Open **Settings → Providers**, find **Google**, and paste a restricted Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). Studio verifies the key live before saving it in its private local credential file. (`GOOGLE_API_KEY` or `GEMINI_API_KEY` in backend environment variables also works and takes precedence.)
+1. Open **Settings → Providers**, choose **Add key** on **Google**, and paste a restricted Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). Studio verifies the key live before saving it in its private local credential file. (`GOOGLE_API_KEY` or `GEMINI_API_KEY` in backend environment variables also works and takes precedence.)
 2. Optional: if you prefer Google Cloud OAuth instead of an API key, expand **Google Cloud OAuth (Advanced)** inside the Google card, enter your Desktop OAuth Client ID and Google Cloud Project ID (with the Generative Language API enabled and your account added to test users while in testing), then connect Google there. (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_CLOUD_PROJECT_ID`, and optional `GOOGLE_OAUTH_CLIENT_SECRET` env vars are also supported.)
 3. Make sure that `bun run providers:preflight -- --provider=google` reports `canAttempt=true`.
 
@@ -305,10 +305,10 @@ A compatible Prompt Wizard release can use Neon separately for analysis, chat an
 
 Settings marks these adapters **Untested**. They follow each API's documented request shape but have not run against the live service. Each one shows Setup until its key or endpoint exists.
 
-To add a key, open **Settings → Providers**, open **Set up** on the provider and save its API key. Studio keeps the key in the OS credential store (Windows Credential Manager, macOS Keychain or the Linux Secret Service), or in a private file when the OS store is not available. Settings shows where the key comes from and only its first and last four characters. An environment variable such as `FAL_KEY` wins over a saved key.
+To add a key, open **Settings → Providers**, choose **Add key** on the provider and save its API key. Studio keeps the key in the OS credential store (Windows Credential Manager, macOS Keychain or the Linux Secret Service), or in a private file when the OS store is not available. Settings shows where the key comes from and only its first and last four characters. An environment variable such as `FAL_KEY` wins over a saved key.
 
 - fal.ai: a saved key, or `FAL_KEY` or `FAL_API_KEY`. `FAL_MODEL` overrides the model.
-- OpenAI Images API: a saved key, or `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Providers**, select OpenAI and use **Model and execution settings** below the list to choose Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
+- OpenAI Images API: a saved key, or `OPENAI_API_KEY`. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Providers**, choose **Use** on OpenAI, then pick Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
 - Replicate: a saved token, or `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. Text-to-image only.
 - ComfyUI local: the server URL saved on the ComfyUI card in Settings, or `COMFY_API_URL` or `COMFYUI_API_URL`, which win over it. Runs also need `COMFY_WORKFLOW_TEMPLATE_PATH`.
 

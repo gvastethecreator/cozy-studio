@@ -1,17 +1,11 @@
-import { IconRefresh } from '@tabler/icons-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { GenerationProviderId } from '../../packages/shared/src/generationContracts';
-import {
-  getProviderFacts,
-  type GenerationProviderCapabilitiesResponse,
-  type GenerationProviderRuntimePreflightResponse,
+import type {
+  GenerationProviderCapabilitiesResponse,
+  GenerationProviderRuntimePreflightResponse,
 } from '../../packages/shared/src/providerCapabilities';
-import { subscriptionProviderIdForGeneration } from '../../packages/shared/src/subscriptionAuth';
 import type { ProviderDefaultSettings } from '../../packages/shared/src/studioSettings';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
   ProviderSecretStatus,
   ProviderSecretStatusResponse,
@@ -22,36 +16,26 @@ import {
   updateCustomProvider,
 } from '../../services/studio-api/providers';
 import type { CustomProviderIssue } from '../../packages/shared/src/customProviders';
-import {
-  providerReadyLabel,
-  providerRuntimeLabel,
-  providerSecretLabel,
-} from '../../lib/subscriptionAuthUi';
-import {
-  providerBrandChipLabel,
-  providerReadyPillClass,
-  providerRuntimeStatusDotClass,
-} from '../../lib/providerBrand';
-import { useT } from '../../lib/i18n';
-import { SettingsGroup, SettingsRow } from './SettingsLayout';
-import { ComfyOffLine, ComfyStartButton } from '../ComfyStartButton';
-import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
-import { ProviderAccountAuthControls } from './ProviderAccountAuthControls';
-import {
-  ProviderDefaultsNotice,
-  ProviderModelControl,
-  ProviderRunOptions,
-} from './ProviderExecutionDefaultsFields';
-import { CustomProvidersSection, useCustomProviders } from './CustomProvidersSection';
-import { CustomProviderPage } from './CustomProviderPage';
+import type { ChatgptCreditSpendPolicy } from '../../packages/shared/src/chatgptUsage';
 import {
   compareGenerationProviderPresentation,
   getProviderManifest,
   isExtensionProviderId,
 } from '../../packages/shared/src/providers/registry';
+import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { selectProviderReadiness } from '../../lib/providerReadiness';
-import type { ChatgptCreditSpendPolicy } from '../../packages/shared/src/chatgptUsage';
-import { localizedDiagnostics, localizedServerText } from '../../lib/serverText';
+import { useT } from '../../lib/i18n';
+import { ProviderUntestedBadge } from '../ProviderBrandMark';
+import { SettingsGroup, SettingsRow } from './SettingsLayout';
+import {
+  ProviderDefaultsNotice,
+  ProviderModelControl,
+  ProviderRunOptions,
+} from './ProviderExecutionDefaultsFields';
+import { ProviderAccountRow, UseProviderButton } from './ProviderAccountRow';
+import { ProviderRow, type ProviderInUse } from './ProviderRow';
+import { CustomProvidersSection, useCustomProviders } from './CustomProvidersSection';
+import { CustomProviderPage } from './CustomProviderPage';
 
 interface SettingsProvidersPanelProps {
   formState: StudioSettingsFormState;
@@ -63,7 +47,6 @@ interface SettingsProvidersPanelProps {
 }
 
 type ProviderCapability = GenerationProviderCapabilitiesResponse['providers'][number];
-type ProviderPreflight = GenerationProviderRuntimePreflightResponse['providers'][number];
 
 export function SettingsProvidersPanel({
   formState,
@@ -116,39 +99,50 @@ export function SettingsProvidersPanel({
   };
   const defaultCapability = capabilityByProvider.get(defaultProviderId);
   const defaultLabel = providerBrandChipLabel(defaultProviderId);
-  // Keep the current choice visible if revoked. New extension choices require a live preflight.
+  // New extension choices require a live preflight; the current one stays visible if revoked.
   const extensionReady = (id: GenerationProviderId) =>
     selectProviderReadiness(
       { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight },
       id,
     ).canExecute;
   const extensionSelected = isExtensionProviderId(defaultProviderId);
-  const isChoosable = (providerId: GenerationProviderId) =>
-    providerId === defaultProviderId ||
-    (isExtensionProviderId(providerId)
-      ? extensionReady(providerId)
-      : capabilityByProvider.get(providerId)?.canExecute !== false ||
-        capabilityByProvider.get(providerId)?.status === 'off');
-  const choosable = providerOptions.filter(isChoosable);
+  const defaultReady = extensionSelected
+    ? extensionReady(defaultProviderId)
+    : // Off has its own state, with Start beside it.
+      !defaultCapability || defaultCapability.canExecute || defaultCapability.status === 'off';
+  const canChoose = ({ providerId, canExecute, status }: ProviderCapability) =>
+    providerOptions.includes(providerId) && (canExecute || status === 'off');
+  const inUseRow = useRef<HTMLDivElement>(null);
+  const [chosen, setChosen] = useState<GenerationProviderId | null>(null);
+  const chooseProvider = (providerId: GenerationProviderId) => {
+    setFormState((prev) => ({ ...prev, defaultProviderId: providerId }));
+    setChosen(providerId);
+  };
+  // Its button is gone from the list: the focus follows the provider to the top.
+  useEffect(() => {
+    if (chosen && chosen === defaultProviderId)
+      inUseRow.current?.querySelector<HTMLElement>('button, input')?.focus();
+  }, [chosen, defaultProviderId]);
   // Custom providers have their own group below the built-ins (ADR 0017).
   const isCustom = (providerId: GenerationProviderId) =>
     getProviderManifest(providerId)?.origin === 'custom';
-  const sortedProviders =
+  // The ones to choose come first, then the ones to connect.
+  const otherProviders =
     providerCapabilities?.providers
       .filter(
-        (provider) => !isCustom(provider.providerId) && !isExtensionProviderId(provider.providerId),
+        ({ providerId }) =>
+          providerId !== defaultProviderId &&
+          !isCustom(providerId) &&
+          !isExtensionProviderId(providerId),
       )
-      .toSorted((left, right) =>
-        compareGenerationProviderPresentation(left.providerId, right.providerId),
+      .toSorted(
+        (left, right) =>
+          Number(canChoose(right)) - Number(canChoose(left)) ||
+          compareGenerationProviderPresentation(left.providerId, right.providerId),
       ) ?? [];
-  const otherReady = sortedProviders.filter(
-    (provider) => provider.providerId !== defaultProviderId && provider.canExecute,
+  const otherExtensions = providerOptions.filter(
+    (id) => id !== defaultProviderId && isExtensionProviderId(id) && extensionReady(id),
   );
-  const unavailable = sortedProviders.filter(
-    (provider) => provider.providerId !== defaultProviderId && !provider.canExecute,
-  );
-  const changeCreditSpend = (policy: ChatgptCreditSpendPolicy) =>
-    setFormState((current) => ({ ...current, chatgptCreditSpend: policy }));
   // Saved-key status for the providers with a Settings key field (ADR 0017).
   const [allSecrets, setSecretStatus] = useState<ProviderSecretStatus[]>([]);
   // Extension slots are bound to a reviewed policy and managed in Code extensions.
@@ -164,15 +158,39 @@ export function SettingsProvidersPanel({
       live = false;
     };
   }, []);
-  const [updatedAccount, setUpdatedAccount] = useState<string>();
   const apiKeyProps = (providerId: GenerationProviderId) => ({
     apiKey: secretStatus.find((secret) => secret.providerId === providerId),
     onApiKeyChanged: (next: ProviderSecretStatusResponse) => {
-      setUpdatedAccount(providerId);
       setSecretStatus(next.secrets);
       void onRefreshProviders?.();
     },
   });
+  const accountProps = (providerId: GenerationProviderId) => ({
+    preflight: preflightByProvider.get(providerId),
+    chatgptCreditSpend: formState.chatgptCreditSpend,
+    onChangeChatgptCreditSpend: (policy: ChatgptCreditSpendPolicy) =>
+      setFormState((current) => ({ ...current, chatgptCreditSpend: policy })),
+    onRefreshProviders,
+    ...apiKeyProps(providerId),
+  });
+  const inUse: ProviderInUse = {
+    model: (
+      <span data-settings-row="modelSettings" className="settings-provider-row-model">
+        <ProviderModelControl {...defaultsProps} />
+      </span>
+    ),
+    options: <ProviderRunOptions {...defaultsProps} />,
+    notice: (
+      <>
+        {defaultReady ? null : (
+          <p className="settings-provider-attention" role="status">
+            {t('settings.providers.defaultNotReady', { provider: defaultLabel })}
+          </p>
+        )}
+        <ProviderDefaultsNotice {...defaultsProps} />
+      </>
+    ),
+  };
   const customProviders = useCustomProviders(async () => {
     await onRefreshProviders?.();
     const next = await getProviderSecretStatus().catch(() => null);
@@ -231,125 +249,44 @@ export function SettingsProvidersPanel({
   return (
     <>
       <SettingsGroup id="providers.default">
-        <SettingsRow
-          id="defaultProvider"
-          layout="stack"
-          status={
-            (
-              extensionSelected
-                ? !extensionReady(defaultProviderId)
-                : // Off has its own line, with Start ComfyUI, in the provider's options.
-                  defaultCapability &&
-                  !defaultCapability.canExecute &&
-                  defaultCapability.status !== 'off'
-            ) ? (
-              <p className="settings-provider-attention" role="status">
-                {t('settings.providers.defaultNotReady', { provider: defaultLabel })}
-              </p>
-            ) : null
-          }
-        >
-          <RadioGroup
-            className="settings-provider-list"
-            name="default-provider"
-            aria-label={t('settings.row.defaultProvider')}
-            value={defaultProviderId}
-            onValueChange={(providerId) => {
-              if (choosable.includes(providerId as GenerationProviderId))
-                setFormState((prev) => ({
-                  ...prev,
-                  defaultProviderId: providerId as GenerationProviderId,
-                }));
-            }}
-          >
-            {choosable.map((providerId) => {
-              const isSelected = providerId === defaultProviderId;
-              const capability = capabilityByProvider.get(providerId);
-              const meta = capability
-                ? resolveProviderAccountPresentation(
-                    capability,
-                    preflightByProvider.get(providerId),
-                    t,
-                  )
-                : null;
-              return (
-                <label
-                  key={providerId}
-                  className="settings-provider-option"
-                  data-selected={isSelected}
-                >
-                  <RadioGroupItem
-                    value={providerId}
-                    aria-label={providerBrandChipLabel(providerId)}
-                  />
-                  <ProviderBrandMark providerId={providerId} size="sm" />
-                  <span className="settings-provider-option-name">
-                    {providerBrandChipLabel(providerId)}
-                    {/* The status after the name says "not set up", so the badge does not. */}
-                    <ProviderUntestedBadge providerId={providerId} />
-                  </span>
-                  {isSelected ? (
-                    <Badge className="text-[color:var(--wb-ink)]">
-                      {t('settings.providers.defaultPill')}
-                    </Badge>
-                  ) : null}
-                  <span className="settings-provider-option-meta">
-                    {isExtensionProviderId(providerId) ? (
-                      t(
-                        extensionReady(providerId)
-                          ? 'extensions.provider.ready'
-                          : 'settings.providers.notConfigured',
-                      )
-                    ) : meta && capability ? (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className={`settings-provider-status-dot ${meta.locked ? 'bg-[color:var(--wb-warning)]' : providerRuntimeStatusDotClass(capability)}`}
-                        />
-                        {meta.runtimeSummary ?? meta.readyLabel}
-                      </>
-                    ) : null}
-                  </span>
-                </label>
-              );
-            })}
-          </RadioGroup>
-        </SettingsRow>
-        <SettingsRow id="modelSettings" layout="stack">
-          <section
-            className="settings-provider-selected"
-            aria-label={t('settings.providers.optionsFor', { provider: defaultLabel })}
-            data-provider={defaultCapability ? defaultProviderId : undefined}
-          >
-            <h4>{t('settings.providers.optionsFor', { provider: defaultLabel })}</h4>
-            {extensionSelected ? (
-              <p className="text-xs text-[color:var(--wb-muted)]">
-                {t('extensions.provider.options')}
-              </p>
-            ) : defaultCapability ? (
-              <ProviderAccountBody
-                provider={defaultCapability}
-                preflight={preflightByProvider.get(defaultProviderId)}
-                chatgptCreditSpend={formState.chatgptCreditSpend}
-                onChangeChatgptCreditSpend={changeCreditSpend}
-                onRefreshProviders={onRefreshProviders}
-                {...apiKeyProps(defaultProviderId)}
-              />
-            ) : null}
-            {!extensionSelected && (
-              <div className="settings-provider-model">
-                <ProviderModelControl {...defaultsProps} />
-                <ProviderDefaultsNotice {...defaultsProps} />
-                <ProviderRunOptions {...defaultsProps} />
-              </div>
-            )}
+        <SettingsRow id="defaultProvider" layout="stack">
+          <div ref={inUseRow}>
             {defaultCapability && !extensionSelected ? (
-              <ProviderConnectionDetails
+              <ProviderAccountRow
+                key={defaultProviderId}
                 provider={defaultCapability}
-                preflight={preflightByProvider.get(defaultProviderId)}
+                inUse={inUse}
+                {...accountProps(defaultProviderId)}
               />
-            ) : null}
-          </section>
+            ) : (
+              <ProviderRow
+                key={defaultProviderId}
+                providerId={defaultProviderId}
+                name={defaultLabel}
+                badge={<ProviderUntestedBadge providerId={defaultProviderId} />}
+                state={
+                  !extensionSelected
+                    ? {
+                        tone: 'muted',
+                        text: t(
+                          providerCapabilities
+                            ? 'settings.providers.notConfigured'
+                            : 'settings.account.status.checking',
+                        ),
+                      }
+                    : defaultReady
+                      ? { tone: 'ready', text: t('extensions.provider.ready') }
+                      : { tone: 'warning', text: t('settings.providers.notConfigured') }
+                }
+                action={extensionSelected ? undefined : inUse.model}
+                notice={inUse.notice}
+                details={
+                  extensionSelected ? <p>{t('extensions.provider.options')}</p> : inUse.options
+                }
+                inUse
+              />
+            )}
+          </div>
         </SettingsRow>
       </SettingsGroup>
 
@@ -357,43 +294,29 @@ export function SettingsProvidersPanel({
         <SettingsRow id="accounts" layout="stack">
           {providerCapabilities ? (
             <div className="settings-provider-accounts-list">
-              {otherReady.length > 0 ? (
-                <div className="settings-provider-subsection">
-                  <h4>{t('settings.providers.otherReady')}</h4>
-                  <ul>
-                    {otherReady.map((provider) => (
-                      <ReadyProviderRow
-                        expanded={updatedAccount === provider.providerId}
-                        key={provider.providerId}
-                        provider={provider}
-                        preflight={preflightByProvider.get(provider.providerId)}
-                        chatgptCreditSpend={formState.chatgptCreditSpend}
-                        onChangeChatgptCreditSpend={changeCreditSpend}
-                        onRefreshProviders={onRefreshProviders}
-                        {...apiKeyProps(provider.providerId)}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {unavailable.length > 0 ? (
-                <div className="settings-provider-subsection">
-                  <h4>{t('settings.providers.notAvailable')}</h4>
-                  <ul>
-                    {unavailable.map((provider) => (
-                      <UnavailableProviderRow
-                        key={provider.providerId}
-                        provider={provider}
-                        preflight={preflightByProvider.get(provider.providerId)}
-                        chatgptCreditSpend={formState.chatgptCreditSpend}
-                        onChangeChatgptCreditSpend={changeCreditSpend}
-                        onRefreshProviders={onRefreshProviders}
-                        {...apiKeyProps(provider.providerId)}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
+              <ul className="settings-provider-rows">
+                {otherExtensions.map((id) => (
+                  <ProviderRow
+                    key={id}
+                    providerId={id}
+                    name={providerBrandChipLabel(id)}
+                    badge={<ProviderUntestedBadge providerId={id} />}
+                    state={{ tone: 'ready', text: t('extensions.provider.ready') }}
+                    action={<UseProviderButton providerId={id} onUse={() => chooseProvider(id)} />}
+                    details={<p>{t('extensions.provider.options')}</p>}
+                  />
+                ))}
+                {otherProviders.map((provider) => (
+                  <ProviderAccountRow
+                    key={provider.providerId}
+                    provider={provider}
+                    onUse={
+                      canChoose(provider) ? () => chooseProvider(provider.providerId) : undefined
+                    }
+                    {...accountProps(provider.providerId)}
+                  />
+                ))}
+              </ul>
               <CustomProvidersSection
                 providers={customProviders}
                 capabilities={providerCapabilities.providers.filter((provider) =>
@@ -410,219 +333,5 @@ export function SettingsProvidersPanel({
         </SettingsRow>
       </SettingsGroup>
     </>
-  );
-}
-
-function resolveProviderAccountPresentation(
-  provider: ProviderCapability,
-  preflight: ProviderPreflight | undefined,
-  t: ReturnType<typeof useT>['t'],
-) {
-  const subscriptionId = subscriptionProviderIdForGeneration(provider.providerId);
-  const runtimeLabel =
-    provider.providerId === 'comfy'
-      ? provider.canExecute
-        ? t('settings.providers.comfyReady')
-        : provider.status === 'off'
-          ? null
-          : t('settings.providers.comfySetup')
-      : ['codex', 'grok', 'antigravity'].includes(provider.providerId)
-        ? providerRuntimeLabel(preflight?.localRuntimeState)
-        : null;
-  const secretLabel =
-    subscriptionId || provider.providerId === 'neon' || provider.providerId === 'comfy'
-      ? null
-      : providerSecretLabel(preflight?.secretState, preflight?.secretSource);
-  const locked =
-    preflight?.neonCatalog?.source === 'branch' &&
-    !preflight.neonCatalog.images.some((m) => !m.locked);
-  const readyLabel = locked
-    ? t('neon.locked')
-    : provider.providerId === 'chatgpt' && provider.canExecute
-      ? t('diag.connected')
-      : providerReadyLabel({ canExecute: provider.canExecute, status: provider.status });
-  const attention =
-    provider.providerId === 'chatgpt'
-      ? t(
-          provider.subscriptionAuthState === 'refresh_failed'
-            ? 'onboarding.chatgpt.expired'
-            : 'onboarding.chatgpt.signedOut',
-        )
-      : provider.providerId === 'google'
-        ? t('settings.providers.googleSetup')
-        : provider.providerId === 'grok'
-          ? t('settings.providers.grokSetup')
-          : localizedServerText(provider.detailText, provider.detail);
-  const runtimeSummary = [runtimeLabel, secretLabel].filter(Boolean).join(' · ') || null;
-  const extraDiagnostics = localizedDiagnostics(preflight, provider.detail).join(' ') || null;
-  return { subscriptionId, readyLabel, attention, runtimeSummary, extraDiagnostics, locked };
-}
-
-interface ProviderAccountProps {
-  provider: ProviderCapability;
-  preflight: ProviderPreflight | undefined;
-  chatgptCreditSpend: ChatgptCreditSpendPolicy;
-  onChangeChatgptCreditSpend: (policy: ChatgptCreditSpendPolicy) => void;
-  onRefreshProviders?: () => Promise<void> | void;
-  apiKey?: ProviderSecretStatus;
-  onApiKeyChanged?: (next: ProviderSecretStatusResponse) => void;
-}
-
-/** What a provider needs: what is wrong, and its sign-in or key controls. */
-function ProviderAccountBody({
-  provider,
-  preflight,
-  chatgptCreditSpend,
-  onChangeChatgptCreditSpend,
-  onRefreshProviders,
-  apiKey,
-  onApiKeyChanged,
-}: ProviderAccountProps) {
-  const { t } = useT();
-  const { subscriptionId, attention } = resolveProviderAccountPresentation(provider, preflight, t);
-  return (
-    <>
-      {provider.status === 'off' ? (
-        <ComfyOffLine />
-      ) : provider.canExecute || provider.providerId === 'chatgpt' ? null : (
-        <p className="settings-provider-attention" data-tooltip={attention}>
-          {attention}
-        </p>
-      )}
-      <ProviderAccountAuthControls
-        provider={provider}
-        preflight={preflight}
-        subscriptionId={subscriptionId}
-        // The sign-in row already says what is missing; the reason is its tooltip.
-        statusHint={
-          provider.providerId === 'chatgpt' && !provider.canExecute ? attention : undefined
-        }
-        chatgptCreditSpend={chatgptCreditSpend}
-        onChangeChatgptCreditSpend={onChangeChatgptCreditSpend}
-        onRefreshProviders={onRefreshProviders}
-        apiKey={apiKey}
-        onApiKeyChanged={onApiKeyChanged}
-      />
-    </>
-  );
-}
-
-function ProviderConnectionDetails({
-  provider,
-  preflight,
-}: {
-  provider: ProviderCapability;
-  preflight: ProviderPreflight | undefined;
-}) {
-  const { t } = useT();
-  const { runtimeSummary, extraDiagnostics } = resolveProviderAccountPresentation(
-    provider,
-    preflight,
-    t,
-  );
-  if (!provider.canExecute && !runtimeSummary && !extraDiagnostics) return null;
-  return (
-    <details className="settings-provider-details">
-      <summary>{t('settings.providers.connectionDetails')}</summary>
-      {runtimeSummary ? <p>{runtimeSummary}</p> : null}
-      {provider.canExecute ? (
-        <p>{localizedServerText(provider.detailText, provider.detail)}</p>
-      ) : null}
-      {extraDiagnostics ? <p>{extraDiagnostics}</p> : null}
-    </details>
-  );
-}
-
-function ProviderRowHeading({ provider }: { provider: ProviderCapability }) {
-  return (
-    <>
-      <ProviderBrandMark providerId={provider.providerId} size="sm" />
-      <span className="settings-provider-option-name">
-        {getProviderFacts(provider.providerId)?.shortLabel ?? provider.label}
-        <ProviderUntestedBadge providerId={provider.providerId} status={provider.status} />
-      </span>
-    </>
-  );
-}
-
-/** A ready provider that is not the default: one line, its account behind a closed line. */
-function ReadyProviderRow(props: ProviderAccountProps & { expanded: boolean }) {
-  const { t } = useT();
-  const { provider, preflight } = props;
-  const { readyLabel, runtimeSummary } = resolveProviderAccountPresentation(provider, preflight, t);
-  return (
-    <li className="settings-provider-row" data-provider={provider.providerId}>
-      <div className="settings-provider-row-line">
-        <ProviderRowHeading provider={provider} />
-        <span className="settings-provider-option-meta">{runtimeSummary}</span>
-        <Badge
-          className={providerReadyPillClass({
-            canExecute: provider.canExecute,
-            status: provider.status,
-          })}
-        >
-          {readyLabel}
-        </Badge>
-      </div>
-      <details open={props.expanded || undefined} className="settings-provider-row-details">
-        <summary>{t('settings.providers.account')}</summary>
-        <ProviderAccountBody {...props} />
-        <ProviderConnectionDetails provider={provider} preflight={preflight} />
-      </details>
-    </li>
-  );
-}
-
-/** A provider that cannot generate: why, and the one way to fix it. */
-function UnavailableProviderRow(props: ProviderAccountProps) {
-  const { t } = useT();
-  const { provider, preflight, onRefreshProviders } = props;
-  const { subscriptionId, attention } = resolveProviderAccountPresentation(provider, preflight, t);
-  const hasSetup =
-    provider.providerId === 'google' ||
-    provider.providerId === 'antigravity' ||
-    provider.providerId === 'chatgpt' ||
-    !!subscriptionId ||
-    !!props.apiKey;
-  return (
-    <li className="settings-provider-row" data-provider={provider.providerId} data-unavailable="">
-      <div className="settings-provider-row-line">
-        <ProviderRowHeading provider={provider} />
-        <span
-          className="settings-provider-option-meta settings-provider-reason"
-          data-tooltip={attention}
-        >
-          {attention}
-        </span>
-        {provider.status === 'off' ? (
-          <ComfyStartButton />
-        ) : !hasSetup && onRefreshProviders ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            onClick={() => void onRefreshProviders()}
-          >
-            <IconRefresh className="size-3" aria-hidden="true" />
-            {t('settings.providers.checkAgain')}
-          </Button>
-        ) : null}
-      </div>
-      {hasSetup ? (
-        <details className="settings-provider-row-details">
-          <summary>{t('settings.providers.setUp')}</summary>
-          <ProviderAccountAuthControls
-            provider={provider}
-            preflight={preflight}
-            subscriptionId={subscriptionId}
-            chatgptCreditSpend={props.chatgptCreditSpend}
-            onChangeChatgptCreditSpend={props.onChangeChatgptCreditSpend}
-            onRefreshProviders={onRefreshProviders}
-            apiKey={props.apiKey}
-            onApiKeyChanged={props.onApiKeyChanged}
-          />
-        </details>
-      ) : null}
-    </li>
   );
 }

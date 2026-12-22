@@ -399,13 +399,9 @@ describe('StudioSettingsModal provider defaults', () => {
     );
     expect(workspaceState.createWorkspace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Providers' }));
-    const radios = within(
-      screen.getByRole('radiogroup', { name: 'Default provider' }),
-    ).getAllByRole('radio');
-    expect(radios.length).toBeGreaterThan(1);
-    // Each option shows its decorative provider brand mark.
-    for (const radio of radios)
-      expect(radio.closest('label')?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    // The provider in use is one row, with its decorative brand mark.
+    const inUse = document.querySelector('[data-settings-row="defaultProvider"] [data-provider]');
+    expect(inUse?.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('keeps a flat default output preset alongside date provider model and recipe', () => {

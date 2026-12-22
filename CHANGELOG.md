@@ -2,6 +2,37 @@
 
 What changed in Cozy Studio, for people who use it. The text in parentheses says where to find it in the app.
 
+## [1.0.0-beta.2] - YYYY-MM-DD
+
+**Coming from beta 1?** Back up first. Download beta 2 by hand from [Releases](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Beta 1 checks only for stable releases. From beta 2 on, **Settings → Updates** also offers newer betas on the Releases channel.
+
+### Create and extensions
+
+- **Default and Styles** are the two built-in workflows. Choose the others you want (Create → Workflow → Add workflows).
+- **Keep your workflows** offers extensions for the workflows you had on. Review their permissions before you enable them. You can decide later and keep your images, jobs and recipes.
+- On a fresh install, Studio downloads starter workflows and leaves them off until you approve them. You can skip the whole selection.
+- **Prompt Wizard** is a separate extension. Install it from the official catalog and turn it on (Settings → Extensions).
+- Load recipe tells you which extension to get or enable and warns you when it leaves out old controls.
+
+### Around Studio
+
+- Each workspace remembers its own recent styles (Create).
+- Search an open wildcard list and load more entries without leaving the prompt.
+- Compare images by touch in the viewer. Use the arrow keys in the tag and collection menus.
+- Long names are easier to read, controls fit better in narrow panels and more errors explain how to retry in English and Spanish.
+
+### Breaking changes and upgrade
+
+- A Git checkout of beta 1 cannot fast-forward across the second history replacement. Follow [Update a Git checkout](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-git-checkout). For a ZIP, follow [Update a portable ZIP](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-portable-zip).
+- Finish Animation Sequence and Sprite Atlas runs before updating. The first time you enable each official extension, Studio verifies a copy of your runs and keeps the originals. [Recover earlier runs](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#recover-earlier-runs) explains missing images and blocked copies.
+- Studio backs up the database and updates it from schema 47 to 49. To go back, restore the old app and your data backup together.
+- Agents can check installed workflows with `studio_recipes`. Only the user can enable extensions. See the [agent checklist](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#for-agents).
+
+### Known limits
+
+- Downloads need a connection. Some workflows also need local models or a compatible provider. Code extensions are not sandboxed. Enable only code you trust.
+- Portable ZIPs are unsigned. Follow the [first-run steps](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/PLATFORMS.md#releases-and-updates).
+
 ## [1.0.0-beta.1] - 2026-12-18
 
 A beta of 1.0.0, published as a GitHub prerelease. Studio 0.3.0 does not offer it, so you install it by hand. From the beta, Studio offers 1.0.0 and later stable releases in **Settings → Updates**, like any update.

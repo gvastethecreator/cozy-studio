@@ -382,7 +382,7 @@ function ComfyModelsHeader({ title, onClose }: { title: ReactNode; onClose: () =
         </span>
         <span className="min-w-0 flex-1">{title}</span>
         {/* Narrow: the state takes its own line, under the title and Close. */}
-        <span className="flex items-center gap-3 max-sm:order-last max-sm:min-h-8 max-sm:basis-full max-sm:justify-between">
+        <span className="flex items-center gap-3 max-sm:order-last max-sm:min-h-8 max-sm:min-w-0 max-sm:basis-full max-sm:flex-wrap max-sm:justify-between max-sm:gap-y-2">
           <span role="status" className={cn('flex items-center gap-1.5 text-xs', MUTED)}>
             <ComfyDot status={status} />
             {t(found ? COMFY_STATUS_LABELS[status] : 'comfyModels.notFound')}

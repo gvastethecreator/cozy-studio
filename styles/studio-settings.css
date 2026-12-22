@@ -946,6 +946,7 @@
 }
 .settings-provider-add {
   display: grid;
+  scroll-margin-top: var(--space-4);
   min-width: 0;
   gap: var(--space-3);
 }

@@ -113,10 +113,28 @@ export function AddProvider({
   useEffect(() => {
     if (scrollIntoViewOnMount) sectionRef.current?.scrollIntoView?.({ block: 'end' });
   }, [scrollIntoViewOnMount]);
+  // What the menu opens sits under the list, past the end of the view. It grows when its content
+  // arrives, so the view follows it for a moment.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || !(presetsOpen || imported || importIssues.length)) return;
+    const follow = new ResizeObserver(() => section.scrollIntoView({ block: 'start' }));
+    follow.observe(section);
+    const settled = window.setTimeout(() => follow.disconnect(), 1000);
+    return () => {
+      window.clearTimeout(settled);
+      follow.disconnect();
+    };
+  }, [presetsOpen, imported, importIssues]);
 
-  const readImport = async (file: File) => {
+  const clearImport = () => {
     setImported(null);
     setImportIssues([]);
+  };
+
+  const readImport = async (file: File) => {
+    clearImport();
+    setPresetsOpen(false);
     let parsed: unknown;
     try {
       parsed = JSON.parse(await file.text());
@@ -155,7 +173,10 @@ export function AddProvider({
             </MenuItem>
             <MenuItem
               data-tooltip={t('settings.providerPresets.openNote')}
-              onSelect={() => setPresetsOpen(true)}
+              onSelect={() => {
+                clearImport();
+                setPresetsOpen(true);
+              }}
             >
               <ComfyIcon size={16} />
               {t('comfyModels.title')}
@@ -249,7 +270,7 @@ function ImportPreview({
       aria-label={t('settings.customProviders.import.title')}
     >
       <p>
-        <strong>{descriptor.label}</strong> · {t(KIND_LABELS[descriptor.kind])}
+        <strong>{descriptor.label}</strong> {t(KIND_LABELS[descriptor.kind])}
       </p>
       <dl className="settings-custom-provider-facts">
         <dt>{t('settings.customProviders.import.server')}</dt>

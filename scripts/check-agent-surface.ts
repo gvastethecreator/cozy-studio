@@ -15,7 +15,7 @@ const SKIPPED_SETTINGS = new Set(['schemaVersion', 'updatedAt']);
 const TOOL_TOKEN = /\b(?:studio|organizer|page)_[a-z][a-z_]*[a-z]\b/g;
 // Words with a tool prefix that are not tools.
 const NOT_TOOLS = new Set(['studio_mcp']);
-// Tools the official Cozy Organizer code extension adds while it is enabled (ADR 0016). Its
+// Tools the official Organizer code extension adds while it is enabled (ADR 0016). Its
 // manifest lives in cozy-extensions, so the docs name them without a studioMcpTools entry.
 const EXTENSION_TOOLS = [
   'organizer_propose_plan',

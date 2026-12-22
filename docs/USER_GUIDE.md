@@ -198,7 +198,7 @@ STUDIO_LIBRARY_DIR=/home/<your-user>/Cozy Studio Library
 
 Studio loads styles only from installed style packs. Settings → Styles shows each pack's cover and sample cards before you install it. It installs and updates packs published on GitHub.
 
-- The default sources are the public `gvastethecreator/cozy-styles` repository, which holds style packs, and the public `gvastethecreator/cozy-extensions` repository, which holds the official code extensions such as Cozy Organizer. Neither needs a token. Browse the styles at <https://gvastethecreator.github.io/cozy-styles/>. Code extensions appear under **Settings → Extensions**, not in the pack browser.
+- The default sources are the public `gvastethecreator/cozy-styles` repository, which holds style packs, and the public `gvastethecreator/cozy-extensions` repository, which holds the official code extensions such as Organizer. Neither needs a token. Browse the styles at <https://gvastethecreator.github.io/cozy-styles/>. Code extensions appear under **Settings → Extensions**, not in the pack browser.
 - To add sources, set `STUDIO_EXTENSION_REMOTE_SOURCES=owner/repo,owner/repo`. A private source also needs `COZY_STYLES_GITHUB_TOKEN` in `.env.local`.
 - To use packs built on this machine, point `STUDIO_EXTENSION_SOURCES` at their build folder.
 
@@ -215,7 +215,9 @@ When a starter or compilation pack copies styles from full packs (`copiedFrom`),
 A code extension can add workflows in Create, views in the rail or tools for agents. Studio installs code extensions turned off. Review what an extension can do before you enable it. Its interface runs in the Studio page and its server code runs in a separate process on this computer.
 
 - **Available from your sources** lists the code extensions your sources publish. **Install** only copies the files. Agents cannot install, remove or turn on a code extension.
-- **Cozy Organizer** (beta) plans tags and collections for Library images. Studio does not install it for you: install it here when you want it. You review each plan before it changes anything, and every applied plan can be undone.
+- **Organizer** (beta) tidies loose Library images into collections with tags. Studio does not install it for you: install it here when you want it. Open it to see the plan as cards, take out what you do not want and choose **Tidy**. Undo reverses the whole run. A workspace with many images takes several runs.
+- **Cutout** removes image backgrounds on this computer. Choose **Remove background** on Library images, or open Cutout and drop files. With its model downloaded, it cuts each image as you open it, and you save the ones you like.
+- **ComfyUI Starters** starts and stops ComfyUI from Studio and adds ready models to **Create → provider menu → ComfyUI models**.
 
 - An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. While it is off, the row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
 - Any other extension opens a dialog first. The dialog shows the extension id, the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.

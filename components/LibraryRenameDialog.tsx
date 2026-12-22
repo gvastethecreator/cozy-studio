@@ -9,6 +9,7 @@ import {
   type CatalogRenameInput,
   type CatalogRenamePreview,
   type CatalogRenameResult,
+  type CatalogRenameRow,
   type CatalogRenameSeparator,
   type CatalogRenameTemplate,
 } from '../packages/shared/src';
@@ -21,7 +22,9 @@ import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { useToastUi } from '../contexts/GlobalContext';
 import { formatNumber, useT, type TranslationKey } from '../lib/i18n';
 import { useCodeExtensions } from '../lib/codeExtensionState';
+import { materializeCatalogEntryImage } from '../lib/studioCatalogImageAdapter';
 import {
+  getCatalogImageDetail,
   previewCatalogRename,
   renameCatalogImages,
   suggestCatalogImageNames,
@@ -137,16 +140,194 @@ function useImageNamer() {
 const CURRENT_NAME = { ...DEFAULT_CATALOG_RENAME_TEMPLATE, pattern: '{name}' };
 
 /**
- * Renames Library images, file name and title. Every change previews first, and one Undo puts both
- * back. A single image starts with a typed name; several start with a pattern.
+ * Renames Library images, file name and title, and one Undo puts both back. One image is a field
+ * and Enter. Several take a pattern or a list of names, and every change previews first.
  */
-export default function LibraryRenameDialog({
-  imageIds,
-  onClose,
-}: {
-  imageIds: string[];
-  onClose: () => void;
-}) {
+export default function LibraryRenameDialog(props: { imageIds: string[]; onClose: () => void }) {
+  return props.imageIds.length === 1 ? (
+    <RenameOne imageId={props.imageIds[0]} onClose={props.onClose} />
+  ) : (
+    <RenameMany {...props} />
+  );
+}
+
+function RenameOne({ imageId, onClose }: { imageId: string; onClose: () => void }) {
+  const { t } = useT();
+  const dialog = useTaskDialog(onClose);
+  const showResult = useRenameToast();
+  const namer = useImageNamer();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [thumbnail, setThumbnail] = useState<string>();
+  const [current, setCurrent] = useState<CatalogRenameRow | null>(null);
+  const [name, setName] = useState('');
+  const [check, setCheck] = useState<{ name: string; row: CatalogRenameRow } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [work, setWork] = useState<'renaming' | 'suggesting' | null>(null);
+  const reason = (row: CatalogRenameRow) =>
+    t(`library.rename.reason.${row.reason ?? 'no_name'}` as TranslationKey);
+  const failure = (error: unknown) =>
+    setMessage(error instanceof Error ? error.message : t('library.rename.failed'));
+  const extension = current?.from.match(/\.[^.]+$/)?.[0] ?? '';
+  const typed = name.trim();
+  // The image itself cannot take a new name, whatever is typed.
+  const locked = current?.status === 'skipped' && current.reason !== 'no_name';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    previewCatalogRename({ imageIds: [imageId], template: CURRENT_NAME }, controller.signal).then(
+      ({ rows: [row] }) => {
+        setCurrent(row);
+        setName(row.fromTitle ?? stemOf(row.from));
+        requestAnimationFrame(() => inputRef.current?.select());
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) failure(error);
+      },
+    );
+    getCatalogImageDetail(imageId).then(
+      (image) => {
+        if (!controller.signal.aborted) setThumbnail(materializeCatalogEntryImage(image).thumbnail);
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Reads the image once.
+  }, [imageId]);
+
+  // Studio may have to change a name (a taken one, a forbidden character): say it before the click.
+  useEffect(() => {
+    if (!current || !typed) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      previewCatalogRename(
+        { imageIds: [imageId], names: { [imageId]: typed } },
+        controller.signal,
+      ).then(
+        ({ rows: [row] }) => setCheck({ name: typed, row }),
+        () => undefined,
+      );
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [current, imageId, typed]);
+  const checked = check?.name === typed ? check.row : null;
+
+  const rename = async () => {
+    if (work || !current || locked || !typed) return;
+    setWork('renaming');
+    setMessage(null);
+    try {
+      const input = { imageIds: [imageId], names: { [imageId]: typed } };
+      const plan = await previewCatalogRename(input);
+      const [row] = plan.rows;
+      if (row.status === 'skipped') {
+        setMessage(reason(row));
+        setWork(null);
+        return;
+      }
+      if (plan.renameCount) showResult(await renameCatalogImages(input, plan.planToken));
+      dialog.close();
+    } catch (error) {
+      failure(error);
+      setWork(null);
+    }
+  };
+
+  const suggest = async () => {
+    setWork('suggesting');
+    setMessage(null);
+    try {
+      const suggested = (await suggestCatalogImageNames([imageId])).names[imageId];
+      if (suggested) setName(suggested);
+      requestAnimationFrame(() => inputRef.current?.select());
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t('library.rename.suggestFailed'));
+    } finally {
+      setWork(null);
+    }
+  };
+
+  const problem = message ?? (locked ? reason(current) : null);
+  const changed = checked?.status === 'rename' && checked.to !== `${typed}${extension}`;
+  return (
+    <TaskDialog
+      dialog={dialog}
+      title={t('library.rename.heading', { count: 1 })}
+      tooltip={t('library.rename.headingTooltip')}
+      busy={work === 'renaming'}
+      initialFocus="input"
+      onSubmit={() => void rename()}
+      start={
+        namer ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            className="-ml-2"
+            disabled={work !== null || locked || !current}
+            data-tooltip={t('library.rename.suggestTooltip', { name: namer.title })}
+            onClick={() => void suggest()}
+          >
+            <Sparkles aria-hidden="true" />
+            {t(
+              work === 'suggesting' ? 'library.rename.suggestingOne' : 'library.rename.suggestOne',
+            )}
+          </Button>
+        ) : null
+      }
+      action={{
+        label: t('library.rename.submit', { count: 1 }),
+        disabled: !current || locked || !typed || work === 'suggesting',
+        status: work === 'renaming' ? 'pending' : undefined,
+        pendingLabel: t('library.rename.renaming'),
+      }}
+    >
+      <div className="flex items-start gap-3">
+        <span className="size-14 shrink-0 overflow-hidden rounded-[var(--wb-radius)] bg-[color:var(--wb-well)]">
+          {thumbnail ? <img src={thumbnail} alt="" className="size-full object-cover" /> : null}
+        </span>
+        <div className="grid min-w-0 flex-1 gap-1.5 pt-2">
+          <div className="relative">
+            <Input
+              ref={inputRef}
+              aria-label={t('library.rename.newName')}
+              aria-describedby="library-rename-note"
+              value={name}
+              maxLength={200}
+              readOnly={!current || locked || work !== null}
+              onChange={(event) => {
+                setName(event.target.value);
+                setMessage(null);
+              }}
+              style={{ paddingRight: `calc(${extension.length}ch + 1.25rem)` }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-[color:var(--wb-muted)]"
+            >
+              {extension}
+            </span>
+          </div>
+          <p
+            id="library-rename-note"
+            role={problem ? 'alert' : 'status'}
+            className={
+              problem
+                ? 'text-xs [overflow-wrap:anywhere] text-[color:var(--wb-danger)]'
+                : 'text-xs [overflow-wrap:anywhere] text-[color:var(--wb-muted)] empty:hidden'
+            }
+          >
+            {problem ?? (changed ? t('library.rename.savedAs', { file: checked.to ?? '' }) : null)}
+          </p>
+        </div>
+      </div>
+    </TaskDialog>
+  );
+}
+
+function RenameMany({ imageIds, onClose }: { imageIds: string[]; onClose: () => void }) {
   const { t } = useT();
   const { addToast } = useToastUi();
   const showResult = useRenameToast();
@@ -159,7 +340,7 @@ export default function LibraryRenameDialog({
   };
   const tooMany = imageIds.length > MAX_CATALOG_RENAME_IMAGES;
   const canName = imageIds.length <= MAX_NAMED_IMAGES;
-  const [mode, setMode] = useState<Mode>(imageIds.length === 1 ? 'names' : 'template');
+  const [mode, setMode] = useState<Mode>('template');
   const [template, setTemplate] = useState<CatalogRenameTemplate>(DEFAULT_CATALOG_RENAME_TEMPLATE);
   const [names, setNames] = useState<Record<string, string> | null>(null);
   const [previewState, setPreviewState] = useState<{

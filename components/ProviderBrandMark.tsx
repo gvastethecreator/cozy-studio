@@ -1,12 +1,4 @@
 import { IconPlug as PlugTypeA, IconFlaskFilled as Flask } from '@tabler/icons-react';
-import openaiMark from '../assets/providers/codex.svg';
-import codexMark from '../assets/providers/codex-terminal.svg';
-import grokMark from '../assets/providers/grok.svg';
-import googleMark from '../assets/providers/google.svg';
-import antigravityMark from '../assets/providers/antigravity.svg';
-import neonMark from '../assets/providers/neon.svg';
-import falMark from '../assets/providers/fal.svg';
-import comfyMark from '../assets/providers/comfy.svg';
 import { providerBrandWellClass, providerRuntimeStatusDotClass } from '../lib/providerBrand';
 import {
   getProviderManifest,
@@ -22,50 +14,25 @@ const SIZE = {
   md: { well: 'size-9', icon: 24, dot: 7 },
 } as const;
 
-const PROVIDER_MARKS: Record<string, string> = {
-  // Both are OpenAI's: ChatGPT keeps the blossom, Codex shows the terminal, so each reads alone.
-  codex: codexMark,
-  chatgpt: openaiMark,
-  grok: grokMark,
-  google: googleMark,
-  antigravity: antigravityMark,
-  fal: falMark,
-  neon: neonMark,
-  comfy: comfyMark,
-};
-
 export function ProviderGlyph({ providerId, size }: { providerId: string; size: number }) {
   const manifest = getProviderManifest(providerId);
   // A custom provider gets a generic mark: its first letter on the colour of its kind (ADR 0017).
   if (manifest?.origin === 'custom')
     return (
       <span
-        className={`grid place-items-center rounded-md font-semibold text-white bg-teal-600`}
+        className="provider-custom-mark grid place-items-center rounded-md font-semibold text-white bg-teal-600"
         style={{ width: size, height: size, fontSize: Math.round(size * 0.55) }}
       >
         {manifest.label.trim().charAt(0).toUpperCase() || '?'}
       </span>
     );
-  const src = PROVIDER_MARKS[providerId];
-  if (src && ['codex', 'chatgpt', 'grok', 'fal', 'comfy'].includes(providerId))
+  // One shared CSS image per mark, even in a long virtualized Library.
+  if (manifest?.origin === 'built_in' && providerId !== 'dry_run')
     return (
       <span
-        className={`provider-mark provider-mark-${providerId} provider-mark-monochrome`}
-        style={{
-          width: size,
-          height: size,
-          maskImage: `url("${src}")`,
-        }}
-      />
-    );
-  if (src)
-    return (
-      <img
-        src={src}
-        width={size}
-        height={size}
-        alt=""
+        aria-hidden="true"
         className={`provider-mark provider-mark-${providerId}`}
+        style={{ width: size, height: size }}
       />
     );
   return providerId === 'dry_run' ? (

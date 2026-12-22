@@ -1,8 +1,8 @@
+import { jobProvider } from '../lib/providerBrand';
 import { JobCancelButton, JobRetryButton } from './jobs/JobCard';
 import { JobStatusBadge } from './jobs/JobStatusBadge';
 import { resolveQueueRecipeLabel } from './jobs/jobListModel';
-import { ProviderGlyph } from './ProviderBrandMark';
-import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
+import { ProviderBadge } from './ProviderBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -908,14 +908,7 @@ function JobInspectorHeader({
       <div className="job-detail-title">
         <div className="job-detail-facts">
           <JobStatusBadge status={job.status} />
-          {job.providerId ? (
-            <span className="job-detail-provider">
-              <ProviderGlyph providerId={job.providerId} size={18} />
-              {getProviderFacts(job.providerId)?.label ??
-                job.execution?.providerOptions?.custom?.label ??
-                t('inspector.header.providerUnknown')}
-            </span>
-          ) : null}
+          <ProviderBadge {...jobProvider(job)} />
           <span>{resolveQueueRecipeLabel(job.recipeId, job.kind)}</span>
           <time dateTime={job.createdAt}>
             {formatDateTime(job.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
@@ -1108,7 +1101,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
   const snapshotItems = [
     [t('inspector.fact.jobId'), detail.job.id],
     [taskLabel, requestFactMap.get(taskLabel) ?? detail.job.kind],
-    [providerLabel, requestFactMap.get(providerLabel) ?? detail.job.providerId ?? '—'],
+    [providerLabel, detail.job.providerId ? <ProviderBadge {...jobProvider(detail.job)} /> : '—'],
     [inputAssetsLabel, requestFactMap.get(inputAssetsLabel) ?? '0'],
     [
       referenceAssetsLabel,

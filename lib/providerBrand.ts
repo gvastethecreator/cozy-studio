@@ -1,4 +1,6 @@
-import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
+import type { ProviderManifest } from '../packages/shared/src/providers/manifest';
+import type { Job } from '../packages/shared/src/types';
+import type { GeneratedImage } from '../types';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 
 export function providerBrandWellClass(providerId: string) {
@@ -13,7 +15,44 @@ export function providerBrandWellClass(providerId: string) {
 }
 
 export function providerBrandChipLabel(providerId: string) {
-  return getProviderFacts(providerId)?.shortLabel ?? providerId;
+  return getProviderManifest(providerId)?.shortLabel ?? providerId;
+}
+
+function badgeName(manifest: ProviderManifest) {
+  const { id } = manifest;
+  if (id === 'google') return manifest.label;
+  if (id === 'comfy') return 'ComfyUI';
+  return manifest.shortLabel;
+}
+
+export function providerBadgeInfo(providerId: string, model?: string | null, storedLabel?: string) {
+  const provider = getProviderManifest(providerId);
+  const route = model && provider?.facts.workflowModels?.find((item) => item.id === model);
+  const maker = route && getProviderManifest(route.makerId);
+  const makerId = maker && maker.id !== providerId ? maker.id : undefined;
+  const name = provider ? badgeName(provider) : storedLabel || providerId;
+  return {
+    brand: provider?.origin === 'built_in' ? providerId : (provider?.origin ?? 'unknown'),
+    makerId,
+    label: maker && makerId ? `${name} · ${badgeName(maker)}` : name,
+  };
+}
+
+export function imageProvider(image: GeneratedImage) {
+  return {
+    providerId: image.providerId,
+    model: image.providerModel,
+    storedLabel: image.providerLabel,
+  };
+}
+
+export function jobProvider(job: Pick<Job, 'providerId' | 'execution'>) {
+  const options = job.execution?.providerOptions;
+  return {
+    providerId: job.providerId,
+    model: options?.chatgpt?.image?.model ?? options?.chatgpt?.imageModel ?? job.execution?.model,
+    storedLabel: options?.custom?.label,
+  };
 }
 
 export function providerReadyPillClass({

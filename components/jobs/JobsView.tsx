@@ -19,7 +19,8 @@ import {
 } from '@tabler/icons-react';
 
 import type { JobDetailResponse } from '../../packages/shared/src';
-import { getProviderFacts } from '../../packages/shared/src/providerCapabilities';
+import { ProviderBadge } from '../ProviderBadge';
+import { providerBadgeInfo } from '../../lib/providerBrand';
 import { useRuntimeLogs } from '../../contexts/GlobalContext';
 import { useJobHistory } from '../../hooks/useJobHistory';
 import { useConfirmedJobCounts } from '../../hooks/useConfirmedJobCounts';
@@ -210,7 +211,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
     }
     return [...ids].sort().map((id) => ({
       value: id,
-      label: getProviderFacts(id)?.label ?? id,
+      label: providerBadgeInfo(id).label,
     }));
   }, [jobHistory.history, jobHistory.open]);
 
@@ -640,13 +641,13 @@ function JobsFilterHeader({
               aria-label={t('jobs.filter.provider')}
               className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] px-2.5 text-xs text-[color:var(--wb-ink)]"
             >
-              <SelectValue />
+              {providerFilter ? <ProviderBadge providerId={providerFilter} /> : <SelectValue />}
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="">{t('jobs.filter.allProviders')}</SelectItem>
               {providerOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
+                  <ProviderBadge providerId={opt.value} />
                 </SelectItem>
               ))}
             </SelectContent>

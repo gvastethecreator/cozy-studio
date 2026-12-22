@@ -249,6 +249,8 @@ describe('catalog routes', () => {
     const homonym = { ...pick, list: 'user.other:look/colors' };
     const config = {
       providerId: 'chatgpt',
+      codexImageModel: 'image-model',
+      executionModel: 'host-model',
       recipeParams: {
         presetId: 'ink',
         presetName: 'Ink',
@@ -371,7 +373,14 @@ describe('catalog routes', () => {
     expect(
       await store.queryRankedCatalog(rankedFilters, { text: 'castle' }, { rank }),
     ).toMatchObject({
-      images: [{ id: 'beta', detailLevel: 'summary' }],
+      images: [
+        {
+          id: 'beta',
+          detailLevel: 'summary',
+          providerModel: 'image-model',
+          generationConfig: null,
+        },
+      ],
       total: 2,
       hasMore: false,
     });

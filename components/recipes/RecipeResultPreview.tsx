@@ -1,3 +1,5 @@
+import { ProviderBadge } from '../ProviderBadge';
+import { imageProvider } from '../../lib/providerBrand';
 import { Button } from '@/components/ui/button';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import React, {
@@ -523,6 +525,9 @@ function RecipeResultToolbar({
         role="toolbar"
         aria-label={t('create.preview.selectedActions')}
       >
+        {selected && !model.displayedReference && (
+          <ProviderBadge {...imageProvider(selected)} iconOnly />
+        )}
         <RecipeResultContext model={model} />
         <RecipeResultImageActions model={model} menu={menu} />
         <div className="result-view-controls">
@@ -1053,6 +1058,7 @@ function RecipeResultStrip({
                 onClick={() => selectIndex(resultIndex)}
               >
                 <img src={image.thumbnail || image.src} alt="" draggable={false} />
+                <ProviderBadge {...imageProvider(image)} iconOnly />
               </Button>
             </div>
           );

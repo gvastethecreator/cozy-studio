@@ -17,7 +17,8 @@ import type { GeneratedImageWithConfig, ImageGenerationConfig, Workspace } from 
 import { formatBytes, formatDate, useT } from '../lib/i18n';
 import { libraryCardTitle } from '../lib/libraryCardTitle';
 import { prefersReducedMotion } from '../lib/motionPreference';
-import { providerBrandChipLabel } from '../lib/providerBrand';
+import { ProviderBadge } from './ProviderBadge';
+import { imageProvider, providerBadgeInfo } from '../lib/providerBrand';
 import { tagChipProps } from '../lib/tagColor';
 import { isSourceTag } from '../lib/sourceTags';
 import { CarouselImageDetails } from './CarouselImageDetails';
@@ -33,7 +34,7 @@ const REDUCED_EXIT_MS = 120;
 const MOSAIC_LIMIT = 6;
 const TAG_LIMIT = 12;
 
-type Count = { name: string; count: number };
+type Count = { name: string; count: number; provider?: ReturnType<typeof imageProvider> };
 
 function bumpCount(map: Map<string, number>, key: string) {
   map.set(key, (map.get(key) ?? 0) + 1);
@@ -55,7 +56,7 @@ export function summarizeLibrarySelection(
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
   const workspaces = new Map<string, number>();
-  const sources = new Map<string, number>();
+  const sources = new Map<string, Count>();
   const importSources = new Map<string, number>();
   const formats = new Map<string, number>();
   const tags = new Map<string, number>();
@@ -70,7 +71,17 @@ export function summarizeLibrarySelection(
       if (image.createdAt > last) last = image.createdAt;
     }
     bumpCount(workspaces, workspaceName(image.workspaceId || 'default'));
-    if (image.providerId) bumpCount(sources, providerBrandChipLabel(image.providerId));
+    if (image.providerId) {
+      const { label, makerId } = providerBadgeInfo(
+        image.providerId,
+        image.providerModel,
+        image.providerLabel,
+      );
+      const key = `${image.providerId}:${makerId ?? ''}`;
+      const source = sources.get(key);
+      if (source) source.count++;
+      else sources.set(key, { name: label, count: 1, provider: imageProvider(image) });
+    }
     if (image.importedFrom) bumpCount(importSources, image.importedFrom.label);
     const format = image.mimeType?.split('/')[1]?.replace('+xml', '').toUpperCase();
     if (format) bumpCount(formats, format);
@@ -92,7 +103,9 @@ export function summarizeLibrarySelection(
     favorites,
     created: Number.isFinite(first) ? { first, last } : null,
     workspaces: finishCounts(workspaces),
-    sources: finishCounts(sources),
+    sources: [...sources.values()].sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    ),
     importSources: finishCounts(importSources),
     formats: finishCounts(formats),
     tags: finishCounts(tags),
@@ -102,10 +115,10 @@ export function summarizeLibrarySelection(
 
 /** The values a selection holds. The counts show only when there is more than one value. */
 function CountList({ counts }: { counts: Count[] }) {
-  return counts.map(({ name, count }, index) => (
-    <React.Fragment key={name}>
+  return counts.map(({ name, count, provider }, index) => (
+    <React.Fragment key={provider ? `${provider.providerId}:${name}` : name}>
       {index > 0 ? ' · ' : null}
-      {name}
+      {provider ? <ProviderBadge {...provider} group /> : name}
       {counts.length > 1 ? <span className="studio-panel-count"> {count}</span> : null}
     </React.Fragment>
   ));

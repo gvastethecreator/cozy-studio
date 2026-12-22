@@ -1,3 +1,5 @@
+import { ProviderBadge } from './ProviderBadge';
+import { imageProvider } from '../lib/providerBrand';
 import { useExtensionBadges } from './extensions/ViewActions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -515,7 +517,6 @@ function useImageItem(props: ImageItemProps) {
     facts.resolution || (image.providerId ? image.config.aspectRatio : null),
     facts.fileSize,
     facts.format,
-    facts.provider,
   ].filter((value): value is string => Boolean(value));
   const factsLine = [relativeDeleted, facts.resolution, facts.fileSize, facts.format]
     .filter(Boolean)
@@ -668,15 +669,21 @@ function useImageItem(props: ImageItemProps) {
 }
 type ImageItemModel = ReturnType<typeof useImageItem>;
 
-function LibraryRowCell({ col, lines }: { col: string; lines: (string | null | undefined)[] }) {
+function LibraryRowCell({ col, lines }: { col: string; lines: React.ReactNode[] }) {
   const [primary = '—', secondary] = lines;
   return (
     <div className="library-row-cell" data-col={col}>
-      <span className="library-row-primary" data-tooltip={primary ?? undefined}>
+      <span
+        className="library-row-primary"
+        data-tooltip={typeof primary === 'string' ? primary : undefined}
+      >
         {primary}
       </span>
       {secondary ? (
-        <span className="library-row-secondary" data-tooltip={secondary}>
+        <span
+          className="library-row-secondary"
+          data-tooltip={typeof secondary === 'string' ? secondary : undefined}
+        >
           {secondary}
         </span>
       ) : null}
@@ -791,10 +798,10 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         ? [facts.resolution, [facts.fileSize, facts.format].filter(Boolean).join(' · ')]
         : [facts.format, facts.fileSize]
     ).filter(Boolean);
-    const sourceName = facts.provider ?? originBadge;
+    const sourceName = image.providerId ? <ProviderBadge {...imageProvider(image)} /> : originBadge;
     const sourceLines = [sourceName, facts.model ?? image.importedFrom?.label].filter(Boolean);
     const recipeLines = [
-      facts.recipe ?? (facts.provider ? labels.rowPlainCreate : null),
+      facts.recipe ?? (image.providerId ? labels.rowPlainCreate : null),
       facts.style,
     ].filter(Boolean);
     // The Provider column already says it.
@@ -875,7 +882,10 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                 <span data-fold="3">
                   {[facts.resolution, facts.fileSize, facts.format].filter(Boolean).join(' · ')}
                 </span>
-                <span data-fold="2">{[sourceName, facts.model].filter(Boolean).join(' · ')}</span>
+                <span data-fold="2">
+                  {sourceName}
+                  {facts.model && (sourceName ? ` · ${facts.model}` : facts.model)}
+                </span>
                 <span data-fold="1">
                   {[...recipeLines, relativeDeleted ?? createdDate].join(' · ')}
                 </span>
@@ -1009,6 +1019,15 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         {image.origin === 'input' && !isCards ? (
           <span className="library-card-origin-badge">{labels.badgeInput}</span>
         ) : null}
+        {captionKind === 'overlay' && image.providerId ? (
+          <span
+            className="library-card-provider"
+            onClick={handleImageClick}
+            onDoubleClick={handleImageOpen}
+          >
+            <ProviderBadge {...imageProvider(image)} iconOnly />
+          </span>
+        ) : null}
         {statusLabel ? (
           <span className="library-card-origin-badge is-status" data-tooltip={statusLabel}>
             <span className="truncate">{statusLabel}</span>
@@ -1055,7 +1074,10 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           style={{ height: captionHeight }}
           data-tooltip={promptText}
         >
-          <span className="library-card-caption-title">{titleText}</span>
+          <div className="library-card-heading">
+            {!isCards && <ProviderBadge {...imageProvider(image)} iconOnly />}
+            <span className="library-card-caption-title">{titleText}</span>
+          </div>
           {isCards ? (
             <>
               <span className="library-card-facts">{factsLine || '—'}</span>
@@ -1068,14 +1090,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
                     aria-label={labels.badgeFavorite}
                   />
                 ) : null}
-                {facts.provider ? (
-                  <Badge
-                    className="library-chip"
-                    data-tooltip={[facts.provider, facts.model].filter(Boolean).join(' · ')}
-                  >
-                    {facts.model ? `${facts.provider} · ${facts.model}` : facts.provider}
-                  </Badge>
-                ) : null}
+                <ProviderBadge {...imageProvider(image)} iconOnly />
                 {facts.recipe ? <Badge className="library-chip">{facts.recipe}</Badge> : null}
                 {originBadge ? <Badge className="library-chip">{originBadge}</Badge> : null}
               </span>

@@ -52,6 +52,8 @@ import {
 } from '../../../packages/shared/src/catalogColors';
 import {
   IMPORTED_REFERENCE_TAG,
+  CATALOG_MODEL_FIELDS,
+  readCatalogProviderModel,
   MAX_CATALOG_SELECT_IDS,
   inferCatalogOrigin,
   isRecord,
@@ -70,6 +72,8 @@ import {
 export interface CatalogImage {
   id: string;
   providerId?: string | null;
+  providerModel?: string;
+  providerLabel?: string;
   libraryId: string;
   filePath: string;
   thumbnailPath: string | null;
@@ -205,9 +209,12 @@ function mapCatalogImage(
 ): CatalogImage {
   const summary = options.summary === true;
   const importedFrom = readImportSource(row.import_source);
+  const providerModel = summary ? readCatalogProviderModel(row.provider_id, row) : undefined;
   return {
     id: row.id,
     providerId: row.provider_id ?? null,
+    ...(providerModel && { providerModel }),
+    ...(typeof row.provider_label === 'string' && { providerLabel: row.provider_label }),
     libraryId: row.library_id,
     filePath: row.file_path,
     thumbnailPath: row.thumbnail_path,
@@ -551,6 +558,9 @@ export function getCatalogImageByJobId(jobId: string, filePath?: string | null) 
 const SAFE_GENERATION_CONFIG =
   "CASE WHEN json_valid(generation_config) THEN generation_config ELSE '{}' END";
 const CATALOG_PROVIDER = `COALESCE((SELECT provider_id FROM jobs WHERE jobs.id = catalog_images.job_id), json_extract(${SAFE_GENERATION_CONFIG}, '$.providerId'))`;
+const CATALOG_PROVIDER_COLUMNS = CATALOG_MODEL_FIELDS.map(
+  (key) => `json_extract(${SAFE_GENERATION_CONFIG}, '$.${key}') AS ${key}`,
+).join(', ');
 // Library cards title an image by its style; the summary list carries only that name.
 const CATALOG_STYLE_NAME = `json_extract(${SAFE_GENERATION_CONFIG}, '$.recipeParams.presetName')`;
 const IMPORT_SOURCE_PATH = '$.importedFromExternalOutputSource';
@@ -1004,7 +1014,10 @@ export async function queryRankedCatalog(
 }
 
 function catalogColumns(includeGenerationConfig = false) {
-  return `${includeGenerationConfig ? '*' : CATALOG_IMAGE_SUMMARY_COLUMNS}, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names, ${CATALOG_IMPORT_SOURCE} AS import_source, ${CATALOG_MODEL_SHA256} AS model_sha256`;
+  const columns = includeGenerationConfig
+    ? '*'
+    : `${CATALOG_IMAGE_SUMMARY_COLUMNS}, ${CATALOG_PROVIDER_COLUMNS}, json_extract(${SAFE_GENERATION_CONFIG}, '$.customProvider.label') AS provider_label`;
+  return `${columns}, ${CATALOG_PROVIDER} AS provider_id, ${CATALOG_STYLE_NAME} AS style_name, ${CATALOG_COLLECTION_NAMES} AS collection_names, ${CATALOG_IMPORT_SOURCE} AS import_source, ${CATALOG_MODEL_SHA256} AS model_sha256`;
 }
 
 function queryCatalogInternal(

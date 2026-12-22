@@ -18,7 +18,7 @@ import {
   IconX as X,
 } from '@tabler/icons-react';
 
-import { getProviderFacts } from '../packages/shared/src/providerCapabilities';
+import { ProviderBadge } from './ProviderBadge';
 import { summarizePersistentJobs } from '../lib/persistentJobSummary';
 import type { StudioQueueResultPreview } from '../lib/studioQueueResults';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
@@ -288,7 +288,9 @@ function QueueWorkerDetails({ worker }: { worker: ReturnType<typeof useWorkerDia
           </div>
           {Object.entries(worker.status.providerLimits).map(([providerId, limit]) => (
             <div key={providerId}>
-              <dt>{getProviderFacts(providerId)?.label ?? providerId}</dt>
+              <dt>
+                <ProviderBadge providerId={providerId} />
+              </dt>
               <dd>
                 {worker.status?.activeByProvider[providerId] ?? 0} / {limit}
               </dd>

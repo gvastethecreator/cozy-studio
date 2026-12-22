@@ -1,18 +1,10 @@
 import type { GeneratedImageWithConfig } from '../types';
 import { formatBytes } from './i18n';
 import { libraryImageStyleNames, storedWorkflowTitle } from './libraryCardTitle';
-import { providerBrandChipLabel } from './providerBrand';
 
 type MetaImage = Pick<
   GeneratedImageWithConfig,
-  | 'width'
-  | 'height'
-  | 'fileSizeBytes'
-  | 'mimeType'
-  | 'providerId'
-  | 'providerModel'
-  | 'config'
-  | 'styleName'
+  'width' | 'height' | 'fileSizeBytes' | 'mimeType' | 'providerModel' | 'config' | 'styleName'
 >;
 
 const isPositive = (value: number | null | undefined): value is number =>
@@ -26,7 +18,6 @@ export interface LibraryImageFacts {
   fileSize: string | null;
   /** "PNG", "JPEG", "WEBP"… */
   format: string | null;
-  provider: string | null;
   model: string | null;
   /** The workflow title, or null for a plain Create image. */
   recipe: string | null;
@@ -42,7 +33,6 @@ export function readLibraryImageFacts(image: MetaImage): LibraryImageFacts {
       isPositive(image.width) && isPositive(image.height) ? `${image.width}×${image.height}` : null,
     fileSize: isPositive(image.fileSizeBytes) ? formatBytes(image.fileSizeBytes) : null,
     format: image.mimeType?.split('/')[1]?.replace(/^x-/, '').toUpperCase() || null,
-    provider: image.providerId ? providerBrandChipLabel(image.providerId) : null,
     model: image.providerModel?.trim() || null,
     recipe,
     style: styles.length ? styles.join(' + ') : null,

@@ -1,3 +1,5 @@
+import { ProviderBadge } from './ProviderBadge';
+import { imageProvider } from '../lib/providerBrand';
 import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -12,7 +14,6 @@ import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
 import { useImagePanZoom } from '../lib/imagePanZoom';
 import { resolveViewerThumbnail } from '../lib/viewerPictures';
-import { providerBrandChipLabel } from '../lib/providerBrand';
 import { formatPercent, useT } from '../lib/i18n';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import {
@@ -32,17 +33,16 @@ const FIELD_LABEL_KEYS = {
   Prompt: 'compare.field.prompt',
   Style: 'compare.field.style',
   Model: 'compare.field.model',
-  Provider: 'compare.field.provider',
   Size: 'compare.field.size',
 } as const;
 type Field = keyof typeof FIELD_LABEL_KEYS;
 type Caption = [Field, string][];
 
-/** Grid summaries carry no generation config, so Style and Model wait for the detail. */
+/** Summaries can identify the model before the full style details arrive. */
 function describeImage(image: GeneratedImageWithConfig, detail?: CatalogImage): Caption {
   const config = detail ? buildGenerationConfigFromCatalogImage(detail) : image.config;
   // The stored model only; the config builder would fill in the Codex default.
-  const stored = detail?.generationConfig?.executionModel;
+  const stored = image.providerModel ?? detail?.generationConfig?.executionModel;
   // Local workflows store one shared id here; their provider name is the model.
   const model = stored === COMFY_WORKFLOW_MODEL ? undefined : stored;
   const format = image.mimeType?.split('/')[1]?.toUpperCase();
@@ -55,7 +55,6 @@ function describeImage(image: GeneratedImageWithConfig, detail?: CatalogImage): 
         .join(', ') || MISSING,
     ],
     ['Model', typeof model === 'string' && model ? model : MISSING],
-    ['Provider', image.providerId ? providerBrandChipLabel(image.providerId) : MISSING],
     [
       'Size',
       image.width && image.height
@@ -144,6 +143,14 @@ const CompareCell = React.memo(function CompareCell({
         onPointerDown={(event) => event.stopPropagation()}
       >
         <dl className="grid min-w-0 grow basis-48 grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs">
+          {image.providerId && (
+            <>
+              <dt className="text-[color:var(--wb-muted)]">{t('compare.field.provider')}</dt>
+              <dd>
+                <ProviderBadge {...imageProvider(image)} />
+              </dd>
+            </>
+          )}
           {caption.map(([field, value]) => (
             <React.Fragment key={field}>
               <dt className="text-[color:var(--wb-muted)]">{t(FIELD_LABEL_KEYS[field])}</dt>

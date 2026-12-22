@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_GENERATION_PROVIDERS } from '../packages/shared/src/generationContracts';
 
 import {
+  providerBadgeInfo,
   providerBrandChipLabel,
   providerBrandWellClass,
   providerReadyPillClass,
@@ -18,6 +19,10 @@ describe('provider brand chrome', () => {
     expect(providerBrandChipLabel('antigravity')).toBe('Antigravity');
     expect(providerBrandChipLabel('fal')).toBe('fal.ai');
     expect(providerBrandChipLabel('dry_run')).toBe('Dry run');
+    expect(providerBadgeInfo('neon', 'gemini-nano-banana-3').label).toBe('Neon · Nano Banana');
+    expect(providerBadgeInfo('neon', 'gpt-image-2').label).toBe('Neon · OpenAI');
+    expect(providerBadgeInfo('neon', 'unknown').label).toBe('Neon');
+    expect(providerBadgeInfo('openai', 'gpt-image-2').makerId).toBeUndefined();
   });
 
   it('tints ready and sign-in pills by state, not by wrapping the whole card', () => {

@@ -1,3 +1,5 @@
+import { jobProvider } from '../../lib/providerBrand';
+import { ProviderBadge } from '../ProviderBadge';
 import type { ComponentProps, ReactNode } from 'react';
 import { IconRefresh as Retry, IconX as X } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
@@ -162,6 +164,7 @@ export function JobCard({
           />
         ) : null}
         <JobStatusBadge status={job.status} />
+        <ProviderBadge {...jobProvider(job)} />
         <time dateTime={job.createdAt} data-tooltip={formatDateTime(job.createdAt)}>
           {jobTimeLabel(job, nowMs, toEpochMs(job.createdAt))}
         </time>

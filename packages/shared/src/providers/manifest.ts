@@ -35,6 +35,8 @@ export interface ProviderManifestFacts {
   /** Built-in gateways can qualify individual routes before every model has been tested. */
   workflowModels?: readonly {
     id: string;
+    /** Provider whose mark identifies the maker behind a gateway route. */
+    makerId?: string;
     features: readonly ProviderFeature[];
     maxInputImages: number;
   }[];

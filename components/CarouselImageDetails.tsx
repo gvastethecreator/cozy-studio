@@ -1,3 +1,5 @@
+import { ProviderBadge } from './ProviderBadge';
+import { imageProvider } from '../lib/providerBrand';
 import { ExtensionActionButtons } from './extensions/ViewActions';
 import { Button } from '@/components/ui/button';
 import React, { useEffect, useState } from 'react';
@@ -10,7 +12,6 @@ import {
   IconPlus as Plus,
 } from '@tabler/icons-react';
 import type { GeneratedImageWithConfig } from '../types';
-import { providerBrandChipLabel } from '../lib/providerBrand';
 import { formatAntigravityModelLabel } from '../packages/shared/src/antigravityUsage';
 import {
   getGoogleImageModelOption,
@@ -253,10 +254,10 @@ export function CarouselImageDetails({
     ],
     ['size', image.fileSizeBytes == null ? null : formatBytes(image.fileSizeBytes)],
   ];
-  const technical: [string, string | null][] = [
+  const technical: [string, React.ReactNode][] = [
     [
       t('viewer.details.provider'),
-      image.providerId ? providerBrandChipLabel(image.providerId) : null,
+      image.providerId ? <ProviderBadge {...imageProvider(image)} /> : null,
     ],
     [t('viewer.details.model'), readModel(image)],
     [t('viewer.details.mode'), googleModeLine],

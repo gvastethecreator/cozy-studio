@@ -7,6 +7,7 @@ Provider assets, bundled locally; official ones unless the list says otherwise. 
 - grok: https://grok.com/images/favicon.svg
 - comfy: https://www.comfy.org/icons/logomark.svg
 - antigravity: https://antigravity.google (unmodified symbol paths and definitions from the header SVG; wordmark omitted)
+- replicate: https://github.com/simple-icons/simple-icons/blob/develop/icons/replicate.svg (Simple Icons, [CC0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md))
 - fal: https://fal.ai (symbol path from the header SVG; wordmark omitted)
 - google: https://developers.google.com/static/identity/images/signin-assets.zip (Light, no text, square SVG)
 

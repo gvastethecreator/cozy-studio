@@ -602,8 +602,35 @@ export interface CatalogImageModel {
   createdAt: string;
 }
 
+// Summaries project just these fields. Details read the same values from generationConfig.
+export const CATALOG_MODEL_FIELDS = [
+  'executionModel',
+  'codexImageModel',
+  'reportedImageModel',
+  'googleImageModel',
+  'antigravityModel',
+] as const;
+
+export function readCatalogProviderModel(
+  providerId: string | null | undefined,
+  config: Record<string, unknown> | null,
+) {
+  const text = (key: (typeof CATALOG_MODEL_FIELDS)[number]) => {
+    const value = config?.[key];
+    return typeof value === 'string' ? value.trim() || undefined : undefined;
+  };
+  // The ChatGPT execution model is the host, not the model that drew the image.
+  if (providerId === 'chatgpt') return text('codexImageModel') ?? text('reportedImageModel');
+  if (providerId === 'google') return text('googleImageModel') ?? text('executionModel');
+  if (providerId === 'antigravity') return text('antigravityModel') ?? text('executionModel');
+  return text('executionModel');
+}
+
 export interface CatalogImage {
   id: string;
+  /** Stored image model on a summary, without loading the generation config. */
+  providerModel?: string;
+  providerLabel?: string;
   providerId?: string | null;
   libraryId: string;
   filePath: string;

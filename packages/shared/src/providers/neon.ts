@@ -14,6 +14,7 @@ export interface NeonCatalog {
   source: 'branch' | 'built-in';
 }
 export interface NeonModel extends NeonAccess {
+  makerId?: string;
   features: readonly ProviderFeature[];
   conservative?: boolean;
   host?: string;
@@ -33,6 +34,7 @@ const geminiFeatures = ['multi_reference', 'precise_edit', 'exact_layout'] as co
 export const neonModels: readonly NeonModel[] = [
   {
     id: 'gemini-nano-banana-2-1',
+    makerId: 'google',
     usdPerToken: 30 / 1e6,
     outputTokens: { '1K': 1120, '2K': 1680, '4K': 3780 },
     label: 'Gemini Nano Banana 2.1',
@@ -45,6 +47,7 @@ export const neonModels: readonly NeonModel[] = [
   },
   {
     id: 'gemini-nano-banana-3',
+    makerId: 'google',
     usdPerToken: 0,
     outputTokens: { '1K': 1120, '2K': 1680, '4K': 3780, '8K': 11340 },
     label: 'Gemini Nano Banana 3',
@@ -57,6 +60,7 @@ export const neonModels: readonly NeonModel[] = [
   },
   {
     id: 'gemini-3-1-flash-image',
+    makerId: 'google',
     usdPerToken: 60 / 1e6,
     outputTokens: { '512px': 747, '1K': 1120, '2K': 1680, '4K': 2520 },
     label: 'Gemini 3.1 Flash Image',
@@ -69,6 +73,7 @@ export const neonModels: readonly NeonModel[] = [
   },
   {
     id: 'gemini-3-pro-image',
+    makerId: 'google',
     usdPerToken: 120 / 1e6,
     outputTokens: { '1K': 1120, '2K': 1120, '4K': 2000 },
     label: 'Gemini 3 Pro Image',
@@ -81,6 +86,7 @@ export const neonModels: readonly NeonModel[] = [
   },
   {
     id: 'gpt-image-2',
+    makerId: 'openai',
     label: 'GPT Image 2',
     short: 'GPT Image 2',
     features: ['exact_layout'],

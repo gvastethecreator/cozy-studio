@@ -1,3 +1,5 @@
+import { ProviderBadge } from './ProviderBadge';
+import { imageProvider } from '../lib/providerBrand';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Tooltip from '@/components/StudioTooltip';
@@ -253,6 +255,7 @@ const ViewerHeader = React.memo(function ViewerHeader({
             {t('viewer.retry')}
           </Button>
         )}
+        <ProviderBadge {...imageProvider(image)} iconOnly />
         {image.deletedAt ? <Badge tone="danger">{t('viewer.inTrash')}</Badge> : null}
         <h2 data-tooltip={image.config.prompt || undefined}>{libraryCardTitle(image)}</h2>
       </div>

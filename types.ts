@@ -130,6 +130,7 @@ export interface GeneratedImage {
   id: string;
   providerId?: string | null;
   providerModel?: string | null;
+  providerLabel?: string;
   googleInteractionId?: string | null;
   mimeType?: string;
   src: string;

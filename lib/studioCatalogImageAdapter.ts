@@ -1,4 +1,4 @@
-import { readImageOutputCost } from '../packages/shared/src/types';
+import { readCatalogProviderModel, readImageOutputCost } from '../packages/shared/src/types';
 import type { CatalogImage } from '../packages/shared/src';
 import type { GeneratedImage, GeneratedImageWithConfig } from '../types';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
@@ -76,28 +76,6 @@ function readCatalogMetadataString(entry: CatalogImage, key: string): string | n
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
-function resolveCatalogProviderModel(entry: CatalogImage): string | null {
-  if (entry.providerId === 'google') {
-    return (
-      readCatalogMetadataString(entry, 'googleImageModel') ??
-      readCatalogMetadataString(entry, 'executionModel')
-    );
-  }
-  if (entry.providerId === 'antigravity') {
-    return (
-      readCatalogMetadataString(entry, 'antigravityModel') ??
-      readCatalogMetadataString(entry, 'executionModel')
-    );
-  }
-  if (entry.providerId === 'chatgpt') {
-    return (
-      readCatalogMetadataString(entry, 'codexImageModel') ??
-      readCatalogMetadataString(entry, 'reportedImageModel')
-    );
-  }
-  return readCatalogMetadataString(entry, 'executionModel');
-}
-
 export function materializeCatalogEntryImage(
   entry: CatalogImage,
   options: MaterializeCatalogEntryImageOptions = {},
@@ -109,11 +87,17 @@ export function materializeCatalogEntryImage(
   const sourceAvailable = entry.sourceExists !== false;
   const preview = resolveCatalogEntryPreviewUrl(entry);
   const googleInteractionId = readCatalogMetadataString(entry, 'googleInteractionId');
-  const providerModel = resolveCatalogProviderModel(entry);
+  const providerModel =
+    entry.providerModel ?? readCatalogProviderModel(entry.providerId, entry.generationConfig);
+  const custom = entry.generationConfig?.customProvider;
+  const providerLabel =
+    entry.providerLabel ??
+    (custom && typeof custom === 'object' && 'label' in custom ? custom.label : null);
 
   return {
     id: entry.id,
     providerId: entry.providerId,
+    ...(typeof providerLabel === 'string' && { providerLabel }),
     imageOutputCost: readImageOutputCost(entry.generationConfig),
     ...(providerModel ? { providerModel } : {}),
     ...(googleInteractionId ? { googleInteractionId } : {}),

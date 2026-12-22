@@ -7,6 +7,8 @@ import type {
   Job,
   JobExecutionOptions,
 } from '../../../../packages/shared/src';
+import type { ServerText } from '../../../../packages/shared/src/serverMessages';
+import type { ProviderSecretStore } from './secretStore';
 import type { ProviderManifest } from '../../../../packages/shared/src/providers/manifest';
 import type { AntigravityRuntimeDoctorReport } from './antigravity/antigravityRuntimeDoctor';
 import type { GrokRuntimeDoctorReport } from './grok/grokRuntimeDoctor';
@@ -30,6 +32,9 @@ export interface ProviderEnvRuntime {
   localRuntimeEnvNames: readonly string[];
   /** The endpoint saved in Studio Settings, used when no `localRuntimeEnvNames` is set. */
   savedLocalRuntimeUrl?: () => string | null;
+  configurationIssue?: (
+    env: ProviderBootstrapContext['env'],
+  ) => { message: string; text: ServerText } | null;
   requiredConfigEnvNames?: readonly string[];
   /** Model the preflight reports as the default. */
   defaultModel?: (env: Record<string, string | undefined>) => string;
@@ -129,7 +134,15 @@ export interface ProviderAdapter {
    * An API key the user can save in Settings (slot `api_key` of the Provider Secret store). The
    * listed environment variables win over the saved key.
    */
-  apiKey?: { label: string; envNames: readonly string[] };
+  apiKey?: {
+    label: string;
+    envNames: readonly string[];
+    address?: { envNames: readonly string[]; normalize: (value: string) => string | null };
+    test?: (
+      env: ProviderBootstrapContext['env'],
+      store: ProviderSecretStore,
+    ) => Promise<{ ok: boolean; message: ServerText }>;
+  };
   intake?: ProviderIntakeHooks;
   retry?: ProviderRetryHooks;
   /** Provider facts the Library keeps with the images of this provider's jobs. */

@@ -235,3 +235,10 @@ export function testCustomProvider(providerId: string) {
     cache: 'no-store',
   });
 }
+
+export function testProviderConnection(providerId: string) {
+  return request<{
+    ok: boolean;
+    message: import('../../packages/shared/src/serverMessages').ServerText;
+  }>(`/api/providers/${encodeURIComponent(providerId)}/test`, { method: 'POST' });
+}

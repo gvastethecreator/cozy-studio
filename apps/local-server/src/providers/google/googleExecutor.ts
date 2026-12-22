@@ -274,6 +274,22 @@ export function createGoogleRequestBody(
   readFile: ReadLocalFile,
   model: GoogleImageModel,
 ) {
+  return createGeminiContentBody(
+    payload,
+    task,
+    readFile,
+    normalizeGoogleImageSize(payload.output.imageSize, model),
+    ['IMAGE'],
+  );
+}
+
+export function createGeminiContentBody(
+  payload: HostedImageApiCompiledPayload,
+  task: GenerationTaskKind,
+  readFile: ReadLocalFile,
+  imageSize: string | null,
+  responseModalities: string[],
+) {
   assertGoogleRequestBodySupportsTask(task, payload);
 
   const assetParts = payload.assets.map((asset) => ({
@@ -314,7 +330,6 @@ export function createGoogleRequestBody(
   const parts = task === 'image_edit' ? [...inlineParts, promptPart] : [promptPart, ...inlineParts];
 
   const aspectRatio = payload.output.aspectRatio?.trim() || null;
-  const imageSize = normalizeGoogleImageSize(payload.output.imageSize, model);
   const imageConfig: Record<string, string> = {
     ...(aspectRatio ? { aspectRatio } : {}),
     ...(imageSize ? { imageSize } : {}),
@@ -328,7 +343,7 @@ export function createGoogleRequestBody(
       },
     ],
     generationConfig: {
-      responseModalities: ['IMAGE'],
+      responseModalities,
       ...(Object.keys(imageConfig).length > 0 ? { imageConfig } : {}),
     },
   };

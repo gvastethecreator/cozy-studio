@@ -59,6 +59,8 @@ describe('providerCapabilities', () => {
         env: {
           GOOGLE_API_KEY: 'secret-google-key',
           FAL_KEY: undefined,
+          NEON_AI_GATEWAY_TOKEN: 'test-neon-value',
+          NEON_AI_GATEWAY_BASE_URL: 'https://br-example-api.ai.c-2.us-east-2.aws.neon.tech/gemini',
           COMFY_API_URL: 'http://127.0.0.1:8188',
         },
         grokRuntime: READY_GROK_RUNTIME,
@@ -89,11 +91,14 @@ describe('providerCapabilities', () => {
       'google',
       'antigravity',
       'fal',
+      'neon',
       'openai',
       'replicate',
       'comfy',
       'dry_run',
     ]);
+    expect(report.providers.find((item) => item.providerId === 'neon')?.canExecute).toBe(true);
+    expect(JSON.stringify(report)).not.toContain('test-neon-value');
     expect(JSON.stringify(report)).not.toContain('secret-google-key');
   });
 

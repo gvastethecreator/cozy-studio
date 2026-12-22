@@ -16,6 +16,8 @@ export interface ProviderSecretStatus {
   slot: string;
   /** For provider extensions, quote this opaque policy identifier in If-Match on every write. */
   approvalId?: string;
+  /** Additional gateway address, stored separately from the token. */
+  address?: ProviderSecretStatus;
   /** An inactive or superseded policy. Its receipt allows removal only. */
   retired?: boolean;
   /** Also show Remove after a write that could not be verified. */

@@ -21,6 +21,7 @@ export const BUILT_IN_GENERATION_PROVIDERS = [
   'google',
   'antigravity',
   'fal',
+  'neon',
   'openai',
   'replicate',
   'comfy',

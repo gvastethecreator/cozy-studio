@@ -118,6 +118,7 @@ const QUICK_SWITCH_PROVIDER_IDS = [
   'grok',
   'antigravity',
   'google',
+  'neon',
 ] as const satisfies readonly GenerationProviderId[];
 
 function resolveProviderToolbarLabel(providerId: GenerationProviderId, compactMode: boolean) {

@@ -27,6 +27,22 @@ export type ServerMessageCode =
   | 'detail.openai.active'
   | 'detail.openai.planned'
   | 'detail.openai.missing'
+  | 'detail.neon.active'
+  | 'detail.neon.planned'
+  | 'detail.neon.missing'
+  | 'neon.key'
+  | 'neon.address'
+  | 'neon.expired'
+  | 'neon.scope'
+  | 'neon.branch'
+  | 'neon.model'
+  | 'neon.credits'
+  | 'neon.daily'
+  | 'neon.rate'
+  | 'neon.large'
+  | 'neon.options'
+  | 'neon.failed'
+  | 'neon.ok'
   | 'detail.fal.active'
   | 'detail.fal.planned'
   | 'detail.fal.missing'
@@ -808,6 +824,11 @@ const BUILT_IN_DETAIL_CODES: Record<
     active: 'detail.openai.active',
     planned: 'detail.openai.planned',
     missing: 'detail.openai.missing',
+  },
+  neon: {
+    active: 'detail.neon.active',
+    planned: 'detail.neon.planned',
+    missing: 'detail.neon.missing',
   },
   fal: {
     active: 'detail.fal.active',

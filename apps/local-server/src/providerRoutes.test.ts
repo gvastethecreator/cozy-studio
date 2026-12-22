@@ -172,6 +172,24 @@ describe('providerRoutes', () => {
     expect((await put('value=x', 'application/x-www-form-urlencoded')).status).toBe(415);
     expect((await put(JSON.stringify({ value: 'has space' }))).status).toBe(400);
     expect((await routes.request('/codex/secrets/api_key', { method: 'DELETE' })).status).toBe(404);
+    const address = (value: string) =>
+      routes.request('/neon/secrets/base_url', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ value }),
+      });
+    const origin = 'https://br-demo-api.ai.c-2.us-east-2.aws.neon.tech';
+    expect((await address(origin + '.example.org')).status).toBe(400);
+    expect((await address(origin.replace('https:', 'http:'))).status).toBe(400);
+    expect((await address(origin + '/v1/models?ignored=yes')).status).toBe(200);
+    expect(await (await routes.request('/secrets')).json()).toMatchObject({
+      secrets: expect.arrayContaining([
+        expect.objectContaining({
+          providerId: 'neon',
+          address: expect.objectContaining({ hint: origin }),
+        }),
+      ]),
+    });
     const saved = await put(JSON.stringify({ value: ' fal-secret-1234567890 ' }));
     expect(saved.status).toBe(200);
     const body = await saved.text();

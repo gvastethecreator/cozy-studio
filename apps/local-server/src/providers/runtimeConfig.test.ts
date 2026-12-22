@@ -56,6 +56,7 @@ describe('provider runtime config', () => {
     expect(preflights.map((preflight) => preflight.providerId)).toEqual([
       'google',
       'fal',
+      'neon',
       'openai',
       'replicate',
       'comfy',

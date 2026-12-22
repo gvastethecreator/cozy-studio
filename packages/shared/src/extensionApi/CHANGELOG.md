@@ -4,6 +4,8 @@ The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version 
 
 ## 1.38.0
 
+- When present, `neonModels` and `neonModel` on the Neon generation provider describe available choices and the default. Pass the selected `neonModel` with the generation request. Use the analysis client list for chat and vision models. Studio holds both credentials.
+
 - A Studio dock with `composer.sourceFirst` and at least one reference slot can declare `composer.sourceRequired` with a short message in `en` and optionally `es`. Create asks for an image even when the prompt has text. Keep validating the source in `buildSpec` for all callers.
 - Use `dock.RangeField` for an integer slider and number input, `ChoiceTiles.changed` to mark an adjusted preset, and `AdvancedRow.auto` with `active` and `onAuto` to restore one setting.
 

@@ -1,3 +1,5 @@
+import { NeonConnectionError } from './providers/neon/connection';
+import { NeonAnalysisError, neonVisionModels } from './providers/neon/analysis';
 import { z } from 'zod';
 import type {
   AnalysisInput,
@@ -67,7 +69,7 @@ const schema: z.ZodType<AnalysisJsonSchema> = z.lazy(() =>
 
 const inputSchema = z.strictObject({
   providerId: z.union([
-    z.enum(['claude-code', 'opencode', 'codex', 'ollama', 'chatgpt']),
+    z.enum(['claude-code', 'opencode', 'codex', 'ollama', 'chatgpt', 'neon']),
     z.custom<`acp:${string}`>(isCustomAcpId),
   ]),
   kind: z.enum(['chat', 'analysis']),
@@ -91,10 +93,11 @@ function validate(raw: unknown): AnalysisInput {
       (kind === 'analysis' && !input.image) ||
       (kind === 'chat' && input.referenceImage) ||
       (providerId === 'chatgpt' && kind !== 'chat') ||
+      (providerId === 'neon' && (!model || !neonVisionModels.includes(model))) ||
       (providerId === 'ollama' && (!model || !OLLAMA_MODEL_NAME.test(model))) ||
       (providerId === 'claude-code' && model !== undefined && !isClaudeCodeModel(model)) ||
       (providerId !== 'claude-code' &&
-        (effort || (model !== undefined && providerId !== 'ollama'))) ||
+        (effort || (model !== undefined && providerId !== 'ollama' && providerId !== 'neon'))) ||
       (timeoutMs !== undefined && !isAnalysisTimeoutOverride(providerId, timeoutMs))
     )
       throw invalid();
@@ -191,6 +194,8 @@ export function createAnalysisJobIntake(clients: AnalysisClients) {
           confirmationId: challenge.id,
         };
       }
+      if (error instanceof NeonAnalysisError || error instanceof NeonConnectionError)
+        return { ok: false, code: 'neon_' + error.issue };
       const code =
         error instanceof VisualProviderError || error instanceof VisualProcessError
           ? error.code.toLowerCase()

@@ -23,6 +23,7 @@ export type AnalysisDeadlineAgent =
   | 'opencode'
   | 'ollama'
   | 'local-model'
+  | 'neon'
   | 'chatgpt'
   | 'acp';
 
@@ -34,6 +35,7 @@ export const ANALYSIS_AGENT_TIMEOUT_MS: Readonly<Record<AnalysisDeadlineAgent, n
   ollama: 480_000,
   'local-model': 480_000,
   // One HTTP call per chat turn; no process to start.
+  neon: 180_000,
   chatgpt: 180_000,
   acp: 300_000,
 };
@@ -44,6 +46,7 @@ const deadlineAgent = (providerId: string): AnalysisDeadlineAgent =>
   providerId === 'opencode' ||
   providerId === 'ollama' ||
   providerId === 'local-model' ||
+  providerId === 'neon' ||
   providerId === 'chatgpt'
     ? providerId
     : 'acp';

@@ -14,13 +14,22 @@ import {
 /** The API key slot a built-in provider lets the user save, or null. */
 export function findProviderApiKeySlot(providerId: string, slot: string) {
   const apiKey = getProviderAdapter(providerId)?.apiKey;
-  return apiKey && slot === PROVIDER_API_KEY_SLOT ? apiKey : null;
+  return slot === 'base_url'
+    ? apiKey?.address
+    : apiKey && slot === PROVIDER_API_KEY_SLOT
+      ? apiKey
+      : null;
 }
 
 /** Store names of every slot Studio can save, for the startup load. */
 export function listProviderSecretNames() {
   return listProviderAdapters().flatMap((adapter) =>
-    adapter.apiKey ? [providerSecretName(adapter.manifest.id, PROVIDER_API_KEY_SLOT)] : [],
+    adapter.apiKey
+      ? [
+          providerSecretName(adapter.manifest.id, PROVIDER_API_KEY_SLOT),
+          ...(adapter.apiKey.address ? [providerSecretName(adapter.manifest.id, 'base_url')] : []),
+        ]
+      : [],
   );
 }
 
@@ -48,16 +57,31 @@ export function listProviderSecretStatus(
       env,
       store,
     );
+    const field = adapter.apiKey.address;
+    const address =
+      field && resolveProviderSecret(providerId, 'base_url', field.envNames, env, store);
     return [
       {
         providerId,
+        ...(field && {
+          address: {
+            providerId,
+            slot: 'base_url',
+            label: 'Branch address',
+            configured: !!address,
+            source: address?.source ?? null,
+            envName: address?.envName ?? null,
+            envNames: field.envNames,
+            hint: address ? field.normalize(address.value) : null,
+          },
+        }),
         slot: PROVIDER_API_KEY_SLOT,
         label: adapter.apiKey.label,
         configured: Boolean(secret),
         source: secret?.source ?? null,
         envName: secret?.envName ?? null,
         envNames: adapter.apiKey.envNames,
-        hint: maskSecretHint(secret?.value),
+        hint: field ? null : maskSecretHint(secret?.value),
       },
     ];
   });

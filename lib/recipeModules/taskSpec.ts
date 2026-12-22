@@ -182,7 +182,7 @@ export function buildGenerationTaskSpecFromRecipe({
       : null
     : providerId === 'google'
       ? (normalizeGoogleImageSizeTier(config.imageSize) ?? '1K')
-      : isCustomProviderId(providerId)
+      : providerId === 'neon' || isCustomProviderId(providerId)
         ? (config.imageSize ?? '1K')
         : config.aspectRatio
           ? resolveCodexHttpImageSize({

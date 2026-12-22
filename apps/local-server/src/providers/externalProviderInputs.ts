@@ -21,6 +21,7 @@ import type { GoogleImageExecutionOptions } from '../../../../packages/shared/sr
 export type HostedImageApiProviderId =
   | `${string}/${string}`
   | 'google'
+  | 'neon'
   | 'fal'
   | 'openai'
   | 'replicate'
@@ -37,7 +38,13 @@ export interface ProviderAssetInputRef {
 }
 
 export interface HostedImageApiCompiledPayload {
-  apiFamily: 'google_image' | 'fal_image' | 'openai_image' | 'replicate_image' | 'extension';
+  apiFamily:
+    | 'neon_image'
+    | 'google_image'
+    | 'fal_image'
+    | 'openai_image'
+    | 'replicate_image'
+    | 'extension';
   model: string | null;
   googleOptions?: GoogleImageExecutionOptions;
   prompt: string;
@@ -264,7 +271,7 @@ export function compileComfyWorkflowInput(
   });
 }
 
-function compileHostedImageApiInput({
+export function compileHostedImageApiInput({
   job,
   providerId,
   apiFamily,

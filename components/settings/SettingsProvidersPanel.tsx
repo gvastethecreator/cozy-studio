@@ -444,7 +444,7 @@ function resolveProviderAccountPresentation(
         ? providerRuntimeLabel(preflight?.localRuntimeState)
         : null;
   const secretLabel =
-    subscriptionId || provider.providerId === 'comfy'
+    subscriptionId || provider.providerId === 'neon' || provider.providerId === 'comfy'
       ? null
       : providerSecretLabel(preflight?.secretState, preflight?.secretSource);
   const readyLabel =

@@ -1,3 +1,4 @@
+import { findNeonModel, neonCost, neonModels } from '../../../packages/shared/src/providers/neon';
 import { providerImageInputs } from '../../../packages/shared/src/providerImageInputs';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
@@ -463,6 +464,21 @@ async function buildGenerationRequest(
       antigravityModel: input.model,
       antigravityReasoningEffort: input.antigravityOptions?.reasoningEffort,
     });
+  } else if (input.providerId === 'neon') {
+    const model = findNeonModel(
+      input.model ?? settings.providerDefaults.neon?.model ?? neonModels[0].id,
+    );
+    if (
+      !model ||
+      !model.sizes.includes(input.imageSize) ||
+      !model.ratios.includes(input.aspectRatio) ||
+      input.referenceIds.length > model.maxInputImages
+    )
+      return {
+        error:
+          'Choose a supported Neon model, size, ratio and reference count from studio_providers.',
+      };
+    execution = { model: model.id };
   } else if (input.model && getCustomProviderRecord(input.providerId)) {
     // A custom provider offers only the models its descriptor declares.
     const { models } = getCustomProviderRecord(input.providerId)!.descriptor;
@@ -516,7 +532,8 @@ async function buildGenerationRequest(
     (input.googleOptions ||
       (input.maskReferenceId && !maskedApi) ||
       (!extension && input.imageSize === '8K') ||
-      (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(input.aspectRatio))
+      (input.providerId !== 'neon' &&
+        (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(input.aspectRatio)))
   )
     return { error: 'These image options require a supported Google image model.' };
   if (
@@ -1303,6 +1320,7 @@ export function createMcpRoutes({
               imageInputs,
               ...custom,
               ...(usage ? { usage } : {}),
+              ...(provider.providerId === 'neon' && { neonModels }),
               localRuntimeState: preflight.localRuntimeState,
               diagnostics: preflight.diagnostics,
               ...(preflight.availableModels ? { availableModels: preflight.availableModels } : {}),
@@ -2131,6 +2149,7 @@ export function createMcpRoutes({
           model: plan.model,
           imageInputs: providerImageInputs(plan.providerId, plan.model),
           task: plan.kind,
+          ...(plan.providerId === 'neon' && neonCost(plan.model, input.imageSize, jobCount)),
           ...(customRecord && customProviderCostEstimate(customRecord.descriptor.cost, jobCount)),
           ...(isExtensionProviderId(plan.providerId) && {
             providerApprovalId: built.items[0].expectedProviderApprovalId,

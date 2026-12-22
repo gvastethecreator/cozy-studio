@@ -107,6 +107,7 @@ export interface ImageGenerationConfig {
   executionReasoningEffort: CodexReasoningEffort;
   executionSpeed: CodexServiceTier;
   codexImageModel?: CodexHttpImageModel;
+  neonModel?: string;
   googleImageModel?: import('./packages/shared/src').GoogleImageModel;
   googleImageOptions?: import('./packages/shared/src').GoogleImageExecutionOptions;
   /** Create values of each custom ComfyUI workflow provider, by provider id then control key. */

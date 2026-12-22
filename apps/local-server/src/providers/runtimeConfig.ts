@@ -143,14 +143,16 @@ function createPreflight(
   const missingRequiredConfig = (definition.requiredConfigEnvNames ?? []).filter(
     (name) => !env[name]?.trim(),
   );
-  const secretState = resolveSecretState(definition, secretSource);
+  const issue = definition.configurationIssue?.(env);
+  const secretState = resolveSecretState(definition, issue ? null : secretSource);
   const localRuntimeState = resolveLocalRuntimeState(
     definition.localRuntimeEnvNames,
     localRuntimeEnvName ? (env[localRuntimeEnvName] ?? null) : savedLocalRuntimeUrl,
   );
   const notes = createDiagnostics();
 
-  if (secretState === 'missing') {
+  if (issue) notes.add(issue.message, issue.text);
+  else if (secretState === 'missing') {
     if (definition.secretEnvNames.length > 0)
       notes.add(
         missingProviderSecretMessage(definition.secretEnvNames),

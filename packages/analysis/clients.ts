@@ -13,7 +13,7 @@ export const DEFAULT_ANALYSIS_PROVIDER_ID: BuiltinAnalysisProviderId = 'claude-c
 export type BuiltinAnalysisProviderId = (typeof ANALYSIS_PROVIDER_IDS)[number];
 
 /** Custom ACP clients use `acp:<slug>`. Built-in ids stay unchanged. */
-export type AnalysisProviderId = BuiltinAnalysisProviderId | `acp:${string}`;
+export type AnalysisProviderId = BuiltinAnalysisProviderId | 'neon' | `acp:${string}`;
 
 const ACP_PROVIDER_ID = /^acp:[a-z](?:[a-z0-9-]{0,39}[a-z0-9])?$/;
 
@@ -72,7 +72,7 @@ export interface VisualProviderCapability {
   structuredReport: ProviderSupport;
   protocol: ProviderProtocol;
   version?: string;
-  /** Installed local vision models (Ollama only). */
+  /** Available vision models. */
   models?: string[];
   /** The model manager's engine state (`local-model` only). */
   localState?: LocalModelState;

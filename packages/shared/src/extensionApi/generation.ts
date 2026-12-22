@@ -8,6 +8,7 @@ export const generationId = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$
 export const generationInput = z.strictObject({
   workspaceId: generationId,
   providerId: z.string().min(1).max(160),
+  neonModel: z.string().max(100).optional(),
   googleImageModel: z.enum(GOOGLE_IMAGE_MODELS).optional(),
   task: z.enum(['image_generate', 'image_edit']),
   prompt: z.string().trim().min(1).max(64000),
@@ -55,6 +56,8 @@ export interface ExtensionGeneration {
       providerId: string;
       label: string;
       state: 'ready' | 'sign_in' | 'setup';
+      neonModel?: string;
+      neonModels?: readonly import('../providers/neon').NeonModel[];
       googleImageModel?: GenerationInput['googleImageModel'];
     }[];
   }>;

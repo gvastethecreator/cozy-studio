@@ -100,7 +100,10 @@ describe('google executor', () => {
           candidates: [
             {
               content: {
-                parts: [{ inlineData: { mimeType: 'image/png', data: PNG_B64 } }],
+                parts: [
+                  { thought: true, inlineData: { mimeType: 'image/png', data: 'draft' } },
+                  { inlineData: { mimeType: 'image/png', data: PNG_B64 } },
+                ],
               },
             },
           ],

@@ -132,6 +132,7 @@ export interface GenerationExecutionChoice {
   executionReasoningEffort: CodexReasoningEffort;
   executionSpeed: CodexServiceTier;
   codexImageModel?: string | null;
+  neonModel?: string;
   googleImageModel?: string | null;
   googleImageOptions?: GoogleImageExecutionOptions;
   antigravityModel?: string | null;
@@ -166,6 +167,7 @@ export function resolveGenerationExecutionOverride(
       },
     };
   }
+  if (providerId === 'neon' && choice.neonModel) return { model: choice.neonModel };
   if (providerId === 'google') {
     const model = choice.googleImageModel?.trim();
     const options =

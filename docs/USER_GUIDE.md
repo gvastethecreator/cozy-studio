@@ -273,6 +273,24 @@ Source images must be in the Library or uploaded through Studio. Requests too la
 
 Studio never reads or copies Antigravity credentials. It runs one sandboxed headless conversation in a temporary workspace, imports one validated image and leaves Antigravity's own artifact history in place.
 
+### Neon AI Gateway (Untested)
+
+1. In [Neon Connect](https://neon.com/docs/ai-gateway/get-started), choose your branch and create a token with `ai_gateway:invoke`. Neon uses [prepaid credits](https://neon.com/docs/ai-gateway/prepaid-credits). The minimum purchase is $5 and you need at least $2 remaining to make a request.
+2. In **Settings → Providers → Neon AI Gateway**, save the token and the HTTPS branch address. You can paste the whole endpoint. Studio keeps only its origin. Each field shows its source and has its own Replace and Remove actions. The server variables `NEON_AI_GATEWAY_TOKEN` and `NEON_AI_GATEWAY_BASE_URL` override the corresponding saved values.
+3. **Check connection** reads the model catalog without asking a model to generate anything. If access fails, check the token, branch, enabled models and credit balance. A daily spending limit is separate from the per-minute rate limit.
+4. In **Create**, pick Neon and a model. For a Gemini edit, attach one image and describe the change. Leave masks off. GPT Image 2 takes text only in Studio through Neon. It streams one square 1024 px image through GPT-6 Luna, whose tokens also cost money.
+
+[Published image prices](https://neon.com/docs/ai-gateway/models#image-output-pricing) in USD exclude prompt and thinking tokens. The plan uses the selected model and size.
+
+| Model                  | 512 px | 1K       | 2K    | 4K    |
+| ---------------------- | ------ | -------- | ----- | ----- |
+| Gemini Nano Banana 2.1 | —      | 0.034    | 0.050 | 0.113 |
+| Gemini 3.1 Flash Image | 0.045  | 0.067    | 0.101 | 0.151 |
+| Gemini 3 Pro Image     | —      | 0.134    | 0.134 | 0.240 |
+| GPT Image 2            | —      | Variable | —     | —     |
+
+A compatible Prompt Wizard release can use Neon separately for analysis, chat and image generation. Choose Neon in the extension and check the model before sending. Text and images go to the gateway and the model provider. Review [data retention](https://neon.com/docs/ai-gateway/data-retention) before sending sensitive content.
+
 ### Other untested providers
 
 Settings marks these adapters **Untested**. They follow each API's documented request shape but have not run against the live service. Each one shows Setup until its key or endpoint exists.

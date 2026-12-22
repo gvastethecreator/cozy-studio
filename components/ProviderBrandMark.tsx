@@ -4,6 +4,7 @@ import codexMark from '../assets/providers/codex-terminal.svg';
 import grokMark from '../assets/providers/grok.svg';
 import googleMark from '../assets/providers/google.svg';
 import antigravityMark from '../assets/providers/antigravity.svg';
+import neonMark from '../assets/providers/neon.svg';
 import falMark from '../assets/providers/fal.svg';
 import comfyMark from '../assets/providers/comfy.svg';
 import { providerBrandWellClass, providerRuntimeStatusDotClass } from '../lib/providerBrand';
@@ -29,6 +30,7 @@ const PROVIDER_MARKS: Record<string, string> = {
   google: googleMark,
   antigravity: antigravityMark,
   fal: falMark,
+  neon: neonMark,
   comfy: comfyMark,
 };
 

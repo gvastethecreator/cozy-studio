@@ -82,7 +82,9 @@ export function buildGenerationToolbarProps({
     provider.activeProviderId,
     provider.activeProviderId === 'google'
       ? (config.generationConfig.googleImageModel ?? provider.providerDefaultImageModel)
-      : provider.providerDefaultImageModel,
+      : provider.activeProviderId === 'neon'
+        ? (config.generationConfig.neonModel ?? provider.providerDefaultImageModel)
+        : provider.providerDefaultImageModel,
   );
   const maxAttachments = Math.min(config.maxAttachments, providerMaxAttachments);
   return {

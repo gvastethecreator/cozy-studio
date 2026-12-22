@@ -5481,6 +5481,36 @@ export const es: Dictionary = {
     'El adaptador de la API de imágenes de OpenAI estará disponible cuando guardes o definas una clave de OpenAI.',
   'server.detail.openai.missing':
     'Añade una clave de API de OpenAI en los ajustes de Studio o define OPENAI_API_KEY.',
+  'server.detail.neon.active': 'Neon AI Gateway está configurado.',
+  'server.detail.neon.planned': 'Neon AI Gateway usa créditos prepagos.',
+  'server.detail.neon.missing': 'Agrega el token y la dirección de la rama de Neon en Ajustes.',
+  'server.neon.key': 'Agrega el token de Neon en Ajustes.',
+  'server.neon.address': 'Pega la dirección HTTPS del gateway desde Connect en Neon.',
+  'server.neon.expired': 'Token de Neon inválido o vencido. Reemplázalo en Ajustes.',
+  'server.neon.scope': 'Crea un token de Neon con el permiso ai_gateway:invoke.',
+  'server.neon.branch': 'Usa un token de esta rama de Neon o de una rama superior.',
+  'server.neon.model': 'Elige un modelo de imagen habilitado en esta rama de Neon.',
+  'server.neon.credits':
+    'Pide a un administrador que agregue créditos en Neon Billing. Saldo mínimo de 2 USD.',
+  'server.neon.daily':
+    'Límite diario de gasto de Neon alcanzado. Espera al reinicio o solicita un aumento.',
+  'server.neon.rate':
+    'Neon alcanzó el límite de solicitudes. Espera un minuto y vuelve a intentar.',
+  'server.neon.large': 'Imagen demasiado grande. Reduce el tamaño de entrada o salida.',
+  'server.neon.options': 'Revisa modelo, tamaño, proporción y entrada. No se admiten máscaras.',
+  'server.neon.failed':
+    'Neon no devolvió una respuesta válida. Revisa la dirección de la rama y el estado del servicio.',
+  'server.neon.ok': 'Conectado. Hay modelos de imagen disponibles.',
+  'neon.url': 'Dirección de la rama',
+  'neon.test': 'Probar conexión',
+  'neon.testing': 'Comprobando…',
+  'neon.save': 'Guardar dirección',
+  'neon.token': 'Clave de Neon',
+  'neon.price': '{size} · USD {price}',
+  'neon.default': 'Auto',
+  'neon.cost': 'Solo imagen. Los tokens se cobran aparte.',
+  'neon.variable': 'Precio variable más tokens de GPT-6 Luna.',
+  'neon.missing': 'Configura Neon',
   'server.detail.fal.active': 'El adaptador de fal.ai está disponible.',
   'server.detail.fal.planned':
     'El adaptador de fal.ai estará disponible cuando guardes o definas una clave de fal.',

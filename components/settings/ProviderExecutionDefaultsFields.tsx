@@ -1,3 +1,4 @@
+import { findNeonModel } from '../../packages/shared/src/providers/neon';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -250,7 +251,9 @@ function ProviderModelField({
     (availableModelOptions ?? []).map((option) => [option.id, option.label]),
   );
   const labelFor = (modelId: string) =>
-    labelById.get(modelId) ?? (field.titleCaseIds ? formatAntigravityModelLabel(modelId) : modelId);
+    (value.providerId === 'neon' ? findNeonModel(modelId)?.short : undefined) ??
+    labelById.get(modelId) ??
+    (field.titleCaseIds ? formatAntigravityModelLabel(modelId) : modelId);
   const storedModel = value.model?.trim() || '';
   const unavailableModel = storedModel && !modelOptions.includes(storedModel);
   const hasModels = !isText && modelOptions.length > 0;
@@ -258,9 +261,12 @@ function ProviderModelField({
     field.defaultFrom === 'cli'
       ? t('composer.options.cliDefault')
       : t('settings.defaults.provider');
-  const defaultLabel = providerDefaultModel
-    ? defaultSource + ' (' + labelFor(providerDefaultModel) + ')'
-    : defaultSource;
+  const defaultLabel =
+    value.providerId === 'neon' && providerDefaultModel
+      ? labelFor(providerDefaultModel) + ' · ' + t('neon.default')
+      : providerDefaultModel
+        ? defaultSource + ' (' + labelFor(providerDefaultModel) + ')'
+        : defaultSource;
   const unavailableLabel = t('settings.defaults.unavailable', { model: storedModel });
   return (
     <Field className="flex min-w-0 flex-col gap-(--space-2)">
@@ -375,7 +381,9 @@ export function ProviderExecutionDefaultsFields({
   );
 
   return (
-    <div className="md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) md:grid-cols-3">
+    <div
+      className={`md:col-span-2 grid gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_4%,transparent)] p-(--space-4) ${value.providerId === 'neon' ? '' : 'md:grid-cols-3'}`}
+    >
       <ProviderModelField
         value={value}
         onChange={onChange}

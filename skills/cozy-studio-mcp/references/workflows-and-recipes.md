@@ -24,6 +24,7 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
 2. Read one workflow.
    - Call `studio_recipes` with `{id}`. Read `parameters` and `defaultParams`. For an extension, check required controls in the JSON Schema and limit `referenceIds` to `maxReferences`. Read the suggested `helpers` with `studio_helpers` (see [wildcards-and-helpers.md](wildcards-and-helpers.md#helpers)).
    - Check the task against `supportedTasks` and the provider against `supportedProviders` when listed. For a custom provider, check that it is `tested` and its `features` in `studio_providers` include every feature in the workflow's `requires`.
+   - For Neon, check `studio_providers.neonModels` and the plan. Use at most one Gemini reference and no masks. GPT Image 2 on Neon accepts only text and a square 1K output.
    - For Google, check `studio_providers.googleModels` for sizes, aspect ratios and reference limits. Use Nano Banana 3 for pixel-aligned maps (`supportsPerceptionMaps`), hard masks or transparency. Omit direct upscaling when using a workflow.
    - For Google, verify the enabled workflow supports the chosen model. A sprite sheet needs a reference or explicit view and style, for example `recipeParams: {view: "Side Scroll", style: "Vector Flat"}`.
    - Done when you know a value for each required control.

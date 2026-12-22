@@ -11,3 +11,5 @@ Provider assets, bundled locally; official ones unless the list says otherwise. 
 - google: https://developers.google.com/static/identity/images/signin-assets.zip (Light, no text, square SVG)
 
 Google button background and border, and Grok favicon tile were removed; symbol paths and colors are unchanged. Monochrome OpenAI, Grok, and fal marks use the current foreground color through an alpha mask.
+
+- neon: https://neon.com/brand/neon-logomark-light-color.svg (unaltered compact symbol, https://neon.com/brand)

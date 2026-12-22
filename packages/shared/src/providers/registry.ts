@@ -12,6 +12,7 @@ import { dryRunProviderManifest } from './dryRun';
 import { falProviderManifest } from './fal';
 import { googleProviderManifest } from './google';
 import { grokProviderManifest } from './grok';
+import { neonProviderManifest } from './neon';
 import { openaiProviderManifest } from './openai';
 import { replicateProviderManifest } from './replicate';
 
@@ -26,6 +27,7 @@ export const BUILT_IN_PROVIDER_MANIFESTS: readonly ProviderManifest[] = [
   googleProviderManifest,
   antigravityProviderManifest,
   falProviderManifest,
+  neonProviderManifest,
   openaiProviderManifest,
   replicateProviderManifest,
   comfyProviderManifest,

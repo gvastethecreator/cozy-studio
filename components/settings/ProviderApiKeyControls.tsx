@@ -9,7 +9,11 @@ import {
   type ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
 import { t, useT } from '../../lib/i18n';
-import { removeProviderSecret, saveProviderSecret } from '../../services/studio-api/providers';
+import {
+  testProviderConnection,
+  removeProviderSecret,
+  saveProviderSecret,
+} from '../../services/studio-api/providers';
 import { StudioApiError } from '../../services/studio-api/http';
 import { SettingsInfo } from './SettingsLayout';
 import { localizedServerText } from '../../lib/serverText';
@@ -46,6 +50,8 @@ export function ProviderApiKeyControls({
   onUncertain?: () => void;
 }) {
   const { t } = useT();
+  const address = status.slot === 'base_url';
+  const label = address ? t('neon.url') : status.address ? t('neon.token') : status.label;
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -63,11 +69,14 @@ export function ProviderApiKeyControls({
   const saved = status.source === 'os_store' || status.source === 'file';
   const uncertain = status.receipt && !status.configured;
   const showForm = !fromEnv && (!status.configured || editing);
-  const inputError = status.approvalId
-    ? value.length > MAX_PROVIDER_SECRET_LENGTH || !/^[!-~]+$/.test(value)
-      ? t('extensions.provider.keyFormat', { max: String(MAX_PROVIDER_SECRET_LENGTH) })
-      : null
-    : localizedSecretIssue(value);
+  const inputError =
+    address && (!value.trim() || !/^https?:\/\//i.test(value.trim()))
+      ? t('server.neon.address')
+      : status.approvalId
+        ? value.length > MAX_PROVIDER_SECRET_LENGTH || !/^[!-~]+$/.test(value)
+          ? t('extensions.provider.keyFormat', { max: String(MAX_PROVIDER_SECRET_LENGTH) })
+          : null
+        : localizedSecretIssue(value);
   const validationError = submitted ? inputError : null;
   const envList = status.envNames.join(` ${t('settings.apiKey.envOr')} `);
   // Custom providers have no environment variable; their key is only the saved one.
@@ -105,7 +114,7 @@ export function ProviderApiKeyControls({
     try {
       onChanged(await saveProviderSecret(status, value.trim()));
       reset();
-      setStatusMessage(t('settings.apiKey.saved', { label: status.label }));
+      setStatusMessage(t('settings.apiKey.saved', { label }));
     } catch (error) {
       failed(error, t('settings.apiKey.saveFailed'));
     } finally {
@@ -121,7 +130,7 @@ export function ProviderApiKeyControls({
     try {
       onChanged(await removeProviderSecret(status));
       reset();
-      setStatusMessage(t('settings.apiKey.removed', { label: status.label }));
+      setStatusMessage(t('settings.apiKey.removed', { label }));
     } catch (error) {
       failed(error, t('settings.apiKey.removeFailed'));
     } finally {
@@ -134,17 +143,17 @@ export function ProviderApiKeyControls({
       <div className="settings-google-key-header">
         <div className="settings-account-identity">
           <span className="flex items-center gap-1 settings-account-label">
-            {status.label}
+            {label}
             {fromEnv ? (
               <SettingsInfo
                 text={t('settings.apiKey.envInfo', { name: status.envName ?? envList })}
-                label={status.label}
+                label={label}
               />
             ) : (
-              <SettingsInfo text={keyHint} label={status.label} />
+              <SettingsInfo text={keyHint} label={label} />
             )}
           </span>
-          <span className="settings-google-meta">
+          <span className="settings-google-meta [overflow-wrap:anywhere]">
             {status.configured
               ? `${sourceText(status)} · ${status.hint ?? t('settings.apiKey.configured')}`
               : t(uncertain ? 'extensions.provider.uncertain' : 'settings.apiKey.notConfigured')}
@@ -190,12 +199,13 @@ export function ProviderApiKeyControls({
         >
           {/* The header above already names the key and explains it. */}
           <label htmlFor={inputId} className="sr-only">
-            {status.label}
+            {label}
           </label>
           <div className="settings-google-input-row">
             <Input
               id={inputId}
-              type={show ? 'text' : 'password'}
+              type={address ? 'url' : show ? 'text' : 'password'}
+              placeholder={address ? 'https://br-…-api.ai.…neon.tech' : undefined}
               value={value}
               onChange={(event) => setValue(event.target.value)}
               autoComplete="off"
@@ -207,20 +217,22 @@ export function ProviderApiKeyControls({
               aria-describedby={validationError ? errorId : hintId}
               className="settings-google-input"
             />
-            <Button
-              variant="ghost"
-              type="button"
-              aria-pressed={show}
-              aria-label={
-                show
-                  ? t('settings.apiKey.hideLabel', { label: status.label })
-                  : t('settings.apiKey.showLabel', { label: status.label })
-              }
-              onClick={() => setShow((visible) => !visible)}
-              size="sm"
-            >
-              {show ? t('settings.apiKey.hide') : t('settings.apiKey.show')}
-            </Button>
+            {!address && (
+              <Button
+                variant="ghost"
+                type="button"
+                aria-pressed={show}
+                aria-label={
+                  show
+                    ? t('settings.apiKey.hideLabel', { label })
+                    : t('settings.apiKey.showLabel', { label })
+                }
+                onClick={() => setShow((visible) => !visible)}
+                size="sm"
+              >
+                {show ? t('settings.apiKey.hide') : t('settings.apiKey.show')}
+              </Button>
+            )}
           </div>
           <span id={hintId} className="sr-only">
             {keyHint}
@@ -232,7 +244,11 @@ export function ProviderApiKeyControls({
           ) : null}
           <div className="settings-google-actions">
             <Button variant="default" type="submit" disabled={busy !== null} size="sm">
-              {busy === 'save' ? t('settings.apiKey.saving') : t('settings.apiKey.save')}
+              {busy === 'save'
+                ? t('settings.apiKey.saving')
+                : address
+                  ? t('neon.save')
+                  : t('settings.apiKey.save')}
             </Button>
             {editing ? (
               <Button variant="ghost" type="button" onClick={reset} size="sm">
@@ -250,11 +266,61 @@ export function ProviderApiKeyControls({
       >
         {statusMessage ?? ''}
       </p>
+      {status.address && <ProviderApiKeyControls status={status.address} onChanged={onChanged} />}
+      {status.address && <ConnectionTest status={status} />}
       {serverError ? (
         <p role="alert" className="text-[12px] leading-relaxed text-[color:var(--wb-danger)]">
           {serverError}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function ConnectionTest({ status }: { status: ProviderSecretStatus }) {
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{
+    status: ProviderSecretStatus;
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  async function check() {
+    setBusy(true);
+    setResult(null);
+    try {
+      const { ok, message } = await testProviderConnection(status.providerId);
+      setResult({ status, ok, text: localizedServerText(message, t('server.neon.failed')) });
+    } catch {
+      setResult({ status, ok: false, text: t('server.neon.failed') });
+    } finally {
+      setBusy(false);
+    }
+  }
+  const issue = !status.configured
+    ? t('server.neon.key')
+    : !status.address?.hint
+      ? t('server.neon.address')
+      : null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={!!issue || busy}
+        onClick={() => void check()}
+      >
+        {t(busy ? 'neon.testing' : 'neon.test')}
+      </Button>
+      <span
+        role="status"
+        className={
+          result?.status === status && !result.ok ? 'settings-field-error' : 'settings-google-meta'
+        }
+      >
+        {issue ?? (result?.status === status ? result.text : '')}
+      </span>
     </div>
   );
 }

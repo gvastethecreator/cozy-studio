@@ -133,6 +133,11 @@ export function createProviderRoutes({
     code: 'provider_approval_changed',
     errorText: serverText('provider.approvalChanged'),
   };
+  routes.post('/:id/test', async (c) => {
+    const slot = findProviderApiKeySlot(c.req.param('id'), 'api_key');
+    if (!slot || !('test' in slot) || !slot.test) return c.notFound();
+    return c.json(await slot.test(env, secretStore));
+  });
   routes.get('/secrets', async (c) => {
     c.header('Cache-Control', 'no-store');
     return c.json({ secrets: await listSecrets() });
@@ -192,7 +197,17 @@ export function createProviderRoutes({
       if (extension) {
         if (!(await extension.change(providerId, slot, c.req.header('If-Match'), value.trim())))
           return c.json(changed, 412);
-      } else await secretStore.save(providerId, slot, value.trim());
+      } else {
+        const field = findProviderApiKeySlot(providerId, slot);
+        const normalized =
+          field && 'normalize' in field ? field.normalize(value.trim()) : value.trim();
+        if (!normalized)
+          return c.json(
+            { error: 'Invalid gateway address.', errorText: serverText('neon.address') },
+            400,
+          );
+        await secretStore.save(providerId, slot, normalized);
+      }
     } catch {
       return c.json(
         {

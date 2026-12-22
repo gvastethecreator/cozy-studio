@@ -18,6 +18,7 @@ import { dryRunProviderAdapter } from './dryRun';
 import { falProviderAdapter } from './fal';
 import { googleProviderAdapter } from './google';
 import { grokProviderAdapter } from './grok';
+import { neonProviderAdapter } from './neon';
 import { openaiProviderAdapter } from './openai';
 import { replicateProviderAdapter } from './replicate';
 
@@ -32,6 +33,7 @@ export const PROVIDER_ADAPTERS = {
   google: googleProviderAdapter,
   antigravity: antigravityProviderAdapter,
   fal: falProviderAdapter,
+  neon: neonProviderAdapter,
   openai: openaiProviderAdapter,
   replicate: replicateProviderAdapter,
   comfy: comfyProviderAdapter,

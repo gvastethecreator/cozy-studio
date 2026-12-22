@@ -25,7 +25,7 @@
 - **Files you can find.** Images go to a `Cozy Studio` folder in your Pictures folder, all in one place, named `{timestampUtc}_{generation}_{style}_{prompt}`, for example `2026-10-03_183042Z_000127_kodak-portra-400_retired-lighthouse-keeper-selling-handmade-kites.png`. Sorting by name follows the generation date, time and sequence.
 - **Private by default.** The database, thumbnails, logs and sign-in tokens stay in a private app-data folder on your machine. Nothing goes to a hosted library.
 - **Workflow extensions.** Choose tools for photo restoration, lighting, character sheets, storyboards and game art. Add only the workflows you want from Create.
-- **Other providers when you want them.** Codex app-server, Grok Imagine, Google Nano Banana and Antigravity sit behind the same backend.
+- **Other providers when you want them.** Codex app-server, Grok Imagine, Google Nano Banana, Neon AI Gateway and Antigravity sit behind the same backend.
 
 | Create                                                                                                                                      | Styles                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

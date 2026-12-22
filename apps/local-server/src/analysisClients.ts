@@ -1,3 +1,4 @@
+import { neonAnalysisClient, executeNeonAnalysis } from './providers/neon/analysis';
 import { readAcpAgents } from '../../../packages/analysis/acpConfig';
 import { isCustomAcpId } from '../../../packages/analysis/clients';
 import type { ChatgptChatAccess } from '../../../packages/analysis/chatgptVisual';
@@ -22,7 +23,7 @@ export function createAnalysisClients(
         chatgpt,
         codexExecutable: resolveAnalysisCodexExecutable(),
       });
-      return clients.map(
+      return [...clients, neonAnalysisClient()].map(
         ({
           id,
           label,
@@ -54,6 +55,7 @@ export function createAnalysisClients(
         request.providerId === 'codex' ? resolveAnalysisCodexExecutable() : undefined;
       if (codexExecutable) await checkCodexExec(codexExecutable, signal);
       signal.throwIfAborted();
+      if (request.providerId === 'neon') return executeNeonAnalysis(request, signal);
       return executeVisualAnalysis(request, {
         signal,
         onPhase,

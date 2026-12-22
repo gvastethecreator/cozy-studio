@@ -1,3 +1,4 @@
+import { findNeonModel, neonModels } from '../../packages/shared/src/providers/neon';
 import {
   CHATGPT_CREDIT_CONFIRMATION_REQUIRED,
   CHATGPT_CREDITS_STOPPED,
@@ -115,6 +116,10 @@ async function choices() {
         providerId: p.providerId,
         label: model ? getGoogleImageModelOption(model).displayName : p.label,
         state,
+        ...(p.providerId === 'neon' && {
+          neonModels,
+          neonModel: settings.providerDefaults.neon?.model ?? neonModels[0].id,
+        }),
         ...(model && { googleImageModel: model }),
       };
     });
@@ -135,11 +140,14 @@ async function prepare(request: GenerationRequest) {
     aspectRatio,
     imageSize,
     referenceIds,
+    neonModel,
     googleImageModel,
   } = request;
   const [available, workspaces] = await Promise.all([choices(), listWorkspaces()]);
   const provider = available.providers.find((p) => p.providerId === providerId);
   if (provider?.state !== 'ready') fail('provider_unavailable');
+  if (providerId === 'neon' ? !findNeonModel(neonModel) : neonModel !== undefined)
+    fail('invalid_request');
   if (provider.googleImageModel !== googleImageModel) fail('provider_changed');
   const workspace = workspaces.find((w) => w.id === workspaceId);
   if (!workspace) fail('not_found');
@@ -165,9 +173,9 @@ async function prepare(request: GenerationRequest) {
   const items = filedBatchItems(spec, { workspaceId, providerId, count }).map((item) => ({
     ...item,
     ...(approval && { expectedProviderApprovalId: approval }),
-    ...(googleImageModel && {
+    ...((googleImageModel || neonModel) && {
       execution: {
-        model: googleImageModel,
+        model: (googleImageModel ?? neonModel)!,
         reasoningEffort: 'minimal' as const,
         serviceTier: null,
       },
@@ -382,6 +390,9 @@ export async function createExtensionGeneration(
         guard();
         const input = generationInput.parse(value);
         await live();
+        if (input.providerId === 'neon' && !input.neonModel)
+          input.neonModel =
+            (await getEditableStudioSettings()).providerDefaults.neon?.model ?? neonModels[0].id;
         if (input.providerId === 'google' && !input.googleImageModel)
           input.googleImageModel = resolveGoogleImageModel(
             (await getEditableStudioSettings()).providerDefaults.google?.model,

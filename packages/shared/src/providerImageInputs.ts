@@ -2,6 +2,7 @@ import {
   DEFAULT_GROK_IMAGINE_HTTP_MODEL,
   MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES,
 } from './grokImagineContract';
+import { findNeonModel } from './providers/neon';
 import { getProviderManifest } from './providers/registry';
 import { GOOGLE_NANO_BANANA_3_MODEL, resolveGoogleMaxReferenceImages } from './googleImageContract';
 
@@ -16,6 +17,7 @@ export function providerImageInputs(id: string, model?: string | null) {
   const manifest = getProviderManifest(id);
   if (!manifest) return null;
   const textOnly =
+    (id === 'neon' && findNeonModel(model)?.maxInputImages === 0) ||
     (id === 'replicate' &&
       (model || DEFAULT_REPLICATE_IMAGE_MODEL) === DEFAULT_REPLICATE_IMAGE_MODEL) ||
     (id === 'fal' && (model || DEFAULT_FAL_IMAGE_MODEL) === DEFAULT_FAL_IMAGE_MODEL) ||

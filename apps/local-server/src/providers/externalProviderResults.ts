@@ -265,6 +265,7 @@ export function findFirstInlineImageData(value: unknown): InlineImageData | null
     if (!isRecord(candidate) || !isRecord(candidate.content)) continue;
     const parts = Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
     for (const part of parts) {
+      if (isRecord(part) && part.thought === true) continue;
       const image = findFirstInlineImageData(part);
       if (image) return image;
     }

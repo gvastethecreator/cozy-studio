@@ -371,6 +371,7 @@ describe('buildStudioCommandCenterProjection', () => {
         canExecute: true,
         statusDetail: 'Ready',
       }),
+      expect.objectContaining({ id: 'neon', label: 'Neon AI Gateway', canExecute: false }),
     ]);
   });
 });

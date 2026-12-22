@@ -1,3 +1,4 @@
+import { findNeonModel, neonModels } from '../packages/shared/src/providers/neon';
 import { ExtensionActionButtons } from './extensions/ViewActions';
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
@@ -315,6 +316,15 @@ function useToolbarController(props: ToolbarProps) {
   // Logic AI Popover States
   const [composerDragDepth, setComposerDragDepth] = useState(0);
 
+  const gateway =
+    activeProviderId === 'neon'
+      ? (findNeonModel(generationConfig.neonModel ?? props.providerDefaultImageModel) ??
+        neonModels[0])
+      : undefined;
+  const gatewaySize =
+    gateway && generationConfig.imageSize && gateway.sizes.includes(generationConfig.imageSize)
+      ? generationConfig.imageSize
+      : '1K';
   const outputImageModel = props.providerDefaultImageModel;
   const gifModelAvailable = supportsDirectGifGeneration(activeProviderId, outputImageModel);
   const canGenerateGif =
@@ -513,13 +523,23 @@ function useToolbarController(props: ToolbarProps) {
     );
   }, [addToast, canRemoveBackground, isGoogleUpscale, removesBackground, updateConfig]);
   useEffect(() => {
-    const ratio = resolveProviderAspectRatio(
-      activeProviderId,
-      generationConfig.aspectRatio,
-      selectedGoogleImageModel?.id,
-    );
+    const ratio = gateway
+      ? gateway.ratios.includes(generationConfig.aspectRatio)
+        ? generationConfig.aspectRatio
+        : '1:1'
+      : resolveProviderAspectRatio(
+          activeProviderId,
+          generationConfig.aspectRatio,
+          selectedGoogleImageModel?.id,
+        );
     if (ratio !== generationConfig.aspectRatio) updateConfig('aspectRatio', ratio);
-  }, [activeProviderId, generationConfig.aspectRatio, selectedGoogleImageModel?.id, updateConfig]);
+  }, [
+    gateway,
+    activeProviderId,
+    generationConfig.aspectRatio,
+    selectedGoogleImageModel?.id,
+    updateConfig,
+  ]);
 
   const requirement =
     isGoogleUpscale && generationConfig.googleImageOptions?.previousInteractionId?.trim()
@@ -567,8 +587,10 @@ function useToolbarController(props: ToolbarProps) {
         {
           recipeId: activeRecipe,
           codexTransport: selectedCodexTransport,
-          imageSize:
-            composerKind === 'google'
+          ...(gateway && { neonModel: gateway.id }),
+          imageSize: gateway
+            ? gatewaySize
+            : composerKind === 'google'
               ? (selectedGoogleImageSize ?? '1K')
               : resolveProviderImageSize(activeProviderId, generationConfig.imageSize),
           batchCount: Math.min(run?.count ?? (generationConfig.batchCount || 1), maxOutputCount),
@@ -606,6 +628,8 @@ function useToolbarController(props: ToolbarProps) {
       setIsMobileControlsOpen(false);
     },
     [
+      gateway,
+      gatewaySize,
       localPrompt,
       commitPrompt,
       requirement,
@@ -823,6 +847,7 @@ function useToolbarController(props: ToolbarProps) {
 
   const outputFormats = getProviderManifest(activeProviderId)?.ui.outputFormats;
   const tuningNotes: string[] = [];
+  if (gateway && gatewaySize !== '1K') tuningNotes.push(gatewaySize);
   if (tuningControls.includes('background') && removesBackground) {
     tuningNotes.push(translate('composer.ui.transparent'));
   }
@@ -896,6 +921,8 @@ function useToolbarController(props: ToolbarProps) {
     : translate('composer.ui.providerOptions');
 
   return {
+    gateway,
+    gatewaySize,
     controls,
     tuningControls,
     hasActiveTuning,
@@ -1011,8 +1038,8 @@ function useToolbarController(props: ToolbarProps) {
     executionButtonRef,
     isExecutionOpen,
     isTuningOpen,
-    executionSummary,
-    executionChipLabel,
+    executionSummary: gateway ? `${gateway.label} · ${gatewaySize}` : executionSummary,
+    executionChipLabel: gateway?.short ?? executionChipLabel,
     isLoadingCodexModelCatalog,
     selectedExecutionModel,
     codexModels,
@@ -1359,7 +1386,10 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
   } = model;
   const hasModelChip =
     controls.includes('model') &&
-    (showCodexModelChrome || showGoogleModelChrome || showAntigravityModelChrome);
+    (!!model.gateway ||
+      showCodexModelChrome ||
+      showGoogleModelChrome ||
+      showAntigravityModelChrome);
   return (
     <div className={isRail ? 'create-tool-provider-row' : 'contents'}>
       {commandCenter && onSelectProvider ? (
@@ -2148,7 +2178,10 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
         executionReasoningEffort: generationConfig.executionReasoningEffort,
         executionSpeed: generationConfig.executionSpeed,
         imageSize: generationConfig.imageSize,
-        providerModel: providerDefaultImageModel,
+        providerModel:
+          activeProviderId === 'neon'
+            ? (generationConfig.neonModel ?? providerDefaultImageModel ?? neonModels[0].id)
+            : providerDefaultImageModel,
         canGenerateGif,
         catalogError: codexModelCatalogError,
       }),
@@ -2162,6 +2195,7 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
       generationConfig.codexImageModel,
       generationConfig.googleImageModel,
       generationConfig.googleImageOptions,
+      generationConfig.neonModel,
       generationConfig.antigravityModel,
       generationConfig.antigravityReasoningEffort,
       providerDefaultImageModel,

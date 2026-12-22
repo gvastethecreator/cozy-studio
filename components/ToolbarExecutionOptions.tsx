@@ -1,3 +1,4 @@
+import { neonModels } from '../packages/shared/src/providers/neon';
 import { Badge } from '@/components/ui/badge';
 import React from 'react';
 import {
@@ -166,20 +167,51 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
     setIsExecutionOpen,
   } = model;
   const kind = resolveComposerProviderKind(activeProviderId);
-  const body =
-    kind === 'google' ? (
-      <ToolbarGoogleModelOptions model={model} />
-    ) : kind === 'antigravity' ? (
-      <ToolbarAntigravityModelOptions model={model} />
-    ) : selectedCodexTransport === 'subscription_http' ? (
-      <div className="create-execution-body min-w-0">
-        <ToolbarImageModels model={model} />
+  const body = model.gateway ? (
+    <div className="create-execution-body min-w-0">
+      <div className="create-execution-options">
+        {neonModels.map((option) => {
+          const size = option.sizes.includes(model.gatewaySize) ? model.gatewaySize : '1K';
+          const price = option.usd[size];
+          return (
+            <Toggle
+              variant="ghost"
+              key={option.id}
+              pressed={option.id === model.gateway?.id}
+              className="studio-menu-row create-execution-choice"
+              onClick={() => {
+                model.updateConfig('neonModel', option.id);
+                setIsExecutionOpen(false);
+              }}
+            >
+              <span className="create-execution-copy">
+                <strong>{option.label}</strong>
+                <span>
+                  {price ? t('neon.price', { size, price: String(price) }) : t('neon.variable')}
+                </span>
+              </span>
+              {model.gateway?.id === option.id && (
+                <Check width={14} height={14} aria-hidden="true" />
+              )}
+            </Toggle>
+          );
+        })}
       </div>
-    ) : (
-      <div className="create-execution-body min-w-0">
-        <ToolbarCodexModels model={model} />
-      </div>
-    );
+      <div className="create-execution-warning">{t('neon.cost')}</div>
+    </div>
+  ) : kind === 'google' ? (
+    <ToolbarGoogleModelOptions model={model} />
+  ) : kind === 'antigravity' ? (
+    <ToolbarAntigravityModelOptions model={model} />
+  ) : selectedCodexTransport === 'subscription_http' ? (
+    <div className="create-execution-body min-w-0">
+      <ToolbarImageModels model={model} />
+    </div>
+  ) : (
+    <div className="create-execution-body min-w-0">
+      <ToolbarCodexModels model={model} />
+    </div>
+  );
   const modelTitle =
     kind === 'antigravity'
       ? 'composer.antigravity.modelLabel'
@@ -1055,10 +1087,11 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
   const manifest = getProviderManifest(activeProviderId);
   const outputFormats = manifest?.ui.outputFormats;
   const workflowControls = manifest?.workflowControls ?? [];
-  const providerSizes =
-    (manifest?.origin === 'extension' ||
-      (activeProviderId === 'openai' && outputMimeType !== 'image/gif')) &&
-    show('size')
+  const providerSizes = model.gateway
+    ? model.gateway.sizes
+    : (manifest?.origin === 'extension' ||
+          (activeProviderId === 'openai' && outputMimeType !== 'image/gif')) &&
+        show('size')
       ? manifest?.facts.imageSizes
       : null;
   const isGoogle = kind === 'google';
@@ -1207,11 +1240,18 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 label={t('composer.options.size')}
                 ariaLabel={t('composer.options.size')}
                 value={
-                  resolveProviderImageSize(activeProviderId, generationConfig.imageSize) ??
-                  providerSizes[0] ??
-                  null
+                  model.gateway
+                    ? model.gatewaySize
+                    : (resolveProviderImageSize(activeProviderId, generationConfig.imageSize) ??
+                      providerSizes[0] ??
+                      null)
                 }
-                options={providerSizes.map((size) => ({ value: size, label: size }))}
+                options={providerSizes.map((size) => ({
+                  value: size,
+                  label: model.gateway?.usd[size]
+                    ? t('neon.price', { size, price: String(model.gateway.usd[size]) })
+                    : size,
+                }))}
                 onValueChange={(value) => {
                   const selected = providerSizes.find((size) => size === value);
                   if (selected) updateConfig('imageSize', selected);

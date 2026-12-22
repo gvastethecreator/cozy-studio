@@ -300,8 +300,9 @@ async function generateWithConfirmation(
                   total: String(plan.costEstimate.total),
                   currency: plan.costEstimate.currency,
                 }),
+                ...(plan.providerId === 'neon' ? [t('neon.cost')] : []),
               ]
-            : [t('agentConfirm.noCost')]),
+            : [plan.providerId === 'neon' ? t('neon.variable') : t('agentConfirm.noCost')]),
     ],
     note: prompt.length <= 280 ? t('agentConfirm.prompt', { prompt }) : undefined,
     review:

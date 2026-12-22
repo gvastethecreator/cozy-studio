@@ -1,3 +1,4 @@
+import { findNeonModel } from '../packages/shared/src/providers/neon';
 import { providerImageInputs } from '../packages/shared/src/providerImageInputs';
 import { t } from './i18n';
 import { effortLabel } from './composerOptionLabels';
@@ -496,23 +497,34 @@ export function buildComposerProviderProjection({
     !providerReadiness.canExecute &&
     providerReadiness.status !== undefined &&
     providerReadiness.status !== 'off'
-      ? manifest.requiresSecret
+      ? providerId === 'neon'
         ? {
             code: 'provider_key_missing',
-            message: t('composer.notice.providerKey', { provider: manifest.shortLabel }),
-            short: t('create.block.noKey', { provider: providerBrandChipLabel(providerId) }),
-            action: 'addKey',
-          }
-        : {
-            code: 'provider_not_ready',
             message:
               localizedDiagnostics({
                 diagnostics: providerReadiness.diagnostics ?? [],
                 diagnosticTexts: providerReadiness.diagnosticTexts,
-              })[0] || t('composer.notice.providerSetUp', { provider: manifest.shortLabel }),
-            short: t('create.block.notReady', { provider: providerBrandChipLabel(providerId) }),
-            action: 'setUp',
+              })[0] ?? t('server.detail.neon.missing'),
+            short: t('neon.missing'),
+            action: 'addKey',
           }
+        : manifest.requiresSecret
+          ? {
+              code: 'provider_key_missing',
+              message: t('composer.notice.providerKey', { provider: manifest.shortLabel }),
+              short: t('create.block.noKey', { provider: providerBrandChipLabel(providerId) }),
+              action: 'addKey',
+            }
+          : {
+              code: 'provider_not_ready',
+              message:
+                localizedDiagnostics({
+                  diagnostics: providerReadiness.diagnostics ?? [],
+                  diagnosticTexts: providerReadiness.diagnosticTexts,
+                })[0] || t('composer.notice.providerSetUp', { provider: manifest.shortLabel }),
+              short: t('create.block.notReady', { provider: providerBrandChipLabel(providerId) }),
+              action: 'setUp',
+            }
       : null;
 
   const googleModeTag =
@@ -549,8 +561,10 @@ export function buildComposerProviderProjection({
           }),
         }
       : null;
+  const gateway = providerId === 'neon' ? findNeonModel(providerModel) : undefined;
   const hideSize =
-    providerId === 'openai' && providerModel && !providerModel.startsWith('gpt-image-2');
+    gateway?.sizes.length === 1 ||
+    (providerId === 'openai' && providerModel && !providerModel.startsWith('gpt-image-2'));
   const tuningControls = resolveProviderTuningControls(controls).filter(
     (control) => control !== 'size' || !hideSize,
   );
@@ -559,8 +573,11 @@ export function buildComposerProviderProjection({
     kind,
     controls,
     tuningControls,
-    ratios:
-      kind === 'grok'
+    ratios: gateway
+      ? [...IMAGE_GEN_RATIO_OPTIONS, ...GOOGLE_EXTENDED_RATIO_OPTIONS].filter((option) =>
+          gateway.ratios.includes(option.ratio),
+        )
+      : kind === 'grok'
         ? listGrokImagineRatioOptions()
         : isGoogle && supportsGoogleExtendedImageRatios(selectedGoogleImageModel?.id)
           ? [...IMAGE_GEN_RATIO_OPTIONS, ...GOOGLE_EXTENDED_RATIO_OPTIONS]

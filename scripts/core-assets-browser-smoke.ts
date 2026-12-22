@@ -113,8 +113,10 @@ async function verifyLibraryUrl() {
   assert.equal(new URL(page.url()).hash, '');
   const historyLength = await page.evaluate(() => history.length);
   await search.fill('Library');
-  await page.getByRole('button', { name: 'Sort images: Created newest', exact: true }).click();
-  await page.getByRole('menuitemradio', { name: /Created oldest/ }).click();
+  await page.getByRole('button', { name: /^View:/ }).click();
+  await page.getByRole('combobox', { name: 'Sort images: Created newest', exact: true }).click();
+  await page.getByRole('option', { name: 'Created oldest', exact: true }).click();
+  await page.keyboard.press('Escape');
   await page.waitForURL(
     (url) => url.searchParams.get('q') === 'Library' && url.searchParams.get('sort') === 'asc',
   );
@@ -130,7 +132,6 @@ async function verifyLibraryUrl() {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitForLibraryCount(1);
   assert.equal(await search.inputValue(), 'Library');
-  await page.getByRole('button', { name: 'Sort images: Created oldest', exact: true }).waitFor();
 
   // Hash overlays retain query state; Escape returns to the same Library view.
   await page.locator('[data-card-open]').dblclick();
@@ -147,12 +148,12 @@ async function verifyLibraryUrl() {
     .click();
   await page.waitForURL((url) => !url.searchParams.has('q') && !url.searchParams.has('favorites'));
   await waitForLibraryCount(2);
-  await page.getByRole('button', { name: 'Sort images: Created oldest', exact: true }).click();
-  await page.getByRole('menuitemradio', { name: /Created oldest/ }).waitFor();
+  await page.getByRole('button', { name: /^View:/ }).click();
+  await page.getByRole('combobox', { name: 'Sort images: Created oldest', exact: true }).waitFor();
   await page.keyboard.press('Escape');
   assert.equal(
     await page
-      .getByRole('button', { name: 'Sort images: Created oldest', exact: true })
+      .getByRole('button', { name: /^View:/ })
       .evaluate((element) => element === document.activeElement),
     true,
   );

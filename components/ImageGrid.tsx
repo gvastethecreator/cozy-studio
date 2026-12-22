@@ -126,7 +126,7 @@ import {
   type ImageGridTitleMode,
   type ImageGridViewMode,
 } from '../lib/imageGridPresentation';
-import { IMAGE_GRID_SORT_OPTIONS, IMAGE_GRID_VIEW_OPTIONS, LibraryToolbar } from './LibraryToolbar';
+import { LibraryToolbar } from './LibraryToolbar';
 import { tagChipProps } from '../lib/tagColor';
 
 type SelectionModifiers = Pick<React.MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey'>;
@@ -1272,7 +1272,6 @@ function useImageGrid(props: ImageGridProps) {
   );
   const { t, language } = useT();
   const { addToast } = useToastUi();
-  const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
   const [organizationSelection, setOrganizationSelection] = useState<{
     workspaceId: string;
     images: GeneratedImageWithConfig[];
@@ -1354,7 +1353,6 @@ function useImageGrid(props: ImageGridProps) {
     () => new Map(tagDefinitions.map((tag) => [tag.name, tag.color] as const)),
     [tagDefinitions],
   );
-  const sortButtonRef = useRef<HTMLButtonElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const cellsRef = useRef<HTMLDivElement | null>(null);
   const autoLoadPendingRef = useRef(false);
@@ -1362,7 +1360,6 @@ function useImageGrid(props: ImageGridProps) {
   const marqueeActiveRef = useRef<React.RefObject<boolean> | null>(null);
   const focusCardAtIndexRef = useRef<((index: number) => void) | null>(null);
   const scrollToTopRef = useRef<(() => void) | null>(null);
-  const sortMenuId = React.useId();
   const viewportWidth = useSyncExternalStore(
     subscribeViewportSize,
     getViewportWidthSnapshot,
@@ -1405,13 +1402,6 @@ function useImageGrid(props: ImageGridProps) {
   const selectedImageCount = selectedImageIds.length;
   const isAllSelected =
     totalCount > 0 && selectedImageCount >= Math.min(totalCount, MAX_CATALOG_SELECT_IDS);
-  const activeSortOption =
-    IMAGE_GRID_SORT_OPTIONS.find((option) => option.value === sortOrder) ??
-    IMAGE_GRID_SORT_OPTIONS[0];
-  const activeViewOption =
-    IMAGE_GRID_VIEW_OPTIONS.find((option) => option.value === viewMode) ??
-    IMAGE_GRID_VIEW_OPTIONS[0];
-
   const sortedImages = images;
 
   useEffect(() => {
@@ -2292,17 +2282,11 @@ function useImageGrid(props: ImageGridProps) {
     onDownloadAll,
     onClearWorkspace,
     openConversion,
-    activeViewOption,
     handleViewModeChange,
     setThumbnailSize,
     titleMode,
     setTitleMode,
     tagColors,
-    sortButtonRef,
-    setIsSortMenuOpen,
-    activeSortOption,
-    isSortMenuOpen,
-    sortMenuId,
     sortOrder,
     scrollContainerRef,
     cellsRef,

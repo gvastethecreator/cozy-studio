@@ -179,7 +179,7 @@ export function LibraryFilterStatus({
           variant="ghost"
           size="sm"
           type="button"
-          className="library-tool"
+          className="library-tool library-icon-key"
           aria-label={t('library.clearFilters')}
           onClick={(event) => {
             // This key leaves with the filters: keyboard focus moves to the filter beside it.

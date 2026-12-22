@@ -62,6 +62,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Outputs**, **Inputs** and **All** are one menu. It stays open while you choose and counts the images that match. **Unorganized** and **3D models** are inside it (Library).
 - **Tags**, **Collections** and **Color** show their name and what you chose. Their menus stay open, so you can combine several filters and watch the number of images change (Library).
 - The tags you filter by sit in the search box as chips. Beside the filters you see how many images they leave, such as “8 of 53”, and one click clears them. The second bar is gone (Library).
+- **View** gathers how the images look: grid, mosaic, list or cards, their size, the order, the titles and the details panel (Library).
 
 ### Breaking changes and upgrade
 

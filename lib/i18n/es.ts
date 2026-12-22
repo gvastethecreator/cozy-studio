@@ -401,6 +401,10 @@ export const es: Dictionary = {
   'library.filters.collection': 'Colección: {name}',
   'library.filters.oneCollection': 'Colección',
   'library.filters.clear': 'Limpiar',
+  'library.filters.save': 'Guardar',
+  'library.filters.saveTip': 'Guardar estos filtros como colección inteligente',
+  'library.filters.saveBlocked':
+    'Una colección inteligente no puede guardar: {filters}. Quítalo para guardar el resto.',
   'library.filters.remove': 'Quitar filtro: {filter}',
   'library.filters.shown': '{shown} de {total}',
   'library.filters.hidingWorkspace': {

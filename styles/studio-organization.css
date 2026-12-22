@@ -926,6 +926,9 @@
   padding: 6px 0 0 var(--space-2);
   border-top: 1px solid var(--wb-line);
 }
+.library-filter-foot button {
+  font-size: 13px;
+}
 .library-filter-foot > strong {
   flex: 1;
   min-width: 0;

@@ -9,6 +9,10 @@ import { useT } from '../lib/i18n';
 export interface LibraryFilterResult {
   /** Images that match now. `null` while Studio counts them. */
   count: number | null;
+  /** Keeps the active filters as a smart collection. Missing while nothing is filtered. */
+  onSave?: () => void;
+  /** Why these filters cannot be a collection. Save stays visible, and says it. */
+  saveBlocked?: string;
 }
 
 /**
@@ -79,7 +83,20 @@ export function LibraryFilterMenu({
           {headerActions}
         </header>
         {children}
-        <LibraryFilterFoot result={result} onClear={active ? onClear : undefined} />
+        <LibraryFilterFoot
+          result={
+            result.onSave
+              ? {
+                  ...result,
+                  onSave: () => {
+                    onOpenChange(false);
+                    result.onSave?.();
+                  },
+                }
+              : result
+          }
+          onClear={active ? onClear : undefined}
+        />
       </PopoverContent>
     </Popover>
   );
@@ -105,6 +122,19 @@ function LibraryFilterFoot({
         <Button variant="ghost" size="sm" type="button" onClick={onClear}>
           {t('library.filters.clear')}
         </Button>
+      )}
+      {result.onSave && (
+        <Tooltip content={result.saveBlocked ?? t('library.filters.saveTip')} position="bottom">
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            aria-disabled={result.saveBlocked ? true : undefined}
+            onClick={result.saveBlocked ? undefined : result.onSave}
+          >
+            {t('library.filters.save')}
+          </Button>
+        </Tooltip>
       )}
     </footer>
   );

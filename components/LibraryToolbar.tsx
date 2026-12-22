@@ -22,6 +22,7 @@ import { LibraryViewMenu } from './LibraryViewMenu';
 import { LibrarySearchField } from './LibrarySearchField';
 import { LibraryRankedSearch } from './LibraryRankedSearch';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
+import { SmartCollectionDialog } from './SmartCollectionDialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
 import Tooltip from './StudioTooltip';
 import { clearedLibraryFilters, LibraryFilterStatus } from './LibraryActiveFilters';
@@ -43,8 +44,24 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
     model.originFilter !== 'input' &&
     model.searchExtension &&
     model.onRankedChange;
+  const [savingFilters, setSavingFilters] = useState(false);
+  const canSaveFilters =
+    !model.isTrash &&
+    !model.isAllWorkspaces &&
+    !model.ranked &&
+    model.filterChips.some((chip) => !['origin', 'collection', 'models'].includes(chip.id));
+  // A smart rule has no field for these three.
+  const unsaved = [
+    model.showModelsOnly && t('library.models'),
+    model.originFilter === 'input' && t('library.origin.input'),
+    model.collectionId && t('library.filters.oneCollection'),
+  ].filter(Boolean);
   const result = {
     count: model.isCatalogLoading || model.catalogError ? null : model.totalCount,
+    onSave: canSaveFilters ? () => setSavingFilters(true) : undefined,
+    saveBlocked: unsaved.length
+      ? t('library.filters.saveBlocked', { filters: unsaved.join(', ') })
+      : undefined,
   };
   return (
     <div
@@ -273,6 +290,25 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
           </>
         ) : null}
       </div>
+      {savingFilters && canSaveFilters && (
+        <SmartCollectionDialog
+          workspaceId={model.workspaceId}
+          query={searchQuery}
+          favorites={model.showFavoritesOnly}
+          unorganized={model.showUnorganizedOnly}
+          color={model.colorFilter}
+          onClose={() => setSavingFilters(false)}
+          onSaved={(collection) => {
+            setSavingFilters(false);
+            // The collection holds the filters now, so it opens without them on top.
+            onLibraryFiltersChange({
+              ...clearedLibraryFilters(false, null),
+              collection: collection.id,
+              origin: 'all',
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

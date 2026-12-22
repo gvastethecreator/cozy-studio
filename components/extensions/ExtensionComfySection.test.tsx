@@ -5,12 +5,16 @@ import type { ComfyLaunchStateResponse } from '../../packages/shared/src/extensi
 import {
   answerComfyLaunchRequest,
   getComfyLaunchState,
+  getComfyLauncher,
+  startComfyLauncher,
 } from '../../services/studio-api/comfyLauncher';
 import { ExtensionComfySection } from './ExtensionComfySection';
 
 vi.mock('../../services/studio-api/comfyLauncher', () => ({
   getComfyLaunchState: vi.fn(),
   answerComfyLaunchRequest: vi.fn(),
+  getComfyLauncher: vi.fn(),
+  startComfyLauncher: vi.fn(),
 }));
 vi.mock('../../lib/codeExtensionState', () => ({
   useExtensionTitle: () => (_id: string, title: string) => title,
@@ -22,7 +26,7 @@ vi.mock('../../services/studioEventSource', () => ({
 
 afterEach(cleanup);
 
-it('keeps a grant answer when a launcher event read returns the old request', async () => {
+it('continues the start after Allow and ignores a late read of the old request', async () => {
   const extensionId = 'example.launcher';
   const pending: ComfyLaunchStateResponse = {
     extensions: [],
@@ -50,6 +54,16 @@ it('keeps a grant answer when a launcher event read returns the old request', as
   const answer = deferred();
   vi.mocked(getComfyLaunchState).mockResolvedValueOnce(pending).mockReturnValueOnce(stale.promise);
   vi.mocked(answerComfyLaunchRequest).mockReturnValueOnce(answer.promise);
+  vi.mocked(getComfyLauncher).mockResolvedValue({
+    launcher: {
+      extensionId,
+      title: 'Example',
+      servers: [],
+      starting: false,
+      grantRequest: null,
+    },
+  });
+  vi.mocked(startComfyLauncher).mockResolvedValue({ result: { state: 'stopped' } });
 
   render(<ExtensionComfySection extensionId={extensionId} />);
   const allow = await screen.findByRole('button', { name: /allow/i });
@@ -59,4 +73,5 @@ it('keeps a grant answer when a launcher event read returns the old request', as
   await act(async () => answer.resolve({ extensions: [], requests: [] }));
   await act(async () => stale.resolve(pending));
   expect(screen.queryByRole('button', { name: /allow/i })).toBeNull();
+  expect(startComfyLauncher).toHaveBeenCalledExactlyOnceWith('install');
 });

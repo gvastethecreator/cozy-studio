@@ -478,6 +478,7 @@ export type ServerMessageCode =
   // The ComfyUI launcher: a start that did not work, and a stop that needs a yes
   | 'comfyLaunch.noAnswer'
   | 'comfyLaunch.exited'
+  | 'comfyLaunch.program'
   | 'comfyLaunch.noPython'
   | 'comfyLaunch.failed'
   | 'comfyLaunch.queueBusy'

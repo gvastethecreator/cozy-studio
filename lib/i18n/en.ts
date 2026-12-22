@@ -1135,8 +1135,9 @@ export const en = {
     'Studio starts this install itself, with a fixed command line, reachable only from this computer (127.0.0.1). It stops it when it sits idle, when you revoke this or turn the extension off, and when Studio closes.',
   'comfyLaunch.grant.allow': 'Allow',
   'comfyLaunch.grant.allowNote':
-    'Remembered for this install. Revoke it any time in Settings → Extensions.',
+    'Starts ComfyUI now. Remembered for this install: revoke it any time in Settings → Extensions.',
   'comfyLaunch.grant.notNow': 'Not now',
+  'comfyLaunch.cancelStart': 'Cancel',
   'comfyLaunch.stopStart': 'Stop start',
   'comfyWidget.off': 'Off',
   'comfyWidget.starting': 'Starting…',
@@ -5404,6 +5405,7 @@ export const en = {
     'Studio could not reach GitHub. Check your internet connection and try again.',
   'server.comfyLaunch.noAnswer': 'ComfyUI did not answer within {seconds} s. Try again.',
   'server.comfyLaunch.exited': 'ComfyUI closed while starting.',
+  'server.comfyLaunch.program': 'Its program could not run. Reinstall or repair ComfyUI.',
   'server.comfyLaunch.noPython': 'The install has no Python of its own.',
   'server.comfyLaunch.failed': 'ComfyUI did not start.',
   'server.comfyLaunch.queueBusy': 'ComfyUI is working. Stop it anyway?',

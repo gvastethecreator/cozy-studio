@@ -1167,8 +1167,9 @@ export const es: Dictionary = {
     'Studio inicia esta instalación por sí mismo, con una línea de comando fija, accesible solo desde este equipo (127.0.0.1). La detiene cuando queda inactiva, cuando revocas este permiso o apagas la extensión, y cuando Studio se cierra.',
   'comfyLaunch.grant.allow': 'Permitir',
   'comfyLaunch.grant.allowNote':
-    'Se recuerda para esta instalación. Puedes revocarlo cuando quieras en Ajustes → Extensiones.',
+    'Inicia ComfyUI ahora. Se recuerda para esta instalación: puedes revocarlo cuando quieras en Ajustes → Extensiones.',
   'comfyLaunch.grant.notNow': 'Ahora no',
+  'comfyLaunch.cancelStart': 'Cancelar',
   'comfyLaunch.stopStart': 'Detener arranque',
   'comfyWidget.off': 'Apagado',
   'comfyWidget.starting': 'Iniciando…',
@@ -5546,6 +5547,7 @@ export const es: Dictionary = {
     'Studio no pudo conectar con GitHub. Revisa tu conexión a internet y vuelve a intentarlo.',
   'server.comfyLaunch.noAnswer': 'ComfyUI no respondió en {seconds} s. Inténtalo de nuevo.',
   'server.comfyLaunch.exited': 'ComfyUI se cerró al arrancar.',
+  'server.comfyLaunch.program': 'Su programa no se pudo ejecutar. Reinstala o repara ComfyUI.',
   'server.comfyLaunch.noPython': 'La instalación no tiene su propio Python.',
   'server.comfyLaunch.failed': 'ComfyUI no arrancó.',
   'server.comfyLaunch.queueBusy': 'ComfyUI está trabajando. ¿Detenerlo igual?',

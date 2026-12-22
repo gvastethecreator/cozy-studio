@@ -568,9 +568,13 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
       attempt.controller.signal.throwIfAborted();
       return await run(entry, attempt);
     } catch (error) {
-      if (!attempt.stoppedByUser && error instanceof ComfyLaunchError)
-        recordFailure(ext.id, error, attempt.logFile);
-      throw error;
+      // Only the server log gets an unexpected error: it can hold paths.
+      if (!(error instanceof ComfyLaunchError))
+        options.log('error', `[${ext.id}] could not start ComfyUI: ${String(error)}`);
+      const failure =
+        error instanceof ComfyLaunchError ? error : new ComfyLaunchError('start_failed');
+      if (!attempt.stoppedByUser) recordFailure(ext.id, failure, attempt.logFile);
+      throw failure;
     } finally {
       starting = null;
       changed(ext.id);
@@ -681,7 +685,18 @@ export function createComfyLauncher(options: ComfyLauncherOptions): ComfyLaunche
     const logsDir = options.logsDir(ext.id);
     mkdirSync(logsDir, { recursive: true });
     const logFile = path.join(logsDir, 'comfyui.log');
-    const child = spawn(argv, { cwd: plan.cwd, env: childEnv, logFile });
+    let child: LaunchedProcess;
+    try {
+      child = spawn(argv, { cwd: plan.cwd, env: childEnv, logFile });
+    } catch (error) {
+      // A damaged or missing program never ran, so there is no log to open.
+      options.log('error', `[${ext.id}] could not run ComfyUI's program: ${String(error)}`);
+      throw new ComfyLaunchError(
+        'start_failed',
+        'Its program could not run.',
+        serverText('comfyLaunch.program'),
+      );
+    }
     attempt.logFile = logFile;
     const url = `http://127.0.0.1:${port}`;
     const server: Running = {

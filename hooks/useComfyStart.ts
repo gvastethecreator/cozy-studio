@@ -24,11 +24,11 @@ export function useComfyStart({
   // A server that answers ends an old note, so it does not come back when ComfyUI stops.
   if (useComfyServer()?.server && note) setNote(null);
 
-  const start = async () => {
+  const start = async (installId?: string) => {
     setBusy(true);
     setNote(null);
     try {
-      const { result } = await startComfyLauncher();
+      const { result } = await startComfyLauncher(installId);
       if (result.state === 'running') {
         onStarted?.(result.url, result.handle);
         return;
@@ -60,7 +60,7 @@ export function useComfyStart({
     }
     setRequest(null);
     setBusy(false);
-    if (allow) await start();
+    if (allow) await start(card.installId);
   };
 
   const stopStart = () => {

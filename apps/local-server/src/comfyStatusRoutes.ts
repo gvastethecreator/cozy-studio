@@ -272,7 +272,9 @@ export function createComfyStatusRoutes({
       );
     try {
       c.env?.waitForComfyStart?.();
-      return c.json({ result: await launcher.startComfyLauncher({}) });
+      // After Allow, the start continues with the install the user allowed.
+      const installId = text((await jsonBody(c)).installId);
+      return c.json({ result: await launcher.startComfyLauncher(installId ? { installId } : {}) });
     } catch (error) {
       // The extension answers with its own general text; the host knows why, in the user's words.
       const failure = (await launcher.comfyLauncher())?.failure;

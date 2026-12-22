@@ -13,7 +13,9 @@ import {
 import {
   answerComfyLaunchRequest,
   getComfyLaunchState,
+  getComfyLauncher,
   revokeComfyLaunchGrant,
+  startComfyLauncher,
   stopComfyLauncherStart,
 } from '../../services/studio-api/comfyLauncher';
 import { createStudioEventStream } from '../../services/studioEventSource';
@@ -90,20 +92,28 @@ export function ExtensionComfySection({
     setError(null);
     try {
       const next = await action();
-      if (sequence !== actionSequence.current) return;
+      if (sequence !== actionSequence.current) return true;
       // Launcher events during the action may still carry the unanswered request.
       requestSequence.current++;
       setError(null);
       setState(next);
+      return true;
     } catch (reason) {
       if (sequence === actionSequence.current)
         setError(reason instanceof Error ? reason.message : String(reason));
+      return false;
     } finally {
       if (sequence === actionSequence.current) setBusy(false);
     }
   };
-  const answer = (request: ComfyLaunchGrantRequest, allow: boolean) =>
-    void act(() => answerComfyLaunchRequest(request.id, allow));
+  const answer = async (request: ComfyLaunchGrantRequest, allow: boolean) => {
+    if (!(await act(() => answerComfyLaunchRequest(request.id, allow))) || !allow) return;
+    // The start that asked for permission continues, without a second click. How it goes, and why it
+    // failed, shows where every start does.
+    const launcher = await getComfyLauncher().catch(() => null);
+    if (launcher?.launcher?.extensionId === request.extensionId)
+      await startComfyLauncher(request.installId).catch(() => undefined);
+  };
 
   const pending = state?.requests.find((entry) => entry.extensionId === extensionId);
   const question = pending
@@ -123,26 +133,41 @@ export function ExtensionComfySection({
   const servers = mine?.servers ?? [];
   const title = t(grantsOnly ? 'comfyLaunch.section.allowed' : 'comfyLaunch.section.title');
   if (grantsOnly && !request && !grants.length && !error) return null;
+  const cancelStart = mine?.starting ? (
+    <Button
+      type="button"
+      variant="secondary"
+      size="xs"
+      data-tooltip={t('comfyLaunch.stopStart')}
+      onClick={() => void stopComfyLauncherStart().then(load, load)}
+    >
+      {t('comfyLaunch.cancelStart')}
+    </Button>
+  ) : null;
 
   return (
     <section
       data-extension-comfy={extensionId}
-      aria-labelledby={headingId}
+      {...(grantsOnly ? { 'aria-label': title } : { 'aria-labelledby': headingId })}
       className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)"
     >
       {grantsOnly ? (
-        <Button
-          id={headingId}
-          type="button"
-          variant="secondary"
-          size="xs"
-          className="justify-self-start"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {title} ({grants.length})
-          <IconChevronDown aria-hidden="true" className={expanded ? 'rotate-180' : undefined} />
-        </Button>
+        // The extension's own panel shows the start; only Studio can cancel it.
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-(--space-2) empty:hidden">
+          {grants.length ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {title} ({grants.length})
+              <IconChevronDown aria-hidden="true" className={expanded ? 'rotate-180' : undefined} />
+            </Button>
+          ) : null}
+          {cancelStart}
+        </div>
       ) : (
         <header className="flex min-w-0 flex-wrap items-center gap-(--space-2)">
           <h4 id={headingId} className={`text-sm font-semibold ${INK}`}>
@@ -157,25 +182,22 @@ export function ExtensionComfySection({
         </header>
       )}
 
-      <ComfyLaunchGrantCard request={request} busy={busy} onAnswer={answer} />
+      <ComfyLaunchGrantCard
+        request={request}
+        busy={busy}
+        onAnswer={(card, allow) => void answer(card, allow)}
+      />
 
-      {mine?.starting ? (
+      {cancelStart && !grantsOnly ? (
         <div className="flex min-w-0 flex-wrap items-center gap-(--space-2)">
           <p role="status" className={`text-xs ${INK}`}>
             {t('create.comfyStarting')}
           </p>
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            onClick={() => void stopComfyLauncherStart().then(load, load)}
-          >
-            {t('comfyLaunch.stopStart')}
-          </Button>
+          {cancelStart}
         </div>
       ) : null}
 
-      {grantsOnly && !expanded ? null : grants.length ? (
+      {grantsOnly && !(expanded && grants.length) ? null : grants.length ? (
         <ul className={LIST} aria-label={t('comfyLaunch.section.allowed')}>
           {grants.map((grant) => {
             const server = servers.find((entry) => entry.installId === grant.installId);

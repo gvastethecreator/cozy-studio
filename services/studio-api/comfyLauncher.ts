@@ -37,9 +37,11 @@ export function stopComfyLauncherStart() {
   });
 }
 
-export function startComfyLauncher() {
+/** `installId` continues the start of the install the user just allowed. */
+export function startComfyLauncher(installId?: string) {
   return request<{ result: ExtensionComfyStartResult }>('/api/comfy/launcher/start', {
     method: 'POST',
+    ...(installId ? { body: JSON.stringify({ installId }) } : {}),
   });
 }
 

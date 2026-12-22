@@ -3,7 +3,6 @@ import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
 import { formatBytes, formatNumber, useT } from '../lib/i18n';
 import type { MessageKey } from '../lib/i18n/en';
-import type { LibraryOriginFilter } from '../hooks/useLibraryUrlState';
 import { WorkspaceMark } from './workspaces/WorkspaceMark';
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import {
@@ -12,8 +11,6 @@ import {
   IconTrashFilled as Trash2,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
-  IconTagFilled as Label,
-  IconCube as Cube,
   IconArrowsSort as ArrowUpDown,
   IconLayoutGridFilled as LayoutGrid,
   IconColumns3 as LayoutCollage,
@@ -29,6 +26,7 @@ import {
 } from '@tabler/icons-react';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
 import { LibraryColorMenu } from './LibraryColorMenu';
+import { LibraryOriginMenu } from './LibraryOriginMenu';
 import { LibraryRankedSearch } from './LibraryRankedSearch';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
@@ -196,6 +194,9 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
     model.originFilter !== 'input' &&
     model.searchExtension &&
     model.onRankedChange;
+  const result = {
+    count: model.isCatalogLoading || model.catalogError ? null : model.totalCount,
+  };
   return (
     <div
       className="library-toolbar studio-bar"
@@ -234,7 +235,7 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
         role="group"
         aria-label={t('library.tools.filter')}
         data-tools="filter"
-        className="library-tools"
+        className="library-filters"
       >
         {model.isTrash ? (
           <div className="library-tool-set">
@@ -316,92 +317,54 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
           </div>
         ) : (
           <>
-            <div role="group" aria-label={t('library.origin.label')} className="library-tool-set">
-              {(
-                [
-                  {
-                    value: 'outputs',
-                    label: 'library.origin.outputs',
-                    tip: 'library.origin.outputsTip',
-                  },
-                  { value: 'input', label: 'library.origin.input', tip: 'library.origin.inputTip' },
-                  { value: 'all', label: 'library.origin.all', tip: 'library.origin.allTip' },
-                ] as const satisfies ReadonlyArray<{
-                  value: LibraryOriginFilter;
-                  label: MessageKey;
-                  tip: MessageKey;
-                }>
-              ).map((option) => (
-                <ToolbarToggle
-                  key={option.value}
-                  label={t(option.label)}
-                  tip={t(option.tip)}
-                  pressed={model.originFilter === option.value}
-                  onPress={() => onLibraryFiltersChange({ origin: option.value })}
-                />
-              ))}
-            </div>
-            <div className="library-tool-set">
-              <ImageTagsMenu
-                workspaceId={model.workspaceId}
-                query={searchQuery}
-                onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
-              />
-              <ImageCollectionsMenu
-                workspaceId={model.workspaceId}
-                collectionId={model.collectionId}
-                selectedImageIds={model.selectedImageIds}
-                query={searchQuery}
-                favorites={model.showFavoritesOnly}
-                unorganized={model.showUnorganizedOnly}
-                color={model.colorFilter}
-                onOpenCollection={(collection) =>
-                  model.onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
-                }
-                onCatalogChanged={model.onRetryCatalog}
-              />
-              <LibraryColorMenu
-                color={model.colorFilter}
-                pending={model.colorFilter || sortOrder === 'color' ? model.catalogColorPending : 0}
-                onColorChange={(color) => onLibraryFiltersChange({ color })}
-              />
-            </div>
+            <LibraryOriginMenu
+              scopeKey={model.workspaceId}
+              origin={model.originFilter}
+              unorganized={model.showUnorganizedOnly}
+              models={model.showModelsOnly}
+              revision={String(model.totalCount)}
+              counts={model.viewCounts}
+              result={result}
+              onChange={onLibraryFiltersChange}
+            />
+            <ImageTagsMenu
+              workspaceId={model.workspaceId}
+              query={searchQuery}
+              onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
+            />
+            <ImageCollectionsMenu
+              workspaceId={model.workspaceId}
+              collectionId={model.collectionId}
+              selectedImageIds={model.selectedImageIds}
+              query={searchQuery}
+              favorites={model.showFavoritesOnly}
+              unorganized={model.showUnorganizedOnly}
+              color={model.colorFilter}
+              onOpenCollection={(collection) =>
+                model.onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
+              }
+              onCatalogChanged={model.onRetryCatalog}
+            />
+            <LibraryColorMenu
+              color={model.colorFilter}
+              pending={model.colorFilter || sortOrder === 'color' ? model.catalogColorPending : 0}
+              onColorChange={(color) => onLibraryFiltersChange({ color })}
+            />
           </>
         )}
-        <div className="library-tool-set">
-          <ToolbarToggle
-            label={t('library.favorites')}
-            icon={
-              model.showFavoritesOnly ? (
-                <HeartSolid width={16} height={16} />
-              ) : (
-                <Heart width={16} height={16} />
-              )
-            }
-            collapses
-            pressed={model.showFavoritesOnly}
-            onPress={() => onLibraryFiltersChange({ favorites: !model.showFavoritesOnly })}
-          />
-          {!model.isTrash && (
-            <ToolbarToggle
-              label={t('library.unorganized')}
-              icon={<Label width={16} height={16} />}
-              collapses
-              pressed={model.showUnorganizedOnly}
-              onPress={() => onLibraryFiltersChange({ unorganized: !model.showUnorganizedOnly })}
-            />
-          )}
-          {!model.isTrash && (
-            <ToolbarToggle
-              label={t('library.models')}
-              tip={t('library.modelsHint')}
-              icon={<Cube width={16} height={16} />}
-              collapses
-              pressed={model.showModelsOnly}
-              onPress={() => onLibraryFiltersChange({ models: !model.showModelsOnly })}
-            />
-          )}
-        </div>
+        <ToolbarToggle
+          label={t('library.favorites')}
+          icon={
+            model.showFavoritesOnly ? (
+              <HeartSolid width={16} height={16} />
+            ) : (
+              <Heart width={16} height={16} />
+            )
+          }
+          iconOnly
+          pressed={model.showFavoritesOnly}
+          onPress={() => onLibraryFiltersChange({ favorites: !model.showFavoritesOnly })}
+        />
       </div>
       <div
         role="group"
@@ -583,13 +546,12 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
   );
 }
 
-/** A latching key of the Library toolbar. With `collapses`, its text leaves at narrow widths. */
+/** A latching key of the Library toolbar. */
 function ToolbarToggle({
   label,
   tip = label,
   icon,
   iconOnly = false,
-  collapses = false,
   disabled = false,
   pressed,
   onPress,
@@ -598,7 +560,6 @@ function ToolbarToggle({
   tip?: string;
   icon?: React.ReactNode;
   iconOnly?: boolean;
-  collapses?: boolean;
   disabled?: boolean;
   pressed: boolean;
   onPress: () => void;
@@ -616,9 +577,7 @@ function ToolbarToggle({
         className="library-tool"
       >
         {icon}
-        {iconOnly ? null : (
-          <span className={collapses ? 'library-tool-label' : undefined}>{label}</span>
-        )}
+        {iconOnly ? null : <span>{label}</span>}
       </Button>
     </Tooltip>
   );

@@ -1,0 +1,111 @@
+import React, { useState } from 'react';
+import { IconChevronDown } from '@tabler/icons-react';
+import Tooltip from './StudioTooltip';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { useT } from '../lib/i18n';
+
+/** What every filter menu says at its foot: how many images show, and how to undo its choice. */
+export interface LibraryFilterResult {
+  /** Images that match now. `null` while Studio counts them. */
+  count: number | null;
+}
+
+/**
+ * One named filter of the Library toolbar. The key shows the filter's name or its choice; the menu
+ * stays open while you choose, and its foot counts the images that match.
+ */
+export function LibraryFilterMenu({
+  title,
+  value = title,
+  mark,
+  icon,
+  tip = title,
+  active,
+  disabled = false,
+  open,
+  onOpenChange,
+  headerActions,
+  className = '',
+  children,
+  result,
+  onClear,
+}: {
+  title: string;
+  /** The text of the key: the name of the filter, or what it filters by. */
+  value?: string;
+  /** Before the text of the key: a color or an emoji of the choice. */
+  mark?: React.ReactNode;
+  icon: React.ReactNode;
+  tip?: string;
+  active: boolean;
+  disabled?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  headerActions?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+  result: LibraryFilterResult;
+  onClear: () => void;
+}) {
+  return (
+    <Popover open={open && !disabled} onOpenChange={(next) => !disabled && onOpenChange(next)}>
+      <Tooltip content={tip} position="bottom">
+        <PopoverTrigger
+          render={<Button variant="ghost" size="sm" />}
+          type="button"
+          disabled={disabled}
+          aria-label={value.startsWith(title) ? value : `${title}: ${value}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className="library-tool library-filter-key"
+          data-active={active ? '' : undefined}
+        >
+          {mark}
+          <span className="library-filter-value">{value}</span>
+          <IconChevronDown aria-hidden="true" className="library-filter-chevron" />
+        </PopoverTrigger>
+      </Tooltip>
+      <PopoverContent
+        side="bottom"
+        align="start"
+        initialFocus="content"
+        className={`organization-toolbar-menu library-filter-menu ${className}`}
+        aria-label={title}
+      >
+        <header className="library-filter-header">
+          <span aria-hidden="true">{icon}</span>
+          <h3>{title}</h3>
+          {headerActions}
+        </header>
+        {children}
+        <LibraryFilterFoot result={result} onClear={active ? onClear : undefined} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function LibraryFilterFoot({
+  result,
+  onClear,
+}: {
+  result: LibraryFilterResult;
+  onClear?: () => void;
+}) {
+  const { t } = useT();
+  // The last count stays, dimmed, while the next one loads: the foot never blinks.
+  const [last, setLast] = useState(result.count);
+  if (result.count !== null && result.count !== last) setLast(result.count);
+  return (
+    <footer className="library-filter-foot">
+      <strong role="status" data-stale={result.count === null || undefined}>
+        {last === null ? '…' : t('library.organize.imageCount', { count: last })}
+      </strong>
+      {onClear && (
+        <Button variant="ghost" size="sm" type="button" onClick={onClear}>
+          {t('library.filters.clear')}
+        </Button>
+      )}
+    </footer>
+  );
+}

@@ -382,6 +382,7 @@ export const es: Dictionary = {
   'library.emptyWorkspace': 'Este espacio está vacío',
   'library.emptyWorkspaceHint': 'Hay {images} imágenes en otros espacios.',
   'library.openWorkspaces': 'Abrir espacios',
+  'library.unorganizedTip': 'Solo imágenes sin etiquetas ni colección',
   'library.unorganizedFilterHint':
     'Desactiva Sin organizar para ver imágenes etiquetadas o en colecciones.',
   'library.emptyCollection': 'No hay imágenes en esta colección.',
@@ -389,6 +390,8 @@ export const es: Dictionary = {
   'library.allOrganized': 'Todas las imágenes de este espacio tienen etiquetas o una colección.',
   'library.showAll': 'Mostrar todas las imágenes',
   'library.clearFilters': 'Quitar filtros',
+  'library.origin.menu': 'Mostrar',
+  'library.origin.only': 'Solo',
   'library.origin.label': 'Filtro de origen de imágenes',
   'library.origin.outputs': 'Resultados',
   'library.origin.outputsTip': 'Imágenes generadas e importadas',
@@ -401,6 +404,7 @@ export const es: Dictionary = {
   'library.filters.search': 'Búsqueda: «{query}»',
   'library.filters.collection': 'Colección: {name}',
   'library.filters.oneCollection': 'Colección',
+  'library.filters.clear': 'Limpiar',
   'library.filters.remove': 'Quitar filtro: {filter}',
   'library.filters.shown': 'Mostrando {shown} de {total}',
   'library.filters.hidingWorkspace': {

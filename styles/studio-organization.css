@@ -532,8 +532,43 @@
   border-radius: var(--wb-radius);
   background: var(--library-tools-surface);
 }
-.library-tools[data-tools='filter'] {
+/* Filters stand apart, one key each: the name of the filter, or its choice. */
+.library-filters {
   grid-area: filter;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.library-toolbar .library-tool.library-filter-key {
+  height: 36px;
+  gap: 8px;
+  padding-inline: 12px 8px;
+  border-radius: var(--wb-radius);
+  font-size: 13px;
+  color: var(--wb-ink);
+}
+.library-toolbar .library-filter-key:not(:hover, [aria-expanded='true'], [data-active]) {
+  background: var(--library-tools-surface);
+}
+.library-filter-value {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.library-toolbar .library-filter-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--wb-muted);
+  transition: rotate 160ms var(--wb-ease);
+}
+.library-filter-key[aria-expanded='true'] .library-filter-chevron {
+  rotate: 180deg;
+}
+.library-toolbar .library-filters > .library-tool:not(.library-filter-key) {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--wb-radius);
 }
 .library-tools[data-tools='view'] {
   grid-area: view;
@@ -607,7 +642,7 @@
   min-width: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .library-toolbar .library-tool {
+  .library-toolbar :is(.library-tool, .library-filter-chevron) {
     transition: none;
   }
 }
@@ -820,7 +855,7 @@
   .library-toolbar:has(> .library-toolbar-actions:empty) .library-find {
     grid-column: 1 / -1;
   }
-  .library-tools[data-tools='filter'] {
+  .library-filters {
     grid-area: tools;
     justify-self: start;
   }
@@ -846,19 +881,15 @@
   .library-toolbar {
     grid-template-areas: 'find actions' 'filter filter' 'view view';
   }
-  .library-tools[data-tools='filter'],
-  .library-tools[data-tools='view'] {
-    justify-content: space-between;
-    justify-self: stretch;
-  }
-  .library-tools[data-tools='filter'] {
+  .library-filters {
     grid-area: filter;
     flex-wrap: wrap;
-    height: auto;
-    min-height: 36px;
+    justify-self: stretch;
   }
   .library-tools[data-tools='view'] {
     grid-area: view;
+    justify-content: space-between;
+    justify-self: stretch;
   }
   .library-tool-set + .library-tool-set::before {
     margin-inline: 2px;
@@ -899,6 +930,78 @@
 /* A list with items keeps room for six of them; the history below gives way. */
 .organization-toolbar-menu .organization-scroll:has(> button:nth-of-type(6)) {
   min-height: min(216px, 24vh);
+}
+
+/* A filter menu says what it is above, and how many images it leaves below. */
+.organization-toolbar-menu.library-filter-menu {
+  width: min(320px, calc(100vw - 24px));
+  padding: 8px;
+}
+.library-filter-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding-left: var(--space-2);
+}
+.library-filter-header > span:first-child {
+  color: var(--wb-muted);
+}
+.library-filter-header h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.library-filter-header button {
+  color: var(--wb-muted);
+}
+.library-filter-header button:hover {
+  color: var(--wb-ink);
+}
+.library-filter-group {
+  display: grid;
+  gap: 2px;
+}
+.library-filter-group svg {
+  flex: none;
+  color: var(--wb-muted);
+}
+.library-filter-group [aria-checked='true'] svg {
+  color: var(--wb-ink);
+}
+.library-filter-count {
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.library-tag-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline: 1px;
+  border: 1px solid color-mix(in oklab, var(--wb-ink) 22%, transparent);
+  border-radius: 999px;
+}
+.library-filter-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 6px 0 0 var(--space-2);
+  border-top: 1px solid var(--wb-line);
+}
+.library-filter-foot > strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 140ms var(--wb-ease);
+}
+.library-filter-foot > strong[data-stale] {
+  opacity: 0.55;
 }
 
 /* The history stays folded below the items, and scrolls in its own space when it opens. */

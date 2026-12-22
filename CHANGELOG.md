@@ -59,6 +59,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Getting started** and **Keyboard shortcuts** open at their beginning (Help).
 - **List view** shows almost twice as many images: its rows are half as tall (Library → List view).
 - Keyboard focus has one color everywhere, hints no longer cover what they explain, and the same thing has the same name in every view.
+- **Outputs**, **Inputs** and **All** are one menu. It stays open while you choose and counts the images that match. **Unorganized** and **3D models** are inside it (Library).
 
 ### Breaking changes and upgrade
 

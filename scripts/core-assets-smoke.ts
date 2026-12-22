@@ -251,6 +251,7 @@ try {
         XDG_DATA_HOME: isolatedProfileDir,
         XDG_STATE_HOME: isolatedProfileDir,
         STUDIO_EXTENSION_INSTALL_DIR: isolatedExtensionsDir,
+        STUDIO_SECRET_STORE: 'file',
         STUDIO_LIBRARY_DIR: isolatedLibraryDir,
         STUDIO_IMAGES_DIR: path.join(tempRoot, '.local', 'images'),
         STUDIO_SERVER_PORT: String(port),

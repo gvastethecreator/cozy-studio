@@ -175,9 +175,11 @@ export function SettingsProvidersPanel({
       live = false;
     };
   }, []);
+  const [updatedAccount, setUpdatedAccount] = useState<string>();
   const apiKeyProps = (providerId: GenerationProviderId) => ({
     apiKey: secretStatus.find((secret) => secret.providerId === providerId),
     onApiKeyChanged: (next: ProviderSecretStatusResponse) => {
+      setUpdatedAccount(providerId);
       setSecretStatus(next.secrets);
       void onRefreshProviders?.();
     },
@@ -379,6 +381,7 @@ export function SettingsProvidersPanel({
                   <ul>
                     {otherReady.map((provider) => (
                       <ReadyProviderRow
+                        expanded={updatedAccount === provider.providerId}
                         key={provider.providerId}
                         provider={provider}
                         preflight={preflightByProvider.get(provider.providerId)}
@@ -561,7 +564,7 @@ function ProviderRowHeading({ provider }: { provider: ProviderCapability }) {
 }
 
 /** A ready provider that is not the default: one line, its account behind a closed line. */
-function ReadyProviderRow(props: ProviderAccountProps) {
+function ReadyProviderRow(props: ProviderAccountProps & { expanded: boolean }) {
   const { t } = useT();
   const { provider, preflight } = props;
   const { readyLabel, runtimeSummary } = resolveProviderAccountPresentation(provider, preflight, t);
@@ -579,7 +582,7 @@ function ReadyProviderRow(props: ProviderAccountProps) {
           {readyLabel}
         </Badge>
       </div>
-      <details className="settings-provider-row-details">
+      <details open={props.expanded || undefined} className="settings-provider-row-details">
         <summary>{t('settings.providers.account')}</summary>
         <ProviderAccountBody {...props} />
         <ProviderConnectionDetails provider={provider} preflight={preflight} />
@@ -669,6 +672,7 @@ function ProviderAccountAuthControls({
       {apiKey && onApiKeyChanged ? (
         <ProviderApiKeyControls
           status={apiKey}
+          initialResult={preflight?.connectionMessage}
           onChanged={onApiKeyChanged}
           onChecked={onRefreshProviders}
         />

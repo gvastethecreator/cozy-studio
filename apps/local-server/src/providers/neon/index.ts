@@ -1,13 +1,14 @@
 import { withEditInput } from '../../../../../packages/shared/src/providerImageInputs';
 import { createProviderSessionContract } from '../../../../../packages/shared/src/generationContracts';
 import {
+  neonOrigin,
   neonModels,
   neonProviderManifest,
 } from '../../../../../packages/shared/src/providers/neon';
 import { serverText } from '../../../../../packages/shared/src/serverMessages';
 import type { ProviderAdapter } from '../adapter';
 import { compileHostedImageApiInput } from '../externalProviderInputs';
-import { addressNames, issues, neonAddress, neonOrigin, tokenNames } from './connection';
+import { addressNames, issues, neonAddress, tokenNames } from './connection';
 import { readNeonCatalog } from './catalog';
 import { createNeonExecutor, validNeonOptions } from './executor';
 

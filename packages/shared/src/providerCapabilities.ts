@@ -71,6 +71,7 @@ export interface GenerationProviderRuntimePreflight {
   diagnostics: string[];
   /** Parts of each diagnostic, aligned with `diagnostics`; empty when it has no code. */
   diagnosticTexts?: ServerText[][];
+  connectionMessage?: ServerText;
   neonCatalog?: import('./providers/neon').NeonCatalog;
   availableModels?: string[];
   /** Human-readable model labels aligned with `availableModels`, when the runtime provides them. */

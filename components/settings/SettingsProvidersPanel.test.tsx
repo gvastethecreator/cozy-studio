@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { parseGatewayPaste } from '../../lib/providerSetup';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -146,6 +147,18 @@ it('tells the truth about readiness without sending the user to Settings from Se
 });
 
 it('shows seamless Gemini API key setup and Antigravity login/quota controls', async () => {
+  const url = 'https://br-demo-api.ai.us-east-1.neon.tech';
+  const token = 'nt_live_' + 'example';
+  const pair = { base_url: url, api_key: token };
+  expect(
+    parseGatewayPaste(
+      'export NEON_AI_GATEWAY_TOKEN="' + token + '"\nNEON_AI_GATEWAY_BASE_URL=' + url + '/v1',
+    ),
+  ).toEqual(pair);
+  expect(parseGatewayPaste(url + "\r\n'" + token + "'")).toEqual(pair);
+  expect(parseGatewayPaste(url + '\n' + token + '\nunknown')).toBeNull();
+  expect(parseGatewayPaste(url + '.invalid\n' + token)).toBeNull();
+  expect(parseGatewayPaste('NEON_AI_GATEWAY_TOKEN=' + url)).toBeNull();
   vi.mocked(getGoogleCredentialsStatus).mockResolvedValue({
     apiKeyConfigured: false,
     apiKeySource: null,

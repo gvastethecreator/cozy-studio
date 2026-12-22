@@ -1,3 +1,4 @@
+import { neonOrigin } from '../../../../../packages/shared/src/providers/neon';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { resolveProviderSecret, type ProviderSecretStore } from '../secretStore';
 
@@ -5,27 +6,6 @@ export const tokenNames = ['NEON_AI_GATEWAY_TOKEN'];
 export const addressNames = ['NEON_AI_GATEWAY_BASE_URL'];
 type Env = Record<string, string | undefined>;
 
-export function neonOrigin(raw?: string) {
-  if (!raw) return null;
-  try {
-    const url = new URL(raw);
-    if (url.username || url.password || raw.includes('\\')) return null;
-    if (
-      ['localhost', '[::1]', '127.0.0.1'].includes(url.hostname) &&
-      ['http:', 'https:'].includes(url.protocol)
-    )
-      return url.origin;
-    if (
-      url.protocol !== 'https:' ||
-      url.port ||
-      !/^br-[a-z0-9-]+-api\.ai\.(?:[a-z0-9-]+\.)+neon\.tech$/.test(url.hostname)
-    )
-      return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
-}
 export function neonAddress(env: Env, store?: ProviderSecretStore) {
   return neonOrigin(resolveProviderSecret('neon', 'base_url', addressNames, env, store)?.value);
 }

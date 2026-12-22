@@ -1,3 +1,6 @@
+import { parseGatewayPaste } from '../../lib/providerSetup';
+import { ProviderSetupGuide } from './ProviderSetupGuide';
+import type { ServerText } from '../../packages/shared/src/serverMessages';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEffect, useId, useState, type FormEvent } from 'react';
@@ -9,11 +12,7 @@ import {
   type ProviderSecretStatusResponse,
 } from '../../packages/shared/src/providerSecrets';
 import { t, useT } from '../../lib/i18n';
-import {
-  testProviderConnection,
-  removeProviderSecret,
-  saveProviderSecret,
-} from '../../services/studio-api/providers';
+import { removeProviderSecret, saveProviderSecret } from '../../services/studio-api/providers';
 import { StudioApiError } from '../../services/studio-api/http';
 import { SettingsInfo } from './SettingsLayout';
 import { localizedServerText } from '../../lib/serverText';
@@ -42,12 +41,16 @@ export function ProviderApiKeyControls({
   onApprovalChanged,
   onUncertain,
   onChecked,
+  initialResult,
+  nested = false,
 }: {
   status: ProviderSecretStatus;
   onChanged: (next: ProviderSecretStatusResponse) => void;
   /** Says whether the field holds a key that is typed but not saved yet. */
   onDraftChange?: (hasDraft: boolean) => void;
   onApprovalChanged?: () => void;
+  initialResult?: ServerText;
+  nested?: boolean;
   onChecked?: () => void;
   onUncertain?: () => void;
 }) {
@@ -70,15 +73,18 @@ export function ProviderApiKeyControls({
   const fromEnv = status.source === 'env';
   const saved = status.source === 'os_store' || status.source === 'file';
   const uncertain = status.receipt && !status.configured;
-  const showForm = !fromEnv && (!status.configured || editing);
+  const showForm = !fromEnv && (editing || (!status.configured && !status.address && !nested));
+  const replacement = address || status.address ? parseGatewayPaste(value) : undefined;
   const inputError =
-    address && (!value.trim() || !/^https?:\/\//i.test(value.trim()))
-      ? t('server.neon.address')
-      : status.approvalId
-        ? value.length > MAX_PROVIDER_SECRET_LENGTH || !/^[!-~]+$/.test(value)
-          ? t('extensions.provider.keyFormat', { max: String(MAX_PROVIDER_SECRET_LENGTH) })
-          : null
-        : localizedSecretIssue(value);
+    status.address && (!replacement?.api_key || replacement.base_url)
+      ? t('setup.invalid')
+      : address && (!replacement?.base_url || replacement.api_key)
+        ? t('server.neon.address')
+        : status.approvalId
+          ? value.length > MAX_PROVIDER_SECRET_LENGTH || !/^[!-~]+$/.test(value)
+            ? t('extensions.provider.keyFormat', { max: String(MAX_PROVIDER_SECRET_LENGTH) })
+            : null
+          : localizedSecretIssue(value);
   const validationError = submitted ? inputError : null;
   const envList = status.envNames.join(` ${t('settings.apiKey.envOr')} `);
   // Custom providers have no environment variable; their key is only the saved one.
@@ -103,7 +109,10 @@ export function ProviderApiKeyControls({
       // Never reflect a response body from a credential write in the interface.
       setServerError(fallback);
       onUncertain?.();
-    } else setServerError(error instanceof Error ? error.message : fallback);
+    } else
+      setServerError(
+        status.address || address ? fallback : error instanceof Error ? error.message : fallback,
+      );
   };
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
@@ -114,7 +123,12 @@ export function ProviderApiKeyControls({
     setStatusMessage(null);
     setServerError(null);
     try {
-      onChanged(await saveProviderSecret(status, value.trim()));
+      onChanged(
+        await saveProviderSecret(
+          status,
+          replacement?.base_url ?? replacement?.api_key ?? value.trim(),
+        ),
+      );
       reset();
       setStatusMessage(t('settings.apiKey.saved', { label }));
     } catch (error) {
@@ -193,6 +207,19 @@ export function ProviderApiKeyControls({
         ) : null}
       </div>
 
+      {status.address && (
+        <ProviderApiKeyControls nested status={status.address} onChanged={onChanged} />
+      )}
+
+      {!nested && (!status.configured || status.address) && !status.approvalId && (
+        <ProviderSetupGuide
+          providerId={status.providerId}
+          status={status}
+          onChanged={onChanged}
+          onChecked={onChecked}
+          initialResult={initialResult}
+        />
+      )}
       {showForm ? (
         <form
           className="settings-google-form"
@@ -206,7 +233,7 @@ export function ProviderApiKeyControls({
           <div className="settings-google-input-row">
             <Input
               id={inputId}
-              type={address ? 'url' : show ? 'text' : 'password'}
+              type={show ? 'text' : 'password'}
               placeholder={address ? 'https://br-…-api.ai.…neon.tech' : undefined}
               value={value}
               onChange={(event) => setValue(event.target.value)}
@@ -219,7 +246,7 @@ export function ProviderApiKeyControls({
               aria-describedby={validationError ? errorId : hintId}
               className="settings-google-input"
             />
-            {!address && (
+            {!address && !status.address && (
               <Button
                 variant="ghost"
                 type="button"
@@ -268,68 +295,11 @@ export function ProviderApiKeyControls({
       >
         {statusMessage ?? ''}
       </p>
-      {status.address && <ProviderApiKeyControls status={status.address} onChanged={onChanged} />}
-      {status.address && <ConnectionTest status={status} onChecked={onChecked} />}
       {serverError ? (
         <p role="alert" className="text-[12px] leading-relaxed text-[color:var(--wb-danger)]">
           {serverError}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-function ConnectionTest({
-  status,
-  onChecked,
-}: {
-  status: ProviderSecretStatus;
-  onChecked?: () => void;
-}) {
-  const { t } = useT();
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{
-    status: ProviderSecretStatus;
-    ok: boolean;
-    text: string;
-  } | null>(null);
-  async function check() {
-    setBusy(true);
-    setResult(null);
-    try {
-      const { ok, message } = await testProviderConnection(status.providerId);
-      onChecked?.();
-      setResult({ status, ok, text: localizedServerText(message, t('server.neon.failed')) });
-    } catch {
-      setResult({ status, ok: false, text: t('server.neon.failed') });
-    } finally {
-      setBusy(false);
-    }
-  }
-  const issue = !status.configured
-    ? t('server.neon.key')
-    : !status.address?.hint
-      ? t('server.neon.address')
-      : null;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={!!issue || busy}
-        onClick={() => void check()}
-      >
-        {t(busy ? 'neon.testing' : 'neon.test')}
-      </Button>
-      <span
-        role="status"
-        className={
-          result?.status === status && !result.ok ? 'settings-field-error' : 'settings-google-meta'
-        }
-      >
-        {issue ?? (result?.status === status ? result.text : '')}
-      </span>
     </div>
   );
 }

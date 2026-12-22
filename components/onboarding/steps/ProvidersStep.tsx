@@ -1,4 +1,9 @@
-import { useState, useSyncExternalStore } from 'react';
+import { providerGuides } from '../../../lib/providerSetup';
+import { getProviderSecretStatus } from '../../../services/studio-api/providers';
+import type { ProviderSecretStatus } from '../../../packages/shared/src/providerSecrets';
+import { ProviderApiKeyControls } from '../../settings/ProviderApiKeyControls';
+import { GoogleProviderAuthControls } from '../../settings/GoogleProviderAuthControls';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -419,7 +424,25 @@ export function ProvidersStep({
 }) {
   const { t } = useT();
   const isDone = controller.model.steps.providers.state === 'done';
+  const [selected, setSelected] = useState<string>();
+  const [secrets, setSecrets] = useState<ProviderSecretStatus[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!selected || selected === 'google') return;
+    let live = true;
+    getProviderSecretStatus()
+      .then((next) => {
+        if (live) setSecrets(next.secrets);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [selected]);
   const others = [
+    { id: 'neon', name: 'Neon AI Gateway', hint: t('setup.paste') },
     { id: 'google', name: 'Google', hint: t('onboarding.providers.google') },
     { id: 'fal', name: 'fal', hint: t('onboarding.providers.apiKey') },
     { id: 'openai', name: 'OpenAI', hint: t('onboarding.providers.apiKey') },
@@ -456,17 +479,57 @@ export function ProvidersStep({
               controller.providers.some(
                 (entry) => entry.providerId === provider.id && entry.canExecute,
               );
+            const guided = !!providerGuides[provider.id] && (!ready || selected === provider.id);
+            const status = secrets?.find((s) => s.providerId === provider.id);
             return (
-              <li key={provider.id}>
+              <li key={provider.id} className="flex-wrap">
                 <ProviderBrandMark providerId={provider.id} size="sm" />
                 <div className="ob-grow">
                   <div className="ob-title">{provider.name}</div>
                   <div className="ob-sub">{provider.hint}</div>
                 </div>
                 {ready ? <Pill tone="ok">{t('onboarding.providers.status.in')}</Pill> : null}
-                <Button type="button" variant="outline" size="sm" onClick={onOpenSettings}>
-                  {t('onboarding.providers.inSettings')}
-                </Button>
+                {guided ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-expanded={selected === provider.id}
+                    onClick={() => {
+                      setFailed(false);
+                      setSecrets(undefined);
+                      setSelected(selected === provider.id ? undefined : provider.id);
+                    }}
+                  >
+                    {t('settings.providers.setUp')}
+                  </Button>
+                ) : (
+                  <Button type="button" variant="outline" size="sm" onClick={onOpenSettings}>
+                    {t('onboarding.providers.inSettings')}
+                  </Button>
+                )}
+                {guided && selected === provider.id && (
+                  <div className="min-w-0 basis-full">
+                    {provider.id === 'google' ? (
+                      <GoogleProviderAuthControls onCredentialsChanged={controller.refresh} />
+                    ) : status ? (
+                      <ProviderApiKeyControls
+                        status={status}
+                        onChanged={(next) => {
+                          setSecrets(next.secrets);
+                          void controller.refresh();
+                        }}
+                        onChecked={controller.refresh}
+                      />
+                    ) : failed || secrets ? (
+                      <Button type="button" variant="outline" size="sm" onClick={onOpenSettings}>
+                        {t('onboarding.providers.inSettings')}
+                      </Button>
+                    ) : (
+                      <Spinner />
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}

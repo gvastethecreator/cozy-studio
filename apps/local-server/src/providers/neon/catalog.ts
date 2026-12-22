@@ -255,7 +255,7 @@ async function read({
       ok,
       catalog,
       message: ok
-        ? serverText('neon.ok')
+        ? serverText('neon.ok', { count: catalog.images.filter((m) => !m.locked).length })
         : (catalog.images[0]?.locked ?? serverText('neon.absent')),
     };
   } catch {

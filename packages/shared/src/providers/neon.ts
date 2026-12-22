@@ -1,3 +1,4 @@
+import { parseUrl } from '../parseUrl';
 import { defineProviderManifest, type ProviderFeature } from './manifest';
 import type { StudioImageSize } from '../providerCapabilities';
 
@@ -173,3 +174,25 @@ export const neonProviderManifest = defineProviderManifest({
   tested: false,
   order: 9,
 });
+
+export function neonOrigin(raw?: string) {
+  if (!raw) return null;
+  try {
+    const url = parseUrl(raw);
+    if (url.username || url.password || raw.includes('\\')) return null;
+    if (
+      ['localhost', '[::1]', '127.0.0.1'].includes(url.hostname) &&
+      ['http:', 'https:'].includes(url.protocol)
+    )
+      return url.origin;
+    if (
+      url.protocol !== 'https:' ||
+      url.port ||
+      !/^br-[a-z0-9-]+-api\.ai\.(?:[a-z0-9-]+\.)+neon\.tech$/.test(url.hostname)
+    )
+      return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}

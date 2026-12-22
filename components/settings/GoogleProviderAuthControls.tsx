@@ -1,3 +1,4 @@
+import { ProviderSetupGuide } from './ProviderSetupGuide';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconExternalLink as OpenNewWindow } from '@tabler/icons-react';
@@ -282,6 +283,7 @@ export function GoogleProviderAuthControls({
         </div>
       ) : null}
 
+      {showApiKeyForm && !editingApiKey && <ProviderSetupGuide providerId="google" />}
       {showApiKeyForm ? (
         <GoogleApiKeyForm
           apiKeyInputId={apiKeyInputId}

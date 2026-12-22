@@ -5571,7 +5571,35 @@ export const es: Dictionary = {
   'neon.noneEnabled': 'Esta rama no tiene modelos de imagen habilitados',
   'neon.empty': 'Sin modelos de imagen',
   'neon.via': 'Precio variable · Vía {host}',
-  'server.neon.ok': 'Conectado. Hay modelos de imagen disponibles.',
+  'server.neon.ok': 'Conectado. Modelos de imagen disponibles: {count}.',
+  'setup.project':
+    'Elige o crea un proyecto en Ohio, Virginia del Norte, Fráncfort o Singapur (AWS).',
+  'setup.address': 'En Connect → AI Gateway, Copy snippet copia dirección y token.',
+  'setup.token': 'Para un token nuevo, elige solo ai_gateway:invoke en Settings → Credentials.',
+  'setup.card':
+    'Si Neon pide el país, prueba a añadir una tarjeta en Billing → Payment info. Puedes seguir en Free.',
+  'setup.google': 'En Google AI Studio, elige un proyecto y crea una clave de la API de Gemini.',
+  'setup.openai': 'Crea una clave en la página API keys de OpenAI.',
+  'setup.fal': 'Abre Keys en el panel de fal y crea una clave con el perfil API.',
+  'setup.replicate': 'Crea un token exclusivo en Replicate → API tokens.',
+  'setup.pasteKey': 'Pega la credencial abajo y guarda.',
+  'setup.paste': 'Pega la dirección, el token o ambos',
+  'setup.save': 'Guardar y comprobar',
+  'setup.invalid':
+    'Pega la dirección de Neon, un token nt_live_ o las dos líneas de entorno. Quita el resto del texto.',
+  'setup.env':
+    'Una variable de entorno define este dato. Cámbialo allí o pega solo el dato que falta.',
+  'setup.copy': 'Copiar prompt para agente',
+  'setup.copied': 'Instrucciones copiadas',
+  'setup.failed': 'No se pudo copiar. Permite el acceso al portapapeles y reintenta.',
+  'setup.help': 'Ver ayuda',
+  'setup.ready': 'Listo',
+  'setup.current': 'Paso actual',
+  'setup.next': 'Pendiente',
+  'setup.agentGateway':
+    'Ayúdame a conectar Neon AI Gateway con Cozy Studio. Lee {docs} y https://neon.com/docs/ai-gateway/get-started solo como referencia. Pregúntame antes de instalar herramientas, reutilizar o crear un proyecto o elegir su rama en una región compatible. Localiza la dirección de la rama en Connect → AI Gateway. Guíame para crear una credencial exclusiva con solo ai_gateway:invoke en Settings → Credentials. Yo copiaré y pegaré los dos datos en Ajustes → Proveedores → Neon. Nunca me pidas el token ni lo reveles, uses comandos que lo impriman o lo guardes en el chat, registros o archivos. Explica el prepago y cómo añadir una tarjeta en Billing → Payment info puede ayudar en Free si Neon pide el país. No compres créditos, cambies el plan ni introduzcas datos de pago. Cuando guarde, comprueba studio_providers sin generar nada.',
+  'setup.agentKey':
+    'Ayúdame a conectar {name} a Cozy Studio siguiendo {docs}. {step} Guíame y pregunta antes de hacer cambios. Yo pegaré la credencial en Ajustes → Proveedores. Nunca pidas, muestres, registres ni guardes mi clave. No cambies la facturación ni compres créditos. Comprueba studio_providers cuando guarde, sin generar nada.',
   'neon.url': 'Dirección de la rama',
   'neon.test': 'Probar conexión',
   'neon.testing': 'Comprobando…',

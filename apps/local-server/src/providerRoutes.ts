@@ -88,7 +88,7 @@ export function createProviderRoutes({
 
   routes.get('/preflight', async (c) => {
     const snapshot = await readProviderRuntimeSnapshot({ settledFor: SETTLED_PROVIDERS });
-    const { catalog } = await readNeonCatalog(env, secretStore);
+    const { catalog, message } = await readNeonCatalog(env, secretStore);
     const enabled = catalog.images.filter((m) => !m.locked);
     return c.json({
       providers: snapshot.preflights.map((p) =>
@@ -96,6 +96,7 @@ export function createProviderRoutes({
           ? p
           : {
               ...p,
+              connectionMessage: message,
               neonCatalog: catalog,
               canAttemptExecution: p.canAttemptExecution && enabled.length > 0,
               defaultModel:

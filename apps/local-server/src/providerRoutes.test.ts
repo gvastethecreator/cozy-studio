@@ -420,6 +420,13 @@ describe('providerRoutes', () => {
       list.mockResolvedValueOnce(Response.json({ data }));
       return (await routes.request('/neon/test', { method: 'POST' })).json();
     };
+    expect(
+      await testConnection([
+        ...textOnly,
+        locked,
+        { id: 'gemini-nano-banana-3', enabled: true, architecture: image },
+      ]),
+    ).toMatchObject({ ok: true, message: { code: 'neon.ok', params: { count: 1 } } });
     expect(await testConnection(textOnly)).toMatchObject({
       ok: false,
       message: { code: 'neon.absent' },

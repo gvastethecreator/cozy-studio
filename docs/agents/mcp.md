@@ -158,6 +158,8 @@ Every input object is strict: an unknown field rejects the call.
 
 ### Status and setup
 
+For key-based setup in **Settings → Providers**, use the provider guide and ask the user to paste credentials directly into Studio. The setup prompt includes no credentials. Check readiness with `studio_providers`. Never request or print a credential.
+
 Custom providers are servers the user added in **Settings → Providers → Custom providers** (ADR 0017). Their ids are `custom.<slug>`. `studio_providers` lists them with `origin: "custom"`, `kind` (`openai-images` or `comfy-workflow`), `label`, `models`, `tested` (false until one job finished), `features` (the workflow features the user turns on in the provider's Settings page; a workflow runs on the provider when it is tested and has every feature in the workflow's `requires`), the server `host` and `costEstimate`; it never returns keys, workflows, paths or full URLs. A `comfy-workflow` provider adds `workflowInputs`, the inputs Studio sets in its workflow (`prompt`, `negativePrompt`, `seed`, `width`, `height`, `batchSize`, `inputImage`): without `negativePrompt` the negative prompt is ignored, without `width` and `height` the workflow keeps its own size, and with `inputImage` it needs one reference image. `workflowControls` lists the extra inputs the user shows in Create, each with `key`, `label`, `type` (`number`, `text`, `boolean` or `choice`) and `default`; `studio_plan_generation` and `studio_generate` take values for them as `workflowControls` (`{ "steps": 30 }`), and an input left out keeps its default. Agents never see the workflow or its node ids. `studio_plan_generation` and `studio_generate` accept their ids. Agents cannot add, edit, test or remove them at any access level.
 
 ### ComfyUI

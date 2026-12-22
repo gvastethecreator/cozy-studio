@@ -1,3 +1,4 @@
+import { parseUrl, type ParsedUrl } from './parseUrl';
 /**
  * Custom providers (ADR 0017, level 2): a descriptor the user creates in Settings. It holds no
  * code and no secret; Studio runs it with the executor of its kind.
@@ -306,23 +307,6 @@ export interface CustomProviderIssue {
 export type CustomProviderValidation =
   | { ok: true; descriptor: CustomProviderDescriptor; warnings: CustomProviderIssue[] }
   | { ok: false; issues: CustomProviderIssue[] };
-
-/** The parts of a WHATWG URL this module reads. Shared code has no DOM types, so it asks the runtime. */
-interface ParsedUrl {
-  protocol: string;
-  hostname: string;
-  host: string;
-  username: string;
-  password: string;
-  search: string;
-  hash: string;
-  toString(): string;
-}
-
-function parseUrl(raw: string): ParsedUrl {
-  const Url = (globalThis as unknown as { URL: new (input: string) => ParsedUrl }).URL;
-  return new Url(raw);
-}
 
 function utf8Length(value: string) {
   const Encoder = (

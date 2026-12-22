@@ -466,6 +466,7 @@ function useToolbarController(props: ToolbarProps) {
     : gateway && (gateway.locked || !gatewayModels.length)
       ? {
           code: 'neon_locked',
+          action: 'setUp',
           short: t('neon.locked'),
           message: localizedServerText(gateway.locked, t('server.neon.absent')),
         }

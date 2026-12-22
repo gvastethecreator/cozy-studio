@@ -1394,6 +1394,8 @@ export const en = {
   'extensions.action.reloadNote': 'Starts its process again',
   'extensions.row.lastError': 'Last error',
   'extensions.action.disable': 'Turn off',
+  'extensions.action.open': 'Open',
+  'extensions.action.openNamed': 'Open {name}',
   'extensions.action.enable': 'Turn on',
   'extensions.action.review': 'Review',
   'extensions.action.reload': 'Reload',

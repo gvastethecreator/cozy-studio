@@ -201,6 +201,8 @@ export interface ExtensionReleaseEntry {
   id: string;
   version: string;
   title: string;
+  /** What a code release does, as in its manifest. */
+  description?: string;
   /** A code release's translated title and description, as in its manifest. */
   labels?: ExtensionTranslations;
   tag: string;
@@ -210,7 +212,7 @@ export interface ExtensionReleaseEntry {
   /** Absent means `style-pack`. */
   kind?: 'style-pack' | 'code';
   signature?: ExtensionReleaseSignature;
-  /** Generic Studio icon key shown in the pack browser before install. */
+  /** Generic Studio icon key shown before install; `comfy` for a ComfyUI launcher. */
   icon?: string;
   /** A starter pack or a first-party workflow offered on a fresh install. */
   default?: boolean;
@@ -365,6 +367,8 @@ export function parseExtensionReleaseIndex(value: unknown): ExtensionReleaseInde
       entry.bytes <= 0
     )
       issues.push(`extensions[${index}] needs id, version, title, tag, archive, sha256 and bytes`);
+    else if (entry.description !== undefined && typeof entry.description !== 'string')
+      issues.push(`extensions[${index}].description must be a string`);
     else if (!areExtensionTranslations(entry.labels))
       issues.push(`extensions[${index}].labels.es needs a title and an optional description`);
     else if (!isOptionalIconName(entry.icon))

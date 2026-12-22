@@ -1431,6 +1431,8 @@ export const es: Dictionary = {
   'extensions.action.reloadNote': 'Vuelve a iniciar su proceso',
   'extensions.row.lastError': 'Último error',
   'extensions.action.disable': 'Desactivar',
+  'extensions.action.open': 'Abrir',
+  'extensions.action.openNamed': 'Abrir {name}',
   'extensions.action.enable': 'Activar',
   'extensions.action.review': 'Revisar',
   'extensions.action.reload': 'Recargar',

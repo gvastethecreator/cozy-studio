@@ -1,8 +1,8 @@
 import { localizedServerText } from '../../lib/serverText';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
+  IconArrowUpRight as OpenIcon,
   IconChevronDown as Chevron,
-  IconPuzzleFilled as Puzzle,
   IconShieldCheckFilled as Shield,
 } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +19,7 @@ import { extensionIcon } from '../../lib/extensionIcons';
 import { invalidateGenerationProviderReads } from '../../services/studio-api/providers';
 import {
   enableReviewedExtension,
+  extensionHash,
   refreshCodeExtensions,
   useCodeExtensionKeptData,
   useInvalidExtensionFolders,
@@ -59,6 +60,8 @@ import {
   useExtensionKeys,
   type ExtensionKeyState,
 } from './ExtensionProviderKeys';
+
+const ComfyModelsDialog = lazy(() => import('../comfy/ComfyModelsDialog'));
 
 /** A short state under the description. `ask` opens the row: an agent waits for an answer. */
 export interface ExtensionNotice {
@@ -322,6 +325,7 @@ function ExtensionRow({
   requested,
   onTrust,
   onChanged,
+  onOpenView,
 }: {
   extension: CodeExtensionListItem;
   update?: React.ReactNode;
@@ -329,6 +333,7 @@ function ExtensionRow({
   requested: boolean;
   onTrust: () => void;
   onChanged: (error?: string) => void | Promise<void>;
+  onOpenView?: () => void;
 }) {
   const { t, language } = useT();
   const rowRef = useScrollWhenRequested(requested);
@@ -338,6 +343,7 @@ function ExtensionRow({
   const [actionError, setActionError] = useState<string | null>(null);
   const [runtimeNotice, setRuntimeNotice] = useState<ExtensionNotice | null>(null);
   const [comfyNotice, setComfyNotice] = useState<ExtensionNotice | null>(null);
+  const [modelsOpen, setModelsOpen] = useState(false);
   // An agent's question is answered in the details, so they open by themselves.
   const asked = Boolean(runtimeNotice?.ask || comfyNotice?.ask);
   useEffect(() => {
@@ -390,10 +396,22 @@ function ExtensionRow({
   if (busy) notices.push({ text: t('extensions.action.working'), tone: 'muted' });
   if (actionError) notices.push({ text: actionError, tone: 'danger' });
   if (enabled) {
-    if (runtimeNotice) notices.push(runtimeNotice);
-    if (comfyNotice) notices.push(comfyNotice);
+    // The open details ask the question themselves.
+    for (const notice of [runtimeNotice, comfyNotice])
+      if (notice && !(open && notice.ask)) notices.push(notice);
   }
   const hasSettings = Boolean(extension.settingsPanel && extension.ui);
+  // Where the extension is used: its view, or the ComfyUI models its presets add.
+  const openIt = !enabled
+    ? null
+    : extension.rail && extension.ui
+      ? () => {
+          window.location.hash = extensionHash(extension.id);
+          onOpenView?.();
+        }
+      : extension.permissions.includes('providers.presets')
+        ? () => setModelsOpen(true)
+        : null;
 
   const reload =
     enabled && extension.hasServer ? (
@@ -517,6 +535,19 @@ function ExtensionRow({
           <>
             {stopped ? reload : null}
             {update}
+            {openIt ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                aria-label={t('extensions.action.openNamed', { name: label.name })}
+                data-tooltip={t('extensions.action.openNamed', { name: label.name })}
+                onClick={openIt}
+              >
+                <OpenIcon aria-hidden="true" className="@min-[26rem]:hidden" />
+                <span className="hidden @min-[26rem]:inline">{t('extensions.action.open')}</span>
+              </Button>
+            ) : null}
             {inlineSwitch ? (
               <Switch
                 aria-label={t('extensions.official.toggle', { name: label.name })}
@@ -554,6 +585,11 @@ function ExtensionRow({
           </>
         }
       />
+      {modelsOpen ? (
+        <Suspense fallback={null}>
+          <ComfyModelsDialog onClose={() => setModelsOpen(false)} />
+        </Suspense>
+      ) : null}
       <ConfirmationModal
         isOpen={confirm !== null}
         title={
@@ -673,6 +709,13 @@ function InstallButton({
   );
 }
 
+function AvailableGlyph({ entry: { icon, workflowOffer } }: { entry: AvailableExtension }) {
+  if (icon === 'comfy') return <ComfyIcon size={18} />;
+  if (workflowOffer) return <WorkflowIcon id={workflowOffer.recipeIds[0]!} icon={icon ?? null} />;
+  const Icon = extensionIcon({ rail: { icon } });
+  return <Icon width={18} height={18} />;
+}
+
 function AvailableRow({
   item,
   offers,
@@ -684,16 +727,18 @@ function AvailableRow({
 }) {
   const { language } = useT();
   const rowRef = useScrollWhenRequested(requested);
+  const { title, description } = localizeExtension(item.extension, language);
   return (
     <ListRow
       rowRef={rowRef}
       data-available-code-extension={item.extension.id}
       on={false}
       requested={requested}
-      icon={<Puzzle width={18} height={18} />}
-      name={localizeExtension(item.extension, language).title}
+      icon={<AvailableGlyph entry={item.extension} />}
+      name={title}
       description={
         <>
+          {description ? <span className="block">{description}</span> : null}
           {item.extension.version} · <code className="text-[11px]">{item.extension.id}</code>
         </>
       }
@@ -707,8 +752,11 @@ type ListFilter = 'all' | 'on' | 'off';
 
 export function CodeExtensionsPanel({
   onRefreshProviders,
+  onOpenView,
 }: {
   onRefreshProviders?: () => void | Promise<void>;
+  /** An extension's view opens behind Settings, so Settings closes. */
+  onOpenView?: () => void;
 }) {
   const { t, language } = useT();
   const extensions = useCodeExtensions();
@@ -771,6 +819,7 @@ export function CodeExtensionsPanel({
             requested={requestedId === extension.id}
             onTrust={() => setTrusting(extension)}
             onChanged={changed}
+            onOpenView={onOpenView}
           />
         ),
       };

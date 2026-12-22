@@ -172,6 +172,7 @@ function SettingsDomainContent({
   providerOptions,
   onShowRow,
   modal,
+  onClose,
 }: {
   destination: StudioSettingsRequest;
   formState: StudioSettingsFormState;
@@ -180,6 +181,8 @@ function SettingsDomainContent({
   providerOptions: string[];
   onShowRow: (section: StudioSettingsDomainId, row: SettingsRowId) => void;
   modal: StudioSettingsModalProps;
+  /** Closes Settings, after a question when there are unsaved changes. */
+  onClose: () => void;
 }) {
   const { t } = useT();
   const {
@@ -319,7 +322,7 @@ function SettingsDomainContent({
         <div className="settings-form-stack">
           <SettingsGroup id="extensions.code">
             <SettingsRow id="codeExtensions" layout="stack">
-              <CodeExtensionsPanel onRefreshProviders={onRefresh} />
+              <CodeExtensionsPanel onRefreshProviders={onRefresh} onOpenView={onClose} />
             </SettingsRow>
           </SettingsGroup>
         </div>
@@ -951,6 +954,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                   providerOptions={providerOptions}
                   onShowRow={showRow}
                   modal={props}
+                  onClose={requestClose}
                 />
               </SettingsSubpageContext.Provider>
             </div>

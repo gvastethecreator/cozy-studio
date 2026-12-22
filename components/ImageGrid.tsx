@@ -2462,19 +2462,19 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
   const hasExtraMenu =
     !model.isTrash &&
     (Boolean(openConversion) || (selectedImageCount >= 2 && Boolean(onCompareSelected)));
-  const filterBar =
-    model.filterChips.length > 0 ? (
-      <LibraryFilterBar
-        chips={model.filterChips}
-        tagColors={model.tagColors}
-        shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
-        total={model.viewCounts?.all ?? null}
-        onChange={model.onLibraryFiltersChange}
-        onClear={() =>
-          model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
-        }
-      />
-    ) : null;
+  // The view switch already says Inputs, so that choice alone does not open the filter bar.
+  const filterBar = model.filterChips.some((chip) => chip.id !== 'origin') ? (
+    <LibraryFilterBar
+      chips={model.filterChips}
+      tagColors={model.tagColors}
+      shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
+      total={model.viewCounts?.all ?? null}
+      onChange={model.onLibraryFiltersChange}
+      onClear={() =>
+        model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
+      }
+    />
+  ) : null;
 
   return (
     <div
@@ -4079,6 +4079,33 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
           },
         ]
       : [];
+  // Inputs is a view, not a search: without references there is nothing to clear.
+  if (originFilter === 'input' && filterChips.length === 1)
+    return (
+      <EmptyState
+        className={pageClass}
+        icon={<Photo />}
+        title={t('library.filters.noInputs')}
+        detail={t('library.filters.noInputsHint')}
+        actions={[
+          ...(onCreate
+            ? [
+                {
+                  label: t('library.filters.addInput'),
+                  tooltip: t('library.filters.addInputTip'),
+                  variant: 'default' as const,
+                  onClick: onCreate,
+                },
+              ]
+            : []),
+          {
+            label: t('library.filters.showOutputs'),
+            variant: onCreate ? 'secondary' : 'default',
+            onClick: () => onLibraryFiltersChange({ origin: 'outputs' }),
+          },
+        ]}
+      />
+    );
   // Filters hide everything: say how many images are behind them and clear them in one click.
   if (filtered && hidden > 0)
     return (
@@ -4168,12 +4195,12 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
           images: formatNumber(otherWorkspaceImageCount),
         })}
         actions={[
+          ...create('default'),
           {
             label: t('library.openWorkspaces'),
-            variant: 'default',
+            variant: onCreate ? 'secondary' : 'default',
             onClick: () => window.dispatchEvent(new Event(OPEN_WORKSPACE_SWITCHER)),
           },
-          ...create('secondary'),
         ]}
       />
     );
@@ -4196,23 +4223,6 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
             variant: 'ghost',
             tooltip: t('emptyState.library.browseStylesTip'),
             onClick: () => openStudioView('styles'),
-          },
-        ]}
-      />
-    );
-  // Inputs is a view, not a search: a workspace without references has nothing to match.
-  if (originFilter === 'input' && filterChips.length === 1)
-    return (
-      <EmptyState
-        className={pageClass}
-        icon={<Photo />}
-        title={t('library.filters.noInputs')}
-        info={t('library.filters.noInputsHint')}
-        actions={[
-          {
-            label: t('library.filters.showOutputs'),
-            variant: 'default',
-            onClick: () => onLibraryFiltersChange({ origin: 'outputs' }),
           },
         ]}
       />

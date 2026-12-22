@@ -34,6 +34,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Smart collections by color** show their real number without opening them first. A “…” means Studio is still reading the colors (Library → Collections).
 - **Restore all** is the main button in the Trash, with Undo. Emptying it asks in one sentence (Trash).
 - **New workspace** asks for its name first and keeps you where you are (workspace menu → New).
+- Empty views offer the next step: an empty workspace starts with **Create an image**, and empty **Inputs** says that your references appear there (Library).
 
 ### Breaking changes and upgrade
 

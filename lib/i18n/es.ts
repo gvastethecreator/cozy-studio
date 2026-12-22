@@ -411,6 +411,8 @@ export const es: Dictionary = {
   },
   'library.filters.showInputs': 'Mostrar entradas',
   'library.filters.noInputs': 'Aún no hay entradas aquí',
+  'library.filters.addInput': 'Añadir una referencia',
+  'library.filters.addInputTip': 'Abre Crear y añade allí una imagen',
   'library.filters.noInputsHint': 'Aquí aparecen las imágenes que usas como referencia.',
   'library.filters.showOutputs': 'Mostrar resultados',
   'library.selectAll': {

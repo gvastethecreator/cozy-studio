@@ -400,6 +400,8 @@ export const en = {
   },
   'library.filters.showInputs': 'Show inputs',
   'library.filters.noInputs': 'No inputs here yet',
+  'library.filters.addInput': 'Add a reference',
+  'library.filters.addInputTip': 'Open Create and add an image there',
   'library.filters.noInputsHint': 'Images that you use as a reference appear here.',
   'library.filters.showOutputs': 'Show outputs',
   'library.selectAll': {

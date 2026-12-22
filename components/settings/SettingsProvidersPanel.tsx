@@ -47,7 +47,11 @@ import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
 import { AntigravityProviderControls } from './AntigravityProviderControls';
 import { GoogleProviderAuthControls } from './GoogleProviderAuthControls';
 import { SubscriptionAuthControls } from './SubscriptionAuthControls';
-import { ProviderExecutionDefaultsFields } from './ProviderExecutionDefaultsFields';
+import {
+  ProviderDefaultsNotice,
+  ProviderModelControl,
+  ProviderRunOptions,
+} from './ProviderExecutionDefaultsFields';
 import { ProviderApiKeyControls } from './ProviderApiKeyControls';
 import { CustomProvidersSection, useCustomProviders } from './CustomProvidersSection';
 import { CustomProviderPage } from './CustomProviderPage';
@@ -125,6 +129,11 @@ export function SettingsProvidersPanel({
   const capabilityByProvider = new Map(
     providerCapabilities?.providers.map((p) => [p.providerId, p]) ?? [],
   );
+  const defaultsProps = {
+    value: selectedProviderDefaults,
+    onChange: updateSelectedProviderDefaults,
+    preflight: preflightByProvider.get(defaultProviderId),
+  };
   const defaultCapability = capabilityByProvider.get(defaultProviderId);
   const defaultLabel = providerBrandChipLabel(defaultProviderId);
   // Keep the current choice visible if revoked. New extension choices require a live preflight.
@@ -349,16 +358,9 @@ export function SettingsProvidersPanel({
             ) : null}
             {!extensionSelected && (
               <div className="settings-provider-model">
-                <ProviderExecutionDefaultsFields
-                  neonCatalog={preflightByProvider.get(defaultProviderId)?.neonCatalog}
-                  value={selectedProviderDefaults}
-                  onChange={updateSelectedProviderDefaults}
-                  availableModels={preflightByProvider.get(defaultProviderId)?.availableModels}
-                  availableModelOptions={
-                    preflightByProvider.get(defaultProviderId)?.availableModelOptions
-                  }
-                  providerDefaultModel={preflightByProvider.get(defaultProviderId)?.defaultModel}
-                />
+                <ProviderModelControl {...defaultsProps} />
+                <ProviderDefaultsNotice {...defaultsProps} />
+                <ProviderRunOptions {...defaultsProps} />
               </div>
             )}
             {defaultCapability && !extensionSelected ? (

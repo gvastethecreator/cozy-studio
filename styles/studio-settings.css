@@ -882,6 +882,8 @@
   color: var(--wb-muted);
 }
 .settings-provider-model {
+  display: grid;
+  gap: var(--space-3);
   padding-top: var(--space-3);
   border-top: var(--wb-border-width) solid var(--wb-line);
 }
@@ -947,10 +949,11 @@
 .settings-provider-details p {
   margin-top: var(--space-2);
 }
-.settings-provider-model > div {
-  padding: 0;
-  border: 0;
-  background: transparent;
+.settings-provider-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
 }
 .settings-account-auth {
   display: grid;

@@ -426,3 +426,110 @@
   flex: 1;
   min-height: 0;
 }
+
+/* Reference picker: the Library in a dialog, chosen in order. */
+.library-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(880px, calc(100vw - 24px));
+  max-width: none;
+  height: min(720px, calc(100dvh - 32px));
+}
+.library-picker-search {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.library-picker-search > svg {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 10px;
+  color: var(--wb-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.library-picker-search input {
+  width: 100%;
+  height: var(--control-height);
+  padding-left: 34px;
+}
+.library-picker-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-inline: -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+.library-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.library-picker-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+  overflow: hidden;
+  cursor: pointer;
+}
+.library-picker-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 160ms ease;
+}
+.library-picker-tile:hover:not(:disabled) img {
+  transform: scale(1.03);
+}
+.library-picker-tile:focus-visible {
+  outline: 2px solid var(--wb-ink);
+  outline-offset: 2px;
+}
+.library-picker-tile[aria-pressed='true'] {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.library-picker-tile:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.library-picker-order {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 11px;
+  background: var(--signal);
+  color: var(--signal-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.library-picker-footer {
+  display: flex;
+  flex: none;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.library-picker-footer > [role='status'] {
+  margin-inline-end: auto;
+  color: var(--wb-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .library-picker-tile img {
+    transition: none;
+  }
+}

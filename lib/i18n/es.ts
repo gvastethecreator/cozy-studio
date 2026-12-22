@@ -147,6 +147,18 @@ export const es: Dictionary = {
   'library.controls': 'Controles de Biblioteca',
   'library.tools.filter': 'Filtrar',
   'library.tools.view': 'Vista',
+  'referencePicker.fromLibrary': 'De la Biblioteca',
+  'referencePicker.fromComputer': 'De este equipo',
+  'referencePicker.title': 'Elige referencias',
+  'referencePicker.hint': {
+    one: 'Elige una imagen de la Biblioteca.',
+    other: 'Elige hasta {count} imágenes de la Biblioteca.',
+  },
+  'referencePicker.image': 'Imagen',
+  'referencePicker.failed': 'No se pudo cargar la Biblioteca',
+  'referencePicker.everywhere': 'Buscar en todos los espacios',
+  'referencePicker.selected': '{count} de {max}',
+  'referencePicker.add': { one: 'Añadir {count} imagen', other: 'Añadir {count} imágenes' },
   'library.search': 'Buscar en Biblioteca',
   'library.searchPlaceholder': 'Buscar o #etiqueta',
   'library.similar.offer':

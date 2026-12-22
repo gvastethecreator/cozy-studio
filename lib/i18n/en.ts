@@ -147,6 +147,18 @@ export const en = {
   'library.controls': 'Library controls',
   'library.tools.filter': 'Filter',
   'library.tools.view': 'View',
+  'referencePicker.fromLibrary': 'From the Library',
+  'referencePicker.fromComputer': 'From this computer',
+  'referencePicker.title': 'Choose references',
+  'referencePicker.hint': {
+    one: 'Choose one image of the Library.',
+    other: 'Choose up to {count} images of the Library.',
+  },
+  'referencePicker.image': 'Image',
+  'referencePicker.failed': 'Could not load the Library',
+  'referencePicker.everywhere': 'Look in all workspaces',
+  'referencePicker.selected': '{count} of {max}',
+  'referencePicker.add': { one: 'Add {count} image', other: 'Add {count} images' },
   'library.search': 'Search library',
   'library.searchPlaceholder': 'Search or #tag',
   'library.similar.offer':

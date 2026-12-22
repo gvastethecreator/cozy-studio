@@ -108,6 +108,7 @@ import { useImageConversion } from '../contexts/ImageConversionContext';
 import { useImageRename } from '../contexts/ImageRenameContext';
 import { extensionIcon } from '../lib/extensionIcons';
 import { libraryCardTitle } from '../lib/libraryCardTitle';
+import { requestReferenceMenu } from '../lib/referenceMenuRequest';
 import { isSourceTag } from '../lib/sourceTags';
 import { readLibraryImageFacts } from '../lib/libraryCardMeta';
 import { useLatestRef } from '../hooks/useLatestRef';
@@ -4094,7 +4095,10 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
                   label: t('library.filters.addInput'),
                   tooltip: t('library.filters.addInputTip'),
                   variant: 'default' as const,
-                  onClick: onCreate,
+                  onClick: () => {
+                    requestReferenceMenu();
+                    onCreate();
+                  },
                 },
               ]
             : []),

@@ -37,6 +37,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Empty views offer the next step: an empty workspace starts with **Create an image**, and empty **Inputs** says that your references appear there (Library).
 - **Provider menu:** the providers that are ready come first, and the rest wait under **Connect**, which opens their setup (Create).
 - **Your own providers** let you pick the model and the image size in Create when they offer several.
+- **Add references from the Library:** the Add button in Create opens your images with search, and you pick several at once (Create → References).
 
 ### Breaking changes and upgrade
 

@@ -37,6 +37,8 @@ import {
   IconBan as Ban,
   IconBrain as BrainCircuit,
   IconChevronDown as ChevronDown,
+  IconFolderFilled as FolderOpen,
+  IconPhotoFilled as Photo,
   IconStack2Filled as Layers,
   IconCirclePlusFilled as PlusCircle,
   IconPlus as Plus,
@@ -102,6 +104,9 @@ import {
 } from '../hooks/useWildcardLists';
 import { useWildcardCombinations } from '../hooks/useWildcardCombinations';
 import { hasWildcardSyntax } from '../packages/shared/src/wildcards/syntax';
+import type { CatalogImage } from '../packages/shared/src';
+import { takeReferenceMenuRequest } from '../lib/referenceMenuRequest';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import type { WildcardMode } from '../packages/shared/src/wildcards/types';
 import { PromptEditor } from './prompt/PromptEditor';
 import { readSelectedStyleDraft } from './recipes/styleCompositionDraft';
@@ -119,6 +124,7 @@ const ToolbarExecutionOptions = React.lazy(loadToolbarDeferred);
 const ToolbarTuningOptions = React.lazy(() =>
   loadToolbarDeferred().then((m) => ({ default: m.ToolbarTuningOptions })),
 );
+const LibraryImagePicker = React.lazy(() => import('./LibraryImagePicker'));
 const ToolbarMobileSheet = React.lazy(() =>
   loadToolbarDeferred().then((m) => ({ default: m.ToolbarMobileSheet })),
 );
@@ -822,6 +828,19 @@ function useToolbarController(props: ToolbarProps) {
     },
     [dropScopeRef],
   );
+  const addLibraryReferences = useCallback(
+    (entries: CatalogImage[]) =>
+      updateConfig(
+        'attachments',
+        [
+          ...attachmentsRef.current,
+          ...entries.map((entry) =>
+            buildGeneratedImageContextAttachment(materializeCatalogEntryImage(entry)),
+          ),
+        ].slice(0, maxAttachments),
+      ),
+    [maxAttachments, updateConfig],
+  );
   const acceptRailImageDrop = useCallback(
     async (event: React.DragEvent) => {
       event.preventDefault();
@@ -991,6 +1010,8 @@ function useToolbarController(props: ToolbarProps) {
     acceptRailImageDrop,
     sourceFirst,
     takesReferences,
+    activeWorkspaceId,
+    addLibraryReferences,
     maxAttachments,
     hasAttachments,
     onOpenEditor,
@@ -1322,18 +1343,14 @@ function ToolbarDockPrompt({ model }: { model: ToolbarModel }) {
             {requirement?.message ?? translate('composer.ui.addPrompt')}
           </div>
         )}
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
+        <AddReferenceMenu
+          model={model}
           disabled={isNearLimit}
-          data-add-reference=""
-          aria-label={translate('composer.ui.addRef')}
-          data-tooltip={translate('composer.ui.addImage')}
+          tooltip={translate('composer.ui.addImage')}
           className={iconBtnClass}
         >
           <PlusCircle width={17} height={17} />
-        </Button>
+        </AddReferenceMenu>
 
         {hasAttachments && (
           <DeferredReferenceTray
@@ -2812,6 +2829,65 @@ function DeferredReferenceTray(props: React.ComponentProps<typeof ReferenceTray>
   );
 }
 
+/** Add: from the Library, or from this computer. */
+function AddReferenceMenu({
+  model,
+  disabled = false,
+  tooltip,
+  className,
+  children,
+}: {
+  model: ToolbarModel;
+  disabled?: boolean;
+  tooltip?: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  const { fileInputRef, activeWorkspaceId, generationConfig, maxAttachments } = model;
+  const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (takeReferenceMenuRequest()) setOpen(true);
+  }, []);
+  return (
+    <>
+      <Menu modal={false} open={open} onOpenChange={setOpen}>
+        <MenuTrigger
+          render={<Button variant="ghost" />}
+          type="button"
+          disabled={disabled}
+          data-add-reference=""
+          aria-label={translate('composer.ui.addRef')}
+          data-tooltip={tooltip}
+          className={className}
+        >
+          {children}
+        </MenuTrigger>
+        <MenuContent side="top" align="start" className="w-60 p-1.5">
+          <MenuItem onClick={() => setPicking(true)}>
+            <Photo width={15} height={15} aria-hidden="true" />
+            <span>{translate('referencePicker.fromLibrary')}</span>
+          </MenuItem>
+          <MenuItem onClick={() => fileInputRef.current?.click()}>
+            <FolderOpen width={15} height={15} aria-hidden="true" />
+            <span>{translate('referencePicker.fromComputer')}</span>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      {picking ? (
+        <React.Suspense fallback={null}>
+          <LibraryImagePicker
+            workspaceId={activeWorkspaceId}
+            max={Math.max(1, maxAttachments - generationConfig.attachments.length)}
+            onAdd={model.addLibraryReferences}
+            onClose={() => setPicking(false)}
+          />
+        </React.Suspense>
+      ) : null}
+    </>
+  );
+}
+
 function ToolbarReferenceList({ model }: { model: ToolbarModel }) {
   const {
     hasAttachments,
@@ -2836,17 +2912,10 @@ function ToolbarReferenceList({ model }: { model: ToolbarModel }) {
         />
       ) : null}
       {isNearLimit ? null : (
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          data-add-reference=""
-          aria-label={translate('composer.ui.addRef')}
-          className="create-add-reference"
-        >
+        <AddReferenceMenu model={model} className="create-add-reference">
           <Plus width={16} height={16} aria-hidden="true" />
           <span>{translate('composer.ui.add')}</span>
-        </Button>
+        </AddReferenceMenu>
       )}
     </div>
   );

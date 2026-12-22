@@ -57,6 +57,7 @@ import {
   IMPORTED_REFERENCE_TAG,
   MAX_CATALOG_SELECT_IDS,
   inferCatalogOrigin,
+  isRecord,
   type CatalogCommandFilter,
   type CatalogIdsPage,
   type CatalogImportSource,
@@ -198,7 +199,12 @@ const CATALOG_WORKSPACE_AGGREGATE_COLUMNS = [
 
 function mapCatalogImage(
   row: any,
-  options: { includeGenerationConfig?: boolean; summary?: boolean; skipFileChecks?: boolean } = {},
+  options: {
+    includeGenerationConfig?: boolean;
+    summary?: boolean;
+    skipFileChecks?: boolean;
+    db?: Database;
+  } = {},
 ): CatalogImage {
   const summary = options.summary === true;
   const importedFrom = readImportSource(row.import_source);
@@ -248,7 +254,7 @@ function mapCatalogImage(
       : {}),
     ...(importedFrom ? { importedFrom } : {}),
     ...(row.model_sha256 ? { hasModel: true as const } : {}),
-    generationConfig: options.includeGenerationConfig ? readGenerationConfig(row) : null,
+    generationConfig: options.includeGenerationConfig ? readGenerationConfig(row, options) : null,
     createdAt: row.created_at,
     detailLevel: summary ? 'summary' : 'detail',
     ...(typeof row.palette === 'string' && row.palette
@@ -270,11 +276,25 @@ function readImportSource(value: unknown): CatalogImportSource | null {
 }
 
 /** An empty prompt in the stored config is the image's own prompt (migration 25 stores it once). */
-function readGenerationConfig(row: any) {
+function readGenerationConfig(row: any, options: { db?: Database; skipFileChecks?: boolean }) {
   const config = parseJson<Record<string, unknown> | null>(row.generation_config, null);
   // Local search data never travels in catalog responses, recipes or archive manifests.
   if (config?.wildcardIndex !== undefined) delete config.wildcardIndex;
   if (config?.prompt === '' && typeof row.prompt === 'string') config.prompt = row.prompt;
+  // Jobs keep local paths. The viewer needs a URL for the Library that owns each
+  // input, which can differ from the Library holding the generated result.
+  if (!options.skipFileChecks && Array.isArray(config?.attachments)) {
+    for (const asset of config.attachments) {
+      if (!isRecord(asset) || (asset.role !== 'input' && asset.role !== 'reference')) continue;
+      const file = asset.localPath;
+      if (asset.sourceUrl || asset.dataUrl || typeof file !== 'string' || !path.isAbsolute(file))
+        continue;
+      const library = getLibraryForFilePath(file, options.db);
+      if (library) {
+        asset.sourceUrl = toPublicAssetUrl(file, { libraryId: library.id, rootPath: library.path });
+      }
+    }
+  }
   return config;
 }
 
@@ -490,7 +510,7 @@ export function getCatalogImage(id: string, db?: Database) {
     )
     .get(id) as Record<string, unknown> | null;
   if (!row) return null;
-  const image = mapCatalogImage(row, { includeGenerationConfig: true });
+  const image = mapCatalogImage(row, { includeGenerationConfig: true, db });
   const model = row.model_sha256 ? getCatalogModel(id, db) : null;
   if (!model) return image;
   const { catalogId: _catalogId, ...detail } = model;

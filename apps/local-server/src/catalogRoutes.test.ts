@@ -664,9 +664,17 @@ describe('catalog routes', () => {
     await expect(invalidSort.json()).resolves.toEqual({ error: 'Invalid catalog sort' });
   });
 
-  it('updates and restores Catalog Entries', async () => {
+  it('updates and restores Catalog Entries with readable original references', async () => {
+    const localPath = path.join(libraryDir, '.studio', 'inputs', 'old reference.webp');
+    const outside = path.join(libraryDir, '..', 'elsewhere.jpg');
+    const attachments = [
+      { role: 'reference', localPath },
+      { role: 'input', localPath: outside },
+      { role: 'input', localPath, sourceUrl: '/library/kept.png' },
+    ];
     const image = catalogImage({
       id: 'image-99',
+      generationConfig: { attachments },
       isFavorite: false,
       tags: ['imported reference', 'kept'],
     });
@@ -684,6 +692,12 @@ describe('catalog routes', () => {
     const restored = await routes.request('/image-99/restore', { method: 'POST' });
     expect(store.listTags('default').map((tag) => tag.name)).toContain('kept');
     const missing = await routes.request('/missing');
+    const detail = await (await routes.request('/image-99')).json();
+    expect(detail.generationConfig.attachments).toEqual([
+      { ...attachments[0], sourceUrl: '/library/library-1/.studio/inputs/old%20reference.webp' },
+      attachments[1],
+      attachments[2],
+    ]);
 
     await expect(patched.json()).resolves.toMatchObject({
       id: 'image-99',

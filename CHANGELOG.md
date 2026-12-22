@@ -19,6 +19,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 - Each workspace remembers its own recent styles (Create).
 - Search an open wildcard list and load more entries without leaving the prompt.
+- **Reuse with the original references** in the viewer brings back the reference images, also for images made in beta 1.
 - Compare images by touch in the viewer. Use the arrow keys in the tag and collection menus.
 - Long names are easier to read, controls fit better in narrow panels and more errors explain how to retry in English and Spanish.
 

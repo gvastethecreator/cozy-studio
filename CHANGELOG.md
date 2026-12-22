@@ -40,7 +40,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Add references from the Library:** the Add button in Create opens your images with search, and you pick several at once (Create → References).
 - **One switch for every extension.** It moves only after you accept what the extension may do. Cancel leaves it off (Settings → Extensions).
 - **Extensions share one row:** the same icon tile, then **Open**, the switch and the details, always in the same place. The details say where each one comes from (Settings → Extensions).
-- **Shorter extension rows:** point at a name to read what it does. What needs your approval comes first and says why (Settings → Extensions).
+- **Extensions at a glance:** two columns, grouped into workflows, tools and providers, with the ones you can install beside the ones you have. Point at a name to read what it does. What needs your approval comes first and says why (Settings → Extensions).
 
 ### Breaking changes and upgrade
 

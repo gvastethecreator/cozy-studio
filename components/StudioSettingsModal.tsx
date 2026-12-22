@@ -318,15 +318,7 @@ function SettingsDomainContent({
     case 'helpers':
       return <SettingsHelpersPanel />;
     case 'extensions':
-      return (
-        <div className="settings-form-stack">
-          <SettingsGroup id="extensions.code">
-            <SettingsRow id="codeExtensions" layout="stack">
-              <CodeExtensionsPanel onRefreshProviders={onRefresh} onOpenView={onClose} />
-            </SettingsRow>
-          </SettingsGroup>
-        </div>
-      );
+      return <CodeExtensionsPanel onRefreshProviders={onRefresh} onOpenView={onClose} />;
     case 'maintenance':
       return (
         <div className="settings-form-stack">

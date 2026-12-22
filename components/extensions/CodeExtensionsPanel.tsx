@@ -1,5 +1,5 @@
 import { localizedServerText } from '../../lib/serverText';
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { IconChevronDown as Chevron } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -809,8 +809,66 @@ function AvailableRow({
   );
 }
 
-const LIST = 'grid';
-type ListFilter = 'all' | 'on' | 'off';
+const GROUPS = ['workflows', 'tools', 'providers'] as const;
+type ExtensionGroup = (typeof GROUPS)[number];
+
+/** What an extension adds decides its group: Create workflows, then image providers, else a tool. */
+function extensionGroup(extension: CodeExtensionListItem): ExtensionGroup {
+  if (extension.workflows.length) return 'workflows';
+  return extension.permissions.some((permission) => permission.startsWith('providers.'))
+    ? 'providers'
+    : 'tools';
+}
+
+/** An entry a source publishes says less: its workflow offer, or the ComfyUI mark of its icon. */
+function availableGroup({ workflowOffer, icon }: AvailableExtension): ExtensionGroup {
+  return workflowOffer ? 'workflows' : icon === 'comfy' ? 'providers' : 'tools';
+}
+
+type ListEntry = { key: string; name: string; row: (index: number) => React.ReactNode };
+
+/** One card of rows, in two columns when they fit. Without a title it holds what needs approval. */
+function GroupCard({
+  title,
+  tip,
+  label,
+  entries,
+  columns = true,
+}: {
+  title?: string;
+  tip?: string;
+  label: string;
+  entries: ListEntry[];
+  columns?: boolean;
+}) {
+  return (
+    <section className="settings-group" aria-label={label}>
+      {title ? (
+        <header className="settings-group-header">
+          <h3>
+            {title}{' '}
+            <span className="ml-1 text-xs font-normal text-[color:var(--wb-muted)] tabular-nums">
+              {entries.length}
+            </span>
+          </h3>
+          {tip ? <SettingsInfo text={tip} label={title} /> : null}
+        </header>
+      ) : null}
+      <div className="settings-group-body">
+        <div
+          className={cn(
+            'grid min-w-0 grid-flow-row-dense gap-x-(--space-6)',
+            columns && '@min-[44rem]/extensions:grid-cols-2',
+          )}
+        >
+          {entries.map((entry, index) => (
+            <Fragment key={entry.key}>{entry.row(index)}</Fragment>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function CodeExtensionsPanel({
   onRefreshProviders,
@@ -824,7 +882,6 @@ export function CodeExtensionsPanel({
   const extensions = useCodeExtensions();
   const keptData = useCodeExtensionKeptData();
   const invalid = useInvalidExtensionFolders();
-  const [filter, setFilter] = useState<ListFilter>('all');
   const [erasing, setErasing] = useState<string | null>(null);
   const [trusting, setTrusting] = useState<CodeExtensionListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -863,70 +920,61 @@ export function CodeExtensionsPanel({
     setError(t('extensions.provider.changed'));
   }
 
-  const entries = extensions
-    .map((extension) => {
-      const update = offers.items.find(
-        (item) => item.extension.id === extension.id && item.extension.updateAvailable,
-      );
-      return {
-        key: extension.id,
-        name: extensionLabel(extension, language).name,
-        on: extension.state === 'enabled',
-        due: extension.state === 'needs_approval',
-        row: (index: number) => (
-          <ExtensionRow
-            extension={extension}
-            index={index}
-            update={update ? <InstallButton item={update} offers={offers} /> : null}
-            keys={keys}
-            requested={requestedId === extension.id}
-            onTrust={() => setTrusting(extension)}
-            onChanged={changed}
-            onOpenView={onOpenView}
-          />
-        ),
-      };
-    })
-    .sort(
-      (left, right) =>
-        Number(right.due) - Number(left.due) || left.name.localeCompare(right.name, language),
+  const byName = (left: ListEntry, right: ListEntry) =>
+    left.name.localeCompare(right.name, language);
+  const installed = extensions.map((extension) => {
+    const update = offers.items.find(
+      (item) => item.extension.id === extension.id && item.extension.updateAvailable,
     );
-  const onCount = entries.filter((entry) => entry.on).length;
-  // A requested row shows whatever the filter says.
-  const visible = entries.filter(
-    (entry) => filter === 'all' || entry.on === (filter === 'on') || entry.key === requestedId,
-  );
-  const available = offers.items.filter(
-    (item) => !extensions.some((extension) => extension.id === item.extension.id),
-  );
+    return {
+      key: extension.id,
+      name: extensionLabel(extension, language).name,
+      // What waits for an answer goes first, out of its group.
+      group: extension.state === 'needs_approval' ? null : extensionGroup(extension),
+      row: (index: number) => (
+        <ExtensionRow
+          extension={extension}
+          index={index}
+          update={update ? <InstallButton item={update} offers={offers} /> : null}
+          keys={keys}
+          requested={requestedId === extension.id}
+          onTrust={() => setTrusting(extension)}
+          onChanged={changed}
+          onOpenView={onOpenView}
+        />
+      ),
+    };
+  });
+  const available = offers.items
+    .filter((item) => !extensions.some((extension) => extension.id === item.extension.id))
+    .map((item) => ({
+      key: `${item.sourceId}:${item.extension.id}`,
+      name: localizeExtension(item.extension, language).title,
+      group: availableGroup(item.extension),
+      row: (index: number) => (
+        <AvailableRow
+          item={item}
+          index={index}
+          offers={offers}
+          requested={requestedId === item.extension.id}
+        />
+      ),
+    }));
+  const waiting = installed.filter((entry) => entry.group === null).sort(byName);
+  const groups = GROUPS.map((group) => ({
+    group,
+    entries: [
+      ...installed.filter((entry) => entry.group === group).sort(byName),
+      ...available.filter((entry) => entry.group === group).sort(byName),
+    ],
+  })).filter(({ entries }) => entries.length);
 
   return (
-    <section className="grid gap-(--space-3)" aria-label={t('settings.group.codeExtensions')}>
-      <div
-        className="flex flex-wrap items-center gap-1.5"
-        role="group"
-        aria-label={t('settings.modules.filter')}
-      >
-        {(
-          [
-            ['all', t('settings.modules.filterAll', { count: entries.length })],
-            ['on', t('settings.modules.filterOn', { count: onCount })],
-            ['off', t('settings.modules.filterOff', { count: entries.length - onCount })],
-          ] as const
-        ).map(([id, label]) => (
-          <Button
-            key={id}
-            type="button"
-            variant="secondary"
-            size="xs"
-            aria-pressed={filter === id}
-            className="font-normal aria-pressed:bg-[color:var(--accent-tint)] aria-pressed:font-semibold"
-            onClick={() => setFilter(id)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+    <div
+      className="@container/extensions grid min-w-0 gap-(--space-6)"
+      data-settings-group="extensions.code"
+      data-settings-row="codeExtensions"
+    >
       {invalid.length ? (
         <WidgetNotice tone="warning">
           <details className="text-xs">
@@ -948,23 +996,27 @@ export function CodeExtensionsPanel({
           <span className="text-xs">{error}</span>
         </WidgetNotice>
       ) : null}
-      {visible.length ? (
-        <div className={LIST}>
-          {visible.map((entry, index) => (
-            <div key={entry.key}>{entry.row(index)}</div>
-          ))}
-        </div>
-      ) : (
+      {waiting.length ? (
+        <GroupCard
+          label={t('extensions.state.needsApproval')}
+          entries={waiting}
+          columns={waiting.length > 1}
+        />
+      ) : null}
+      {groups.map(({ group, entries }, index) => (
+        <GroupCard
+          key={group}
+          title={t(`extensions.group.${group}`)}
+          tip={index === 0 ? t('settings.tip.codeExtensions') : undefined}
+          label={t(`extensions.group.${group}`)}
+          entries={entries}
+        />
+      ))}
+      {!waiting.length && !groups.length && !offers.checking ? (
         <p role="status" className="py-(--space-4) text-xs text-[color:var(--wb-muted)]">
-          {t(
-            !entries.length
-              ? 'settings.modules.empty'
-              : filter === 'on'
-                ? 'settings.modules.noneOn'
-                : 'settings.modules.noneOff',
-          )}
+          {t('settings.modules.empty')}
         </p>
-      )}
+      ) : null}
       <RetiredExtensionKeys state={keys} />
       {offers.checking ? (
         <p role="status" className="text-xs studio-muted">
@@ -987,34 +1039,6 @@ export function CodeExtensionsPanel({
             </Button>
           </div>
         </WidgetNotice>
-      ) : null}
-      {available.length ? (
-        <div
-          className="grid gap-(--space-1) border-t border-[color:var(--wb-line)] pt-(--space-4)"
-          data-available-code-extensions
-        >
-          <div className="flex items-center gap-1.5">
-            <h4 className="text-sm font-semibold text-[color:var(--wb-ink)]">
-              {t('extensions.available.title')}
-            </h4>
-            <SettingsInfo
-              text={t('extensions.available.note')}
-              label={t('extensions.available.title')}
-            />
-          </div>
-          <div className={LIST}>
-            {available.map((item, index) => (
-              <div key={`${item.sourceId}:${item.extension.id}`}>
-                <AvailableRow
-                  item={item}
-                  index={index}
-                  offers={offers}
-                  requested={requestedId === item.extension.id}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
       ) : null}
       {keptData.length ? (
         <div className="grid gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-4)">
@@ -1072,6 +1096,6 @@ export function CodeExtensionsPanel({
           }}
         />
       ) : null}
-    </section>
+    </div>
   );
 }

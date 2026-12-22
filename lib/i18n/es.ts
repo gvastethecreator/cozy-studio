@@ -1238,6 +1238,9 @@ export const es: Dictionary = {
     'Revocar: detiene el ComfyUI que inició Studio y la extensión vuelve a preguntar antes de iniciarlo',
   'comfyLaunch.section.none':
     'Aún no hay instalaciones permitidas. Studio te pregunta la primera vez que esta extensión inicie una.',
+  'extensions.group.workflows': 'Flujos',
+  'extensions.group.tools': 'Herramientas',
+  'extensions.group.providers': 'Proveedores',
   'extensions.state.asksNew': 'Ahora también pide {list}.',
   'extensions.action.reviewPermissions': { one: 'Revisar permiso', other: 'Revisar permisos' },
   'extensions.state.needsApproval': 'Requiere aprobación',
@@ -1473,8 +1476,6 @@ export const es: Dictionary = {
   'extensions.available.install': 'Instalar',
   'extensions.available.update': 'Actualizar a {version}',
   'extensions.available.updateNow': 'Actualizar',
-  'extensions.available.note':
-    'Las extensiones instaladas permanecen desactivadas hasta que las actives.',
   'extensions.kept.title': 'Datos guardados de extensiones quitadas',
   'settings.row.storage': 'Mantenimiento del almacenamiento',
   'settings.tip.storage': 'Revisa el almacenamiento antes de planear reparaciones.',
@@ -3027,14 +3028,8 @@ export const es: Dictionary = {
   'settings.packs.retry': 'Volver a cargar la vista previa de {name}',
   'settings.packs.categories': 'Categorías',
   'settings.packs.sample': 'Muestra de estilos',
-  'settings.modules.filter': 'Filtrar extensiones',
-  'settings.modules.filterAll': 'Todas ({count})',
-  'settings.modules.filterOn': 'Activadas ({count})',
-  'settings.modules.filterOff': 'Desactivadas ({count})',
   'settings.modules.reloadNow': 'Recargar ahora',
   'settings.modules.empty': 'No hay extensiones de código instaladas.',
-  'settings.modules.noneOn': 'No hay nada activado.',
-  'settings.modules.noneOff': 'Todo está activado.',
   'settings.guide.workflowTitle': 'Elige un flujo',
   'settings.guide.workflowBody':
     'Usa Predeterminado para crear o editar imágenes, u otro flujo para personajes, ángulos o secuencias.',

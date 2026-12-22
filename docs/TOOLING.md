@@ -124,13 +124,13 @@ The **Validate** job runs `validate:release` and the secret scan. The scan uses 
 
 ## Releases
 
-Releases use SemVer. The `version` field in `package.json` is the version, and the tag is `v` plus that version, for example `v0.1.0`. A tag with a `-` suffix, for example `v0.2.0-rc.1`, makes a prerelease. Studio never offers a prerelease as an update, but an installed prerelease is offered the next stable release. Before 1.0, increase the patch number for fixes and the minor number for features or database migrations. Each portable ZIP records the version in its `portable.json`.
+Releases use SemVer. The `version` field in `package.json` is the version, and the tag is `v` plus that version, for example `v0.1.0`. A tag with a `-` suffix, for example `v0.2.0-rc.1`, makes a prerelease. On the Releases channel, stable installations and 1.0.0-beta.1 see only stable releases. From beta 2, prerelease installations also see newer prereleases. Before 1.0, increase the patch number for fixes and the minor number for features or database migrations. Each portable ZIP records the version in its `portable.json`.
 
 To make a release, follow [Releasing](RELEASING.md). It covers the private and public repositories, the pre-publish audit and each approval. In short:
 
 1. On the `release/vX.Y.Z` branch, commit the new `version` in `package.json`.
 2. Wait until CI is green for that commit and the pre-publish audit is clean.
-3. With approval, push the branch to `public` and then push only the tag there: `git tag -a v0.4.0 release/v0.4.0 -m "v0.4.0"`, then `git push public v0.4.0`. Never push a `v*` tag to `origin`.
+3. Follow [Releasing](RELEASING.md#second-history-replacement) for the beta 2 branch replacement. Each public push needs separate approval. After the branch push, tag only the approved release commit, for example `git tag -a v0.4.0 release/v0.4.0 -m "v0.4.0"`, then `git push --no-follow-tags public v0.4.0`. Never push a `v*` tag to `origin`.
 4. The `Release` workflow (`.github/workflows/release.yml`) starts. It stops if the tag does not match `package.json`. Then it runs `bun run validate:release`, builds the ZIPs for all six targets with `bun run portable:build`, and creates a draft GitHub Release with the ZIPs and a `SHA256SUMS` file.
 5. Read the draft and edit its notes. Then publish it by hand. The workflow never publishes a release.
 

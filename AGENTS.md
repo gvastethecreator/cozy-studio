@@ -120,7 +120,7 @@ Before each release, the [pre-publish audit](docs/RELEASING.md#pre-publish-audit
 - Push day-to-day work only to `origin`. A plain `git push` from `main` goes there.
 - Never push, tag, force-push or publish anything to `public` without the owner's explicit approval for that step.
 - Do not push `v*` tags to `origin`; they start the release workflow.
-- Use `git fetch public --no-tags` until the one-time history replacement in [Releasing](docs/RELEASING.md#first-release-one-time-history-replacement).
+- Use `git fetch public --no-tags` to avoid importing tags from earlier histories. See [Releasing](docs/RELEASING.md#second-history-replacement).
 
 ## Closeout
 

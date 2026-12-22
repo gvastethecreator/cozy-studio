@@ -13,13 +13,13 @@ Day-to-day work and public releases live in separate repositories. Both are remo
 
 `main` tracks `origin/main`, so a plain `git push` always goes to the private repository. Touching `public` requires naming it on purpose.
 
-The public repository receives the **full commit history** of each release. A release is a plain fast-forward push of `release/vX.Y.Z` to `public/main`. Once a commit is public it cannot be changed without a force push, so every commit passes the [pre-publish audit](#pre-publish-audit) first, and leaks are fixed by rewriting commits that are not public yet.
+The public repository receives the **full commit history** of each release. Normally, push `release/vX.Y.Z` to `public/main` as a fast-forward. Every commit must pass the [pre-publish audit](#pre-publish-audit). Fix leaks before publication.
 
-Until the [one-time history replacement](#first-release-one-time-history-replacement), the two histories are unrelated and `public` stays as it is.
+Beta 1 shipped after the first history replacement. A second cleanup left the two histories unrelated again. The [beta 2 replacement](#second-history-replacement) still needs approval.
 
 ## Hard rules
 
-1. **Never force-push to `public`.** The only exception is the [one-time history replacement](#first-release-one-time-history-replacement), with the owner's explicit approval at that moment. After it, a push to `public` that is rejected as non-fast-forward means something is wrong: stop and investigate.
+1. **Never force-push to `public`.** The sole pending exception is the [second history replacement](#second-history-replacement) of `main` for 1.0.0-beta.2. It requires the owner's explicit approval at the moment of the push and an exact lease. Stop and investigate any other non-fast-forward or rejected push.
 2. **Nothing reaches `public` without the owner's explicit approval at each step.** Pushing the branch, pushing the tag and publishing the draft release are three separate approvals. Approval for one step does not cover the next. An agent never infers approval from a task description or a plan.
 3. **Daily work goes only to `origin`.** Feature branches, fixes, docs, plans and experiments stay private until a release.
 4. **`public` receives only releases**, plus hotfixes that the owner approves, through the same flow.
@@ -27,7 +27,7 @@ Until the [one-time history replacement](#first-release-one-time-history-replace
 6. **Never publish private or generated material.** That includes `.local/`, `.scratch/`, `.env.local`, credentials, Provider Secret values, tokens, SQLite databases, logs, transcripts, generated images, build output and any file over 100 MB, in any commit.
 7. **Do not push `v*` tags to `origin`.** A pushed `v*.*.*` tag starts `release.yml` in whichever repository receives it. Never run `git push --tags` or `git push --follow-tags` to `origin`. Mark the private source of a release with its `release/vX.Y.Z` branch.
 8. **Do not merge changes on `public`.** Pull requests, Dependabot updates and web edits on the public repository are ported to `origin` and ship with the next release. A commit merged directly on `public` makes the next release push non-fast-forward.
-9. **Until the history replacement, fetch `public` without tags:** `git fetch public --no-tags`. The public `v0.*` tags point to different commits than the local tags with the same names.
+9. **Fetch `public` without tags** (`git fetch public --no-tags`). Earlier public tags can point outside the current history. Never overwrite or delete them as part of a release.
 
 ## Pre-publish audit
 
@@ -35,7 +35,7 @@ Run the audit on every commit that is not public yet, before each push to `publi
 
 ```powershell
 git fetch public --no-tags
-$range = "public/main..release/vX.Y.Z"   # first release: the whole branch, see below
+$range = "public/main..release/vX.Y.Z"   # beta 2: use the whole branch instead
 git log --reverse --format="%h %an <%ae>%n%s%n%b" $range   # messages and identities
 git log --reverse -p $range                                # every diff
 ```
@@ -61,11 +61,13 @@ git rev-list --objects $range | git cat-file --batch-check="%(objecttype) %(obje
 bun run repo:hygiene:verify
 ```
 
-The secret scan in CI reads the full history on both repositories, so it also catches a secret that a later commit removed.
+Check the full history for secrets, including deleted files. When Actions is disabled, there is no CI scan.
 
 ### Fixing a leak
 
 Fix leaks only in commits that are not public yet. Rewriting changes their hashes, so do it before the push and tell other agents working in the checkout first.
+
+For unrelated histories, stop before using the range commands below. They assume `public/main` is an ancestor. A correction to the replacement history needs a separate approved rewrite and another full audit.
 
 1. Back up the current state: `git bundle create <outside-the-repo>\cozy-studio-pre-rewrite.bundle --all`.
 2. For one or two recent commits, `git rebase -i public/main` and reword or edit them.
@@ -102,7 +104,7 @@ Choose the version with SemVer, as [Tooling](TOOLING.md#releases) describes. Bef
 git switch main
 git pull --ff-only
 git switch -c release/vX.Y.Z
-git push -u origin release/vX.Y.Z
+git push --no-follow-tags -u origin release/vX.Y.Z
 ```
 
 From now on the branch takes only fixes, docs and release preparation. Features keep landing on `main` for the next release.
@@ -111,8 +113,8 @@ From now on the branch takes only fixes, docs and release preparation. Features 
 
 All of the following must pass on the release branch:
 
-- `bun run validate` and `bun run validate:release` are green. `validate:release` includes the format check that public CI runs; fix formatting with `bun run fmt` before tagging. It also runs `bun run release:showcase:check`, which stops a broken [update showcase](#update-showcase) (wrong version, missing language, a scene that makes a request, a blank scene, or a last frame that differs from its still by more than 0.1% of the pixels). Review its film strips in `.scratch/showcase-film/` in light and dark.
-- CI on `origin` is green for the branch head.
+- `bun run validate` and `bun run validate:release` are green. `validate:release` includes the format check that public CI runs; format only the affected files with `bunx vp fmt <paths>` before tagging. It also runs `bun run release:showcase:check`, which stops a broken [update showcase](#update-showcase) (wrong version, missing language, a scene that makes a request, a blank scene, or a last frame that differs from its still by more than 0.1% of the pixels). Review its film strips in `.scratch/showcase-film/` in light and dark.
+- CI on `origin` is green for the branch head. If Actions is disabled or the workflow does not cover the branch, stop and report the missing gate. Do not enable it or waive the check on your own.
 - **Upgrade test.** Install the latest public release ZIP, create a Library with a few images, jobs and settings, and back up its data folder. Start the new build on that data. Confirm that every database migration runs, that images, settings and credentials survive, and that the app starts cleanly. Restore the backup and repeat once to prove the backup works.
 - **Clean install smoke test** of the Windows x64 ZIP built by `bun run portable:build windows-x64`: extract it to a new folder, launch it, finish onboarding and generate one image.
 - **Manual checks:** the Spanish UI, including toasts and error messages; the ComfyUI launcher; and any area named in the release notes.
@@ -130,7 +132,7 @@ On the release branch:
 
 ### 4. Audit
 
-Run the [pre-publish audit](#pre-publish-audit) on `public/main..release/vX.Y.Z` and fix every finding. Then check that nothing changed on `public` since the last release and that the push will be a fast-forward:
+For beta 2, follow [Second history replacement](#second-history-replacement) for step 4 and the branch push in step 5. For a normal release, run the [pre-publish audit](#pre-publish-audit) on `public/main..release/vX.Y.Z` and fix every finding. Then check that nothing changed on `public` since the last release and that the push will be a fast-forward:
 
 ```powershell
 git fetch public --no-tags
@@ -139,15 +141,15 @@ git merge-base --is-ancestor public/main release/vX.Y.Z   # exit code 0: fast-fo
 
 ### 5. Publish
 
-Each push needs its own approval from the owner.
+Each push needs its own approval from the owner. For beta 2, skip the plain branch push below. Resume at approval 2 only after verifying the replacement. Confirm the branch still points to the audited commit before tagging.
 
 ```powershell
 # Approval 1: update public main (plain push, must be a fast-forward)
-git push public release/vX.Y.Z:main
+git push --no-follow-tags public release/vX.Y.Z:main
 
 # Approval 2: tag the release; this starts release.yml on public
 git tag -a vX.Y.Z release/vX.Y.Z -m "vX.Y.Z"
-git push public vX.Y.Z
+git push --no-follow-tags public refs/tags/vX.Y.Z:refs/tags/vX.Y.Z
 ```
 
 Push the tag only to `public`.
@@ -191,34 +193,34 @@ To create the scenes, after the changelog entry is final:
 
 Quality limits: original art; one idea per scene; 5 to 8 seconds; at most 12 words in the art and no emoji; readable at 360 px wide; both themes; no product or pack names; the picture must not promise something the release does not do.
 
-## First release: one-time history replacement
+## Second history replacement
 
-The local history was rewritten on 2026-12-09 to remove authoring material and other data. The current public history still contains that data, and it shares no commit with the private history. At the next release, the public history is replaced **once** by the cleaned private history. Until then, `public` stays as it is.
+The first replacement preceded 1.0.0-beta.1. The cleanup on 2026-12-20 rewrote the private history again. The last public commit is `148e90845e5218a0aef6b680669e2eacd8eac390` (beta 1). The beta 2 branch has no common ancestor with it. This procedure is pending owner approval. It applies once, only to `refs/heads/main`.
 
-This is the only planned force push to `public`. It needs the owner's explicit approval at the moment of the push, even if the release was approved earlier. The old public history is not kept on `public`: no archive branch, no archive tag.
-
-1. **Final audit of the whole history.** Run the [pre-publish audit](#pre-publish-audit) with `$range = "release/vX.Y.Z"`: every commit since the first one, messages and diffs, for secrets, third-party mentions, private packs and unwanted files. Fix findings with [Fixing a leak](#fixing-a-leak), using the whole branch as the range, and push the result to `origin`.
-2. **Private backup of the old public history.** Record the current public hash, then keep a copy outside `public`: a local bundle outside the repository, and optionally a branch in the private repository.
+1. **Freeze and validate** the final branch as above. Record the candidate and verify the expected public tip. Stop on any error or mismatch.
 
    ```powershell
+   $old = '148e90845e5218a0aef6b680669e2eacd8eac390'
    git fetch public --no-tags
-   $old = git rev-parse public/main
-   git bundle create <outside-the-repo>\cozy-studio-public-before-rewrite.bundle public/main
-   git push origin "$($old):refs/heads/archive/public-before-rewrite"   # private only, optional
+   if ((git rev-parse refs/remotes/public/main) -ne $old) { throw 'Public main changed' }
+   $candidate = git rev-parse --verify 'refs/heads/release/v1.0.0-beta.2^{commit}'
+   if (!$candidate) { throw 'Missing release branch' }
+   $range = $candidate
    ```
 
-3. **Replace the history.** With approval, push with a lease on the recorded hash, so the push fails if `public` changed since the audit:
+2. **Audit the entire candidate** from its root, including merge commits, messages, identities and every diff. Use the [pre-publish audit](#pre-publish-audit) with `$range = $candidate` throughout. Include `git log --reverse --root -m -p $range`. If the candidate changes, repeat validation and the audit.
+3. **Back up the public repository privately.** Use a new private directory outside the checkout. Save a mirror, a verified bundle of all public branches and tags (including the annotated beta 1 tag), and the ref list. Save existing release notes, assets and checksums separately. A Git bundle does not include GitHub release assets. Confirm the backup contains the expected tip. Keep the private release branch and the old beta 1 source. Do not create archive refs on `public`.
+4. **Approval 1, pending.** Show the owner both full hashes, the audit and the backup. Ask explicitly for this replacement now. A general release approval does not count. On approval, push only the audited commit with the expected old hash pinned in the lease.
 
    ```powershell
-   git push public release/vX.Y.Z:main --force-with-lease="main:$old"
+   git push --no-follow-tags "--force-with-lease=refs/heads/main:$old" public "${candidate}:refs/heads/main"
+   git ls-remote public refs/heads/main
    ```
 
-4. **Old tags and releases.** The public `v0.1.1`, `v0.2.0` and `v0.3.0` tags still point to the old commits and keep them reachable. Replace them with the local tags of the same names, which point to the rewritten commits. Each tag push needs approval; a tag push can start `release.yml`, and that run fails harmlessly because the release already exists. Check the existing GitHub releases still show their tags and assets. Old commits can stay reachable by hash on GitHub for a while; removing them completely needs a request to GitHub Support.
-5. **Push the new tag** as in [Publish](#5-publish), approval 2.
-6. **Verify the workflows.** Check that CI, `release.yml` and `pages.yml` run on `public` as expected, that the draft release is complete, and that the landing page still deploys.
-7. **Tell contributors.** Existing clones and forks need a fresh clone or `git reset --hard public/main`. Open pull requests on `public` must be recreated.
+   The server accepts the update only if `main` still points to `$old`. A background fetch cannot change that expectation. On rejection, stop and investigate. Never refresh the lease to bypass a change. Verify that the remote now reports `$candidate`.
 
-After this push, rule 9 no longer applies: tags match on both sides, and every later release is a normal fast-forward push of the full history, gated by the audit.
+5. **Preserve earlier tags and releases.** The branch push leaves them unchanged. They can still expose the earlier history. A branch replacement does not erase it. Check the old tags, downloads, public CI and Pages. Any proposal to change an existing tag needs a separate plan and explicit approval for each tag. A tag push can trigger `release.yml`.
+6. **Resume [Publish](#5-publish) at approval 2.** Get separate approval for the new tag and again for publishing the draft. Tell contributors to follow [Update a Git checkout](UPGRADING.md#update-a-git-checkout) and recreate open changes on the new base. All later releases require fast-forwards.
 
 ## Hotfix
 

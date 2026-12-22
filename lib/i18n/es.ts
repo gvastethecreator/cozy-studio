@@ -4161,37 +4161,50 @@ export const es: Dictionary = {
     'Inspecciona el tamaño por espacio, datos en línea de la base de datos, miniaturas y registros.',
   'settings.maintenance.prompt.slowLibrary.text':
     'Usa las herramientas de cozy-studio-mcp en modo solo lectura primero para diagnosticar por qué la Biblioteca va lenta. Llama a studio_status, studio_library_health (crecimiento, auditoría de almacenamiento y tamaño de la papelera) y studio_workspaces para revisar el crecimiento, el almacenamiento, la cantidad de imágenes por espacio y las imágenes sin organizar. Si tienes acceso a shell en el repositorio de Studio, ejecuta en solo lectura `bun run storage:audit` y la vista previa `bun run storage:compact` (sin --write) para revisar el tamaño de SQLite, datos en línea, miniaturas faltantes y registros. Informa los cuellos de botella y el ahorro estimado, y pregunta antes de aplicar cualquier cambio.',
-  'settings.providerPresets.open': 'Desde preset',
+  'comfyModels.title': 'Modelos de ComfyUI',
+  'comfyModels.startHere': 'Empieza aquí',
+  'comfyModels.use': 'Usar',
+  'comfyModels.inUse': 'En uso',
+  'comfyModels.ready': 'Listo',
+  'comfyModels.memoryUnknown': 'Sin medir',
+  'comfyModels.missingNodes': 'Faltan nodos',
+  'comfyModels.outdated': 'ComfyUI antiguo',
+  'comfyModels.unavailable': 'No disponible',
+  'comfyModels.wait.install': 'Primero instala ComfyUI.',
+  'comfyModels.wait.start': 'Primero inicia ComfyUI, para saber qué archivos ya tiene.',
+  'comfyModels.wait.download': 'Una descarga a la vez. Espera a que termine la actual.',
+  'comfyModels.wait.space': 'No cabe: solo quedan {size} libres.',
+  'comfyModels.downloadNote': {
+    one: 'Añade {count} archivo a {folder}',
+    other: 'Añade {count} archivos a {folder}',
+  },
+  'comfyModels.lowMemory': {
+    one: '{count} versión para tarjetas con menos memoria',
+    other: '{count} versiones para tarjetas con menos memoria',
+  },
+  'comfyModels.unmeasured': {
+    one: '{count} más, memoria sin medir',
+    other: '{count} más, memoria sin medir',
+  },
+  'comfyModels.notFound': 'No lo encontramos en este equipo',
+  'comfyModels.install': 'Cómo instalarlo',
+  'comfyModels.installNote': '¿Ya lo tienes? Indica su carpeta en Ajustes → Biblioteca.',
   'settings.providerPresets.openNote':
     'Añade un flujo de ComfyUI listo de una extensión que activaste.',
-  'settings.providerPresets.title': 'Añadir desde preset',
-  'settings.providerPresets.close': 'Cerrar presets',
-  'settings.providerPresets.loading': 'Leyendo presets…',
   'settings.providerPresets.loadFailed': 'Studio no pudo listar los presets.',
   'settings.providerPresets.empty':
     'Activa una extensión con preajustes de ComfyUI en Ajustes → Extensiones.',
-  'settings.providerPresets.server': 'Usa ComfyUI en {host}',
-  'settings.providerPresets.noServer':
-    'No hay un ComfyUI en marcha; puedes cambiar la dirección después.',
   'settings.providerPresets.taskGenerate': 'Texto a imagen',
   'settings.providerPresets.taskEdit': 'Edición de imagen',
-  'settings.providerPresets.vram': '{gb} GB de VRAM',
-  'settings.providerPresets.vramUnmeasured': 'VRAM sin medir',
+  'settings.providerPresets.vram': '{gb} GB VRAM',
   'settings.providerPresets.vramNote':
     'La memoria gráfica más pequeña en la que se midió este preset.',
-  'settings.providerPresets.files': {
-    one: '{count} archivo · {size}',
-    other: '{count} archivos · {size}',
-  },
   'settings.providerPresets.licenseNote':
     'Consulta las condiciones de la licencia antes del uso comercial.',
   'settings.providerPresets.nonCommercial': 'No comercial · {license}',
   'settings.providerPresets.nonCommercialNote':
     'La licencia del modelo no permite el uso comercial del modelo.',
-  'settings.providerPresets.invalid': 'Este preset no se puede añadir: {issue}',
   'settings.providerPresets.add': 'Añadir',
-  'settings.providerPresets.addNote':
-    'Añade un proveedor de ComfyUI con este flujo. Puedes renombrarlo o editarlo después.',
   'settings.providerPresets.added': '{label} añadido.',
   'settings.comfyModels.missing': {
     one: 'Falta {count} archivo de modelo',

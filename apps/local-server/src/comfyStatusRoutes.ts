@@ -112,6 +112,9 @@ function answer(c: Context, error: unknown) {
  * `POST /launcher/open-log` opens the log of the launcher's failed start on this computer. The
  * server knows the file; the request names none and the answer never holds its path or text.
  *
+ * `GET /models` serves the ComfyUI models list of Create and Settings: each preset with its
+ * provider, what ComfyUI still lacks, the folder and the free space.
+ *
  * The model setup routes serve the setup dialog: the plan, the download the user confirms there,
  * cancel and Open folder. Agents only ask with `POST /setup-requests` (`studio_request_comfy_setup`).
  */
@@ -383,6 +386,10 @@ export function createComfyStatusRoutes({
 
   if (!downloads) return routes;
 
+  routes.get('/models', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(await downloads.list());
+  });
   routes.get('/setup/:providerId', async (c) => {
     c.header('Cache-Control', 'no-store');
     try {

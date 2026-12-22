@@ -5,6 +5,9 @@
  * folder (`GET /models/{folder}`), and Studio compares names.
  */
 
+import type { ProviderPresetListing } from './extensionApi/providerPresets';
+import type { ServerText } from './serverMessages';
+
 /** A ComfyUI models folder, such as `checkpoints`, `diffusion_models` or `vae`. */
 const DIRECTORY_PATTERN = /^[a-z0-9_]{1,40}$/;
 /** A plain file name: no folder part. ComfyUI lists sorted or linked files with a subfolder. */
@@ -368,6 +371,31 @@ export interface ComfyModelSetupPlan {
   files: ComfyModelSetupFile[];
   /** Bytes still to download for `missing` and `partial` files. */
   downloadBytes: number;
+  download: ComfyModelDownloadStatus | null;
+}
+
+/**
+ * One preset in the ComfyUI models list. `manual` files need the setup dialog (no pinned link, or
+ * already in the folder), `blocked` needs a node pack or a newer ComfyUI, and `unknown` means that
+ * ComfyUI does not answer, so nobody can say what is missing.
+ */
+export interface ComfyModelsEntry {
+  preset: ProviderPresetListing;
+  /** The provider added from this preset. */
+  providerId: string | null;
+  state: 'ready' | 'missing' | 'manual' | 'blocked' | 'unknown';
+  /** The server check behind `state`, such as `comfy_nodes_missing`; null without a check. */
+  code: string | null;
+  message: string;
+  messageText?: ServerText;
+  /** What a download would add now; the whole preset while ComfyUI does not answer. */
+  downloadBytes: number;
+}
+
+export interface ComfyModelsResponse {
+  models: ComfyModelsEntry[];
+  /** Where a download writes; more than one when Studio found several installs. */
+  folders: ComfyModelsFolder[];
   download: ComfyModelDownloadStatus | null;
 }
 

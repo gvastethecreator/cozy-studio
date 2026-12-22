@@ -4056,36 +4056,49 @@ export const en = {
     'Inspects workspace sizes, inline database payloads, missing thumbnails, and logs.',
   'settings.maintenance.prompt.slowLibrary.text':
     'Use the cozy-studio-mcp tools in read-only mode first to diagnose why the Library feels slow. Call studio_status, studio_library_health (growth, storage audit and Trash size), and studio_workspaces to review Library growth, storage, image counts per workspace and unorganized totals. If you have shell access in the Studio checkout, run read-only `bun run storage:audit` and dry-run `bun run storage:compact` (without --write) to check SQLite size, inline payloads, missing thumbnails, and diagnostic logs. Report the main bottlenecks and estimated dry-run savings, and ask before applying any compaction, backfill, or log pruning.',
-  'settings.providerPresets.open': 'From preset',
+  'comfyModels.title': 'ComfyUI models',
+  'comfyModels.startHere': 'Start here',
+  'comfyModels.use': 'Use',
+  'comfyModels.inUse': 'In use',
+  'comfyModels.ready': 'Ready',
+  'comfyModels.memoryUnknown': 'Not measured',
+  'comfyModels.missingNodes': 'Nodes missing',
+  'comfyModels.outdated': 'ComfyUI is outdated',
+  'comfyModels.unavailable': 'Not available',
+  'comfyModels.wait.install': 'Install ComfyUI first.',
+  'comfyModels.wait.start': 'Start ComfyUI first, to know which files it already has.',
+  'comfyModels.wait.download': 'One download at a time. Wait for the current one.',
+  'comfyModels.wait.space': 'It does not fit: only {size} free.',
+  'comfyModels.downloadNote': {
+    one: 'Adds {count} file to {folder}',
+    other: 'Adds {count} files to {folder}',
+  },
+  'comfyModels.lowMemory': {
+    one: '{count} version for cards with less memory',
+    other: '{count} versions for cards with less memory',
+  },
+  'comfyModels.unmeasured': {
+    one: '{count} more, memory not measured',
+    other: '{count} more, memory not measured',
+  },
+  'comfyModels.notFound': 'Not found on this computer',
+  'comfyModels.install': 'How to install it',
+  'comfyModels.installNote': 'Already installed? Give Studio its folder in Settings → Library.',
   'settings.providerPresets.openNote':
     'Add a ready ComfyUI workflow from an extension you turned on.',
-  'settings.providerPresets.title': 'Add from preset',
-  'settings.providerPresets.close': 'Close presets',
-  'settings.providerPresets.loading': 'Reading presets…',
   'settings.providerPresets.loadFailed': 'Studio could not list the presets.',
   'settings.providerPresets.empty':
     'Enable an extension with ComfyUI presets in Settings → Extensions.',
-  'settings.providerPresets.server': 'Uses ComfyUI at {host}',
-  'settings.providerPresets.noServer':
-    'No running ComfyUI found; you can change the address later.',
   'settings.providerPresets.taskGenerate': 'Text to image',
   'settings.providerPresets.taskEdit': 'Image edit',
   'settings.providerPresets.vram': '{gb} GB VRAM',
-  'settings.providerPresets.vramUnmeasured': 'VRAM unmeasured',
   'settings.providerPresets.vramNote':
     'The smallest graphics memory this preset was measured to run in.',
-  'settings.providerPresets.files': {
-    one: '{count} file · {size}',
-    other: '{count} files · {size}',
-  },
   'settings.providerPresets.licenseNote': 'Check the license terms before commercial use.',
   'settings.providerPresets.nonCommercial': 'Non-commercial · {license}',
   'settings.providerPresets.nonCommercialNote':
     'The model license does not allow commercial use of the model.',
-  'settings.providerPresets.invalid': 'This preset cannot be added: {issue}',
   'settings.providerPresets.add': 'Add',
-  'settings.providerPresets.addNote':
-    'Adds a ComfyUI provider with this workflow. You can rename or edit it later.',
   'settings.providerPresets.added': '{label} added.',
   'settings.comfyModels.missing': {
     one: '{count} model file missing',

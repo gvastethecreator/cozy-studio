@@ -929,6 +929,7 @@ export async function createStudioApp(
     readLibraryDir: () => ensureDefaultLibrary().path,
     readInstalls: async () => (await readComfyConnectionNow()).comfyInstalls,
     presets: extensionHost,
+    readServerUrl: async () => (await readComfyConnectionNow()).comfy.server.url,
     publishEvent,
     log: (level, message) => appLogger(level, 'comfy', message),
   });

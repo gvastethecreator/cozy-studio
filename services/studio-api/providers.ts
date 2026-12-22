@@ -25,7 +25,6 @@ import type {
 } from '../../packages/shared/src/customProviders';
 import type { ProviderManifest } from '../../packages/shared/src/providers/manifest';
 import type { ComfyModelCheckEntry } from '../../packages/shared/src/comfyModels';
-import type { ProviderPresetListing } from '../../packages/shared/src/extensionApi/providerPresets';
 import { type ServerText } from '../../packages/shared/src/serverMessages';
 
 let capabilitiesInFlight: Promise<GenerationProviderCapabilitiesResponse> | null = null;
@@ -186,14 +185,6 @@ export function removeCustomProvider(providerId: string) {
 export function exportCustomProvider(providerId: string) {
   return request<CustomProviderDescriptor & { workflow?: unknown }>(
     `/api/providers/custom/${encodeURIComponent(providerId)}/export`,
-    { cache: 'no-store' },
-  );
-}
-
-/** Provider presets of enabled extensions, and the ComfyUI address a new provider would use. */
-export function listProviderPresets() {
-  return request<{ presets: ProviderPresetListing[]; serverUrl: string | null }>(
-    '/api/providers/custom/presets',
     { cache: 'no-store' },
   );
 }

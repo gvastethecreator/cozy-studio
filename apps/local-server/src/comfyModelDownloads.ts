@@ -14,7 +14,9 @@ import {
   type ComfyModelDownloadStatus,
   type ComfyModelSetupFile,
   type ComfyModelSetupPlan,
+  type ComfyModelsEntry,
   type ComfyModelsFolder,
+  type ComfyModelsResponse,
   type ComfySetupRequest,
 } from '../../../packages/shared/src/comfyModels';
 import type { ComfyWorkflowProviderDescriptor } from '../../../packages/shared/src/customProviders';
@@ -27,7 +29,10 @@ import { resolveLibraryPathFromRoot } from './library';
 import { isPathInside } from './pathContainment';
 import { checkComfyProvider, type ComfyServerFetch } from './providers/comfy/comfyModelCheck';
 import { readCustomWorkflow } from './providers/custom/customComfyWorkflow';
-import { getCustomProviderRecord } from './providers/custom/customProviderStore';
+import {
+  getCustomProviderRecord,
+  listCustomProviderRecords,
+} from './providers/custom/customProviderStore';
 
 export const COMFY_MODELS_EVENT = 'comfy.models';
 /** Only Studio writes this suffix, so a partial file with it is Studio's own to resume or delete. */
@@ -131,6 +136,8 @@ export interface ComfyModelDownloadsOptions {
   /** Detected installs (with the running server's badge) and the server Studio found. */
   readInstalls: () => Promise<ComfyInstallCandidate[]>;
   presets?: ProviderPresetSource;
+  /** The running ComfyUI Studio found, else the saved URL: where a new preset provider points. */
+  readServerUrl?: () => Promise<string | null>;
   publishEvent: (type: string, payload: unknown) => void;
   log: (level: 'info' | 'warn', message: string) => void;
   /** The ComfyUI server check; agents and the dialog read it without a key. */
@@ -199,18 +206,11 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
     return isPathInside(path.resolve(folder), target) ? target : null;
   }
 
-  async function plan(providerId: string, installId?: string | null): Promise<ComfyModelSetupPlan> {
-    const descriptor = comfyProvider(providerId);
-    const check = await checkComfyProvider(
-      descriptor,
-      readCustomWorkflow(descriptor.id),
-      options.serverFetch ?? (fetch as ComfyServerFetch),
-    );
-    const folders = await foldersFor(descriptor.baseUrl);
-    const folder =
-      (installId ? folders.find((entry) => entry.installId === installId) : null) ??
-      folders[0] ??
-      null;
+  /** What the server lacks and what a folder already holds of it. */
+  async function missingFiles(
+    check: Awaited<ReturnType<typeof checkComfyProvider>>,
+    folder: ComfyModelsFolder | null,
+  ) {
     const files: ComfyModelSetupFile[] = [];
     for (const entry of check.models.filter((model) => model.state === 'missing')) {
       const { file } = entry;
@@ -246,16 +246,117 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
       });
     }
     return {
+      files,
+      downloadBytes: files
+        .filter((file) => file.state === 'missing' || file.state === 'partial')
+        .reduce((sum, file) => sum + (file.size ?? 0) - file.partialBytes, 0),
+    };
+  }
+
+  async function plan(providerId: string, installId?: string | null): Promise<ComfyModelSetupPlan> {
+    const descriptor = comfyProvider(providerId);
+    const check = await checkComfyProvider(
+      descriptor,
+      readCustomWorkflow(descriptor.id),
+      options.serverFetch ?? (fetch as ComfyServerFetch),
+    );
+    const folders = await foldersFor(descriptor.baseUrl);
+    const folder =
+      (installId ? folders.find((entry) => entry.installId === installId) : null) ??
+      folders[0] ??
+      null;
+    return {
       providerId: descriptor.id,
       label: descriptor.label,
       code: check.code,
       message: check.message,
       folders,
       installId: folder?.installId ?? null,
-      files,
-      downloadBytes: files
-        .filter((file) => file.state === 'missing' || file.state === 'partial')
-        .reduce((sum, file) => sum + (file.size ?? 0) - file.partialBytes, 0),
+      ...(await missingFiles(check, folder)),
+      download: job?.status ?? null,
+    };
+  }
+
+  /** Each preset of enabled extensions with its provider and what ComfyUI still lacks for it. */
+  async function list(): Promise<ComfyModelsResponse> {
+    const [listings, serverUrl] = await Promise.all([
+      options.presets?.listProviderPresets() ?? [],
+      options.readServerUrl?.() ?? null,
+    ]);
+    // Presets share folders and nodes: this read asks the server for each address once.
+    const answers = new Map<string, Promise<Response>>();
+    const serverFetch = options.serverFetch ?? (fetch as ComfyServerFetch);
+    const askOnce: ComfyServerFetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : input.toString();
+      let answer = answers.get(url);
+      if (!answer) {
+        answer = serverFetch(url, init) as Promise<Response>;
+        answers.set(url, answer);
+      }
+      return (await answer).clone();
+    };
+    const folderReads = new Map<string, Promise<ComfyModelsFolder[]>>();
+    const foldersOf = (baseUrl: string) => {
+      const read = folderReads.get(baseUrl) ?? foldersFor(baseUrl);
+      folderReads.set(baseUrl, read);
+      return read;
+    };
+    const providers = listCustomProviderRecords().flatMap(({ descriptor }) =>
+      descriptor.kind === 'comfy-workflow' ? [descriptor] : [],
+    );
+    const models = await Promise.all(
+      listings.map(async (preset): Promise<ComfyModelsEntry> => {
+        const added = providers.find(
+          ({ origin }) =>
+            origin?.extensionId === preset.extensionId && origin.presetId === preset.presetId,
+        );
+        const source = added
+          ? { descriptor: added, workflow: readCustomWorkflow(added.id) }
+          : await options.presets?.readProviderPreset(preset.extensionId, preset.presetId);
+        if (!source)
+          return {
+            preset,
+            providerId: null,
+            state: 'blocked',
+            code: null,
+            message: preset.issues[0] ?? 'This preset is not available.',
+            downloadBytes: 0,
+          };
+        const baseUrl = added?.baseUrl ?? serverUrl ?? source.descriptor.baseUrl;
+        const check = await checkComfyProvider(
+          { ...source.descriptor, baseUrl },
+          source.workflow,
+          askOnce,
+        );
+        const folder = (await foldersOf(baseUrl))[0] ?? null;
+        const { files, downloadBytes } = await missingFiles(check, folder);
+        const entry = {
+          preset,
+          providerId: added?.id ?? null,
+          code: check.code,
+          message: check.message,
+          ...(check.messageText ? { messageText: check.messageText } : {}),
+          downloadBytes,
+        };
+        if (check.code === 'comfy_not_running')
+          return {
+            ...entry,
+            state: 'unknown',
+            downloadBytes: (source.descriptor.modelFiles ?? []).reduce((sum, { files, offer }) => {
+              const file = files.find(({ name }) => name === offer) ?? files[0];
+              return sum + (file?.size ?? 0);
+            }, 0),
+          };
+        if (check.code !== 'ready' && check.code !== 'comfy_models_missing')
+          return { ...entry, state: 'blocked' };
+        if (check.code === 'ready') return { ...entry, state: 'ready' };
+        const pinned = files.every(({ state }) => state === 'missing' || state === 'partial');
+        return { ...entry, state: folder && pinned ? 'missing' : 'manual' };
+      }),
+    );
+    return {
+      models,
+      folders: await foldersOf(serverUrl ?? providers[0]?.baseUrl ?? 'http://127.0.0.1:8188'),
       download: job?.status ?? null,
     };
   }
@@ -470,6 +571,7 @@ export function createComfyModelDownloads(options: ComfyModelDownloadsOptions) {
 
   return {
     plan,
+    list,
     start,
     async cancel() {
       const waiting = preparing;

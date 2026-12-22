@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { t } from '../../lib/i18n';
 
 const ProviderQuickSwitchMenu = React.lazy(() => import('./ProviderQuickSwitchMenu'));
+const ComfyModelsDialog = React.lazy(() => import('../comfy/ComfyModelsDialog'));
 
 export interface ProviderQuickSwitchProps {
   provider: CommandCenterProviderProjection;
@@ -42,6 +43,7 @@ export function ProviderQuickSwitch({
   variant = 'toolbar',
 }: ProviderQuickSwitchProps) {
   const [open, setOpen] = React.useState(false);
+  const [modelsOpen, setModelsOpen] = React.useState(false);
   const isRail = variant === 'rail';
 
   const selectProvider = React.useCallback(
@@ -88,6 +90,7 @@ export function ProviderQuickSwitch({
                 providerOptions={providerOptions}
                 isProviderSaving={isProviderSaving}
                 selectProvider={selectProvider}
+                onOpenComfyModels={() => setModelsOpen(true)}
                 onOpenSettings={onOpenSettings}
                 onClose={() => setOpen(false)}
               />
@@ -95,6 +98,15 @@ export function ProviderQuickSwitch({
           ) : null}
         </PopoverContent>
       </Popover>
+      {modelsOpen ? (
+        <React.Suspense fallback={null}>
+          <ComfyModelsDialog
+            selectedProviderId={provider.id}
+            onUse={onSelectProvider}
+            onClose={() => setModelsOpen(false)}
+          />
+        </React.Suspense>
+      ) : null}
     </div>
   );
 }

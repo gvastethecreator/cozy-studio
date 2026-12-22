@@ -7,6 +7,7 @@
     "* /api/comfy/downloads*": "user: a ComfyUI model download starts or stops only with the user's click in the setup dialog, which names the folder, size, licenses and free space; agents ask with studio_request_comfy_setup and follow progress through studio_comfy",
     "* /api/comfy/setup/:providerId*": "ui: the setup dialog's plan and Open folder; agents read the missing files through studio_comfy and never get the folder path",
     "DELETE /api/comfy/setup-requests/:id": "user: the user dismisses an agent's setup request in Settings",
+    "GET /api/comfy/models": "ui: the ComfyUI models list in Create and Settings, with the folder path and the free space beside each download; agents read presets, providers and missing files through studio_comfy and ask with studio_request_comfy_setup",
     "GET /api/comfy/setup-requests": "ui: the request card in Settings; studio_comfy returns setupRequest",
     "POST /api/comfy/setup-requests": "tool:studio_request_comfy_setup",
     "* /api/providers/custom*": "user: custom providers are added (also from an extension preset), edited, tested, exported and removed only in Settings (ADR 0017); agents list them through `studio_providers` and read presets and missing model files through `studio_comfy`",

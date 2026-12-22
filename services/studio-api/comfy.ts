@@ -1,9 +1,15 @@
 import type {
   ComfyModelDownloadStatus,
   ComfyModelSetupPlan,
+  ComfyModelsResponse,
   ComfySetupRequest,
 } from '../../packages/shared/src/comfyModels';
 import { request } from './http';
+
+/** The models of enabled presets: what ComfyUI lacks for each, the folder and the free space. */
+export function getComfyModels() {
+  return request<ComfyModelsResponse>('/api/comfy/models', { cache: 'no-store' });
+}
 
 /** The setup dialog: the models folder, each missing file, the size and the free space. */
 export function getComfyModelSetup(providerId: string, installId?: string | null) {

@@ -1,18 +1,61 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { IconCheck as Check, IconSettings as SettingsIcon } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { useCodeExtensions } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 import type { CommandCenterProviderProjection } from '../../lib/commandCenterProjection';
 import type { GenerationProviderId } from '../../packages/shared/src';
 import { isUntestedGenerationProvider } from '../../packages/shared/src/providers/registry';
+import { getComfyModelDownload } from '../../services/studio-api/comfy';
+import { ComfyIcon } from '../comfy/comfyParts';
 import { ProviderBrandMark, ProviderUntestedBadge } from '../ProviderBrandMark';
+import { useComfyModelsEvents } from '../settings/ComfyModelSetupDialog';
+
+/** Opens the ComfyUI models. While one downloads, the row says how far it is. */
+function ComfyModelsItem({ onOpen }: { onOpen: () => void }) {
+  const { t, formatPercent } = useT();
+  const [share, setShare] = useState<number | null>(null);
+  const read = useCallback(() => {
+    getComfyModelDownload().then(
+      ({ download }) =>
+        setShare(
+          download?.state === 'running' && download.totalBytes
+            ? (100 * download.bytesDone) / download.totalBytes
+            : null,
+        ),
+      () => setShare(null),
+    );
+  }, []);
+  useEffect(() => read(), [read]);
+  useComfyModelsEvents(read);
+  return (
+    <Button
+      variant="ghost"
+      type="button"
+      data-dropdown-item
+      onClick={onOpen}
+      className="studio-menu-row mt-1"
+    >
+      <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
+        <ComfyIcon size={16} />
+      </span>
+      <span className="min-w-0 flex-1">{t('comfyModels.title')}</span>
+      {share === null ? null : (
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+          {formatPercent(share)}
+        </span>
+      )}
+    </Button>
+  );
+}
 
 export default function ProviderQuickSwitchMenu({
   providerId,
   providerOptions,
   isProviderSaving,
   selectProvider,
+  onOpenComfyModels,
   onOpenSettings,
   onClose,
 }: {
@@ -20,10 +63,15 @@ export default function ProviderQuickSwitchMenu({
   providerOptions: CommandCenterProviderProjection[];
   isProviderSaving: boolean;
   selectProvider: (providerId: GenerationProviderId) => void;
+  onOpenComfyModels: () => void;
   onOpenSettings?: () => void;
   onClose: () => void;
 }) {
   const { t } = useT();
+  // Only an enabled extension with presets has models to offer.
+  const hasModels = useCodeExtensions().some(
+    ({ state, permissions }) => state === 'enabled' && permissions.includes('providers.presets'),
+  );
   return (
     <>
       <div className="space-y-0.5" role="group" aria-label={t('providers.menu.title')}>
@@ -79,6 +127,14 @@ export default function ProviderQuickSwitchMenu({
           );
         })}
       </div>
+      {hasModels ? (
+        <ComfyModelsItem
+          onOpen={() => {
+            onClose();
+            onOpenComfyModels();
+          }}
+        />
+      ) : null}
       {onOpenSettings ? (
         <Button
           variant="ghost"
@@ -89,7 +145,7 @@ export default function ProviderQuickSwitchMenu({
             requestStudioSettingsDomain('providers');
             onOpenSettings();
           }}
-          className="studio-menu-row mt-1"
+          className={hasModels ? 'studio-menu-row' : 'studio-menu-row mt-1'}
         >
           <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
             <SettingsIcon width={16} height={16} />

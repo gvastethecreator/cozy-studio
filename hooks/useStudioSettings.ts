@@ -713,6 +713,9 @@ export function useStudioSettings({
     const unsubscribeSettings =
       stream.onEvent?.((event) => {
         if (event.type === 'settings.updated') reloadSettings();
+        // A model that finished downloading makes its provider usable, also with its list closed.
+        const { state } = (event.payload ?? {}) as { state?: string };
+        if (event.type === 'comfy.models' && state === 'done') reloadProviders();
       }) ?? (() => {});
     return () => {
       unsubscribe();

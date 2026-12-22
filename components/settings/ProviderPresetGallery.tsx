@@ -1,35 +1,18 @@
-import { IconCopy, IconDownload, IconRefresh, IconX } from '@tabler/icons-react';
+import { IconCopy, IconDownload, IconRefresh } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ComfyModelCheckEntry } from '../../packages/shared/src/comfyModels';
-import { customProviderHost } from '../../packages/shared/src/customProviders';
 import {
-  extensionWorkflowLabel,
-  type ProviderPresetListing,
-} from '../../packages/shared/src/extensionApi';
-import {
-  addProviderFromPreset,
   checkCustomProviderModels,
-  listProviderPresets,
   type ComfyProviderCheckView,
 } from '../../services/studio-api/providers';
-import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { useT } from '../../lib/i18n';
-import { issuesFromError } from './CustomProviderPage';
+import { ComfyModels } from '../comfy/ComfyModels';
 import { ComfyModelSetupDialog, ModelLicense, useComfyModelsEvents } from './ComfyModelSetupDialog';
 
-/** The files a preset offers when ComfyUI has none of them: one per loader input. */
-function offeredFiles(listing: ProviderPresetListing) {
-  return (listing.descriptor?.modelFiles ?? []).map((requirement) => ({
-    directory: requirement.directory,
-    file:
-      requirement.files.find((file) => file.name === requirement.offer) ?? requirement.files[0]!,
-  }));
-}
-
 /**
- * Settings → Providers → Custom providers → Add from preset: the ComfyUI presets of enabled
- * extensions (Extension API 1.4.0). Adding one creates an ordinary ComfyUI provider.
+ * Settings → Providers → Custom providers → ComfyUI models: the presets of enabled extensions
+ * (Extension API 1.4.0), the same list Create opens. Adding one creates an ordinary ComfyUI provider.
  */
 export function ProviderPresetGallery({
   onAdded,
@@ -38,174 +21,21 @@ export function ProviderPresetGallery({
   onAdded: (label: string) => Promise<void>;
   onClose: () => void;
 }) {
-  const { t, language, formatBytes } = useT();
-  const extensionTitle = useExtensionTitle();
-  const [state, setState] = useState<
-    | { kind: 'loading' }
-    | { kind: 'error'; message: string }
-    | { kind: 'ready'; presets: ProviderPresetListing[]; serverUrl: string | null }
-  >({ kind: 'loading' });
-  const [adding, setAdding] = useState<string | null>(null);
-  const [addError, setAddError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    listProviderPresets()
-      .then((result) => live && setState({ kind: 'ready', ...result }))
-      .catch(
-        (error: unknown) =>
-          live &&
-          setState({
-            kind: 'error',
-            message:
-              error instanceof Error ? error.message : t('settings.providerPresets.loadFailed'),
-          }),
-      );
-    return () => {
-      live = false;
-    };
-  }, [t]);
-
-  const server =
-    state.kind === 'ready' && state.serverUrl
-      ? (customProviderHost({ baseUrl: state.serverUrl }) ?? state.serverUrl)
-      : null;
-
+  const { t } = useT();
   return (
     <section
       className="settings-custom-provider-card settings-provider-presets"
-      aria-label={t('settings.providerPresets.title')}
+      aria-label={t('comfyModels.title')}
     >
-      <div className="settings-provider-presets-header">
-        <strong>{t('settings.providerPresets.title')}</strong>
-        <span className="settings-provider-presets-server">
-          {state.kind !== 'ready'
-            ? null
-            : server
-              ? t('settings.providerPresets.server', { host: server })
-              : t('settings.providerPresets.noServer')}
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={t('settings.providerPresets.close')}
-          data-icon-action=""
-          data-tooltip={t('settings.providerPresets.close')}
-          onClick={onClose}
-        >
-          <IconX className="size-3.5" aria-hidden="true" />
-        </Button>
-      </div>
-      {state.kind === 'loading' ? (
-        <p className="settings-note">{t('settings.providerPresets.loading')}</p>
-      ) : state.kind === 'error' ? (
-        <p role="alert" className="settings-field-error">
-          {state.message}
-        </p>
-      ) : state.presets.length === 0 ? (
-        <p className="settings-note">{t('settings.providerPresets.empty')}</p>
-      ) : (
-        <ul className="settings-provider-preset-grid">
-          {state.presets.map((listing) => {
-            const key = `${listing.extensionId}/${listing.presetId}`;
-            const label = extensionWorkflowLabel(listing, language);
-            const files = offeredFiles(listing);
-            const bytes = files.reduce((sum, entry) => sum + (entry.file.size ?? 0), 0);
-            const meta = listing.meta;
-            const nonCommercial =
-              meta?.commercial === false || files.some((entry) => entry.file.commercial === false);
-            return (
-              <li key={key} className="settings-provider-preset" data-preset={key}>
-                <div className="settings-provider-preset-title">
-                  <strong>{label.title}</strong>
-                  <small>{extensionTitle(listing.extensionId, listing.extensionTitle)}</small>
-                </div>
-                <p className="settings-provider-preset-description">{label.description}</p>
-                {meta ? (
-                  <ul className="settings-provider-preset-facts">
-                    <li>
-                      {meta.task === 'model_generate'
-                        ? t('jobs.task.model_generate')
-                        : meta.task === 'image_edit'
-                          ? t('settings.providerPresets.taskEdit')
-                          : t('settings.providerPresets.taskGenerate')}
-                    </li>
-                    {meta.minVramGb > 0 ? (
-                      <li data-tooltip={t('settings.providerPresets.vramNote')}>
-                        {t('settings.providerPresets.vram', { gb: meta.minVramGb })}
-                      </li>
-                    ) : (
-                      <li>{t('settings.providerPresets.vramUnmeasured')}</li>
-                    )}
-                    <li
-                      data-tooltip-title={t('settings.providerPresets.files', {
-                        count: files.length,
-                        size: formatBytes(bytes),
-                      })}
-                      data-tooltip={files
-                        .slice(0, 3)
-                        .map(
-                          (entry) =>
-                            `${entry.file.name} (${entry.directory}${entry.file.size ? `, ${formatBytes(entry.file.size)}` : ''})`,
-                        )
-                        .join('\n')}
-                    >
-                      {t('settings.providerPresets.files', {
-                        count: files.length,
-                        size: formatBytes(bytes),
-                      })}
-                    </li>
-                    <li data-attention={nonCommercial ? '' : undefined}>
-                      <ModelLicense
-                        name={meta.license}
-                        url={meta.licenseUrl}
-                        restricted={nonCommercial}
-                      />
-                    </li>
-                  </ul>
-                ) : null}
-                {listing.issues.length > 0 ? (
-                  <p className="settings-provider-attention">
-                    {t('settings.providerPresets.invalid', { issue: listing.issues[0]! })}
-                  </p>
-                ) : null}
-                <div className="settings-provider-preset-actions">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    disabled={adding !== null || !listing.descriptor}
-                    data-tooltip={t('settings.providerPresets.addNote')}
-                    onClick={() => {
-                      setAdding(key);
-                      setAddError(null);
-                      addProviderFromPreset({
-                        extensionId: listing.extensionId,
-                        presetId: listing.presetId,
-                      })
-                        .then((result) => onAdded(result.provider.descriptor.label))
-                        .catch((error: unknown) =>
-                          setAddError(issuesFromError(error)[0]?.message ?? null),
-                        )
-                        .finally(() => setAdding(null));
-                    }}
-                  >
-                    {adding === key
-                      ? t('settings.customProviders.adding')
-                      : t('settings.providerPresets.add')}
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {addError ? (
-        <p role="alert" className="settings-field-error">
-          {addError}
-        </p>
-      ) : null}
+      <ComfyModels
+        title={
+          <strong className="text-sm font-semibold text-[color:var(--wb-ink)]">
+            {t('comfyModels.title')}
+          </strong>
+        }
+        onAdded={onAdded}
+        onClose={onClose}
+      />
     </section>
   );
 }

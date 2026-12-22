@@ -120,15 +120,6 @@ export function createCustomProviderRoutes({
 }) {
   const routes = new Hono();
 
-  /** Provider presets of enabled extensions (API 1.4.0), and the server a new one would use. */
-  routes.get('/presets', async (c) => {
-    c.header('Cache-Control', 'no-store');
-    return c.json({
-      presets: presets ? await presets.listProviderPresets() : [],
-      serverUrl: await readComfyServerUrl(),
-    });
-  });
-
   /**
    * Add from preset: an ordinary `comfy-workflow` provider with the preset's graph copied into
    * `.studio/providers/<id>/`, its model files with their pins, and `origin`. It keeps working

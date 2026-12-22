@@ -1,4 +1,4 @@
-import { IconPackage, IconPlus, IconUpload } from '@tabler/icons-react';
+import { IconPlus, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,7 @@ import {
   downloadProviderFile,
   issuesFromError,
 } from './CustomProviderPage';
+import { ComfyIcon } from '../comfy/comfyParts';
 import { SettingsInfo } from './SettingsLayout';
 import { ComfyModelStatus, ProviderPresetGallery } from './ProviderPresetGallery';
 import { ComfySetupRequestCard } from './ComfyModelSetupDialog';
@@ -157,8 +158,8 @@ export function CustomProvidersSection({
             data-tooltip={t('settings.providerPresets.openNote')}
             onClick={() => setPresetsOpen((open) => !open)}
           >
-            <IconPackage className="size-3" aria-hidden="true" />
-            {t('settings.providerPresets.open')}
+            <ComfyIcon size={12} />
+            {t('comfyModels.title')}
           </Button>
           <Button
             type="button"
@@ -190,10 +191,7 @@ export function CustomProvidersSection({
       {presetsOpen ? (
         <ProviderPresetGallery
           onClose={() => setPresetsOpen(false)}
-          onAdded={async (label) => {
-            setPresetsOpen(false);
-            await afterChange(t('settings.providerPresets.added', { label }));
-          }}
+          onAdded={(label) => afterChange(t('settings.providerPresets.added', { label }))}
         />
       ) : null}
       {importIssues.length > 0 ? <IssueList issues={importIssues} /> : null}

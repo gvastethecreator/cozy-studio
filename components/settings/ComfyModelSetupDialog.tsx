@@ -95,6 +95,14 @@ const ERROR_KEYS: Record<ComfyModelDownloadErrorCode, TranslationKey> = {
   cancelled: 'comfySetup.cancelled',
 };
 
+/** Why a setup or a download stopped, in the user's words. */
+export function comfyDownloadErrorText(reason: unknown, t: ReturnType<typeof useT>['t']) {
+  const { code, message } = (reason ?? {}) as { code?: string; message?: string };
+  return code && Object.hasOwn(ERROR_KEYS, code)
+    ? t(ERROR_KEYS[code as ComfyModelDownloadErrorCode])
+    : message || t('comfySetup.error.generic');
+}
+
 const STATE_KEYS: Record<ComfyModelSetupFile['state'], TranslationKey> = {
   missing: 'comfySetup.state.missing',
   partial: 'comfySetup.state.partial',
@@ -104,11 +112,16 @@ const STATE_KEYS: Record<ComfyModelSetupFile['state'], TranslationKey> = {
 };
 
 /** Calls `onEvent` with each model download or setup request change the server announces. */
-export function useComfyModelsEvents(onEvent: (payload: { state?: string }) => void) {
+export function useComfyModelsEvents(
+  onEvent: (payload: { state?: string; providerId?: string }) => void,
+) {
   useEffect(() => {
     const stream = createStudioEventStream();
     const off = stream.onEvent?.((event) => {
-      const typed = event as { type?: string; payload?: { state?: string } };
+      const typed = event as {
+        type?: string;
+        payload?: { state?: string; providerId?: string };
+      };
       if (typed.type === COMFY_MODELS_EVENT) onEvent(typed.payload ?? {});
     });
     return () => {
@@ -143,16 +156,7 @@ export function ComfyModelSetupDialog({
   const planLatest = useRef(0);
   const starting = useRef(false);
 
-  const describe = useCallback(
-    (reason: unknown) => {
-      const code = (reason as { code?: string } | null)?.code as
-        | ComfyModelDownloadErrorCode
-        | undefined;
-      if (code && Object.hasOwn(ERROR_KEYS, code)) return t(ERROR_KEYS[code]);
-      return reason instanceof Error ? reason.message : t('comfySetup.error.generic');
-    },
-    [t],
-  );
+  const describe = useCallback((reason: unknown) => comfyDownloadErrorText(reason, t), [t]);
 
   const load = useCallback(
     (nextInstall?: string | null) => {
@@ -357,9 +361,7 @@ export function ComfyModelSetupDialog({
                   className="text-xs text-[color:var(--wb-danger)]"
                   data-comfy-download="failed"
                 >
-                  {Object.hasOwn(ERROR_KEYS, download.error.code)
-                    ? t(ERROR_KEYS[download.error.code])
-                    : download.error.message}
+                  {comfyDownloadErrorText(download.error, t)}
                   {download.error.fileName ? ` (${download.error.fileName})` : ''}
                 </p>
               ) : null}

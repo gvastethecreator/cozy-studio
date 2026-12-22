@@ -627,6 +627,8 @@ function useInstallableCodeExtensions(onChanged: (error?: string) => void | Prom
     }
   }, []);
   useEffect(() => {
+    // Starter downloads can finish after the first read, even when setup is skipped.
+    void refreshCodeExtensions();
     void load();
   }, [load]);
   const install = async ({ sourceId, extension }: InstallableCode) => {

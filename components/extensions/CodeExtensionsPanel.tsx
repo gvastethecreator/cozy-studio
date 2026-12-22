@@ -1,11 +1,11 @@
 import { localizedServerText } from '../../lib/serverText';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { IconChevronDown as Chevron } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { ConfirmationModal } from '../ConfirmationModal';
 import WorkflowIcon from '../create/WorkflowIcon';
+import { RowDetails, RowDetailsButton } from '../settings/RowDetails';
 import { SettingsInfo } from '../settings/SettingsLayout';
 import { ComfyIcon } from '../comfy/comfyParts';
 import { WidgetNotice, WidgetRow } from '../shell/widgetParts';
@@ -221,44 +221,21 @@ function ListRow({
             {action}
           </div>
           <div className="flex justify-end">{toggle}</div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-expanded={open}
-            aria-controls={detailsId}
-            aria-label={t('extensions.row.details', { name })}
-            data-tooltip={t('extensions.row.details', { name })}
-            onClick={() => onOpenChange(!open)}
-          >
-            <Chevron
-              aria-hidden="true"
-              className={cn(
-                'transition-transform duration-200 motion-reduce:transition-none',
-                open && 'rotate-180',
-              )}
-            />
-          </Button>
+          <RowDetailsButton
+            open={open}
+            onOpenChange={onOpenChange}
+            controls={detailsId}
+            label={t('extensions.row.details', { name })}
+          />
         </div>
       </article>
       {/* A row of its own under the entry: the dense grid keeps the neighbour beside it. */}
-      <div
-        id={detailsId}
-        role="region"
-        aria-labelledby={nameId}
-        inert={!open}
-        className="col-span-full grid min-w-0 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none"
-        style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="mb-2 grid min-w-0 gap-(--space-3) rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-(--space-3) text-xs leading-relaxed [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
-            {description ? (
-              <p className="text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">{description}</p>
-            ) : null}
-            {details}
-          </div>
-        </div>
-      </div>
+      <RowDetails id={detailsId} labelledBy={nameId} open={open}>
+        {description ? (
+          <p className="text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">{description}</p>
+        ) : null}
+        {details}
+      </RowDetails>
     </>
   );
 }

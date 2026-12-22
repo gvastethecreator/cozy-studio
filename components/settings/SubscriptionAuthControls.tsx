@@ -155,6 +155,8 @@ export function useSubscriptionAuth(providerId: SubscriptionProviderId) {
   };
 }
 
+export type SubscriptionAuth = ReturnType<typeof useSubscriptionAuth>;
+
 function PendingSubscriptionAuth({
   providerId,
   status,
@@ -272,18 +274,31 @@ function SubscriptionAccountAction({
   );
 }
 
-export function SubscriptionAuthControls({
-  providerId,
-  compact = false,
-  optional = false,
-  statusHint,
-}: {
+interface SubscriptionAuthProps {
   providerId: SubscriptionProviderId;
   compact?: boolean;
   /** The provider already runs another way (CLI or key), so signing in is extra. */
   optional?: boolean;
   /** Why the provider cannot generate, shown as the tooltip of its status. */
   statusHint?: string;
+}
+
+export function SubscriptionAuthControls(props: SubscriptionAuthProps) {
+  return <SubscriptionAuthView {...props} auth={useSubscriptionAuth(props.providerId)} />;
+}
+
+/** The account of a sign-in someone else holds, such as a provider row with its own Sign in. */
+export function SubscriptionAuthView({
+  auth,
+  providerId,
+  compact = false,
+  optional = false,
+  statusHint,
+  signInOutside = false,
+}: SubscriptionAuthProps & {
+  auth: SubscriptionAuth;
+  /** The row above has the Sign in button, so a signed-out account shows nothing here. */
+  signInOutside?: boolean;
 }) {
   const {
     status,
@@ -297,7 +312,10 @@ export function SubscriptionAuthControls({
     run,
     copyCode,
     loadStatus,
-  } = useSubscriptionAuth(providerId);
+  } = auth;
+  const signedIn = status?.status === 'logged_in' || status?.status === 'pending';
+  const message = error || localizedServerText(status?.lastErrorText, status?.lastError ?? '');
+  if (signInOutside && !signedIn && !message) return null;
 
   return (
     <div
@@ -315,7 +333,7 @@ export function SubscriptionAuthControls({
           copyCode={copyCode}
           run={run}
         />
-      ) : (
+      ) : signInOutside && !signedIn ? null : (
         <div className="settings-account-auth-row">
           <div className="settings-account-identity">
             <span className="settings-account-label">{t('settings.account.webAccount')}</span>
@@ -345,9 +363,9 @@ export function SubscriptionAuthControls({
       <span role="status" aria-live="polite" className="sr-only">
         {copied ? t('settings.account.codeCopied') : ''}
       </span>
-      {error || status?.lastError ? (
+      {message ? (
         <p role="alert" className="text-xs leading-relaxed text-[color:var(--wb-danger)] ">
-          {error || localizedServerText(status?.lastErrorText, status?.lastError ?? '')}
+          {message}
         </p>
       ) : null}
       {providerId === 'google' && (

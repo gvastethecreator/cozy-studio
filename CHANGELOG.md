@@ -29,6 +29,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Compare images by touch in the viewer. Use the arrow keys in the tag and collection menus.
 - Long names are easier to read, controls fit better in narrow panels and more errors explain how to retry in English and Spanish.
 - **Every combination** counts before you click: the button shows how many images it makes, and the line below says when they pass the limit of 16 (Create → wildcards).
+- **Generate** is dimmed while something is missing, and the line below says what (Create).
 
 ### Breaking changes and upgrade
 

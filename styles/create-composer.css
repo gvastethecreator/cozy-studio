@@ -281,15 +281,23 @@
   gap: 6px;
   white-space: nowrap;
 }
-/* A workflow's main button looks the same as Generate when it cannot run. */
-.create-workspace .create-tool-footer .create-generate-button:disabled,
+/* Generate and a workflow's main button look the same when they cannot run yet. */
+.create-workspace .create-tool-footer .create-generate-button:is(:disabled, [data-generate-waits]),
 .create-workspace .workflow-primary-button:disabled {
+  --amb-albedo: var(--muted);
   background: var(--muted);
   border-color: var(--wb-line);
   color: var(--wb-muted);
   opacity: 1;
 }
-.create-workspace .create-tool-footer .create-generate-button:disabled :is(span, svg),
+.create-workspace .create-tool-footer .create-generate-button[data-generate-waits]:hover {
+  border-color: var(--create-line-hover);
+  color: var(--create-text);
+}
+.create-workspace
+  .create-tool-footer
+  .create-generate-button:is(:disabled, [data-generate-waits])
+  :is(span, svg),
 .create-workspace .workflow-primary-button:disabled :is(span, svg) {
   color: inherit;
 }

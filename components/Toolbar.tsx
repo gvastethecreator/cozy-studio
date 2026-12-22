@@ -394,7 +394,7 @@ function useToolbarController(props: ToolbarProps) {
     props.activeProviderReadiness?.status === 'off',
   );
   // Nothing runs without the local server, so its loss comes before what the provider needs.
-  const serverLost = useStudioServerLost();
+  const serverLost = useStudioServerLost() || commandCenter?.provider.status === 'offline';
   const {
     sourceFirst = false,
     ownsRail = false,
@@ -2887,6 +2887,8 @@ function ToolbarGenerateButton({ model }: { model: ToolbarModel }) {
         generateBlock ? 'grok-generate-block' : requirement ? 'generation-requirement' : undefined
       }
       data-studio-generate-button
+      // Still clickable: it moves the focus to what is missing.
+      data-generate-waits={requirement && !generateBlock && !isGenerating ? '' : undefined}
       aria-label={
         isGenerating
           ? translate('create.live.addToQueue', { outputSummary })

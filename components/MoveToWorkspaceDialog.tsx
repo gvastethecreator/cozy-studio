@@ -140,7 +140,12 @@ export function MoveToWorkspaceDialog({
           >
             {t('library.move.loadFailed')} {loadError}
           </p>
-          <Button type="button" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+          <Button
+            variant="secondary"
+            type="button"
+            size="sm"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
             {t('library.retry')}
           </Button>
         </div>

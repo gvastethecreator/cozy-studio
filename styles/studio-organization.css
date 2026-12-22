@@ -1349,3 +1349,17 @@
   outline: var(--focus-ring-width) solid var(--signal);
   outline-offset: 0;
 }
+
+/* One rule of a smart collection: what it looks at, its value and its way out. */
+.smart-rule {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.45fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+.smart-rule > :first-child,
+.smart-rule > div > span:only-child {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+}

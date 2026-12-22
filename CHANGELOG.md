@@ -49,6 +49,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Rename** one image with a name field and Enter. Several images keep the pattern and the preview (Library → F2).
 - **Organize** shows tags and collections as chips: one click adds or removes them, with Undo. The tags you use most are already there (Library, with images selected).
 - **Move** lists your workspaces with their number of images, and can make a new one on the spot (Library, with images selected).
+- **New smart collection** starts with a name and one rule. Add the rules you need and see how many images match before you create it (Library → Collections → New smart collection).
 
 ### Breaking changes and upgrade
 

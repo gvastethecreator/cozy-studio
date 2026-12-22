@@ -139,6 +139,7 @@ export function ImageCollectionsEditor({
           {error}
           {!collections && (
             <Button
+              variant="secondary"
               size="sm"
               type="button"
               onClick={() => setRevision((value) => value + 1)}

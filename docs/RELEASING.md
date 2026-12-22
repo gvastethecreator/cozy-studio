@@ -8,7 +8,7 @@ Day-to-day work and public releases live in separate repositories. Both are remo
 
 | Remote   | Repository                         | Visibility | Receives                                     |
 | -------- | ---------------------------------- | ---------- | -------------------------------------------- |
-| `origin` | `gvastethecreator/cozy-studio-dev` | Private    | All daily work: branches, commits, CI runs   |
+| `origin` | `gvastethecreator/cozy-studio-dev` | Private    | All daily work: branches and commits         |
 | `public` | `gvastethecreator/cozy-studio`     | Public     | Releases and approved hotfixes, nothing else |
 
 `main` tracks `origin/main`, so a plain `git push` always goes to the private repository. Touching `public` requires naming it on purpose.
@@ -114,7 +114,8 @@ From now on the branch takes only fixes, docs and release preparation. Features 
 All of the following must pass on the release branch:
 
 - `bun run validate` and `bun run validate:release` are green. `validate:release` includes the format check that public CI runs; format only the affected files with `bunx vp fmt <paths>` before tagging. It also runs `bun run release:showcase:check`, which stops a broken [update showcase](#update-showcase) (wrong version, missing language, a scene that makes a request, a blank scene, or a last frame that differs from its still by more than 0.1% of the pixels). Review its film strips in `.scratch/showcase-film/` in light and dark.
-- CI on `origin` is green for the branch head. If Actions is disabled or the workflow does not cover the branch, stop and report the missing gate. Do not enable it or waive the check on your own.
+- **Release gate.** Actions stays disabled on `origin`, so the gate is one full `bun run validate:release` in a clean clone of the exact commit to publish. Record the commit and the result. Any later commit needs a new run.
+- **Other systems.** The local gate covers one system. After the approved push to `public`, its CI must be green before you push the tag. The `Release` workflow must also pass before you publish the draft.
 - **Upgrade test.** Install the latest public release ZIP, create a Library with a few images, jobs and settings, and back up its data folder. Start the new build on that data. Confirm that every database migration runs, that images, settings and credentials survive, and that the app starts cleanly. Restore the backup and repeat once to prove the backup works.
 - **Clean install smoke test** of the Windows x64 ZIP built by `bun run portable:build windows-x64`: extract it to a new folder, launch it, finish onboarding and generate one image.
 - **Manual checks:** the Spanish UI, including toasts and error messages; the ComfyUI launcher; and any area named in the release notes.

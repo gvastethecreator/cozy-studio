@@ -129,7 +129,7 @@ Releases use SemVer. The `version` field in `package.json` is the version, and t
 To make a release, follow [Releasing](RELEASING.md). It covers the private and public repositories, the pre-publish audit and each approval. In short:
 
 1. On the `release/vX.Y.Z` branch, commit the new `version` in `package.json`.
-2. Wait until CI is green for that commit and the pre-publish audit is clean.
+2. Pass the [release gate](RELEASING.md#2-validate) for that commit, and finish a clean pre-publish audit.
 3. Follow [Releasing](RELEASING.md#second-history-replacement) for the beta 2 branch replacement. Each public push needs separate approval. After the branch push, tag only the approved release commit, for example `git tag -a v0.4.0 release/v0.4.0 -m "v0.4.0"`, then `git push --no-follow-tags public v0.4.0`. Never push a `v*` tag to `origin`.
 4. The `Release` workflow (`.github/workflows/release.yml`) starts. It stops if the tag does not match `package.json`. Then it runs `bun run validate:release`, builds the ZIPs for all six targets with `bun run portable:build`, and creates a draft GitHub Release with the ZIPs and a `SHA256SUMS` file.
 5. Read the draft and edit its notes. Then publish it by hand. The workflow never publishes a release.

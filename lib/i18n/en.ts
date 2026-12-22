@@ -1205,6 +1205,8 @@ export const en = {
     'Revoke: stops the ComfyUI Studio started, and the extension asks again before its next start',
   'comfyLaunch.section.none':
     'No install allowed yet. Studio asks you the first time this extension starts one.',
+  'extensions.state.asksNew': 'It now also asks to {list}.',
+  'extensions.action.reviewPermissions': { one: 'Review permission', other: 'Review permissions' },
   'extensions.state.needsApproval': 'Needs approval',
   'extensions.state.blocked': 'Not compatible',
   'extensions.origin.devFolder': 'Development folder: {folder}',

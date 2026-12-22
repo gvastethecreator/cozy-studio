@@ -85,55 +85,56 @@ it('moves the switch only after the user accepts, and keeps it off when anything
     invalid: [],
   }));
   render(<CodeExtensionsPanel />);
-  const toggle = (name: string) => screen.findByRole('switch', { name: `Turn ${name} on or off` });
-  const isOn = async (name: string) => (await toggle(name)).getAttribute('aria-checked') === 'true';
+  await screen.findByText('Example Tool');
+  const toggle = (name: string) => screen.getByLabelText(`Turn ${name} on or off`);
+  const isOn = (name: string) => toggle(name).getAttribute('aria-checked') === 'true';
 
   // An invalid provider stays off, disabled, with its reason in the row.
-  const row = (await toggle('Broken Provider')).closest('article')!;
-  expect(await isOn('Broken Provider')).toBe(false);
-  expect((await toggle('Broken Provider')).matches(':disabled,[aria-disabled="true"]')).toBe(true);
+  const row = toggle('Broken Provider').closest('article')!;
+  expect(isOn('Broken Provider')).toBe(false);
+  expect(toggle('Broken Provider').matches(':disabled,[aria-disabled="true"]')).toBe(true);
   expect(within(row).getByText(/provider description is missing or invalid/)).toBeTruthy();
 
   // Cancel.
-  fireEvent.click(await toggle('Example Tool'));
+  fireEvent.click(toggle('Example Tool'));
   fireEvent.click(
     within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }),
   );
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(enableCodeExtension).not.toHaveBeenCalled();
-  expect(await isOn('Example Tool')).toBe(false);
+  expect(isOn('Example Tool')).toBe(false);
 
   // A failed enable keeps the reason in the dialog.
   vi.mocked(enableCodeExtension).mockRejectedValueOnce(new Error('It changed. Review it again.'));
-  fireEvent.click(await toggle('Example Tool'));
+  fireEvent.click(toggle('Example Tool'));
   let dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Turn on' }));
   expect(await within(dialog).findByText('It changed. Review it again.')).toBeTruthy();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(await isOn('Example Tool')).toBe(false);
+  expect(isOn('Example Tool')).toBe(false);
 
   // An outdated provider review closes and asks again.
   vi.mocked(enableCodeExtension).mockImplementationOnce(async () => {
     server = [tool, { ...provider, providerReview: review('two') }, broken];
     throw new Error('stale');
   });
-  fireEvent.click(await toggle('Example Provider'));
+  fireEvent.click(toggle('Example Provider'));
   dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Turn on' }));
   expect(await screen.findByText(/Approval unconfirmed/)).toBeTruthy();
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(await isOn('Example Provider')).toBe(false);
+  expect(isOn('Example Provider')).toBe(false);
 
   // Accept: only then the switch moves.
   vi.mocked(enableCodeExtension).mockImplementationOnce(async () => {
     server = [{ ...tool, state: 'enabled' }, provider, broken];
     return server[0]!;
   });
-  fireEvent.click(await toggle('Example Tool'));
+  fireEvent.click(toggle('Example Tool'));
   dialog = await screen.findByRole('dialog');
-  expect(await isOn('Example Tool')).toBe(false);
+  expect(isOn('Example Tool')).toBe(false);
   fireEvent.click(within(dialog).getByRole('button', { name: 'Turn on' }));
-  await waitFor(async () => expect(await isOn('Example Tool')).toBe(true));
+  await waitFor(() => expect(isOn('Example Tool')).toBe(true));
   expect(disableCodeExtension).not.toHaveBeenCalled();
 });

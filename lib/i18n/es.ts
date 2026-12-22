@@ -1238,6 +1238,8 @@ export const es: Dictionary = {
     'Revocar: detiene el ComfyUI que inició Studio y la extensión vuelve a preguntar antes de iniciarlo',
   'comfyLaunch.section.none':
     'Aún no hay instalaciones permitidas. Studio te pregunta la primera vez que esta extensión inicie una.',
+  'extensions.state.asksNew': 'Ahora también pide {list}.',
+  'extensions.action.reviewPermissions': { one: 'Revisar permiso', other: 'Revisar permisos' },
   'extensions.state.needsApproval': 'Requiere aprobación',
   'extensions.state.blocked': 'No compatible',
   'extensions.origin.devFolder': 'Carpeta de desarrollo: {folder}',

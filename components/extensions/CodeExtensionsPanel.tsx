@@ -8,7 +8,7 @@ import { ConfirmationModal } from '../ConfirmationModal';
 import WorkflowIcon from '../create/WorkflowIcon';
 import { SettingsInfo } from '../settings/SettingsLayout';
 import { ComfyIcon } from '../comfy/comfyParts';
-import { WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
+import { WidgetNotice, WidgetRow } from '../shell/widgetParts';
 import { formatBytes, useT } from '../../lib/i18n';
 import { extensionIcon } from '../../lib/extensionIcons';
 import { invalidateGenerationProviderReads } from '../../services/studio-api/providers';
@@ -111,18 +111,20 @@ function errorText(reason: unknown) {
 
 /**
  * One entry of the list, the same for every extension: icon, name, its main action, the switch and
- * the details, each in its own column.
+ * the details, each in its own column. The description is a tooltip here and text in the details.
  */
 function ListRow({
   icon,
   name,
   update,
   description,
+  consent,
   notices = [],
   action,
   toggle,
+  index,
   requested = false,
-  open = false,
+  open,
   onOpenChange,
   details,
   rowRef,
@@ -132,68 +134,91 @@ function ListRow({
   name: string;
   /** A newer version, beside the name. */
   update?: React.ReactNode;
-  description?: React.ReactNode;
+  description?: string | null;
+  /** What turning it on allows, when the switch itself is the consent. */
+  consent?: string;
   notices?: ExtensionNotice[];
   action?: React.ReactNode;
   toggle?: React.ReactNode;
+  /** Its place in the group: the first line has no separator above it. */
+  index: number;
   requested?: boolean;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  details?: React.ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  details: React.ReactNode;
   rowRef?: React.Ref<HTMLElement>;
 } & Record<`data-${string}`, string | undefined>) {
   const { t } = useT();
   const nameId = useId();
   const detailsId = useId();
   return (
-    <article
-      ref={rowRef}
-      aria-labelledby={nameId}
-      data-requested={requested || undefined}
-      className={cn(
-        '@container -mx-(--space-2) rounded-[var(--wb-radius)] px-(--space-2) py-(--space-3) transition-colors duration-300 motion-reduce:transition-none',
-        requested && 'bg-[color:var(--accent-tint)]',
-      )}
-      {...data}
-    >
-      {/* Narrow: the controls take a second line, so the name is never squeezed. */}
-      <div className="grid min-h-8 grid-cols-[2rem_minmax(0,1fr)_2.25rem_1.75rem] items-center gap-x-2.5 gap-y-1.5 @min-[22rem]:grid-cols-[2rem_minmax(0,1fr)_auto_2.25rem_1.75rem]">
-        <span
-          aria-hidden="true"
-          className="grid size-8 place-items-center self-start rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_9%,transparent)] text-[color:var(--wb-ink)] [&_svg]:size-[1.0625rem]"
+    <>
+      <article
+        ref={rowRef}
+        aria-labelledby={nameId}
+        data-requested={requested || undefined}
+        className={cn(
+          '@container flex min-w-0 items-center border-t-(length:--wb-border-width) py-0.5',
+          index === 0
+            ? 'border-transparent'
+            : index === 1
+              ? 'border-[color:var(--wb-line)] @min-[44rem]/extensions:border-transparent'
+              : 'border-[color:var(--wb-line)]',
+        )}
+        {...data}
+      >
+        {/* Narrow: the controls take a second line, so the name is never squeezed. */}
+        <div
+          className={cn(
+            'grid min-h-11 min-w-0 flex-1 grid-cols-[2rem_minmax(0,1fr)_2.25rem_1.75rem] items-center gap-x-2 gap-y-1.5 rounded-[var(--wb-radius)] py-1 transition-colors duration-300 motion-reduce:transition-none @min-[22rem]:grid-cols-[2rem_minmax(0,1fr)_auto_2.25rem_1.75rem]',
+            requested && 'bg-[color:var(--accent-tint)]',
+          )}
         >
-          {icon}
-        </span>
-        <div className="col-span-3 grid min-w-0 gap-0.5 text-xs leading-relaxed text-[color:var(--wb-muted)] @min-[22rem]:col-span-1">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <h4
-              id={nameId}
-              className="min-w-0 [overflow-wrap:anywhere] text-sm leading-snug font-medium text-[color:var(--wb-ink)]"
-            >
-              {name}
-            </h4>
-            {update}
+          <span
+            aria-hidden="true"
+            className="grid size-8 place-items-center self-start rounded-[var(--wb-radius)] @min-[22rem]:self-center bg-[color-mix(in_srgb,var(--wb-ink)_9%,transparent)] text-[color:var(--wb-ink)] [&_svg]:size-[1.0625rem]"
+          >
+            {icon}
+          </span>
+          <div
+            data-tooltip={description || undefined}
+            className="col-span-3 grid min-w-0 gap-0.5 text-xs leading-snug text-[color:var(--wb-ink)] @min-[22rem]:col-span-1"
+          >
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h4
+                id={nameId}
+                className="min-w-0 [overflow-wrap:anywhere] text-sm leading-snug font-medium"
+              >
+                {name}
+              </h4>
+              {update}
+            </div>
+            {consent ? (
+              <p data-extension-can className="[overflow-wrap:anywhere]">
+                {consent}
+              </p>
+            ) : null}
+            {notices.map((notice) => (
+              <p
+                key={notice.text}
+                role={notice.tone === 'danger' ? 'alert' : 'status'}
+                className="flex items-start gap-1.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-[0.3125rem] size-1.5 shrink-0 rounded-full',
+                    NOTICE_DOTS[notice.tone],
+                  )}
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{notice.text}</span>
+              </p>
+            ))}
           </div>
-          {description ? <p className="[overflow-wrap:anywhere]">{description}</p> : null}
-          {notices.map((notice) => (
-            <p
-              key={notice.text}
-              role={notice.tone === 'danger' ? 'alert' : 'status'}
-              className="flex items-start gap-2 text-[color:var(--wb-ink)]"
-            >
-              <span
-                aria-hidden="true"
-                className={cn('mt-1.5 size-2 shrink-0 rounded-full', NOTICE_DOTS[notice.tone])}
-              />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{notice.text}</span>
-            </p>
-          ))}
-        </div>
-        <div className="col-span-2 flex @min-[22rem]:col-span-1 @min-[22rem]:justify-end">
-          {action}
-        </div>
-        <div className="flex justify-end">{toggle}</div>
-        {onOpenChange ? (
+          <div className="col-span-2 flex @min-[22rem]:col-span-1 @min-[22rem]:justify-end">
+            {action}
+          </div>
+          <div className="flex justify-end">{toggle}</div>
           <Button
             type="button"
             variant="ghost"
@@ -212,23 +237,56 @@ function ListRow({
               )}
             />
           </Button>
-        ) : null}
-      </div>
-      {onOpenChange ? (
-        <div
-          id={detailsId}
-          inert={!open}
-          className="grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none"
-          style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}
-        >
-          <div className="min-h-0 overflow-hidden sm:pl-[calc(2rem+0.625rem)]">
-            <div className="grid min-w-0 gap-(--space-3) px-px pt-(--space-3) pb-px text-xs leading-relaxed [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
-              {details}
-            </div>
+        </div>
+      </article>
+      {/* A row of its own under the entry: the dense grid keeps the neighbour beside it. */}
+      <div
+        id={detailsId}
+        role="region"
+        aria-labelledby={nameId}
+        inert={!open}
+        className="col-span-full grid min-w-0 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none"
+        style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="mb-2 grid min-w-0 gap-(--space-3) rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-(--space-3) text-xs leading-relaxed [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
+            {description ? (
+              <p className="text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">{description}</p>
+            ) : null}
+            {details}
           </div>
         </div>
-      ) : null}
-    </article>
+      </div>
+    </>
+  );
+}
+
+/** What it may do beside the facts, side by side when they fit. */
+function DetailColumns({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid min-w-0 gap-x-(--space-6) gap-y-(--space-3) @min-[44rem]/extensions:grid-cols-2">
+      {children}
+    </div>
+  );
+}
+
+function DetailFacts({ children }: { children: React.ReactNode }) {
+  return (
+    <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5">
+      {children}
+    </dl>
+  );
+}
+
+function DetailPermissions(props: React.ComponentProps<typeof PermissionList>) {
+  const { t } = useT();
+  return (
+    <section className="grid content-start gap-1.5">
+      <h5 className="font-semibold text-[color:var(--wb-ink)]">
+        {t('extensions.trust.permissions')}
+      </h5>
+      <PermissionList {...props} />
+    </section>
   );
 }
 
@@ -267,10 +325,22 @@ function extensionNotices({
   t: ReturnType<typeof useT>['t'];
 }) {
   const notices: ExtensionNotice[] = [];
-  if (extension.state === 'needs_approval')
+  const added = extension.state === 'needs_approval' ? extension.newPermissions : [];
+  if (added.length)
+    notices.push({
+      text: t('extensions.state.asksNew', {
+        // The permission sentences start with a verb, so they continue this one.
+        list: added
+          .map((permission) => t(PERMISSION_KEYS[permission]))
+          .map((text) => text.charAt(0).toLowerCase() + text.slice(1))
+          .join('; '),
+      }),
+      tone: 'warning',
+    });
+  else if (extension.state === 'needs_approval' && !reason)
     notices.push({ text: t('extensions.state.needsApproval'), tone: 'warning' });
   const blocked = extension.state === 'blocked' ? t('extensions.state.blocked') : null;
-  if (blocked || reason)
+  if (!added.length && (blocked || reason))
     notices.push({ text: [blocked, reason].filter(Boolean).join(' · '), tone: 'warning' });
   if (extension.lastError)
     notices.push({
@@ -283,7 +353,7 @@ function extensionNotices({
 function ExtensionFacts({ extension }: { extension: CodeExtensionListItem }) {
   const { t, language } = useT();
   return (
-    <WidgetRows>
+    <DetailFacts>
       <WidgetRow label={t('extensions.row.extension')} className="[overflow-wrap:anywhere]">
         {extension.title} {extension.version}{' '}
         <code className="text-[11px] text-[color:var(--wb-muted)]">{extension.id}</code>
@@ -309,12 +379,13 @@ function ExtensionFacts({ extension }: { extension: CodeExtensionListItem }) {
       {extension.dataBytes > 0 ? (
         <WidgetRow label={t('extensions.row.data')}>{formatBytes(extension.dataBytes)}</WidgetRow>
       ) : null}
-    </WidgetRows>
+    </DetailFacts>
   );
 }
 
 function ExtensionRow({
   extension,
+  index,
   update,
   keys,
   requested,
@@ -323,6 +394,7 @@ function ExtensionRow({
   onOpenView,
 }: {
   extension: CodeExtensionListItem;
+  index: number;
   update?: React.ReactNode;
   keys: ExtensionKeyState;
   requested: boolean;
@@ -455,17 +527,14 @@ function ExtensionRow({
           keys={enabled && extension.official && review.approvalId ? keys : undefined}
         />
       ) : null}
-      <ExtensionFacts extension={extension} />
-      <section className="grid gap-1.5">
-        <h5 className="font-semibold text-[color:var(--wb-ink)]">
-          {t('extensions.trust.permissions')}
-        </h5>
-        <PermissionList
+      <DetailColumns>
+        <DetailPermissions
           permissions={extension.permissions}
           added={extension.state === 'needs_approval' ? extension.newPermissions : []}
         />
-      </section>
-      <div className="flex flex-wrap gap-(--space-2) empty:hidden">
+        <ExtensionFacts extension={extension} />
+      </DetailColumns>
+      <div className="flex flex-wrap justify-end gap-(--space-2) empty:hidden">
         {!stopped ? reload : null}
         {extension.dataBytes > 0 ? (
           <Button
@@ -499,21 +568,13 @@ function ExtensionRow({
         rowRef={rowRef}
         data-code-extension={extension.id}
         data-state={extension.state}
+        index={index}
         requested={requested}
         icon={<ExtensionGlyph extension={extension} />}
         name={label.name}
         update={update}
-        description={
-          <>
-            {label.description}
-            {/* Turning an official extension on is the consent, so the row says what it may do. */}
-            {switchConsents ? (
-              <span data-extension-can className="mt-1 block text-[color:var(--wb-ink)]">
-                {t('extensions.official.can', { list: canDo })}
-              </span>
-            ) : null}
-          </>
-        }
+        description={label.description}
+        consent={switchConsents ? t('extensions.official.can', { list: canDo }) : undefined}
         notices={notices}
         open={open}
         onOpenChange={setOpen}
@@ -521,7 +582,18 @@ function ExtensionRow({
         action={
           extension.state === 'needs_approval' && canTurnOn ? (
             <Button type="button" size="xs" disabled={busy} onClick={onTrust}>
-              {t('extensions.action.review')}
+              {extension.newPermissions.length ? (
+                <>
+                  <span className="@min-[22rem]:hidden">{t('extensions.action.review')}</span>
+                  <span className="hidden @min-[22rem]:inline">
+                    {t('extensions.action.reviewPermissions', {
+                      count: extension.newPermissions.length,
+                    })}
+                  </span>
+                </>
+              ) : (
+                t('extensions.action.review')
+              )}
             </Button>
           ) : stopped && reload ? (
             reload
@@ -595,7 +667,7 @@ function OnFirstOpen({ open, children }: { open: boolean; children: React.ReactN
   return shown ? children : null;
 }
 
-type InstallableCode = { sourceId: string; extension: AvailableExtension };
+type InstallableCode = { sourceId: string; source: string; extension: AvailableExtension };
 
 /** What the configured sources publish that is not installed, or that has an update. */
 function useInstallableCodeExtensions(onChanged: (error?: string) => void | Promise<void>) {
@@ -619,7 +691,7 @@ function useInstallableCodeExtensions(onChanged: (error?: string) => void | Prom
                 extension.kind === 'code' &&
                 (extension.installedVersion === null || extension.updateAvailable),
             )
-            .map((extension) => ({ sourceId: source.id, extension })),
+            .map((extension) => ({ sourceId: source.id, source: source.label, extension })),
         ),
       );
     } catch (reason) {
@@ -690,35 +762,54 @@ function AvailableGlyph({ entry: { icon, workflowOffer } }: { entry: AvailableEx
 
 function AvailableRow({
   item,
+  index,
   offers,
   requested,
 }: {
   item: InstallableCode;
+  index: number;
   offers: ReturnType<typeof useInstallableCodeExtensions>;
   requested: boolean;
 }) {
-  const { language } = useT();
+  const { t, language } = useT();
   const rowRef = useScrollWhenRequested(requested);
+  const [open, setOpen] = useState(requested);
+  useEffect(() => {
+    if (requested) setOpen(true);
+  }, [requested]);
   const { title, description } = localizeExtension(item.extension, language);
+  const permissions = item.extension.workflowOffer?.permissions;
   return (
     <ListRow
       rowRef={rowRef}
       data-available-code-extension={item.extension.id}
+      index={index}
       requested={requested}
       icon={<AvailableGlyph entry={item.extension} />}
       name={title}
-      description={
-        <>
-          {description ? <span className="block">{description}</span> : null}
-          {item.extension.version} · <code className="text-[11px]">{item.extension.id}</code>
-        </>
-      }
+      description={description}
       action={<InstallButton item={item} offers={offers} />}
+      open={open}
+      onOpenChange={setOpen}
+      details={
+        <DetailColumns>
+          {permissions ? <DetailPermissions permissions={permissions} /> : null}
+          <DetailFacts>
+            <WidgetRow label={t('extensions.row.extension')} className="[overflow-wrap:anywhere]">
+              {item.extension.title} {item.extension.version}{' '}
+              <code className="text-[11px] text-[color:var(--wb-muted)]">{item.extension.id}</code>
+            </WidgetRow>
+            <WidgetRow label={t('extensions.trust.source')} className="[overflow-wrap:anywhere]">
+              {item.source}
+            </WidgetRow>
+          </DetailFacts>
+        </DetailColumns>
+      }
     />
   );
 }
 
-const LIST = 'grid divide-y divide-[color:var(--wb-line)]';
+const LIST = 'grid';
 type ListFilter = 'all' | 'on' | 'off';
 
 export function CodeExtensionsPanel({
@@ -782,9 +873,10 @@ export function CodeExtensionsPanel({
         name: extensionLabel(extension, language).name,
         on: extension.state === 'enabled',
         due: extension.state === 'needs_approval',
-        row: (
+        row: (index: number) => (
           <ExtensionRow
             extension={extension}
+            index={index}
             update={update ? <InstallButton item={update} offers={offers} /> : null}
             keys={keys}
             requested={requestedId === extension.id}
@@ -858,8 +950,8 @@ export function CodeExtensionsPanel({
       ) : null}
       {visible.length ? (
         <div className={LIST}>
-          {visible.map((entry) => (
-            <div key={entry.key}>{entry.row}</div>
+          {visible.map((entry, index) => (
+            <div key={entry.key}>{entry.row(index)}</div>
           ))}
         </div>
       ) : (
@@ -911,10 +1003,11 @@ export function CodeExtensionsPanel({
             />
           </div>
           <div className={LIST}>
-            {available.map((item) => (
+            {available.map((item, index) => (
               <div key={`${item.sourceId}:${item.extension.id}`}>
                 <AvailableRow
                   item={item}
+                  index={index}
                   offers={offers}
                   requested={requestedId === item.extension.id}
                 />

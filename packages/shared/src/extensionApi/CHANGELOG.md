@@ -2,6 +2,10 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.40.0
+
+- `rail.icon`, a workflow `icon` and the release `icon` accept `banner`, `box`, `eye`, `shapes`, `message` and `volume`, so similar extensions can look different. An older Studio shows its neutral icon, so a manifest can name one without raising `studioApi`.
+
 ## 1.39.0
 
 - A server with `catalog.read` can set `contributes.librarySearch`. Studio posts a workspaceId, query (text or imageId), candidateIds and limit to `search/rank`. Return an array of ranked IDs. The first enabled contributor serves the Library. Return [RankedStatus](../catalogRanked.ts) from POST `search/status` with a workspaceId, and POST `search/action` with workspaceId and action. Require `confirm: "purge-index"` to purge. An optional modelId prompts the user to download before activation. Emit `index_changed` with workspaceId and changedCount after an indexing batch.

@@ -21,10 +21,17 @@ import {
   IconBulbFilled as Bulb,
   IconLayersSubtract as LayersSplit,
   IconCameraRotate as CameraRotate,
+  IconLayoutBoardSplitFilled as Banner,
+  IconBoxFilled as Box,
+  IconEyeFilled as Eye,
+  IconIconsFilled as Shapes,
+  IconMessage2Filled as Message,
+  IconVolume as Volume,
 } from '@tabler/icons-react';
 import type { CodeExtensionWorkflowIcon } from '../../packages/shared/src/extensionApi/manifest';
 
 // The generic icon keys a workflow extension may name (API 1.3.2); built-in workflows use them too.
+// `lib/extensionIcons.ts` holds the ones for the rail.
 const ICONS: Record<CodeExtensionWorkflowIcon, typeof Network> = {
   image: MediaImage,
   wand: MagicWand,
@@ -46,6 +53,12 @@ const ICONS: Record<CodeExtensionWorkflowIcon, typeof Network> = {
   grid: ViewGrid,
   database: Database,
   table: Table,
+  banner: Banner,
+  box: Box,
+  eye: Eye,
+  shapes: Shapes,
+  message: Message,
+  volume: Volume,
 };
 
 const WORKFLOW_ICONS: Record<string, CodeExtensionWorkflowIcon> = {

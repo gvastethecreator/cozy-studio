@@ -191,7 +191,7 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `
 
 - A style pack installed with 0.3.0 loads in beta 2. You do not need to remove or install it again.
 - A newer release of a pack can add its own collections, names and icons. Update it in **Settings → Styles**.
-- Beta 2 uses Extension API 1.39.0. The official code catalog stays at `index-api-1.38.json`. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
+- Beta 2 uses Extension API 1.40.0. The official code catalog stays at `index-api-1.38.json`. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
 - Pack authors: a pack declares its own collections and presentation in its manifest. See [architecture](ARCHITECTURE.md).
 
 ## For agents

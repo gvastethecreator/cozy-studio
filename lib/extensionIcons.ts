@@ -1,7 +1,12 @@
 import {
+  IconBoxFilled as Box,
+  IconEyeFilled as Eye,
   IconFlaskFilled as Flask,
   IconFoldersFilled as Folders,
+  IconIconsFilled as Shapes,
+  IconLayoutBoardSplitFilled as Banner,
   IconLayoutSidebarFilled as LayoutLeft,
+  IconMessage2Filled as Message,
   IconPhotoSearch,
   IconPhotoFilled as Photo,
   IconPuzzleFilled as Puzzle,
@@ -9,6 +14,7 @@ import {
   IconSparklesFilled as Sparks,
   IconTableFilled as Table,
   IconTagsFilled as Tags,
+  IconVolume as Volume,
   IconWandFilled as MagicWand,
 } from '@tabler/icons-react';
 
@@ -25,6 +31,12 @@ const EXTENSION_ICONS: Record<string, typeof Puzzle> = {
   layout: LayoutLeft,
   scissors: Scissors,
   table: Table,
+  banner: Banner,
+  box: Box,
+  eye: Eye,
+  shapes: Shapes,
+  message: Message,
+  volume: Volume,
 };
 
 /**

@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.39.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.40.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -48,7 +48,10 @@ export type CodeExtensionToolAccess = (typeof CODE_EXTENSION_TOOL_ACCESS)[number
 /** Tool prefixes that belong to Studio and its built-in modules. */
 export const RESERVED_MCP_TOOL_PREFIXES = ['studio_', 'page_'] as const;
 
-/** Generic rail icons Studio draws for extensions; an unknown key falls back to `puzzle`. */
+/**
+ * Generic rail icons Studio draws for extensions (`banner` to `volume` since 1.40.0). An unknown key
+ * falls back to `puzzle`.
+ */
 export const CODE_EXTENSION_RAIL_ICONS = [
   'puzzle',
   'tags',
@@ -59,12 +62,18 @@ export const CODE_EXTENSION_RAIL_ICONS = [
   'flask',
   'layout',
   'scissors',
+  'banner',
+  'box',
+  'eye',
+  'shapes',
+  'message',
+  'volume',
 ] as const;
 export type CodeExtensionRailIcon = (typeof CODE_EXTENSION_RAIL_ICONS)[number];
 
 /**
- * Generic workflow icons Studio draws (API 1.3.2; `table` since 1.22.0). An unknown key falls back
- * to a neutral icon.
+ * Generic workflow icons Studio draws (API 1.3.2; `table` since 1.22.0, `banner` to `volume` since
+ * 1.40.0). An unknown key falls back to a neutral icon.
  */
 export const CODE_EXTENSION_WORKFLOW_ICONS = [
   'image',
@@ -87,6 +96,12 @@ export const CODE_EXTENSION_WORKFLOW_ICONS = [
   'grid',
   'database',
   'table',
+  'banner',
+  'box',
+  'eye',
+  'shapes',
+  'message',
+  'volume',
 ] as const;
 export type CodeExtensionWorkflowIcon = (typeof CODE_EXTENSION_WORKFLOW_ICONS)[number];
 

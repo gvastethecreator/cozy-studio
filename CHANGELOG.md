@@ -43,6 +43,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Extensions at a glance:** two columns, grouped into workflows, tools and providers, with the ones you can install beside the ones you have. Point at a name to read what it does. What needs your approval comes first and says why (Settings → Extensions).
 - **Open** also works for workflows: it takes you to Create with that workflow ready (Settings → Extensions).
 - **Install** continues to the question that turns the extension on, so you no longer look for it in the list. Cancel keeps it installed and off (Settings → Extensions).
+- Six more icons for extensions, so that similar ones no longer look the same. Each extension starts to use its own with its next version.
 
 ### Breaking changes and upgrade
 

@@ -1,4 +1,4 @@
-// Visual groups of imported references from their SigLIP 2 vectors. The method and its numbers were
+// Visual groups of imported references from their stored vectors. The method and its numbers were
 // measured on real Libraries: do not retune them without a new measurement.
 const D = 768;
 const TIGHT = 0.65;

@@ -149,6 +149,13 @@ export const es: Dictionary = {
   'library.tools.view': 'Vista',
   'library.search': 'Buscar en Biblioteca',
   'library.searchPlaceholder': 'Buscar o #etiqueta',
+  'library.similar.offer':
+    'Conservamos tu índice. Para volver a buscar, instala Búsqueda de imágenes en Ajustes → Extensiones.',
+  'library.similar.download': 'Descargar y activar',
+  'library.similar.phase.cancelled': 'Descarga cancelada',
+  'library.similar.error.space': 'Libera espacio en el disco y vuelve a intentarlo.',
+  'library.similar.megabytes': '{size} MB',
+  'library.similar.missing': 'Sin descargar',
   'library.similar.title': 'Buscar por similitud',
   'library.similar.intro': 'Describe una escena o elige una imagen. Todo se procesa en tu equipo.',
   'library.similar.row.download': 'Descarga',
@@ -762,9 +769,8 @@ export const es: Dictionary = {
   'library.suggestions.kind.word': 'Prompt: {detail}',
   'library.suggestions.kind.fileName': 'Nombre de archivo: {detail}',
   'library.suggestions.kind.visual': 'Parecidas: {detail}',
-  'library.suggestions.visualOff': 'Más grupos por parecido necesitan la búsqueda por similitud.',
-  'library.suggestions.visualOffHint':
-    'Activa la búsqueda por similitud en la barra de la biblioteca. Sugerir no inicia la descarga.',
+  'library.suggestions.visualOff': 'Faltan datos para agrupar por aspecto.',
+  'library.suggestions.visualOffHint': 'Busca Búsqueda de imágenes en Ajustes → Extensiones.',
   'library.suggestions.visualPending': {
     one: '{count} referencia aún no está indexada.',
     other: '{count} referencias aún no están indexadas.',
@@ -1764,20 +1770,6 @@ export const es: Dictionary = {
   'news.workflow': 'Añade flujos a Crear',
   'news.workflowIntro': 'Elige extensiones y revisa sus permisos en conjunto.',
   'news.duplicates': 'Revisa los duplicados',
-  'news.similarity': 'Busca por similitud',
-  'news.similarityIntro': 'Encuentra imágenes con una descripción o un ejemplo visual.',
-  'news.similarityHelp':
-    'Prueba una frase o la imagen de ejemplo. Las coincidencias más cercanas pasan al principio. En Biblioteca, la primera activación descarga el motor y el modelo para buscar en tu equipo.',
-  'news.landscape': 'Casa entre montañas',
-  'news.photoStudio': 'Estudio de fotos',
-  'news.artDesk': 'Mesa de dibujo',
-  'news.exampleImage': 'Esta imagen',
-  'news.landscapeHint':
-    'Primero aparece la casa. El cuadro de la mesa muestra un paisaje parecido.',
-  'news.photoStudioHint': 'La cámara y los focos sitúan la sesión de fotos en primer lugar.',
-  'news.exampleImageHint':
-    'Primero aparece la mesa de dibujo. Ambas imágenes muestran una taza junto a unos bocetos.',
-  'news.configureSimilarity': 'Abrir la búsqueda por similitud en Biblioteca',
   'news.duplicatesIntro':
     'Compara archivos idénticos e imágenes parecidas antes de elegir qué conservar.',
   'news.setup': 'Vuelve a tu configuración',

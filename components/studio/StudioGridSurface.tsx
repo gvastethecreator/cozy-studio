@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../../hooks/useLibraryUrlState';
-import type { SemanticQuery } from '../../packages/shared/src/catalogSemantic';
+import type { RankedQuery } from '../../packages/shared/src/catalogRanked';
 import React, { useCallback, useRef, useState } from 'react';
 
 import type { CatalogTrashSummaryFacet } from '../../packages/shared/src';
@@ -16,8 +16,8 @@ import { ImageGrid } from '../ImageGrid';
 import { COMPARE_MAX_IMAGES, ImageComparison } from '../ImageComparison';
 
 export interface StudioGridSurfaceProps {
-  semantic?: SemanticQuery;
-  onSemanticChange?: (query: SemanticQuery | null) => void;
+  ranked?: RankedQuery;
+  onRankedChange?: (query: RankedQuery | null) => void;
   libraryFilters: LibraryFilters;
   onLibraryFiltersChange: (filters: Partial<LibraryFilters>) => void;
   onCreate?: () => void;
@@ -75,8 +75,8 @@ export interface StudioGridSurfaceProps {
 const EMPTY_WORKSPACES: Workspace[] = [];
 
 export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
-  semantic,
-  onSemanticChange,
+  ranked,
+  onRankedChange,
   libraryFilters,
   onLibraryFiltersChange,
   onCreate,
@@ -261,8 +261,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
       <div className="flex-1 relative min-h-0">
         <ErrorBoundary fallbackMessage={t('errorBoundary.grid')}>
           <ImageGrid
-            semantic={semantic}
-            onSemanticChange={onSemanticChange}
+            ranked={ranked}
+            onRankedChange={onRankedChange}
             libraryFilters={libraryFilters}
             onLibraryFiltersChange={onLibraryFiltersChange}
             workspaceId={libraryScopeKey}

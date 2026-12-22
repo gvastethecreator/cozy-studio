@@ -4,11 +4,8 @@ import {
   withServerText,
 } from '../../../packages/shared/src/serverMessages';
 import { Hono, type HonoRequest } from 'hono';
-import {
-  SEMANTIC_ACTIONS,
-  semanticQuerySchema,
-} from '../../../packages/shared/src/catalogSemantic';
-import type { SemanticSearch } from './semantic';
+import { rankedQuerySchema, type LibraryRanker } from '../../../packages/shared/src/catalogRanked';
+import { referenceGroups } from './referenceGroups';
 import {
   CATALOG_ORIGIN_FILTERS,
   ALREADY_IN_LIBRARY,
@@ -89,7 +86,7 @@ interface CatalogCommandsBoundary {
 }
 
 export interface CreateCatalogRoutesDependencies {
-  semanticSearch?: () => Pick<SemanticSearch, 'status' | 'act' | 'rank' | 'groups'> | undefined;
+  rankedSearch?: LibraryRanker;
   catalogStore: StudioCatalogStore;
   catalogCommands: CatalogCommandsBoundary;
   checkRestoreDuplicates?: () => boolean;
@@ -263,7 +260,7 @@ async function readCatalogCommandFilter(
 }
 
 export function createCatalogRoutes({
-  semanticSearch,
+  rankedSearch,
   catalogStore,
   catalogCommands,
   checkRestoreDuplicates = () => true,
@@ -355,47 +352,27 @@ export function createCatalogRoutes({
     }
   });
 
-  routes.get('/semantic', (c) => {
+  routes.get('/ranked', async (c) => {
     const workspace = c.req.query('workspace_id');
     if (!workspace || !getWorkspace(workspace))
       return c.json(
         { error: 'Unknown workspace.', errorText: serverText('library.workspace') },
         400,
       );
-    const search = semanticSearch?.();
-    if (!search) return c.json({ error: 'Semantic search unavailable.' }, 409);
-    return c.json(search.status(workspace));
-  });
-
-  routes.post('/semantic/action', async (c) => {
-    if (!isLocalStudioAction(c.req))
-      return c.json({ error: 'Use the local Library controls.' }, 403);
-    const body = await readJsonRecord(c.req).catch(() => null);
-    const workspace = c.req.query('workspace_id');
-    const action = SEMANTIC_ACTIONS.find((item) => item === body?.action);
-    if (!workspace || !getWorkspace(workspace) || !action)
-      return c.json({ error: 'Invalid workspace or action.' }, 400);
-    if (action === 'purge' && body?.confirm !== 'purge-index') {
-      return c.json(
-        { error: 'Confirm removal of the workspace index.', code: 'confirmation_required' },
-        400,
-      );
-    }
     try {
-      const search = semanticSearch?.();
-      if (!search) return c.json({ error: 'Semantic search unavailable.' }, 409);
-      return c.json(await search.act(workspace, action));
+      if (rankedSearch) return c.json(await rankedSearch.status(workspace));
     } catch {
-      return c.json({ error: 'Semantic search action unavailable.' }, 409);
+      /* Extension stopped. */
     }
+    return c.json({ error: 'No active Library search extension.' }, 409);
   });
 
-  routes.post('/semantic', async (c) => {
+  routes.post('/ranked', async (c) => {
     const filters = catalogFiltersFromUrl(c.req.url);
     const error = validateCatalogQueryParams(c.req.url, filters);
     if (error) return c.json({ error }, 400);
     const workspaceId = filters.workspaceId;
-    const query = semanticQuerySchema.safeParse(await c.req.json().catch(() => null));
+    const query = rankedQuerySchema.safeParse(await c.req.json().catch(() => null));
     if (
       !query.success ||
       !workspaceId ||
@@ -411,12 +388,12 @@ export function createCatalogRoutes({
       !Number.isSafeInteger(filters.limit) ||
       filters.limit < 1
     ) {
-      return c.json({ error: 'Invalid workspace, filters or semantic query.' }, 400);
+      return c.json({ error: 'Invalid workspace, filters or ranked query.' }, 400);
     }
     try {
-      const search = semanticSearch?.();
-      if (!search) return c.json({ error: 'Semantic search unavailable.' }, 409);
-      const page = await catalogStore.querySemanticCatalog(
+      const search = rankedSearch;
+      if (!search) return c.json({ error: 'Ranked search unavailable.' }, 409);
+      const page = await catalogStore.queryRankedCatalog(
         { ...filters, workspaceId },
         query.data,
         search,
@@ -425,10 +402,7 @@ export function createCatalogRoutes({
         return c.json({ ...page, colorPending: scheduleColorAnalysis(workspaceId) });
       return c.json(page);
     } catch {
-      return c.json(
-        { error: 'Semantic search is unavailable for this workspace or example.' },
-        409,
-      );
+      return c.json({ error: 'Ranked search is unavailable for this workspace or example.' }, 409);
     }
   });
 
@@ -477,14 +451,7 @@ export function createCatalogRoutes({
       if (source !== 'outputs' && source !== 'references')
         throw new Error('Use source outputs or references.');
       if (source === 'outputs') return c.json(catalogStore.suggestOrganization(workspaceId));
-      // Groups by look read stored vectors only; without the index the file-name groups stand alone.
-      const search = semanticSearch?.();
-      return c.json(
-        await catalogStore.suggestReferences(
-          workspaceId,
-          search && ((workspace, ids) => search.groups(workspace, ids)),
-        ),
-      );
+      return c.json(await catalogStore.suggestReferences(workspaceId, referenceGroups));
     } catch (error) {
       return c.json(collectionError(error), 400);
     }

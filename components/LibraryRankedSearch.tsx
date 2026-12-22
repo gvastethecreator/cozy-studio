@@ -9,65 +9,60 @@ import { ComfyDot } from './comfy/comfyParts';
 import { WidgetHeader, WidgetNotice, WidgetRow, WidgetRows } from './shell/widgetParts';
 import { useT } from '../lib/i18n';
 import {
-  SEMANTIC_RESULT_LIMIT,
-  type SemanticQuery,
-  type SemanticStatus,
-  type SemanticAction,
-} from '../packages/shared/src/catalogSemantic';
-import { semanticSearchStatus, changeSemanticSearch } from '../services/studio-api/catalog';
+  RANKED_RESULT_LIMIT,
+  type RankedQuery,
+  type RankedStatus,
+  type RankedAction,
+} from '../packages/shared/src/catalogRanked';
+import { rankedSearchStatus, changeRankedSearch } from '../services/studio-api/catalog';
 import type { GeneratedImage } from '../types';
-import { useWorkspaceState } from '../contexts/WorkspaceContext';
+import { StudioApiError } from '../services/studio-api/http';
 
 /** The state dots of the status bar panels. */
 const PHASE_DOTS = {
   unavailable: 'off',
   off: 'off',
+  cancelled: 'off',
   downloading: 'starting',
   checking: 'starting',
   indexing: 'starting',
   paused: 'off',
   ready: 'running',
   error: 'failed',
-} as const satisfies Record<SemanticStatus['phase'], string>;
+} as const satisfies Record<RankedStatus['phase'], string>;
 
 interface Props {
+  extensionId: string;
   workspaceId: string;
-  query?: SemanticQuery;
-  onChange: (query: SemanticQuery | null) => void;
+  query?: RankedQuery;
+  onChange: (query: RankedQuery | null) => void;
   example?: GeneratedImage;
 }
 
 /** Mounted per workspace. Only an explicit action may install files or change the index. */
-export function LibrarySemanticSearch({ workspaceId, query, onChange, example }: Props) {
+export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange, example }: Props) {
   const { t, formatNumber } = useT();
   const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState<SemanticStatus | null>(null);
+  const [status, setStatus] = useState<RankedStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<RankedStatus['error']>(null);
   const [failed, setFailed] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
   const polling = useRef(false);
   const [confirm, setConfirm] = useState(false);
   const [text, setText] = useState('');
   const revision = useRef(0);
-  const { similarityRequest, setSimilarityRequest } = useWorkspaceState();
-  const requested = similarityRequest === workspaceId;
   useEffect(() => {
     if (busy) return;
     const token = ++revision.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const read = async () => {
       try {
-        const next = await semanticSearchStatus(workspaceId);
+        const next = await rankedSearchStatus(workspaceId);
         if (revision.current !== token) return;
         setStatus(next);
         setReadFailed(false);
         polling.current = ['downloading', 'checking', 'indexing'].includes(next.phase);
-        if (requested) {
-          setText(query && 'text' in query ? query.text : '');
-          setFailed(false);
-          setOpen(true);
-          setSimilarityRequest(null);
-        }
         if (polling.current) timer = setTimeout(read, 1200);
       } catch {
         if (revision.current !== token) return;
@@ -76,10 +71,6 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
           setReadFailed(true);
           timer = setTimeout(read, 3000);
         } else setFailed(true);
-        if (requested) {
-          setOpen(true);
-          setSimilarityRequest(null);
-        }
       }
     };
     void read();
@@ -87,45 +78,50 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
       ++revision.current;
       clearTimeout(timer);
     };
-  }, [workspaceId, open, busy, requested, setSimilarityRequest, query]);
-  const act = async (action: SemanticAction) => {
+  }, [workspaceId, open, busy, query]);
+  const act = async (action: RankedAction) => {
     if (busy || (action === 'purge' && !confirm)) return;
+    setActionError(null);
     setBusy(true);
     setConfirm(false);
     setFailed(false);
     try {
       setStatus(
-        await changeSemanticSearch(
+        await changeRankedSearch(
+          extensionId,
           workspaceId,
           action,
+          status,
           action === 'purge' ? 'purge-index' : undefined,
         ),
       );
       if (query && ['disable', 'purge', 'rebuild'].includes(action)) onChange(null);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      if (status && error instanceof StudioApiError && action === 'activate')
+        setActionError(error.status === 507 ? 'space' : 'network');
+      else setFailed(true);
     } finally {
       setBusy(false);
     }
   };
   // A popover mounted already open skips initial focus. Mount the trigger during the status read.
-  if (!status?.supported && !query && !failed && !open && !requested) return null;
+
   const title = t('library.similar.title');
   const phase = status?.phase;
   const canSearch =
     status && status.indexed > 0 && ['ready', 'indexing', 'paused'].includes(status.phase);
-  const setup = phase === 'off' || phase === 'error';
+  const setup = phase === 'off' || phase === 'cancelled' || phase === 'error';
   // A silent re-check keeps the form mounted so typing and focus survive; only submit waits.
   const showForm = canSearch || (phase === 'checking' && !!status && status.indexed > 0);
   const busyPhase = phase === 'downloading' || phase === 'checking' || phase === 'indexing';
   const hasCounts = !!status && phase !== 'downloading' && (status.total > 0 || phase === 'ready');
   const quiet = 'm-0 text-[color:var(--wb-muted)]';
   const size = (bytes: number) => formatNumber(Math.ceil(bytes / 1_000_000));
-  const submit = (value: SemanticQuery) => {
+  const submit = (value: RankedQuery) => {
     onChange(value);
     setOpen(false);
   };
-  const actionButton = (action: SemanticAction) => (
+  const actionButton = (action: RankedAction) => (
     <Button
       type="button"
       size="sm"
@@ -133,7 +129,11 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
       disabled={busy}
       onClick={() => void act(action)}
     >
-      {t(`library.similar.action.${action}`)}
+      {action === 'activate' && status?.modelId
+        ? t('library.similar.download')
+        : action === 'disable' && phase === 'downloading'
+          ? t('confirm.cancel')
+          : t(`library.similar.action.${action}`)}
     </Button>
   );
   return (
@@ -178,7 +178,11 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
               {phase && (
                 <>
                   <ComfyDot status={PHASE_DOTS[phase]} className="size-1.5" />
-                  <span className="truncate">{t(`library.similar.phase.${phase}`)}</span>
+                  <span>
+                    {phase === 'off' && status?.modelId
+                      ? t('library.similar.missing')
+                      : t(`library.similar.phase.${phase}`)}
+                  </span>
                 </>
               )}
             </WidgetHeader>
@@ -195,6 +199,11 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
             {phase === 'unavailable' && <p className={quiet}>{t('library.similar.unsupported')}</p>}
             {status?.supported && (
               <>
+                {actionError && (
+                  <WidgetNotice tone="danger" alert>
+                    {t(`library.similar.error.${actionError}`)}
+                  </WidgetNotice>
+                )}
                 {status.error && (
                   <WidgetNotice tone="danger" alert>
                     {t(`library.similar.error.${status.error}`)}
@@ -215,7 +224,17 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
                 )}
                 {(setup || phase === 'downloading' || hasCounts) && (
                   <WidgetRows>
-                    {(setup || phase === 'downloading') && (
+                    {setup &&
+                      status.downloadBytes > 0 &&
+                      status.downloads?.map((file) => (
+                        <WidgetRow key={file.name} label={file.name} className="tabular-nums">
+                          {file.source} ·{' '}
+                          {t('library.similar.megabytes', {
+                            size: formatNumber(Math.round(file.bytes / 1_000_000)),
+                          })}
+                        </WidgetRow>
+                      ))}
+                    {((setup && status.downloadBytes > 0) || phase === 'downloading') && (
                       <WidgetRow
                         label={t('library.similar.row.download')}
                         note={t('library.similar.row.downloadNote')}
@@ -274,7 +293,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
                         type="submit"
                         disabled={busy || !canSearch || !text.trim()}
                         aria-label={t('library.similar.submit')}
-                        data-tooltip={t('library.similar.limit', { count: SEMANTIC_RESULT_LIMIT })}
+                        data-tooltip={t('library.similar.limit', { count: RANKED_RESULT_LIMIT })}
                         size="icon"
                       >
                         <IconSearch aria-hidden="true" />
@@ -304,7 +323,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
                 {(phase === 'downloading' || phase === 'checking') && actionButton('disable')}
                 {phase === 'indexing' && actionButton('pause')}
                 {phase === 'paused' && actionButton('resume')}
-                {(phase !== 'off' || status.indexed > 0 || status.failed > 0) &&
+                {(!setup || status.indexed > 0 || status.failed > 0) &&
                   phase !== 'downloading' &&
                   phase !== 'checking' && (
                     <details className="studio-disclosure library-similar-manage">
@@ -336,7 +355,7 @@ export function LibrarySemanticSearch({ workspaceId, query, onChange, example }:
                           </div>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-2 gap-2 pt-1">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2 pt-1">
                           {phase === 'ready' && actionButton('pause')}
                           {(phase === 'ready' || phase === 'paused') && actionButton('rebuild')}
                           {phase !== 'off' && actionButton('disable')}

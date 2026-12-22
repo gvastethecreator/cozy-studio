@@ -166,8 +166,6 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
 
 export interface WorkspaceContextValue {
   /** One-shot handoff from the update guide to the lazily mounted Library. */
-  similarityRequest: string | null;
-  setSimilarityRequest: (workspaceId: string | null) => void;
   libraryFilters: LibraryFilters;
   setLibraryFilters: (filters: Partial<LibraryFilters>) => void;
   hasInitialLibraryLink: boolean;
@@ -210,8 +208,6 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
   )
     ? requestedWorkspace
     : DEFAULT_WORKSPACE_ID;
-  const [similarityRequest, setSimilarityRequest] = useState<string | null>(null);
-  if (similarityRequest && similarityRequest !== activeWorkspaceId) setSimilarityRequest(null);
   const libraryFilters = useMemo(
     () => ({
       scope: query.scope ?? null,
@@ -564,8 +560,6 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
 
   const value = useMemo<WorkspaceContextValue>(
     () => ({
-      similarityRequest,
-      setSimilarityRequest,
       workspaces: state.workspaces,
       createWorkspace,
       adoptWorkspace,
@@ -583,7 +577,6 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       resetWorkspaces,
     }),
     [
-      similarityRequest,
       state.workspaces,
       activeWorkspaceId,
       libraryFilters,

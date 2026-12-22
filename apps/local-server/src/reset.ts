@@ -14,23 +14,25 @@ import { claimMaintenance } from './storageMaintenance';
 
 const LIBRARY_RESET_TARGETS = ['library.sqlite', ...LIBRARY_FOLDERS] as const;
 
+interface SearchIndex {
+  file: string;
+  stop(): Promise<void>;
+}
+
 export async function resetStudioData(
   worker: { resetWorkerState(): Promise<void> },
-  closeSemanticSearch: () => Promise<void> | undefined,
+  search: SearchIndex,
 ) {
   // One lock for all Library maintenance; the API answers 503 to other routes until it ends.
   const release = claimMaintenance('resetting');
   try {
-    return await wipeStudioData(worker, closeSemanticSearch);
+    return await wipeStudioData(worker, search);
   } finally {
     release();
   }
 }
 
-async function wipeStudioData(
-  worker: { resetWorkerState(): Promise<void> },
-  closeSemanticSearch: () => Promise<void> | undefined,
-) {
+async function wipeStudioData(worker: { resetWorkerState(): Promise<void> }, search: SearchIndex) {
   await worker.resetWorkerState();
   await stopAppServer();
   await Promise.all([
@@ -43,8 +45,9 @@ async function wipeStudioData(
   } catch {
     // Best effort: preserve reset completion if credentials store is absent or unwritable.
   }
-  // Its index is open inside the Library; Windows cannot delete an open file.
-  await closeSemanticSearch();
+  // The server holds this Library's SQLite index open outside the Library on Windows.
+  await search.stop();
+  rmSync(search.file, { force: true });
   closeDb();
   closeRotatingLogs();
 

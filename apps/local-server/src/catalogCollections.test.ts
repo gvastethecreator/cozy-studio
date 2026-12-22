@@ -14,7 +14,7 @@ import {
   suggestCatalogOrganization,
   suggestReferenceOrganization,
 } from './catalogOrganize';
-import { groupVisually } from './semantic/visualGroups';
+import { groupVisually } from './visualGroups';
 import {
   createCatalogCollection,
   deleteCatalogCollection,

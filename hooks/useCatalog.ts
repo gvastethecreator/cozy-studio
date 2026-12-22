@@ -1,6 +1,6 @@
 import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
-import type { SemanticQuery } from '../packages/shared/src/catalogSemantic';
+import type { RankedQuery } from '../packages/shared/src/catalogRanked';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CatalogBatchCommandResult,
@@ -78,7 +78,7 @@ async function runCatalogCommandInChunks(
 }
 
 export interface UseStudioCatalogControllerOptions {
-  semantic?: SemanticQuery;
+  ranked?: RankedQuery;
   query?: string;
   favorites?: boolean;
   unorganized?: boolean;
@@ -134,7 +134,7 @@ function resolveCatalogMutationError(error: unknown, fallbackMessage: string) {
 }
 
 export function useStudioCatalogController({
-  semantic,
+  ranked,
   query = '',
   favorites = false,
   unorganized = false,
@@ -155,13 +155,13 @@ export function useStudioCatalogController({
   const isAllScope = scope === 'all';
   const isTrashScope = scope === 'trash';
   const activeCatalog = useCatalogPage({
-    semantic,
+    ranked,
     q: query,
     favorite: favorites ? true : undefined,
     unorganized: isTrashScope || !unorganized ? undefined : true,
     hasModel: isTrashScope || !models ? undefined : true,
     color: isTrashScope || !color ? undefined : color,
-    sort: semantic ? undefined : sort,
+    sort: ranked ? undefined : sort,
     scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
     // Trash lists every origin, so its grid, counts and Empty trash cover the same images.
     origin: isTrashScope ? 'all' : origin,
@@ -173,10 +173,10 @@ export function useStudioCatalogController({
     collectionId: isTrashScope || isAllScope ? undefined : collectionId,
     deleted: isTrashScope,
     pageSize: CATALOG_RENDER_BUDGET.activePageSize,
-    preserveLoadedPages: !semantic,
+    preserveLoadedPages: !ranked,
   });
   const hasLibraryFilters =
-    Boolean(semantic) ||
+    Boolean(ranked) ||
     Boolean(query) ||
     favorites ||
     unorganized ||

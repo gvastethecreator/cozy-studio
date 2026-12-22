@@ -9,9 +9,7 @@ import {
   IconHeartFilled,
   IconLayersIntersect,
   IconLock,
-  IconPhotoSearch,
   IconRefresh,
-  IconSearch,
   IconSparkles,
   IconX,
 } from '@tabler/icons-react';
@@ -27,7 +25,6 @@ import { CozyMascot } from './CozyMascot';
 import posterArt from '../assets/update-guide/poster.webp';
 import mosaicArt from '../assets/update-guide/mosaic.webp';
 import libraryArt from '../assets/workflow-cards/default.webp';
-import landscapeArt from '../assets/update-guide/landscape.webp';
 import sketchArt from '../assets/update-guide/sketch.webp';
 import '../styles/studio-update-guide.css';
 
@@ -58,9 +55,7 @@ function Highlights({ onTry }: { onTry: (tour: Tour) => void }) {
               ? IconLayersIntersect
               : tour === 'duplicates'
                 ? IconCopy
-                : tour === 'similarity'
-                  ? IconPhotoSearch
-                  : IconSparkles;
+                : IconSparkles;
           const label = (
             <>
               <span className="news-icon">
@@ -202,59 +197,6 @@ function DuplicateExample() {
   );
 }
 
-const samples = [
-  { art: landscapeArt, name: 'news.landscape' },
-  { art: posterArt, name: 'news.photoStudio' },
-  { art: libraryArt, name: 'news.artDesk' },
-] as const;
-const searches = [
-  { label: 'news.landscape', order: [0, 2, 1], hint: 'news.landscapeHint' },
-  { label: 'news.photoStudio', order: [1, 2, 0], hint: 'news.photoStudioHint' },
-  { label: 'news.exampleImage', order: [2, 0, 1], hint: 'news.exampleImageHint' },
-] as const;
-
-function SimilarityExample() {
-  const { t } = useT();
-  const [selected, setSelected] = useState(0);
-  const search = searches[selected];
-  return (
-    <>
-      <div className="news-tabs news-searches" role="group" aria-label={t('news.similarity')}>
-        {searches.map(({ label }, index) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={selected === index}
-            onClick={() => setSelected(index)}
-          >
-            {label === 'news.exampleImage' ? (
-              <img src={sketchArt} alt="" />
-            ) : (
-              <IconSearch size={15} aria-hidden="true" />
-            )}
-            {t(label)}
-          </button>
-        ))}
-      </div>
-      <ol className="news-matches">
-        {search.order.map((index, rank) => {
-          const sample = samples[index];
-          return (
-            <li key={sample.name} style={{ translate: `${rank * 100}%` }}>
-              <img src={sample.art} alt={t(sample.name)} />
-              <span aria-hidden="true">{rank + 1}</span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="news-result" role="status">
-        <IconPhotoSearch size={17} aria-hidden="true" />
-        <span key={search.hint}>{t(search.hint)}</span>
-      </p>
-    </>
-  );
-}
-
 const demos = {
   workflows: {
     title: 'news.workflow',
@@ -267,12 +209,6 @@ const demos = {
     help: 'news.duplicatesHelp',
     link: 'news.configureDuplicates',
     Example: DuplicateExample,
-  },
-  similarity: {
-    title: 'news.similarity',
-    help: 'news.similarityHelp',
-    link: 'news.configureSimilarity',
-    Example: SimilarityExample,
   },
 } as const;
 

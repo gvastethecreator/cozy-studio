@@ -185,9 +185,13 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `
 
 ## Extensions and style packs
 
+- To search by meaning or image, install and enable **Image Search** in Settings → Extensions. Open the search control in the Library. A fresh setup shows the sources and sizes before any download. Each workspace keeps its own index.
+- The first use copies the previous index into extension storage. Studio keeps the original next to the database. The extension verifies and reuses the existing download. Disabling the extension hides the control. Duplicate checks and groups from stored vectors still work.
+- If verification fails, download a fresh copy. After confirming the replacement works, close Studio. To reclaim about 481 MB per old Windows x64 installation, remove only the obsolete download folder under `semantic` in Studio’s app data. Keep any installation still in use. Leave the Library and its database files intact.
+
 - A style pack installed with 0.3.0 loads in beta 2. You do not need to remove or install it again.
 - A newer release of a pack can add its own collections, names and icons. Update it in **Settings → Styles**.
-- Beta 2 uses Extension API 1.38.0. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
+- Beta 2 uses Extension API 1.39.0. The official code catalog stays at `index-api-1.38.json`. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
 - Pack authors: a pack declares its own collections and presentation in its manifest. See [architecture](ARCHITECTURE.md).
 
 ## For agents
@@ -242,7 +246,7 @@ A browser agent in the open Studio page also gets page tools (`page_state`, `pag
 | Tool                                                        | Change                                                                                                                                                                                                                 |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `studio_status`                                             | `chatgptUsage` is replaced by `usage`, one entry for each provider that reports usage. ChatGPT details are under `detail`                                                                                              |
-| `studio_catalog`                                            | New: `semantic`, `favorite`, `scope`, `origin`, `source_id`, `wildcard`, `color`; `sort` adds `deleted_desc` and `color`                                                                                               |
+| `studio_catalog`                                            | New: `ranked`, `favorite`, `scope`, `origin`, `source_id`, `wildcard`, `color`; `sort` adds `deleted_desc` and `color`                                                                                                 |
 | `studio_generate`, `studio_plan_generation`                 | New: `outputBackground`, `maskReferenceId`, `workflowControls`, `googleOptions`, `antigravityOptions`, `providerOptions`, `wildcards`; more `aspectRatio` and `imageSize` values; `outputFormat` adds `png` and `jpeg` |
 | `studio_generate`                                           | New: `expectedProviderApprovalId`, for extension providers                                                                                                                                                             |
 | `studio_import_reference`, `studio_import_reference_file`   | New: `preservePng`. An image the workspace already has is not imported twice                                                                                                                                           |
@@ -266,4 +270,4 @@ Agents use the tools, not raw HTTP, except for the [allowed routes](agents/mcp.m
 
 New route families, most of them for the Studio interface only:
 
-`/api/agents/connect`, `/api/auth/google/credentials`, `/api/catalog/{ids,semantic,rename,recipe,collection-folders}`, `/api/catalog/commands/{move,rename,apply-collection-folders,undo-file-moves}`, `/api/comfy/*`, `/api/ext/*`, `/api/ext-host/*`, `/api/extensions/default-workflows*`, `/api/helpers*`, `/api/maintenance/{inputs,library/growth}`, `/api/mcp/{status,extension-tools}`, `/api/providers/custom*`, `/api/providers/secrets`, `/api/providers/:id/secrets/:slot`, `/api/providers/antigravity/{login,refresh}`, `/api/references/drafts`, `/api/styles/mixes*`, `/api/system/pick-folder`, `/api/updates/showcase`, `/api/wildcards*`, `/api/workspaces/{order,:id/appearance}`.
+`/api/agents/connect`, `/api/auth/google/credentials`, `/api/catalog/{ids,ranked,rename,recipe,collection-folders}`, `/api/catalog/commands/{move,rename,apply-collection-folders,undo-file-moves}`, `/api/comfy/*`, `/api/ext/*`, `/api/ext-host/*`, `/api/extensions/default-workflows*`, `/api/helpers*`, `/api/maintenance/{inputs,library/growth}`, `/api/mcp/{status,extension-tools}`, `/api/providers/custom*`, `/api/providers/secrets`, `/api/providers/:id/secrets/:slot`, `/api/providers/antigravity/{login,refresh}`, `/api/references/drafts`, `/api/styles/mixes*`, `/api/system/pick-folder`, `/api/updates/showcase`, `/api/wildcards*`, `/api/workspaces/{order,:id/appearance}`.

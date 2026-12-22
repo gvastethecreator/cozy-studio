@@ -1,5 +1,6 @@
+import { useCodeExtensions } from '../lib/codeExtensionState';
 import { useCallback, useMemo, useState, useDeferredValue } from 'react';
-import type { SemanticQuery } from '../packages/shared/src/catalogSemantic';
+import type { RankedQuery } from '../packages/shared/src/catalogRanked';
 import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src/catalogTags';
 import type { RuntimeStatusDetails } from '../components/shell/RuntimeStatusPanel';
 import { readableJobError } from '../lib/studioJobRetry';
@@ -297,9 +298,13 @@ export function useStudioShell(): StudioShellController {
   // Concepts stay in memory and belong to the Library where the user submitted them.
   const [similarity, setSimilarity] = useState<{
     workspaceId: string;
-    query: SemanticQuery;
+    query: RankedQuery;
   } | null>(null);
-  const semantic =
+  const searchEnabled = useCodeExtensions().some(
+    (item) => item.state === 'enabled' && item.librarySearch,
+  );
+  const ranked =
+    searchEnabled &&
     route.view === 'studio' &&
     !libraryFilters.scope &&
     libraryFilters.origin !== 'input' &&
@@ -307,7 +312,7 @@ export function useStudioShell(): StudioShellController {
     !parseCatalogSearch(catalogQuery).text
       ? similarity.query
       : undefined;
-  if (similarity && !semantic) setSimilarity(null);
+  if (similarity && !ranked) setSimilarity(null);
   const {
     activeCatalog,
     historyCatalog,
@@ -328,8 +333,8 @@ export function useStudioShell(): StudioShellController {
   } = useStudioCatalogController({
     ...(route.view === 'studio'
       ? {
-          query: semantic ? catalogQuery : deferredCatalogQuery,
-          semantic,
+          query: ranked ? catalogQuery : deferredCatalogQuery,
+          ranked,
           favorites: libraryFilters.favorites,
           unorganized: libraryFilters.unorganized,
           models: libraryFilters.models,
@@ -673,7 +678,7 @@ export function useStudioShell(): StudioShellController {
     handleClearWorkspace,
   } = useStudioGallery({
     catalogView: activeCatalog.view,
-    restrictSelectionToLoaded: Boolean(semantic),
+    restrictSelectionToLoaded: Boolean(ranked),
     activeWorkspaceId: selectionScopeKey,
     deleteImage: deleteCatalogImage,
     deleteImages: deleteCatalogImages,
@@ -1019,8 +1024,8 @@ export function useStudioShell(): StudioShellController {
   const updateStudioSettings = studioSettings.data.settingsDomain.patch;
   const studioGridProps = useMemo<StudioGridSurfaceProps>(() => {
     return {
-      semantic,
-      onSemanticChange: (query) => {
+      ranked,
+      onRankedChange: (query) => {
         if (query) {
           const { tags, text } = parseCatalogSearch(libraryFilters.q);
           if (text) setLibraryFilters({ q: tags.map(formatCatalogSearchTag).join(' ') });
@@ -1101,7 +1106,7 @@ export function useStudioShell(): StudioShellController {
     };
   }, [
     workspacesWithThumbs,
-    semantic,
+    ranked,
     clearWorkspaceSelection,
     libraryFilters,
     setLibraryFilters,
@@ -1408,7 +1413,7 @@ export function useStudioShell(): StudioShellController {
             name: workspaces.find(({ id }) => id === activeWorkspaceId)?.name ?? null,
           },
       library: {
-        semantic: semantic ? ('text' in semantic ? 'text' : 'image') : null,
+        ranked: ranked ? ('text' in ranked ? 'text' : 'image') : null,
         q: libraryFilters.q,
         collectionId: libraryFilters.collection ?? null,
         origin: libraryFilters.origin ?? 'outputs',

@@ -12,7 +12,6 @@ import {
   type LocalCodexSessionResponse,
 } from '../../../packages/shared/src';
 import type { StudioCatalogStore } from './catalogStore';
-import type { SemanticSearch } from './semantic';
 import { createExtensionRuns } from './extensions/host/workflowRuns';
 import { publishEvent } from './events';
 import { readAntigravityRuntimeDoctor } from './providers/antigravity/antigravityRuntimeDoctor';
@@ -24,19 +23,6 @@ import {
   type StudioLogStore,
 } from './appFactory';
 import type { WorkerController } from './worker';
-
-const resetStudioDataOverride = vi.hoisted(() => ({
-  implementation: undefined as typeof import('./reset').resetStudioData | undefined,
-}));
-vi.mock('./reset', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./reset')>();
-  return {
-    ...actual,
-    resetStudioData: vi.fn((...args: Parameters<typeof actual.resetStudioData>) =>
-      (resetStudioDataOverride.implementation ?? actual.resetStudioData)(...args),
-    ),
-  };
-});
 
 const emptyJobPage = {
   open: [],
@@ -202,7 +188,7 @@ function createFakeCatalogStore(overrides?: Partial<StudioCatalogStore>): Studio
   const store: StudioCatalogStore = {
     getCatalogImage: vi.fn((id: string) => (id === image.id ? image : null)),
     queryCatalog: vi.fn(() => ({ images: [image], total: 1, hasMore: false })),
-    querySemanticCatalog: vi.fn(async () => ({ images: [image], total: 1, hasMore: false })),
+    queryRankedCatalog: vi.fn(async () => ({ images: [image], total: 1, hasMore: false })),
     queryCatalogIds: vi.fn(() => ({ ids: [image.id], total: 1, truncated: false })),
     queryWorkspaceSummaries: vi.fn(() => [
       {
@@ -301,26 +287,6 @@ function createWorkerDependency(): Pick<
   };
 }
 
-function createFakeSemanticSearch(close?: ReturnType<typeof vi.fn>): SemanticSearch {
-  return {
-    status: vi.fn(() => ({
-      supported: false,
-      phase: 'unavailable',
-      downloadBytes: 0,
-      downloadedBytes: 0,
-      installedBytes: 0,
-      total: 0,
-      indexed: 0,
-      failed: 0,
-      error: null,
-    })),
-    act: vi.fn(),
-    rank: vi.fn(),
-    groups: vi.fn(),
-    close: close ?? vi.fn(async () => {}),
-  } as unknown as SemanticSearch;
-}
-
 function createCodexRuntimeReport(
   overrides: Partial<CodexRuntimeDoctorReport> = {},
 ): CodexRuntimeDoctorReport {
@@ -342,7 +308,6 @@ function createCodexRuntimeReport(
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  resetStudioDataOverride.implementation = undefined;
 });
 
 describe('createStudioApp', () => {
@@ -514,97 +479,6 @@ describe('createStudioApp', () => {
     } finally {
       await studio.shutdown();
     }
-  });
-
-  it('drops semantic search before closing it so shutdown cannot reuse the closing instance', async () => {
-    let studio!: Awaited<ReturnType<typeof createStudioApp>>;
-    const firstClose = vi.fn(async () => {
-      const duringClose = await studio.app.request('/api/catalog/semantic?workspace_id=default');
-      expect(duringClose.status).toBe(409);
-    });
-    const createSemantic = vi.fn(() => createFakeSemanticSearch(firstClose));
-
-    studio = await createStudioApp({
-      runInit: false,
-      dependencies: {
-        ...createFakeStores(),
-        catalogStore: createFakeCatalogStore(),
-        worker: createWorkerDependency(),
-        semanticSearch: createSemantic,
-      },
-    });
-    const initial = await studio.app.request('/api/catalog/semantic?workspace_id=default');
-    expect(initial.status).toBe(200);
-    expect(createSemantic).toHaveBeenCalledTimes(1);
-
-    await studio.shutdown();
-
-    expect(firstClose).toHaveBeenCalledTimes(1);
-    expect(createSemantic).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not cache a semantic replacement built while reset closes the old index', async () => {
-    let studio!: Awaited<ReturnType<typeof createStudioApp>>;
-    const closeStarted = Promise.withResolvers<void>();
-    const closeGate = Promise.withResolvers<void>();
-    const firstClose = vi.fn(async () => {
-      closeStarted.resolve();
-      await closeGate.promise;
-    });
-    const createSemantic = vi.fn(() => createFakeSemanticSearch(firstClose));
-    resetStudioDataOverride.implementation = async (_worker, closeSemanticSearch) => {
-      await closeSemanticSearch();
-      return {
-        ok: true,
-        resetAt: '2026-12-18T00:00:00.000Z',
-        libraryDir: 'D:/reset-test',
-        defaultWorkspaceId: 'default',
-      };
-    };
-
-    studio = await createStudioApp({
-      runInit: false,
-      dependencies: {
-        ...createFakeStores(),
-        catalogStore: createFakeCatalogStore(),
-        worker: createWorkerDependency(),
-        semanticSearch: createSemantic,
-      },
-    });
-    const initial = await studio.app.request('/api/catalog/semantic?workspace_id=default');
-    expect(initial.status).toBe(200);
-    expect(createSemantic).toHaveBeenCalledTimes(1);
-
-    const body = new TransformStream<Uint8Array, Uint8Array>();
-    const writer = body.writable.getWriter();
-    const inFlight = studio.app.request(
-      new Request('http://localhost/api/catalog/semantic?workspace_id=default', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body.readable,
-        // A request already admitted before reset can still be reading its body.
-        duplex: 'half',
-      } as RequestInit & { duplex: 'half' }),
-    );
-    const reset = studio.app.request('/api/studio/reset', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ confirm: 'reset-studio' }),
-    });
-    await closeStarted.promise;
-
-    await writer.write(new TextEncoder().encode(JSON.stringify({ text: 'cup' })));
-    await writer.close();
-    const duringClose = await inFlight;
-    expect(duringClose.status).toBe(409);
-    closeGate.resolve();
-    expect((await reset).status).toBe(200);
-    expect(firstClose).toHaveBeenCalledTimes(1);
-    expect(createSemantic).toHaveBeenCalledTimes(1);
-
-    const afterReset = await studio.app.request('/api/catalog/semantic?workspace_id=default');
-    expect(afterReset.status).toBe(200);
-    expect(createSemantic).toHaveBeenCalledTimes(2);
   });
 
   it('rejects browser requests from foreign origins before mounted routes run', async () => {

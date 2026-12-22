@@ -20,10 +20,10 @@ Use the same scheme when you generate and when you organize.
 
 ## Find similar images
 
-Use `studio_catalog` with `workspace_id` and `semantic: "status"` first. Only the user can activate similarity search in the Library or change its local index. If the phase is `ready`, `indexing` or `paused` and `indexed` is positive, search that workspace with one of these inputs.
+Use `studio_catalog` with `workspace_id` and `ranked: "status"` first. If unavailable, explain that Image Search is optional in Settings → Extensions. Only the user can install or enable it, download files or change its index. If the phase is `ready`, `indexing` or `paused` and `indexed` is positive, search that workspace with one of these inputs.
 
-- `"semantic": {"text": "a sailboat at sunset"}` accepts up to 512 characters.
-- `"semantic": {"imageId": "example-id"}` uses a visible image that matches all filters and excludes it from the results.
+- `"ranked": {"text": "a sailboat at sunset"}` accepts up to 512 characters.
+- `"ranked": {"imageId": "example-id"}` uses a visible image that matches all filters and excludes it from the results.
 
 Studio ranks up to 100 nearest indexed outputs. The results can be partial during indexing. Filters such as `collection_id`, `favorite`, `unorganized`, `color` and `#tags` in `q` narrow candidates before ranking. Omit literal search terms, `sort`, Inputs and Trash. Use `offset` and `limit` to page. Check the status and example again after a conflict.
 
@@ -220,7 +220,7 @@ To rename tags and collections, or to set tag colors and collection emojis, the 
 
 For suggestions, click **Suggest** in a workspace of the Library, with or without the **Unorganized** filter. Studio reads the images that are in no collection (also when they have tags) and groups them by how their prompts start, then by style, workflow and single words, without provider usage. The user reviews and edits the proposed organization before applying it; suggestions do not change images by themselves. If the panel covers only the newest images, or lists "more groups", report that instead of treating it as a full-workspace review.
 
-An agent reads the same groups with `studio_suggest_groups` (`workspaceId`): each group has `name`, `reason`, `count` and `imageIds`, from the full prompts, not the 240 characters `studio_catalog` returns. A group can mix two subjects, so look at some of its images before you propose it. After the user confirms, apply a group with `studio_organize_images`, 100 images per call, and keep the `operationId` for `studio_undo_organize`. Applied groups leave the scope, so a second call returns the next groups. Pass `source: "references"` to group the imported references in no collection by the first word of their file name (not a number or a hash, at least 3 images); `references` in the result counts them. Poor file names such as `IMG_1234.jpg` give poor groups, so look at some images first. With similarity search on for the workspace, references left by file name come back as `Looks alike: …` groups; `visual.state` is `off` when it is not on. Only the user turns it on (it downloads a model), so tell them where the control is instead of starting it.
+An agent reads the same groups with `studio_suggest_groups` (`workspaceId`): each group has `name`, `reason`, `count` and `imageIds`, from the full prompts, not the 240 characters `studio_catalog` returns. A group can mix two subjects, so look at some of its images before you propose it. After the user confirms, apply a group with `studio_organize_images`, 100 images per call, and keep the `operationId` for `studio_undo_organize`. Applied groups leave the scope, so a second call returns the next groups. Pass `source: "references"` to group the imported references in no collection by the first word of their file name (not a number or a hash, at least 3 images); `references` in the result counts them. Poor file names such as `IMG_1234.jpg` give poor groups, so look at some images first. Studio uses saved vectors to group remaining references by look, even with Image Search disabled. Suggest never starts a download.
 
 ## Organizer plans (`organizer_*` MCP tools)
 

@@ -57,7 +57,7 @@ export type CatalogUpdatePatch = {
 export interface StudioCatalogStore {
   getCatalogImage(id: string): CatalogImage | null;
   queryCatalog(filters?: QueryCatalogFilters): CatalogPage;
-  querySemanticCatalog: typeof import('./catalog').querySemanticCatalog;
+  queryRankedCatalog: typeof import('./catalog').queryRankedCatalog;
   /** Ids of every entry the filters match, for select all; offset and limit are ignored. */
   queryCatalogIds(filters?: QueryCatalogFilters): CatalogIdsPage;
   /** True when the query filters or sorts by color, also through a smart collection's rule. */
@@ -153,7 +153,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     queryCatalog,
     queryCatalogIds,
     queryUsesColor: (filters) => catalog.catalogQueryUsesColor(filters),
-    querySemanticCatalog: catalog.querySemanticCatalog,
+    queryRankedCatalog: catalog.queryRankedCatalog,
     queryWorkspaceSummaries: queryCatalogWorkspaceSummaries,
     registerCatalogImage,
     updateCatalogImage,

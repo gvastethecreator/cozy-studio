@@ -54,6 +54,16 @@ export function refreshCodeExtensions() {
     .then((response) => {
       if (sequence !== requestSequence) return;
       extensions = response.extensions;
+      if (response.previousSearchIndex) {
+        try {
+          const key = 'cozy-image-search-offer';
+          if (!localStorage.getItem(key) && !extensions.some((item) => item.librarySearch))
+            addToastToStore(t('library.similar.offer'), 'info', 15000);
+          localStorage.setItem(key, '1');
+        } catch {
+          /* Private browsing can block persistent notices. */
+        }
+      }
       for (const id of handoffs.keys()) if (!enabledView(id)) handoffs.delete(id);
       if (dock && !enabledView(dock.extensionId)) closeExtensionDock();
       keptData = response.keptData;

@@ -122,7 +122,6 @@
     "jsdom": "^31.3.0",
     "lucide-react": "^1.95.0",
     "nuqs": "2.10.3",
-    "onnxruntime-web": "1.31.1",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "playwright": "^1.66.1",

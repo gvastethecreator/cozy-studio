@@ -1,4 +1,5 @@
 import { Database } from 'bun:sqlite';
+import { previousIndex, SEARCH_ID, searchStore } from './catalogIndex';
 import { describe, expect, it, spyOn } from 'bun:test';
 import {
   existsSync,
@@ -61,7 +62,6 @@ import { inferCatalogOrigin } from '../../../packages/shared/src/catalogOrigin';
 import { resolveLibraryPath } from './library';
 import { resetStudioData } from './reset';
 import { closeRotatingLogs } from './rotatingLog';
-import { createVectors, fingerprint } from './semantic/vectors';
 import { moveLegacyInputs, readInputStoreStatus, resolveMovedInputPath } from './inputStore';
 
 /** A migrated database with one queued job and the asset, catalog, turn and event rows of it. */
@@ -1397,70 +1397,8 @@ describe('Input Store move', () => {
   });
 });
 
-describe('similarity index', () => {
-  it('indexes references first and never lets them into a search', async () => {
-    const root = mkdtempSync(path.join(os.tmpdir(), 'studio-semantic-'));
-    const db = new Database(':memory:');
-    db.run('CREATE TABLE libraries (id TEXT PRIMARY KEY, path TEXT)');
-    db.run(`CREATE TABLE catalog_images (id TEXT PRIMARY KEY, library_id TEXT, file_path TEXT,
-      content_sha256 TEXT, is_deleted INTEGER, origin TEXT, workspace_id TEXT)`);
-    db.query('INSERT INTO libraries VALUES (?, ?)').run('lib', root);
-    const vectors = createVectors(db);
-    try {
-      for (const [id, origin] of [
-        ['near', 'generated'],
-        ['far', 'imported'],
-        ['ref', 'input'],
-      ]) {
-        const file = path.join(root, `${id}.png`);
-        writeFileSync(file, id);
-        db.query('INSERT INTO catalog_images VALUES (?, ?, ?, ?, 0, ?, ?)').run(
-          id,
-          'lib',
-          file,
-          id,
-          origin,
-          'w',
-        );
-      }
-      expect(vectors.entries('w').map((row) => row.id)[0]).toBe('ref');
-      const unit = (...values: number[]) => {
-        const vector = new Float32Array(768);
-        values.forEach((value, index) => (vector[index] = value));
-        return vector;
-      };
-      const query = unit(1);
-      const search = async () =>
-        (
-          await vectors.nearest(
-            'w',
-            new Set(['near', 'far']),
-            query,
-            10,
-            new AbortController().signal,
-          )
-        ).map((hit) => hit.id);
-      for (const [id, vector] of [
-        ['near', unit(0.9, 0.1)],
-        ['far', unit(0.1, 0.9)],
-      ] as const)
-        vectors.write('w', id, (await fingerprint(vectors.find('w', id)!))!, vector);
-      const before = await search();
-      // The reference matches the query exactly, so it would lead any ranking that included it.
-      vectors.write('w', 'ref', (await fingerprint(vectors.find('w', 'ref')!))!, unit(1));
-      expect(vectors.counts('w').indexed).toBe(3);
-      expect(await search()).toEqual(before);
-      expect(before).toEqual(['near', 'far']);
-    } finally {
-      vectors.close();
-      db.close();
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-});
-
 describe('Studio reset', () => {
-  it('rebuilds the Library while the similarity index is open', async () => {
+  it('rebuilds the Library and restores the default workspace', async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'studio-reset-'));
     const previous = process.env.STUDIO_LIBRARY_DIR;
     const auth = getSubscriptionAuthController();
@@ -1470,7 +1408,6 @@ describe('Studio reset', () => {
       spyOn(auth, 'logout').mockImplementation(async () => undefined as never),
       spyOn(google, 'clear').mockImplementation(() => undefined as never),
     ];
-    let vectors: ReturnType<typeof createVectors> | undefined;
     closeDb();
     process.env.STUDIO_LIBRARY_DIR = root;
     try {
@@ -1479,16 +1416,43 @@ describe('Studio reset', () => {
       mkdirSync(path.dirname(image), { recursive: true });
       mkdirSync(path.join(root, '.studio'));
       writeFileSync(image, 'image');
-      vectors = createVectors(getDb());
-      vectors.setMode('default', 'enabled');
-      await resetStudioData({ resetWorkerState: async () => undefined }, async () =>
-        vectors?.close(),
+      // Upgrade preserves the prior index and never overwrites a resumed copy.
+      const old = previousIndex();
+      expect(old).toBe(getDb().filename + '.semantic.sqlite');
+      const legacy = new Database(old);
+      legacy.run('CREATE TABLE workspaces (workspace TEXT, mode TEXT)');
+      legacy.run("INSERT INTO workspaces VALUES ('default','paused')");
+      legacy.close();
+      const bytes = readFileSync(old);
+      const folder = path.join(root, 'ExtensionData');
+      mkdirSync(folder);
+      const { file } = searchStore(SEARCH_ID, folder);
+      expect(readFileSync(file)).toEqual(bytes);
+      const copy = new Database(file);
+      copy.run("UPDATE workspaces SET mode='enabled'");
+      copy.run('CREATE TABLE vectors (id TEXT, vector BLOB)');
+      copy.run("INSERT INTO vectors VALUES ('image', zeroblob(3072))");
+      searchStore(SEARCH_ID, folder);
+      expect(readFileSync(file)).not.toEqual(bytes);
+      expect(readFileSync(old)).toEqual(bytes);
+      const other = path.join(folder, 'other.sqlite');
+      writeFileSync(other, bytes);
+      await resetStudioData(
+        { resetWorkerState: async () => undefined },
+        {
+          file,
+          async stop() {
+            expect(existsSync(file)).toBe(true);
+            copy.close();
+          },
+        },
       );
+      expect(existsSync(file)).toBe(false);
+      expect(readFileSync(other)).toEqual(bytes);
       expect(existsSync(image)).toBe(false);
       expect(existsSync(resolveLibraryPath('library.sqlite') + '.semantic.sqlite')).toBe(false);
       expect(getDb().query('SELECT COUNT(*) AS n FROM workspaces').get()).toEqual({ n: 1 });
     } finally {
-      vectors?.close();
       closeDb();
       closeRotatingLogs();
       for (const spy of spies) spy.mockRestore();

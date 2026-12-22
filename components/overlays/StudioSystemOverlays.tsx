@@ -8,7 +8,6 @@ import type { StudioSystemOverlaysProps } from './types';
 import { getMountedSystemSurfaceKeys } from './studioSystemOverlaysUtils';
 import { requestStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 import { openStudioUpdateGuide, useStudioUpdateGuide } from '../../hooks/useStudioUpdateGuide';
-import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 
 const StudioUpdateGuide = React.lazy(() => import('../StudioUpdateGuide'));
 
@@ -23,20 +22,8 @@ export const StudioUpdateGuideHost: React.FC<{
   ready: boolean;
   openStudioView: StudioSystemOverlaysProps['openStudioView'];
   openSettings: () => void;
-}> = ({ ready, openStudioView, openSettings }) => {
-  const { activeWorkspaceId, libraryFilters, setLibraryFilters, setSimilarityRequest } =
-    useWorkspaceState();
+}> = ({ ready, openSettings }) => {
   const guide = useStudioUpdateGuide(ready);
-  const similarityTimerRef = React.useRef<number | null>(null);
-
-  React.useEffect(() => {
-    return () => {
-      if (similarityTimerRef.current !== null) {
-        window.clearTimeout(similarityTimerRef.current);
-      }
-    };
-  }, []);
-
   return (
     <AnimatePresence>
       {guide.isOpen ? (
@@ -50,25 +37,6 @@ export const StudioUpdateGuideHost: React.FC<{
               onClose={guide.close}
               onConfigure={(target) => {
                 guide.close();
-                if (target === 'similarity') {
-                  setLibraryFilters({
-                    scope: null,
-                    trashWorkspace: null,
-                    origin: 'outputs',
-                    ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' } : {}),
-                  });
-                  setSimilarityRequest(activeWorkspaceId);
-                  if (similarityTimerRef.current !== null) {
-                    window.clearTimeout(similarityTimerRef.current);
-                  }
-                  // A request nobody consumed must not open the panel later by itself.
-                  similarityTimerRef.current = window.setTimeout(() => {
-                    similarityTimerRef.current = null;
-                    setSimilarityRequest(null);
-                  }, 15_000);
-                  openStudioView('studio');
-                  return;
-                }
                 if (target === 'workflows')
                   requestStudioSettingsDomain('extensions', 'codeExtensions');
                 else requestStudioSettingsDomain('maintenance', 'duplicates');

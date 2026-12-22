@@ -31,18 +31,19 @@ import type {
   StudioLibrary,
 } from '../../packages/shared/src';
 import { getStudioApiBase, request } from './http';
-import type {
-  SemanticAction,
-  SemanticQuery,
-  SemanticStatus,
-} from '../../packages/shared/src/catalogSemantic';
+import {
+  rankedStatusSchema,
+  type RankedAction,
+  type RankedQuery,
+  type RankedStatus,
+} from '../../packages/shared/src/catalogRanked';
 
 export async function listLibraries() {
   return request<StudioLibrary[]>('/api/libraries');
 }
 
 export interface CatalogQueryParams {
-  semantic?: SemanticQuery;
+  ranked?: RankedQuery;
   id?: string;
   workspaceId?: string;
   scope?: CatalogScope;
@@ -92,37 +93,44 @@ export function buildCatalogQuery(params: CatalogQueryParams = {}) {
 }
 
 export async function queryCatalog(params: CatalogQueryParams = {}) {
-  if (params.semantic) {
-    return request<CatalogPage>(`/api/catalog/semantic${buildCatalogQuery(params)}`, {
+  if (params.ranked) {
+    return request<CatalogPage>(`/api/catalog/ranked${buildCatalogQuery(params)}`, {
       method: 'POST',
-      body: JSON.stringify(params.semantic),
+      body: JSON.stringify(params.ranked),
     });
   }
   return request<CatalogPage>(`/api/catalog${buildCatalogQuery(params)}`);
 }
 
-export function semanticSearchStatus(workspaceId: string) {
-  return request<SemanticStatus>(`/api/catalog/semantic${buildCatalogQuery({ workspaceId })}`);
+export function rankedSearchStatus(workspaceId: string) {
+  return request<RankedStatus>(`/api/catalog/ranked${buildCatalogQuery({ workspaceId })}`);
 }
 
-export function changeSemanticSearch(
+export async function changeRankedSearch(
+  extensionId: string,
   workspaceId: string,
-  action: SemanticAction,
+  action: RankedAction,
+  status: RankedStatus | null,
   confirm?: 'purge-index',
 ) {
-  return request<SemanticStatus>(
-    `/api/catalog/semantic/action${buildCatalogQuery({ workspaceId })}`,
-    {
-      method: 'POST',
-      headers: { 'X-Requested-With': 'CozyStudio' },
-      body: JSON.stringify({ action, confirm }),
-    },
+  const base = '/api/ext/' + encodeURIComponent(extensionId);
+  const post = (body: object) => ({
+    method: 'POST',
+    headers: { 'X-Requested-With': 'CozyStudio' },
+    body: JSON.stringify(body),
+  });
+  if (action === 'activate' && status?.modelId)
+    await request(base + '/runtime/download', post({ modelId: status.modelId }));
+  if (action === 'disable' && status?.phase === 'downloading')
+    await request(base + '/runtime/cancel', post({}));
+  return rankedStatusSchema.parse(
+    await request(base + '/search/action', post({ workspaceId, action, confirm })),
   );
 }
 
 /** Ids of every entry the query matches (capped at MAX_CATALOG_SELECT_IDS), for select all. */
 export async function queryCatalogIds(
-  params: Omit<CatalogQueryParams, 'offset' | 'limit' | 'semantic'>,
+  params: Omit<CatalogQueryParams, 'offset' | 'limit' | 'ranked'>,
 ) {
   return request<CatalogIdsPage>(`/api/catalog/ids${buildCatalogQuery(params)}`);
 }

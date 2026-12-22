@@ -5,11 +5,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
 import { getDb } from './db/connection';
-import {
-  SEMANTIC_RESULT_LIMIT,
-  type SemanticQuery,
-} from '../../../packages/shared/src/catalogSemantic';
-import type { SemanticSearch } from './semantic';
+import { RANKED_RESULT_LIMIT, type RankedQuery } from '../../../packages/shared/src/catalogRanked';
+import type { LibraryRanker } from '../../../packages/shared/src/catalogRanked';
 import { catalogUntaggedClause } from './catalogUntaggedClause';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { isSharedInputPath } from './inputStore';
@@ -952,10 +949,10 @@ function countCatalogRows(database: Database, where: string, params: any[]): num
 
 /** Rank the whole filtered set, even when it exceeds the select-all cap. Inference can
  * outlive a move, archive or collection edit, so check membership again before projecting. */
-export async function querySemanticCatalog(
+export async function queryRankedCatalog(
   filters: QueryCatalogFilters & { workspaceId: string },
-  query: SemanticQuery,
-  engine: Pick<SemanticSearch, 'rank'>,
+  query: RankedQuery,
+  engine: Pick<LibraryRanker, 'rank'>,
   db?: Database,
 ): Promise<CatalogPage> {
   const database = getDb(db);
@@ -975,7 +972,7 @@ export async function querySemanticCatalog(
     : [];
   const example = 'imageId' in query ? query.imageId : null;
   if (example && !ids.includes(example)) throw new Error('Unavailable example');
-  const ranked = await engine.rank(filters.workspaceId, query, ids, SEMANTIC_RESULT_LIMIT);
+  const ranked = await engine.rank(filters.workspaceId, query, ids, RANKED_RESULT_LIMIT);
   const current = buildCatalogQueryWhere(visible, database);
   if (
     !current ||
@@ -986,7 +983,11 @@ export async function querySemanticCatalog(
   ) {
     throw new Error('Catalog changed');
   }
-  const rankedIds = ranked.map(({ id }) => id);
+  const allowed = new Set(ids);
+  const rankedIds = [...new Set(ranked.filter((id) => id !== example && allowed.has(id)))].slice(
+    0,
+    RANKED_RESULT_LIMIT,
+  );
   const rows = database
     .query<{ id: string }, any[]>(
       `SELECT ${catalogColumns(false)} FROM catalog_images ${current.where}

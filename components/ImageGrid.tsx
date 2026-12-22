@@ -69,8 +69,8 @@ import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
 import { LibraryColorMenu } from './LibraryColorMenu';
-import { LibrarySemanticSearch } from './LibrarySemanticSearch';
-import type { SemanticQuery } from '../packages/shared/src/catalogSemantic';
+import { LibraryRankedSearch } from './LibraryRankedSearch';
+import type { RankedQuery } from '../packages/shared/src/catalogRanked';
 import {
   clearedLibraryFilters,
   LibraryFilterBar,
@@ -349,8 +349,8 @@ const IMAGE_GRID_VIEW_OPTIONS = [
 }>;
 
 export interface ImageGridProps {
-  semantic?: SemanticQuery;
-  onSemanticChange?: (query: SemanticQuery | null) => void;
+  ranked?: RankedQuery;
+  onRankedChange?: (query: RankedQuery | null) => void;
   images: GeneratedImageWithConfig[];
   selectedImageIds: string[];
   selectedImages: GeneratedImageWithConfig[];
@@ -1280,8 +1280,8 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
 
 function useImageGrid(props: ImageGridProps) {
   const {
-    semantic,
-    onSemanticChange,
+    ranked,
+    onRankedChange,
     images,
     selectedImageIds,
     selectedImages,
@@ -1335,6 +1335,9 @@ function useImageGrid(props: ImageGridProps) {
     onDetailsPanelChange,
   } = props;
   const codeExtensions = useCodeExtensions();
+  const searchExtension = codeExtensions.find(
+    (item) => item.state === 'enabled' && item.librarySearch,
+  )?.id;
   const extensionBadges = useExtensionBadges(codeExtensions);
   const actionExtensions = useMemo(() => libraryActionExtensions(codeExtensions), [codeExtensions]);
   const isTrash = libraryScope === 'trash';
@@ -1449,7 +1452,7 @@ function useImageGrid(props: ImageGridProps) {
   const [gridMeasuredWidth, setGridMeasuredWidth] = useState(0);
   const catalogScope = JSON.stringify([
     workspaceId,
-    semantic,
+    ranked,
     originFilter,
     searchQuery,
     sortOrder,
@@ -1581,7 +1584,7 @@ function useImageGrid(props: ImageGridProps) {
   const handleSelectAllByQuery = useCallback(async () => {
     try {
       // Similarity results fit in one page. The literal /ids endpoint would select unrelated images.
-      if (semantic) {
+      if (ranked) {
         if (isCatalogLoading || catalogError) return;
         setBatchNotice(null);
         onSelectIds(
@@ -1638,7 +1641,7 @@ function useImageGrid(props: ImageGridProps) {
     currentScope,
     images,
     isCatalogLoading,
-    semantic,
+    ranked,
     collectionId,
     colorFilter,
     isAllWorkspaces,
@@ -2279,8 +2282,9 @@ function useImageGrid(props: ImageGridProps) {
   );
 
   return {
-    semantic,
-    onSemanticChange,
+    ranked,
+    searchExtension,
+    onRankedChange,
     filterChips,
     viewCounts,
     selectedImageIdSet,
@@ -2303,7 +2307,7 @@ function useImageGrid(props: ImageGridProps) {
     thumbnailSize,
     imageCount,
     catalogError:
-      semantic && catalogError && catalogError !== studioOfflineMessage()
+      ranked && catalogError && catalogError !== studioOfflineMessage()
         ? t('library.similar.searchError')
         : catalogError,
     onRetryCatalog,
@@ -2772,7 +2776,8 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
     !model.isTrash &&
     !model.isAllWorkspaces &&
     model.originFilter !== 'input' &&
-    model.onSemanticChange;
+    model.searchExtension &&
+    model.onRankedChange;
   return (
     <div
       className="library-toolbar studio-bar"
@@ -2780,7 +2785,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
       aria-label={t('library.controls')}
     >
       <div className="library-find" data-similar={similar ? '' : undefined}>
-        {!model.semantic && (
+        {!model.ranked && (
           <label className="library-search">
             <span className="sr-only">{t('library.search')}</span>
             <EmptySearchIcon width={16} height={16} aria-hidden="true" />
@@ -2790,11 +2795,12 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             />
           </label>
         )}
-        {similar && (
-          <LibrarySemanticSearch
-            key={model.workspaceId}
+        {similar && model.searchExtension && (
+          <LibraryRankedSearch
+            extensionId={model.searchExtension}
+            key={model.workspaceId + model.searchExtension}
             workspaceId={model.workspaceId}
-            query={model.semantic}
+            query={model.ranked}
             onChange={similar}
             example={
               model.selectedImageIds.length === 1
@@ -3034,7 +3040,7 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
           ) : null}
         </div>
         <div className="library-tool-set">
-          {model.semantic ? (
+          {model.ranked ? (
             <span className="library-tool-note">{t('library.similar.relevance')}</span>
           ) : (
             <Menu open={isSortMenuOpen} onOpenChange={setIsSortMenuOpen} modal={false}>
@@ -3192,7 +3198,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
   const { imageCount, totalCount, isAllSelected, onDeselectAll, onSelectAllByQuery } = model;
   const canSelect = totalCount > 1 || imageCount > 1 || model.selectedImageCount > 0;
   const showSuggest =
-    !model.isAllWorkspaces && !model.isTrash && model.originFilter !== 'input' && !model.semantic;
+    !model.isAllWorkspaces && !model.isTrash && model.originFilter !== 'input' && !model.ranked;
   const canSuggest =
     showSuggest &&
     // A workspace of references alone has no images in this view: Suggest starts on References.
@@ -3258,7 +3264,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
                   : t('library.downloadCount', { count: String(model.imageCount) })}
               </span>
             </MenuItem>
-            {!model.isAllWorkspaces && !model.semantic && (
+            {!model.isAllWorkspaces && !model.ranked && (
               <MenuItem
                 variant="destructive"
                 disabled={!canMenu}
@@ -3326,7 +3332,7 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
         gap={gap}
       />
     );
-  if (model.semantic)
+  if (model.ranked)
     return (
       <EmptyState
         className="min-h-0 flex-1"
@@ -3336,7 +3342,7 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
           {
             label: t('library.similar.literal'),
             variant: 'secondary',
-            onClick: () => model.onSemanticChange?.(null),
+            onClick: () => model.onRankedChange?.(null),
           },
         ]}
       />

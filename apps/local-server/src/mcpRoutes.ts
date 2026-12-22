@@ -1866,11 +1866,11 @@ export function createMcpRoutes({
       case 'studio_batch':
         return get(`/api/jobs/batches/${String(args.batchId)}`);
       case 'studio_catalog': {
-        const { semantic, ...filters } = args;
-        if (!semantic) return get(queryPath('/api/catalog', filters));
-        if (semantic === 'status')
-          return get(queryPath('/api/catalog/semantic', { workspace_id: filters.workspace_id }));
-        return post(queryPath('/api/catalog/semantic', filters), semantic);
+        const { ranked, ...filters } = args;
+        if (!ranked) return get(queryPath('/api/catalog', filters));
+        if (ranked === 'status')
+          return get(queryPath('/api/catalog/ranked', { workspace_id: filters.workspace_id }));
+        return post(queryPath('/api/catalog/ranked', filters), ranked);
       }
       case 'studio_save_smart_collection': {
         const input = studioMcpTools.studio_save_smart_collection.schema.parse(args);

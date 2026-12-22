@@ -3,7 +3,7 @@ import { ANTIGRAVITY_REASONING_EFFORTS } from './antigravityUsage';
 import { MAX_CATALOG_MOVE_IMAGES, validateCatalogCollectionName } from './catalogCollections';
 import { CATALOG_COLORS } from './catalogColors';
 import { CATALOG_ORIGINS } from './catalogOrigin';
-import { semanticQuerySchema } from './catalogSemantic';
+import { rankedQuerySchema } from './catalogRanked';
 import {
   CATALOG_RENAME_CASES,
   CATALOG_RENAME_SEPARATORS,
@@ -586,7 +586,7 @@ export const studioMcpTools = {
   studio_suggest_groups: {
     access: 'read',
     description:
-      'Read the groups Studio suggests for one workspace, the same ones as Suggest in the Library. They cover the newest 5000 live images in no manual collection, tagged or not, and group them by how their prompts start (full prompts, not the 240 characters studio_catalog returns), then by style and workflow, then by single words of short prompts. Each group has name (the proposed collection name), reason, count and imageIds. total is the number of images in scope, scanned how many were read, ungrouped how many are in no shown group, and moreGroups how many prompt-start groups are not listed; they appear after the listed ones are organized, and references how many imported references are in no collection. source: outputs (default) or references; references groups the imported references by the first word of their file name that is not a number or a hash, and then, when the similarity index of the workspace is ready, groups the references left by how they look (reason "Looks alike: …", from stored vectors only: Suggest never starts the model download). visual says how far that went: state off (similarity search is not on), indexing (pending references have no vector yet), ready or unavailable, with the number of references left by file name. Changes nothing and uses no provider. A group can mix two subjects: look at some of its images (studio_catalog) before you propose it. After the user confirms, apply a group with studio_organize_images, 100 images per call.',
+      'Read the groups Studio suggests for one workspace, the same ones as Suggest in the Library. They cover the newest 5000 live images in no manual collection, tagged or not, and group them by how their prompts start (full prompts, not the 240 characters studio_catalog returns), then by style and workflow, then by single words of short prompts. Each group has name (the proposed collection name), reason, count and imageIds. total is the number of images in scope, scanned how many were read, ungrouped how many are in no shown group, and moreGroups how many prompt-start groups are not listed; they appear after the listed ones are organized, and references how many imported references are in no collection. source: outputs (default) or references; references groups the imported references by the first word of their file name that is not a number or a hash, and then, when there are stored vectors, groups the references left by how they look (reason "Looks alike: …", from stored vectors only: Suggest never starts the model download). visual says how far that went: state off (no index), indexing (pending references have no vector yet), ready or unavailable, with the number of references left by file name. Changes nothing and uses no provider. A group can mix two subjects: look at some of its images (studio_catalog) before you propose it. After the user confirms, apply a group with studio_organize_images, 100 images per call.',
     schema: z.strictObject({
       workspaceId: id,
       source: z.enum(['outputs', 'references']).optional(),
@@ -659,11 +659,11 @@ export const studioMcpTools = {
       offset: z.number().int().min(0).default(0),
       q: z.string().max(2000).optional(),
       workspace_id: id,
-      semantic: z
-        .union([z.literal('status'), semanticQuerySchema])
+      ranked: z
+        .union([z.literal('status'), rankedQuerySchema])
         .optional()
         .describe(
-          'Read status with "status". Only the user can enable local similarity search in the Library. When indexed, pass { text } or { imageId } for up to 100 nearest live outputs by relevance. The example must match all filters and is excluded. Use offset and limit, no sort, Trash, inputs or literal text in q. #tags can narrow results.',
+          'Read status with "status". Requires a Library search extension enabled by the user in Settings > Extensions. When indexed, pass { text } or { imageId } for up to 100 nearest live outputs by relevance. The example must match all filters and is excluded. Use offset and limit, no sort, Trash, inputs or literal text in q. #tags can narrow results.',
         ),
       favorite: z.boolean().optional(),
       scope: z.enum(['trash']).optional(),

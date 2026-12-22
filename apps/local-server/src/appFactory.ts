@@ -42,7 +42,8 @@ import {
 } from './providers/antigravity/antigravityUsage';
 import { createCatalogCommands } from './catalogCommands';
 import { createCatalogRoutes } from './catalogRoutes';
-import { createSemanticSearch, type SemanticSearch } from './semantic';
+import { libraryRanker } from './libraryRanker';
+import { SEARCH_ID, searchFile } from './catalogIndex';
 import { suggestCatalogImageNames } from './catalogRename';
 import { createRecipeContextResolver } from './cozyRecipeBuilder';
 import { listCatalogTagNames } from './catalogTags';
@@ -328,8 +329,6 @@ export interface CreateStudioAppOptions {
     extensionHubStore?: ExtensionHubStore;
     extensionTrustStore?: ExtensionTrustStore;
     settingsStorage?: StudioSettingsStorage;
-    /** Semantic search construction, for composition tests; the app owns its close lifecycle. */
-    semanticSearch?: () => SemanticSearch;
     worker?: Pick<
       WorkerController,
       | 'cancelQueuedOrRunningJob'
@@ -965,30 +964,14 @@ export async function createStudioApp(
     }),
   );
 
-  let semantic: SemanticSearch | undefined;
-  let semanticLifecycle: 'open' | 'resetting' | 'shutdown' = 'open';
-  const createSemantic = () => createSemanticSearch({ db: getDb(), publishEvent });
-  const openSemanticSearch = options.dependencies?.semanticSearch ?? createSemantic;
-  const closeSemanticSearch = async () => {
-    const closing = semantic;
-    semantic = undefined;
-    await closing?.close();
-  };
-  const readSemanticSearch = () => {
-    if (semanticLifecycle !== 'open') return undefined;
-    return (semantic ??= openSemanticSearch());
-  };
   app.route(
     '/api/studio',
     createStudioControlRoutes({
-      // While reset owns the lifecycle, an in-flight read cannot build an index on the closing DB.
-      resetStudioData: (worker) => {
-        const ownsSemanticReset = semanticLifecycle === 'open';
-        if (ownsSemanticReset) semanticLifecycle = 'resetting';
-        return resetStudioData(worker, closeSemanticSearch).finally(() => {
-          if (ownsSemanticReset && semanticLifecycle === 'resetting') semanticLifecycle = 'open';
-        });
-      },
+      resetStudioData: (worker) =>
+        resetStudioData(worker, {
+          file: searchFile(),
+          stop: () => extensionHost.stopServer(SEARCH_ID),
+        }),
       worker: workerController,
     }),
   );
@@ -1246,7 +1229,7 @@ export async function createStudioApp(
   app.route(
     '/api/catalog',
     createCatalogRoutes({
-      semanticSearch: readSemanticSearch,
+      rankedSearch: libraryRanker(extensionHost),
       catalogStore,
       catalogCommands,
       checkRestoreDuplicates,
@@ -1447,15 +1430,11 @@ export async function createStudioApp(
           extensionProviders.close();
           readiness.dispose();
           unsubscribeWorkflowRuns();
-          semanticLifecycle = 'shutdown';
-          const closingSemantic = semantic;
-          semantic = undefined;
           const results = await Promise.allSettled([
             Promise.resolve()
               .then(() => workerController.shutdown())
               .finally(() => workflowRuns.drain()),
             Promise.resolve().then(() => stopLocalAppServer()),
-            closingSemantic?.close(),
             extensionHost.shutdown(),
           ]);
           const failures = results.flatMap((result) =>

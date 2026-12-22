@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { STUDIO_REFERENCE_IMPORT_MAX_PIXELS } from '../../../../../packages/shared/src/studioMcp';
 import type { CatalogImage } from '../../../../../packages/shared/src';
+import { readableFileTitle } from '../../../../../packages/shared/src/imageFileTitle';
 import type {
   ExtensionCatalogImage,
   ExtensionCatalogSource,
@@ -50,13 +51,19 @@ export interface ExtensionCatalogBackend {
   checkUndo(operationIds: string[]): ExtensionUndoCheck;
 }
 
-/** A rename's title, else the file name without its folder or extension; never a path. */
-export function catalogImageName(image: Pick<CatalogImage, 'id' | 'title' | 'filePath'>) {
+/**
+ * The name the Library shows: a rename's title, else the file name a person chose (an import keeps
+ * the original one). A file that Studio named keeps its own name; never a path.
+ */
+export function catalogImageName(
+  image: Pick<CatalogImage, 'id' | 'title' | 'filePath' | 'importedFrom'>,
+) {
+  const chosen = readableFileTitle(image.importedFrom?.file ?? image.filePath);
   const file = image.filePath
     .split(/[\\/]/)
     .pop()
     ?.replace(/\.[^.]*$/, '');
-  return image.title || file || image.id;
+  return image.title || chosen || file || image.id;
 }
 
 /** Ids and metadata only: an extension never sees a file path. */

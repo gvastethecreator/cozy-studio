@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
+import { readableFileTitle } from '../packages/shared/src/imageFileTitle';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 
@@ -33,7 +34,11 @@ export function DerivedFromLink({ imageId, sourceId }: { imageId: string; source
         if (!derived) return;
         const source = await getCatalogImageDetail(derived.catalogId);
         if (!live || source.isDeleted || source.sourceExists === false) return;
-        const name = source.title ?? source.filePath.split(/[\\/]/).pop() ?? source.id;
+        const name =
+          source.title ??
+          readableFileTitle(source.importedFrom?.file ?? source.filePath) ??
+          source.filePath.split(/[\\/]/).pop() ??
+          source.id;
         setState({
           id: imageId,
           relation: derived.relation,

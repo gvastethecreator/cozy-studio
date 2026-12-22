@@ -1247,7 +1247,7 @@ export const es: Dictionary = {
   'workflows.offer.download': 'Requiere descarga',
   'workflows.offer.loading': 'Buscando flujos disponibles…',
   'workflows.offer.offline':
-    'Sin conexión al catálogo. Reconéctate y reintenta. Puedes activar los flujos instalados.',
+    'No se pudo cargar el catálogo. Consulta Ajustes → Extensiones o vuelve a intentarlo más tarde. Puedes activar los flujos instalados.',
   'workflows.offer.noStarters':
     'No hay flujos iniciales compatibles. Vuelve a intentarlo más tarde o usa Añadir flujos en Crear.',
   'workflows.offer.none': 'Por ahora no hay más flujos para añadir.',

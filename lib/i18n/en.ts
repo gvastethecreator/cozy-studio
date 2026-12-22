@@ -1212,7 +1212,7 @@ export const en = {
   'workflows.offer.download': 'Download required',
   'workflows.offer.loading': 'Checking available workflows…',
   'workflows.offer.offline':
-    'Catalog offline. Reconnect and retry. You can still enable installed workflows.',
+    'Couldn’t load the catalog. Check Settings → Extensions for details or retry later. You can still enable installed workflows.',
   'workflows.offer.noStarters':
     'No compatible starter workflows found. Retry later or use Add workflows in Create.',
   'workflows.offer.none': 'There are no more workflows to add right now.',

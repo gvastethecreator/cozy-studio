@@ -167,15 +167,9 @@ export function useStudioActionConfirmations({
           title: workspaceLabel
             ? t('library.trash.confirm.emptyWorkspaceTitle', { workspace: workspaceLabel })
             : t('library.trash.confirm.emptyTitle'),
-          description: workspaceLabel
-            ? t('library.trash.confirm.emptyWorkspaceBody', { workspace: workspaceLabel })
-            : t('library.trash.confirm.emptyBody'),
+          description: t('library.trash.confirm.emptyBody', { count: groupCount }),
           confirmLabel: t('library.trash.empty'),
           tone: 'danger',
-          details: [
-            t('library.trash.confirm.emptyCount', { count: String(groupCount) }),
-            t('library.trash.confirm.cannotUndo'),
-          ],
         },
         () => emptyTrash(workspace?.id ?? null),
       );

@@ -457,22 +457,22 @@ export const en = {
     one: '{count} item · {size}',
     other: '{count} items · {size}',
   },
+  'library.trash.restoreAll': 'Restore all',
+  'library.trash.restoreAllTip': {
+    one: 'Returns the image in this list to its workspace.',
+    other: 'Returns the {count} images in this list to their workspaces.',
+  },
   'library.trash.empty': 'Empty Trash',
   'library.trash.emptyWorkspace': 'Empty workspace Trash',
   'library.trash.isEmpty': 'Trash is empty',
   'library.trash.isEmptyHint': 'Deleted images stay until restored or permanently deleted.',
   'library.trash.noMatchesHint': 'No trashed images match these filters.',
-  'library.trash.confirm.emptyTitle': 'Permanently empty Trash',
-  'library.trash.confirm.emptyWorkspaceTitle': 'Permanently empty Trash for “{workspace}”',
-  'library.trash.confirm.emptyBody':
-    'This permanently deletes trashed images from disk and cannot be undone.',
-  'library.trash.confirm.emptyWorkspaceBody':
-    'Permanently delete trashed files from “{workspace}” only? This cannot be undone.',
-  'library.trash.confirm.emptyCount': {
-    one: '{count} image will be permanently deleted from disk.',
-    other: '{count} images will be permanently deleted from disk.',
+  'library.trash.confirm.emptyTitle': 'Empty the Trash?',
+  'library.trash.confirm.emptyWorkspaceTitle': 'Empty the Trash of “{workspace}”?',
+  'library.trash.confirm.emptyBody': {
+    one: '{count} image will be deleted from disk for good.',
+    other: '{count} images will be deleted from disk for good.',
   },
-  'library.trash.confirm.cannotUndo': 'This action cannot be undone.',
   'library.trash.confirm.clearTitle': 'Move workspace images to Trash',
   'library.trash.confirm.clearBody':
     'Moves all active images in this workspace to Trash, including hidden results.',

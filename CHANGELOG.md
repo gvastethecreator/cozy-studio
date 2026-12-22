@@ -32,6 +32,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Generate** is dimmed while something is missing, and the line below says what (Create).
 - **Provider errors** say in one sentence what went wrong. The original response stays in the job's details (Activity).
 - **Smart collections by color** show their real number without opening them first. A “…” means Studio is still reading the colors (Library → Collections).
+- **Restore all** is the main button in the Trash, with Undo. Emptying it asks in one sentence (Trash).
 
 ### Breaking changes and upgrade
 

@@ -135,7 +135,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
           {betaInTitle ? <BetaBadge /> : null}
         </div>
         <div className="studio-toolbar-workflow flex min-w-0 justify-center">
-          {currentView === 'studio' || currentView === 'recipes' ? (
+          {(currentView === 'studio' && !isTrashOpen) || currentView === 'recipes' ? (
             <CreateWorkflowPicker
               explicitCreate={currentView === 'studio'}
               selectedId={

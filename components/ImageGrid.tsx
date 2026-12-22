@@ -1581,6 +1581,19 @@ function useImageGrid(props: ImageGridProps) {
     setBatchNotice(null);
   }, []);
 
+  // What the Trash lists: trashed rows, optionally of one workspace. Select all and Restore all use it.
+  const trashIdsQuery = useMemo(
+    () => ({
+      scope: 'trash' as const,
+      deleted: true,
+      workspaceId: trashWorkspace || undefined,
+      origin: 'all' as const,
+      q: searchQuery || undefined,
+      sort: sortOrder,
+      favorite: showFavoritesOnly || undefined,
+    }),
+    [searchQuery, showFavoritesOnly, sortOrder, trashWorkspace],
+  );
   const handleSelectAllByQuery = useCallback(async () => {
     try {
       // Similarity results fit in one page. The literal /ids endpoint would select unrelated images.
@@ -1594,18 +1607,9 @@ function useImageGrid(props: ImageGridProps) {
         selectionAnchorIdRef.current = images[0]?.id ?? null;
         return;
       }
-      // Trash selects what the trash page lists: trashed rows, optionally of one workspace.
       const page = await queryCatalogIds(
         isTrash
-          ? {
-              scope: 'trash',
-              deleted: true,
-              workspaceId: trashWorkspace || undefined,
-              origin: 'all',
-              q: searchQuery || undefined,
-              sort: sortOrder,
-              favorite: showFavoritesOnly || undefined,
-            }
+          ? trashIdsQuery
           : {
               ...(isAllWorkspaces ? { scope: 'all' as const } : { workspaceId }),
               origin: originFilter,
@@ -1654,7 +1658,7 @@ function useImageGrid(props: ImageGridProps) {
     showModelsOnly,
     sortOrder,
     t,
-    trashWorkspace,
+    trashIdsQuery,
     workspaceId,
   ]);
 
@@ -1975,6 +1979,48 @@ function useImageGrid(props: ImageGridProps) {
     ],
   );
 
+  const restoreIds = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0 || !onRestoreSelected) return;
+      const restoredCount = await onRestoreSelected(ids);
+      if (!restoredCount) return;
+      onDeselectAll();
+      setBatchNotice({
+        message: t('library.batch.restored', { count: String(restoredCount) }),
+        onUndo: () => {
+          if (undoInFlightRef.current) return;
+          undoInFlightRef.current = true;
+          void Promise.resolve(onDeleteSelected(ids))
+            .then((reArchived) => {
+              if (reArchived === false) {
+                addToast(t('library.batch.undoFailed'), 'error');
+                return;
+              }
+              onRetryCatalog?.();
+              onSelectIds(ids, 'replace');
+              setBatchNotice(null);
+              addToast(t('library.batch.undone'), 'info');
+            })
+            .finally(() => {
+              undoInFlightRef.current = false;
+            });
+        },
+      });
+    },
+    [addToast, onDeleteSelected, onDeselectAll, onRestoreSelected, onRetryCatalog, onSelectIds, t],
+  );
+  const [isRestoringAll, setIsRestoringAll] = useState(false);
+  const handleRestoreAll = useCallback(async () => {
+    setIsRestoringAll(true);
+    try {
+      await restoreIds((await queryCatalogIds(trashIdsQuery)).ids);
+    } catch {
+      addToast(t('library.trash.error.restore'), 'error');
+    } finally {
+      setIsRestoringAll(false);
+    }
+  }, [addToast, restoreIds, t, trashIdsQuery]);
+
   const handleBatchAction = useCallback(
     (actionId: string) => {
       if (
@@ -1995,34 +2041,8 @@ function useImageGrid(props: ImageGridProps) {
         openRename?.(renameOrder());
         return;
       }
-      if (actionId === 'restore' && onRestoreSelected) {
-        const ids = [...selectedImageIds];
-        if (ids.length === 0) return;
-        void onRestoreSelected(ids).then((restoredCount) => {
-          if (!restoredCount) return;
-          onDeselectAll();
-          setBatchNotice({
-            message: t('library.batch.restored', { count: String(restoredCount) }),
-            onUndo: () => {
-              if (undoInFlightRef.current) return;
-              undoInFlightRef.current = true;
-              void Promise.resolve(onDeleteSelected(ids))
-                .then((reArchived) => {
-                  if (reArchived === false) {
-                    addToast(t('library.batch.undoFailed'), 'error');
-                    return;
-                  }
-                  onRetryCatalog?.();
-                  onSelectIds(ids, 'replace');
-                  setBatchNotice(null);
-                  addToast(t('library.batch.undone'), 'info');
-                })
-                .finally(() => {
-                  undoInFlightRef.current = false;
-                });
-            },
-          });
-        });
+      if (actionId === 'restore') {
+        void restoreIds([...selectedImageIds]);
         return;
       }
       if (actionId === 'purge') {
@@ -2072,12 +2092,11 @@ function useImageGrid(props: ImageGridProps) {
     [
       addToast,
       onDeleteSelected,
-      onDeselectAll,
-      onRestoreSelected,
       onRetryCatalog,
       onSelectIds,
       openRename,
       renameOrder,
+      restoreIds,
       selectedImageIds,
       t,
       triggerEntryAction,
@@ -2328,6 +2347,8 @@ function useImageGrid(props: ImageGridProps) {
     trashSummary,
     onEmptyTrash,
     onRestoreSelected,
+    onRestoreAll: onRestoreSelected ? handleRestoreAll : undefined,
+    isRestoringAll,
     onPurgeSelected,
     purgeConfirmIds,
     setPurgeConfirmIds,
@@ -3127,11 +3148,11 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
             ) : null}
             {trashScopeCount > 0 && model.onEmptyTrash ? (
               <Button
-                variant="destructive"
+                variant="ghost"
                 size="sm"
                 type="button"
                 onClick={model.onEmptyTrash}
-                className="h-(--control-height) gap-1.5 whitespace-nowrap px-3 text-xs font-medium"
+                className="h-(--control-height) gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-[color:var(--wb-muted)]"
               >
                 <Trash2 width={14} height={14} />
                 <span>
@@ -3140,6 +3161,23 @@ function ImageGridToolbar({ model }: { model: ImageGridModel }) {
                     : t('library.trash.empty')}
                 </span>
               </Button>
+            ) : null}
+            {model.totalCount > 0 && model.onRestoreAll ? (
+              <Tooltip
+                content={t('library.trash.restoreAllTip', { count: model.totalCount })}
+                position="bottom"
+              >
+                <Button
+                  size="sm"
+                  type="button"
+                  disabled={model.isRestoringAll}
+                  onClick={() => void model.onRestoreAll?.()}
+                  className="h-(--control-height) gap-1.5 whitespace-nowrap px-3 text-xs font-medium"
+                >
+                  <RefreshCw width={14} height={14} />
+                  <span>{t('library.trash.restoreAll')}</span>
+                </Button>
+              </Tooltip>
             ) : null}
           </>
         ) : null}

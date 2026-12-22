@@ -469,24 +469,23 @@ export const es: Dictionary = {
     one: '{count} elemento · {size}',
     other: '{count} elementos · {size}',
   },
+  'library.trash.restoreAll': 'Restaurar todo',
+  'library.trash.restoreAllTip': {
+    one: 'Devuelve la imagen de esta lista a su espacio.',
+    other: 'Devuelve las {count} imágenes de esta lista a sus espacios.',
+  },
   'library.trash.empty': 'Vaciar la Papelera',
   'library.trash.emptyWorkspace': 'Vaciar la Papelera del espacio',
   'library.trash.isEmpty': 'La Papelera está vacía',
   'library.trash.isEmptyHint':
     'Las imágenes se conservan hasta que las restaures o borres definitivamente.',
   'library.trash.noMatchesHint': 'Ninguna imagen de la Papelera coincide con estos filtros.',
-  'library.trash.confirm.emptyTitle': 'Vaciar la Papelera definitivamente',
-  'library.trash.confirm.emptyWorkspaceTitle':
-    'Vaciar definitivamente la Papelera de “{workspace}”',
-  'library.trash.confirm.emptyBody':
-    'Esto borra del disco las imágenes de la Papelera y no se puede deshacer.',
-  'library.trash.confirm.emptyWorkspaceBody':
-    '¿Borrar definitivamente los archivos de la papelera de «{workspace}»? Solo afecta a ese espacio y es irreversible.',
-  'library.trash.confirm.emptyCount': {
+  'library.trash.confirm.emptyTitle': '¿Vaciar la Papelera?',
+  'library.trash.confirm.emptyWorkspaceTitle': '¿Vaciar la Papelera de “{workspace}”?',
+  'library.trash.confirm.emptyBody': {
     one: '{count} imagen se borrará del disco para siempre.',
     other: '{count} imágenes se borrarán del disco para siempre.',
   },
-  'library.trash.confirm.cannotUndo': 'Esta acción no se puede deshacer.',
   'library.trash.confirm.clearTitle': 'Mover las imágenes del espacio a la Papelera',
   'library.trash.confirm.clearBody':
     'Envía a la papelera todas las imágenes activas de este espacio, incluso las ocultas por filtros.',

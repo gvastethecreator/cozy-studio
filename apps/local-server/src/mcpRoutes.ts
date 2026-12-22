@@ -1492,14 +1492,17 @@ export function createMcpRoutes({
         return c.json({
           workspace: await workspace.json(),
           tags: tags.map(({ name, color, imageCount }) => ({ name, color, imageCount })),
-          collections: collections.map(({ id, name, emoji, imageCount, kind, rule }) => ({
-            id,
-            name,
-            emoji,
-            imageCount,
-            kind,
-            ...(kind === 'smart' && { rule }),
-          })),
+          collections: collections.map(
+            ({ id, name, emoji, imageCount, colorPending, kind, rule }) => ({
+              id,
+              name,
+              emoji,
+              imageCount,
+              kind,
+              ...(kind === 'smart' && { rule }),
+              ...(colorPending && { colorPending }),
+            }),
+          ),
           unorganized,
           recentChanges: recentChanges.slice(0, 5),
         });

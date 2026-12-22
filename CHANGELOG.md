@@ -31,6 +31,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Every combination** counts before you click: the button shows how many images it makes, and the line below says when they pass the limit of 16 (Create → wildcards).
 - **Generate** is dimmed while something is missing, and the line below says what (Create).
 - **Provider errors** say in one sentence what went wrong. The original response stays in the job's details (Activity).
+- **Smart collections by color** show their real number without opening them first. A “…” means Studio is still reading the colors (Library → Collections).
 
 ### Breaking changes and upgrade
 

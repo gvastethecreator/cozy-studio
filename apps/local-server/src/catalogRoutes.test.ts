@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATALOG_PURGE_CONFIRMATION, type CatalogImage } from '../../../packages/shared/src';
 import { moveCatalogImageFile, updateCatalogImageFileSize } from './catalog';
 import { moveImageToWorkspace } from './workspaceFolders';
+import { waitForCatalogColorAnalysis } from './catalogColors';
 import { createCatalogRoutes } from './catalogRoutes';
 import { createCatalogCommands } from './catalogCommands';
 import {
@@ -516,6 +517,15 @@ describe('catalog routes', () => {
       rule: { providerId: 'chatgpt', createdFrom: '2026-11-01T00:00:00.001Z' },
     });
     expect((await page()).total).toBe(0);
+    // Listing a color rule reads the missing palettes once and says so until they are known.
+    await send('PATCH', `/collections/${smart.id}`, { rule: { color: 'blue' } });
+    const listedSmart = async () =>
+      (await (await routes.request('/collections?workspace_id=default')).json()).find(
+        (item: { id: string }) => item.id === smart.id,
+      );
+    expect((await listedSmart()).colorPending).toBeGreaterThan(0);
+    await waitForCatalogColorAnalysis();
+    expect(await listedSmart()).not.toHaveProperty('colorPending');
     testDb
       .current!.query('UPDATE catalog_collections SET rule_json = ? WHERE id = ?')
       .run('{"unsupported":true}', smart.id);

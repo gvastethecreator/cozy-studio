@@ -21,6 +21,8 @@ export interface CatalogCollection {
   emoji?: string | null;
   lastUsedAt?: string | null;
   imageCount: number;
+  /** Smart Collections with a color rule: images whose colors Studio still has to read. */
+  colorPending?: number;
   createdAt: string;
   updatedAt: string;
 }

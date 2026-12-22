@@ -23,7 +23,7 @@ import {
 } from '../packages/shared/src';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { useWorkspaceState } from '../contexts/WorkspaceContext';
-import { formatDateTime, formatTime, useT } from '../lib/i18n';
+import { formatDateTime, formatNumber, formatTime, useT } from '../lib/i18n';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
 import { OrganizationItemLabel } from './OrganizationItemLabel';
@@ -274,6 +274,7 @@ function OrganizationMenu({
         color: tag.color,
         emoji: null,
         count: tag.imageCount,
+        colorPending: 0,
         selected: searchTags.has(tag.name),
         smart: false,
       }))
@@ -283,6 +284,7 @@ function OrganizationMenu({
         color: null,
         emoji: collection.emoji,
         count: collection.imageCount,
+        colorPending: collection.colorPending ?? 0,
         selected: collection.id === collectionId,
         smart: collection.kind === 'smart',
       }));
@@ -481,6 +483,8 @@ interface OrganizationMenuItemRow {
   color: string | null;
   emoji?: string | null;
   count: number;
+  /** Images whose colors are still being read: the count is not final yet. */
+  colorPending: number;
   selected: boolean;
   smart: boolean;
 }
@@ -530,7 +534,23 @@ function OrganizationMenuList({
             {item.smart && (
               <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
             )}
-            <span className="text-[var(--wb-dim)]">{item.count}</span>
+            {item.colorPending > 0 ? (
+              <Tooltip
+                content={t('library.color.reading', { count: formatNumber(item.colorPending) })}
+              >
+                <span
+                  className="text-[var(--wb-dim)]"
+                  role="img"
+                  aria-label={t('library.color.reading', {
+                    count: formatNumber(item.colorPending),
+                  })}
+                >
+                  …
+                </span>
+              </Tooltip>
+            ) : (
+              <span className="text-[var(--wb-dim)]">{item.count}</span>
+            )}
             {item.selected && <IconCheck aria-hidden="true" className="size-4 shrink-0" />}
           </button>
         ))}

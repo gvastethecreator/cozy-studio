@@ -434,10 +434,20 @@ export function createCatalogRoutes({
 
   routes.get('/collections', (c) => {
     try {
+      const workspaceId = validateCatalogCollectionWorkspaceId(
+        new URL(c.req.url).searchParams.get('workspace_id'),
+      );
+      const collections = catalogStore.listCollections(workspaceId);
+      // A color rule counts only images whose palette is known. One background read per workspace
+      // fills the missing ones; a list request during that read only reports what is left.
+      if (!collections.some((collection) => collection.rule?.color)) return c.json(collections);
+      const colorPending = scheduleColorAnalysis(workspaceId);
       return c.json(
-        catalogStore.listCollections(
-          validateCatalogCollectionWorkspaceId(new URL(c.req.url).searchParams.get('workspace_id')),
-        ),
+        colorPending === 0
+          ? collections
+          : collections.map((collection) =>
+              collection.rule?.color ? { ...collection, colorPending } : collection,
+            ),
       );
     } catch (error) {
       return c.json(collectionError(error), 400);

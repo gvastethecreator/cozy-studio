@@ -5666,7 +5666,7 @@ export const es: Dictionary = {
     'Restaura los enlaces dañados de la Biblioteca ({runs}) desde tu copia de seguridad.',
   'extensions.runCopyRetry': 'Luego vuelve a intentar la activación.',
   'extensions.missingRunImages':
-    '{label} copió estas ejecuciones sin algunas imágenes o exportaciones: {runs}. Vuelve a adjuntar las imágenes que faltan o exporta de nuevo.',
+    '{label} copió estas ejecuciones sin algunas imágenes o exportaciones: {runs}. Vuelve a adjuntar las imágenes que faltan y exporta el GIF o compón el atlas de nuevo.',
   'server.extension.runCopyConflict':
     'Las ejecuciones originales de {label} cambiaron después de la primera copia. Studio conservó ambas versiones. Compáralas con tu copia de seguridad y resuelve las diferencias antes de volver a intentarlo.',
   'server.extension.runCopyUnverified':

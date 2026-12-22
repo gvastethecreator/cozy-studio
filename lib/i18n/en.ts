@@ -5519,7 +5519,7 @@ export const en = {
   'extensions.runCopyInvalid': 'Restore invalid Library links from backup ({runs}).',
   'extensions.runCopyRetry': 'Then try enabling again.',
   'extensions.missingRunImages':
-    '{label} copied these runs with missing images or exports: {runs}. Reattach missing images or export again.',
+    '{label} copied these runs with missing images or exports: {runs}. Reattach missing images, then export the GIF or compose the atlas again.',
   'server.extension.runCopyConflict':
     'The original runs for {label} changed after the first copy. Studio kept both versions. Compare them with your backup and resolve the differences before trying again.',
   'server.extension.runCopyUnverified':

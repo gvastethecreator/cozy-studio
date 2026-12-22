@@ -1,13 +1,11 @@
-# Upgrade from 0.3.0 to 1.0.0
+# Upgrade to 1.0.0-beta.2
 
-Read this page before you update. It has steps [for people](#for-people) and a checklist [for agents](#for-agents). The [changelog](../CHANGELOG.md) says what is new.
+From 1.0.0-beta.1 or 0.3.0, install beta 2 by hand. Neither version offers beta 2 on the Releases channel. See [Update from the beta](#update-from-the-beta) for later updates.
 
-The same steps apply to the beta, 1.0.0-beta.1. Studio 0.3.0 does not offer a prerelease, so install the beta [by hand](#update-a-portable-zip). Once you run the beta, Studio offers 1.0.0 like any update: see [Update from the beta](#update-from-the-beta).
+Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or [for agents](#for-agents) before you start.
 
-Two things are different this time:
-
-- **Back up first.** 1.0.0 updates the database. Studio 0.3.0 opens the updated database without refusing it, but that is not supported. To go back, you need your backup.
-- **A Git checkout cannot update itself.** The public repository history was replaced once. Follow [Update a Git checkout](#update-a-git-checkout).
+- **Back up first.** Beta 2 updates the database to schema 49. To go back, restore the old app and its matching data.
+- **Keep your old checkout.** The public history changes again for beta 2. A checkout of beta 1 cannot fast-forward. Follow [Update a Git checkout](#update-a-git-checkout).
 
 ## For people
 
@@ -18,14 +16,14 @@ Two things are different this time:
 
 ### Back up
 
-1. Note the Studio data folder (**Settings → Data folder & imports**) and the images folder (**Settings → Files & naming**).
-2. Finish any Animation Sequence or Sprite Atlas runs in the old version. Finish or cancel your jobs, then close Studio. Copy files only while Studio is closed.
+1. Note the Studio data folder (**Settings → Data folder & imports**) and all output folders (**Settings → Generation & output**, or **Files & naming** in 0.3.0). Include custom extension folders and registered output sources in the backup.
+2. Finish any Animation Sequence or Sprite Atlas runs in the old version. Finish or cancel your jobs, then close Studio. Stop the server too. Copy files only while Studio is stopped.
 3. Copy these folders to another place. [Platform support](PLATFORMS.md#default-paths) lists the macOS and Linux paths.
 
 | What                                        | Portable ZIP on Windows                | Git checkout on Windows                                                           |
 | ------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
 | Library database, references and thumbnails | `Cozy Studio Library`, beside `app`    | `%LOCALAPPDATA%\Cozy Studio\Library`, or the `STUDIO_LIBRARY_DIR` in `.env.local` |
-| Style packs and sign-in                     | `%LOCALAPPDATA%\Cozy Studio`           | `%LOCALAPPDATA%\Cozy Studio`                                                      |
+| Extensions, style packs and sign-in         | `%LOCALAPPDATA%\Cozy Studio`           | `%LOCALAPPDATA%\Cozy Studio`                                                      |
 | Images                                      | `Pictures\Cozy Studio`, or your folder | `Pictures\Cozy Studio`, or your folder                                            |
 | Local settings                              | `app\.env.local`                       | `.env.local`                                                                      |
 
@@ -34,85 +32,75 @@ The Library export in Settings is not a full backup: it saves one workspace.
 For a default Git checkout on Windows, in PowerShell:
 
 ```powershell
-$backup = "$HOME\cozy-backup-0.3.0"
-Copy-Item -Recurse "$env:LOCALAPPDATA\Cozy Studio" "$backup\app-data"
-Copy-Item -Recurse "$([Environment]::GetFolderPath('MyPictures'))\Cozy Studio" "$backup\images"
-Copy-Item .env.local "$backup\env.local"
+$ErrorActionPreference = 'Stop'
+$backup = Join-Path $HOME ("cozy-backup-" + (Get-Date -Format yyyyMMdd-HHmmss))
+New-Item -ItemType Directory -Path $backup
+Copy-Item -Recurse -Force "$env:LOCALAPPDATA\Cozy Studio" "$backup\app-data"
+Copy-Item -Recurse -Force "$([Environment]::GetFolderPath('MyPictures'))\Cozy Studio" "$backup\images"
+if (Test-Path .env.local) { Copy-Item .env.local "$backup\env.local" }
 ```
 
-The backup holds your sign-in. Keep it private.
+The backup can contain sign-in data. Keep it private. Copy any non-default folders separately.
 
 ### Update a portable ZIP
 
-1. Back up.
-2. Open **Settings → Help & updates**, check for updates and select the update. For the beta, skip this: 0.3.0 does not offer it. Use the steps by hand below.
-3. Studio restarts with the new `app` folder. It keeps the old one as `app.previous`.
+1. [Back up](#back-up) and keep Studio stopped. If your Library, extensions or output folders are inside `app`, stop here. Check [portable paths](PLATFORMS.md#releases-and-updates) before you change anything.
+2. Download your system’s ZIP and `SHA256SUMS` from the [beta 2 release](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Compare the ZIP’s SHA-256 with its entry. Stop on any mismatch. Follow the [first-run steps](PLATFORMS.md#releases-and-updates).
+3. Extract the ZIP elsewhere. Check that it contains `Cozy Studio/app`. In your original Studio folder, rename `app` to `app.beta1` (or `app.0.3.0`). Stop if that name is already in use.
+4. Move only the new `app` folder into your original Studio folder. If the old app had a `.env.local`, copy it into the new `app` without displaying its contents.
+5. Keep `Cozy Studio Library` where it is. Start Studio with the original launcher.
 
-If the update in Settings fails, or to install the beta, update by hand:
+If you moved or copied your Studio folder with 0.3.0, it may still have been using the data folder at the old path. Beta 2 opens the data folder beside `app` again. When the old one is still there, Studio shows both with their number of images and asks which one to use. When the path that 0.3.0 saved is not there, Studio repairs the folder beside `app` on its own. It asks first only when the drive or share of that path is not connected.
 
-1. Close Studio.
-2. Download the ZIP for your system from [Releases](https://github.com/gvastethecreator/cozy-studio/releases) and check its SHA-256. The [first-run steps](PLATFORMS.md#releases-and-updates) apply to a browser download.
-3. In your Studio folder, rename `app` to `app.0.3.0`.
-4. Extract the new ZIP somewhere else, and move its `Cozy Studio/app` folder into your Studio folder.
-5. Copy `app.0.3.0/.env.local` into the new `app` folder.
-6. Start Studio with the same launcher as before.
-
-Keep your Studio folder and `Cozy Studio Library` where they are.
-
-If you moved or copied your Studio folder with 0.3.0, it may still have been using the data folder at the old path. 1.0.0 opens the data folder beside `app` again. When the old one is still there, Studio shows both with their number of images and asks which one to use. When the path that 0.3.0 saved is not there, Studio repairs the folder beside `app` on its own. It asks first only when the drive or share of that path is not connected.
-
-The first start after an update can take a few minutes with a large Library, while Studio backs up and updates the database. The page shows the step. A 0.3.0 page that waits for the restart keeps waiting, and reloads after about five minutes to show the progress itself. See [move or copy a Studio data folder](PLATFORMS.md#move-or-copy-a-studio-data-folder).
+The first start after an update can take a few minutes with a large Library, while Studio backs up and updates the database. The page shows the step. See [move or copy a Studio data folder](PLATFORMS.md#move-or-copy-a-studio-data-folder).
 
 ### Update a Git checkout
 
-In **Settings → Help & updates**, Studio 0.3.0 shows one of these messages and does not update:
+The last public commit before the second history replacement is `148e9084` (`148e90845e5218a0aef6b680669e2eacd8eac390`, beta 1). The new history has no common ancestor with it. Do not pull, merge unrelated histories, force-fetch tags or reset your old checkout.
 
-- `Save or commit local changes and untracked files before updating.`
-- `Local commits differ from the update target: <number> commits are not in it. Review the repository before updating.`
+[Back up](#back-up) and stop Studio. Use PowerShell in the old checkout. Run one command at a time and stop on any error. Check that `origin` points to the public Cozy Studio repository. Keep remote credentials private.
 
-The second message appears even if you made no commits. `git pull` also fails, with `Not possible to fast-forward` or `refusing to merge unrelated histories`. **Do not merge the two histories.**
-
-Back up, close Studio, and run these commands in your checkout. `origin` must be the public repository (`git remote -v`).
-
-```bash
-git config core.longpaths true      # Windows only
-git fetch origin                    # reports a "forced update"
-git log --oneline 431fe41d..HEAD    # your own commits; empty means none
-git status --short                  # your own changes
-git branch backup/before-1.0        # keeps your commits and the old history
+```powershell
+git status --short --branch
+git rev-parse HEAD
+git log --oneline 148e9084..HEAD   # beta 1 only
 ```
 
-`431fe41d` is the last commit of the old public history.
+For beta 1, the last command lists local commits above the release. Skip it for 0.3.0. If the branch, commit or local changes differ from the release, review them before proceeding. Leave all local work in the old checkout.
 
-If you have your own `.grok/config.toml`, copy it somewhere else now. The new version has a file at that path and replaces it without a warning.
+After beta 2 is published, use a new sibling folder. Stop if the destination already exists. Use Bun 1.5.0 for beta 2.
 
-If `git status` listed anything, save it:
-
-```bash
-git stash push --include-untracked -m before-1.0
+```powershell
+$old = (Get-Location).Path
+$new = Join-Path (Split-Path $old -Parent) 'cozy-studio-beta2'
+if (Test-Path -LiteralPath $new) { throw 'Choose an unused folder' }
+git clone --branch v1.0.0-beta.2 https://github.com/gvastethecreator/cozy-studio.git $new
+Set-Location -LiteralPath $new
+git switch -c main
+git branch --set-upstream-to=origin/main main
+git rev-parse HEAD 'v1.0.0-beta.2^{commit}'
+git merge-base --is-ancestor HEAD origin/main
+if ($LASTEXITCODE -ne 0) { throw 'Unexpected release history' }
+git status --short --branch
+if ((bun --version) -ne '1.5.0') { throw 'Use Bun 1.5.0' }
 ```
 
-Move to the new history:
+The two hashes must match. The ancestry check must exit with code 0. A later `origin/main` can put you behind. Stop if you are ahead, have local changes or see a different Bun version.
 
-```bash
-git switch main
-git reset --hard origin/main
-git fetch --tags --force origin     # the old release tags move too
+Install dependencies in the new checkout. If the old checkout has `.env.local`, copy it privately. Have the user confirm that relative paths still resolve to the same data, images and extensions before starting.
+
+```powershell
 bun install --frozen-lockfile
+if (Test-Path "$old/.env.local") { Copy-Item "$old/.env.local" .env.local }
 ```
 
-Then bring back your work, only for what you had:
+After you confirm the paths, start Studio.
 
-```bash
-git cherry-pick 431fe41d..backup/before-1.0   # your own commits
-git stash pop                                 # your own changes
+```powershell
+bun run studio
 ```
 
-Either command can stop with a conflict, because the files changed a lot. A stash that does not apply stays in `git stash list`.
-
-`.env.local` is ignored by Git, so these commands leave it as it is. The Studio data folder is outside the checkout by default. Start Studio with `bun run studio` or `bun run dev`.
-
-If you prefer not to touch the old checkout, clone again into a new folder, copy `.env.local` into it, and run `bun install`. Then point any [MCP registration](agents/mcp.md#register-the-server) that names the old folder to the new one.
+Point any [MCP registration](agents/mcp.md#register-the-server) that uses the old folder to the new one. Keep the old checkout for rollback. Review local edits separately before porting them.
 
 ### What changes on the first start
 
@@ -120,6 +108,7 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 - A Default workspace that you never renamed is now named **Outputs**.
 - Your language, Agent access and other saved choices stay.
 - New installations turn on tagging, the Library details panel and result thumbnails on the right. Cozy Organizer is available separately in **Settings → Extensions**.
+- Only **Default** and **Styles** are built in. Install **Prompt Wizard** separately from the official catalog in **Settings → Extensions**, even if you used it in beta 1.
 - **Keep your workflows** offers named workflows that were on before the update. Studio respects earlier opt-outs. When upgrading directly from 0.3.0, it checks earlier jobs, images and runs for Sprite Atlas, Animation Sequence, Character Lab and Cinematic Storyboard if it has no saved choice for them.
 - Choose the workflows to keep and review their permissions. Enable the selection only if you trust it. **Not now** defers the review. **Don’t ask again** dismisses the remaining offer. You keep your Library, jobs and recipes either way.
 - A missing download can wait until you reconnect. Completed choices are saved separately. Return to **Create → Workflow → Add workflows** for missing copies or **Settings → Extensions** for installed ones.
@@ -127,40 +116,43 @@ If you prefer not to touch the old checkout, clone again into a new folder, copy
 
 ### Check after the update
 
-1. **Settings → Updates** shows 1.0.0, or 1.0.0-beta.1 for the beta.
+1. **Settings → Updates** shows 1.0.0-beta.2.
 2. Each workspace shows the same number of images, and an image opens.
 3. **Settings → Providers** shows your providers. Sign in again if a provider asks.
 4. **Settings → Styles** lists your style packs.
 5. **Settings → Generation & output** shows the same images folder.
+6. Open an old recipe. If its extension is missing or off, **Get** or **Enable** opens Settings for review. Check any controls Studio could not restore.
 
 If Studio does not start, see [Troubleshooting](TROUBLESHOOTING.md#studio-does-not-start-after-an-update).
 
 ### Recover earlier runs
 
-When you first enable the official Animation Sequence or Sprite Atlas extension, Studio backs up the old runs and verifies a copy for the extension. The originals stay in place. Check that the runs open in the right workspace before discarding any backup.
+When you first enable the official Animation Sequence or Sprite Atlas extension, Studio backs up the old runs and verifies a copy for the extension. This happens on enablement, separately from the database update. The originals stay in place. Check that the runs open in the right workspace before discarding any backup.
 
 - **Where to look.** Studio keeps the original workspace if it exists. Otherwise it uses the workspace shared by all referenced images, or the default workspace if there is no single match. Prepared runs without a workspace or jobs open as drafts in the default workspace.
-- **Missing images.** Studio lists the affected runs and still enables the extension. Open each run and reattach the missing images after restoring them from Trash, or choose replacements.
-- **Work in progress.** Wait for jobs to finish. If Studio reports an unfinished old run, [restore the previous app and data together](#go-back-to-030), finish the run there and take a fresh backup before upgrading again.
+- **Missing images.** Studio can find Library images across workspaces and in registered output folders. It marks missing images in the copy, lists the affected run IDs and still enables the extension. Open each run and reattach the missing images after restoring them from Trash, or choose replacements.
+- **Work in progress.** Wait for jobs to finish. If Studio reports an unfinished old run, [restore the previous app and data together](#go-back-to-the-previous-version), finish the run there and take a fresh backup before upgrading again.
 - **Incomplete copy.** Check the selected Library and workspace, files saved outside the run folder and older runs in the output folder. Restore missing files and the original folder layout from backup. Retry enabling the extension.
 - **Conflicting or unverified copies.** Keep both versions and the backup. Compare the originals with the backup and resolve differences before retrying. Do not overwrite one copy with the other.
 
-### Go back to 0.3.0
+### Go back to the previous version
 
-Close Studio. Save a separate copy of the updated data, including new extension runs. Restore the matching app and data backup together. The old version cannot pick up changes made to the extension copies.
+Stop Studio. Keep a separate copy of the updated data, including new extension runs. Restore the matching app and data backup together. Never open the updated database with the old app.
 
-- **Portable ZIP:** rename `app` to `app.1.0.0`, rename `app.previous` (or `app.0.3.0`) to `app`, then replace `Cozy Studio Library` with your backup. Keep the changed copy until you are sure.
-- **Git checkout:** save new changes, then run `git reset --hard backup/before-1.0` and `bun install --frozen-lockfile`. Replace the Studio data folder with your backup.
+- **Portable ZIP.** Keep the new `app` under a different name. Rename `app.beta1` or `app.0.3.0` back to `app`.
+- **Git checkout.** Return to the untouched old checkout and its Bun version. Restore the previous MCP registration.
 
-Images made after the update stay in the images folder, but the restored Library does not list them.
+Restore the backed-up Studio data and extension folders to their original paths before starting. The restored Library does not list newer images or changes to extension runs. Keep the newer files.
 
 ### Update from the beta
 
-When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any update: back up, then select the update. Studio offers only stable releases, so a stable installation never sees a beta. The beta and 1.0.0 use the same data folder. A Git checkout updates from the same page.
+- **Beta 1** checks only for stable releases on **Releases**. To get beta 2, use the [manual ZIP steps](#update-a-portable-zip) or [new checkout](#update-a-git-checkout). Beta 1 can detect stable 1.0.0 when available.
+- **Beta 2** offers newer betas and stable releases in **Settings → Updates** on **Releases**. Back up before installing. Once you install a stable version, Studio offers only stable releases.
+- Git checkouts default to **Commits on main**. Select and save **Releases** to follow published versions. Both channels require a clean `main` and a fast-forward.
 
 ## Database changes
 
-0.3.0 uses schema version 25. 1.0.0 uses version 47. The migrations add data; they do not delete images.
+Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `.studio/state/pre-migration/` first. The migrations do not delete images.
 
 | Version | Change                                                  |
 | ------- | ------------------------------------------------------- |
@@ -181,12 +173,14 @@ When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any u
 | 45      | Inputs reserved by drafts                               |
 | 46      | Workflow output captures                                |
 | 47      | Faster Library reads                                    |
+| 48      | Recent styles for each workspace                        |
+| 49      | 3D model attachments for Library images                 |
 
 ## Extensions and style packs
 
-- A style pack installed with 0.3.0 loads in 1.0.0. You do not need to remove or install it again.
+- A style pack installed with 0.3.0 loads in beta 2. You do not need to remove or install it again.
 - A newer release of a pack can add its own collections, names and icons. Update it in **Settings → Styles**.
-- Code extensions use a versioned Extension API. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
+- Beta 2 uses Extension API 1.38.0. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
 - Pack authors: a pack declares its own collections and presentation in its manifest. See [architecture](ARCHITECTURE.md).
 
 ## For agents
@@ -196,15 +190,15 @@ When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any u
 - Before you choose where the backup goes.
 - When jobs are queued or running. Do not update with `force`.
 - When the checkout has its own commits or uncommitted changes. Show them first.
-- When `git cherry-pick` or `git stash pop` has a conflict.
+- When a data path would change or a destination already exists.
 - When a check below does not match.
-- Before you delete anything, including `app.previous`, `app.0.3.0`, `backup/before-1.0` or a stash.
+- Before you delete anything, including an old app, checkout or backup.
 - Leave workflow downloads, permission review and enablement to the user. If a run copy is blocked, report the reason and follow [Recover earlier runs](#recover-earlier-runs).
 
 ### Do not touch
 
 - The Studio data folder and the images folder, except to copy them.
-- The values in `.env.local`, or any sign-in file. Do not print them.
+- The contents of `.env.local` or sign-in files. Copy them privately without reading or editing the values.
 - Agent access, provider settings and import folders. The user sets these.
 
 ### Checklist
@@ -212,21 +206,13 @@ When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any u
 1. **Find the install type.** `app/portable.json` means portable; `.git` means a checkout.
    Check: you can name one of the two.
 2. **Record the state.** Call `studio_status`, then `studio_workspaces`, and `studio_catalog` once for each workspace.
-   Check: you wrote down `server.dataFolder`, the image totals and that no job is queued or running.
-3. **Stop Studio.** Ask the user to close it, or stop the process that you started, by its PID.
-   Check: `curl -s http://127.0.0.1:17223/api/health` fails to connect. Use the port in `.env.local` if it differs.
-4. **Back up** the folders in [Back up](#back-up).
-   Check: the copy of the data folder has `.studio/studio.sqlite`, and it has the same file count as the source.
-5. **Update.**
-   - Portable: follow [Update a portable ZIP](#update-a-portable-zip). If that update fails, use the manual steps.
-   - Checkout: follow [Update a Git checkout](#update-a-git-checkout) in order.
-     Check: `git status -sb` starts with `## main...origin/main` and shows no `ahead` or `behind`.
-6. **Start Studio**, with the same command or launcher as before.
-   Check: `GET /api/health` returns `ok: true` and `storage.schemaVersion: 47`.
-7. **Reload the MCP connection** in your client. The old bridge process runs the old code.
-   Check: `studio_status` answers and `server.dataFolder` is the same as in step 2.
-8. **Compare.** Repeat step 2.
-   Check: the image totals match, and `.studio/state/pre-migration/` holds one `schema-v25` copy.
+   Record the installed version, `server.origin`, `server.dataFolder`, workspace totals and the output paths. Confirm no job is queued or running.
+3. **Stop Studio.** Ask the user to stop it or stop the server you started by its PID. Confirm that `GET /api/health` at the recorded origin no longer connects.
+4. **Back up** the [actual folders](#back-up). Check file counts and the copy of `.studio/studio.sqlite`.
+5. **Install beta 2 manually.** Follow [Update a portable ZIP](#update-a-portable-zip) or [Update a Git checkout](#update-a-git-checkout). Stop before the launch step until the user has confirmed the paths.
+6. **Start once** with the launcher or command in that procedure. Wait for startup to finish. Confirm `GET /api/health` returns `ok: true` and `storage.schemaVersion: 49`. Check the [installed version and folders](#check-after-the-update).
+7. **Reload the MCP connection.** Call `studio_status` and compare `server.dataFolder` with step 2 before any write. Repeat the workspace counts. Check for a new `*-schema-v47.sqlite` backup (or `*-schema-v25.sqlite` from 0.3.0) in `.studio/state/pre-migration/`.
+8. **Check workflows with the user.** Call `studio_recipes` to check installed owners, `enabled` and `mcp`. The user reviews and enables extensions. Have them open earlier runs in Create. Animation Sequence and Sprite Atlas are UI-only. Report missing runs or images and keep both backups.
 
 ## MCP changes since 0.3.0
 

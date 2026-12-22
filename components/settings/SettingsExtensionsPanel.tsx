@@ -302,30 +302,35 @@ function AvailablePackSources({
   sources,
   remotePacks,
   onOpen,
-  searching,
+  emptyLabel,
 }: {
   sources: AvailableExtensionSource[] | null;
-  searching: boolean;
+  /** What it means that no source has a pack to show. */
+  emptyLabel: string;
   remotePacks: Map<string, BrowsablePack[]>;
   onOpen: (pack: BrowsablePack) => void;
 }) {
+  if (!sources?.length) return null;
+  const shown = sources.filter((source) => source.error || remotePacks.get(source.id)?.length);
+  if (shown.length === 0)
+    return (
+      <p role="status" className="text-xs studio-muted">
+        {emptyLabel}
+      </p>
+    );
+  // The name of the source tells packs apart only when there is more than one, or when it fails.
+  const named = shown.length > 1 || shown.some((source) => source.error);
   return (
     <>
-      {sources?.map((source) => (
+      {shown.map((source) => (
         <section
           key={source.id}
           className="grid gap-(--space-2)"
           aria-label={t('settings.packs.source', { name: source.label })}
         >
-          <h4 className="text-xs font-semibold">{source.label}</h4>
+          {named ? <h4 className="text-xs font-semibold">{source.label}</h4> : null}
           {source.error ? (
             <p className="text-xs text-[color:var(--wb-danger)]">{source.error}</p>
-          ) : source.extensions.length === 0 ? (
-            <p className="text-xs studio-muted">{t('settings.packs.nonePublished')}</p>
-          ) : !remotePacks.get(source.id)?.length ? (
-            <p className="text-xs studio-muted">
-              {searching ? t('settings.packs.noneMatch') : t('settings.packs.noneHere')}
-            </p>
           ) : (
             <PackCoverGrid packs={remotePacks.get(source.id) ?? []} onOpen={onOpen} />
           )}
@@ -336,6 +341,7 @@ function AvailablePackSources({
 }
 
 function BulkInstallControl({
+  updates,
   count,
   bulkBytes,
   busyId,
@@ -344,6 +350,7 @@ function BulkInstallControl({
   setBulkWithCards,
   bulkProgress,
 }: {
+  updates: boolean;
   count: number;
   bulkBytes: number;
   busyId: string | null;
@@ -357,13 +364,16 @@ function BulkInstallControl({
       {count > 1 ? (
         <div className="studio-list-row flex flex-wrap items-center gap-(--space-3) p-(--space-3) text-xs">
           <Button
-            variant="secondary"
+            variant={updates ? 'default' : 'secondary'}
             type="button"
             disabled={busyId !== null}
             onClick={() => void installAll()}
             className="max-w-full px-(--space-3) whitespace-normal"
           >
-            {t('settings.packs.installAll', { count, size: formatBytes(bulkBytes) })}
+            {t(updates ? 'settings.packs.updateAll' : 'settings.packs.installAll', {
+              count,
+              size: formatBytes(bulkBytes),
+            })}
           </Button>
           <label className="flex items-center gap-(--space-2)">
             <Switch
@@ -905,6 +915,7 @@ function ExtensionsPackListSection({
           </div>
 
           <BulkInstallControl
+            updates={section === 'updates'}
             count={installableCount}
             bulkBytes={bulkBytes}
             busyId={busyId}
@@ -926,7 +937,13 @@ function ExtensionsPackListSection({
           <AvailablePackSources
             sources={sources}
             remotePacks={sectionRemotePacks}
-            searching={Boolean(query.trim())}
+            emptyLabel={t(
+              query.trim()
+                ? 'settings.packs.noneMatch'
+                : section === 'updates'
+                  ? 'settings.packs.upToDate'
+                  : 'settings.packs.nothingNew',
+            )}
             onOpen={(pack) => onOpenPack(pack.key)}
           />
 

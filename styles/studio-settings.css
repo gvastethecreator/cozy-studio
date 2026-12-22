@@ -19,6 +19,21 @@
 .studio-settings-dialog .studio-dialog-actions {
   padding: var(--space-3) var(--space-4);
 }
+/* The bar comes in with the first change and leaves when nothing is left to save. */
+.studio-settings-actions {
+  animation: settings-actions-in 180ms var(--motion-ease-out);
+}
+@keyframes settings-actions-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-settings-actions {
+    animation: none;
+  }
+}
 .studio-settings-header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -697,6 +712,10 @@
 .studio-help-guide {
   display: grid;
   gap: var(--space-6);
+}
+/* Text that takes the focus only to be read; it is not a control. */
+:is(.studio-help-guide, .studio-help-shortcuts h3):focus {
+  outline: none;
 }
 .studio-help-intro {
   display: flex;

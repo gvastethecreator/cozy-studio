@@ -55,6 +55,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The Create canvas starts with the background of your theme and remembers the one you pick (Create → Canvas background).
 - Closing the image editor returns to the image you came from, and **Discard draft** appears only when there is a draft (image viewer → Edit area).
 - The selected thumbnail in the image viewer has the same accent tint as in Create.
+- In Settings, **Save** and **Discard** appear only when you have changed something. **Update all** names what it does, and sources without packs stay out of the way (Settings → Styles → Updates).
+- **Getting started** and **Keyboard shortcuts** open at their beginning (Help).
 
 ### Breaking changes and upgrade
 

@@ -35,7 +35,12 @@ export function StudioHelpGuide() {
   const { t } = useT();
   const modKey = modifierKey();
   return (
-    <section className="studio-help-guide" aria-label={t('settings.group.guide')} tabIndex={-1}>
+    <section
+      className="studio-help-guide"
+      aria-label={t('settings.group.guide')}
+      tabIndex={-1}
+      data-settings-start
+    >
       <div className="studio-help-intro">
         <CozyMascot state="welcome" />
       </div>

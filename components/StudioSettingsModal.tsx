@@ -575,7 +575,6 @@ function SettingsDialogActions({
   canSave,
   onFixFileName,
   onDiscard,
-  onClose,
   onSave,
 }: {
   hasChanges: boolean;
@@ -584,12 +583,13 @@ function SettingsDialogActions({
   canSave: boolean;
   onFixFileName: () => void;
   onDiscard: () => void;
-  onClose: () => void;
   onSave: () => Promise<void>;
 }) {
   const { t } = useT();
+  // Nothing to save: the bar is not there, and the header closes Settings.
+  if (!hasChanges && !isSaving) return null;
   return (
-    <div className="studio-dialog-actions">
+    <div className="studio-dialog-actions studio-settings-actions">
       <span role="status" className="mr-auto text-xs studio-muted">
         {fileNameError ? (
           <span className="text-[color:var(--wb-danger)]">
@@ -605,23 +605,18 @@ function SettingsDialogActions({
           </span>
         ) : isSaving ? (
           t('settings.chrome.savingSettings')
-        ) : hasChanges ? (
+        ) : (
           t('settings.chrome.unsaved')
-        ) : null}
+        )}
       </span>
-      {hasChanges && (
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={isSaving}
-          onClick={onDiscard}
-          className="px-(--space-4)"
-        >
-          {t('settings.chrome.discard')}
-        </Button>
-      )}
-      <Button variant="secondary" type="button" onClick={onClose} className="px-(--space-4)">
-        {t('settings.chrome.close')}
+      <Button
+        variant="secondary"
+        type="button"
+        disabled={isSaving}
+        onClick={onDiscard}
+        className="px-(--space-4)"
+      >
+        {t('settings.chrome.discard')}
       </Button>
       <Button
         variant={canSave ? 'default' : 'secondary'}
@@ -663,6 +658,8 @@ function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | 
     if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
   }
   const control =
+    // A row to read, such as the guide, starts at its beginning and not at its first link.
+    row?.querySelector<HTMLElement>('[data-settings-start]') ??
     row?.querySelector<HTMLElement>('.settings-organization-tab[aria-pressed="true"]') ??
     row?.querySelector<HTMLElement>(
       ':is(button, input, select, textarea, [role="switch"], [role="combobox"], [role="radio"][tabindex="0"], [role="slider"]):not(.settings-info):not(:disabled)',
@@ -670,7 +667,9 @@ function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | 
   // A list without items (for example, no installed extensions) has no control to focus.
   if (row && !control) row.tabIndex = -1;
   (control ?? row ?? panel).focus({ preventScroll: true });
-  row?.scrollIntoView({ block: 'center' });
+  if (control?.matches('[data-settings-start]'))
+    control.closest('[data-settings-group]')?.scrollIntoView({ block: 'start' });
+  else row?.scrollIntoView({ block: 'center' });
   if (row) {
     row.dataset.flash = 'true';
     window.setTimeout(() => delete row.dataset.flash, 1400);
@@ -818,12 +817,19 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     [defaultProviderId, providerCapabilities, providerDefaults],
   );
 
+  // The bar leaves with its buttons, so the focus goes back to the section.
+  const focusContent = () =>
+    dialogRef.current
+      ?.querySelector<HTMLElement>('.studio-settings-content')
+      ?.focus({ preventScroll: true });
   const canSave = hasChanges && !fileNameError && Boolean(settings) && !isSaving && !isLoading;
   const handleSave = async () => {
     if (!canSave) return;
     const nextAppearance = { ...preferences };
     const saved = await onUpdate(buildStudioSettingsPatch(formState));
-    if (saved !== false) commitPreferences(nextAppearance);
+    if (saved === false) return;
+    commitPreferences(nextAppearance);
+    focusContent();
   };
 
   return (
@@ -961,8 +967,8 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
               onDiscard={() => {
                 setFormState(savedForm);
                 previewPreferences(null);
+                focusContent();
               }}
-              onClose={requestClose}
               onSave={handleSave}
             />
           )}

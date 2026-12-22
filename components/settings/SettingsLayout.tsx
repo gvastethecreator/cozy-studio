@@ -34,6 +34,8 @@ import {
   IconAt as At,
   IconBook2 as BookHelpers,
   IconBoltFilled as Flash,
+  IconBrightnessFilled as Brightness,
+  IconPaintFilled as Paint,
 } from '@tabler/icons-react';
 import { useT } from '../../lib/i18n';
 import {
@@ -48,7 +50,7 @@ import type { TranslationKey } from '../../lib/i18n';
 
 /**
  * Settings hosts pages that replace a section, such as a custom provider's page. While one is open
- * Settings hides its own Close and Save, and asks before it drops the page's unsaved changes.
+ * Settings hides its own Save bar, and asks before it drops the page's unsaved changes.
  */
 export interface SettingsSubpageHost {
   /** Marks a page open, with or without unsaved changes; null when it closes. */
@@ -71,7 +73,7 @@ type IconComponent = typeof Book;
 
 const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   general: Compass,
-  appearance: Palette,
+  appearance: Brightness,
   providers: Sparks,
   output: DownloadSquare,
   library: Book,
@@ -86,7 +88,7 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   workspaceStyles: Bookmark,
   wildcards: At,
   helpers: BookHelpers,
-  theme: Palette,
+  theme: Paint,
   display: TextSquare,
   fineTune: Droplet,
   sounds: SoundHigh,

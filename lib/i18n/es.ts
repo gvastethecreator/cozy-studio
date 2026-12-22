@@ -3023,12 +3023,13 @@ export const es: Dictionary = {
   'settings.packs.downloading': 'Descargando…',
   'settings.packs.addCards': 'Añadir tarjetas completas ({size})',
   'settings.packs.source': 'Fuente {name}',
-  'settings.packs.nonePublished': 'Esta fuente aún no publicó packs.',
   'settings.packs.noneMatch': 'Ningún pack coincide con tu búsqueda.',
   'settings.packs.noSources': 'No hay fuentes de packs configuradas.',
   'settings.packs.removeDetail':
     'Studio quitará los archivos del pack. Podrás reinstalarlo si sigue disponible en su fuente.',
-  'settings.packs.noneHere': 'Esta fuente no tiene packs en esta sección.',
+  'settings.packs.updateAll': 'Actualizar los {count} ({size})',
+  'settings.packs.upToDate': 'Tus packs están al día.',
+  'settings.packs.nothingNew': 'No hay packs nuevos.',
   'settings.packs.installAll': 'Instalar los {count} packs ({size})',
   'settings.packs.includeCards': 'Incluir tarjetas en calidad completa',
   'settings.packs.overlap':

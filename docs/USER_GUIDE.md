@@ -8,21 +8,21 @@ Open **Settings** from the navigation rail. Settings starts in **General**. Sear
 
 An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the setup guide's **Open in Settings** open **Providers**.
 
-| Section             | Use it for                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| General             | Language, startup workflow, workflow for new workspaces, style defaults and the setup guide |
-| Appearance          | Theme, accent, text and motion, interface sounds and panel positions                        |
-| Providers           | Sign in, provider selection and model execution defaults                                    |
-| Generation & output | Generated image destination, subfolders and filename templates                              |
-| Library             | Scan external images; rename tags and collections; export and import Library ZIPs           |
-| Workspaces          | Rename, order and style your workspaces; the default workspace and its folders              |
-| Styles              | Install style packs; your own styles and the styles of each workspace                       |
-| Wildcards           | Wildcard options and the list sources                                                       |
-| Helpers             | Turn prompt guides on or off and pin them                                                   |
-| Extensions          | Install and manage code extensions, workflow permissions and local models                   |
-| Maintenance         | Agent access, allowed import folders, diagnostics and repair                                |
-| Updates             | Installed version, updates, update channel, notifications and managed restart               |
-| About               | Version, links, licences, support and the Cozy guide                                        |
+| Section             | Use it for                                                                        |
+| ------------------- | --------------------------------------------------------------------------------- |
+| General             | Language, startup workflow, style defaults and the setup guide                    |
+| Appearance          | Theme, accent, text and motion, interface sounds and panel positions              |
+| Providers           | Sign in, provider selection and model execution defaults                          |
+| Generation & output | Generated image destination, subfolders and filename templates                    |
+| Library             | Scan external images; rename tags and collections; export and import Library ZIPs |
+| Workspaces          | Rename, order and style your workspaces; the default workspace and its folders    |
+| Styles              | Install style packs; your own styles and the styles of each workspace             |
+| Wildcards           | Wildcard options and the list sources                                             |
+| Helpers             | Turn prompt guides on or off and pin them                                         |
+| Extensions          | Install and manage code extensions, workflow permissions and local models         |
+| Maintenance         | Agent access, allowed import folders, diagnostics and repair                      |
+| Updates             | Installed version, updates, update channel, notifications and managed restart     |
+| About               | Version, links, licences, support and the Cozy guide                              |
 
 A direct workflow link takes priority over the startup workflow.
 
@@ -323,7 +323,7 @@ Google's Gemini API key and optional OAuth client settings are saved from their 
 
 ## Workflows
 
-Open **Create → Workflow**. Choose **Default** for an ordinary image or add styles to it. The picker shows named workflows once you enable their extensions. Choose startup and new workspace preferences in **Settings → General**.
+Open **Create → Workflow**. Choose **Default** for an ordinary image or add styles to it. The picker shows named workflows once you enable their extensions. Choose the workflow that opens at startup in **Settings → General**.
 
 ### Add or re-enable a workflow
 

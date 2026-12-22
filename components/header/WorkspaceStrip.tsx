@@ -16,6 +16,7 @@ import {
   IconSearch as Search,
   IconSparkles as Sparkles,
   IconTrash as Trash,
+  IconX as X,
 } from '@tabler/icons-react';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { INSTALLED_STYLE_PACK_SUMMARIES } from '../../lib/installedStylePacks';
@@ -63,7 +64,7 @@ interface WorkspaceStripProps {
   isAllWorkspaces?: boolean;
   onSelectAllWorkspaces?: () => void;
   onSwitchWorkspace: (id: string) => void;
-  onAddWorkspace: () => void;
+  onAddWorkspace: (name: string) => void;
   onDeleteWorkspace: (id: string) => void;
   onRenameWorkspace: (id: string, name: string) => void;
   onUpdateWorkspaceAppearance?: (id: string, patch: AppearancePatch) => void;
@@ -145,6 +146,8 @@ export function WorkspaceStrip({
   const [filter, setFilter] = React.useState('');
   const [view, setView] = useLocalStorage<WorkspaceView>('cozy-studio-workspaces-view', 'list');
   const [quickFilter, setQuickFilter] = React.useState<WorkspaceQuickFilter>('all');
+  // The name the user is typing for a new workspace; null while no workspace is being created.
+  const [newName, setNewName] = React.useState<string | null>(null);
   const dragIdRef = React.useRef<string | null>(null);
   const [savingOrder, setSavingOrder] = React.useState(false);
   const { reduceMotion, animationEngine } = useAnimationEngine();
@@ -263,15 +266,57 @@ export function WorkspaceStrip({
           className="workspace-new"
           data-tooltip={t('workspaces.create')}
           aria-label={t('workspaces.create')}
+          aria-expanded={newName !== null}
           onClick={() => {
             menus.setWorkspaceUi({ editingWorkspaceId: null, contextMenuWorkspaceId: null });
-            onAddWorkspace();
+            // A name typed to find a workspace that does not exist yet becomes its name.
+            setNewName((current) => current ?? (visible.length === 0 ? filter.trim() : ''));
           }}
         >
           <Plus width={16} height={16} aria-hidden="true" />
           {t('workspaces.new')}
         </Button>
       </div>
+      {newName === null ? null : (
+        <form
+          className="workspace-create"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (newName.trim()) onAddWorkspace(newName.trim());
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            // Escape leaves the new name, not the whole panel.
+            event.preventDefault();
+            event.stopPropagation();
+            setNewName(null);
+            filterRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <WorkspaceMark size="lg" keepEmpty />
+          <Input
+            autoFocus
+            value={newName}
+            onChange={(event) => setNewName(event.target.value)}
+            aria-label={t('workspaces.nameLabel')}
+            placeholder={t('workspaces.nameLabel')}
+          />
+          <Button type="submit" size="sm" disabled={!newName.trim()}>
+            {t('workspaces.createNamed')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            className="workspace-tool"
+            aria-label={t('workspaces.createCancel')}
+            data-tooltip={t('workspaces.createCancel')}
+            onClick={() => setNewName(null)}
+          >
+            <X width={16} height={16} aria-hidden="true" />
+          </Button>
+        </form>
+      )}
       <div className="workspace-list-scroll custom-scrollbar">
         {visible.length === 0 ? (
           <div className="workspace-no-match" role="status">

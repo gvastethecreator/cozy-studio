@@ -6,6 +6,7 @@ import { storedWorkflowTitle } from '../lib/libraryCardTitle';
 import { addToastToStore } from '../contexts/toastStore';
 import { t } from '../lib/i18n';
 
+/** Opens the workflow the user picked in Settings once, when Studio starts without a link. */
 export function usePreferredWorkflow(
   preferred: string | undefined,
   navigateToDefault: () => void,
@@ -14,18 +15,9 @@ export function usePreferredWorkflow(
 ) {
   const waiting = useRef(!window.location.hash && !hasInitialLibraryLink);
   const initialHash = useRef(window.location.hash);
-  const latest = useRef(preferred);
-  // Runs before the effect below that calls open(), so open() reads the current preference.
-  useEffect(() => {
-    latest.current = preferred;
-  }, [preferred]);
   const open = useCallback(() => {
-    const id = latest.current;
-    if (!id) {
-      waiting.current = true;
-      initialHash.current = window.location.hash;
-      return;
-    }
+    const id = preferred;
+    if (!id) return;
     waiting.current = false;
     if (id === 'default') return navigateToDefault();
     const alias = resolveWorkflowAlias(id);
@@ -37,7 +29,7 @@ export function usePreferredWorkflow(
       return;
     }
     navigateToRecipe(target, alias?.id);
-  }, [navigateToDefault, navigateToRecipe]);
+  }, [navigateToDefault, navigateToRecipe, preferred]);
   useEffect(() => {
     const cancel = () => {
       waiting.current = false;
@@ -60,5 +52,4 @@ export function usePreferredWorkflow(
       cancelled = true;
     };
   }, [preferred, open]);
-  return open;
 }

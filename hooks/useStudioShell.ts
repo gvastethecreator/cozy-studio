@@ -288,7 +288,7 @@ export function useStudioShell(): StudioShellController {
     studioSettings.data.settingsDomain.settings?.notifyOnUpdates ?? false,
     addToast,
   );
-  const openPreferredWorkflow = usePreferredWorkflow(
+  usePreferredWorkflow(
     studioSettings.data.settingsDomain.settings?.preferredWorkflow,
     navigateToRecipes,
     navigateToRecipe,
@@ -656,7 +656,6 @@ export function useStudioShell(): StudioShellController {
     clearWorkspace: clearCatalogWorkspace,
     addToast,
     onRequestDeleteWorkspace: requestDeleteWorkspace,
-    onNewWorkspace: openPreferredWorkflow,
   });
 
   const selectionScopeKey =

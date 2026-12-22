@@ -32,7 +32,6 @@ interface UseWorkspaceStripProps {
   clearWorkspace?: RunWorkspaceDeleteLifecycleArgs['clearWorkspace'];
   addToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
   onRequestDeleteWorkspace?: (workspace: WorkspaceWithThumbs) => void;
-  onNewWorkspace?: () => void;
 }
 
 /**
@@ -50,7 +49,6 @@ export function useWorkspaceStrip({
   clearWorkspace,
   addToast,
   onRequestDeleteWorkspace,
-  onNewWorkspace,
 }: UseWorkspaceStripProps) {
   const syncedWorkspaces = useMemo(
     () => mergeWorkspacesWithCatalogEntries(workspaces, catalogView, workspaceSummaries),
@@ -80,13 +78,16 @@ export function useWorkspaceStrip({
     });
   }, [catalogView, syncedWorkspaces, workspaceSummaries]);
 
-  const handleAddWorkspace = useCallback(() => {
-    const newId = `ws-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    const accent = pickNextWorkspaceAccent(syncedWorkspaces.map((workspace) => workspace.accent));
-    createWorkspace({ id: newId, accent, createdAt: Date.now() }, { activate: true });
-    onNewWorkspace?.();
-    addToast(t('workspaces.toast.created'), 'success');
-  }, [addToast, createWorkspace, onNewWorkspace, syncedWorkspaces]);
+  // The view stays where it is: a new workspace opens in the place the user was looking at.
+  const handleAddWorkspace = useCallback(
+    (name: string) => {
+      const newId = `ws-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+      const accent = pickNextWorkspaceAccent(syncedWorkspaces.map((workspace) => workspace.accent));
+      createWorkspace({ id: newId, name, accent, createdAt: Date.now() }, { activate: true });
+      addToast(t('workspaces.toast.created', { name }), 'success');
+    },
+    [addToast, createWorkspace, syncedWorkspaces],
+  );
 
   const handleDeleteWorkspace = useCallback(
     (id: string) => {

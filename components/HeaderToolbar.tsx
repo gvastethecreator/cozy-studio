@@ -39,7 +39,7 @@ export interface HeaderToolbarProps {
   isAllWorkspaces?: boolean;
   onSelectAllWorkspaces?: () => void;
   onSwitchWorkspace: (id: string) => void;
-  onAddWorkspace: () => void;
+  onAddWorkspace: (name: string) => void;
   onDeleteWorkspace: (id: string) => void;
   onRenameWorkspace: (id: string, name: string) => void;
   onUpdateWorkspaceAppearance?: (
@@ -316,8 +316,8 @@ function WorkspaceMenu({
               onSwitchWorkspace(id);
               setIsWorkspaceOpen(false);
             }}
-            onAddWorkspace={() => {
-              onAddWorkspace();
+            onAddWorkspace={(name) => {
+              onAddWorkspace(name);
               setIsWorkspaceOpen(false);
             }}
             onDeleteWorkspace={onDeleteWorkspace}

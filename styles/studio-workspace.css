@@ -4879,6 +4879,32 @@ html[data-theme='paper'] .cozy-mark {
   height: var(--control-height);
   padding-inline: 10px 12px;
 }
+/* The name comes first: a new workspace is one row where its card will be. */
+.workspace-create {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline: -4px;
+  padding: 6px 4px 6px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-tint);
+  animation: workspace-items-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.workspace-create input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-height);
+}
+.workspace-create > button {
+  flex: none;
+  height: var(--control-height);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-create {
+    animation: none;
+  }
+}
 .workspace-list-scroll {
   flex: 1;
   min-width: 0;

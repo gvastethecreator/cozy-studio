@@ -34,9 +34,13 @@ export function extensionOrigin(
   extension: Pick<CodeExtensionListItem, 'origin' | 'official' | 'sourceLabel'>,
   t: ReturnType<typeof useT>['t'],
 ) {
-  return extension.origin === 'dev'
-    ? t('extensions.origin.devFolder', { folder: extension.sourceLabel })
-    : t(extension.official ? 'extensions.origin.official' : 'extensions.origin.installed');
+  if (extension.official) return t('extensions.origin.official');
+  return [
+    extension.origin === 'dev'
+      ? t('extensions.origin.devFolder', { folder: extension.sourceLabel })
+      : t('extensions.origin.installed'),
+    t('extensions.origin.notOfficial'),
+  ].join(' · ');
 }
 
 /** One sentence for each permission. */

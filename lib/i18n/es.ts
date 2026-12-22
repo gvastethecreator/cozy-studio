@@ -1243,7 +1243,6 @@ export const es: Dictionary = {
   'extensions.origin.devFolder': 'Carpeta de desarrollo: {folder}',
   'extensions.origin.installed': 'Instalada',
   'extensions.origin.official': 'Versión oficial',
-  'extensions.official.badge': 'Oficial',
   'extensions.official.toggle': 'Activar o desactivar {name}',
   'extensions.official.can': 'Puede: {list}.',
   'workflows.offer.title': 'Añadir flujos',
@@ -1471,6 +1470,7 @@ export const es: Dictionary = {
   'extensions.available.title': 'Disponibles en tus fuentes',
   'extensions.available.install': 'Instalar',
   'extensions.available.update': 'Actualizar a {version}',
+  'extensions.available.updateNow': 'Actualizar',
   'extensions.available.note':
     'Las extensiones instaladas permanecen desactivadas hasta que las actives.',
   'extensions.kept.title': 'Datos guardados de extensiones quitadas',

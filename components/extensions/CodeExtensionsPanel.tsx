@@ -1,11 +1,6 @@
 import { localizedServerText } from '../../lib/serverText';
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
-import {
-  IconArrowUpRight as OpenIcon,
-  IconChevronDown as Chevron,
-  IconShieldCheckFilled as Shield,
-} from '@tabler/icons-react';
-import { Badge } from '@/components/ui/badge';
+import { IconChevronDown as Chevron } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
@@ -114,15 +109,18 @@ function errorText(reason: unknown) {
   return reason instanceof Error ? reason.message : String(reason);
 }
 
-/** One entry of the list: icon, name, one description, its state and its controls. */
+/**
+ * One entry of the list, the same for every extension: icon, name, its main action, the switch and
+ * the details, each in its own column.
+ */
 function ListRow({
   icon,
   name,
-  mark,
+  update,
   description,
   notices = [],
-  controls,
-  on,
+  action,
+  toggle,
   requested = false,
   open = false,
   onOpenChange,
@@ -132,11 +130,12 @@ function ListRow({
 }: {
   icon: React.ReactNode;
   name: string;
-  mark?: React.ReactNode;
+  /** A newer version, beside the name. */
+  update?: React.ReactNode;
   description?: React.ReactNode;
   notices?: ExtensionNotice[];
-  controls: React.ReactNode;
-  on: boolean;
+  action?: React.ReactNode;
+  toggle?: React.ReactNode;
   requested?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -157,52 +156,24 @@ function ListRow({
       )}
       {...data}
     >
-      {/* Narrow: the icon and the controls take the first line, so the name is never squeezed. */}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-(--space-3) gap-y-1 @min-[26rem]:grid-cols-[auto_minmax(0,1fr)_auto] @min-[26rem]:gap-y-0">
+      {/* Narrow: the controls take a second line, so the name is never squeezed. */}
+      <div className="grid min-h-8 grid-cols-[2rem_minmax(0,1fr)_2.25rem_1.75rem] items-center gap-x-2.5 gap-y-1.5 @min-[22rem]:grid-cols-[2rem_minmax(0,1fr)_auto_2.25rem_1.75rem]">
         <span
           aria-hidden="true"
-          className={cn(
-            'grid size-9 place-items-center self-start rounded-[var(--wb-radius)] transition-colors motion-reduce:transition-none @min-[26rem]:row-span-2',
-            on
-              ? 'bg-[color:var(--accent-tint)] text-[color:var(--wb-ink)]'
-              : 'bg-[color:var(--wb-well)] text-[color:var(--wb-muted)]',
-          )}
+          className="grid size-8 place-items-center self-start rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_9%,transparent)] text-[color:var(--wb-ink)] [&_svg]:size-[1.0625rem]"
         >
           {icon}
         </span>
-        <div className="col-span-full row-start-2 flex min-w-0 items-center gap-x-1.5 @min-[26rem]:col-span-1 @min-[26rem]:col-start-2 @min-[26rem]:row-start-1">
-          <h4
-            id={nameId}
-            className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[color:var(--wb-ink)]"
-          >
-            {name}
-          </h4>
-          {mark}
-        </div>
-        <div className="col-start-2 row-start-1 flex min-h-7 flex-wrap justify-end items-center gap-(--space-2) @min-[26rem]:col-start-3">
-          {controls}
-          {onOpenChange ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-expanded={open}
-              aria-controls={detailsId}
-              aria-label={t('extensions.row.details', { name })}
-              data-tooltip={t('extensions.row.details', { name })}
-              onClick={() => onOpenChange(!open)}
+        <div className="col-span-3 grid min-w-0 gap-0.5 text-xs leading-relaxed text-[color:var(--wb-muted)] @min-[22rem]:col-span-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <h4
+              id={nameId}
+              className="min-w-0 [overflow-wrap:anywhere] text-sm leading-snug font-medium text-[color:var(--wb-ink)]"
             >
-              <Chevron
-                aria-hidden="true"
-                className={cn(
-                  'transition-transform duration-200 motion-reduce:transition-none',
-                  open && 'rotate-180',
-                )}
-              />
-            </Button>
-          ) : null}
-        </div>
-        <div className="col-span-full grid gap-1 text-xs @min-[26rem]:col-start-2 leading-relaxed text-[color:var(--wb-muted)]">
+              {name}
+            </h4>
+            {update}
+          </div>
           {description ? <p className="[overflow-wrap:anywhere]">{description}</p> : null}
           {notices.map((notice) => (
             <p
@@ -218,6 +189,30 @@ function ListRow({
             </p>
           ))}
         </div>
+        <div className="col-span-2 flex @min-[22rem]:col-span-1 @min-[22rem]:justify-end">
+          {action}
+        </div>
+        <div className="flex justify-end">{toggle}</div>
+        {onOpenChange ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            aria-label={t('extensions.row.details', { name })}
+            data-tooltip={t('extensions.row.details', { name })}
+            onClick={() => onOpenChange(!open)}
+          >
+            <Chevron
+              aria-hidden="true"
+              className={cn(
+                'transition-transform duration-200 motion-reduce:transition-none',
+                open && 'rotate-180',
+              )}
+            />
+          </Button>
+        ) : null}
       </div>
       {onOpenChange ? (
         <div
@@ -226,7 +221,7 @@ function ListRow({
           className="grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none"
           style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}
         >
-          <div className="min-h-0 overflow-hidden sm:pl-[calc(2.25rem+var(--space-3))]">
+          <div className="min-h-0 overflow-hidden sm:pl-[calc(2rem+0.625rem)]">
             <div className="grid min-w-0 gap-(--space-3) px-px pt-(--space-3) pb-px text-xs leading-relaxed [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
               {details}
             </div>
@@ -504,27 +499,10 @@ function ExtensionRow({
         rowRef={rowRef}
         data-code-extension={extension.id}
         data-state={extension.state}
-        on={enabled}
         requested={requested}
         icon={<ExtensionGlyph extension={extension} />}
         name={label.name}
-        mark={
-          extension.official ? (
-            <span
-              data-extension-official
-              role="img"
-              aria-label={t('extensions.official.badge')}
-              data-tooltip={t('extensions.origin.official')}
-              className="grid place-items-center text-[color:var(--wb-muted)]"
-            >
-              <Shield width={14} height={14} aria-hidden="true" />
-            </span>
-          ) : (
-            <Badge data-tooltip={extensionOrigin(extension, t)}>
-              {t('extensions.origin.notOfficial')}
-            </Badge>
-          )
-        }
+        update={update}
         description={
           <>
             {label.description}
@@ -540,40 +518,38 @@ function ExtensionRow({
         open={open}
         onOpenChange={setOpen}
         details={details}
-        controls={
-          <>
-            {stopped ? reload : null}
-            {update}
-            {openIt ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                aria-label={t('extensions.action.openNamed', { name: label.name })}
-                data-tooltip={t('extensions.action.openNamed', { name: label.name })}
-                onClick={openIt}
-              >
-                <OpenIcon aria-hidden="true" className="@min-[26rem]:hidden" />
-                <span className="hidden @min-[26rem]:inline">{t('extensions.action.open')}</span>
-              </Button>
-            ) : null}
-            {extension.state === 'needs_approval' && canTurnOn ? (
-              <Button type="button" size="xs" disabled={busy} onClick={onTrust}>
-                {t('extensions.action.review')}
-              </Button>
-            ) : null}
-            <Switch
-              size="sm"
-              aria-label={t('extensions.official.toggle', { name: label.name })}
-              checked={enabled}
-              disabled={busy || (!enabled && !canTurnOn)}
-              onCheckedChange={(next) => {
-                if (!next) void run(() => disableCodeExtension(extension.id));
-                else if (switchConsents) void run(() => enableReviewedExtension(extension));
-                else onTrust();
-              }}
-            />
-          </>
+        action={
+          extension.state === 'needs_approval' && canTurnOn ? (
+            <Button type="button" size="xs" disabled={busy} onClick={onTrust}>
+              {t('extensions.action.review')}
+            </Button>
+          ) : stopped && reload ? (
+            reload
+          ) : openIt ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label={t('extensions.action.openNamed', { name: label.name })}
+              data-tooltip={t('extensions.action.openNamed', { name: label.name })}
+              onClick={openIt}
+            >
+              {t('extensions.action.open')}
+            </Button>
+          ) : null
+        }
+        toggle={
+          <Switch
+            size="sm"
+            aria-label={t('extensions.official.toggle', { name: label.name })}
+            checked={enabled}
+            disabled={busy || (!enabled && !canTurnOn)}
+            onCheckedChange={(next) => {
+              if (!next) void run(() => disableCodeExtension(extension.id));
+              else if (switchConsents) void run(() => enableReviewedExtension(extension));
+              else onTrust();
+            }}
+          />
         }
       />
       {modelsOpen ? (
@@ -683,19 +659,24 @@ function InstallButton({
 }) {
   const { t } = useT();
   const installing = offers.busy === `${item.sourceId}:${item.extension.id}`;
+  const update = item.extension.updateAvailable;
+  const label = t('extensions.available.update', { version: item.extension.version });
   return (
     <Button
       type="button"
       size="xs"
-      variant={item.extension.updateAvailable ? 'secondary' : 'default'}
+      variant="secondary"
+      className={
+        update ? 'h-6 bg-[color:var(--accent-tint)] px-2 text-[11px] shadow-none' : undefined
+      }
+      aria-label={update && !installing ? label : undefined}
+      data-tooltip={update ? label : undefined}
       disabled={offers.busy !== null || offers.checking}
       onClick={() => void offers.install(item)}
     >
       {installing
         ? t('settings.packs.installing')
-        : item.extension.updateAvailable
-          ? t('extensions.available.update', { version: item.extension.version })
-          : t('extensions.available.install')}
+        : t(update ? 'extensions.available.updateNow' : 'extensions.available.install')}
     </Button>
   );
 }
@@ -723,7 +704,6 @@ function AvailableRow({
     <ListRow
       rowRef={rowRef}
       data-available-code-extension={item.extension.id}
-      on={false}
       requested={requested}
       icon={<AvailableGlyph entry={item.extension} />}
       name={title}
@@ -733,7 +713,7 @@ function AvailableRow({
           {item.extension.version} · <code className="text-[11px]">{item.extension.id}</code>
         </>
       }
-      controls={<InstallButton item={item} offers={offers} />}
+      action={<InstallButton item={item} offers={offers} />}
     />
   );
 }

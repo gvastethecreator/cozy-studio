@@ -30,6 +30,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Long names are easier to read, controls fit better in narrow panels and more errors explain how to retry in English and Spanish.
 - **Every combination** counts before you click: the button shows how many images it makes, and the line below says when they pass the limit of 16 (Create → wildcards).
 - **Generate** is dimmed while something is missing, and the line below says what (Create).
+- **Provider errors** say in one sentence what went wrong. The original response stays in the job's details (Activity).
 
 ### Breaking changes and upgrade
 

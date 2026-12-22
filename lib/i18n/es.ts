@@ -3546,6 +3546,7 @@ export const es: Dictionary = {
   'inspector.failure.noDetails':
     'No se registraron detalles del error. Revisa la línea de tiempo de actividad para ver más contexto.',
   'inspector.failure.cancelledBody': 'Este trabajo se canceló antes de poder completarse.',
+  'inspector.failure.original': 'Respuesta original',
   'inspector.failure.retryHint':
     'Reintentar envía la misma solicitud otra vez. Si hay que cambiar los datos de entrada, corrígelos en Crear antes de enviar un trabajo nuevo.',
   'inspector.review.title': 'Revisa el resultado del proveedor',
@@ -5252,6 +5253,14 @@ export const es: Dictionary = {
   'updates.err.check': 'No se pudieron buscar actualizaciones.',
   'updates.err.apply': 'No se pudo aplicar la actualización de Studio.',
   'updates.err.restart': 'No se pudo reiniciar Studio.',
+  'jobRequest.key': '{provider} no aceptó la clave de API. Revísala en Ajustes.',
+  'jobRequest.credits': 'No quedan créditos en {provider}.',
+  'jobRequest.busy': '{provider} limita las solicitudes. Espera un minuto y reintenta.',
+  'jobRequest.safety': '{provider} bloqueó este prompt por seguridad.',
+  'jobRequest.missing': '{provider} no encontró este modelo o esta dirección.',
+  'jobRequest.rejected':
+    '{provider} no aceptó la solicitud. Revisa el modelo, el tamaño y las referencias.',
+  'jobRequest.failed': '{provider} no respondió bien. Inténtalo de nuevo.',
   'jobRetry.errorPage': 'El servicio devolvió una página de error. Suele ser temporal.',
   'jobRetry.noConfirmedImage': 'El proveedor no devolvió una imagen confirmada y utilizable.',
   'file.copy.requestFailed': 'La petición de la imagen falló con HTTP {status}.',
@@ -6291,6 +6300,8 @@ export const es: Dictionary = {
     'ChatGPT terminó sin devolver una imagen. Respondió «{detail}». Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
   'server.job.request':
     'Falló la solicitud a {provider}. Intentos realizados: {attempts}. {detail}',
+  'server.job.unreachable':
+    'Studio no pudo conectar con el proveedor. Comprueba que su servidor está en marcha e inténtalo de nuevo.',
   'server.job.reset':
     'Agotaste el uso y los créditos de ChatGPT. El límite se renueva en {reset}. Espera o añade créditos y vuelve a intentarlo. {detail}',
   'server.job.resume': 'Reanuda el trabajo. Studio aún puede leer el resultado guardado o remoto.',

@@ -26,9 +26,9 @@ export function canMarkStudioJobFailed(
 }
 
 const ACCOUNT_FIX_ERROR =
-  /\bsign(?:ed)? in\b|usage (?:limit|window)|\bquota\b|no available usage|\bcredits?\b/i;
+  /\bsign(?:ed)? in\b|usage (?:limit|window)|\bquota\b|no available usage|\bcredits?\b|attempt\(s\): 40[123]\b/i;
 
-/** A failure the user fixes in the provider's account: a missing sign-in, a usage limit or credits. */
+/** A failure the user fixes in the provider's account: a missing sign-in, a refused key, a usage limit or credits. */
 export function jobErrorNeedsAccount(error: string | null | undefined) {
   return Boolean(error && ACCOUNT_FIX_ERROR.test(error));
 }

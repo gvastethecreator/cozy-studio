@@ -342,6 +342,7 @@ export type ServerMessageCode =
   | 'job.replicateRatio'
   | 'job.reply'
   | 'job.request'
+  | 'job.unreachable'
   | 'job.reset'
   | 'job.resume'
   | 'job.retry'

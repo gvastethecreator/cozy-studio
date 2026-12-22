@@ -855,7 +855,7 @@ export function createGoogleImageExecutor({
           throw withServerText(
             new Error(`${prefix}${response.status} ${response.statusText}${safeSnippet}`),
             serverText('job.request', {
-              provider: 'Google image',
+              provider: 'Google',
               attempts: requestAttempts,
               detailStart: prefix.length,
             }),

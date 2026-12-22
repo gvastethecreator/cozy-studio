@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { canRetryStudioJob } from './studioJobRetry';
+import { serverText } from '../packages/shared/src/serverMessages';
+import { canRetryStudioJob, jobErrorNeedsAccount, readableJobError } from './studioJobRetry';
 
 describe('canRetryStudioJob', () => {
   it('offers a fresh attempt only for confirmed failure or cancellation', () => {
@@ -24,5 +25,29 @@ describe('canRetryStudioJob', () => {
         },
       }),
     ).toBe(true);
+  });
+});
+
+describe('readableJobError', () => {
+  it('names the reason a provider refused and leaves its response out', () => {
+    const read = (detail: string) => {
+      const prefix = 'My server request failed after 1 attempt(s): ';
+      const error = prefix + detail;
+      const errorText = serverText('job.request', {
+        providerLength: 'My server'.length,
+        attempts: 1,
+        detailStart: prefix.length,
+      });
+      return { text: readableJobError({ status: 'failed', error, errorText }), error };
+    };
+    expect(read('500 Internal Server Error {"error":{"message":"Boom"}}').text).toBe(
+      'My server did not answer correctly. Try again.',
+    );
+    expect(read('400 Bad Request {"error":{"code":"moderation_blocked"}}').text).toBe(
+      'My server blocked this prompt for safety.',
+    );
+    const refused = read('401 Unauthorized');
+    expect(refused.text).toBe('My server did not accept the API key. Check it in Settings.');
+    expect(jobErrorNeedsAccount(refused.error)).toBe(true);
   });
 });

@@ -3460,6 +3460,7 @@ export const en = {
   'inspector.failure.noDetails':
     'No error details were recorded. Check the activity timeline for more context.',
   'inspector.failure.cancelledBody': 'This job was cancelled before it could complete.',
+  'inspector.failure.original': 'Original response',
   'inspector.failure.retryHint':
     'Retry sends the same request again. If the input needs changing, correct it in Create before sending a new job.',
   'inspector.review.title': 'Review the provider result',
@@ -5124,6 +5125,14 @@ export const en = {
   'updates.err.check': 'Unable to check updates.',
   'updates.err.apply': 'Unable to apply Studio update.',
   'updates.err.restart': 'Unable to restart Studio.',
+  'jobRequest.key': '{provider} did not accept the API key. Check it in Settings.',
+  'jobRequest.credits': '{provider} has no credits left.',
+  'jobRequest.busy': '{provider} is limiting requests. Wait a minute and retry.',
+  'jobRequest.safety': '{provider} blocked this prompt for safety.',
+  'jobRequest.missing': '{provider} did not find this model or address.',
+  'jobRequest.rejected':
+    '{provider} did not accept this request. Check the model, size and references.',
+  'jobRequest.failed': '{provider} did not answer correctly. Try again.',
   'jobRetry.errorPage': 'The service returned an error page. This is usually temporary.',
   'jobRetry.noConfirmedImage': 'The provider did not return a confirmed, usable image result.',
   'file.copy.requestFailed': 'Image request failed with HTTP {status}.',
@@ -6103,6 +6112,8 @@ export const en = {
   'server.job.reply':
     'ChatGPT finished the request without an image. It replied: "{detail}" It may have declined the prompt or the reference images. Change the request before you retry it.',
   'server.job.request': '{provider} request failed after {attempts} attempt(s): {detail}',
+  'server.job.unreachable':
+    'Studio could not reach the provider. Check that its server is running and try again.',
   'server.job.reset':
     'ChatGPT usage and credits are used up. The window resets in {reset}. Wait for the reset or add ChatGPT credits, then retry this job. {detail}',
   'server.job.resume': 'Resume this job instead. Studio can still read its saved or remote result.',

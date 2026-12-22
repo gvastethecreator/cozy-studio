@@ -140,6 +140,14 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
             <p className="mt-2 text-[length:var(--type-ui)] leading-6 text-[color:var(--wb-danger)] [overflow-wrap:anywhere]">
               {body}
             </p>
+            {error && detail.job.error && !error.includes(detail.job.error.trim()) ? (
+              <details className="studio-disclosure mt-2 text-[color:var(--wb-ink)]">
+                <summary>{t('inspector.failure.original')}</summary>
+                <pre className="custom-scrollbar mt-1 max-h-40 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {detail.job.error}
+                </pre>
+              </details>
+            ) : null}
             {isFailure && canRetryStudioJob(detail.job) ? (
               <p className="mt-2 text-sm leading-snug text-[color:var(--wb-ink)]">
                 {t('inspector.failure.retryHint')}

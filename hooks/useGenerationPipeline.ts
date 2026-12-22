@@ -180,6 +180,11 @@ export interface ActiveGenerationRun {
   accepted?: boolean;
 }
 
+/** What the user set, by value: Studio rebuilds the draft object without changing it. */
+function draftKey(config: ImageGenerationConfig) {
+  return JSON.stringify({ ...config, attachments: config.attachments.map(({ id }) => id) });
+}
+
 export function removeActiveGenerationRun(runs: ActiveGenerationRun[], runId: number) {
   return runs.filter((run) => run.id !== runId);
 }
@@ -200,9 +205,7 @@ export const useGenerationPipeline = ({
 }: UseGenerationPipelineProps) => {
   const [activeRuns, setActiveRuns] = useState<ActiveGenerationRun[]>([]);
   // Create shows why the last run failed until the draft changes or another run starts.
-  const [failure, setFailure] = useState<
-    (GenerationFailure & { config: ImageGenerationConfig }) | null
-  >(null);
+  const [failure, setFailure] = useState<(GenerationFailure & { draft: string }) | null>(null);
   // Dispatch order owns the notice, even if an older batch is accepted or finishes later.
   const [panelRuns, setPanelRuns] = useState<
     Record<
@@ -266,7 +269,11 @@ export const useGenerationPipeline = ({
         { ...generationConfigRef.current, ...configOverrides },
         activeRecipeRef.current,
       );
-      const runDraft = generationConfigRef.current;
+      let runDraft = draftKey(generationConfigRef.current);
+      // Generate saves the last typed words as it starts; they belong to this run too.
+      setTimeout(() => {
+        runDraft = draftKey(generationConfigRef.current);
+      }, 0);
       const runId = beginRun(configToUse);
       const panel = options.workflowPanel;
       if (panel) setPanelRuns((runs) => ({ ...runs, [panel]: { runId } }));
@@ -286,7 +293,7 @@ export const useGenerationPipeline = ({
           return;
         }
         if (runId !== nextRunIdRef.current) return;
-        setFailure({ message, batchId: runBatchId, config: runDraft });
+        setFailure({ message, batchId: runBatchId, draft: runDraft });
       };
       let runBatchId: string | null = null;
       const workspaceId = resolveGenerationWorkspaceId(
@@ -491,7 +498,7 @@ export const useGenerationPipeline = ({
     hasAcceptedRun: activeRuns.some((run) => run.accepted),
     panelRuns,
     dismissPanelFailure,
-    generationFailure: failure?.config === generationConfig ? failure : null,
+    generationFailure: failure && failure.draft === draftKey(generationConfig) ? failure : null,
     activeGenerationConfig,
     generationStartTime,
     executeGeneration,

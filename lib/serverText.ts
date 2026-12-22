@@ -3,6 +3,32 @@ import { t } from './i18n';
 import { en } from './i18n/en';
 import { type GenerationProviderRuntimePreflight } from '../packages/shared/src/providerCapabilities';
 
+const REQUEST_REASONS = {
+  key: 'jobRequest.key',
+  credits: 'jobRequest.credits',
+  busy: 'jobRequest.busy',
+  safety: 'jobRequest.safety',
+  missing: 'jobRequest.missing',
+  rejected: 'jobRequest.rejected',
+  failed: 'jobRequest.failed',
+} as const;
+
+/**
+ * Why a provider refused a request, from the HTTP status that opens `detail`. The status line and
+ * the body stay in the job's error; this only picks the sentence to show. Null without a status.
+ */
+export function providerRequestReason(detail: string): keyof typeof REQUEST_REASONS | null {
+  const status = Number(/^(\d{3})\b/.exec(detail)?.[1]);
+  if (!status) return null;
+  if (/moderation|safety|content.?policy/i.test(detail)) return 'safety';
+  if (status === 402 || /insufficient.?(?:quota|credit|balance|funds)|billing/i.test(detail))
+    return 'credits';
+  if (status === 401 || status === 403) return 'key';
+  if (status === 429) return 'busy';
+  if (status === 404) return 'missing';
+  return status >= 400 && status < 500 ? 'rejected' : 'failed';
+}
+
 /**
  * The server's text in the UI language. Falls back to the server's own English when it sent no
  * code, or a code this client does not know. Several parts are sentences of one message.
@@ -20,8 +46,12 @@ export function localizedServerText(
       const { detailStart, detailEnd, providerLength, reviewPrefixLength } = params ?? {};
       const original =
         typeof reviewPrefixLength === 'number' ? fallback.slice(reviewPrefixLength) : fallback;
+      const reason =
+        code === 'job.request' && typeof detailStart === 'number'
+          ? providerRequestReason(original.slice(detailStart))
+          : null;
       const message = t(
-        `server.${code}`,
+        reason ? REQUEST_REASONS[reason] : `server.${code}`,
         typeof detailStart === 'number'
           ? {
               ...params,

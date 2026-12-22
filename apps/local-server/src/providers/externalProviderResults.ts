@@ -11,6 +11,7 @@ import {
   providerPromise,
   providerSync,
   type ProviderEffect,
+  type ProviderFailure,
   type ProviderSleep,
 } from './providerEffect';
 export { ExternalProviderImageError } from './providerEffect';
@@ -166,6 +167,16 @@ export function readResponseTextLimited(
   );
 }
 
+const UNREACHABLE_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH', 'ENETUNREACH']);
+
+/** A server that is off or missing keeps its error and says so in the user's language. */
+function nameUnreachable(failure: ProviderFailure) {
+  const cause: unknown = failure.cause;
+  return cause instanceof Error && UNREACHABLE_CODES.has((cause as { code?: string }).code ?? '')
+    ? new ProviderOperationError(withServerText(cause, serverText('job.unreachable')))
+    : failure;
+}
+
 export function fetchExternalProviderWithRetry({
   label,
   fetch,
@@ -185,7 +196,9 @@ export function fetchExternalProviderWithRetry({
     let attempts = 0;
     const request = Effect.gen(function* () {
       attempts += 1;
-      const response = yield* providerFetch(fetch, input, init);
+      const response = yield* providerFetch(fetch, input, init).pipe(
+        Effect.mapError(nameUnreachable),
+      );
       if (
         !response.ok &&
         isRetryableProviderStatus(response.status) &&

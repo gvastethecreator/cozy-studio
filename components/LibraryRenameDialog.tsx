@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { IconCursorText, IconSparkles as Sparkles } from '@tabler/icons-react';
+import { IconSparkles as Sparkles } from '@tabler/icons-react';
 import {
   CATALOG_RENAME_TOKENS,
   DEFAULT_CATALOG_RENAME_TEMPLATE,
@@ -8,14 +8,15 @@ import {
   type CatalogRenameCase,
   type CatalogRenameInput,
   type CatalogRenamePreview,
+  type CatalogRenameResult,
   type CatalogRenameSeparator,
   type CatalogRenameTemplate,
 } from '../packages/shared/src';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NumberField } from '@/components/ui/number-field';
+import { TaskDialog, useTaskDialog } from '@/components/ui/task-dialog';
 import { Toggle, ToggleGroup } from '@/components/ui/toggle';
 import { useToastUi } from '../contexts/GlobalContext';
 import { formatNumber, useT, type TranslationKey } from '../lib/i18n';
@@ -94,24 +95,67 @@ function Segments<T extends string>({
   );
 }
 
+/** Says how the rename went, with one Undo for names and titles. */
+function useRenameToast() {
+  const { t } = useT();
+  const { addToast } = useToastUi();
+  return (result: CatalogRenameResult) => {
+    if (result.failed.length)
+      addToast(
+        t('library.rename.partial', {
+          renamed: formatNumber(result.renamedCount),
+          failed: formatNumber(result.failed.length),
+        }),
+        'error',
+      );
+    const { operationId } = result;
+    if (result.renamedCount)
+      addToast(
+        t('library.rename.done', { count: result.renamedCount }),
+        'success',
+        8000,
+        operationId
+          ? {
+              label: t('library.rename.undo'),
+              run: () =>
+                undoCatalogRename(operationId).then(
+                  () => addToast(t('library.rename.undone'), 'info'),
+                  () => addToast(t('library.rename.undoFailed'), 'error'),
+                ),
+            }
+          : undefined,
+      );
+  };
+}
+
+function useImageNamer() {
+  return useCodeExtensions().find(
+    (extension) => extension.state === 'enabled' && extension.imageNames,
+  );
+}
+
+const CURRENT_NAME = { ...DEFAULT_CATALOG_RENAME_TEMPLATE, pattern: '{name}' };
+
 /**
- * Renames Library images, file name and title, from a metadata template or from names typed or
- * proposed by a local model. Every change previews first; one Undo puts names and titles back.
+ * Renames Library images, file name and title. Every change previews first, and one Undo puts both
+ * back. A single image starts with a typed name; several start with a pattern.
  */
 export default function LibraryRenameDialog({
   imageIds,
-  onClose: onClosed,
+  onClose,
 }: {
   imageIds: string[];
   onClose: () => void;
 }) {
   const { t } = useT();
   const { addToast } = useToastUi();
-  const [open, setOpen] = useState(true);
+  const showResult = useRenameToast();
+  const namer = useImageNamer();
+  const dialog = useTaskDialog(onClose);
   const suggestRun = useRef(0);
   const close = () => {
     suggestRun.current += 1;
-    setOpen(false);
+    dialog.close();
   };
   const tooMany = imageIds.length > MAX_CATALOG_RENAME_IMAGES;
   const canName = imageIds.length <= MAX_NAMED_IMAGES;
@@ -135,18 +179,11 @@ export default function LibraryRenameDialog({
     };
   }, []);
 
-  const namer = useCodeExtensions().find(
-    (extension) => extension.state === 'enabled' && extension.imageNames,
-  );
-
   // Current names seed the Names list: the title, else the file name without its extension.
   useEffect(() => {
     if (tooMany || !canName) return;
     const controller = new AbortController();
-    previewCatalogRename(
-      { imageIds, template: { ...DEFAULT_CATALOG_RENAME_TEMPLATE, pattern: '{name}' } },
-      controller.signal,
-    ).then(
+    previewCatalogRename({ imageIds, template: CURRENT_NAME }, controller.signal).then(
       (result) =>
         setNames(
           Object.fromEntries(
@@ -241,32 +278,7 @@ export default function LibraryRenameDialog({
     const appliedInputKey = inputKey;
     setApplying(true);
     try {
-      const result = await renameCatalogImages(appliedInput, preview.planToken);
-      if (result.failed.length)
-        addToast(
-          t('library.rename.partial', {
-            renamed: formatNumber(result.renamedCount),
-            failed: formatNumber(result.failed.length),
-          }),
-          'error',
-        );
-      const { operationId } = result;
-      if (result.renamedCount)
-        addToast(
-          t('library.rename.done', { count: result.renamedCount }),
-          'success',
-          8000,
-          operationId
-            ? {
-                label: t('library.rename.undo'),
-                run: () =>
-                  undoCatalogRename(operationId).then(
-                    () => addToast(t('library.rename.undone'), 'info'),
-                    () => addToast(t('library.rename.undoFailed'), 'error'),
-                  ),
-              }
-            : undefined,
-        );
+      showResult(await renameCatalogImages(appliedInput, preview.planToken));
       close();
     } catch (error) {
       if (error instanceof StudioApiError && error.code === 'plan_stale') {
@@ -284,247 +296,212 @@ export default function LibraryRenameDialog({
   const busy = applying || suggesting !== null;
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !applying) close();
-      }}
-      onOpenChangeComplete={(next) => {
-        if (!next) onClosed();
+    <TaskDialog
+      dialog={{ ...dialog, close }}
+      title={t('library.rename.heading', { count: imageIds.length })}
+      tooltip={t('library.rename.headingTooltip')}
+      size="lg"
+      busy={applying}
+      initialFocus="input"
+      aside={
+        <Segments<Mode>
+          label={t('library.rename.mode')}
+          tooltip={t('library.rename.modeTooltip')}
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'template', label: t('library.rename.mode.template') },
+            { value: 'names', label: t('library.rename.mode.names'), disabled: !canName },
+          ]}
+        />
+      }
+      start={
+        <span
+          data-tooltip={
+            preview?.suffixedCount
+              ? t('library.rename.suffixed', { count: preview.suffixedCount })
+              : undefined
+          }
+        >
+          {preview
+            ? t('library.rename.summary', {
+                rename: formatNumber(preview.renameCount),
+                unchanged: formatNumber(preview.unchangedCount),
+                skipped: formatNumber(preview.skippedCount),
+              })
+            : tooMany
+              ? ''
+              : t('library.rename.loading')}
+        </span>
+      }
+      action={{
+        label: t('library.rename.submit', { count: preview?.renameCount || 1 }),
+        onClick: () => void apply(),
+        disabled: busy || !preview?.renameCount || previewStale,
+        status: applying ? 'pending' : undefined,
+        pendingLabel: t('library.rename.renaming'),
       }}
     >
-      <DialogContent
-        showCloseButton={false}
-        aria-label={t('library.rename.heading', { count: imageIds.length })}
-        onClick={(event) => event.stopPropagation()}
-        className="library-rename max-w-2xl gap-0 p-5 sm:max-w-2xl"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            className="flex items-center gap-2 text-sm font-semibold"
-            data-tooltip={t('library.rename.headingTooltip')}
-          >
-            <IconCursorText aria-hidden="true" className="size-5" />
-            {t('library.rename.heading', { count: imageIds.length })}
-          </h2>
-          <Segments<Mode>
-            label={t('library.rename.mode')}
-            tooltip={t('library.rename.modeTooltip')}
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'template', label: t('library.rename.mode.template') },
-              { value: 'names', label: t('library.rename.mode.names'), disabled: !canName },
-            ]}
+      {tooMany ? (
+        <p>{t('library.rename.tooMany', { max: formatNumber(MAX_CATALOG_RENAME_IMAGES) })}</p>
+      ) : mode === 'template' ? (
+        <div className="flex flex-col gap-3">
+          <Input
+            ref={patternRef}
+            aria-label={t('library.rename.pattern')}
+            data-tooltip={t('library.rename.patternTooltip')}
+            value={template.pattern}
+            maxLength={300}
+            spellCheck={false}
+            onChange={(event) => setTemplate({ ...template, pattern: event.target.value })}
+            className="font-mono text-xs"
           />
-        </div>
-
-        {tooMany ? (
-          <p className="mt-4 text-xs">
-            {t('library.rename.tooMany', { max: formatNumber(MAX_CATALOG_RENAME_IMAGES) })}
-          </p>
-        ) : mode === 'template' ? (
-          <div className="mt-4 flex flex-col gap-3">
-            <Input
-              ref={patternRef}
-              aria-label={t('library.rename.pattern')}
-              data-tooltip={t('library.rename.patternTooltip')}
-              value={template.pattern}
-              maxLength={300}
-              spellCheck={false}
-              onChange={(event) => setTemplate({ ...template, pattern: event.target.value })}
-              className="font-mono text-xs"
-            />
-            <div
-              className="library-rename-tokens"
-              role="group"
-              aria-label={t('library.rename.tokens')}
-            >
-              {CATALOG_RENAME_TOKENS.map((token) => (
-                <button
-                  key={token}
-                  type="button"
-                  className="library-rename-token"
-                  data-slot="badge"
-                  data-active={tokenUsed(token) || undefined}
-                  data-tooltip={t(`library.rename.token.${token}` as TranslationKey)}
-                  onClick={() => insertToken(token)}
-                >
-                  {`{${token}}`}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Segments<CatalogRenameCase>
-                label={t('library.rename.case')}
-                tooltip={t('library.rename.case')}
-                value={template.case}
-                onChange={(value) => setTemplate({ ...template, case: value })}
-                options={[
-                  { value: 'keep', label: t('library.rename.case.keep') },
-                  { value: 'lower', label: t('library.rename.case.lower') },
-                  { value: 'title', label: t('library.rename.case.title') },
-                ]}
-              />
-              <Segments<CatalogRenameSeparator>
-                label={t('library.rename.separator')}
-                tooltip={t('library.rename.separatorTooltip')}
-                value={template.separator}
-                onChange={(value) => setTemplate({ ...template, separator: value })}
-                options={[
-                  { value: '-', label: '-' },
-                  { value: '_', label: '_' },
-                  { value: ' ', label: t('library.rename.separator.space') },
-                ]}
-              />
-            </div>
-            {tokenUsed('counter') ? (
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <Field
-                  orientation="horizontal"
-                  className="w-auto gap-2"
-                  data-tooltip={t('library.rename.counterStart')}
-                >
-                  <FieldLabel className="text-xs text-muted-foreground">
-                    {t('library.rename.counterStartShort')}
-                  </FieldLabel>
-                  <NumberField
-                    size="sm"
-                    min={0}
-                    value={template.counterStart}
-                    onValueChange={(value: number) =>
-                      setTemplate({
-                        ...template,
-                        counterStart: Math.max(0, Math.floor(value) || 0),
-                      })
-                    }
-                    className="w-32"
-                  />
-                </Field>
-                <Field
-                  orientation="horizontal"
-                  className="w-auto gap-2"
-                  data-tooltip={t('library.rename.counterPad')}
-                >
-                  <FieldLabel className="text-xs text-muted-foreground">
-                    {t('library.rename.counterPadShort')}
-                  </FieldLabel>
-                  <NumberField
-                    size="sm"
-                    min={1}
-                    max={6}
-                    value={template.counterPad}
-                    onValueChange={(value: number) =>
-                      setTemplate({
-                        ...template,
-                        counterPad: Math.min(6, Math.max(1, Math.floor(value) || 1)),
-                      })
-                    }
-                    className="w-28"
-                  />
-                </Field>
-              </div>
-            ) : null}
-          </div>
-        ) : namer ? (
-          <div className="mt-4 flex justify-end">
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={busy || !preview || previewStale}
-              data-tooltip={t('library.rename.suggestTooltip', { name: namer.title })}
-              onClick={() => void suggest()}
-              className="rounded px-3 py-1.5 text-xs"
-            >
-              <Sparkles width={14} height={14} />
-              {suggesting
-                ? t('library.rename.suggesting', {
-                    done: formatNumber(suggesting.done),
-                    total: formatNumber(suggesting.total),
-                  })
-                : t('library.rename.suggest')}
-            </Button>
-          </div>
-        ) : null}
-
-        {!tooMany ? (
-          <ol className="library-rename-rows custom-scrollbar mt-4" aria-live="polite">
-            {rows.map((row) => (
-              <li key={row.imageId} data-status={row.status}>
-                <span className="library-rename-from" data-tooltip={row.from}>
-                  {row.from || row.imageId}
-                </span>
-                {mode === 'names' && names ? (
-                  <Input
-                    aria-label={t('library.rename.nameFor', { file: row.from })}
-                    value={names[row.imageId] ?? ''}
-                    maxLength={200}
-                    disabled={row.status === 'skipped' && row.reason !== 'no_name'}
-                    onChange={(event) => setNames({ ...names, [row.imageId]: event.target.value })}
-                    className="text-xs"
-                  />
-                ) : null}
-                <span className="library-rename-to" data-tooltip={row.to ?? undefined}>
-                  {row.status === 'skipped'
-                    ? reason(row.reason ?? 'no_name')
-                    : row.status === 'unchanged'
-                      ? t('library.rename.unchanged')
-                      : `→ ${row.to}`}
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-
-        {message ? (
-          <p role="alert" className="mt-3 text-xs text-[color:var(--wb-danger,#c2410c)]">
-            {message}
-          </p>
-        ) : null}
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <p
-            className="text-xs text-[color:var(--wb-muted)]"
-            data-tooltip={
-              preview?.suffixedCount
-                ? t('library.rename.suffixed', { count: preview.suffixedCount })
-                : undefined
-            }
+          <div
+            className="library-rename-tokens"
+            role="group"
+            aria-label={t('library.rename.tokens')}
           >
-            {preview
-              ? t('library.rename.summary', {
-                  rename: formatNumber(preview.renameCount),
-                  unchanged: formatNumber(preview.unchangedCount),
-                  skipped: formatNumber(preview.skippedCount),
-                })
-              : tooMany
-                ? ''
-                : t('library.rename.loading')}
-          </p>
-          <div className="ml-auto flex gap-2">
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={close}
-              disabled={applying}
-              className="rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
-            >
-              {t('library.rename.cancel')}
-            </Button>
-            <Button
-              variant="default"
-              type="button"
-              onClick={() => void apply()}
-              disabled={busy || !preview?.renameCount || previewStale}
-              className="rounded px-3 py-2 text-xs font-semibold"
-            >
-              {applying
-                ? t('library.rename.renaming')
-                : t('library.rename.submit', { count: preview?.renameCount || 1 })}
-            </Button>
+            {CATALOG_RENAME_TOKENS.map((token) => (
+              <button
+                key={token}
+                type="button"
+                className="library-rename-token"
+                data-slot="badge"
+                data-active={tokenUsed(token) || undefined}
+                data-tooltip={t(`library.rename.token.${token}` as TranslationKey)}
+                onClick={() => insertToken(token)}
+              >
+                {`{${token}}`}
+              </button>
+            ))}
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Segments<CatalogRenameCase>
+              label={t('library.rename.case')}
+              tooltip={t('library.rename.case')}
+              value={template.case}
+              onChange={(value) => setTemplate({ ...template, case: value })}
+              options={[
+                { value: 'keep', label: t('library.rename.case.keep') },
+                { value: 'lower', label: t('library.rename.case.lower') },
+                { value: 'title', label: t('library.rename.case.title') },
+              ]}
+            />
+            <Segments<CatalogRenameSeparator>
+              label={t('library.rename.separator')}
+              tooltip={t('library.rename.separatorTooltip')}
+              value={template.separator}
+              onChange={(value) => setTemplate({ ...template, separator: value })}
+              options={[
+                { value: '-', label: '-' },
+                { value: '_', label: '_' },
+                { value: ' ', label: t('library.rename.separator.space') },
+              ]}
+            />
+          </div>
+          {tokenUsed('counter') ? (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Field
+                orientation="horizontal"
+                className="w-auto gap-2"
+                data-tooltip={t('library.rename.counterStart')}
+              >
+                <FieldLabel className="text-xs text-muted-foreground">
+                  {t('library.rename.counterStartShort')}
+                </FieldLabel>
+                <NumberField
+                  size="sm"
+                  min={0}
+                  value={template.counterStart}
+                  onValueChange={(value: number) =>
+                    setTemplate({
+                      ...template,
+                      counterStart: Math.max(0, Math.floor(value) || 0),
+                    })
+                  }
+                  className="w-32"
+                />
+              </Field>
+              <Field
+                orientation="horizontal"
+                className="w-auto gap-2"
+                data-tooltip={t('library.rename.counterPad')}
+              >
+                <FieldLabel className="text-xs text-muted-foreground">
+                  {t('library.rename.counterPadShort')}
+                </FieldLabel>
+                <NumberField
+                  size="sm"
+                  min={1}
+                  max={6}
+                  value={template.counterPad}
+                  onValueChange={(value: number) =>
+                    setTemplate({
+                      ...template,
+                      counterPad: Math.min(6, Math.max(1, Math.floor(value) || 1)),
+                    })
+                  }
+                  className="w-28"
+                />
+              </Field>
+            </div>
+          ) : null}
         </div>
-      </DialogContent>
-    </Dialog>
+      ) : namer ? (
+        <div className="flex justify-end">
+          <Button
+            variant="secondary"
+            type="button"
+            size="sm"
+            disabled={busy || !preview || previewStale}
+            data-tooltip={t('library.rename.suggestTooltip', { name: namer.title })}
+            onClick={() => void suggest()}
+          >
+            <Sparkles aria-hidden="true" />
+            {suggesting
+              ? t('library.rename.suggesting', {
+                  done: formatNumber(suggesting.done),
+                  total: formatNumber(suggesting.total),
+                })
+              : t('library.rename.suggest')}
+          </Button>
+        </div>
+      ) : null}
+
+      {!tooMany ? (
+        <ol className="library-rename-rows custom-scrollbar" aria-live="polite">
+          {rows.map((row) => (
+            <li key={row.imageId} data-status={row.status}>
+              <span className="library-rename-from" data-tooltip={row.from}>
+                {row.from || row.imageId}
+              </span>
+              {mode === 'names' && names ? (
+                <Input
+                  aria-label={t('library.rename.nameFor', { file: row.from })}
+                  value={names[row.imageId] ?? ''}
+                  maxLength={200}
+                  disabled={row.status === 'skipped' && row.reason !== 'no_name'}
+                  onChange={(event) => setNames({ ...names, [row.imageId]: event.target.value })}
+                  className="text-xs"
+                />
+              ) : null}
+              <span className="library-rename-to" data-tooltip={row.to ?? undefined}>
+                {row.status === 'skipped'
+                  ? reason(row.reason ?? 'no_name')
+                  : row.status === 'unchanged'
+                    ? t('library.rename.unchanged')
+                    : `→ ${row.to}`}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
+      {message ? (
+        <p role="alert" className="mt-3 text-xs text-[color:var(--wb-danger,#c2410c)]">
+          {message}
+        </p>
+      ) : null}
+    </TaskDialog>
   );
 }

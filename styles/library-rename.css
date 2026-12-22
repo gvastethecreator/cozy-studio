@@ -25,7 +25,7 @@
   gap: 2px;
   max-height: min(320px, 40vh);
   overflow-y: auto;
-  margin: 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }

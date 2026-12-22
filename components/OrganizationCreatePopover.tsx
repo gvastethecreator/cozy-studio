@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { MenuItem } from '@/components/ui/menu';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { IconPlus } from '@tabler/icons-react';
 import React, { useState } from 'react';
 import { useT } from '../lib/i18n';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
@@ -20,6 +21,7 @@ export function OrganizationCreatePopover({
   imageIds = EMPTY_IMAGE_IDS,
   onCreated,
   inMenu = false,
+  iconOnly = false,
   side = 'right',
   align = 'start',
 }: {
@@ -27,6 +29,8 @@ export function OrganizationCreatePopover({
   workspaceId: string;
   imageIds?: string[];
   inMenu?: boolean;
+  /** A plus with a tooltip, for a header that already names the kind. */
+  iconOnly?: boolean;
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   onCreated?: (value: { name: string; id?: string }) => void | Promise<void>;
@@ -43,12 +47,18 @@ export function OrganizationCreatePopover({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            inMenu ? <MenuItem closeOnSelect={false} /> : <button type="button" role="menuitem" />
+            iconOnly ? (
+              <Button type="button" variant="ghost" size="icon-sm" data-tooltip={title} />
+            ) : inMenu ? (
+              <MenuItem closeOnSelect={false} />
+            ) : (
+              <button type="button" role="menuitem" />
+            )
           }
           aria-label={title}
-          className="w-full text-left"
+          className={iconOnly ? undefined : 'w-full text-left'}
         >
-          ＋ {title}
+          {iconOnly ? <IconPlus aria-hidden="true" /> : `＋ ${title}`}
         </PopoverTrigger>
         <PopoverContent
           initialFocus="input"

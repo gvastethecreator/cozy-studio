@@ -832,13 +832,7 @@
     transform: none;
   }
 }
-@container (max-width: 1800px) {
-  .library-tool-label {
-    display: none;
-  }
-}
 @container (max-width: 1400px) {
-  .library-tool-value,
   .library-sort-label {
     display: none;
   }

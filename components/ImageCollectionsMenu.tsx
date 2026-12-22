@@ -4,10 +4,10 @@ import { Input } from '@/components/ui/input';
 import { organizeWithUndo } from '../hooks/useCatalogOrganization';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  IconCheck,
   IconFolderFilled as Folder,
-  IconHash as Hashtag,
-  IconPlus,
+  IconSettings as Settings,
+  IconSparkles as Sparkles,
+  IconTagFilled as Tag,
 } from '@tabler/icons-react';
 import {
   useCatalogOrganization,
@@ -24,9 +24,8 @@ import {
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { useWorkspaceState } from '../contexts/WorkspaceContext';
 import { formatDateTime, formatNumber, formatTime, useT } from '../lib/i18n';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { OrganizationCreatePopover } from './OrganizationCreatePopover';
-import { OrganizationItemLabel } from './OrganizationItemLabel';
+import { LibraryFilterMenu, type LibraryFilterResult } from './LibraryFilterMenu';
 import {
   deleteCatalogCollection,
   notifyCatalogOrganizationChanged,
@@ -52,9 +51,7 @@ function OrganizationMenuFooter({
   active,
   selectedImageIds,
   busy,
-  kind,
   onChange,
-  onManage,
   onDelete,
   onEditRules,
 }: {
@@ -63,9 +60,7 @@ function OrganizationMenuFooter({
   active: CatalogCollection | undefined;
   selectedImageIds: string[];
   busy: boolean;
-  kind: 'tag' | 'collection';
   onChange: (action: () => Promise<unknown>) => Promise<void>;
-  onManage: () => void;
   onDelete: () => void;
   onEditRules: () => void;
 }) {
@@ -162,9 +157,6 @@ function OrganizationMenuFooter({
           </button>
         </>
       )}
-      <button type="button" role="menuitem" onClick={onManage}>
-        {t(kind === 'tag' ? 'library.organize.manageTags' : 'library.organize.manageCollections')}
-      </button>
       {active && (
         <button type="button" role="menuitem" disabled={busy} onClick={onDelete}>
           {t('library.organize.deleteMenu', { name: active.name })}
@@ -184,6 +176,7 @@ function OrganizationMenu({
   favorites = false,
   unorganized = false,
   color = null,
+  result,
   onQueryChange,
   onCatalogChanged,
 }: {
@@ -196,6 +189,7 @@ function OrganizationMenu({
   favorites?: boolean;
   unorganized?: boolean;
   color?: CatalogColorName | null;
+  result: LibraryFilterResult;
   onQueryChange?: (query: string) => void;
   onCatalogChanged?: () => void | Promise<void>;
 }) {
@@ -241,7 +235,6 @@ function OrganizationMenu({
   const actionRunning = useRef(false);
   const [actionError, setActionError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const ref = useRef<HTMLButtonElement>(null);
   const { tags, collections, loading, errors, refresh } = useCatalogOrganization(workspaceId);
   const error = errors[kind];
   const active = collections.find((collection) => collection.id === collectionId);
@@ -250,7 +243,10 @@ function OrganizationMenu({
   const isTag = kind === 'tag';
   const isAllScope = workspaceId === '@all';
   const title = t(isTag ? 'library.organize.tags' : 'library.organize.collections');
-  const Icon = isTag ? Hashtag : Folder;
+  const isBlocked = isAllScope && !isTag;
+  const manageLabel = t(
+    isTag ? 'library.organize.manageTags' : 'library.organize.manageCollections',
+  );
   const changeCollection = async (action: () => Promise<unknown>) => {
     if (actionRunning.current) return;
     actionRunning.current = true;
@@ -296,84 +292,77 @@ function OrganizationMenu({
   );
   return (
     <div className="relative">
-      <Popover
-        open={open && !(isAllScope && !isTag)}
+      <LibraryFilterMenu
+        title={title}
+        value={
+          active?.name ??
+          (isTag && search.tags.length > 0
+            ? t('library.organize.tagsCount', { count: search.tags.length })
+            : title)
+        }
+        mark={active?.emoji && <span aria-hidden="true">{active.emoji}</span>}
+        icon={isTag ? <Tag size={18} /> : <Folder size={18} />}
+        tip={isBlocked ? t('library.collections.scope') : (active?.name ?? title)}
+        active={isTag ? search.tags.length > 0 : Boolean(active)}
+        disabled={isBlocked}
+        open={open}
         onOpenChange={(next) => {
-          if (isAllScope && !isTag) return;
           setOpen(next);
           setLimit(15);
           setFilter('');
           if (next) refresh();
         }}
-      >
-        <Tooltip
-          content={isAllScope && !isTag ? t('library.collections.scope') : (active?.name ?? title)}
-          position="bottom"
-        >
-          <PopoverTrigger
-            render={<Button variant="ghost" size="sm" />}
-            ref={ref}
-            type="button"
-            disabled={isAllScope && !isTag}
-            aria-label={title}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            className="library-tool"
-            data-active={active || (isTag && search.tags.length > 0) ? '' : undefined}
-          >
-            {active?.emoji ? <span>{active.emoji}</span> : <Icon width={16} height={16} />}
-            <span
-              className={active ? 'library-tool-value max-w-28 truncate' : 'library-tool-label'}
-            >
-              {active?.name ?? title}
-            </span>
-            {isTag && search.tags.length > 0 && (
-              <span className="tabular-nums">{search.tags.length}</span>
+        result={result}
+        onClear={() => {
+          if (isTag) onQueryChange?.(search.text);
+          else onOpenCollection?.(null);
+        }}
+        headerActions={
+          <>
+            <OrganizationCreatePopover
+              kind={kind}
+              iconOnly
+              side="bottom"
+              align="end"
+              workspaceId={workspaceId}
+              imageIds={selectedImageIds}
+              onCreated={(value) => {
+                refresh();
+                if (!isTag && value.id) onOpenCollection?.(value.id);
+              }}
+            />
+            {!isTag && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('smartCollection.new')}
+                data-tooltip={t('smartCollection.new')}
+                onClick={() => {
+                  setOpen(false);
+                  setSmartDialog(null);
+                }}
+              >
+                <Sparkles aria-hidden="true" />
+              </Button>
             )}
-          </PopoverTrigger>
-        </Tooltip>
-        <PopoverContent
-          side="bottom"
-          align="start"
-          className="organization-toolbar-menu"
-          aria-label={title}
-        >
-          <OrganizationCreatePopover
-            kind={kind}
-            workspaceId={workspaceId}
-            imageIds={selectedImageIds}
-            onCreated={(value) => {
-              refresh();
-              if (!isTag && value.id) {
-                onOpenCollection?.(value.id);
-                setOpen(false);
-              }
-            }}
-          />
-          {!isTag && (
-            <button
+            <Button
               type="button"
-              role="menuitem"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={manageLabel}
+              data-tooltip={manageLabel}
               onClick={() => {
                 setOpen(false);
-                setSmartDialog(null);
+                openStudioSettings({ section: 'organization', tab: kind });
               }}
             >
-              <IconPlus aria-hidden="true" className="size-4 shrink-0" />
-              {t('smartCollection.new')}
-            </button>
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              if (isTag) onQueryChange?.(search.text);
-              else onOpenCollection?.(null);
-              setOpen(false);
-            }}
-          >
-            {t('library.organize.allImages')}
-          </button>
+              <Settings aria-hidden="true" />
+            </Button>
+          </>
+        }
+      >
+        {(items.length > 8 || filter) && (
           <Input
             type="search"
             aria-label={filterLabel}
@@ -384,53 +373,45 @@ function OrganizationMenu({
               setLimit(15);
             }}
           />
-          <OrganizationMenuList
-            items={filtered}
-            limit={limit}
-            isTag={isTag}
-            loading={loading}
-            error={error}
-            onLoadMore={() => setLimit((value) => value + 15)}
-            onRetry={refresh}
-            onSelectItem={(item) => {
-              if (isTag) {
-                const next = item.selected
-                  ? search.tags.filter((tag) => tag !== item.id)
-                  : [...search.tags, item.id];
-                onQueryChange?.(
-                  [search.text, ...next.map(formatCatalogSearchTag)].filter(Boolean).join(' '),
-                );
-              } else {
-                onOpenCollection?.(item.id);
-                setOpen(false);
-              }
-            }}
-          />
-          <div className="organization-menu-separator" />
-          <OrganizationMenuFooter
-            history={history}
-            historyError={historyError}
-            active={active}
-            selectedImageIds={selectedImageIds}
-            busy={busy}
-            kind={kind}
-            onChange={changeCollection}
-            onEditRules={() => {
-              setOpen(false);
-              setSmartDialog(active);
-            }}
-            onManage={() => {
-              setOpen(false);
-              openStudioSettings({ section: 'organization', tab: kind });
-            }}
-            onDelete={() => {
-              setOpen(false);
-              setConfirmDelete(true);
-            }}
-          />
-          {actionError && <p role="alert">{actionError}</p>}
-        </PopoverContent>
-      </Popover>
+        )}
+        <OrganizationMenuList
+          items={filtered}
+          limit={limit}
+          isTag={isTag}
+          filter={filter}
+          loading={loading}
+          error={error}
+          onLoadMore={() => setLimit((value) => value + 15)}
+          onRetry={refresh}
+          onSelectItem={(item) => {
+            if (isTag) {
+              const next = item.selected
+                ? search.tags.filter((tag) => tag !== item.id)
+                : [...search.tags, item.id];
+              onQueryChange?.(
+                [search.text, ...next.map(formatCatalogSearchTag)].filter(Boolean).join(' '),
+              );
+            } else onOpenCollection?.(item.selected ? null : item.id);
+          }}
+        />
+        <OrganizationMenuFooter
+          history={history}
+          historyError={historyError}
+          active={active}
+          selectedImageIds={selectedImageIds}
+          busy={busy}
+          onChange={changeCollection}
+          onEditRules={() => {
+            setOpen(false);
+            setSmartDialog(active);
+          }}
+          onDelete={() => {
+            setOpen(false);
+            setConfirmDelete(true);
+          }}
+        />
+        {actionError && <p role="alert">{actionError}</p>}
+      </LibraryFilterMenu>
       {smartDialog !== undefined && (!smartDialog || smartDialog.workspaceId === workspaceId) && (
         <SmartCollectionDialog
           key={`${workspaceId}-${smartDialog?.id ?? 'new'}`}
@@ -493,6 +474,7 @@ function OrganizationMenuList({
   items,
   limit,
   isTag,
+  filter,
   loading,
   error,
   onLoadMore,
@@ -502,6 +484,7 @@ function OrganizationMenuList({
   items: OrganizationMenuItemRow[];
   limit: number;
   isTag: boolean;
+  filter: string;
   loading: boolean;
   error: string | null | undefined;
   onLoadMore: () => void;
@@ -526,11 +509,20 @@ function OrganizationMenuList({
             aria-checked={item.selected}
             onClick={() => onSelectItem(item)}
           >
-            <OrganizationItemLabel
-              name={item.name}
-              color={item.color}
-              mark={item.emoji ?? (isTag ? '' : '📁')}
-            />
+            {item.emoji ? (
+              <span aria-hidden="true" className="organization-mark">
+                {item.emoji}
+              </span>
+            ) : isTag ? (
+              <span
+                aria-hidden="true"
+                className="library-tag-dot"
+                style={item.color ? { background: item.color } : undefined}
+              />
+            ) : (
+              <Folder size={14} aria-hidden="true" className="text-[var(--wb-muted)]" />
+            )}
+            <span className="min-w-0 flex-1 whitespace-normal wrap-anywhere">{item.name}</span>
             {item.smart && (
               <span className="text-[var(--wb-muted)]">{t('smartCollection.marker')}</span>
             )}
@@ -549,14 +541,19 @@ function OrganizationMenuList({
                 </span>
               </Tooltip>
             ) : (
-              <span className="text-[var(--wb-dim)]">{item.count}</span>
+              <span className="library-filter-count">{formatNumber(item.count)}</span>
             )}
-            {item.selected && <IconCheck aria-hidden="true" className="size-4 shrink-0" />}
           </button>
         ))}
         {!loading && !error && items.length === 0 && (
           <p role="status" className="px-2 py-3 text-xs text-[var(--wb-muted)]">
-            {t('library.organize.noMatch')}
+            {t(
+              filter
+                ? 'library.organize.noMatch'
+                : isTag
+                  ? 'library.organize.noTags'
+                  : 'library.organize.noCollections',
+            )}
           </p>
         )}
         {limit < items.length && (
@@ -586,6 +583,7 @@ export function ImageCollectionsMenu(props: {
   favorites?: boolean;
   unorganized?: boolean;
   color?: CatalogColorName | null;
+  result: LibraryFilterResult;
   onOpenCollection: (collectionId: string | null) => void;
   onCatalogChanged?: () => void | Promise<void>;
 }) {
@@ -595,6 +593,7 @@ export function ImageCollectionsMenu(props: {
 export function ImageTagsMenu(props: {
   workspaceId: string;
   query: string;
+  result: LibraryFilterResult;
   onQueryChange: (query: string) => void;
 }) {
   return <OrganizationMenu kind="tag" {...props} />;

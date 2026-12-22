@@ -330,6 +330,7 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
             <ImageTagsMenu
               workspaceId={model.workspaceId}
               query={searchQuery}
+              result={result}
               onQueryChange={(q) => model.onLibraryFiltersChange({ q, unorganized: false })}
             />
             <ImageCollectionsMenu
@@ -340,6 +341,7 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
               favorites={model.showFavoritesOnly}
               unorganized={model.showUnorganizedOnly}
               color={model.colorFilter}
+              result={result}
               onOpenCollection={(collection) =>
                 model.onLibraryFiltersChange({ collection, unorganized: false, origin: 'all' })
               }
@@ -348,6 +350,7 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
             <LibraryColorMenu
               color={model.colorFilter}
               pending={model.colorFilter || sortOrder === 'color' ? model.catalogColorPending : 0}
+              result={result}
               onColorChange={(color) => onLibraryFiltersChange({ color })}
             />
           </>

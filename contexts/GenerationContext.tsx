@@ -55,6 +55,8 @@ interface GenerationContextType {
   };
   pipeline: {
     isGenerating: boolean;
+    /** Studio made jobs for a run that is still active. */
+    hasAcceptedRun: boolean;
     generationStartTime: number | null;
     /** Why the last run failed, until the draft changes. */
     generationFailure: GenerationFailure | null;
@@ -212,6 +214,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
   const runValue = useMemo<GenerationRunContextType>(
     () => ({
       isGenerating: pipelineHook.isGenerating,
+      hasAcceptedRun: pipelineHook.hasAcceptedRun,
       generationStartTime: pipelineHook.generationStartTime,
       generationFailure: pipelineHook.generationFailure,
       panelRuns: pipelineHook.panelRuns,
@@ -222,6 +225,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     }),
     [
       pipelineHook.isGenerating,
+      pipelineHook.hasAcceptedRun,
       pipelineHook.generationStartTime,
       pipelineHook.generationFailure,
       pipelineHook.panelRuns,

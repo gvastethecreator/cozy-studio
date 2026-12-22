@@ -176,6 +176,8 @@ export interface ActiveGenerationRun {
   id: number;
   config: ImageGenerationConfig;
   startedAt: number;
+  /** Studio made a job for this run. Before that it may still ask or refuse. */
+  accepted?: boolean;
 }
 
 export function removeActiveGenerationRun(runs: ActiveGenerationRun[], runId: number) {
@@ -243,6 +245,14 @@ export const useGenerationPipeline = ({
     return run.id;
   }, []);
 
+  const acceptRun = useCallback((runId: number) => {
+    setActiveRuns((runs) =>
+      runs.some((run) => run.id === runId && !run.accepted)
+        ? runs.map((run) => (run.id === runId ? { ...run, accepted: true } : run))
+        : runs,
+    );
+  }, []);
+
   const finishRun = useCallback((runId: number) => {
     setActiveRuns((runs) => removeActiveGenerationRun(runs, runId));
   }, []);
@@ -300,6 +310,7 @@ export const useGenerationPipeline = ({
           signal: options.signal,
           onJobCreated: (job) => {
             runBatchId = job.batchId ?? runBatchId;
+            acceptRun(runId);
             options.onJobCreated?.(job);
           },
           onProgress: logRef.current,
@@ -390,6 +401,7 @@ export const useGenerationPipeline = ({
       openModalRef,
       setIsInteractingWithToolbarRef,
       beginRun,
+      acceptRun,
       finishRun,
     ],
   );
@@ -422,6 +434,7 @@ export const useGenerationPipeline = ({
             localPath: original.localPath,
             catalogImageId: original.catalogImageId,
           },
+          onJobCreated: () => acceptRun(runId),
         });
 
         if (
@@ -468,12 +481,14 @@ export const useGenerationPipeline = ({
       addToastRef,
       logRef,
       beginRun,
+      acceptRun,
       finishRun,
     ],
   );
 
   return {
     isGenerating,
+    hasAcceptedRun: activeRuns.some((run) => run.accepted),
     panelRuns,
     dismissPanelFailure,
     generationFailure: failure?.config === generationConfig ? failure : null,

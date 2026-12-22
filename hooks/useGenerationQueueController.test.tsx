@@ -8,22 +8,22 @@ describe('useGenerationQueueController', () => {
   it('opens Queue once when generation starts', () => {
     const setIsQueueOpen = vi.fn();
     const { rerender } = renderHook(
-      ({ isGenerating, isQueueOpen }) =>
-        useGenerationQueueController({ isGenerating, isQueueOpen, setIsQueueOpen }),
-      { initialProps: { isGenerating: false, isQueueOpen: false } },
+      ({ hasStarted, isQueueOpen }) =>
+        useGenerationQueueController({ hasStarted, isQueueOpen, setIsQueueOpen }),
+      { initialProps: { hasStarted: false, isQueueOpen: false } },
     );
 
-    rerender({ isGenerating: true, isQueueOpen: false });
+    rerender({ hasStarted: true, isQueueOpen: false });
     expect(setIsQueueOpen).toHaveBeenCalledOnce();
     expect(setIsQueueOpen).toHaveBeenCalledWith(true);
 
-    rerender({ isGenerating: true, isQueueOpen: true });
+    rerender({ hasStarted: true, isQueueOpen: true });
     expect(setIsQueueOpen).toHaveBeenCalledOnce();
 
     // On a narrow screen Activity lies over the page, so it waits for its button.
     vi.stubGlobal('innerWidth', 390);
-    rerender({ isGenerating: false, isQueueOpen: false });
-    rerender({ isGenerating: true, isQueueOpen: false });
+    rerender({ hasStarted: false, isQueueOpen: false });
+    rerender({ hasStarted: true, isQueueOpen: false });
     vi.unstubAllGlobals();
     expect(setIsQueueOpen).toHaveBeenCalledOnce();
   });

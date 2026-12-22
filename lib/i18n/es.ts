@@ -1520,6 +1520,7 @@ export const es: Dictionary = {
   'create.live.generate': 'Generar',
   'create.live.makeModel': 'Crear modelo 3D',
   'create.live.generateOutput': 'Generar {outputSummary}',
+  'create.output.everyCombination': 'cada combinación',
   'create.output.images': { one: '{count} imagen', other: '{count} imágenes' },
   'create.output.upscaledPrevious': 'versiones ampliadas de los resultados anteriores',
   'create.output.upscaled': { one: '{count} imagen ampliada', other: '{count} imágenes ampliadas' },
@@ -3841,6 +3842,8 @@ export const es: Dictionary = {
     one: 'Crear 1 imagen',
     other: 'Crear {count} imágenes',
   },
+  'wildcards.combinations.counting': 'Contando combinaciones…',
+  'wildcards.combinations.usePerImage': 'Una por imagen',
   'wildcards.combinations.tooMany':
     'Este prompt genera {count} combinaciones y un lote admite como máximo {limit} trabajos. Fija un valor o usa menos opciones.',
   'wildcards.reason.tokens': 'El prompt usa más de {limit} tokens de comodín.',

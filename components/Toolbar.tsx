@@ -92,13 +92,14 @@ import { getRatioOrientation } from '../utils/imageGenSizing';
 import Tooltip from './StudioTooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { composerRequirement, effortLabel, outputFormatLabel } from '../lib/composerOptionLabels';
-import { t as translate, useT } from '../lib/i18n';
+import { formatNumber, t as translate, useT } from '../lib/i18n';
 import {
   unknownWildcardLists,
   useWildcardLists,
   useWildcardSettings,
   wildcardRankContext,
 } from '../hooks/useWildcardLists';
+import { useWildcardCombinations } from '../hooks/useWildcardCombinations';
 import { hasWildcardSyntax } from '../packages/shared/src/wildcards/syntax';
 import type { WildcardMode } from '../packages/shared/src/wildcards/types';
 import { PromptEditor } from './prompt/PromptEditor';
@@ -288,6 +289,12 @@ function useToolbarController(props: ToolbarProps) {
   const wildcardDefaultMode = useWildcardSettings().batchMode;
   const hasWildcardTokens = hasWildcardSyntax(localPrompt);
   const unknownWildcards = unknownWildcardLists(localPrompt, wildcardLists);
+  // Every combination sets the number of images itself; the count field does not.
+  const combinations = useWildcardCombinations(
+    localPrompt,
+    generationConfig.recipeParams,
+    hasWildcardTokens && wildcardMode === 'everyCombination' && mode === 'full',
+  );
   const [quickStartError, setQuickStartError] = useState(false);
   // The requirement Generate stopped on while the prompt has text, shown until it changes.
   const [requirementNotice, setRequirementNotice] = useState<string | null>(null);
@@ -422,7 +429,18 @@ function useToolbarController(props: ToolbarProps) {
         }
       : providerMismatch
         ? { ...providerMismatch, short: t('create.block.incompatible') }
-        : (providerGenerateBlock ?? comfyModelBlock);
+        : (providerGenerateBlock ??
+          comfyModelBlock ??
+          (combinations?.tooMany && combinations.count !== null
+            ? {
+                code: 'wildcard_limit',
+                message: t('wildcards.combinations.tooMany', {
+                  count: combinations.count,
+                  limit: combinations.limit,
+                }),
+                short: t('create.block.imageLimit', { max: combinations.limit }),
+              }
+            : null));
   // The ComfyUI provider whose model download dialog is open.
   const [comfySetupFor, setComfySetupFor] = useState<string | null>(null);
   // The composer kind from the manifest decides which provider fields a job carries.
@@ -730,12 +748,15 @@ function useToolbarController(props: ToolbarProps) {
   );
   const isRail = layout === 'rail';
   const currentBatch = Math.min(generationConfig.batchCount || 1, maxOutputCount);
+  const outputCount = combinations ? combinations.count : currentBatch;
   const batchCounts = BATCH_COUNTS.filter((count) => count <= maxOutputCount);
   const makesModel = enabledExtensionWorkflow(activeRecipe)?.tasks.default === 'model_generate';
   let outputLabel: string;
   const outputDetails: string[] = [];
   if (makesModel) {
     outputLabel = t('jobs.task.model_generate');
+  } else if (outputCount === null || combinations?.tooMany) {
+    outputLabel = t('create.output.everyCombination');
   } else if (isGoogleUpscale && !activeRecipe) {
     outputLabel = generationConfig.googleImageOptions?.previousInteractionId?.trim()
       ? t('create.output.upscaledPrevious')
@@ -747,12 +768,12 @@ function useToolbarController(props: ToolbarProps) {
     outputLabel = t('create.output.layeredSvg');
     outputDetails.push(t('create.output.pngPreview'));
   } else if (outputMimeType === 'image/gif') {
-    outputLabel = t('create.output.animatedGif', { count: currentBatch });
+    outputLabel = t('create.output.animatedGif', { count: outputCount });
   } else {
     const { kind, count, cells } = getGenerationOutputSummary(
       activeRecipe,
       generationConfig.recipeParams,
-      currentBatch,
+      outputCount,
     );
     const names = enabledExtensionWorkflow(activeRecipe)?.output?.names;
     const form = (language === 'es' ? names?.es : undefined) ?? names?.en;
@@ -1006,6 +1027,7 @@ function useToolbarController(props: ToolbarProps) {
     executionImageSizeOptions,
     handleSelectExecutionImageSize,
     currentBatch,
+    combinations,
     maxOutputCount,
     iconBtnClass,
     activeRecipeIndicator,
@@ -1481,6 +1503,18 @@ function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
       </Button>
     );
   }
+  if (model.generateBlock?.code === 'wildcard_limit')
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        data-tooltip={translate('wildcards.picks.perImageTip')}
+        onClick={() => model.setWildcardMode('perImage')}
+      >
+        {translate('wildcards.combinations.usePerImage')}
+      </Button>
+    );
   return model.generateBlock ? (
     <React.Suspense fallback={null}>
       <ComposerBlockAction
@@ -1545,7 +1579,9 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
                 text: translate('usageCopy.spendsShort'),
                 detail: usageNotice,
               }
-            : { tone: 'is-ready', text: translate('create.live.readyToGenerate') };
+            : model.combinations?.count === null
+              ? { tone: 'is-waiting', text: translate('wildcards.combinations.counting') }
+              : { tone: 'is-ready', text: translate('create.live.readyToGenerate') };
   const failedBatchId = status?.tone === 'is-failed' ? generationFailure?.batchId : null;
   const hidesShortcut = isGenerating || Boolean(generateBlock || failedBatchId);
   return (
@@ -1658,7 +1694,7 @@ function ToolbarDockOutputOptions({ model }: { model: ToolbarModel }) {
           <ToolbarRailSizeFieldLazy model={model} variant="dock" />
         </React.Suspense>
       ) : null}
-      {isRail || isContextOnly || !controls.includes('count') ? null : (
+      {isRail || isContextOnly || model.combinations || !controls.includes('count') ? null : (
         <Select<string>
           modal={false}
           value={String(generationConfig.batchCount || 1)}
@@ -1770,7 +1806,7 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
               <React.Suspense fallback={null}>
                 <TrackedBatchAction
                   labels={model.batchAction}
-                  count={model.currentBatch}
+                  count={model.combinations?.count ?? model.currentBatch}
                   provider={providerBrandChipLabel(model.activeProviderId)}
                   need={
                     requirement
@@ -1778,7 +1814,9 @@ function ToolbarControls({ model }: { model: ToolbarModel }) {
                           text: requirement.short ?? requirement.message,
                           detail: requirementDetail(model),
                         }
-                      : null
+                      : model.combinations?.count === null
+                        ? { text: translate('wildcards.combinations.counting') }
+                        : null
                   }
                   onGenerate={model.generateBatch}
                   draftKey={JSON.stringify([
@@ -1880,7 +1918,18 @@ function ToolbarRailRatioField({ model }: { model: ToolbarModel }) {
 }
 
 function ToolbarRailCountField({ model }: { model: ToolbarModel }) {
-  const { currentBatch, updateConfig, maxOutputCount } = model;
+  const { currentBatch, combinations, updateConfig, maxOutputCount } = model;
+  if (combinations)
+    return (
+      <div
+        className="create-field create-count-fixed"
+        data-tooltip={translate('wildcards.picks.everyCombinationTip')}
+      >
+        <output aria-label={translate('composer.ui.count')}>
+          {combinations.count === null ? '…' : formatNumber(combinations.count)}
+        </output>
+      </div>
+    );
   return (
     <div
       className="create-field"

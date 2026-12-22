@@ -431,7 +431,7 @@ export function useStudioShell(): StudioShellController {
   });
 
   useGenerationQueueController({
-    isGenerating: pipeline.isGenerating,
+    hasStarted: pipeline.hasAcceptedRun,
     isQueueOpen: viewState.queue.isOpen,
     setIsQueueOpen: viewState.queue.setIsOpen,
   });

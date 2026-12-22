@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 interface UseGenerationQueueControllerProps {
-  isGenerating: boolean;
+  /** Studio made jobs for a run. A run that still asks or was refused does not count. */
+  hasStarted: boolean;
   isQueueOpen: boolean;
   setIsQueueOpen: (isOpen: boolean) => void;
 }
@@ -14,18 +15,18 @@ const OVERLAY_WIDTH = 640;
  * cover the work, so there it waits for its button.
  */
 export function useGenerationQueueController({
-  isGenerating,
+  hasStarted,
   isQueueOpen,
   setIsQueueOpen,
 }: UseGenerationQueueControllerProps) {
-  const wasGeneratingRef = useRef(isGenerating);
+  const wasStartedRef = useRef(hasStarted);
 
   useEffect(() => {
-    const justStartedGenerating = isGenerating && !wasGeneratingRef.current;
-    wasGeneratingRef.current = isGenerating;
+    const justStarted = hasStarted && !wasStartedRef.current;
+    wasStartedRef.current = hasStarted;
 
-    if (justStartedGenerating && !isQueueOpen && window.innerWidth >= OVERLAY_WIDTH) {
+    if (justStarted && !isQueueOpen && window.innerWidth >= OVERLAY_WIDTH) {
       setIsQueueOpen(true);
     }
-  }, [isGenerating, isQueueOpen, setIsQueueOpen]);
+  }, [hasStarted, isQueueOpen, setIsQueueOpen]);
 }

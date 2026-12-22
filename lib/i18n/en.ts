@@ -1480,6 +1480,7 @@ export const en = {
   'create.live.generate': 'Generate',
   'create.live.makeModel': 'Make 3D model',
   'create.live.generateOutput': 'Generate {outputSummary}',
+  'create.output.everyCombination': 'every combination',
   'create.output.images': { one: '{count} image', other: '{count} images' },
   'create.output.upscaledPrevious': 'upscaled versions of previous results',
   'create.output.upscaled': { one: '{count} upscaled image', other: '{count} upscaled images' },
@@ -3749,6 +3750,8 @@ export const en = {
     one: 'Make 1 image',
     other: 'Make {count} images',
   },
+  'wildcards.combinations.counting': 'Counting combinations…',
+  'wildcards.combinations.usePerImage': 'One per image',
   'wildcards.combinations.tooMany':
     'This prompt has {count} combinations and a batch holds at most {limit} jobs. Pin a value or use fewer choices.',
   'wildcards.reason.tokens': 'The prompt uses more than {limit} wildcard tokens.',

@@ -250,6 +250,17 @@
   font-size: var(--type-ui);
   font-weight: var(--app-font-weight);
 }
+/* Every combination decides the count: the same place, with nothing to change. */
+.create-workspace .create-count-fixed output {
+  display: grid;
+  height: var(--studio-compact-control-height, 34px);
+  place-items: center;
+  border: var(--wb-border-width) solid var(--create-line);
+  border-radius: var(--create-radius);
+  color: var(--create-muted);
+  font-size: var(--type-ui);
+  font-variant-numeric: tabular-nums;
+}
 /* The field shows the focus ring; the input inside shows none. */
 .create-workspace .create-field [data-name='number-field-input']:focus-visible {
   outline: none;

@@ -39,6 +39,14 @@ vi.mock('../hooks/useComfyServer', () => ({
   recheckComfyServer: vi.fn(),
 }));
 
+vi.mock('../services/studio-api/wildcards', async (original) => ({
+  ...(await original<typeof import('../services/studio-api/wildcards')>()),
+  listWildcardIds: vi.fn(async () => ({ revision: 1, lists: [] })),
+  resolveWildcardPrompt: vi.fn(async () => ({
+    combinations: { count: 25, tooMany: true, limit: 16 },
+  })),
+}));
+
 vi.mock('../services/studio-api/catalog', () => ({
   getCatalogImageDetail: vi.fn(async (id) => ({
     id,
@@ -53,6 +61,7 @@ vi.mock('../services/studio-api/catalog', () => ({
 
 import { MODELS } from '../constants';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
+import { resolveWildcardPrompt } from '../services/studio-api/wildcards';
 import type { StudioCommandCenterProjection } from '../lib/commandCenterProjection';
 import type { ImageGenerationConfig } from '../types';
 import { Toolbar, type ToolbarProps } from './Toolbar';
@@ -210,6 +219,34 @@ describe('Toolbar composer chrome', () => {
     } finally {
       vi.mocked(useGenerationDraft).mockImplementation(previous);
     }
+  });
+
+  it('counts every combination with the server and stops a batch over the limit', async () => {
+    const { props } = renderToolbar({
+      generationConfig: config({ prompt: 'A {red|blue} lantern', batchCount: 3 }),
+      activeProviderId: 'chatgpt',
+      codexTransport: 'subscription_http',
+      codexAvailableTransports: ['subscription_http'],
+    });
+    const generate = () => document.querySelector('[data-studio-generate-button]')!;
+    expect(generate().textContent).toContain('3 images');
+
+    fireEvent.click(await screen.findByRole('combobox', { name: /Wildcard picks/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Every combination' }));
+    expect(generate().textContent).not.toContain('3 images');
+    await screen.findByText('Limit of 16 images');
+    expect(generate()).toHaveProperty('disabled', true);
+    fireEvent.click(generate());
+    expect(props.onGenerate).not.toHaveBeenCalled();
+
+    vi.mocked(resolveWildcardPrompt).mockResolvedValueOnce({
+      combinations: { count: 6, tooMany: false, limit: 16 },
+    } as never);
+    typePrompt(
+      document.querySelector('[data-prompt-editor]')!,
+      'A {red|blue} {big|small|old} boat',
+    );
+    await waitFor(() => expect(generate().textContent).toContain('6 images'));
   });
 
   it('keeps prompt edits debounced and discards a pending edit when a saved prompt is loaded', () => {

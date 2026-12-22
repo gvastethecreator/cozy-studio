@@ -1,10 +1,9 @@
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/Slider';
 import { formatBytes, formatNumber, useT } from '../lib/i18n';
 import type { MessageKey } from '../lib/i18n/en';
 import { WorkspaceMark } from './workspaces/WorkspaceMark';
-import React, { useEffect, useEffectEvent, useState } from 'react';
+import React, { useState } from 'react';
 import {
   IconDownloadFilled as Download,
   IconRefresh as RefreshCw,
@@ -27,6 +26,7 @@ import {
 import { ImageTagsMenu, ImageCollectionsMenu } from './ImageCollectionsMenu';
 import { LibraryColorMenu } from './LibraryColorMenu';
 import { LibraryOriginMenu } from './LibraryOriginMenu';
+import { LibrarySearchField } from './LibrarySearchField';
 import { LibraryRankedSearch } from './LibraryRankedSearch';
 import { OrganizeSuggestionsDialog } from './OrganizeSuggestionsDialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger, MenuRadioGroup, MenuRadioItem } from './ui/menu';
@@ -38,7 +38,7 @@ import {
   type ImageGridSortOption,
   type ImageGridViewMode,
 } from '../lib/imageGridPresentation';
-import { clearedLibraryFilters } from './LibraryActiveFilters';
+import { clearedLibraryFilters, LibraryFilterStatus } from './LibraryActiveFilters';
 import type { ImageGridModel } from './ImageGrid';
 
 export const IMAGE_GRID_SORT_OPTIONS = [
@@ -111,59 +111,6 @@ export const IMAGE_GRID_VIEW_OPTIONS = [
   Icon: React.ElementType<{ size?: number; className?: string }>;
 }>;
 
-const SEARCH_COMMIT_DELAY_MS = 250;
-
-/**
- * Keeps typing local and commits the query after a pause or on Enter, so a key is not a URL
- * change and a catalog request. A query that changes from outside (back/forward, the Tags menu,
- * reset) replaces the text.
- */
-function LibrarySearchInput({
-  query,
-  onCommit,
-}: {
-  query: string;
-  onCommit: (query: string) => void;
-}) {
-  const { t } = useT();
-  const [text, setText] = useState(query);
-  // The last query this box committed or adopted, so its own commit is not read as an outside change.
-  const [seen, setSeen] = useState(query);
-  if (query !== seen) {
-    setSeen(query);
-    setText(query);
-  }
-  const commit = (next: string) => {
-    setSeen(next);
-    onCommit(next);
-  };
-  const commitPending = useEffectEvent(() => commit(text));
-  useEffect(() => {
-    if (text === seen) return;
-    const timer = setTimeout(commitPending, SEARCH_COMMIT_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [seen, text]);
-  return (
-    <Input
-      type="search"
-      aria-label={t('library.search')}
-      placeholder={t('library.searchPlaceholder')}
-      data-tooltip={t('library.searchHint')}
-      value={text}
-      onChange={(event) => {
-        const next = event.target.value;
-        setText(next);
-        // Clearing the box shows the whole Library at once.
-        if (!next) commit(next);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && text !== seen) commit(text);
-      }}
-      className="studio-well"
-    />
-  );
-}
-
 export function LibraryToolbar({ model }: { model: ImageGridModel }) {
   const { t } = useT();
   const {
@@ -205,14 +152,18 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
     >
       <div className="library-find" data-similar={similar ? '' : undefined}>
         {!model.ranked && (
-          <label className="library-search">
-            <span className="sr-only">{t('library.search')}</span>
-            <EmptySearchIcon width={16} height={16} aria-hidden="true" />
-            <LibrarySearchInput
+          <>
+            <EmptySearchIcon className="library-search-icon" size={16} aria-hidden="true" />
+            <LibrarySearchField
               query={searchQuery}
+              tagColors={model.tagColors}
+              extraChips={model.filterChips.filter((chip) =>
+                ['unorganized', 'models'].includes(chip.id),
+              )}
               onCommit={(q) => onLibraryFiltersChange({ q })}
+              onRemoveChip={(chip) => onLibraryFiltersChange(chip.remove)}
             />
-          </label>
+          </>
         )}
         {similar && model.searchExtension && (
           <LibraryRankedSearch
@@ -367,6 +318,14 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
           iconOnly
           pressed={model.showFavoritesOnly}
           onPress={() => onLibraryFiltersChange({ favorites: !model.showFavoritesOnly })}
+        />
+        <LibraryFilterStatus
+          chips={model.filterChips}
+          shown={result.count}
+          total={model.viewCounts?.all ?? null}
+          onClear={() =>
+            onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
+          }
         />
       </div>
       <div

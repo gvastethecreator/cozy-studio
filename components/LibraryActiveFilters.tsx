@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
-import { IconFilterFilled as Filter, IconX as Close } from '@tabler/icons-react';
+import { IconFilterOff as ClearFilters } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../hooks/useLibraryUrlState';
 import { formatNumber, useT } from '../lib/i18n';
-import { tagChipProps } from '../lib/tagColor';
 import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src';
 import { queryCatalog } from '../services/studio-api/catalog';
+import Tooltip from './StudioTooltip';
 
 export interface LibraryFilterChip {
   id: string;
   label: string;
-  /** Set on tag chips, to paint them with the tag's color. */
-  tag?: string;
   /** The filter change that removes only this chip. */
   remove: Partial<LibraryFilters>;
 }
@@ -45,7 +43,6 @@ export function libraryFilterChips(
   for (const tag of tags)
     chips.push({
       id: `tag:${tag}`,
-      tag,
       label: formatCatalogSearchTag(tag),
       remove: {
         q: search(
@@ -155,74 +152,46 @@ export function useLibraryViewCounts(
   return fallback ?? null;
 }
 
-/** The active filters, between the toolbar and the grid. */
-export function LibraryFilterBar({
+/** How much of the Library the filters leave, and the way back to all of it. */
+export function LibraryFilterStatus({
   chips,
-  tagColors,
   shown,
   total,
-  onChange,
   onClear,
 }: {
   chips: LibraryFilterChip[];
-  tagColors?: ReadonlyMap<string, string | null>;
   shown: number | null;
   total: number | null;
-  onChange: (filters: Partial<LibraryFilters>) => void;
   onClear: () => void;
 }) {
   const { t } = useT();
-  if (chips.length === 0) return null;
+  // The menu already says Inputs, so that choice alone is no filter to clear.
+  if (!chips.some((chip) => chip.id !== 'origin')) return null;
   return (
-    <section
-      aria-label={t('library.filters.active')}
-      className="library-active-filters flex shrink-0 flex-wrap items-center gap-2 border-b border-[color:var(--wb-line)] bg-accent-tint px-(--gutter) py-2 text-xs text-[color:var(--wb-ink)]"
-    >
-      <span className="flex items-center gap-1.5 font-semibold">
-        <Filter width={14} height={14} aria-hidden="true" />
-        {t('library.filters.active')}
+    <div className="library-filter-status">
+      <span role="status" data-tooltip={chips.map((chip) => chip.label).join(' · ')}>
+        {shown !== null && total !== null && total >= shown && total > 0
+          ? t('library.filters.shown', { shown: formatNumber(shown), total: formatNumber(total) })
+          : null}
       </span>
-      <ul className="contents">
-        {chips.map((chip) => (
-          <li key={chip.id} className="flex min-w-0 max-w-full">
-            <Button
-              variant="secondary"
-              size="sm"
-              type="button"
-              aria-label={t('library.filters.remove', { filter: chip.label })}
-              data-tooltip={chip.label}
-              onClick={() => onChange(chip.remove)}
-              className="min-w-0 max-w-full gap-1.5 px-2.5 text-xs font-medium"
-              {...tagChipProps(chip.tag ? tagColors?.get(chip.tag) : null)}
-            >
-              <span
-                className={
-                  chip.id === 'collection'
-                    ? 'min-w-0 text-left whitespace-normal wrap-anywhere'
-                    : 'truncate'
-                }
-              >
-                {chip.label}
-              </span>
-              <Close width={13} height={13} aria-hidden="true" />
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {shown !== null && total !== null && total > 0 && total >= shown ? (
-        <span role="status" className="text-[color:var(--wb-muted)]">
-          {t('library.filters.shown', { shown: formatNumber(shown), total: formatNumber(total) })}
-        </span>
-      ) : null}
-      <Button
-        variant="secondary"
-        size="sm"
-        type="button"
-        onClick={onClear}
-        className="ml-auto px-3 text-xs"
-      >
-        {t('library.clearFilters')}
-      </Button>
-    </section>
+      <Tooltip content={t('library.clearFilters')} position="bottom">
+        <Button
+          variant="ghost"
+          size="sm"
+          type="button"
+          className="library-tool"
+          aria-label={t('library.clearFilters')}
+          onClick={(event) => {
+            // This key leaves with the filters: keyboard focus moves to the filter beside it.
+            const status = event.currentTarget.closest('.library-filter-status');
+            if (event.detail === 0)
+              status?.previousElementSibling?.querySelector<HTMLElement>('button')?.focus();
+            onClear();
+          }}
+        >
+          <ClearFilters size={16} aria-hidden="true" />
+        </Button>
+      </Tooltip>
+    </div>
   );
 }

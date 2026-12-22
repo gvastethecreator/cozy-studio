@@ -159,6 +159,7 @@ export const es: Dictionary = {
   'referencePicker.add': { one: 'Añadir {count} imagen', other: 'Añadir {count} imágenes' },
   'library.search': 'Buscar en Biblioteca',
   'library.searchPlaceholder': 'Buscar o #etiqueta',
+  'library.searchMore': 'Buscar',
   'library.similar.offer':
     'Conservamos tu índice. Para volver a buscar, instala Búsqueda de imágenes en Ajustes → Extensiones.',
   'library.similar.download': 'Descargar y activar',
@@ -397,14 +398,13 @@ export const es: Dictionary = {
   'library.origin.inputTip': 'Referencias subidas e importadas',
   'library.origin.all': 'Todo',
   'library.origin.allTip': 'Mostrar resultados y entradas juntos',
-  'library.filters.active': 'Filtrado por',
   'library.filters.inputsOnly': 'Solo entradas',
   'library.filters.search': 'Búsqueda: «{query}»',
   'library.filters.collection': 'Colección: {name}',
   'library.filters.oneCollection': 'Colección',
   'library.filters.clear': 'Limpiar',
   'library.filters.remove': 'Quitar filtro: {filter}',
-  'library.filters.shown': 'Mostrando {shown} de {total}',
+  'library.filters.shown': '{shown} de {total}',
   'library.filters.hidingWorkspace': {
     one: 'Los filtros ocultan {count} imagen de este espacio',
     other: 'Los filtros ocultan {count} imágenes de este espacio',

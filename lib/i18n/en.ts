@@ -159,6 +159,7 @@ export const en = {
   'referencePicker.add': { one: 'Add {count} image', other: 'Add {count} images' },
   'library.search': 'Search library',
   'library.searchPlaceholder': 'Search or #tag',
+  'library.searchMore': 'Search',
   'library.similar.offer':
     'Your index is safe. Install Image Search in Settings → Extensions to search again.',
   'library.similar.download': 'Download and turn on',
@@ -386,14 +387,13 @@ export const en = {
   'library.origin.inputTip': 'Uploaded and imported references',
   'library.origin.all': 'All',
   'library.origin.allTip': 'Show Outputs and Inputs together',
-  'library.filters.active': 'Filtered by',
   'library.filters.inputsOnly': 'Inputs only',
   'library.filters.search': 'Search: “{query}”',
   'library.filters.collection': 'Collection: {name}',
   'library.filters.oneCollection': 'Collection',
   'library.filters.clear': 'Clear',
   'library.filters.remove': 'Remove filter: {filter}',
-  'library.filters.shown': 'Showing {shown} of {total}',
+  'library.filters.shown': '{shown} of {total}',
   'library.filters.hidingWorkspace': {
     one: 'Filters are hiding {count} image in this workspace',
     other: 'Filters are hiding {count} images in this workspace',

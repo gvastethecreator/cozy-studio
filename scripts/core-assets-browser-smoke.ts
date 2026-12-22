@@ -141,7 +141,10 @@ async function verifyLibraryUrl() {
   await page.waitForURL((url) => !url.hash);
 
   await search.fill('no matching images');
-  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await page
+    .locator('.library-main')
+    .getByRole('button', { name: 'Clear filters', exact: true })
+    .click();
   await page.waitForURL((url) => !url.searchParams.has('q') && !url.searchParams.has('favorites'));
   await waitForLibraryCount(2);
   await page.getByRole('button', { name: 'Sort images: Created oldest', exact: true }).click();

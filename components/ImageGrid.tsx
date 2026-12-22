@@ -58,7 +58,6 @@ import { COMPARE_MAX_IMAGES } from './ImageComparison';
 import type { RankedQuery } from '../packages/shared/src/catalogRanked';
 import {
   clearedLibraryFilters,
-  LibraryFilterBar,
   libraryFilterChips,
   useLibraryViewCounts,
 } from './LibraryActiveFilters';
@@ -2387,19 +2386,6 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
   const hasExtraMenu =
     !model.isTrash &&
     (Boolean(openConversion) || (selectedImageCount >= 2 && Boolean(onCompareSelected)));
-  // The view switch already says Inputs, so that choice alone does not open the filter bar.
-  const filterBar = model.filterChips.some((chip) => chip.id !== 'origin') ? (
-    <LibraryFilterBar
-      chips={model.filterChips}
-      tagColors={model.tagColors}
-      shown={model.isCatalogLoading || model.catalogError ? null : model.totalCount}
-      total={model.viewCounts?.all ?? null}
-      onChange={model.onLibraryFiltersChange}
-      onClear={() =>
-        model.onLibraryFiltersChange(clearedLibraryFilters(model.isTrash, model.viewCounts))
-      }
-    />
-  ) : null;
 
   return (
     <div
@@ -2414,7 +2400,6 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
       </span>
       <div className="library-body">
         <div className="library-main">
-          {emptyContent ? filterBar : null}
           <AnimatePresence>
             {catalogError && imageCount > 0 && (
               <div key="error" className="library-job-summary library-catalog-error" role="alert">
@@ -2463,8 +2448,6 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               thumbnailSize={model.thumbnailSize}
               viewportHeight={model.viewportHeight}
               barOpen={barOpen}
-              filterBar={filterBar}
-              filterChipCount={model.filterChips.length}
               hasMore={model.hasMore}
               isCatalogLoading={model.isCatalogLoading}
               onLoadMore={model.onLoadMore}
@@ -2707,8 +2690,6 @@ interface ImageGridViewportProps {
   thumbnailSize: number;
   viewportHeight: number;
   barOpen: boolean;
-  filterBar: React.ReactNode;
-  filterChipCount: number;
   hasMore: boolean;
   isCatalogLoading: boolean;
   onLoadMore?: () => void | Promise<void>;
@@ -2759,8 +2740,6 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
     thumbnailSize,
     viewportHeight,
     barOpen,
-    filterBar,
-    filterChipCount,
     hasMore,
     isCatalogLoading,
     onLoadMore,
@@ -2890,7 +2869,7 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
 
   useLayoutEffect(() => {
     surfaceOffsetTopRef.current = surfaceRef.current?.offsetTop ?? 0;
-  }, [filterChipCount, viewMode]);
+  }, [viewMode]);
 
   // Passive native scroll listener: isolates scroll updates to this viewport, avoids main-thread
   // scroll blocking, and triggers proactive paging well before reaching the bottom.
@@ -3224,7 +3203,6 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
       data-view={viewMode}
       className={`library-scroller custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
     >
-      {filterBar}
       <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
         <div
           ref={cellsRef}

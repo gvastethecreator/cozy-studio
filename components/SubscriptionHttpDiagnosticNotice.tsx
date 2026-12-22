@@ -17,20 +17,20 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
       if (!navigator.clipboard?.writeText) throw new Error('clipboard_unavailable');
       await navigator.clipboard.writeText(copyText);
       setManualCopy(false);
-      setStatus('Diagnostic copied.');
+      setStatus(t('subscriptionDiagnostic.copied'));
     } catch {
       setManualCopy(true);
-      setStatus('Clipboard is unavailable. Select the diagnostic and copy it.');
+      setStatus(t('subscriptionDiagnostic.copyByHand'));
     }
   }
 
   const rows = [
-    ['Classification', view.classification],
-    ['Basis', view.basis],
-    ['HTTP status', view.httpStatus],
-    ['Minimum wait', view.minimumWait],
-    ['Reset', view.reset],
-    ['Quota scope', view.scope],
+    [t('subscriptionDiagnostic.classification'), view.classification],
+    [t('subscriptionDiagnostic.basis'), view.basis],
+    [t('subscriptionDiagnostic.httpStatus'), view.httpStatus],
+    [t('subscriptionDiagnostic.minimumWait'), view.minimumWait],
+    [t('subscriptionDiagnostic.reset'), view.reset],
+    [t('subscriptionDiagnostic.scope'), view.scope],
   ] as const;
 
   return (

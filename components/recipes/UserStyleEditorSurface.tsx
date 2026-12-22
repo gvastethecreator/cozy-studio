@@ -368,7 +368,7 @@ function useUserStyleEditorSessionController({
       items.map(stripReferenceImage),
       assistPrompt,
     );
-    if (referenceImages.length === 0 && normalizedDraft.name.trim() === 'Custom Style') {
+    if (referenceImages.length === 0 && !normalizedDraft.name.trim()) {
       setDraft(referenceDraft);
       setTagsText(referenceDraft.tags.join(', '));
       setAvoidRulesText(referenceDraft.avoidRules.join('\n'));
@@ -805,6 +805,11 @@ function UserStyleEditorSessionView({ model }: { model: UserStyleEditorSessionVi
               {error}
             </p>
           )}
+          {!draft.name.trim() && (
+            <p role="status" className="text-[color:var(--wb-muted)]">
+              {t('styleEditor.needsName')}
+            </p>
+          )}
           {missingLabels.length > 0 && (
             <p role="status" className="text-[color:var(--wb-warning)]">
               {t('styleDraft.missing', {
@@ -913,6 +918,7 @@ function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
         <Input
           value={draft.name}
           onChange={(event) => updateDraft('name', event.target.value)}
+          placeholder={t('styleEditor.nameHint')}
           maxLength={160}
         />
       </label>
@@ -921,6 +927,7 @@ function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
         <Input
           value={draft.category}
           onChange={(event) => updateDraft('category', event.target.value)}
+          placeholder={t('styleEditor.categoryHint')}
         />
       </label>
       <label>
@@ -936,6 +943,7 @@ function UserStyleBasicsTab({ model }: { model: UserStyleEditorFormModel }) {
         <Textarea
           value={draft.visualDna.creative_brief ?? ''}
           onChange={(event) => updateVisualDna('creative_brief', event.target.value)}
+          placeholder={t('styleEditor.briefHint')}
           rows={4}
         />
       </label>
@@ -978,7 +986,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
   return (
     <>
       <h3>{t('styleEditor.defineLanguage')}</h3>
-      {pendingFields.length > 0 && <p>{t('styleDraft.intro')}</p>}
+      <p>{t(pendingFields.length > 0 ? 'styleDraft.intro' : 'styleEditor.dna.intro')}</p>
       {missingFields.length > 0 && canRequestFields && (
         <div className="user-style-chip-list">
           <Button
@@ -1025,7 +1033,7 @@ function UserStyleDnaTab({ model }: { model: UserStyleEditorFormModel }) {
                 rows={3}
                 required={pending}
                 aria-invalid={missing || undefined}
-                placeholder={pending ? t('styleDraft.placeholder') : undefined}
+                placeholder={pending ? t('styleDraft.placeholder') : t(field.hintKey)}
               />
             </label>
           );

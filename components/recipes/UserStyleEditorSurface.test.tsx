@@ -143,8 +143,7 @@ it('keeps edits made while an assistant answer is in flight', async () => {
 });
 
 it('blocks saving while a missing-field request runs and keeps text typed during it', async () => {
-  const draft = createEmptyUserStyleDraft();
-  draft.visualDna = { ...draft.visualDna, aesthetic: '' };
+  const draft = { ...createEmptyUserStyleDraft(), name: 'Midnight Ink' };
   let finishRequest!: (value: { aesthetic: string }) => void;
   render(
     <UserStyleEditorSurface

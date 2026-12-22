@@ -660,6 +660,11 @@ describe('persistentJobIntake', () => {
     });
     expect(batch[2]).toBe(unfiled);
     expect(fileBatchInOneCollection([styled])).toEqual([styled]);
+    const plain = { ...styled, sourceSpec: { ...styled.sourceSpec, recipeParams: {} } };
+    expect(
+      fileBatchInOneCollection([plain, plain], new Date(2026, 10, 22, 14, 5), () => [], 'es')[0]
+        .sourceSpec?.metadata.libraryOrganization,
+    ).toMatchObject({ collection: 'Imágenes · 2026-11-22 14:05' });
 
     // The prompt adds only existing workspace tags it names as whole words ("concatenate" is no
     // cat), and the setting turns every automatic tag off.

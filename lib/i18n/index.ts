@@ -27,11 +27,22 @@ const moduleLoaders = new Map<string, ModuleMessageLoader>();
 const moduleLoads = new Map<string, Promise<void>>();
 const loadedModules = new Set<string>();
 
+const LANGUAGE_STORAGE_KEY = 'cozy-studio-language';
+
 let activeLanguage: StudioLanguage = 'en';
 const listeners = new Set<() => void>();
 
 export function getLanguage(): StudioLanguage {
   return activeLanguage;
+}
+
+/** The last language of this browser, for the texts that come before the settings, or without them. */
+export function restoreLanguage() {
+  try {
+    if (localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'es') setLanguage('es');
+  } catch {
+    // No storage: Studio starts in English until the settings load.
+  }
 }
 
 /** Anything but a known language (an older backend sends none) falls back to English. */
@@ -40,6 +51,11 @@ export function setLanguage(language: StudioLanguage | undefined) {
   if (next === activeLanguage) return;
   activeLanguage = next;
   document.documentElement.lang = next;
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+  } catch {
+    // Private windows can refuse storage; the settings still hold the language.
+  }
   notify();
   // Registered modules fetch the new language; until it arrives they show the one they have.
   for (const id of moduleLoaders.keys()) void loadModuleMessages(id, next).catch(() => undefined);

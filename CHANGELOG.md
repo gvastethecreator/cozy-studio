@@ -50,6 +50,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Organize** shows tags and collections as chips: one click adds or removes them, with Undo. The tags you use most are already there (Library, with images selected).
 - **Move** lists your workspaces with their number of images, and can make a new one on the spot (Library, with images selected).
 - **New smart collection** starts with a name and one rule. Add the rules you need and see how many images match before you create it (Library → Collections → New smart collection).
+- After a restart without connection, Studio keeps your language. The quota diagnostic, the storage cards and the names of new automatic collections are translated too.
+- **Your own style** starts with empty fields and says what each one is for (Styles → New style).
 
 ### Breaking changes and upgrade
 

@@ -1,3 +1,4 @@
+import type { StudioLanguage } from './studioSettings';
 import { MAX_CATALOG_COLLECTION_NAME } from './catalogCollections';
 import { normalizeImageHashtag, toImageHashtag } from './catalogTags';
 import type { GenerationTaskSpec } from './generationContracts';
@@ -25,13 +26,23 @@ const TASK_TAGS: Record<string, string> = {
   model_generate: '3d-model',
 };
 
-const TASK_LABELS: Record<string, string> = {
-  image_generate: 'Images',
-  image_edit: 'Edits',
-  style_preset_card: 'Style previews',
-  sprite_sheet: 'Sprite sheets',
-  texture_generate: 'Textures',
-  model_generate: '3D models',
+const TASK_LABELS: Record<StudioLanguage, Record<string, string>> = {
+  en: {
+    image_generate: 'Images',
+    image_edit: 'Edits',
+    style_preset_card: 'Style previews',
+    sprite_sheet: 'Sprite sheets',
+    texture_generate: 'Textures',
+    model_generate: '3D models',
+  },
+  es: {
+    image_generate: 'Imágenes',
+    image_edit: 'Ediciones',
+    style_preset_card: 'Vistas previas de estilo',
+    sprite_sheet: 'Hojas de sprites',
+    texture_generate: 'Texturas',
+    model_generate: 'Modelos 3D',
+  },
 };
 
 function toTag(value: unknown) {
@@ -125,7 +136,11 @@ function pad(value: number) {
 }
 
 /** "Akira - Otomo Light-Trail Collapse · 2026-11-22 14:05", in local time. */
-export function deriveBatchCollectionName(facts: JobFacts, createdAt: Date) {
+export function deriveBatchCollectionName(
+  facts: JobFacts,
+  createdAt: Date,
+  language: StudioLanguage = 'en',
+) {
   const styleNames = selectedStyles(facts).flatMap((style) =>
     typeof style.presetName === 'string' && style.presetName.trim()
       ? [style.presetName.trim()]
@@ -136,7 +151,7 @@ export function deriveBatchCollectionName(facts: JobFacts, createdAt: Date) {
     styleNames.join(' + ') ||
     (recipeId && recipeId !== 'styles'
       ? recipeId.replace(/[-_]+/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase())
-      : (TASK_LABELS[facts.kind] ?? 'Images'));
+      : (TASK_LABELS[language][facts.kind] ?? TASK_LABELS[language].image_generate));
   const stamp = `${createdAt.getFullYear()}-${pad(createdAt.getMonth() + 1)}-${pad(createdAt.getDate())} ${pad(createdAt.getHours())}:${pad(createdAt.getMinutes())}`;
   const room = MAX_CATALOG_COLLECTION_NAME - stamp.length - 3;
   const shortLabel = label.length > room ? `${label.slice(0, room - 1).trimEnd()}…` : label;

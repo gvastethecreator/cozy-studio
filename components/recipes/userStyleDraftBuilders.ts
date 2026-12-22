@@ -26,22 +26,55 @@ export const USER_STYLE_DNA_FIELDS: Array<{
   key: UserStyleVisualDnaKey;
   fieldId: StyleLayerFieldId;
   labelKey: TranslationKey;
+  hintKey: TranslationKey;
 }> = [
-  { key: 'aesthetic', fieldId: 'aesthetic', labelKey: 'styleEditor.dna.aesthetic' },
-  { key: 'subject_treatment', fieldId: 'subjectTreatment', labelKey: 'styleEditor.dna.subject' },
-  { key: 'color_and_tone', fieldId: 'colorTone', labelKey: 'styleEditor.dna.color' },
-  { key: 'lighting_and_shadow', fieldId: 'lightingShadow', labelKey: 'styleEditor.dna.lighting' },
-  { key: 'texture_and_material', fieldId: 'textureMaterial', labelKey: 'styleEditor.dna.texture' },
+  {
+    key: 'aesthetic',
+    fieldId: 'aesthetic',
+    labelKey: 'styleEditor.dna.aesthetic',
+    hintKey: 'styleEditor.dna.aestheticHint',
+  },
+  {
+    key: 'subject_treatment',
+    fieldId: 'subjectTreatment',
+    labelKey: 'styleEditor.dna.subject',
+    hintKey: 'styleEditor.dna.subjectHint',
+  },
+  {
+    key: 'color_and_tone',
+    fieldId: 'colorTone',
+    labelKey: 'styleEditor.dna.color',
+    hintKey: 'styleEditor.dna.colorHint',
+  },
+  {
+    key: 'lighting_and_shadow',
+    fieldId: 'lightingShadow',
+    labelKey: 'styleEditor.dna.lighting',
+    hintKey: 'styleEditor.dna.lightingHint',
+  },
+  {
+    key: 'texture_and_material',
+    fieldId: 'textureMaterial',
+    labelKey: 'styleEditor.dna.texture',
+    hintKey: 'styleEditor.dna.textureHint',
+  },
   {
     key: 'camera_and_composition',
     fieldId: 'cameraComposition',
     labelKey: 'styleEditor.dna.camera',
+    hintKey: 'styleEditor.dna.cameraHint',
   },
-  { key: 'atmosphere_and_mood', fieldId: 'atmosphereMood', labelKey: 'styleEditor.dna.mood' },
+  {
+    key: 'atmosphere_and_mood',
+    fieldId: 'atmosphereMood',
+    labelKey: 'styleEditor.dna.mood',
+    hintKey: 'styleEditor.dna.moodHint',
+  },
   {
     key: 'rendering_and_quality',
     fieldId: 'renderingQuality',
     labelKey: 'styleEditor.dna.quality',
+    hintKey: 'styleEditor.dna.qualityHint',
   },
 ];
 
@@ -138,15 +171,22 @@ export function createUserStyleVisualDna(
   return visualDna;
 }
 
+/** The fields as a person sees them: a generic text that Studio filled in counts as empty. */
+function writtenVisualDna(visualDna: Partial<UserStyleVisualDna> = {}): UserStyleVisualDna {
+  const written = { ...visualDna } as UserStyleVisualDna;
+  for (const { key } of USER_STYLE_DNA_FIELDS)
+    written[key] = visualDna[key] === DEFAULT_VISUAL_DNA[key] ? '' : (visualDna[key] ?? '');
+  return written;
+}
+
+/** Nothing is written for the user; the editor says what each field is for. */
 export function createEmptyUserStyleDraft(): UserStylePresetDraft {
   return {
-    name: 'Custom Style',
-    category: 'Custom Styles',
-    tags: ['custom-style'],
+    name: '',
+    category: '',
+    tags: [],
     supportedTasks: [...DEFAULT_SUPPORTED_TASKS],
-    visualDna: createUserStyleVisualDna({
-      creative_brief: 'Reusable custom style system.',
-    }),
+    visualDna: writtenVisualDna(),
     avoidRules: DEFAULT_AVOID_RULES,
     warnings: [],
   };
@@ -246,7 +286,7 @@ export function mergeUserStyleDraftWithDisabledFields(
     supportedTasks: disabled.has('supportedTasks')
       ? [...current.supportedTasks]
       : [...incoming.supportedTasks],
-    visualDna,
+    visualDna: writtenVisualDna(visualDna),
     avoidRules: disabled.has('avoidRules') ? [...current.avoidRules] : [...incoming.avoidRules],
     warnings: uniqueList([...current.warnings, ...incoming.warnings]),
   };
@@ -360,7 +400,7 @@ export function createUserStyleDraftFromUserStyle(style: UserStylePreset): UserS
     category: style.category,
     tags: style.tags,
     supportedTasks: style.supportedTasks,
-    visualDna: createUserStyleVisualDna(style.visualDna),
+    visualDna: writtenVisualDna(createUserStyleVisualDna(style.visualDna)),
     avoidRules: style.avoidRules,
     warnings: [],
   };

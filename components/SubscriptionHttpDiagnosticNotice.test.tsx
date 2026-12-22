@@ -190,7 +190,7 @@ describe('quota diagnostic notice', () => {
     render(<SubscriptionHttpDiagnosticNotice value={diagnostic} />);
     fireEvent.click(screen.getByRole('button', { name: 'Copy diagnostic' }));
     expect(
-      await screen.findByText('Clipboard is unavailable. Select the diagnostic and copy it.'),
+      await screen.findByText('Studio cannot use the clipboard. Select the text and copy it.'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Quota diagnostic')).toBeTruthy();
   });

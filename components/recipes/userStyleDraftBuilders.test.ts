@@ -34,7 +34,8 @@ describe('userStyleDraftBuilders', () => {
     const draft = createEmptyUserStyleDraft();
     const input = createUserStyleInputFromDraft(draft, { kind: 'manual' });
 
-    expect(input.name).toBe('Custom Style');
+    // The person sees empty fields; the saved style gets a generic text for each one.
+    expect(draft.visualDna.aesthetic).toBe('');
     expect(input.visualDna.aesthetic).toContain('Reusable custom');
     expect(input.supportedTasks).toContain('style_preset_card');
   });
@@ -118,7 +119,7 @@ describe('userStyleDraftBuilders', () => {
   });
 
   it('preserves disabled fields when applying an assisted draft', () => {
-    const current = createEmptyUserStyleDraft();
+    const current = { ...createEmptyUserStyleDraft(), name: 'Custom Style' };
     const incoming = {
       ...current,
       name: 'Incoming Codex Draft',

@@ -4466,6 +4466,10 @@ html[data-theme='paper'] .cozy-mark {
   font-weight: var(--font-weight-semibold);
   margin-bottom: var(--space-4);
 }
+.user-style-form > p {
+  margin-block: 0 var(--space-4);
+  color: var(--wb-muted);
+}
 .user-style-form label {
   display: grid;
   gap: 7px;

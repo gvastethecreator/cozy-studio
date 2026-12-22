@@ -6,7 +6,7 @@ import { preloadComfyServer } from '../../hooks/useComfyServer';
 import { useInstalledStylePacksSync } from '../../hooks/useInstalledStylePacksSync';
 import { preloadMcpStatus } from '../../hooks/useMcpStatus';
 import { refreshCodeExtensions } from '../../lib/codeExtensionState';
-import { setLanguage, useT } from '../../lib/i18n';
+import { restoreLanguage, setLanguage, useT } from '../../lib/i18n';
 import { loadInstalledStylePacks } from '../../lib/installedStylePacks';
 import {
   setBootstrapCapabilities,
@@ -48,6 +48,7 @@ async function readWaitingLibraryLocation() {
 }
 
 export async function mountStudioFrontend(root: HTMLElement, Surface: ComponentType) {
+  restoreLanguage();
   // Asked together with the settings, so the first paint waits no longer for it and the rail and
   // status bar mount with their settled extensions, provider state and pills on the first frame.
   const location = readWaitingLibraryLocation();

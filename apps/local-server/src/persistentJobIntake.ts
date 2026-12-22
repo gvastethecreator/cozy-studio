@@ -23,7 +23,10 @@ import {
   deriveLibraryTags,
 } from '../../../packages/shared/src/autoLibraryOrganization';
 import { collectDirectGifJobIssues } from '../../../packages/shared/src/openaiImageContract';
-import { createDefaultEditableStudioSettings } from '../../../packages/shared/src/studioSettings';
+import {
+  createDefaultEditableStudioSettings,
+  type StudioLanguage,
+} from '../../../packages/shared/src/studioSettings';
 import { validateWorkflowSpec } from '../../../lib/recipeModules/taskSpec';
 import { validateGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import {
@@ -229,9 +232,11 @@ export function fileBatchInOneCollection(
   requests: CreateJobRequest[],
   now = new Date(),
   automaticTags: (request: CreateJobRequest) => string[] = (request) => deriveLibraryTags(request),
+  /** The collection's name is written once, in the language of the moment. */
+  language: StudioLanguage = 'en',
 ) {
   if (requests.length < 2) return requests;
-  const collection = deriveBatchCollectionName(requests[0], now);
+  const collection = deriveBatchCollectionName(requests[0], now, language);
   return requests.map((request) => {
     const spec = request.sourceSpec;
     if (!spec || Object.hasOwn(spec.metadata ?? {}, 'libraryOrganization')) return request;
@@ -801,6 +806,7 @@ export function createPersistentJobIntake({
         });
     },
     dispatchJobs,
+    language: () => readEditableSettings().language,
     /** The automatic tags of a job without its own filing, as `prepareJob` would set them. */
     automaticTagsFor(request: CreateJobRequest) {
       const spec = isRecord(request.sourceSpec) ? (request.sourceSpec as GenerationTaskSpec) : null;

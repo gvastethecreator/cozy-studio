@@ -128,8 +128,11 @@ export function createJobBatchRoutes({
       resolved.push(result.request);
     }
     const prepared: PreparedPersistentJob[] = [];
-    const filed = fileBatchInOneCollection(resolved, new Date(), (request) =>
-      intake.automaticTagsFor(request),
+    const filed = fileBatchInOneCollection(
+      resolved,
+      new Date(),
+      (request) => intake.automaticTagsFor(request),
+      intake.language(),
     );
     for (const item of filed) {
       const result = await intake.prepareJob(item, {

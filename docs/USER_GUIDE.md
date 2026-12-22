@@ -276,7 +276,7 @@ Source images must be in the Library or uploaded through Studio. Requests too la
 
 Studio never reads or copies Antigravity credentials. It runs one sandboxed headless conversation in a temporary workspace, imports one validated image and leaves Antigravity's own artifact history in place.
 
-In **Settings → Providers** or the provider step of setup, expand a provider to see its setup steps. For Google, OpenAI, fal, Replicate and Neon, **Copy agent prompt** copies public instructions only. Paste the credential yourself in Studio. Never send it in chat. The agent can check readiness with `studio_providers`.
+In **Settings → Providers** or the provider step of setup, expand a provider to see its setup steps. The step to do now is highlighted. A problem shows beside the step that fixes it. For Google, OpenAI, fal, Replicate and Neon, **Copy agent prompt** copies public instructions only. Paste the credential yourself in Studio. Never send it in chat. The agent can check readiness with `studio_providers`.
 
 ### Neon AI Gateway (Untested)
 

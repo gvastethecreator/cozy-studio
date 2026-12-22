@@ -442,7 +442,7 @@ export function ProvidersStep({
     };
   }, [selected]);
   const others = [
-    { id: 'neon', name: 'Neon AI Gateway', hint: t('setup.paste') },
+    { id: 'neon', name: 'Neon AI Gateway', hint: t('settings.providers.how.neon') },
     { id: 'google', name: 'Google', hint: t('onboarding.providers.google') },
     { id: 'fal', name: 'fal', hint: t('onboarding.providers.apiKey') },
     { id: 'openai', name: 'OpenAI', hint: t('onboarding.providers.apiKey') },

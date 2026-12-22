@@ -1,6 +1,7 @@
-import { parseGatewayPaste } from '../../lib/providerSetup';
+import { parseGatewayPaste, providerGuides } from '../../lib/providerSetup';
 import { ProviderSetupGuide } from './ProviderSetupGuide';
 import type { ServerText } from '../../packages/shared/src/serverMessages';
+import { IconEye, IconEyeOff } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEffect, useId, useState, type FormEvent } from 'react';
@@ -28,6 +29,31 @@ function sourceText(status: ProviderSecretStatus) {
   if (status.source === 'os_store') return t('settings.apiKey.sourceStudio');
   if (status.source === 'file') return t('settings.apiKey.sourceFile');
   return null;
+}
+
+/** Shows or hides what is typed in a key field; a saved key never comes back. */
+export function ShowKeyButton({
+  show,
+  label,
+  onClick,
+}: {
+  show: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      type="button"
+      aria-pressed={show}
+      aria-label={label}
+      data-tooltip={label}
+      onClick={onClick}
+    >
+      {show ? <IconEyeOff aria-hidden="true" /> : <IconEye aria-hidden="true" />}
+    </Button>
+  );
 }
 
 /**
@@ -86,6 +112,9 @@ export function ProviderApiKeyControls({
             : null
           : localizedSecretIssue(value);
   const validationError = submitted ? inputError : null;
+  // The guide names the key and holds its field until there is one to show.
+  const guide = status.approvalId ? undefined : providerGuides[status.providerId];
+  const showHeader = !guide || status.configured || uncertain || editing;
   const envList = status.envNames.join(` ${t('settings.apiKey.envOr')} `);
   // Custom providers have no environment variable; their key is only the saved one.
   const keyHint = envList
@@ -154,139 +183,139 @@ export function ProviderApiKeyControls({
     }
   };
 
-  return (
-    <div className="settings-account-auth settings-provider-key" data-secret-source={status.source}>
-      <div className="settings-google-key-header">
-        <div className="settings-account-identity">
-          <span className="flex items-center gap-1 settings-account-label">
-            {label}
-            {fromEnv ? (
-              <SettingsInfo
-                text={t('settings.apiKey.envInfo', { name: status.envName ?? envList })}
-                label={label}
-              />
-            ) : (
-              <SettingsInfo text={keyHint} label={label} />
-            )}
-          </span>
-          <span className="settings-google-meta [overflow-wrap:anywhere]">
-            {status.configured
-              ? `${sourceText(status)} · ${status.hint ?? t('settings.apiKey.configured')}`
-              : t(uncertain ? 'extensions.provider.uncertain' : 'settings.apiKey.notConfigured')}
-          </span>
-        </div>
-        {(saved || uncertain) && !editing ? (
-          <div className="settings-google-actions">
-            {saved && (
-              <Button
-                variant="ghost"
-                type="button"
-                disabled={busy !== null}
-                onClick={() => {
-                  setEditing(true);
-                  setValue('');
-                  setSubmitted(false);
-                  setServerError(null);
-                }}
-                size="sm"
-              >
-                {t('settings.apiKey.replace')}
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void handleRemove()}
-              size="sm"
-              className="settings-auth-remove"
-            >
-              {busy === 'remove' ? t('settings.apiKey.removing') : t('settings.apiKey.remove')}
-            </Button>
-          </div>
+  const form = showForm ? (
+    <form className="settings-google-form" noValidate onSubmit={(event) => void handleSave(event)}>
+      {/* The header or the step above already names the key and explains it. */}
+      <label htmlFor={inputId} className="sr-only">
+        {label}
+      </label>
+      <div className="settings-key-field">
+        <Input
+          id={inputId}
+          type={show ? 'text' : 'password'}
+          placeholder={address ? 'https://br-…-api.ai.…neon.tech' : guide?.example}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="none"
+          required
+          aria-invalid={Boolean(validationError) || undefined}
+          aria-describedby={validationError ? errorId : hintId}
+          className="settings-google-input"
+        />
+        {!address && !status.address && (
+          <ShowKeyButton
+            show={show}
+            label={t(show ? 'settings.apiKey.hideLabel' : 'settings.apiKey.showLabel', { label })}
+            onClick={() => setShow((visible) => !visible)}
+          />
+        )}
+        <Button
+          variant={hasDraft ? 'default' : 'secondary'}
+          type="submit"
+          disabled={busy !== null}
+          size="sm"
+        >
+          {busy === 'save'
+            ? t('settings.apiKey.saving')
+            : address
+              ? t('neon.save')
+              : t('settings.apiKey.save')}
+        </Button>
+        {editing ? (
+          <Button variant="ghost" type="button" onClick={reset} size="sm">
+            {t('settings.apiKey.cancel')}
+          </Button>
         ) : null}
       </div>
+      <span id={hintId} className="sr-only">
+        {keyHint}
+      </span>
+      {validationError ? (
+        <p id={errorId} className="settings-field-error">
+          {validationError}
+        </p>
+      ) : null}
+    </form>
+  ) : null;
+  const guided = guide && !nested && (!status.configured || Boolean(status.address)) && !editing;
+  if (nested && !showHeader && !form && !statusMessage && !serverError) return null;
+
+  return (
+    <div className="settings-account-auth settings-provider-key" data-secret-source={status.source}>
+      {showHeader ? (
+        <div className="settings-google-key-header">
+          <div className="settings-account-identity">
+            <span className="flex items-center gap-1 settings-account-label">
+              {label}
+              {fromEnv ? (
+                <SettingsInfo
+                  text={t('settings.apiKey.envInfo', { name: status.envName ?? envList })}
+                  label={label}
+                />
+              ) : (
+                <SettingsInfo text={keyHint} label={label} />
+              )}
+            </span>
+            <span className="settings-google-meta [overflow-wrap:anywhere]">
+              {status.configured
+                ? `${sourceText(status)} · ${status.hint ?? t('settings.apiKey.configured')}`
+                : t(uncertain ? 'extensions.provider.uncertain' : 'settings.apiKey.notConfigured')}
+            </span>
+          </div>
+          {(saved || uncertain) && !editing ? (
+            <div className="settings-google-actions">
+              {saved && (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setEditing(true);
+                    setValue('');
+                    setSubmitted(false);
+                    setServerError(null);
+                  }}
+                  size="sm"
+                >
+                  {t('settings.apiKey.replace')}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void handleRemove()}
+                size="sm"
+                className="settings-auth-remove"
+              >
+                {busy === 'remove' ? t('settings.apiKey.removing') : t('settings.apiKey.remove')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {status.address && (
         <ProviderApiKeyControls nested status={status.address} onChanged={onChanged} />
       )}
 
-      {!nested && (!status.configured || status.address) && !status.approvalId && (
+      {guided ? (
         <ProviderSetupGuide
           providerId={status.providerId}
           status={status}
           onChanged={onChanged}
           onChecked={onChecked}
           initialResult={initialResult}
-        />
-      )}
-      {showForm ? (
-        <form
-          className="settings-google-form"
-          noValidate
-          onSubmit={(event) => void handleSave(event)}
+          pasteInfo={<SettingsInfo text={keyHint} label={label} />}
         >
-          {/* The header above already names the key and explains it. */}
-          <label htmlFor={inputId} className="sr-only">
-            {label}
-          </label>
-          <div className="settings-google-input-row">
-            <Input
-              id={inputId}
-              type={show ? 'text' : 'password'}
-              placeholder={address ? 'https://br-…-api.ai.…neon.tech' : undefined}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="none"
-              required
-              aria-invalid={Boolean(validationError) || undefined}
-              aria-describedby={validationError ? errorId : hintId}
-              className="settings-google-input"
-            />
-            {!address && !status.address && (
-              <Button
-                variant="ghost"
-                type="button"
-                aria-pressed={show}
-                aria-label={
-                  show
-                    ? t('settings.apiKey.hideLabel', { label })
-                    : t('settings.apiKey.showLabel', { label })
-                }
-                onClick={() => setShow((visible) => !visible)}
-                size="sm"
-              >
-                {show ? t('settings.apiKey.hide') : t('settings.apiKey.show')}
-              </Button>
-            )}
-          </div>
-          <span id={hintId} className="sr-only">
-            {keyHint}
-          </span>
-          {validationError ? (
-            <p id={errorId} className="settings-field-error">
-              {validationError}
-            </p>
-          ) : null}
-          <div className="settings-google-actions">
-            <Button variant="default" type="submit" disabled={busy !== null} size="sm">
-              {busy === 'save'
-                ? t('settings.apiKey.saving')
-                : address
-                  ? t('neon.save')
-                  : t('settings.apiKey.save')}
-            </Button>
-            {editing ? (
-              <Button variant="ghost" type="button" onClick={reset} size="sm">
-                {t('settings.apiKey.cancel')}
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      ) : null}
+          {form}
+        </ProviderSetupGuide>
+      ) : (
+        form
+      )}
 
       <p
         role="status"

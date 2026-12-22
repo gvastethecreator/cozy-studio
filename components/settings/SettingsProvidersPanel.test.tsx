@@ -220,7 +220,7 @@ it('shows seamless Gemini API key setup and Antigravity login/quota controls', a
   );
 
   expect(await screen.findByRole('button', { name: 'Save & verify' })).toBeTruthy();
-  expect(screen.getByRole('link', { name: /Get key in Google AI Studio/i })).toBeTruthy();
+  expect(screen.getByRole('link', { name: /Google AI Studio/i })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   expect(await screen.findByText(/5h: 100% left · Weekly: 80% left · 500 G1 credits/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Refresh status' })).toBeTruthy();

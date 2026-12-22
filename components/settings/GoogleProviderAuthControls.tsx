@@ -11,6 +11,7 @@ import {
   saveGoogleCredentials,
 } from '../../services/studio-api/auth';
 import { createStudioEventStream } from '../../services/studioEventSource';
+import { ShowKeyButton } from './ProviderApiKeyControls';
 import { SettingsInfo } from './SettingsLayout';
 import { SubscriptionAuthControls } from './SubscriptionAuthControls';
 import { t } from '../../lib/i18n';
@@ -213,57 +214,86 @@ export function GoogleProviderAuthControls({
     }
   };
 
+  // The guide names the key and holds its field until there is one to show.
+  const guided = showApiKeyForm && !editingApiKey;
+  const apiKeyForm = showApiKeyForm ? (
+    <GoogleApiKeyForm
+      apiKeyInputId={apiKeyInputId}
+      apiKeyHintId={apiKeyHintId}
+      apiKeyErrorId={apiKeyErrorId}
+      apiKeyInput={apiKeyInput}
+      showApiKey={showApiKey}
+      apiKeyValidationError={apiKeyValidationError}
+      isBusy={isBusy}
+      isSaving={busyAction === 'save-key'}
+      editingApiKey={editingApiKey}
+      onSubmit={(event) => void handleSaveApiKey(event)}
+      onChangeInput={setApiKeyInput}
+      onBlurInput={() => setApiKeyTouched(true)}
+      onToggleShow={() => setShowApiKey((visible) => !visible)}
+      onCancelEdit={() => {
+        setEditingApiKey(false);
+        setApiKeyInput('');
+        setShowApiKey(false);
+        setApiKeyTouched(false);
+        setApiKeySubmitted(false);
+      }}
+    />
+  ) : null;
+
   return (
     <div className="settings-account-auth settings-google-auth">
-      <div className="settings-google-key-header">
-        <div className="settings-account-identity">
-          <span className="flex items-center gap-1 settings-account-label">
-            {t('settings.google.apiKeyTitle')}
-            {!isLoading && credentials?.apiKeySource === 'env' ? (
-              <SettingsInfo
-                text={t('settings.google.envInfo', {
-                  name: credentials.apiKeyEnvName ?? 'GEMINI_API_KEY',
-                })}
-                label={t('settings.google.apiKeyTitle')}
-              />
-            ) : null}
-          </span>
-          {load.status === 'error' ? null : (
-            <GoogleApiKeyMeta isLoading={isLoading} credentials={credentials} />
-          )}
-        </div>
-        {!isLoading && credentials?.apiKeySource === 'store' && !editingApiKey ? (
-          <div className="settings-google-actions">
-            <Button
-              variant="ghost"
-              type="button"
-              disabled={isBusy}
-              onClick={() => {
-                setEditingApiKey(true);
-                setApiKeyInput('');
-                setApiKeyTouched(false);
-                setApiKeySubmitted(false);
-                setServerError(null);
-              }}
-              size="sm"
-            >
-              {t('settings.google.replace')}
-            </Button>
-            <Button
-              variant="outline"
-              type="button"
-              disabled={isBusy}
-              onClick={() => void handleRemoveApiKey()}
-              size="sm"
-              className="settings-auth-remove"
-            >
-              {busyAction === 'clear-key'
-                ? t('settings.apiKey.removing')
-                : t('settings.apiKey.remove')}
-            </Button>
+      {guided ? null : (
+        <div className="settings-google-key-header">
+          <div className="settings-account-identity">
+            <span className="flex items-center gap-1 settings-account-label">
+              {t('settings.google.apiKeyTitle')}
+              {!isLoading && credentials?.apiKeySource === 'env' ? (
+                <SettingsInfo
+                  text={t('settings.google.envInfo', {
+                    name: credentials.apiKeyEnvName ?? 'GEMINI_API_KEY',
+                  })}
+                  label={t('settings.google.apiKeyTitle')}
+                />
+              ) : null}
+            </span>
+            {load.status === 'error' ? null : (
+              <GoogleApiKeyMeta isLoading={isLoading} credentials={credentials} />
+            )}
           </div>
-        ) : null}
-      </div>
+          {!isLoading && credentials?.apiKeySource === 'store' && !editingApiKey ? (
+            <div className="settings-google-actions">
+              <Button
+                variant="ghost"
+                type="button"
+                disabled={isBusy}
+                onClick={() => {
+                  setEditingApiKey(true);
+                  setApiKeyInput('');
+                  setApiKeyTouched(false);
+                  setApiKeySubmitted(false);
+                  setServerError(null);
+                }}
+                size="sm"
+              >
+                {t('settings.google.replace')}
+              </Button>
+              <Button
+                variant="outline"
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleRemoveApiKey()}
+                size="sm"
+                className="settings-auth-remove"
+              >
+                {busyAction === 'clear-key'
+                  ? t('settings.apiKey.removing')
+                  : t('settings.apiKey.remove')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {load.status === 'error' ? (
         <div className="grid gap-2">
@@ -283,31 +313,21 @@ export function GoogleProviderAuthControls({
         </div>
       ) : null}
 
-      {showApiKeyForm && !editingApiKey && <ProviderSetupGuide providerId="google" />}
-      {showApiKeyForm ? (
-        <GoogleApiKeyForm
-          apiKeyInputId={apiKeyInputId}
-          apiKeyHintId={apiKeyHintId}
-          apiKeyErrorId={apiKeyErrorId}
-          apiKeyInput={apiKeyInput}
-          showApiKey={showApiKey}
-          apiKeyValidationError={apiKeyValidationError}
-          isBusy={isBusy}
-          isSaving={busyAction === 'save-key'}
-          editingApiKey={editingApiKey}
-          onSubmit={(event) => void handleSaveApiKey(event)}
-          onChangeInput={setApiKeyInput}
-          onBlurInput={() => setApiKeyTouched(true)}
-          onToggleShow={() => setShowApiKey((visible) => !visible)}
-          onCancelEdit={() => {
-            setEditingApiKey(false);
-            setApiKeyInput('');
-            setShowApiKey(false);
-            setApiKeyTouched(false);
-            setApiKeySubmitted(false);
-          }}
-        />
-      ) : null}
+      {guided ? (
+        <ProviderSetupGuide
+          providerId="google"
+          pasteInfo={
+            <SettingsInfo
+              text={t('settings.google.keyInfo')}
+              label={t('settings.google.keyLabel')}
+            />
+          }
+        >
+          {apiKeyForm}
+        </ProviderSetupGuide>
+      ) : (
+        apiKeyForm
+      )}
 
       <p
         role="status"
@@ -422,24 +442,33 @@ function GoogleApiKeyForm({
 }) {
   return (
     <form className="settings-google-form" noValidate onSubmit={onSubmit}>
-      <div className="settings-google-field-top">
-        <span className="flex items-center gap-1">
-          <label htmlFor={apiKeyInputId} className="settings-google-field-label">
-            {t('settings.google.keyLabel')}
-          </label>
-          <SettingsInfo text={t('settings.google.keyInfo')} label={t('settings.google.keyLabel')} />
-        </span>
-        <a
-          href={AI_STUDIO_KEY_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="settings-google-link"
-        >
-          {t('settings.google.getKey')}
-          <OpenNewWindow width={12} height={12} aria-hidden="true" />
-        </a>
-      </div>
-      <div className="settings-google-input-row">
+      {editingApiKey ? (
+        <div className="settings-google-field-top">
+          <span className="flex items-center gap-1">
+            <label htmlFor={apiKeyInputId} className="settings-google-field-label">
+              {t('settings.google.keyLabel')}
+            </label>
+            <SettingsInfo
+              text={t('settings.google.keyInfo')}
+              label={t('settings.google.keyLabel')}
+            />
+          </span>
+          <a
+            href={AI_STUDIO_KEY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="settings-google-link"
+          >
+            {t('settings.google.getKey')}
+            <OpenNewWindow width={12} height={12} aria-hidden="true" />
+          </a>
+        </div>
+      ) : (
+        <label htmlFor={apiKeyInputId} className="sr-only">
+          {t('settings.google.keyLabel')}
+        </label>
+      )}
+      <div className="settings-key-field">
         <Input
           id={apiKeyInputId}
           type={showApiKey ? 'text' : 'password'}
@@ -456,18 +485,24 @@ function GoogleApiKeyForm({
           aria-describedby={apiKeyValidationError ? apiKeyErrorId : apiKeyHintId}
           className="settings-google-input"
         />
-        <Button
-          variant="ghost"
-          type="button"
-          aria-pressed={showApiKey}
-          aria-label={
-            showApiKey ? t('settings.google.hideKeyLabel') : t('settings.google.showKeyLabel')
-          }
+        <ShowKeyButton
+          show={showApiKey}
+          label={t(showApiKey ? 'settings.google.hideKeyLabel' : 'settings.google.showKeyLabel')}
           onClick={onToggleShow}
+        />
+        <Button
+          variant={apiKeyInput ? 'default' : 'secondary'}
+          type="submit"
+          disabled={isBusy}
           size="sm"
         >
-          {showApiKey ? t('settings.apiKey.hide') : t('settings.apiKey.show')}
+          {isSaving ? t('settings.google.verifying') : t('settings.google.saveVerify')}
         </Button>
+        {editingApiKey ? (
+          <Button variant="ghost" type="button" disabled={isBusy} onClick={onCancelEdit} size="sm">
+            {t('settings.apiKey.cancel')}
+          </Button>
+        ) : null}
       </div>
       <span id={apiKeyHintId} className="sr-only">
         {t('settings.google.keyInfo')}
@@ -477,16 +512,6 @@ function GoogleApiKeyForm({
           {apiKeyValidationError}
         </p>
       ) : null}
-      <div className="settings-google-actions">
-        <Button variant="default" type="submit" disabled={isBusy} size="sm">
-          {isSaving ? t('settings.google.verifying') : t('settings.google.saveVerify')}
-        </Button>
-        {editingApiKey ? (
-          <Button variant="ghost" type="button" disabled={isBusy} onClick={onCancelEdit} size="sm">
-            {t('settings.apiKey.cancel')}
-          </Button>
-        ) : null}
-      </div>
     </form>
   );
 }

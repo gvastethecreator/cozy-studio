@@ -37,17 +37,28 @@ type Guide = {
   steps: Step[];
   prompt: TranslationKey;
   docs: string;
+  /** How its key looks, as the empty field shows it. */
+  example?: string;
   parse?: typeof parseGatewayPaste;
   connected?: string;
+  /** What Studio answers while no key is saved; it says nothing once there is one. */
+  noKey?: string;
   requiresCard?: string;
   replaceKey?: string[];
 
   fix?: (code: string) => string;
 };
-function apiGuide(name: string, label: TranslationKey, href: string, docs: string): Guide {
+function apiGuide(
+  name: string,
+  label: TranslationKey,
+  href: string,
+  docs: string,
+  example: string,
+): Guide {
   return {
     name,
     docs,
+    example,
     prompt: 'setup.agentKey',
     steps: [
       { label, href, needs: 'key' },
@@ -65,6 +76,7 @@ export const providerGuides: Partial<Record<string, Guide>> = {
     docs: 'https://neon.com/prompts/agent-setup.md',
     parse: parseGatewayPaste,
     connected: 'neon.ok',
+    noKey: 'neon.key',
     requiresCard: 'neon.country',
     replaceKey: ['neon.scope', 'neon.expired', 'neon.branch'],
     prompt: 'setup.agentGateway',
@@ -73,7 +85,7 @@ export const providerGuides: Partial<Record<string, Guide>> = {
       { label: 'setup.address', href: gateway + 'get-started', needs: 'address' },
       { label: 'setup.token', href: credentials, needs: 'key' },
       { label: 'setup.card', href: billing, needs: 'country' },
-      { label: 'neon.test', needs: 'check' },
+      { label: 'setup.check', needs: 'check' },
     ],
     fix: (code) =>
       ['neon.country', 'neon.plan', 'neon.credits', 'neon.daily'].includes(code)
@@ -89,23 +101,27 @@ export const providerGuides: Partial<Record<string, Guide>> = {
     'setup.google',
     'https://aistudio.google.com/apikey',
     'https://ai.google.dev/gemini-api/docs/api-key',
+    'AIza…',
   ),
   openai: apiGuide(
     'OpenAI',
     'setup.openai',
     'https://platform.openai.com/api-keys',
     'https://developers.openai.com/api/docs/quickstart',
+    'sk-…',
   ),
   fal: apiGuide(
     'fal',
     'setup.fal',
     'https://fal.ai/dashboard/keys',
     'https://fal.ai/docs/documentation/setting-up/authentication',
+    'id:secret',
   ),
   replicate: apiGuide(
     'Replicate',
     'setup.replicate',
     'https://replicate.com/account/api-tokens',
     'https://replicate.com/docs/topics/security/api-tokens',
+    'r8_…',
   ),
 };

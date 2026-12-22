@@ -890,6 +890,23 @@
 .settings-provider-row .settings-account-auth {
   margin-top: 0;
 }
+/* The top line parts it from what sits above; first in the details, there is nothing to part. */
+.settings-provider-row .settings-account-auth:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+/* Fields sit on the dark well of the details, so they draw their own edge. */
+.settings-account-auth {
+  --wb-control-border: color-mix(in oklab, var(--wb-ink) 18%, transparent);
+}
+.settings-account-auth :where(input[data-variant], [data-slot='input-well']) {
+  border-color: var(--wb-control-border);
+}
+/* The keys already saved, then how to finish connecting. */
+.settings-account-auth > [data-setup]:not(:first-child) {
+  padding-top: var(--space-3);
+  border-top: var(--wb-border-width) solid var(--wb-line);
+}
 .settings-provider-row .settings-provider-attention {
   margin-top: 0;
   font-size: var(--type-xs);
@@ -951,6 +968,7 @@
 }
 .settings-account-auth {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin-top: var(--space-3);
   padding-top: var(--space-3);
@@ -1060,11 +1078,16 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.settings-google-input-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
+/* A key field with Show and Save beside it; they go below it when the row is narrow. */
+.settings-key-field {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.settings-key-field > :first-child {
+  flex: 1 1 9rem;
 }
 .settings-google-input {
   width: 100%;
@@ -1093,7 +1116,7 @@
   font-weight: 500;
   color: var(--wb-ink);
 }
-.settings-provider-advanced summary span {
+.settings-provider-advanced summary > span + span {
   font-weight: 400;
   color: var(--wb-success);
 }
@@ -1464,7 +1487,6 @@ ul.settings-comfy-models-list {
   .studio-settings-dialog .settings-account-auth-row {
     flex-wrap: wrap;
   }
-  .studio-settings-dialog .settings-google-input-row,
   .studio-settings-dialog .settings-google-form {
     grid-template-columns: minmax(0, 1fr);
   }

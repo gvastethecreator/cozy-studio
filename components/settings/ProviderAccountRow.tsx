@@ -219,7 +219,7 @@ function AccountRow({
             signInOutside={!inUse && !canExecute}
           />
           {canExecute || (inUse && !hasKeyForm) ? (
-            <ProviderConnection provider={provider} preflight={preflight} />
+            <ProviderConnection provider={provider} preflight={preflight} keyShown={hasKeyForm} />
           ) : null}
           {off && onUse ? (
             <div>
@@ -265,9 +265,12 @@ export function UseProviderButton({
 function ProviderConnection({
   provider,
   preflight,
+  keyShown,
 }: {
   provider: ProviderCapability;
   preflight: ProviderPreflight | undefined;
+  /** The key already has its own line above. */
+  keyShown: boolean;
 }) {
   const { t } = useT();
   const { providerId, canExecute, detail, detailText } = provider;
@@ -277,9 +280,7 @@ function ProviderConnection({
       : providerId === 'grok' || usesLocalProgram(providerId)
         ? providerRuntimeLabel(preflight?.localRuntimeState)
         : null,
-    subscriptionProviderIdForGeneration(providerId) ||
-    providerId === 'neon' ||
-    providerId === 'comfy'
+    keyShown || subscriptionProviderIdForGeneration(providerId) || providerId === 'comfy'
       ? null
       : providerSecretLabel(preflight?.secretState, preflight?.secretSource),
     // One that cannot generate says why above, with its fix.

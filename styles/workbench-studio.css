@@ -150,8 +150,12 @@
   color: var(--wb-ink);
   font-size: var(--wb-font-size);
 }
-.studio-experience input[type='search'][data-name='input-control'] {
+.studio-experience input[data-name='input-control'] {
   padding-inline: 0;
+}
+/* The well is the field: it draws the edge and the focus ring once. */
+.wb [data-slot='input-well'] [data-name='input-control']:focus-visible {
+  outline: none;
 }
 
 .studio-status-bar .studio-hit-target {
@@ -504,7 +508,8 @@
       [type='radio'],
       [type='color'],
       [type='file'],
-      [type='hidden']
+      [type='hidden'],
+      [data-name='input-control']
     ),
     select,
     textarea

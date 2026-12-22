@@ -51,7 +51,7 @@ import { ExtensionRuntimeSection } from './ExtensionRuntimeSection';
 import { ExtensionComfySection } from './ExtensionComfySection';
 import { ExtensionSettingsPanel } from './ExtensionView';
 import { forgetExtensionUi } from './hostRuntime';
-import { PERMISSION_KEYS } from './permissionKeys';
+import { PERMISSION_SHORT_KEYS } from './permissionKeys';
 import {
   RetiredExtensionKeys,
   useExtensionKeys,
@@ -335,27 +335,34 @@ function canTurnOn(extension: CodeExtensionListItem) {
   );
 }
 
+/** What it may do in a few words. The details and the review have the full sentences. */
+function permissionList(
+  permissions: CodeExtensionListItem['permissions'],
+  t: ReturnType<typeof useT>['t'],
+  language: string,
+) {
+  return new Intl.ListFormat(language).format(
+    permissions.map((permission) => t(PERMISSION_SHORT_KEYS[permission])),
+  );
+}
+
 /** Why the row needs a look, in the order that matters. */
 function extensionNotices({
   extension,
   reason,
   t,
+  language,
 }: {
   extension: CodeExtensionListItem;
   reason: string | null;
   t: ReturnType<typeof useT>['t'];
+  language: string;
 }) {
   const notices: ExtensionNotice[] = [];
   const added = extension.state === 'needs_approval' ? extension.newPermissions : [];
   if (added.length)
     notices.push({
-      text: t('extensions.state.asksNew', {
-        // The permission sentences start with a verb, so they continue this one.
-        list: added
-          .map((permission) => t(PERMISSION_KEYS[permission]))
-          .map((text) => text.charAt(0).toLowerCase() + text.slice(1))
-          .join('; '),
-      }),
+      text: t('extensions.state.asksNew', { list: permissionList(added, t, language) }),
       tone: 'warning',
     });
   else if (extension.state === 'needs_approval' && !reason)
@@ -472,14 +479,12 @@ function ExtensionRow({
     extension.state === 'disabled' &&
     !extension.permissions.includes('workflows.pixels');
   const mayTurnOn = canTurnOn(extension);
-  const canDo = extension.permissions.length
-    ? extension.permissions.map((permission) => t(PERMISSION_KEYS[permission])).join(' · ')
-    : t('extensions.trust.noPermissions');
   const label = extensionLabel(extension, language);
   const notices = extensionNotices({
     extension,
     reason,
     t,
+    language,
   });
   if (busy) notices.push({ text: t('extensions.action.working'), tone: 'muted' });
   if (actionError) notices.push({ text: actionError, tone: 'danger' });
@@ -595,7 +600,15 @@ function ExtensionRow({
         name={label.name}
         update={update}
         description={label.description}
-        consent={switchConsents ? t('extensions.official.can', { list: canDo }) : undefined}
+        consent={
+          !switchConsents
+            ? undefined
+            : extension.permissions.length
+              ? t('extensions.official.can', {
+                  list: permissionList(extension.permissions, t, language),
+                })
+              : t('extensions.official.canNothing')
+        }
         notices={notices}
         open={open}
         onOpenChange={setOpen}

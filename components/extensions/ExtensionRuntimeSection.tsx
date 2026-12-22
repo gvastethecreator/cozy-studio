@@ -226,7 +226,9 @@ export function ExtensionRuntimeSection({
   const notice =
     !status || !badge || badge === 'extensions.runtime.badge.ready'
       ? null
-      : `${t('extensions.runtime.title')} · ${t(badge, { percent: Math.floor(jobPercent(status)) })}`;
+      : badge === 'extensions.runtime.badge.notSetUp'
+        ? t('extensions.runtime.notSetUp')
+        : `${t('extensions.runtime.title')} · ${t(badge, { percent: Math.floor(jobPercent(status)) })}`;
   useEffect(() => {
     onNotice?.(notice ? { text: notice, tone: warns ? 'warning' : 'muted', ask: asks } : null);
   }, [onNotice, notice, asks, warns]);

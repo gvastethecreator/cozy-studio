@@ -22,3 +22,27 @@ export const PERMISSION_KEYS: Record<CodeExtensionPermission, TranslationKey> = 
   'images.process': 'extensions.permission.imagesProcess',
   'library.save': 'extensions.permission.librarySave',
 };
+
+/** The same permissions in a few words that continue a sentence: "It can …". */
+export const PERMISSION_SHORT_KEYS: Record<CodeExtensionPermission, TranslationKey> = {
+  storage: 'extensions.can.storage',
+  'catalog.read': 'extensions.can.catalogRead',
+  'catalog.organize': 'extensions.can.catalogOrganize',
+  'generation.submit': 'extensions.can.generationSubmit',
+  'analysis.run': 'extensions.can.analysisRun',
+  'jobs.read': 'extensions.can.jobsRead',
+  'jobs.submit': 'extensions.can.jobsSubmit',
+  runtime: 'extensions.can.runtime',
+  'workflows.contribute': 'extensions.can.workflowsContribute',
+  'workflows.pixels': 'extensions.can.workflowPixels',
+  'workflows.runs': 'extensions.can.workflowRuns',
+  'outputs.capture': 'extensions.can.outputsCapture',
+  'providers.presets': 'extensions.can.providersPresets',
+  'providers.contribute': 'extensions.can.providersContribute',
+  'credentials.broker': 'extensions.can.credentialsBroker',
+  'wildcards.read': 'extensions.can.wildcardsRead',
+  'helpers.read': 'extensions.can.helpersRead',
+  'comfy.launch': 'extensions.can.comfyLaunch',
+  'images.process': 'extensions.can.imagesProcess',
+  'library.save': 'extensions.can.librarySave',
+};

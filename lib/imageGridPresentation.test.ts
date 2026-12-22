@@ -98,8 +98,8 @@ describe('imageGridPresentation', () => {
     expect(
       resolveImageGridItemWidth({ containerWidth: 640, columnCount: 3, thumbnailSize: 176 }),
     ).toBeCloseTo(202.66, 1);
-    expect(estimateImageGridListItemHeight({ thumbnailSize: 176, viewportWidth: 390 })).toBe(122);
-    expect(estimateImageGridListItemHeight({ thumbnailSize: 176, viewportWidth: 900 })).toBe(90);
+    expect(estimateImageGridListItemHeight({ thumbnailSize: 176, viewportWidth: 390 })).toBe(86);
+    expect(estimateImageGridListItemHeight({ thumbnailSize: 176, viewportWidth: 900 })).toBe(52);
   });
 
   it('resolves columns for each gallery view mode', () => {

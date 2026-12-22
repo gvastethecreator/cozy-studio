@@ -291,12 +291,7 @@ function SingleImageDetails({
         </Tooltip>
       </PanelHeader>
       <div className="studio-panel-body">
-        <div
-          ref={previewRef}
-          className="studio-panel-preview"
-          onDoubleClick={openViewer}
-          data-tooltip={t('library.panel.cardHint')}
-        >
+        <div ref={previewRef} className="studio-panel-preview" onDoubleClick={openViewer}>
           <img src={image.thumbnail || image.src} alt="" decoding="async" draggable={false} />
         </div>
         <CarouselImageDetails

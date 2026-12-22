@@ -57,6 +57,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The selected thumbnail in the image viewer has the same accent tint as in Create.
 - In Settings, **Save** and **Discard** appear only when you have changed something. **Update all** names what it does, and sources without packs stay out of the way (Settings → Styles → Updates).
 - **Getting started** and **Keyboard shortcuts** open at their beginning (Help).
+- **List view** shows almost twice as many images: its rows are half as tall (Library → List view).
+- Keyboard focus has one color everywhere, hints no longer cover what they explain, and the same thing has the same name in every view.
 
 ### Breaking changes and upgrade
 

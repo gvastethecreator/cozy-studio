@@ -8,6 +8,7 @@ import {
   IconTemplate as LayoutTemplate,
 } from '@tabler/icons-react';
 import { floatingPanelClass } from '@/components/ui/floating-styles';
+import { useExtensionTitle } from '../../lib/codeExtensionState';
 import { t } from '../../lib/i18n';
 import type { WildcardKeyword, WildcardListSummary } from '../../services/studio-api/wildcards';
 import { wildcardOptionId } from './promptDom';
@@ -67,6 +68,7 @@ export function WildcardMenu({
   onPick: (index: number, plain: boolean) => void;
   onHover: (index: number) => void;
 }) {
+  const extensionTitle = useExtensionTitle();
   const selected = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     selected.current?.scrollIntoView({ block: 'nearest' });
@@ -78,6 +80,8 @@ export function WildcardMenu({
       {...wildcardPopupPosition(rect)}
       onMouseDown={keep}
       data-wildcard-menu
+      // Beside the menu, so that it never covers the next options.
+      data-tooltip-side="right"
     >
       {empty ? (
         <div role="status" className="wildcard-menu-group">
@@ -110,7 +114,12 @@ export function WildcardMenu({
                 }
                 data-tooltip={
                   item.kind === 'list'
-                    ? t('wildcards.menu.from', { source: item.list.source })
+                    ? // The user knows their own lists; a mark on the others asks where they come from.
+                      item.list.sourceKind === 'user'
+                      ? undefined
+                      : t('wildcards.menu.from', {
+                          source: extensionTitle(item.list.source, item.list.source),
+                        })
                     : item.kind === 'keyword'
                       ? item.keyword.template
                         ? t('wildcards.menu.templateTooltip')

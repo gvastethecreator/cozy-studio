@@ -124,7 +124,7 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 - Appearance changes in Settings are previews until Save. Discard restores the saved appearance.
 - The Create rail, its prompt, workflow controls and footer stay usable at narrow widths. Controls must not overlap the prompt or cause horizontal overflow.
 - The shell owns the viewport and delegates scrolling to rails, dialogs and canvases. Check desktop and narrow mobile widths when you change overflow or fixed menus.
-- A `:focus-within` wrapper can draw input focus. The Add styles search also has a forced-colors outline. The layered global focus rule uses `--wb-ink`. Inspect the mounted control before you remove an `outline: none` declaration.
+- A `:focus-within` wrapper can draw input focus. The Add styles search also has a forced-colors outline. Every focus ring uses `--focus-ring-color`, which the theme checks for contrast. Inspect the mounted control before you remove an `outline: none` declaration.
 
 ## Preserved exceptions
 

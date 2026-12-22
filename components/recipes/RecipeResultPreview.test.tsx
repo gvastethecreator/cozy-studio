@@ -253,7 +253,7 @@ describe('RecipeResultPreview', () => {
     fireEvent.pointerMove(canvas as HTMLElement, { clientX: 300, clientY: 80 });
     fireEvent.click(screen.getByRole('button', { name: 'Next result' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use as source' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use as reference' }));
     // The theme gives the first canvas; the browser keeps the one the user picks.
     expect(
       screen.getByRole('region', { name: 'Result preview' }).getAttribute('data-stage-background'),

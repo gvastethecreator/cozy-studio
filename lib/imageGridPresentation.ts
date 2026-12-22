@@ -206,9 +206,9 @@ export function resolveImageGridItemWidth({
   );
 }
 
-/** Rows view thumbnail: 60–112 px, following the size slider. */
+/** Rows view thumbnail: 40–96 px, following the size slider. */
 export function resolveImageGridListThumbnailSize(thumbnailSize: number) {
-  return Math.max(60, Math.min(112, Math.round(thumbnailSize * 0.42)));
+  return Math.max(40, Math.min(96, Math.round(thumbnailSize * 0.23)));
 }
 
 /** A row is its thumbnail plus padding; narrow rows fold their columns into the name cell. */
@@ -220,7 +220,8 @@ export function estimateImageGridListItemHeight({
   viewportWidth: number;
 }) {
   const listThumbnailSize = resolveImageGridListThumbnailSize(thumbnailSize);
-  return viewportWidth < 640 ? listThumbnailSize + 48 : Math.max(listThumbnailSize + 16, 84);
+  // Four text lines when the columns fold; two beside them.
+  return Math.max(listThumbnailSize + 12, viewportWidth < 640 ? 86 : 52);
 }
 
 export interface ImageGridVirtualWindow {

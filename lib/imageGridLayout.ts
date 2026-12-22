@@ -147,7 +147,7 @@ export function computeImageGridLayout({
     return previousLayout;
   }
 
-  const gap = viewMode === 'list' ? Math.round(cardGap / 2) : cardGap;
+  const gap = viewMode === 'list' ? Math.round(cardGap / 4) : cardGap;
   const count = entries.length;
   const width = Math.max(1, containerWidth);
   const columnCount = extending

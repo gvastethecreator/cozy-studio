@@ -483,7 +483,7 @@
   height: 36px;
   min-height: 0;
   padding-inline: 34px var(--space-3);
-  border-color: transparent;
+  border-color: var(--wb-control-border);
   background: var(--library-tools-surface);
   box-shadow: none;
 }

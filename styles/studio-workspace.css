@@ -3808,7 +3808,7 @@ html[data-theme='paper'] .cozy-mark {
   align-items: center;
   gap: var(--space-3);
   height: 100%;
-  padding: 7px var(--space-3) 7px 7px;
+  padding: 5px var(--space-3) 5px 5px;
   cursor: pointer;
 }
 .library-row-main {
@@ -3838,7 +3838,7 @@ html[data-theme='paper'] .cozy-mark {
 .library-row-name {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   min-width: 0;
 }
 .library-row-title-line {
@@ -3882,7 +3882,7 @@ html[data-theme='paper'] .cozy-mark {
 .library-row-cell {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   min-width: 0;
 }
 .library-row-primary,
@@ -4986,7 +4986,7 @@ html[data-theme='paper'] .cozy-mark {
   width: 100%;
   height: var(--control-height);
   padding-inline-start: 32px;
-  border: 1px solid var(--wb-line);
+  border: 1px solid var(--wb-control-border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   color: var(--wb-ink);
@@ -4994,11 +4994,6 @@ html[data-theme='paper'] .cozy-mark {
 }
 .workspace-search input::placeholder {
   color: var(--wb-muted);
-}
-/* Focus is a neutral ring: the accent tint is kept for selected things. */
-.workspace-search input:focus-visible {
-  outline: 2px solid var(--wb-ink);
-  outline-offset: 1px;
 }
 .workspace-tool {
   width: var(--control-height);

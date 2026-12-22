@@ -324,7 +324,7 @@ react-scan-overlay,
   }
 
   :focus-visible {
-    outline: var(--focus-ring-width) solid var(--ring);
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: 2px;
   }
 
@@ -495,7 +495,7 @@ react-scan-overlay,
   [role='button']:focus-visible,
   [role='menuitemradio']:focus-visible,
   [role='option']:focus-visible {
-    outline: 2px solid var(--wb-ink) !important;
+    outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
     outline-offset: var(--focus-ring-offset) !important;
   }
 

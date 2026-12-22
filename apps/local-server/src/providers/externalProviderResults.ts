@@ -242,10 +242,10 @@ export function findFirstHostedImageUrl(value: unknown): string | null {
 }
 
 export function findFirstInlineImageData(value: unknown): InlineImageData | null {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value) || value.thought === true || value.type === 'thought') return null;
 
   const outputImage = isRecord(value.output_image) ? value.output_image : null;
-  if (outputImage && typeof outputImage.data === 'string') {
+  if (outputImage && outputImage.thought !== true && typeof outputImage.data === 'string') {
     return {
       data: outputImage.data,
       mimeType: typeof outputImage.mime_type === 'string' ? outputImage.mime_type : null,
@@ -275,10 +275,15 @@ export function findFirstInlineImageData(value: unknown): InlineImageData | null
 
   const candidates = Array.isArray(value.candidates) ? value.candidates : [];
   for (const candidate of candidates) {
-    if (!isRecord(candidate) || !isRecord(candidate.content)) continue;
+    if (
+      !isRecord(candidate) ||
+      candidate.thought === true ||
+      !isRecord(candidate.content) ||
+      candidate.content.thought === true
+    )
+      continue;
     const parts = Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
     for (const part of parts) {
-      if (isRecord(part) && part.thought === true) continue;
       const image = findFirstInlineImageData(part);
       if (image) return image;
     }
@@ -286,10 +291,15 @@ export function findFirstInlineImageData(value: unknown): InlineImageData | null
 
   const steps = Array.isArray(value.steps) ? value.steps : [];
   for (const step of steps) {
-    if (!isRecord(step)) continue;
+    if (!isRecord(step) || step.thought === true || step.type === 'thought') continue;
     const content = Array.isArray(step.content) ? step.content : [];
     for (const block of content) {
-      if (isRecord(block) && block.type === 'image' && typeof block.data === 'string') {
+      if (
+        isRecord(block) &&
+        block.thought !== true &&
+        block.type === 'image' &&
+        typeof block.data === 'string'
+      ) {
         return {
           data: block.data,
           mimeType: typeof block.mime_type === 'string' ? block.mime_type : null,
@@ -300,7 +310,12 @@ export function findFirstInlineImageData(value: unknown): InlineImageData | null
 
   const outputs = Array.isArray(value.outputs) ? value.outputs : [];
   for (const output of outputs) {
-    if (isRecord(output) && output.type === 'image' && typeof output.data === 'string') {
+    if (
+      isRecord(output) &&
+      output.thought !== true &&
+      output.type === 'image' &&
+      typeof output.data === 'string'
+    ) {
       return {
         data: output.data,
         mimeType: typeof output.mime_type === 'string' ? output.mime_type : null,

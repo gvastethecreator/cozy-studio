@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { findNeonModel, neonModels } from '../../../../../packages/shared/src/providers/neon';
+import { readNeonCatalog } from './catalog';
+import { neonImageFacts, neonModels } from '../../../../../packages/shared/src/providers/neon';
 import { resolveLibraryPath } from '../../library';
 import type { ExternalProviderExecutor } from '../externalProvider';
 import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
@@ -11,7 +12,12 @@ import {
   storeInlineImageResult,
 } from '../externalProviderResults';
 import { createGeminiContentBody, createGooglePromptText } from '../google/googleExecutor';
-import { providerFetch, providerOperation, providerFailure } from '../providerEffect';
+import {
+  providerPromise,
+  providerFetch,
+  providerOperation,
+  providerFailure,
+} from '../providerEffect';
 import { consumeSseJson } from '../subscriptionSse';
 import { neonConnection, neonError, neonIssue } from './connection';
 
@@ -20,7 +26,7 @@ export function validNeonOptions(
   output?: { imageSize: string | null; aspectRatio: string | null },
   assets: readonly { role: string }[] = [],
 ) {
-  const model = findNeonModel(id);
+  const model = id && neonImageFacts(id);
   return (
     model &&
     model.sizes.some((size) => size === (output?.imageSize ?? '1K')) &&
@@ -30,6 +36,23 @@ export function validNeonOptions(
   );
 }
 
+// Chat completions returns only inline data URLs. Never fetch a URL supplied by a model.
+function chatImage(json: unknown) {
+  if (!isRecord(json) || !Array.isArray(json.choices)) return null;
+  const parts = json.choices[0]?.message?.content;
+  if (!Array.isArray(parts)) return null;
+  for (const part of parts) {
+    if (
+      part?.type !== 'image_url' ||
+      part.thought === true ||
+      typeof part.image_url?.url !== 'string'
+    )
+      continue;
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(part.image_url.url);
+    if (match) return { data: match[2], mimeType: match[1] };
+  }
+  return null;
+}
 function responsesImage(body: ReadableStream<Uint8Array>) {
   return providerOperation(
     Effect.gen(function* () {
@@ -83,29 +106,38 @@ export function createNeonExecutor(
         )
           throw neonError('options');
         const { origin, headers, echoesToken } = neonConnection(env);
+        const { catalog } = yield* providerPromise(() => readNeonCatalog(env));
+        const chosen = catalog.images.find((m) => m.id === model);
+        if (!chosen || chosen.locked) throw neonError('model');
         const responses = model === 'gpt-image-2';
+        if (responses && !chosen.host) throw neonError('host');
+        const chat = chosen.conservative && !model.startsWith('gemini-');
         const path = responses
           ? '/openai/v1/responses'
-          : `/gemini/v1beta/models/${model}:generateContent`;
+          : chat
+            ? '/v1/chat/completions'
+            : `/gemini/v1beta/models/${model}:generateContent`;
         const size = payload.output.imageSize ?? '1K';
         const body = responses
           ? {
-              model: 'gpt-6-luna',
+              model: chosen.host,
               stream: true,
               input: createGooglePromptText(payload),
               tools: [{ type: 'image_generation', model, size: '1024x1024' }],
             }
-          : createGeminiContentBody(
-              payload,
-              compiledInput.task,
-              (path) => {
-                const bytes = readFileSync(path);
-                if (bytes.length > 20 * 1024 * 1024) throw neonError('large');
-                return bytes;
-              },
-              size === '512px' ? '512' : size,
-              ['TEXT', 'IMAGE'],
-            );
+          : chat
+            ? { model, messages: [{ role: 'user', content: createGooglePromptText(payload) }] }
+            : createGeminiContentBody(
+                payload,
+                compiledInput.task,
+                (path) => {
+                  const bytes = readFileSync(path);
+                  if (bytes.length > 20 * 1024 * 1024) throw neonError('large');
+                  return bytes;
+                },
+                size === '512px' ? '512' : size,
+                ['TEXT', 'IMAGE'],
+              );
         // A lost response may already have been billed. Never replay the POST automatically.
         const response = yield* providerFetch((input, init) => fetch(input, init), origin + path, {
           method: 'POST',
@@ -125,7 +157,8 @@ export function createNeonExecutor(
         } else {
           const text = yield* readResponseTextLimited(response, 64 * 1024 * 1024);
           try {
-            image = findFirstInlineImageData(JSON.parse(text));
+            const json = JSON.parse(text);
+            image = chat ? chatImage(json) : findFirstInlineImageData(json);
           } catch {
             throw neonError('failed');
           }

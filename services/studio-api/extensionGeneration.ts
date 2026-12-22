@@ -1,4 +1,7 @@
-import { findNeonModel, neonModels } from '../../packages/shared/src/providers/neon';
+import {
+  selectedNeonModel,
+  neonModels as builtins,
+} from '../../packages/shared/src/providers/neon';
 import {
   CHATGPT_CREDIT_CONFIRMATION_REQUIRED,
   CHATGPT_CREDITS_STOPPED,
@@ -36,7 +39,10 @@ import {
   getStudioJobBatch,
   planStudioJobBatch,
 } from './jobs';
-import { getGenerationProviderCapabilities } from './providers';
+import {
+  getGenerationProviderCapabilities,
+  getGenerationProviderRuntimePreflight,
+} from './providers';
 import { getEditableStudioSettings } from './settings';
 import { createWorkspace, listWorkspaces } from './workspaces';
 
@@ -94,6 +100,11 @@ async function choices() {
     getEditableStudioSettings(),
     getGenerationProviderCapabilities(),
   ]);
+  const neon = capabilities.providers.some((p) => p.providerId === 'neon')
+    ? (await getGenerationProviderRuntimePreflight()).providers.find((p) => p.providerId === 'neon')
+        ?.neonCatalog
+    : undefined;
+  const neonModels = (neon?.images ?? builtins).filter((m) => !m.locked);
   const providers = capabilities.providers
     .filter(
       (p) =>
@@ -107,18 +118,19 @@ async function choices() {
         p.providerId === 'google'
           ? resolveGoogleImageModel(settings.providerDefaults.google?.model)
           : undefined;
-      const state = p.canExecute
-        ? ('ready' as const)
-        : ['not_applicable', 'logged_in'].includes(p.subscriptionAuthState)
-          ? ('setup' as const)
-          : ('sign_in' as const);
+      const state =
+        p.canExecute && (p.providerId !== 'neon' || neonModels.length)
+          ? ('ready' as const)
+          : ['not_applicable', 'logged_in'].includes(p.subscriptionAuthState)
+            ? ('setup' as const)
+            : ('sign_in' as const);
       return {
         providerId: p.providerId,
         label: model ? getGoogleImageModelOption(model).displayName : p.label,
         state,
         ...(p.providerId === 'neon' && {
           neonModels,
-          neonModel: settings.providerDefaults.neon?.model ?? neonModels[0].id,
+          neonModel: selectedNeonModel(neonModels, settings.providerDefaults.neon?.model)?.id,
         }),
         ...(model && { googleImageModel: model }),
       };
@@ -146,7 +158,11 @@ async function prepare(request: GenerationRequest) {
   const [available, workspaces] = await Promise.all([choices(), listWorkspaces()]);
   const provider = available.providers.find((p) => p.providerId === providerId);
   if (provider?.state !== 'ready') fail('provider_unavailable');
-  if (providerId === 'neon' ? !findNeonModel(neonModel) : neonModel !== undefined)
+  if (
+    providerId === 'neon'
+      ? !provider.neonModels?.some((m) => m.id === neonModel)
+      : neonModel !== undefined
+  )
     fail('invalid_request');
   if (provider.googleImageModel !== googleImageModel) fail('provider_changed');
   const workspace = workspaces.find((w) => w.id === workspaceId);
@@ -391,8 +407,9 @@ export async function createExtensionGeneration(
         const input = generationInput.parse(value);
         await live();
         if (input.providerId === 'neon' && !input.neonModel)
-          input.neonModel =
-            (await getEditableStudioSettings()).providerDefaults.neon?.model ?? neonModels[0].id;
+          input.neonModel = (await choices()).providers.find(
+            (p) => p.providerId === 'neon',
+          )?.neonModel;
         if (input.providerId === 'google' && !input.googleImageModel)
           input.googleImageModel = resolveGoogleImageModel(
             (await getEditableStudioSettings()).providerDefaults.google?.model,

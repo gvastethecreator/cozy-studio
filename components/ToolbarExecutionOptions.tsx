@@ -1,8 +1,9 @@
-import { neonModels } from '../packages/shared/src/providers/neon';
+import { localizedServerText } from '../lib/serverText';
 import { Badge } from '@/components/ui/badge';
 import React from 'react';
 import {
   IconCheck as Check,
+  IconLock as Lock,
   IconAlertTriangleFilled as Warning,
   IconDeviceDesktopFilled as Monitor,
   IconX as Xmark,
@@ -170,15 +171,20 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
   const body = model.gateway ? (
     <div className="create-execution-body min-w-0">
       <div className="create-execution-options">
-        {neonModels.map((option) => {
+        {!model.gatewayModels.length && (
+          <p className="create-execution-warning">{t('server.neon.absent')}</p>
+        )}
+        {model.gatewayModels.map((option) => {
           const size = option.sizes.includes(model.gatewaySize) ? model.gatewaySize : '1K';
           const price = option.usd[size];
+          const unsupported = !option.locked && !model.compatibleModels.includes(option);
           return (
             <Toggle
               variant="ghost"
               key={option.id}
-              pressed={option.id === model.gateway?.id}
-              className="studio-menu-row create-execution-choice"
+              disabled={!!option.locked || unsupported}
+              pressed={!option.locked && option.id === model.gateway?.id}
+              className="studio-menu-row create-execution-choice disabled:opacity-100! data-disabled:opacity-100!"
               onClick={() => {
                 model.updateConfig('neonModel', option.id);
                 setIsExecutionOpen(false);
@@ -186,18 +192,35 @@ export default function ToolbarExecutionOptions({ model }: { model: ToolbarModel
             >
               <span className="create-execution-copy">
                 <strong>{option.label}</strong>
-                <span>
-                  {price ? t('neon.price', { size, price: String(price) }) : t('neon.variable')}
-                </span>
+                <small>
+                  {option.locked
+                    ? localizedServerText(option.locked, t('neon.locked'))
+                    : unsupported
+                      ? t('neon.incompatible')
+                      : option.conservative
+                        ? t('neon.unknown')
+                        : price === 0
+                          ? t('neon.free')
+                          : price !== undefined
+                            ? t('neon.price', { size, price: String(price) })
+                            : option.host
+                              ? t('neon.via', { host: option.host })
+                              : t('neon.variable')}
+                </small>
               </span>
-              {model.gateway?.id === option.id && (
+              {option.locked && <Lock width={14} height={14} aria-label={t('neon.locked')} />}
+              {!option.locked && model.gateway?.id === option.id && (
                 <Check width={14} height={14} aria-hidden="true" />
               )}
             </Toggle>
           );
         })}
       </div>
-      <div className="create-execution-warning">{t('neon.cost')}</div>
+      <div className="create-execution-warning">
+        {model.modelConflict
+          ? t('neon.choose', { models: model.compatibleModels.map((m) => m.short).join(', ') })
+          : t(model.catalogSource === 'built-in' ? 'neon.fallback' : 'neon.cost')}
+      </div>
     </div>
   ) : model.customModels.length > 0 ? (
     <div className="create-execution-body min-w-0">
@@ -1271,9 +1294,10 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                 }
                 options={providerSizes.map((size) => ({
                   value: size,
-                  label: model.gateway?.usd[size]
-                    ? t('neon.price', { size, price: String(model.gateway.usd[size]) })
-                    : size,
+                  label:
+                    model.gateway?.usd[size] !== undefined
+                      ? t('neon.price', { size, price: String(model.gateway.usd[size]) })
+                      : size,
                 }))}
                 onValueChange={(value) => {
                   const selected = providerSizes.find((size) => size === value);

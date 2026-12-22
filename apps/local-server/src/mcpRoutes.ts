@@ -1,5 +1,9 @@
-import { findNeonModel, neonCost, neonModels } from '../../../packages/shared/src/providers/neon';
-import { providerImageInputs } from '../../../packages/shared/src/providerImageInputs';
+import { readNeonCatalog } from './providers/neon/catalog';
+import { neonCost, selectedNeonModel } from '../../../packages/shared/src/providers/neon';
+import {
+  providerImageInputs,
+  withEditInput,
+} from '../../../packages/shared/src/providerImageInputs';
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import type { ComfyStartEnv } from './comfyStatusRoutes';
@@ -465,9 +469,32 @@ async function buildGenerationRequest(
       antigravityReasoningEffort: input.antigravityOptions?.reasoningEffort,
     });
   } else if (input.providerId === 'neon') {
-    const model = findNeonModel(
-      input.model ?? settings.providerDefaults.neon?.model ?? neonModels[0].id,
-    );
+    const { catalog } = await readNeonCatalog();
+    const model = input.model
+      ? catalog.images.find((m) => m.id === input.model)
+      : selectedNeonModel(catalog.images, settings.providerDefaults.neon?.model);
+    if (model && !model.locked) {
+      const needsInput = input.task === 'image_edit' || input.referenceIds.length > 0;
+      const requires = {
+        ...workflow?.workflow.requires,
+        minInputImages: Math.max(
+          workflow?.workflow.requires?.minInputImages ?? 0,
+          input.referenceIds.length,
+          needsInput ? 1 : 0,
+        ),
+      };
+      if (workflowProvider && !providerMeetsRequirements(workflowProvider, requires, model.id)) {
+        const choices = catalog.images
+          .filter((m) => !m.locked && providerMeetsRequirements(workflowProvider, requires, m.id))
+          .map((m) => m.id);
+        return {
+          error: `${model.label} cannot run this workflow${needsInput ? ' with image input' : ''}. ${choices.length ? 'Choose ' + choices.join(', ') + '.' : 'No enabled model meets the requirements.'}`,
+          code: 'unsupported_recipe_provider',
+        };
+      }
+    }
+    if (model?.locked)
+      return { error: 'This Neon model is locked. Check studio_providers for the cause.' };
     if (
       !model ||
       !model.sizes.includes(input.imageSize) ||
@@ -531,7 +558,7 @@ async function buildGenerationRequest(
     input.providerId !== 'google' &&
     (input.googleOptions ||
       (input.maskReferenceId && !maskedApi) ||
-      (!extension && input.imageSize === '8K') ||
+      (!extension && input.providerId !== 'neon' && input.imageSize === '8K') ||
       (input.providerId !== 'neon' &&
         (GOOGLE_EXTENDED_IMAGE_RATIOS as readonly string[]).includes(input.aspectRatio)))
   )
@@ -724,16 +751,10 @@ async function buildGenerationRequest(
           attachments.length > 0,
         );
     }
-    if (
-      input.task === 'image_edit' &&
-      (input.providerId === 'google' || maskedApi) &&
-      sourceSpec.assets.length > 0 &&
-      !sourceSpec.assets.some((asset) => asset.role === 'input' || asset.role === 'external_output')
-    ) {
-      sourceSpec.assets[0]!.role = 'input';
-      const baseRole = sourceSpec.quality?.referenceRoles[0];
-      if (baseRole) baseRole.role = 'input';
-    }
+    sourceSpec = withEditInput(
+      sourceSpec,
+      workflowProvider?.facts.editInput || input.providerId === 'google' || maskedApi,
+    );
     if (maskImage) {
       sourceSpec.assets.push({
         role: 'mask',
@@ -1299,7 +1320,13 @@ export function createMcpRoutes({
             );
             const imageInputs = providerImageInputs(
               provider.providerId,
-              settings.providerDefaults[provider.providerId]?.model ?? preflight?.defaultModel,
+              preflight?.neonCatalog
+                ? selectedNeonModel(
+                    preflight.neonCatalog.images,
+                    settings.providerDefaults.neon?.model,
+                  )?.id
+                : (settings.providerDefaults[provider.providerId]?.model ??
+                    preflight?.defaultModel),
             );
             const custom = extension
               ? { origin: 'extension', tested: extension.tested, facts: extension.facts }
@@ -1320,7 +1347,12 @@ export function createMcpRoutes({
               imageInputs,
               ...custom,
               ...(usage ? { usage } : {}),
-              ...(provider.providerId === 'neon' && { neonModels }),
+              ...(preflight.neonCatalog && {
+                canExecute: provider.canExecute && preflight.canAttemptExecution,
+                neonModels: preflight.neonCatalog.images,
+                neonVisionModels: preflight.neonCatalog.vision,
+                neonCatalogSource: preflight.neonCatalog.source,
+              }),
               localRuntimeState: preflight.localRuntimeState,
               diagnostics: preflight.diagnostics,
               ...(preflight.availableModels ? { availableModels: preflight.availableModels } : {}),
@@ -1341,6 +1373,17 @@ export function createMcpRoutes({
         const flags = (targetRecipeId: string) =>
           isRecipeUiOnly(targetRecipeId) ? { uiOnly: true } : {};
         const { owners, builtIns } = await mcpRecipeCatalog(extensionHost);
+        const { catalog } = await readNeonCatalog();
+        const modelsFor = (
+          requires?: import('../../../packages/shared/src/providers/manifest').WorkflowProviderRequirements,
+        ) =>
+          catalog.images
+            .filter(
+              (m) =>
+                !m.locked &&
+                providerMeetsRequirements(getProviderManifest('neon')!, requires, m.id),
+            )
+            .map((m) => m.id);
         const extensionSummary = (listing: ExtensionWorkflowListing) => ({
           id: listing.workflow.recipeId,
           title: listing.workflow.labels.en.title,
@@ -1358,6 +1401,7 @@ export function createMcpRoutes({
             }),
           paramsVersion: listing.workflow.paramsVersion,
           maxReferences: listing.workflow.references?.max ?? 0,
+          neonModels: modelsFor(listing.workflow.requires),
           ...(listing.workflow.requires && {
             requires: listing.workflow.requires,
             supportedProviders: workflowProvidersFor(listing.workflow.requires),
@@ -1399,7 +1443,12 @@ export function createMcpRoutes({
               400,
             );
           const helpers = await helperHints(helperQuery({ recipeId: entry.targetRecipeId }));
-          return c.json({ ...entry, ...flags(entry.targetRecipeId), ...(helpers && { helpers }) });
+          return c.json({
+            ...entry,
+            neonModels: modelsFor(entry.requires),
+            ...flags(entry.targetRecipeId),
+            ...(helpers && { helpers }),
+          });
         }
         const query = q?.trim().toLowerCase();
         return c.json({
@@ -1411,6 +1460,7 @@ export function createMcpRoutes({
               targetRecipeId: recipe.targetRecipeId,
               supportedTasks: recipe.supportedTasks,
               supportedProviders: recipe.supportedProviders,
+              neonModels: modelsFor(recipe.requires),
               requires: recipe.requires,
               requiredParameterIds: recipe.requiredParameterIds,
               ...flags(recipe.targetRecipeId),

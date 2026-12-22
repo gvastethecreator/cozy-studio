@@ -313,7 +313,7 @@ export function SettingsProvidersPanel({
                       <>
                         <span
                           aria-hidden="true"
-                          className={`settings-provider-status-dot ${providerRuntimeStatusDotClass(capability)}`}
+                          className={`settings-provider-status-dot ${meta.locked ? 'bg-[color:var(--wb-warning)]' : providerRuntimeStatusDotClass(capability)}`}
                         />
                         {meta.runtimeSummary ?? meta.readyLabel}
                       </>
@@ -348,6 +348,7 @@ export function SettingsProvidersPanel({
             {!extensionSelected && (
               <div className="settings-provider-model">
                 <ProviderExecutionDefaultsFields
+                  neonCatalog={preflightByProvider.get(defaultProviderId)?.neonCatalog}
                   value={selectedProviderDefaults}
                   onChange={updateSelectedProviderDefaults}
                   availableModels={preflightByProvider.get(defaultProviderId)?.availableModels}
@@ -447,8 +448,12 @@ function resolveProviderAccountPresentation(
     subscriptionId || provider.providerId === 'neon' || provider.providerId === 'comfy'
       ? null
       : providerSecretLabel(preflight?.secretState, preflight?.secretSource);
-  const readyLabel =
-    provider.providerId === 'chatgpt' && provider.canExecute
+  const locked =
+    preflight?.neonCatalog?.source === 'branch' &&
+    !preflight.neonCatalog.images.some((m) => !m.locked);
+  const readyLabel = locked
+    ? t('neon.locked')
+    : provider.providerId === 'chatgpt' && provider.canExecute
       ? t('diag.connected')
       : providerReadyLabel({ canExecute: provider.canExecute, status: provider.status });
   const attention =
@@ -465,7 +470,7 @@ function resolveProviderAccountPresentation(
           : localizedServerText(provider.detailText, provider.detail);
   const runtimeSummary = [runtimeLabel, secretLabel].filter(Boolean).join(' · ') || null;
   const extraDiagnostics = localizedDiagnostics(preflight, provider.detail).join(' ') || null;
-  return { subscriptionId, readyLabel, attention, runtimeSummary, extraDiagnostics };
+  return { subscriptionId, readyLabel, attention, runtimeSummary, extraDiagnostics, locked };
 }
 
 interface ProviderAccountProps {
@@ -662,7 +667,11 @@ function ProviderAccountAuthControls({
   return (
     <>
       {apiKey && onApiKeyChanged ? (
-        <ProviderApiKeyControls status={apiKey} onChanged={onApiKeyChanged} />
+        <ProviderApiKeyControls
+          status={apiKey}
+          onChanged={onApiKeyChanged}
+          onChecked={onRefreshProviders}
+        />
       ) : null}
       {provider.providerId === 'google' ? (
         <GoogleProviderAuthControls onCredentialsChanged={onRefreshProviders} />

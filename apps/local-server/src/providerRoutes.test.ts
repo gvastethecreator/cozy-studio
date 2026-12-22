@@ -75,8 +75,9 @@ function createAntigravityRuntimeReport(): AntigravityRuntimeDoctorReport {
   };
 }
 
-function createRoutes(sources: ProviderRuntimeSources) {
+function createRoutes(sources: ProviderRuntimeSources, env?: Record<string, string>) {
   return createProviderRoutes({
+    env,
     readProviderRuntimeSnapshot: createProviderRuntimeSnapshotReader(sources),
     readChatgptUsageStatus: async () => UNKNOWN_CHATGPT_USAGE,
     readChatgptCreditSpend: () => 'ask',
@@ -335,13 +336,43 @@ describe('providerRoutes', () => {
     expect(Array.isArray(payload.providers)).toBe(true);
   });
 
-  it('returns runtime preflight providers snapshot', async () => {
-    const routes = createRoutes({
-      readSettings: () => createDefaultEditableStudioSettings(),
-      readCodexRuntime: () => createCodexRuntimeReport(),
-      readGrokRuntime: () => createGrokRuntimeReport(),
-      readAntigravityRuntime: () => createAntigravityRuntimeReport(),
+  it('returns runtime preflight providers snapshot', async ({ onTestFinished }) => {
+    const image = { input_modalities: ['text', 'image'], output_modalities: ['text', 'image'] };
+    const vision = { ...image, output_modalities: ['text'] };
+    const locked = {
+      id: 'gemini-3-pro-image',
+      enabled: false,
+      unavailable_reason: 'account_verification_required',
+    };
+    const list = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json({
+        data: [
+          { id: 'gemini-nano-banana-3', enabled: true, architecture: image },
+          locked,
+          { id: 'gemini-new-image', enabled: true, architecture: image },
+          { id: 'gpt-6-luna', enabled: true, architecture: vision },
+          { id: 'gpt-6-2-sol', enabled: true, architecture: image },
+          { id: 'gpt-6-1-terra', enabled: true, architecture: image },
+          { id: 'text-model', enabled: true, architecture: vision },
+          { id: 'embedding', enabled: true, architecture: { output_modalities: ['embedding'] } },
+        ],
+      }),
+    );
+    onTestFinished(() => {
+      list.mockRestore();
     });
+    const routes = createRoutes(
+      {
+        readSettings: () => createDefaultEditableStudioSettings(),
+        readCodexRuntime: () => createCodexRuntimeReport(),
+        readGrokRuntime: () => createGrokRuntimeReport(),
+        readAntigravityRuntime: () => createAntigravityRuntimeReport(),
+      },
+      {
+        NEON_AI_GATEWAY_TOKEN: 'fixture-token',
+        NEON_AI_GATEWAY_BASE_URL: 'http://127.0.0.1:19463',
+      },
+    );
 
     const response = await routes.request('/preflight');
     expect(response.status).toBe(200);
@@ -349,6 +380,80 @@ describe('providerRoutes', () => {
     const payload = (await response.json()) as {
       providers?: Array<{ providerId: string; canAttemptExecution: boolean }>;
     };
+    const neon = payload.providers?.find((p) => p.providerId === 'neon');
+    expect(neon).toMatchObject({
+      neonCatalog: {
+        source: 'branch',
+        images: expect.arrayContaining([
+          expect.objectContaining({
+            id: 'gemini-nano-banana-3',
+            sizes: ['1K', '2K', '4K', '8K'],
+            usd: { '1K': 0, '2K': 0, '4K': 0, '8K': 0 },
+          }),
+          expect.objectContaining({
+            id: 'gemini-new-image',
+            conservative: true,
+            sizes: ['1K'],
+            maxInputImages: 0,
+          }),
+          expect.objectContaining({ id: 'gpt-image-2', host: 'gpt-6-luna' }),
+          expect.objectContaining({ id: locked.id, locked: { code: 'neon.verify' } }),
+        ]),
+      },
+    });
+    expect(neon).toHaveProperty(
+      'availableModels',
+      expect.arrayContaining(['gemini-new-image', 'gpt-image-2']),
+    );
+    expect(JSON.stringify(neon)).not.toMatch(/fixture-token|text-model|embedding/);
+    await routes.request('/preflight');
+    expect(list).toHaveBeenCalledTimes(1);
+    const textOnly = [
+      {
+        id: 'open-text',
+        enabled: true,
+        architecture: { input_modalities: ['text'], output_modalities: ['text'] },
+      },
+      { id: 'open-vision', enabled: true, architecture: vision, structured_output: true },
+    ];
+    const testConnection = async (data: unknown[]) => {
+      list.mockResolvedValueOnce(Response.json({ data }));
+      return (await routes.request('/neon/test', { method: 'POST' })).json();
+    };
+    expect(await testConnection(textOnly)).toMatchObject({
+      ok: false,
+      message: { code: 'neon.absent' },
+    });
+    expect(
+      await testConnection([
+        ...textOnly,
+        ...['gemini-3-pro-image', 'gemini-nano-banana-3'].map((id) => ({
+          id,
+          enabled: false,
+          architecture: image,
+          unavailable_reason: 'billing_country_required',
+        })),
+      ]),
+    ).toMatchObject({ ok: false, message: { code: 'neon.country' } });
+    const blocked = await (await routes.request('/preflight')).json();
+    expect(
+      blocked.providers.find((p: { providerId: string }) => p.providerId === 'neon'),
+    ).toMatchObject({ canAttemptExecution: false, availableModels: [] });
+    const check = (reason: string) => testConnection([{ ...locked, unavailable_reason: reason }]);
+    expect(await check('paid_plan_required')).toMatchObject({
+      ok: false,
+      message: { code: 'neon.plan' },
+    });
+    expect(await check('daily_spend_limit_exceeded')).toMatchObject({
+      ok: false,
+      message: { code: 'neon.daily' },
+    });
+    expect(await check('policy_pending')).toMatchObject({
+      message: { params: { reason: 'policy_pending' } },
+    });
+    expect(JSON.stringify(await check('https://invalid.example/fixture-token'))).not.toContain(
+      'fixture-token',
+    );
     expect(payload).toHaveProperty('providers');
     expect(payload.providers).toEqual(
       expect.arrayContaining([

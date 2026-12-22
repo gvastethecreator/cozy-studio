@@ -129,7 +129,13 @@ export function prepareStudioGenerationRequest({
                 : previousInteractionId || undefined,
           }
         : undefined;
-  const providerMaxReferences = resolveProviderMaxInputImages(providerId, googleImageModel);
+  const imageModel =
+    providerId === 'neon'
+      ? (configOverrides?.neonModel ?? generationConfig.neonModel)
+      : googleImageModel;
+  const providerMaxReferences = resolveProviderMaxInputImages(providerId, imageModel);
+  if (baseAttachments.length && providerId === 'neon' && !providerMaxReferences)
+    return { ok: false, message: t('server.neon.edit') };
   const maxAttachments = Math.min(
     recipe?.maxReferences ?? providerMaxReferences,
     providerMaxReferences,
@@ -183,7 +189,7 @@ export function prepareStudioGenerationRequest({
   const recipeProviderBlock = resolveRecipeProviderBlock(
     providerId,
     effectiveRecipeId ?? null,
-    googleImageModel,
+    imageModel,
     googleImageOptions,
   );
   if (recipeProviderBlock) {
@@ -223,7 +229,7 @@ export function prepareStudioGenerationRequest({
       aspectRatio: resolveProviderAspectRatio(
         providerId,
         configOverrides?.aspectRatio ?? generationConfig.aspectRatio,
-        googleImageModel,
+        imageModel,
       ),
       googleImageModel,
       googleImageOptions,

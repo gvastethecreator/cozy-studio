@@ -94,6 +94,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_suggest_groups', untrusted: true },
   { name: 'studio_jobs', untrusted: true },
   { name: 'studio_job', untrusted: true },
+  { name: 'studio_providers', untrusted: true },
   { name: 'studio_recipes', untrusted: true },
   { name: 'studio_plan_generation', untrusted: true },
   { name: 'studio_generate' },
@@ -300,9 +301,15 @@ async function generateWithConfirmation(
                   total: String(plan.costEstimate.total),
                   currency: plan.costEstimate.currency,
                 }),
-                ...(plan.providerId === 'neon' ? [t('neon.cost')] : []),
+                ...(plan.providerId === 'neon'
+                  ? [t(plan.costEstimate.total === 0 ? 'neon.free' : 'neon.cost')]
+                  : []),
               ]
-            : [plan.providerId === 'neon' ? t('neon.variable') : t('agentConfirm.noCost')]),
+            : [
+                plan.providerId === 'neon'
+                  ? t(plan.model === 'gpt-image-2' ? 'neon.variable' : 'neon.unknown')
+                  : t('agentConfirm.noCost'),
+              ]),
     ],
     note: prompt.length <= 280 ? t('agentConfirm.prompt', { prompt }) : undefined,
     review:

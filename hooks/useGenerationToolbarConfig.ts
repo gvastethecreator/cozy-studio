@@ -1,4 +1,5 @@
 import type { ToolbarProps } from '../components/Toolbar';
+import { selectedNeonModel, neonModels } from '../packages/shared/src/providers/neon';
 import { resolveProviderMaxInputImages } from '../lib/composerProviderProjection';
 import type { GenerationProviderId } from '../packages/shared/src';
 import type { Attachment } from '../types';
@@ -43,6 +44,7 @@ interface GenerationToolbarSyncContext {
 
 interface GenerationToolbarProviderContext {
   activeProviderId: GenerationProviderId;
+  neonCatalog?: ToolbarProps['neonCatalog'];
   providerDefaultImageModel?: ToolbarProps['providerDefaultImageModel'];
   antigravityModels?: ToolbarProps['antigravityModels'];
   antigravityDefaultModel?: ToolbarProps['antigravityDefaultModel'];
@@ -83,7 +85,10 @@ export function buildGenerationToolbarProps({
     provider.activeProviderId === 'google'
       ? (config.generationConfig.googleImageModel ?? provider.providerDefaultImageModel)
       : provider.activeProviderId === 'neon'
-        ? (config.generationConfig.neonModel ?? provider.providerDefaultImageModel)
+        ? selectedNeonModel(
+            provider.neonCatalog?.images ?? neonModels,
+            config.generationConfig.neonModel ?? provider.providerDefaultImageModel,
+          )?.id
         : provider.providerDefaultImageModel,
   );
   const maxAttachments = Math.min(config.maxAttachments, providerMaxAttachments);

@@ -1,3 +1,4 @@
+import { withEditInput } from '../../../../../packages/shared/src/providerImageInputs';
 import { createProviderSessionContract } from '../../../../../packages/shared/src/generationContracts';
 import {
   neonModels,
@@ -6,14 +7,8 @@ import {
 import { serverText } from '../../../../../packages/shared/src/serverMessages';
 import type { ProviderAdapter } from '../adapter';
 import { compileHostedImageApiInput } from '../externalProviderInputs';
-import {
-  addressNames,
-  issues,
-  neonAddress,
-  neonOrigin,
-  tokenNames,
-  checkNeonConnection,
-} from './connection';
+import { addressNames, issues, neonAddress, neonOrigin, tokenNames } from './connection';
+import { readNeonCatalog } from './catalog';
 import { createNeonExecutor, validNeonOptions } from './executor';
 
 const contract = createProviderSessionContract({
@@ -26,7 +21,12 @@ export const neonProviderAdapter: ProviderAdapter = {
   manifest: neonProviderManifest,
   workerTarget: 'external',
   compile: (job) =>
-    compileHostedImageApiInput({ job, contract, providerId: 'neon', apiFamily: 'neon_image' }),
+    compileHostedImageApiInput({
+      job: job.sourceSpec ? { ...job, sourceSpec: withEditInput(job.sourceSpec, true) } : job,
+      contract,
+      providerId: 'neon',
+      apiFamily: 'neon_image',
+    }),
   defaults: () => ({ model: neonModels[0].id, reasoningEffort: 'minimal', serviceTier: null }),
   createExecutor: createNeonExecutor,
   apiKey: {
@@ -34,8 +34,8 @@ export const neonProviderAdapter: ProviderAdapter = {
     envNames: tokenNames,
     address: { envNames: addressNames, normalize: neonOrigin },
     test: async (env, store) => {
-      const result = await checkNeonConnection(env, store);
-      return { ok: result === 'ok', message: serverText(`neon.${result}`) };
+      const { ok, message } = await readNeonCatalog(env, store, true);
+      return { ok, message };
     },
   },
   envRuntime: {
@@ -48,6 +48,12 @@ export const neonProviderAdapter: ProviderAdapter = {
   },
   intake: {
     checkExecution({ execution, sourceSpec }) {
+      if (
+        sourceSpec?.task === 'image_edit' &&
+        (!neonModels.some((m) => m.id === execution.model && m.maxInputImages > 0) ||
+          !sourceSpec.assets.some((a) => a.role === 'input' || a.role === 'external_output'))
+      )
+        return { status: 400, body: { error: issues.edit, errorText: serverText('neon.edit') } };
       if (!validNeonOptions(execution.model, sourceSpec?.output, sourceSpec?.assets))
         return {
           status: 400,

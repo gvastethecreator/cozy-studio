@@ -5530,15 +5530,42 @@ export const es: Dictionary = {
   'server.neon.branch': 'Usa un token de esta rama de Neon o de una rama superior.',
   'server.neon.model': 'Elige un modelo de imagen habilitado en esta rama de Neon.',
   'server.neon.credits':
-    'Pide a un administrador que agregue créditos en Neon Billing. Saldo mínimo de 2 USD.',
+    'Pide a un administrador que recargue créditos en Neon Billing hasta alcanzar al menos 2 USD.',
   'server.neon.daily':
-    'Límite diario de gasto de Neon alcanzado. Espera al reinicio o solicita un aumento.',
+    'Alcanzaste el límite diario de Neon, espera al reinicio o solicita un aumento.',
   'server.neon.rate':
     'Neon alcanzó el límite de solicitudes. Espera un minuto y vuelve a intentar.',
   'server.neon.large': 'Imagen demasiado grande. Reduce el tamaño de entrada o salida.',
   'server.neon.options': 'Revisa modelo, tamaño, proporción y entrada. No se admiten máscaras.',
   'server.neon.failed':
     'Neon no devolvió una respuesta válida. Revisa la dirección de la rama y el estado del servicio.',
+  'server.neon.edit':
+    'Para editar, agrega una imagen y elige Banana 3, Banana 2.1, Flash 3.1 o Pro 3.',
+  'server.neon.country':
+    'Aunque tengas saldo, prueba a agregar una tarjeta con tu país de facturación en Neon Billing → Payment info sin cambiar de plan.',
+  'server.neon.plan':
+    'Pide a un administrador que agregue una tarjeta y compre créditos de Neon o revise el plan.',
+  'server.neon.verify':
+    'Espera unos minutos mientras Neon verifica tu cuenta tras la primera compra de créditos.',
+  'server.neon.restricted':
+    'Contacta a soporte de Neon para revisar la restricción de esta cuenta.',
+  'server.neon.unavailable':
+    'Este modelo no está disponible para tu cuenta, elige otro o contacta a soporte de Neon.',
+  'server.neon.absent':
+    'La rama no ofrece modelos de imagen compatibles, revisa la dirección en Neon Connect.',
+  'server.neon.unknown':
+    'Modelo bloqueado ({reason}), revisa el acceso en Neon o contacta a soporte.',
+  'server.neon.host': 'Habilita en Neon un modelo de OpenAI que genere imágenes.',
+  'neon.incompatible': 'Modelo incompatible',
+  'neon.change': 'Cambiar modelo',
+  'neon.choose': 'Elige un modelo compatible entre {models}.',
+  'neon.free': 'Gratis por ahora · Requiere créditos',
+  'neon.unknown': '1K · 1:1 · Valores básicos · Sin precio publicado',
+  'neon.locked': 'Bloqueado',
+  'neon.fallback': 'Lista integrada · Prueba la conexión para ver el acceso de la rama',
+  'neon.noneEnabled': 'Esta rama no tiene modelos de imagen habilitados',
+  'neon.empty': 'Sin modelos de imagen',
+  'neon.via': 'Precio variable · Vía {host}',
   'server.neon.ok': 'Conectado. Hay modelos de imagen disponibles.',
   'neon.url': 'Dirección de la rama',
   'neon.test': 'Probar conexión',
@@ -5548,7 +5575,7 @@ export const es: Dictionary = {
   'neon.price': '{size} · USD {price}',
   'neon.default': 'Auto',
   'neon.cost': 'Solo imagen. Los tokens se cobran aparte.',
-  'neon.variable': 'Precio variable más tokens de GPT-6 Luna.',
+  'neon.variable': 'Precio variable más los tokens del modelo base.',
   'neon.missing': 'Configura Neon',
   'server.detail.fal.active': 'El adaptador de fal.ai está disponible.',
   'server.detail.fal.planned':

@@ -27,6 +27,7 @@ export async function checkExtensionWorkflowIntake(
     Partial<Pick<ExtensionHost, 'runs'>>,
   spec: GenerationTaskSpec,
   workspaceId?: string,
+  model?: string | null,
 ): Promise<{ issue: ExtensionWorkflowIssue | null; run?: RunApproval } | null> {
   if (!spec.recipeId) return null;
   const listing = await host.findWorkflow(spec.recipeId);
@@ -47,7 +48,7 @@ export async function checkExtensionWorkflowIntake(
         message: `${listing.extensionTitle} has no readable parameter schema for ${listing.workflow.recipeId}.`,
       },
     };
-  const message = checkExtensionWorkflowSpec(listing.workflow, schema.schema, spec);
+  const message = checkExtensionWorkflowSpec(listing.workflow, schema.schema, spec, model);
   if (!message && listing.workflow.runs) {
     if (host.runs && workspaceId) {
       try {

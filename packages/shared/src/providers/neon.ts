@@ -1,10 +1,21 @@
-import { defineProviderManifest } from './manifest';
+import { defineProviderManifest, type ProviderFeature } from './manifest';
 import type { StudioImageSize } from '../providerCapabilities';
 
 const standard = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
 const wide = [...standard, '1:4', '4:1', '1:8', '8:1'];
-export interface NeonModel {
+export interface NeonAccess {
   id: string;
+  locked?: import('../serverMessages').ServerText;
+}
+export interface NeonCatalog {
+  images: readonly NeonModel[];
+  vision: readonly NeonAccess[];
+  source: 'branch' | 'built-in';
+}
+export interface NeonModel extends NeonAccess {
+  features: readonly ProviderFeature[];
+  conservative?: boolean;
+  host?: string;
   label: string;
   short: string;
   sizes: StudioImageSize[];
@@ -13,6 +24,7 @@ export interface NeonModel {
   usd: Partial<Record<StudioImageSize, number>>;
 }
 
+const geminiFeatures = ['multi_reference', 'precise_edit', 'exact_layout'] as const;
 // Image output only. Prompt and thinking tokens are metered separately.
 // https://neon.com/docs/ai-gateway/models#image-output-pricing
 export const neonModels: readonly NeonModel[] = [
@@ -21,17 +33,29 @@ export const neonModels: readonly NeonModel[] = [
     label: 'Gemini Nano Banana 2.1',
     short: 'Banana 2.1',
     sizes: ['1K', '2K', '4K'],
+    features: geminiFeatures,
     ratios: wide,
-    maxInputImages: 1,
+    maxInputImages: 14,
     usd: { '1K': 0.034, '2K': 0.05, '4K': 0.113 },
+  },
+  {
+    id: 'gemini-nano-banana-3',
+    label: 'Gemini Nano Banana 3',
+    short: 'Banana 3',
+    sizes: ['1K', '2K', '4K', '8K'],
+    features: geminiFeatures,
+    ratios: wide,
+    maxInputImages: 14,
+    usd: { '1K': 0, '2K': 0, '4K': 0, '8K': 0 },
   },
   {
     id: 'gemini-3-1-flash-image',
     label: 'Gemini 3.1 Flash Image',
     short: 'Flash 3.1',
     sizes: ['512px', '1K', '2K', '4K'],
+    features: geminiFeatures,
     ratios: wide,
-    maxInputImages: 1,
+    maxInputImages: 14,
     usd: { '512px': 0.045, '1K': 0.067, '2K': 0.101, '4K': 0.151 },
   },
   {
@@ -39,14 +63,16 @@ export const neonModels: readonly NeonModel[] = [
     label: 'Gemini 3 Pro Image',
     short: 'Pro 3',
     sizes: ['1K', '2K', '4K'],
+    features: geminiFeatures,
     ratios: standard,
-    maxInputImages: 1,
+    maxInputImages: 14,
     usd: { '1K': 0.134, '2K': 0.134, '4K': 0.24 },
   },
   {
     id: 'gpt-image-2',
     label: 'GPT Image 2',
     short: 'GPT Image 2',
+    features: ['exact_layout'],
     sizes: ['1K'],
     ratios: ['1:1'],
     maxInputImages: 0,
@@ -54,12 +80,34 @@ export const neonModels: readonly NeonModel[] = [
   },
 ];
 export const findNeonModel = (id?: string | null) => neonModels.find((model) => model.id === id);
+// Unknown ids have no privileges. Only a positive branch listing authorizes a request.
+export function neonImageFacts(id: string): NeonModel {
+  return (
+    findNeonModel(id) ?? {
+      id,
+      label: id,
+      short: id,
+      sizes: ['1K'],
+      ratios: ['1:1'],
+      maxInputImages: 0,
+      usd: {},
+      conservative: true,
+      features: [],
+    }
+  );
+}
+export function selectedNeonModel(models: readonly NeonModel[], id?: string | null) {
+  return models.find((m) => m.id === id) ?? models.find((m) => !m.locked) ?? models[0];
+}
 export function neonCost(modelId: string | null | undefined, size: StudioImageSize, count: number) {
   const perImage = findNeonModel(modelId)?.usd[size];
   return perImage === undefined
     ? {
         costEstimate: null,
-        costNote: 'Variable image price plus GPT-6 Luna input and output tokens.',
+        costNote:
+          modelId === 'gpt-image-2'
+            ? 'Variable image price plus the host model’s tokens.'
+            : 'No published price. Conservative defaults of 1K and 1:1.',
       }
     : {
         costEstimate: {
@@ -69,7 +117,10 @@ export function neonCost(modelId: string | null | undefined, size: StudioImageSi
           imageSize: size,
           total: Math.round(perImage * count * 1000) / 1000,
         },
-        costNote: 'Image output only. Prompt, text and thinking tokens cost extra.',
+        costNote:
+          perImage === 0
+            ? 'Currently free. Neon still requires credits.'
+            : 'Image output only. Prompt, text and thinking tokens cost extra.',
       };
 }
 export const neonProviderManifest = defineProviderManifest({
@@ -80,9 +131,12 @@ export const neonProviderManifest = defineProviderManifest({
   auth: { apiKey: true },
   requiresSecret: true,
   facts: {
-    maxInputImages: 1,
+    features: geminiFeatures,
+    workflowModels: neonModels,
+    editInput: true,
+    maxInputImages: 14,
     maxOutputCount: 1,
-    imageSizes: ['512px', '1K', '2K', '4K'],
+    imageSizes: ['512px', '1K', '2K', '4K', '8K'],
     controls: ['model', 'ratio', 'size', 'negative'],
   },
   readiness: {

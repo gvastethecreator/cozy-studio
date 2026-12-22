@@ -1,4 +1,7 @@
-import { providerImageInputs } from '../../../packages/shared/src/providerImageInputs';
+import {
+  withEditInput,
+  providerImageInputs,
+} from '../../../packages/shared/src/providerImageInputs';
 import { errorServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import type {
   ChatgptUsageStatus,
@@ -117,6 +120,7 @@ export interface PersistentJobIntakeDependencies {
   checkExtensionWorkflow?: (
     spec: GenerationTaskSpec,
     workspaceId: string,
+    model?: string | null,
   ) => Promise<{ issue: { code: string; message: string } | null; run?: RunApproval } | null>;
   runRetryGuard?: (job: Job) => Promise<(() => boolean) | undefined>;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
@@ -424,14 +428,23 @@ export function createPersistentJobIntake({
       if (structuralValidationError) {
         return { ok: false, error: { status: 400, body: structuralValidationError } };
       }
-      sourceSpec = cloneValidatedSourceSpec(sourceSpec);
+      sourceSpec = withEditInput(cloneValidatedSourceSpec(sourceSpec));
       // A restored draft, batch or direct caller cannot bring a prior owner's authority.
       delete sourceSpec.metadata.extensionRun;
     }
 
+    const execution = resolveEffectiveJobExecutionOptions({
+      providerId,
+      explicit: request.execution,
+      settings: readEditableSettings(),
+      bootstrap:
+        providerId === 'chatgpt'
+          ? CODEX_HTTP_EXECUTION_DEFAULTS
+          : resolveBootstrapExecution(providerId),
+    });
     // Resolve the extension owner before references are persisted (ADR 0019).
     const extensionWorkflow = sourceSpec
-      ? await checkExtensionWorkflow(sourceSpec, workspaceId)
+      ? await checkExtensionWorkflow(sourceSpec, workspaceId, execution.model)
       : null;
     // Only Default and Styles can proceed without an enabled owner.
     const ownerIssue = (extensionWorkflow ?? checkUnclaimedWorkflow(sourceSpec?.recipeId))?.issue;
@@ -506,15 +519,6 @@ export function createPersistentJobIntake({
         error: { status: 400, body: providerBlocker as Record<string, unknown> },
       };
     }
-    const execution = resolveEffectiveJobExecutionOptions({
-      providerId,
-      explicit: request.execution,
-      settings: readEditableSettings(),
-      bootstrap:
-        providerId === 'chatgpt'
-          ? CODEX_HTTP_EXECUTION_DEFAULTS
-          : resolveBootstrapExecution(providerId),
-    });
     const adapter = getProviderAdapter(providerId);
     const intake = adapter?.intake;
     if (isExtensionProviderId(providerId) && !adapter)

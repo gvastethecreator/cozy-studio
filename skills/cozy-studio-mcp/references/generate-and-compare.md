@@ -2,7 +2,7 @@
 
 For a provider with `origin: "extension"` in `studio_providers`, use its exact id, Default or a compatible 3D workflow and only the controls in `facts.controls`. Omit `model` or pass `default`. Use reference ids from the target workspace. Masks and provider-specific options are unavailable. Call `studio_plan_generation` first. Review the plan, then pass its `providerApprovalId` as `expectedProviderApprovalId` to `studio_generate`. If it changes, stop and review the new plan with the user. A missing price means the cost is unknown. Ask the user before any paid call. Only the user can approve destinations and manage keys in Settings. If the job needs review after submission, inspect its saved result before considering another request.
 
-For Neon, show the plan’s `costEstimate` and `costNote` before spending prepaid credits. Gemini prices cover only image output. GPT Image 2 also bills GPT-6 Luna tokens and has no fixed estimate.
+For Neon, show the plan’s `costEstimate` and `costNote` before spending prepaid credits. Gemini prices cover only image output. Nano Banana 3 currently costs zero but requires credits. GPT Image 2 bills host tokens too. A model with conservative defaults has no price estimate.
 
 For a direct animated GIF, set `outputFormat: "gif"` and `providerId: "openai"` with a text prompt describing motion and no references. The OpenAI Images provider needs a configured key and a GPT Image 2.6 Flare or Sunburst model. This route uses API credits.
 

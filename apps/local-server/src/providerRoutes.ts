@@ -1,3 +1,4 @@
+import { readNeonCatalog } from './providers/neon/catalog';
 import { Hono } from 'hono';
 import type { ReadProviderRuntimeSnapshot } from './providerRuntimeSnapshot';
 import type {
@@ -87,7 +88,23 @@ export function createProviderRoutes({
 
   routes.get('/preflight', async (c) => {
     const snapshot = await readProviderRuntimeSnapshot({ settledFor: SETTLED_PROVIDERS });
-    return c.json({ providers: snapshot.preflights });
+    const { catalog } = await readNeonCatalog(env, secretStore);
+    const enabled = catalog.images.filter((m) => !m.locked);
+    return c.json({
+      providers: snapshot.preflights.map((p) =>
+        p.providerId !== 'neon'
+          ? p
+          : {
+              ...p,
+              neonCatalog: catalog,
+              canAttemptExecution: p.canAttemptExecution && enabled.length > 0,
+              defaultModel:
+                enabled.find((m) => m.id === p.defaultModel)?.id ?? enabled[0]?.id ?? null,
+              availableModels: enabled.map((m) => m.id),
+              availableModelOptions: enabled.map(({ id, short }) => ({ id, label: short })),
+            },
+      ),
+    });
   });
 
   const usageReaders: Record<string, (force: boolean) => Promise<ProviderUsageStatus>> = {

@@ -1,3 +1,4 @@
+import { neonProviderManifest } from '../../packages/shared/src/providers/neon';
 import { describe, expect, it } from 'vitest';
 
 import { createRecipeProviderDirectives } from '../../packages/shared/src/recipeProviderDirectives';
@@ -108,7 +109,7 @@ describe('recipeModules', () => {
       title: 'Styles',
       defaultTask: 'image_generate',
       supportedTasks: ['image_generate', 'image_edit', 'style_preset_card'],
-      supportedProviders: ['codex', 'chatgpt', 'grok', 'google', 'antigravity', 'dry_run'],
+      supportedProviders: ['codex', 'chatgpt', 'grok', 'google', 'antigravity', 'neon', 'dry_run'],
     });
     expect(styles?.parameters.map((parameter) => parameter.id)).toContain('presetId');
   });
@@ -155,6 +156,7 @@ describe('recipeModules', () => {
       'chatgpt',
       'dry_run',
       'google',
+      'neon',
     ]);
     expect(builtInProvidersFor({ features: ['multi_reference'] }).sort()).toEqual([
       'antigravity',
@@ -162,18 +164,44 @@ describe('recipeModules', () => {
       'codex',
       'dry_run',
       'google',
+      'neon',
     ]);
     expect(builtInProvidersFor({ features: ['exact_layout'] }).sort()).toEqual([
       'chatgpt',
       'codex',
       'dry_run',
       'google',
+      'neon',
     ]);
     expect(builtInProvidersFor({ features: ['perception_maps'] }).sort()).toEqual([
       'antigravity',
       'dry_run',
       'google',
     ]);
+    expect(
+      providerMeetsRequirements(
+        neonProviderManifest,
+        { features: ['precise_edit'] },
+        'gemini-nano-banana-2-1',
+      ),
+    ).toBe(true);
+    expect(
+      providerMeetsRequirements(
+        neonProviderManifest,
+        { features: ['precise_edit'] },
+        'gpt-image-2',
+      ),
+    ).toBe(false);
+    expect(
+      providerMeetsRequirements(
+        neonProviderManifest,
+        { features: ['exact_layout'] },
+        'gpt-image-2',
+      ),
+    ).toBe(true);
+    expect(
+      providerMeetsRequirements(neonProviderManifest, { features: ['exact_layout'] }, 'new-model'),
+    ).toBe(false);
     // A custom provider has only the features it declares.
     const custom = {
       tested: true,
@@ -249,7 +277,15 @@ describe('recipeModules', () => {
       output: { count: 1, aspectRatio: '1:1' },
       metadata: {
         recipeModule: {
-          supportedProviders: ['codex', 'chatgpt', 'grok', 'google', 'antigravity', 'dry_run'],
+          supportedProviders: [
+            'codex',
+            'chatgpt',
+            'grok',
+            'google',
+            'antigravity',
+            'neon',
+            'dry_run',
+          ],
         },
       },
     });
@@ -325,6 +361,7 @@ describe('recipeModules', () => {
       'chatgpt',
       'dry_run',
       'google',
+      'neon',
     ]);
     expect(builtInProvidersFor({ features: ['multi_reference'] }).sort()).toEqual([
       'antigravity',
@@ -332,12 +369,14 @@ describe('recipeModules', () => {
       'codex',
       'dry_run',
       'google',
+      'neon',
     ]);
     expect(builtInProvidersFor({ features: ['exact_layout'] }).sort()).toEqual([
       'chatgpt',
       'codex',
       'dry_run',
       'google',
+      'neon',
     ]);
     expect(builtInProvidersFor({ features: ['perception_maps'] }).sort()).toEqual([
       'antigravity',
@@ -539,7 +578,7 @@ describe('recipeModules', () => {
         recipeModule: {
           id: recipeId,
           title: 'Board',
-          supportedProviders: ['codex', 'chatgpt', 'google', 'dry_run'],
+          supportedProviders: ['codex', 'chatgpt', 'google', 'neon', 'dry_run'],
         },
       },
     });

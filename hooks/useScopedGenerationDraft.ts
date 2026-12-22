@@ -76,16 +76,34 @@ function collectWorkspaceAttachments(
     : unique;
 }
 
+// A workflow can reject a gateway model, but opening it must not change the choice.
+function workspaceDraft(
+  drafts: Record<string, ImageGenerationConfig>,
+  scope: string,
+  workspace: string,
+) {
+  const active = drafts[scope] ?? DEFAULT_GENERATION_CONFIG;
+  if (active.neonModel) return active;
+  const model = Object.entries(drafts).find(
+    ([key, value]) => key.startsWith(`${workspace}:`) && value.neonModel,
+  )?.[1].neonModel;
+  return model ? { ...active, neonModel: model } : active;
+}
 function shareWorkspaceAttachments(
   drafts: Record<string, ImageGenerationConfig>,
   workspace: string,
   attachments: ImageGenerationConfig['attachments'],
+  neonModel?: string,
 ) {
   return Object.fromEntries(
     Object.entries(drafts).map(([key, draft]) => [
       key,
       key.startsWith(`${workspace}:`)
-        ? withWorkspaceAttachments(draft, { ...draft, attachments })
+        ? withWorkspaceAttachments(draft, {
+            ...draft,
+            attachments,
+            ...(neonModel && { neonModel }),
+          })
         : draft,
     ]),
   );
@@ -134,7 +152,7 @@ export function useScopedGenerationDraft(
   }, [draftsReady, studioDraft, workspace, notify]);
   const scopeDraft = getRecipeDraft(getScopeRecipe(scope));
   const config = useMemo(() => {
-    const active = drafts[scope] ?? DEFAULT_GENERATION_CONFIG;
+    const active = workspaceDraft(drafts, scope, workspace);
     const shared = withWorkspaceAttachments(
       active,
       {
@@ -152,7 +170,7 @@ export function useScopedGenerationDraft(
     ) => {
       if (!draftsReady) return;
       setDrafts((current) => {
-        const active = current[scope] ?? DEFAULT_GENERATION_CONFIG;
+        const active = workspaceDraft(current, scope, workspace);
         const sharedAttachments = collectWorkspaceAttachments(current, workspace, active);
         const shared = withWorkspaceAttachments(
           active,
@@ -170,7 +188,7 @@ export function useScopedGenerationDraft(
         if (updatedDraft) updated = updatedDraft.commit(updated);
         if (scope.endsWith(':studio')) updated = projectStyleCompositionDraft(updated);
         return {
-          ...shareWorkspaceAttachments(current, workspace, updated.attachments),
+          ...shareWorkspaceAttachments(current, workspace, updated.attachments, updated.neonModel),
           [scope]: updated,
         };
       });
@@ -186,7 +204,12 @@ export function useScopedGenerationDraft(
           getRecipeDraft(recipeId)?.restore(current[key] ?? DEFAULT_GENERATION_CONFIG, value) ??
           value;
         return {
-          ...shareWorkspaceAttachments(current, workspace, restored.attachments),
+          ...shareWorkspaceAttachments(
+            current,
+            workspace,
+            restored.attachments,
+            restored.neonModel,
+          ),
           [key]: restored,
         };
       });

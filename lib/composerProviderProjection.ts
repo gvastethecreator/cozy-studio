@@ -1,4 +1,4 @@
-import { findNeonModel } from '../packages/shared/src/providers/neon';
+import { neonImageFacts } from '../packages/shared/src/providers/neon';
 import { providerImageInputs } from '../packages/shared/src/providerImageInputs';
 import { t } from './i18n';
 import { effortLabel } from './composerOptionLabels';
@@ -146,22 +146,29 @@ export function resolveProviderImageSize(
 export function resolveProviderAspectRatio(
   providerId: GenerationProviderId,
   ratio: AspectRatio,
-  googleModel?: string | null,
+  modelId?: string | null,
 ): AspectRatio {
+  if (providerId === 'neon' && modelId)
+    return neonImageFacts(modelId).ratios.includes(ratio) ? ratio : '1:1';
   return normalizeImageGenRatio(
     ratio,
-    providerId === 'google' && supportsGoogleExtendedImageRatios(googleModel),
+    providerId === 'google' && supportsGoogleExtendedImageRatios(modelId),
   );
 }
 
+export function recipeRequirements(recipeId: RecipeId) {
+  return recipeId === 'styles'
+    ? getRecipeModule(recipeId)?.requires
+    : enabledExtensionWorkflow(recipeId)?.requires;
+}
 export function resolveRecipeProviderBlock(
   providerId: GenerationProviderId,
   recipeId: RecipeId,
-  googleModel?: string | null,
+  modelId?: string | null,
   googleOptions?: ImageGenerationConfig['googleImageOptions'],
 ): GrokImagineGenerateBlock | null {
   if (providerId === 'google' && recipeId) {
-    const native = googleModel === GOOGLE_NANO_BANANA_3_MODEL;
+    const native = modelId === GOOGLE_NANO_BANANA_3_MODEL;
     const maps = getRecipeOutputFidelity(recipeId) === 'registered';
     if (maps && !native)
       return {
@@ -177,13 +184,10 @@ export function resolveRecipeProviderBlock(
       };
   }
   if (!recipeId) return null;
-  const requires =
-    recipeId === 'styles'
-      ? getRecipeModule(recipeId)?.requires
-      : enabledExtensionWorkflow(recipeId)?.requires;
+  const requires = recipeRequirements(recipeId);
   if (!requires) return null;
   const manifest = getProviderManifest(providerId);
-  if (manifest && providerMeetsRequirements(manifest, requires)) return null;
+  if (manifest && providerMeetsRequirements(manifest, requires, modelId)) return null;
   const choices = workflowProvidersFor(requires)
     .filter((id) => id !== 'dry_run')
     .map(providerBrandChipLabel);
@@ -574,7 +578,8 @@ export function buildComposerProviderProjection({
           }),
         }
       : null;
-  const gateway = providerId === 'neon' ? findNeonModel(providerModel) : undefined;
+  const gateway =
+    providerId === 'neon' && providerModel ? neonImageFacts(providerModel) : undefined;
   const hideSize =
     gateway?.sizes.length === 1 ||
     (providerId === 'openai' && providerModel && !providerModel.startsWith('gpt-image-2'));
@@ -627,7 +632,7 @@ export function buildComposerProviderProjection({
       resolveRecipeProviderBlock(
         providerId,
         recipeId,
-        selectedGoogleImageModel?.id,
+        selectedGoogleImageModel?.id ?? providerModel,
         googleImageOptions,
       ),
     execution: {

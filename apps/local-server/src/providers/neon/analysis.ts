@@ -1,3 +1,4 @@
+import { readNeonCatalog } from './catalog';
 import type { VisualAnalysisRequest } from '../../../../../packages/analysis/clients';
 import {
   assertLocalImageRequest,
@@ -14,8 +15,9 @@ export class NeonAnalysisError extends Error {
   }
 }
 
-export const neonVisionModels = ['gpt-6-luna', 'gemini-3-1-flash-lite', 'gpt-5-4-mini'];
-export function neonAnalysisClient(): AnalysisClient {
+export async function neonAnalysisClient(): Promise<AnalysisClient> {
+  const { catalog } = await readNeonCatalog();
+  const models = catalog.vision.filter((m) => !m.locked).map((m) => m.id);
   let ready = false;
   try {
     neonConnection(process.env);
@@ -31,15 +33,16 @@ export function neonAnalysisClient(): AnalysisClient {
     image: 'supported',
     text: 'supported',
     protocol: 'v1',
-    models: neonVisionModels,
-    automaticAnalysis: true,
+    models,
+    automaticAnalysis: models.length > 0,
   };
 }
 
 export async function executeNeonAnalysis(request: VisualAnalysisRequest, signal: AbortSignal) {
   assertLocalImageRequest(request, 'neon');
-  if (!request.model || !neonVisionModels.includes(request.model))
-    throw new VisualProviderError('INVALID_REQUEST');
+  const { catalog } = await readNeonCatalog();
+  if (!catalog.vision.some((m) => m.id === request.model && !m.locked))
+    throw new NeonAnalysisError('model');
   const { origin, headers, echoesToken } = neonConnection(process.env);
   const content = [
     { type: 'text', text: visualPromptText(request.systemInstruction, !!request.image) },

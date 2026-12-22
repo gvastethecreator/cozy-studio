@@ -1,4 +1,5 @@
-import { findNeonModel } from '../../packages/shared/src/providers/neon';
+import { localizedServerText } from '../../lib/serverText';
+import { findNeonModel, type NeonCatalog } from '../../packages/shared/src/providers/neon';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -231,6 +232,7 @@ function GoogleExecutionDefaults({
 function ProviderModelField({
   value,
   onChange,
+  neonCatalog,
   availableModels,
   availableModelOptions,
   providerDefaultModel,
@@ -238,6 +240,7 @@ function ProviderModelField({
 }: {
   value: ProviderDefaultSettings;
   onChange: (patch: Partial<ProviderDefaultSettings>) => void;
+  neonCatalog?: NeonCatalog;
   availableModels?: string[];
   availableModelOptions?: Array<{ id: string; label: string }>;
   providerDefaultModel?: string | null;
@@ -276,7 +279,14 @@ function ProviderModelField({
       >
         {t('composer.options.model')}
       </FieldLabel>
-      {hasModels ? (
+      {neonCatalog && !hasModels ? (
+        <span
+          className="settings-google-meta"
+          title={localizedServerText(neonCatalog.images[0]?.locked, t('server.neon.absent'))}
+        >
+          {neonCatalog.images.length ? t('neon.noneEnabled') : t('neon.empty')}
+        </span>
+      ) : hasModels ? (
         <Select<string>
           modal={false}
           value={String(value.model ?? '')}
@@ -298,7 +308,7 @@ function ProviderModelField({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={String('')}>{defaultLabel}</SelectItem>
-            {unavailableModel ? (
+            {unavailableModel && !neonCatalog?.images.some((m) => m.id === storedModel) ? (
               <SelectItem value={String(storedModel)}>{unavailableLabel}</SelectItem>
             ) : null}
             {modelOptions.map((model) => (
@@ -306,6 +316,13 @@ function ProviderModelField({
                 {labelFor(model)}
               </SelectItem>
             ))}
+            {neonCatalog?.images
+              .filter((m) => m.locked)
+              .map((m) => (
+                <SelectItem disabled key={m.id} value={m.id}>
+                  {m.short} · {localizedServerText(m.locked, t('neon.locked'))}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       ) : (
@@ -346,12 +363,14 @@ function ProviderModelField({
 export function ProviderExecutionDefaultsFields({
   value,
   onChange,
+  neonCatalog,
   availableModels,
   availableModelOptions,
   providerDefaultModel,
 }: {
   value: ProviderDefaultSettings;
   onChange: (patch: Partial<ProviderDefaultSettings>) => void;
+  neonCatalog?: NeonCatalog;
   availableModels?: string[];
   availableModelOptions?: Array<{ id: string; label: string }>;
   providerDefaultModel?: string | null;
@@ -387,6 +406,7 @@ export function ProviderExecutionDefaultsFields({
       <ProviderModelField
         value={value}
         onChange={onChange}
+        neonCatalog={neonCatalog}
         availableModels={availableModels}
         availableModelOptions={availableModelOptions}
         providerDefaultModel={providerDefaultModel}

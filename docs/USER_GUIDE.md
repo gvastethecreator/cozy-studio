@@ -280,17 +280,20 @@ Studio never reads or copies Antigravity credentials. It runs one sandboxed head
 
 1. In [Neon Connect](https://neon.com/docs/ai-gateway/get-started), choose your branch and create a token with `ai_gateway:invoke`. Neon uses [prepaid credits](https://neon.com/docs/ai-gateway/prepaid-credits). The minimum purchase is $5 and you need at least $2 remaining to make a request.
 2. In **Settings → Providers → Neon AI Gateway**, save the token and the HTTPS branch address. You can paste the whole endpoint. Studio keeps only its origin. Each field shows its source and has its own Replace and Remove actions. The server variables `NEON_AI_GATEWAY_TOKEN` and `NEON_AI_GATEWAY_BASE_URL` override the corresponding saved values.
-3. **Check connection** reads the model catalog without asking a model to generate anything. If access fails, check the token, branch, enabled models and credit balance. A daily spending limit is separate from the per-minute rate limit.
-4. In **Create**, pick Neon and a model. For a Gemini edit, attach one image and describe the change. Leave masks off. GPT Image 2 takes text only in Studio through Neon. It streams one square 1024 px image through GPT-6 Luna, whose tokens also cost money.
+3. **Check connection** refreshes the branch catalog immediately without generating anything. A locked model shows what to do. If Neon requests a billing country even with a positive balance, try adding a payment card with that country under **Billing → Payment info** and check again. [Neon supports Free accounts](https://neon.com/docs/ai-gateway/models#model-access). Other locks can involve credits, verification or a daily limit. If the list contains no compatible models, check the branch address. Studio caches the list for one minute and shows built-in choices when offline.
+4. In **Create**, select an enabled image model. Gemini accepts up to 14 references and no masks on this route. **Nano Banana 3** returns JPEG and is currently free, including 8K. Neon still requires prepaid credits. New image models start at 1K square with no references or price estimate. GPT Image 2 streams a square 1024 px image from text. Studio prefers GPT-6 Luna and otherwise selects the cheapest enabled compatible host by combined input and output token rates. Its tokens also cost money.
 
-[Published image prices](https://neon.com/docs/ai-gateway/models#image-output-pricing) in USD exclude prompt and thinking tokens. The plan uses the selected model and size.
+For Styles without references, any enabled image model works. Gemini also runs workflows for multiple references, precise edits and exact layouts. GPT Image 2 can make a sheet from text. Neon cannot supply the registered PNG maps required by Visual Perception. If the selected model cannot run the workflow, choose **Change model** to see compatible options. Studio keeps your choice until you change it.
 
-| Model                  | 512 px | 1K       | 2K    | 4K    |
-| ---------------------- | ------ | -------- | ----- | ----- |
-| Gemini Nano Banana 2.1 | —      | 0.034    | 0.050 | 0.113 |
-| Gemini 3.1 Flash Image | 0.045  | 0.067    | 0.101 | 0.151 |
-| Gemini 3 Pro Image     | —      | 0.134    | 0.134 | 0.240 |
-| GPT Image 2            | —      | Variable | —     | —     |
+[Published image prices](https://neon.com/docs/ai-gateway/models#image-output-pricing) in USD exclude separately billed tokens.
+
+| Model                  | 512 px | 1K       | 2K    | 4K    | 8K   |
+| ---------------------- | ------ | -------- | ----- | ----- | ---- |
+| Gemini Nano Banana 3   | —      | Free     | Free  | Free  | Free |
+| Gemini Nano Banana 2.1 | —      | 0.034    | 0.050 | 0.113 | —    |
+| Gemini 3.1 Flash Image | 0.045  | 0.067    | 0.101 | 0.151 | —    |
+| Gemini 3 Pro Image     | —      | 0.134    | 0.134 | 0.240 | —    |
+| GPT Image 2            | —      | Variable | —     | —     | —    |
 
 A compatible Prompt Wizard release can use Neon separately for analysis, chat and image generation. Choose Neon in the extension and check the model before sending. Text and images go to the gateway and the model provider. Review [data retention](https://neon.com/docs/ai-gateway/data-retention) before sending sensitive content.
 

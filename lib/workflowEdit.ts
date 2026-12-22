@@ -165,7 +165,12 @@ export async function prepareWorkflowEdit(
   const params = checkedWorkflowControls(workflow, structuredClone(request.params));
   if (!params) throw new Error();
   const background = workflowOutputBackground(workflow, 'auto', params, outputBackground);
-  const model = provider === 'google' ? config.googleImageModel : undefined;
+  const model =
+    provider === 'google'
+      ? config.googleImageModel
+      : getProviderManifest(provider)?.facts.workflowModels
+        ? config.neonModel
+        : undefined;
   const inputs = providerImageInputs(provider, model);
   const manifest = getProviderManifest(provider);
   const count = guide || mask ? 2 : 1;
@@ -174,7 +179,7 @@ export async function prepareWorkflowEdit(
     !inputs ||
     inputs.maxInputImages < count ||
     (workflow.references?.max ?? 0) < count ||
-    (workflow.requires && !providerMeetsRequirements(manifest, workflow.requires)) ||
+    (workflow.requires && !providerMeetsRequirements(manifest, workflow.requires, model)) ||
     (provider === 'google' && config.googleImageOptions?.operation === 'upscale') ||
     (mask &&
       provider !== 'dry_run' &&

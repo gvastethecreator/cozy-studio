@@ -678,9 +678,15 @@ function materializeGoogleInteractionsFiles(
 export function findGoogleInteractionOutputImages(value: unknown): InlineImageData[] {
   if (!isRecord(value) || !Array.isArray(value.steps)) return [];
   return value.steps.flatMap((step) => {
-    if (!isRecord(step) || step.type !== 'model_output' || !Array.isArray(step.content)) return [];
+    if (
+      !isRecord(step) ||
+      step.thought === true ||
+      step.type !== 'model_output' ||
+      !Array.isArray(step.content)
+    )
+      return [];
     return step.content.flatMap((block) => {
-      if (!isRecord(block) || block.type !== 'image') return [];
+      if (!isRecord(block) || block.thought === true || block.type !== 'image') return [];
       if (typeof block.data !== 'string' || !block.data) {
         throw withServerText(
           new Error('Nano Banana 3 returned an incomplete output image block.'),

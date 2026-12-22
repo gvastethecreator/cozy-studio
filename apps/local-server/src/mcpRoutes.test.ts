@@ -122,6 +122,32 @@ describe('Studio MCP boundary', () => {
         { sourceSpec: { assets: [{ role: 'input' }, { role: 'reference' }, { role: 'mask' }] } },
       ],
     });
+    const edit = {
+      ...input,
+      providerId: 'neon',
+      model: 'gemini-nano-banana-2-1',
+      referenceIds: ['base', 'ref'],
+      maskReferenceId: undefined,
+      googleOptions: undefined,
+      outputBackground: undefined,
+      imageSize: '1K',
+    };
+    expect((await call(edit)).status).toBe(200);
+    expect(request).toMatchObject({
+      items: [
+        {
+          sourceSpec: {
+            assets: [{ role: 'input' }, { role: 'reference' }],
+            quality: { referenceRoles: [{ role: 'input' }, { role: 'reference' }] },
+          },
+        },
+      ],
+    });
+    request = null;
+    const blocked = await call({ ...edit, model: 'gpt-image-2' });
+    expect(blocked.status).toBe(400);
+    expect(await blocked.text()).toContain('gemini-nano-banana-2-1');
+    expect(request).toBeNull();
     expect((await call(input)).status).toBe(200);
     expect(request).toMatchObject({
       items: [

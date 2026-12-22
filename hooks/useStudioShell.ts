@@ -1205,6 +1205,8 @@ export function useStudioShell(): StudioShellController {
       },
       provider: {
         activeProviderId,
+        neonCatalog: providerRuntimePreflight?.providers.find((p) => p.providerId === 'neon')
+          ?.neonCatalog,
         antigravityModels: antigravityModelOptions,
         antigravityDefaultModel,
         providerDefaultImageModel,

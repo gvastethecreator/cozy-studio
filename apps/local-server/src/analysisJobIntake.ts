@@ -1,5 +1,5 @@
 import { NeonConnectionError } from './providers/neon/connection';
-import { NeonAnalysisError, neonVisionModels } from './providers/neon/analysis';
+import { NeonAnalysisError } from './providers/neon/analysis';
 import { z } from 'zod';
 import type {
   AnalysisInput,
@@ -93,7 +93,7 @@ function validate(raw: unknown): AnalysisInput {
       (kind === 'analysis' && !input.image) ||
       (kind === 'chat' && input.referenceImage) ||
       (providerId === 'chatgpt' && kind !== 'chat') ||
-      (providerId === 'neon' && (!model || !neonVisionModels.includes(model))) ||
+      (providerId === 'neon' && (!model || !/^[a-z0-9][a-z0-9._-]{0,99}$/.test(model))) ||
       (providerId === 'ollama' && (!model || !OLLAMA_MODEL_NAME.test(model))) ||
       (providerId === 'claude-code' && model !== undefined && !isClaudeCodeModel(model)) ||
       (providerId !== 'claude-code' &&

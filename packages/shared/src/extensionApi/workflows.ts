@@ -323,6 +323,7 @@ export function checkExtensionWorkflowSpec(
     GenerationTaskSpec,
     'task' | 'recipeParams' | 'assets' | 'metadata' | 'output' | 'providerId'
   >,
+  model?: string | null,
 ): string | null {
   if (!(workflow.tasks.supported as string[]).includes(spec.task))
     return `${workflow.labels.en.title} does not support task ${spec.task}.`;
@@ -346,7 +347,7 @@ export function checkExtensionWorkflowSpec(
     return 'model_generate needs model_output, one input image and one GLB result.';
   if (workflow.requires || workflow.output?.fidelity === 'registered') {
     const provider = getProviderManifest(spec.providerId);
-    if (!provider || !providerMeetsRequirements(provider, workflow.requires))
+    if (!provider || !providerMeetsRequirements(provider, workflow.requires, model))
       return workflow.output?.fidelity === 'registered'
         ? `${workflow.labels.en.title} requires a compatible map provider.`
         : `${workflow.labels.en.title} requires a compatible provider.`;

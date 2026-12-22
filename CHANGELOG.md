@@ -21,7 +21,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
-- **Neon AI Gateway** (Untested) makes images with Nano Banana 2.1, Gemini Flash and Pro, and GPT Image 2 on your own Neon credits. Add the branch address and token (Settings → Providers). Prompt Wizard can also use it for chat and image analysis.
+- **Neon AI Gateway** (Untested) makes images with the models enabled on your branch, including Nano Banana 3 at up to 8K. Locked models show how to get access. Create suggests compatible models for each workflow and Gemini edits use the first image as the base. Add the branch address and token (Settings → Providers). Prompt Wizard can also use it for chat and image analysis.
 - **Image Search** is now an optional extension. Enable it in Settings → Extensions to search the Library by description or example. Studio keeps existing indexes and reuses verified downloads. Duplicate checks still work without it.
 - Each workspace remembers its own recent styles (Create).
 - Search an open wildcard list and load more entries without leaving the prompt.

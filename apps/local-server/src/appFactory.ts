@@ -1171,8 +1171,8 @@ export async function createStudioApp(
     publishEvent,
     logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
     enqueueJob: (job) => workerController.enqueueJob(job),
-    checkExtensionWorkflow: (spec, workspaceId) =>
-      checkExtensionWorkflowIntake(extensionHost, spec, workspaceId),
+    checkExtensionWorkflow: (spec, workspaceId, model) =>
+      checkExtensionWorkflowIntake(extensionHost, spec, workspaceId, model),
     runRetryGuard: extensionHost.runs.retryGuard,
     onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
     wildcards: wildcardIndex,

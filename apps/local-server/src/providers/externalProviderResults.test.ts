@@ -88,7 +88,10 @@ describe('external provider results', () => {
         steps: [
           {
             type: 'model_output',
-            content: [{ type: 'image', mime_type: 'image/webp', data: 'BwgJ' }],
+            content: [
+              { type: 'image', thought: true, data: 'draft' },
+              { type: 'image', mime_type: 'image/webp', data: 'BwgJ' },
+            ],
           },
         ],
       }),
@@ -104,10 +107,20 @@ describe('external provider results', () => {
         ],
       }),
     ).toEqual({ data: 'AQID', mimeType: 'image/png' });
-    expect(findFirstInlineImageData({ parts: [{ inline_data: { data: 'BAUG' } }] })).toEqual({
+    expect(
+      findFirstInlineImageData({
+        parts: [
+          { thought: true, inlineData: { data: 'draft' } },
+          { inline_data: { data: 'BAUG' } },
+        ],
+      }),
+    ).toEqual({
       data: 'BAUG',
       mimeType: null,
     });
+    expect(
+      findFirstInlineImageData({ outputs: [{ type: 'image', thought: true, data: 'draft' }] }),
+    ).toBeNull();
     expect(
       findFirstInlineImageData({ candidates: [{ content: { parts: [{ text: 'no' }] } }] }),
     ).toBeNull();

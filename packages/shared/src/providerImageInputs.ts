@@ -2,7 +2,7 @@ import {
   DEFAULT_GROK_IMAGINE_HTTP_MODEL,
   MAX_GROK_IMAGINE_HTTP_SOURCE_IMAGES,
 } from './grokImagineContract';
-import { findNeonModel } from './providers/neon';
+import { neonImageFacts, neonModels } from './providers/neon';
 import { getProviderManifest } from './providers/registry';
 import { GOOGLE_NANO_BANANA_3_MODEL, resolveGoogleMaxReferenceImages } from './googleImageContract';
 
@@ -16,8 +16,12 @@ export const supportsOpenaiEdits = (model: string) =>
 export function providerImageInputs(id: string, model?: string | null) {
   const manifest = getProviderManifest(id);
   if (!manifest) return null;
+  if (id === 'neon')
+    return {
+      maxInputImages: neonImageFacts(model ?? neonModels[0].id).maxInputImages,
+      mask: 'none',
+    };
   const textOnly =
-    (id === 'neon' && findNeonModel(model)?.maxInputImages === 0) ||
     (id === 'replicate' &&
       (model || DEFAULT_REPLICATE_IMAGE_MODEL) === DEFAULT_REPLICATE_IMAGE_MODEL) ||
     (id === 'fal' && (model || DEFAULT_FAL_IMAGE_MODEL) === DEFAULT_FAL_IMAGE_MODEL) ||
@@ -45,5 +49,33 @@ export function providerImageInputs(id: string, model?: string | null) {
     maxInputImages,
     mask,
     ...(id === 'replicate' && maxInputImages ? { schemaCheck: 'before prediction' } : {}),
+  };
+}
+
+/** Edits can arrive as a workflow contribution, a saved retry or a batch item.
+ * Keep explicit inputs and masks intact and align the prompt's role with the asset. */
+export function withEditInput<T extends import('./generationContracts').GenerationTaskSpec>(
+  spec: T,
+  required = getProviderManifest(spec.providerId)?.facts.editInput,
+): T {
+  if (
+    !required ||
+    spec.task !== 'image_edit' ||
+    spec.assets.some((a) => a.role === 'input' || a.role === 'external_output')
+  )
+    return spec;
+  const index = spec.assets.findIndex((a) => a.role === 'reference');
+  if (index < 0) return spec;
+  return {
+    ...spec,
+    assets: spec.assets.map((a, i) => (i === index ? { ...a, role: 'input' } : a)),
+    ...(spec.quality && {
+      quality: {
+        ...spec.quality,
+        referenceRoles: spec.quality.referenceRoles.map((r, i) =>
+          i === index ? { ...r, role: 'input' } : r,
+        ),
+      },
+    }),
   };
 }

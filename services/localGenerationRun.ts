@@ -1,3 +1,4 @@
+import { withEditInput } from '../packages/shared/src/providerImageInputs';
 import { enabledExtensionWorkflow } from '../lib/recipeIds';
 import type { GeneratedImage, ImageGenerationConfig } from '../types';
 import type {
@@ -502,7 +503,7 @@ async function buildLocalJobRequest({
     workspaceId,
     kind: requestSpec.task,
     providerId,
-    sourceSpec: requestSpec,
+    sourceSpec: withEditInput(requestSpec),
     prompt: claim ? requestSpec.prompt : taskPrompt,
     execution: resolveGenerationExecutionOverride(providerId, config),
     ...(config.wildcardMode && {

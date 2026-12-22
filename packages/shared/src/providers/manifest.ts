@@ -32,6 +32,14 @@ export interface ProviderManifestFacts {
   controls: readonly ComposerControlId[];
   /** Workflow features this provider handles well; workflows name the ones they need. */
   features: readonly ProviderFeature[];
+  /** Built-in gateways can qualify individual routes before every model has been tested. */
+  workflowModels?: readonly {
+    id: string;
+    features: readonly ProviderFeature[];
+    maxInputImages: number;
+  }[];
+  /** Promote the first reference when an edit does not name a base image. */
+  editInput?: boolean;
 }
 
 /**
@@ -57,17 +65,27 @@ export interface WorkflowProviderRequirements {
 }
 
 /**
- * Approved extension providers can serve model workflows. Other workflows require a tested provider.
+ * Approved extension providers can serve model workflows. Other workflows require a tested provider or explicit built-in model capabilities.
  * Every provider must have all requested features and accept enough input images.
  */
 export function providerMeetsRequirements(
   manifest: {
     tested: boolean;
     origin?: ProviderManifest['origin'];
-    facts: Pick<ProviderManifestFacts, 'features' | 'maxInputImages'>;
+    facts: Pick<ProviderManifestFacts, 'features' | 'maxInputImages' | 'workflowModels'>;
   },
   requires: WorkflowProviderRequirements = {},
+  model?: string | null,
 ) {
+  const routes = manifest.origin === 'built_in' && manifest.facts.workflowModels;
+  if (routes) {
+    const matches = (m: Pick<ProviderManifestFacts, 'features' | 'maxInputImages'>) =>
+      (requires.features ?? []).every((feature) => m.features.includes(feature)) &&
+      m.maxInputImages >= (requires.minInputImages ?? 0);
+    return model
+      ? matches(routes.find((m) => m.id === model) ?? { features: [], maxInputImages: 0 })
+      : routes.some(matches);
+  }
   return (
     (manifest.tested ||
       ((manifest.origin === 'extension' || manifest.origin === 'custom') &&

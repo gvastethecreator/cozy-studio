@@ -41,12 +41,14 @@ export function ProviderApiKeyControls({
   onDraftChange,
   onApprovalChanged,
   onUncertain,
+  onChecked,
 }: {
   status: ProviderSecretStatus;
   onChanged: (next: ProviderSecretStatusResponse) => void;
   /** Says whether the field holds a key that is typed but not saved yet. */
   onDraftChange?: (hasDraft: boolean) => void;
   onApprovalChanged?: () => void;
+  onChecked?: () => void;
   onUncertain?: () => void;
 }) {
   const { t } = useT();
@@ -267,7 +269,7 @@ export function ProviderApiKeyControls({
         {statusMessage ?? ''}
       </p>
       {status.address && <ProviderApiKeyControls status={status.address} onChanged={onChanged} />}
-      {status.address && <ConnectionTest status={status} />}
+      {status.address && <ConnectionTest status={status} onChecked={onChecked} />}
       {serverError ? (
         <p role="alert" className="text-[12px] leading-relaxed text-[color:var(--wb-danger)]">
           {serverError}
@@ -277,7 +279,13 @@ export function ProviderApiKeyControls({
   );
 }
 
-function ConnectionTest({ status }: { status: ProviderSecretStatus }) {
+function ConnectionTest({
+  status,
+  onChecked,
+}: {
+  status: ProviderSecretStatus;
+  onChecked?: () => void;
+}) {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
@@ -290,6 +298,7 @@ function ConnectionTest({ status }: { status: ProviderSecretStatus }) {
     setResult(null);
     try {
       const { ok, message } = await testProviderConnection(status.providerId);
+      onChecked?.();
       setResult({ status, ok, text: localizedServerText(message, t('server.neon.failed')) });
     } catch {
       setResult({ status, ok: false, text: t('server.neon.failed') });

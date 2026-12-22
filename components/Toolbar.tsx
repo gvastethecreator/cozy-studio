@@ -1,4 +1,11 @@
-import { findNeonModel, neonModels } from '../packages/shared/src/providers/neon';
+import { providerMeetsRequirements } from '../packages/shared/src/providers/manifest';
+import { neonProviderManifest } from '../packages/shared/src/providers/neon';
+import { localizedServerText } from '../lib/serverText';
+import {
+  selectedNeonModel,
+  neonModels,
+  type NeonCatalog,
+} from '../packages/shared/src/providers/neon';
 import { ExtensionActionButtons } from './extensions/ViewActions';
 import { FileUploadInput } from '@/components/ui/file-upload';
 import { Button } from '@/components/ui/button';
@@ -64,6 +71,7 @@ import {
   resolveProviderImageSize,
   resolveProviderSupportsTransparentBackground,
   resolveRecipeProviderBlock,
+  recipeRequirements,
 } from '../lib/composerProviderProjection';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { resolveGenerationBackground } from '../lib/generationBackground';
@@ -181,6 +189,7 @@ export interface ToolbarProps {
   isLoadingCodexModelCatalog: boolean;
   codexModelCatalogError: string | null;
   activeProviderId: GenerationProviderId;
+  neonCatalog?: NeonCatalog;
   providerDefaultImageModel?: string | null;
   antigravityModels?: readonly AntigravityModelOption[];
   antigravityDefaultModel?: string | null;
@@ -330,10 +339,13 @@ function useToolbarController(props: ToolbarProps) {
   // Logic AI Popover States
   const [composerDragDepth, setComposerDragDepth] = useState(0);
 
+  const gatewayModels = props.neonCatalog?.images ?? neonModels;
   const gateway =
     activeProviderId === 'neon'
-      ? (findNeonModel(generationConfig.neonModel ?? props.providerDefaultImageModel) ??
-        neonModels[0])
+      ? (selectedNeonModel(
+          gatewayModels,
+          generationConfig.neonModel ?? props.providerDefaultImageModel,
+        ) ?? neonModels[0])
       : undefined;
   const gatewaySize =
     gateway && generationConfig.imageSize && gateway.sizes.includes(generationConfig.imageSize)
@@ -427,6 +439,37 @@ function useToolbarController(props: ToolbarProps) {
     !ownsRail
       ? resolveRecipeProviderBlock(activeProviderId, activeRecipe)
       : null;
+  const requires = recipeRequirements(activeRecipe);
+  const modelRequirements = {
+    ...requires,
+    minInputImages: Math.max(requires?.minInputImages ?? 0, generationConfig.attachments.length),
+  };
+  const compatibleModels = gateway
+    ? gatewayModels.filter(
+        (m) =>
+          !m.locked && providerMeetsRequirements(neonProviderManifest, modelRequirements, m.id),
+      )
+    : [];
+  const modelConflict =
+    gateway &&
+    !gateway.locked &&
+    compatibleModels.length > 0 &&
+    !compatibleModels.includes(gateway);
+  const gatewayBlock: typeof providerGenerateBlock = modelConflict
+    ? {
+        code: 'workflow_model',
+        short: t(
+          generationConfig.attachments.length ? 'create.block.textOnly' : 'neon.incompatible',
+        ),
+        message: t('neon.choose', { models: compatibleModels.map((m) => m.short).join(', ') }),
+      }
+    : gateway && (gateway.locked || !gatewayModels.length)
+      ? {
+          code: 'neon_locked',
+          short: t('neon.locked'),
+          message: localizedServerText(gateway.locked, t('server.neon.absent')),
+        }
+      : null;
   const generateBlock = serverLost
     ? {
         code: 'studio_offline',
@@ -440,20 +483,21 @@ function useToolbarController(props: ToolbarProps) {
             name: storedWorkflowTitle(activeRecipe) ?? activeRecipe,
           }),
         }
-      : providerMismatch
-        ? { ...providerMismatch, short: t('create.block.incompatible') }
-        : (providerGenerateBlock ??
-          comfyModelBlock ??
-          (combinations?.tooMany && combinations.count !== null
-            ? {
-                code: 'wildcard_limit',
-                message: t('wildcards.combinations.tooMany', {
-                  count: combinations.count,
-                  limit: combinations.limit,
-                }),
-                short: t('create.block.imageLimit', { max: combinations.limit }),
-              }
-            : null));
+      : (gatewayBlock ??
+        (providerMismatch
+          ? { ...providerMismatch, short: t('create.block.incompatible') }
+          : (providerGenerateBlock ??
+            comfyModelBlock ??
+            (combinations?.tooMany && combinations.count !== null
+              ? {
+                  code: 'wildcard_limit',
+                  message: t('wildcards.combinations.tooMany', {
+                    count: combinations.count,
+                    limit: combinations.limit,
+                  }),
+                  short: t('create.block.imageLimit', { max: combinations.limit }),
+                }
+              : null))));
   // The ComfyUI provider whose model download dialog is open.
   const [comfySetupFor, setComfySetupFor] = useState<string | null>(null);
   // The composer kind from the manifest decides which provider fields a job carries.
@@ -971,6 +1015,10 @@ function useToolbarController(props: ToolbarProps) {
 
   return {
     gateway,
+    gatewayModels,
+    compatibleModels,
+    modelConflict,
+    catalogSource: props.neonCatalog?.source,
     gatewaySize,
     controls,
     tuningControls,
@@ -1095,7 +1143,10 @@ function useToolbarController(props: ToolbarProps) {
     executionSummary: gateway
       ? `${gateway.label} · ${gatewaySize}`
       : (customModel ?? executionSummary),
-    executionChipLabel: gateway?.short ?? customModel ?? executionChipLabel,
+    executionChipLabel:
+      gateway && !gatewayModels.length
+        ? t('neon.empty')
+        : (gateway?.short ?? customModel ?? executionChipLabel),
     isLoadingCodexModelCatalog,
     selectedExecutionModel,
     codexModels,
@@ -1504,6 +1555,17 @@ function ToolbarGenerateAction({ model }: { model: ToolbarModel }) {
 }
 
 function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
+  if (model.modelConflict)
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => model.setIsExecutionOpen(true)}
+      >
+        {translate('neon.change')}
+      </Button>
+    );
   if (model.providerMismatch) {
     const { activeRecipe, commandCenter, generationConfig, onSelectProvider } = model;
     const choice =
@@ -2260,7 +2322,10 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
         imageSize: generationConfig.imageSize,
         providerModel:
           activeProviderId === 'neon'
-            ? (generationConfig.neonModel ?? providerDefaultImageModel ?? neonModels[0].id)
+            ? selectedNeonModel(
+                props.neonCatalog?.images ?? neonModels,
+                generationConfig.neonModel ?? providerDefaultImageModel,
+              )?.id
             : providerDefaultImageModel,
         canGenerateGif,
         catalogError: codexModelCatalogError,
@@ -2275,6 +2340,7 @@ function useToolbarProvider(props: ToolbarProps, canGenerateGif: boolean) {
       generationConfig.codexImageModel,
       generationConfig.googleImageModel,
       generationConfig.googleImageOptions,
+      props.neonCatalog,
       generationConfig.neonModel,
       generationConfig.antigravityModel,
       generationConfig.antigravityReasoningEffort,

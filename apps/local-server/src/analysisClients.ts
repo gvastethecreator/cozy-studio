@@ -23,7 +23,7 @@ export function createAnalysisClients(
         chatgpt,
         codexExecutable: resolveAnalysisCodexExecutable(),
       });
-      return [...clients, neonAnalysisClient()].map(
+      return [...clients, await neonAnalysisClient()].map(
         ({
           id,
           label,

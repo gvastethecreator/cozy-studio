@@ -13,6 +13,7 @@ import { formatBytes, useT } from '../../lib/i18n';
 import { extensionIcon } from '../../lib/extensionIcons';
 import { invalidateGenerationProviderReads } from '../../services/studio-api/providers';
 import {
+  currentCodeExtensions,
   enableReviewedExtension,
   extensionHash,
   refreshCodeExtensions,
@@ -315,6 +316,25 @@ function ExtensionGlyph({ extension }: { extension: CodeExtensionListItem }) {
   return <Icon width={18} height={18} />;
 }
 
+/** Null for an extension that adds no image provider; one without a description is invalid. */
+function providerReview(extension: CodeExtensionListItem) {
+  return (
+    extension.providerReview ??
+    (extension.permissions.includes('providers.contribute')
+      ? ({ status: 'invalid' } as const)
+      : null)
+  );
+}
+
+/** Whether the user's consent is all that is missing. */
+function canTurnOn(extension: CodeExtensionListItem) {
+  const review = providerReview(extension);
+  return (
+    extension.state !== 'blocked' &&
+    (!review || (review.status === 'review' && Boolean(review.approvalId)))
+  );
+}
+
 /** Why the row needs a look, in the order that matters. */
 function extensionNotices({
   extension,
@@ -432,11 +452,7 @@ function ExtensionRow({
     }
   };
   const enabled = extension.state === 'enabled';
-  const review =
-    extension.providerReview ??
-    (extension.permissions.includes('providers.contribute')
-      ? ({ status: 'invalid' } as const)
-      : null);
+  const review = providerReview(extension);
   const reason = review
     ? review.status === 'review'
       ? extension.state === 'blocked' || !review.approvalId
@@ -455,9 +471,7 @@ function ExtensionRow({
     extension.official &&
     extension.state === 'disabled' &&
     !extension.permissions.includes('workflows.pixels');
-  const canTurnOn =
-    extension.state !== 'blocked' &&
-    (!review || (review.status === 'review' && Boolean(review.approvalId)));
+  const mayTurnOn = canTurnOn(extension);
   const canDo = extension.permissions.length
     ? extension.permissions.map((permission) => t(PERMISSION_KEYS[permission])).join(' · ')
     : t('extensions.trust.noPermissions');
@@ -528,7 +542,7 @@ function ExtensionRow({
           <ExtensionSettingsPanel extension={extension} />
         </OnFirstOpen>
       ) : null}
-      {review?.status === 'review' && ((enabled && extension.official) || !canTurnOn) ? (
+      {review?.status === 'review' && ((enabled && extension.official) || !mayTurnOn) ? (
         <ProviderDestinations
           review={review}
           keys={enabled && extension.official && review.approvalId ? keys : undefined}
@@ -587,7 +601,7 @@ function ExtensionRow({
         onOpenChange={setOpen}
         details={details}
         action={
-          extension.state === 'needs_approval' && canTurnOn ? (
+          extension.state === 'needs_approval' && mayTurnOn ? (
             <Button type="button" size="xs" disabled={busy} onClick={onTrust}>
               {extension.newPermissions.length ? (
                 <>
@@ -622,7 +636,7 @@ function ExtensionRow({
             size="sm"
             aria-label={t('extensions.official.toggle', { name: label.name })}
             checked={enabled}
-            disabled={busy || (!enabled && !canTurnOn)}
+            disabled={busy || (!enabled && !mayTurnOn)}
             onCheckedChange={(next) => {
               if (!next) void run(() => disableCodeExtension(extension.id));
               else if (switchConsents) void run(() => enableReviewedExtension(extension));
@@ -677,7 +691,10 @@ function OnFirstOpen({ open, children }: { open: boolean; children: React.ReactN
 type InstallableCode = { sourceId: string; source: string; extension: AvailableExtension };
 
 /** What the configured sources publish that is not installed, or that has an update. */
-function useInstallableCodeExtensions(onChanged: (error?: string) => void | Promise<void>) {
+function useInstallableCodeExtensions(
+  onChanged: (error?: string) => void | Promise<void>,
+  onInstalled: (extension: CodeExtensionListItem) => void,
+) {
   const [items, setItems] = useState<InstallableCode[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
@@ -719,6 +736,8 @@ function useInstallableCodeExtensions(onChanged: (error?: string) => void | Prom
       await installExtension(sourceId, extension.id);
       forgetExtensionUi(extension.id);
       await onChanged();
+      const installed = (await currentCodeExtensions()).find((item) => item.id === extension.id);
+      if (installed) onInstalled(installed);
     } catch (reason) {
       await onChanged(errorText(reason));
     } finally {
@@ -902,7 +921,10 @@ export function CodeExtensionsPanel({
     await refreshCodeExtensions();
     if (extensions.some((item) => item.providerReview)) refreshProviders();
   };
-  const offers = useInstallableCodeExtensions(changed);
+  // Install continues to the consent. What Studio cannot enable keeps its reason in the row.
+  const offers = useInstallableCodeExtensions(changed, (extension) => {
+    if (extension.state !== 'enabled' && canTurnOn(extension)) setTrusting(extension);
+  });
   const stale = () => {
     setTrusting(null);
     void changed(t('extensions.provider.changed'));

@@ -42,6 +42,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Extensions share one row:** the same icon tile, then **Open**, the switch and the details, always in the same place. The details say where each one comes from (Settings → Extensions).
 - **Extensions at a glance:** two columns, grouped into workflows, tools and providers, with the ones you can install beside the ones you have. Point at a name to read what it does. What needs your approval comes first and says why (Settings → Extensions).
 - **Open** also works for workflows: it takes you to Create with that workflow ready (Settings → Extensions).
+- **Install** continues to the question that turns the extension on, so you no longer look for it in the list. Cancel keeps it installed and off (Settings → Extensions).
 
 ### Breaking changes and upgrade
 

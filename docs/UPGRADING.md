@@ -16,7 +16,7 @@ Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or
 
 ### Back up
 
-1. Note the Studio data folder (**Settings → Library → Data folder & discovery** in beta 1) and all output folders (**Settings → Generation & output**, or **Files & naming** in 0.3.0). Include custom extension folders and registered output sources in the backup.
+1. Note the Studio data folder (**Settings → Library → Data folder & discovery** in beta 1, **Settings → Data folder & imports** in 0.3.0) and all output folders (**Settings → Generation & output**, or **Files & naming** in 0.3.0). Include custom extension folders and registered output sources in the backup.
 2. Finish or cancel running jobs. Close Studio. Stop the server too. Copy files only while Studio is stopped.
 3. Copy these folders to another place. [Platform support](PLATFORMS.md#default-paths) lists the macOS and Linux paths.
 
@@ -134,7 +134,10 @@ When you first enable the official Animation Sequence or Sprite Atlas extension,
 - **Where to look.** Studio keeps the original workspace if it exists. Otherwise it uses the workspace shared by all referenced images, or the default workspace if there is no single match. Prepared runs without a workspace or jobs open as drafts in the default workspace.
 - **Missing images.** Studio can find Library images across workspaces and in registered output folders. It marks missing images in the copy, lists the affected run IDs and still enables the extension. Open each run and reattach the missing images after restoring them from Trash, or choose replacements.
 - **Work in progress.** Wait for jobs to finish. If Studio reports an unfinished old run, [restore the previous app and data together](#go-back-to-the-previous-version), finish the run there and take a fresh backup before upgrading again.
-- **Finished exports.** Leave the GIF, atlas PNG and JSON manifest in the output folder where Studio saved them. If an earlier attempt failed on these files, enable the extension again. Studio copies verified exports into the extension. Open the run and download the result to check it. If a file is missing, in Trash or cannot be verified, Studio lists the affected run IDs and keeps the runs without that export. Export the GIF again, or compose the atlas again to recreate its PNG and manifest.
+- **Finished exports.** Leave each original GIF, atlas PNG and JSON manifest in its original output folder. A renamed folder or a file in Trash can prevent the copy. If an earlier attempt failed, try enabling the extension again. Open Create, choose the workflow and select the run by name and date.
+  - **Animation Sequence.** Select **Download GIF**. If the file was omitted, use **Export GIF** to make a new one.
+  - **Sprite Atlas.** Open **Details** and download both **PNG** and **JSON**. The downloaded PNG may be called `atlas.png` while the original manifest still names the old file. Rename the downloaded PNG to match `atlas.file` in the JSON before using the pair. If either file was omitted, select **Compose atlas**.
+  - Studio copies the file it finds at the path saved for the run. It cannot tell if someone edited or replaced that file later. A new export may differ slightly from the original. Keep the backup until you have checked each result.
 - **Other external paths.** Studio stops if another run file points outside its folder. Keep the files in place. [Go back to the previous version](#go-back-to-the-previous-version) to recover the run.
 - **Missing run files.** Check the selected Library and workspace. Restore missing files at their original locations from the matching backup and retry enabling the extension.
 - **Conflicting or unverified copies.** Keep both versions and the backup. Compare the originals with the backup and resolve differences before retrying. Do not overwrite one copy with the other.

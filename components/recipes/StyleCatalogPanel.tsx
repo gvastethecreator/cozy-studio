@@ -1203,6 +1203,7 @@ function StyleCatalogFolder({ model }: { model: StylesBrowserViewModel }) {
               fallback={<LazySurfaceFallback label={t('styleBrowser.loading.styles')} />}
             >
               <PagedStyleCatalog
+                loadIndex={model.loadStyleIndex}
                 query={searchQuery}
                 sortOrder={sortOrder}
                 favorites={favorites}

@@ -5,10 +5,6 @@ import { useT } from '../../lib/i18n';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import { getPackIcon } from './stylePackIcons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  loadStylePresetCatalogSearchIndex,
-  STYLE_PRESET_CATALOG_SEARCH_PACK_SUMMARIES,
-} from './stylePresetCatalogSearchData';
 import type {
   StylePresetCatalogSearchIndex,
   StylePresetCatalogSearchIndexEntry,
@@ -25,6 +21,7 @@ import {
 import { measureStyleGridWidth } from './styleGridWidth';
 
 export function PagedStyleCatalog({
+  loadIndex,
   query,
   sortOrder,
   favorites,
@@ -42,6 +39,7 @@ export function PagedStyleCatalog({
   onShowAll,
   onSearchAll,
 }: {
+  loadIndex: () => Promise<StylePresetCatalogSearchIndex>;
   query: string;
   sortOrder: StyleBrowserSortOrder;
   favorites: string[];
@@ -106,9 +104,7 @@ export function PagedStyleCatalog({
   }, [onWidthChange]);
   useEffect(() => {
     let cancelled = false;
-    loadStylePresetCatalogSearchIndex(
-      STYLE_PRESET_CATALOG_SEARCH_PACK_SUMMARIES.map((pack) => pack.id),
-    ).then(
+    loadIndex().then(
       (value) => {
         if (!cancelled) {
           setIndex(value);
@@ -122,7 +118,7 @@ export function PagedStyleCatalog({
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, loadIndex]);
   const results = useMemo(() => {
     const search = query.trim().toLowerCase();
     const favoriteIds = new Set(favorites);

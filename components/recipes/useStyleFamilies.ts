@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getStyleLandingFolder,
   INSTALLED_STYLE_COLLECTION_FAMILIES,
@@ -15,19 +15,31 @@ export function useStyleFamilies(
   enabled: boolean,
 ) {
   const [index, setIndex] = useState<StylePresetCatalogSearchIndex | null>(null);
+  // Counts and the lazy grid share one read for this browser. StylesRecipe remounts it
+  // when the installed packs change. A failed read must leave Retry free to start another.
+  const pending = useRef<Promise<StylePresetCatalogSearchIndex> | null>(null);
+  const loadStyleIndex = useCallback(() => {
+    pending.current ??= loadStylePresetCatalogSearchIndex(
+      INSTALLED_STYLE_PACK_SUMMARIES.map((pack) => pack.id),
+    ).catch((error) => {
+      pending.current = null;
+      throw error;
+    });
+    return pending.current;
+  }, []);
   useEffect(() => {
     if (!enabled || index) return;
     let cancelled = false;
     // The grid reads the same index and shows its error, so a failure only leaves out the counts.
-    loadStylePresetCatalogSearchIndex(INSTALLED_STYLE_PACK_SUMMARIES.map((pack) => pack.id)).then(
+    loadStyleIndex().then(
       (value) => !cancelled && setIndex(value),
       () => undefined,
     );
     return () => {
       cancelled = true;
     };
-  }, [enabled, index]);
-  return useMemo(
+  }, [enabled, index, loadStyleIndex]);
+  const styleFamilies = useMemo(
     () =>
       collectionsModule?.resolveStyleFamilies({
         families: INSTALLED_STYLE_COLLECTION_FAMILIES,
@@ -38,4 +50,5 @@ export function useStyleFamilies(
       }) ?? [],
     [collectionsModule, index],
   );
+  return { styleFamilies, loadStyleIndex };
 }

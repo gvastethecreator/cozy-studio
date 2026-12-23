@@ -8,10 +8,6 @@ import { createStylePresetCatalogSearchIndexFromRuntimePacks } from './stylePres
 import type { StyleRuntimePack } from './styles/runtimeTypes';
 
 vi.mock('./stylePresetCatalogSearchData', () => ({
-  STYLE_PRESET_CATALOG_SEARCH_PACK_SUMMARIES: [
-    { id: 'fixture_a', name: 'First pack', presetCount: 200 },
-    { id: 'fixture_b', name: 'Second pack', presetCount: 200 },
-  ],
   loadStylePresetCatalogSearchIndex: vi.fn(),
 }));
 
@@ -35,6 +31,8 @@ const packs: StyleRuntimePack[] = ['fixture_a', 'fixture_b'].map((id) => ({
     },
   })),
 }));
+
+const loadIndex = () => loadStylePresetCatalogSearchIndex(packs.map((pack) => pack.id));
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1024);
@@ -76,6 +74,7 @@ describe('PagedStyleCatalog', () => {
       });
       return (
         <PagedStyleCatalog
+          loadIndex={loadIndex}
           query={query}
           sortOrder="source"
           favorites={[]}
@@ -125,6 +124,7 @@ describe('PagedStyleCatalog', () => {
     function Catalog({ withExtra }: { withExtra: boolean }) {
       return (
         <PagedStyleCatalog
+          loadIndex={loadIndex}
           query=""
           sortOrder="source"
           favorites={[]}

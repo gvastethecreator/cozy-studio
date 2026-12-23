@@ -913,7 +913,7 @@ function useStylesBrowserController({
     styleCollectionsModule,
   ]);
 
-  const styleFamilies = useStyleFamilies(styleCollectionsModule, explorerOpen);
+  const { styleFamilies, loadStyleIndex } = useStyleFamilies(styleCollectionsModule, explorerOpen);
   const activeStyleFamily = styleFamilies.find(
     (family) =>
       family.id === activeStyleFamilyId ||
@@ -1765,6 +1765,7 @@ function useStylesBrowserController({
     closeStyleCatalog,
     searchQuery,
     styleFamilies,
+    loadStyleIndex,
     activeStyleFamily,
     activeStyleFamilyId,
     activeStyleCollection,
